@@ -1,9 +1,11 @@
 import { GrpcStatus } from 'nggorpc';
+import { CoachingRepeat } from '../../../frontend/src/gen/schulkern/epochs/v1/coaching';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
 import { withRpc } from '../../fixtures/catalog';
 import {
   COACHING_DAY,
+  coachingSettings,
   coachingWorld,
   deleteAppointment,
   listAppointments,
@@ -11,13 +13,15 @@ import {
   saveAppointment,
   weekly,
   windowOf,
+  withoutLernzeit,
 } from '../../fixtures/coaching-appointments';
 import { NORA } from '../../fixtures/coach';
-import { gridId } from '../../fixtures/grids';
+import { gridId, setUpGrids } from '../../fixtures/grids';
 import { signIn, signInByLink, simonEmail, useSession } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
-import { noraAccepts } from '../../fixtures/planner';
+import { noraAccepts, noraWithHerPlan, plannerWorld } from '../../fixtures/planner';
+import { showEpoch2, studentIds, weekCell } from '../../fixtures/week';
 import { noticeList } from '../../fixtures/unlock';
 import { newestAudit } from '../../fixtures/weekplans';
 
@@ -34,11 +38,45 @@ const row = (page: Page, name: string) =>
   page.getByTestId('coach.row').filter({ has: page.getByTestId('coach.row.name').getByText(name, { exact: true }) });
 
 /** Lukas Meier's plan of a coachee, opened in *Coachees*. */
-async function openPlan(lukas: Page, name: string): Promise<void> {
+async function openPlan(lukas: Page, name: string, epoch?: number): Promise<void> {
   await lukas.goto('/coachees');
+  if (epoch) {
+    const option = lukas
+      .getByTestId('coach.epoch')
+      .locator('option')
+      .filter({ hasText: `Epoche ${epoch}` })
+      .first();
+    await lukas.getByTestId('coach.epoch').selectOption({ label: (await option.textContent())! });
+  }
   await row(lukas, name).click();
   await expect(lukas.getByTestId('coach.detail')).toBeVisible();
   await expect(lukas.getByTestId('coach.detail.name')).toHaveText(name);
+}
+
+/** The eight OS coachees of Lukas Meier (grid *Standardraster*), and Leo and Mael (*Mittelstufe Spielhausen*). */
+const OS = seed.roster.students.filter((s) => s.coach === 'Lukas Meier' && s.grade >= 9);
+const JONAS = OS.find((s) => s.name === 'Jonas Flury')!;
+const TIM = OS.find((s) => s.name === 'Tim Aebi')!;
+
+/** *Auswählen* in *Coachees* with the coachees ticked. */
+async function pick(lukas: Page, names: readonly string[]): Promise<void> {
+  await lukas.goto('/coachees');
+  await lukas.getByTestId('coach.select').click();
+  for (const name of names) {
+    await lukas
+      .getByTestId('coach.select.row')
+      .filter({ has: lukas.getByTestId('coach.select.name').getByText(name, { exact: true }) })
+      .getByTestId('coach.select.box')
+      .check();
+  }
+}
+
+/** Fills the dialog *Coaching eintragen* with a window of the grid and a first day. */
+async function fillWindow(lukas: Page, day: string, window: string, repeat: string, first: string): Promise<void> {
+  await lukas.getByTestId('coaching.form.weekday').selectOption({ label: day });
+  await lukas.getByTestId('coaching.form.window').selectOption({ label: window });
+  await lukas.getByTestId('coaching.form.repeat').selectOption({ label: repeat });
+  await lukas.getByTestId('coaching.form.first').fill(first);
 }
 
 const code = (call: Promise<unknown>) =>
@@ -231,5 +269,327 @@ test.describe('UJ-16 coaching appointments of the coach', () => {
     await server.quiesce();
     expect(await counts()).toEqual(before);
     expect(await newestAudit(page)).toBe(audit);
+  });
+
+  test('Lukas selects his eight OS coachees and enters one appointment on Tue W3: the cards, the notices, Nora keeps her 19 WS @UJ-16.S57 @phone', async ({
+    page,
+    newPage,
+    server,
+    mail,
+    shot,
+  }) => {
+    await server.clock.set(COACHING_DAY);
+    await server.quiesce();
+    await useSession(page, 'karin');
+    const set = await withRpc(page, server, async (admin) => {
+      const world = await plannerWorld(admin);
+      await setUpGrids(admin);
+      await coachingSettings(admin);
+      await withoutLernzeit(admin, world);
+      return world;
+    });
+    const nora = await newPage();
+    await noraWithHerPlan(page, nora, server, mail, set);
+    await showEpoch2(nora);
+    const summary = await nora.getByTestId('week.summary').textContent();
+    const lukas = await newPage();
+    await useSession(lukas, 'lukas');
+    expect(OS).toHaveLength(8);
+    await pick(
+      lukas,
+      OS.map((s) => s.name),
+    );
+    await lukas.getByTestId('coach.select.coaching').click();
+    await expect(lukas.getByTestId('coaching.form.for')).toHaveText('für 8 Coachees');
+    // The dialog lists Tue W3 and Thu W3 as the windows of the grid that take coaching.
+    await expect(lukas.getByTestId('coaching.form.marked')).toHaveText(
+      'Coaching-Fenster: Dienstag 11:00–12:00, Donnerstag 11:00–12:00',
+    );
+    await fillWindow(lukas, 'Dienstag', '11:00–12:00', 'wöchentlich', '2026-10-20');
+    await shot('UJ-16.S57', 'CoachPlans', lukas);
+    await lukas.getByTestId('coaching.form.save').click();
+    await expect(lukas.getByTestId('coach.coachingMany')).toHaveCount(0);
+    await expect(lukas.getByTestId('coach.select.bar').getByTestId('coach.select')).toBeVisible();
+
+    // One appointment with eight students: each plan shows the card, Nora's total stays.
+    for (const name of [NORA.name, JONAS.name]) {
+      await openPlan(lukas, name);
+      await expect(lukas.getByTestId('coaching.card').first()).toHaveText('Coaching · Lukas Meier · Di 11:00–12:00');
+    }
+    await shot('UJ-16.S57', 'CoachPlans', lukas);
+    await nora.goto('/');
+    await showEpoch2(nora);
+    await expect(weekCell(nora, 2, 3).getByTestId('coaching.card')).toHaveText('Coaching · Lukas Meier');
+    await expect(nora.getByTestId('week.summary')).toHaveText(summary!);
+    await shot('UJ-16.S57', 'MyWeek', nora);
+
+    // Nora and her mother are told once; Mael's family is not.
+    await server.quiesce();
+    const told = 'Neue Coaching-Zeit: Dienstag 11:00–12:00, ab 20.10.2026 (Lukas Meier).';
+    const mirjam = await newPage();
+    const sandra = await newPage();
+    await signInByLink(mirjam, server, mail, MIRJAM);
+    await signInByLink(sandra, server, mail, SANDRA);
+    expect((await noticeList(nora)).filter((t) => t === told)).toHaveLength(1);
+    expect((await noticeList(mirjam)).filter((t) => t === told)).toHaveLength(1);
+    expect((await noticeList(sandra)).filter((t) => t.includes('Coaching'))).toEqual([]);
+    await shot('UJ-16.S57', 'Notifications', mirjam);
+  });
+
+  test('a second coaching every two weeks, and a change from a day on: Jonas leaves the group on 03.11. and gets Thursday @UJ-16.S58', async ({
+    page,
+    newPage,
+    server,
+    mail,
+    shot,
+  }) => {
+    await server.clock.set(COACHING_DAY);
+    await server.quiesce();
+    await useSession(page, 'karin');
+    const set = await withRpc(page, server, async (admin) => {
+      const world = await plannerWorld(admin);
+      await setUpGrids(admin);
+      await coachingSettings(admin);
+      await withoutLernzeit(admin, world);
+      const ids = await studentIds(admin);
+      return {
+        world,
+        ids,
+        standard: await gridId(admin, seed.grids.defaultName),
+        tue3: await windowOf(admin, 2, '11:00'),
+      };
+    });
+    const nora = await newPage();
+    await noraWithHerPlan(page, nora, server, mail, set.world);
+    const lukas = await newPage();
+    await useSession(lukas, 'lukas');
+    // After UJ-16.S57: the group appointment of the eight OS coachees on Tue W3 from 2026-10-20.
+    const own = await rawRpc(lukas.request, server.url);
+    try {
+      await saveAppointment(own, {
+        ...weekly(set.ids.get(NORA.name)!, set.standard, 2, set.tue3, [2026, 10, 20]),
+        studentIds: OS.map((s) => set.ids.get(s.name)!),
+      });
+    } finally {
+      own.close();
+    }
+    await server.quiesce();
+
+    // Nora alone: Thu W3 every two weeks from 22.10.
+    await openPlan(lukas, NORA.name);
+    await lukas.getByTestId('coaching.add').click();
+    await fillWindow(lukas, 'Donnerstag', '11:00–12:00', 'alle zwei Wochen', '2026-10-22');
+    await lukas.getByTestId('coaching.form.save').click();
+    await expect(lukas.getByTestId('coaching.form')).toHaveCount(0);
+    await expect(lukas.getByTestId('coaching.card')).toHaveText([
+      'Coaching · Lukas Meier · Di 11:00–12:00',
+      'Coaching · Lukas Meier · Do 11:00–12:00 · alle zwei Wochen',
+    ]);
+    await shot('UJ-16.S58', 'CoachPlans', lukas);
+    await nora.goto('/');
+    await showEpoch2(nora);
+    await expect(nora.getByTestId('coaching.card')).toHaveText([
+      'Coaching · Lukas Meier',
+      'Coaching · Lukas Meier · alle zwei Wochen',
+    ]);
+    await shot('UJ-16.S58', 'MyWeek', nora);
+    await server.quiesce();
+    expect(await noticeList(nora)).toContain(
+      'Neue Coaching-Zeit: Donnerstag 11:00–12:00, ab 22.10.2026 (Lukas Meier).',
+    );
+
+    // On 2026-11-02 Jonas leaves the group from 03.11. on and gets Thu W3 weekly from 05.11.
+    await server.clock.set('2026-11-02T09:00:00+01:00');
+    await server.quiesce();
+    await openPlan(lukas, JONAS.name, 2);
+    await lukas.getByTestId('coaching.item.delete').click();
+    await expect(lukas.getByTestId('coaching.delete.group')).toBeVisible();
+    await lukas.getByTestId('coaching.delete.from').fill('2026-11-03');
+    await shot('UJ-16.S58', 'CoachPlans', lukas);
+    await lukas.getByTestId('coaching.delete.one').click();
+    await expect(lukas.getByTestId('coaching.delete')).toHaveCount(0);
+    await lukas.getByTestId('coaching.add').click();
+    await fillWindow(lukas, 'Donnerstag', '11:00–12:00', 'wöchentlich', '2026-11-05');
+    await lukas.getByTestId('coaching.form.save').click();
+    await expect(lukas.getByTestId('coaching.form')).toHaveCount(0);
+    await expect(lukas.getByTestId('coaching.card')).toHaveText([
+      'Coaching · Lukas Meier · Di 11:00–12:00 · bis 02.11.',
+      'Coaching · Lukas Meier · Do 11:00–12:00 · ab 05.11.',
+    ]);
+    await server.quiesce();
+    // The sessions are made after the clock moved: Jonas and Tim read their notices.
+    const jonas = await newPage();
+    await signInByLink(jonas, server, mail, JONAS.email);
+    const tim = await newPage();
+    await signInByLink(tim, server, mail, TIM.email);
+    const jonasNotices = await noticeList(jonas);
+    expect(jonasNotices).toContain('Coaching-Termin entfällt: Dienstag 11:00–12:00, ab 03.11.2026 (Lukas Meier).');
+    expect(jonasNotices).toContain('Neue Coaching-Zeit: Donnerstag 11:00–12:00, ab 05.11.2026 (Lukas Meier).');
+    await shot('UJ-16.S58', 'Notifications', jonas);
+    // The seven others of the group are not told, and keep Tuesday without an end.
+    expect((await noticeList(tim)).filter((t) => t.includes('entfällt'))).toEqual([]);
+    await openPlan(lukas, TIM.name, 2);
+    await expect(lukas.getByTestId('coaching.card')).toHaveText(['Coaching · Lukas Meier · Di 11:00–12:00']);
+  });
+
+  test('the Coachees list marks who has no coaching yet, with the filter ohne Coaching, live @UJ-16.S59', async ({
+    page,
+    newPage,
+    newTab,
+    server,
+    shot,
+  }) => {
+    await server.clock.set(COACHING_DAY);
+    await server.quiesce();
+    await useSession(page, 'karin');
+    const mael = await withRpc(page, server, async (admin) => (await coachingWorld(admin, { settings: true })).mael);
+    await server.quiesce();
+    const lukas = await newPage();
+    await useSession(lukas, 'lukas');
+    await lukas.goto('/coachees');
+    await expect(lukas.getByTestId('coach.row')).toHaveCount(10);
+    await expect(lukas.getByTestId('coach.row.nocoaching')).toHaveCount(10);
+    await lukas.getByTestId('coach.filter.nocoaching').click();
+    await expect(lukas.getByTestId('coach.filter.nocoaching')).toHaveText('ohne Coaching (10)');
+    await expect(lukas.getByTestId('coach.row')).toHaveCount(10);
+    await shot('UJ-16.S59', 'CoachPlans', lukas);
+
+    // The appointment for Mael, entered in a second tab: the first one follows live.
+    const other = await newTab();
+    const rpc = await rawRpc(other.request, server.url);
+    try {
+      const grid = await withRpc(page, server, (admin) => gridId(admin, seed.grids.grids[0]!.name));
+      await saveAppointment(rpc, {
+        ...weekly(mael, grid, 3, '', [2026, 10, 21]),
+        windowId: '',
+        startsAt: '13:30',
+        endsAt: '14:00',
+      });
+    } finally {
+      rpc.close();
+    }
+    await expect(lukas.getByTestId('coach.row')).toHaveCount(9);
+    await expect(lukas.getByTestId('coach.row.nocoaching')).toHaveCount(9);
+    await expect(lukas.getByTestId('coach.filter.nocoaching')).toHaveText('ohne Coaching (9)');
+    await expect(row(lukas, 'Mael Wyss')).toHaveCount(0);
+    await lukas.getByTestId('coach.filter.nocoaching').click();
+    await expect(lukas.getByTestId('coach.row')).toHaveCount(10);
+    await expect(row(lukas, 'Mael Wyss').getByTestId('coach.row.nocoaching')).toHaveCount(0);
+    await shot('UJ-16.S59', 'CoachPlans', lukas);
+  });
+
+  test('an own time outside the windows, a third weekly one and a mixed selection: warnings with a reason, the school admin saves, no mixed grids @UJ-16.E48', async ({
+    page,
+    newPage,
+    server,
+    mail,
+    shot,
+  }) => {
+    await server.clock.set(COACHING_DAY);
+    await server.quiesce();
+    await useSession(page, 'karin');
+    const set = await withRpc(page, server, async (admin) => {
+      const world = await coachingWorld(admin, { settings: true });
+      return {
+        world,
+        standard: await gridId(admin, seed.grids.defaultName),
+        tue3: await windowOf(admin, 2, '11:00'),
+        thu3: await windowOf(admin, 4, '11:00'),
+      };
+    });
+    await server.quiesce();
+    const lukas = await newPage();
+    await useSession(lukas, 'lukas');
+    const own = await rawRpc(lukas.request, server.url);
+    const thursday = { ...weekly(set.world.nora, set.standard, 4, set.thu3, [2026, 10, 22]) };
+    thursday.repeat = CoachingRepeat.COACHING_REPEAT_BIWEEKLY;
+    try {
+      // After UJ-16.S58: Nora has Tuesday every week and Thursday every second week from 22.10.
+      await saveAppointment(own, weekly(set.world.nora, set.standard, 2, set.tue3, [2026, 10, 20]));
+      await saveAppointment(own, thursday);
+    } finally {
+      own.close();
+    }
+    const nora = await newPage();
+    const mirjam = await newPage();
+    await noraAccepts(page, nora, server, mail);
+    await signInByLink(mirjam, server, mail, MIRJAM);
+
+    // An own time on Friday outside the windows: the warning, a reason, the badge and the notice.
+    await openPlan(lukas, NORA.name);
+    await lukas.getByTestId('coaching.add').click();
+    await lukas.getByTestId('coaching.form.weekday').selectOption({ label: 'Freitag' });
+    await lukas.getByTestId('coaching.form.window').selectOption({ label: 'Eigene Zeit' });
+    await lukas.getByTestId('coaching.form.start').fill('14:00');
+    await lukas.getByTestId('coaching.form.end').fill('14:30');
+    await lukas.getByTestId('coaching.form.repeat').selectOption({ label: 'einmal' });
+    await lukas.getByTestId('coaching.form.first').fill('2026-11-13');
+    await lukas.getByTestId('coaching.form.save').click();
+    await expect(lukas.getByTestId('coaching.sheet.warning')).toHaveText([
+      'Nicht in den Coaching-Fenstern dieses Zeitrasters.',
+    ]);
+    await shot('UJ-16.E48', 'CoachPlans', lukas);
+    await lukas.getByTestId('coaching.sheet.reason').fill('Elterngespräch am Freitag');
+    await lukas.getByTestId('coaching.sheet.confirm').click();
+    await expect(lukas.getByTestId('coaching.sheet')).toHaveCount(0);
+    await expect(lukas.getByTestId('coaching.item.override')).toBeVisible();
+    expect(await newestAudit(page)).toContain('Elterngespräch am Freitag');
+    await server.quiesce();
+    const told = 'Neue Coaching-Zeit: Freitag 14:00–14:30, ab 13.11.2026 (Lukas Meier).';
+    expect(await noticeList(nora)).toContain(told);
+    expect(await noticeList(mirjam)).toContain(told);
+
+    // A weekly Thursday from 29.10. gives Nora three in the week from 02.11.: the warnings, then Abbrechen saves nothing.
+    await openPlan(lukas, NORA.name);
+    await lukas.getByTestId('coaching.add').click();
+    await fillWindow(lukas, 'Donnerstag', '11:00–12:00', 'wöchentlich', '2026-10-29');
+    await lukas.getByTestId('coaching.form.save').click();
+    await expect(lukas.getByTestId('coaching.sheet.warning').first()).toHaveText(
+      `${NORA.name} hätte in der Woche ab 02.11.2026 3 Coaching-Termine (höchstens 2).`,
+    );
+    await expect(lukas.getByTestId('coaching.sheet.warning')).toHaveCount(2);
+    await shot('UJ-16.E48', 'CoachPlans', lukas);
+    await lukas.getByTestId('coaching.sheet.back').click();
+    await lukas.getByTestId('coaching.form.cancel').click();
+    await expect(lukas.getByTestId('coaching.form')).toHaveCount(0);
+    const list = async () => (await withRpc(lukas, server, (r) => listAppointments(r, set.world.nora))).appointments;
+    expect(await list()).toHaveLength(3);
+
+    // The same call without a reason is refused with both warnings; the school admin saves it with a reason.
+    const weeklyThu = weekly(set.world.nora, set.standard, 4, set.thu3, [2026, 10, 29]);
+    const mine = await rawRpc(lukas.request, server.url);
+    try {
+      expect(await code(saveAppointment(mine, weeklyThu))).toBe(GrpcStatus.FAILED_PRECONDITION);
+      const checked = await saveAppointment(mine, weeklyThu, { checkOnly: true });
+      expect(checked.warnings.map((w) => w.code)).toEqual(['COACHING_MAX_REACHED', 'COACHING_OVERLAP']);
+    } finally {
+      mine.close();
+    }
+    expect(await list()).toHaveLength(3);
+    const admin = await rawRpc(page.request, server.url);
+    try {
+      await saveAppointment(admin, weeklyThu, { reason: 'Zusätzliche Förderung' });
+    } finally {
+      admin.close();
+    }
+    expect(await list()).toHaveLength(4);
+
+    // Nora and Mael use different grids: no Coaching eintragen, and a raw call is INVALID_ARGUMENT.
+    await pick(lukas, [NORA.name, 'Mael Wyss']);
+    await expect(lukas.getByTestId('coach.select.coaching')).toHaveCount(0);
+    await expect(lukas.getByTestId('coach.select.mixed')).toHaveText(
+      'Die ausgewählten Coachees haben verschiedene Zeitraster.',
+    );
+    await shot('UJ-16.E48', 'CoachPlans', lukas);
+    const both = await rawRpc(lukas.request, server.url);
+    try {
+      const mixed = {
+        ...weekly(set.world.nora, set.standard, 2, set.tue3, [2026, 10, 27]),
+        studentIds: [set.world.nora, set.world.mael],
+      };
+      expect(await code(saveAppointment(both, mixed))).toBe(GrpcStatus.INVALID_ARGUMENT);
+    } finally {
+      both.close();
+    }
   });
 });

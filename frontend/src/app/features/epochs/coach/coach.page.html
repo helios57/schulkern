@@ -52,6 +52,19 @@
         @if (coachees().length === 0) {
           <p class="sk-sm sk-muted" data-e2e="coach.empty">{{ i18n.t('epochs.coach.empty.list') }}</p>
         }
+        @if (withoutCoaching() || missing() > 0) {
+          <div class="sk-actions" data-e2e="coach.filter">
+            <button
+              skButton
+              type="button"
+              [attr.aria-pressed]="withoutCoaching()"
+              (click)="withoutCoaching.set(!withoutCoaching())"
+              data-e2e="coach.filter.nocoaching"
+            >
+              {{ i18n.t('epochs.coach.filter.nocoaching', { n: missing() }) }}
+            </button>
+          </div>
+        }
         @if (canSelect()) {
           <div class="sk-actions" data-e2e="coach.select.bar">
             @if (!selecting()) {
@@ -69,11 +82,36 @@
               >
                 {{ i18n.t('epochs.unlockMany.open', { n: picked().size }) }}
               </button>
+              @if (pickedGrid()) {
+                <button
+                  skButton
+                  variant="primary"
+                  type="button"
+                  [disabled]="coachingMany() || unlocking()"
+                  (click)="coachingMany.set(true)"
+                  data-e2e="coach.select.coaching"
+                >
+                  {{ i18n.t('epochs.coach.select.coaching', { n: picked().size }) }}
+                </button>
+              }
               <button skButton variant="ghost" type="button" (click)="stopSelecting()" data-e2e="coach.select.cancel">
                 {{ i18n.t('epochs.unlockMany.selectCancel') }}
               </button>
             }
           </div>
+        }
+        @if (selecting() && mixedGrids()) {
+          <p class="sk-sm sk-muted" data-e2e="coach.select.mixed">{{ i18n.t('plan.coaching.error.grids') }}</p>
+        }
+        @if (selecting() && coachingMany()) {
+          <sk-coaching-form
+            [studentIds]="pickedIds()"
+            [studentNames]="pickedNames()"
+            [gridId]="pickedGrid()"
+            (saved)="leaveCoaching()"
+            (closed)="coachingMany.set(false)"
+            data-e2e="coach.coachingMany"
+          />
         }
         @if (selecting() && unlocking()) {
           <sk-grid-unlock-several
@@ -743,6 +781,11 @@
         @if (c.belowMinimum) {
           <span skChip tone="warn" data-e2e="coach.row.low"
             ><sk-icon name="alert" />{{ i18n.t('epochs.coach.row.low') }}</span
+          >
+        }
+        @if (c.coachingMissing) {
+          <span skChip tone="warn" data-e2e="coach.row.nocoaching"
+            ><sk-icon name="clock" />{{ i18n.t('epochs.coach.row.nocoaching') }}</span
           >
         }
         @if (c.override) {

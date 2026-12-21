@@ -872,5 +872,8 @@
   "coaching.childOnly": "only the child is notified",
   "coaching.error.load": "The coaching settings could not be loaded.",
   "coaching.error.fixed": "A fixed block cannot be selected.",
-  "coaching.error.failed": "That did not work. Please try again."
+  "coaching.error.failed": "That did not work. Please try again.",
+  "coach.row.nocoaching": "Coaching not entered",
+  "coach.filter.nocoaching": "without coaching ({n})",
+  "coach.select.coaching": "Enter coaching ({n})"
 }

@@ -185,9 +185,9 @@
 
 ### CoachingService
 
-- /api/v1/schulkern.epochs.v1.CoachingService/DeleteCoachingAppointment  [roles TEACHER,SCHOOL_ADMIN]: Removes an appointment with all its days, once per idempotency key.
+- /api/v1/schulkern.epochs.v1.CoachingService/DeleteCoachingAppointment  [roles TEACHER,SCHOOL_ADMIN]: Removes an appointment, once per idempotency key: with all its days, or with from_day from that day on (a stored appointment that began before it ends the day before; a one-off goes whole).
 - /api/v1/schulkern.epochs.v1.CoachingService/ListCoachingAppointments  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The appointments of one student that meet an epoch (first day on or before the epoch's last day, last day on or after its first day), or, with coach_user_id, the appointments of that coach (the caller herself, or any ...
-- /api/v1/schulkern.epochs.v1.CoachingService/SaveCoachingAppointment  [roles TEACHER,SCHOOL_ADMIN]: Enters a new appointment, or changes one in place (appointment.id set: the weekday, window or time, repetition, days, note and students; the weeks before a change keep their cards only when a later slice's *ab* is use...
+- /api/v1/schulkern.epochs.v1.CoachingService/SaveCoachingAppointment  [roles TEACHER,SCHOOL_ADMIN]: Enters a new appointment, or changes one (appointment.id set: the weekday, window or time, repetition, days, note and students).
 
 ### CompletionService
 

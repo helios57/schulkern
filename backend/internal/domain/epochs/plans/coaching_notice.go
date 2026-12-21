@@ -74,7 +74,11 @@ func (c *CoachingService) tellStudents(ctx context.Context, tx pgx.Tx, now time.
 		case inNew && !inOld:
 			n = notify.Notice{Kind: KindCoachingNew, Params: notify.Params{Subject: a.coachName, After: a.enc(a.first)}}
 		case inOld && !inNew:
-			n = notify.Notice{Kind: KindCoachingRemoved, Params: notify.Params{Subject: prev.coachName, After: prev.enc(laterDay(prev.first, today))}}
+			day := laterDay(prev.first, today)
+			if !prev.leaves.IsZero() {
+				day = prev.leaves
+			}
+			n = notify.Notice{Kind: KindCoachingRemoved, Params: notify.Params{Subject: prev.coachName, After: prev.enc(day)}}
 		case !a.sameTime(prev):
 			n = notify.Notice{Kind: KindCoachingChanged, Params: notify.Params{Subject: a.coachName, Before: prev.enc(prev.first), After: a.enc(a.first)}}
 		default:

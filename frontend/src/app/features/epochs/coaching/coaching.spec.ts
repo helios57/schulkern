@@ -35,6 +35,8 @@ const appointment = (extra: Partial<CoachingAppointment> = {}): CoachingAppointm
   overlap: false,
   overlapOfferingIds: [],
   inHolidays: false,
+  startsInEpoch: false,
+  endsInEpoch: false,
   ...extra,
 });
 
@@ -108,6 +110,8 @@ describe('the coaching appointments of a week (slice 2F.9d)', () => {
       startsAt: '11:00',
       endsAt: '12:00',
       week: undefined,
+      count: 0,
+      max: 0,
       ...extra,
     });
     expect(warningLine(i18n, w({}))).toBe(
@@ -118,12 +122,10 @@ describe('the coaching appointments of a week (slice 2F.9d)', () => {
       'plan.coaching.warn.overlap.anon(Lernzeit,modules.day.2,11:00,12:00)',
     );
     expect(warningLine(i18n, w({ code: 'COACHING_NO_DAY' }))).toBe('plan.coaching.warn.noday');
-    expect(warningLine(i18n, w({ code: 'COACHING_WINDOW_NOT_ALLOWED' }))).toBe(
-      'plan.coaching.warn.window(Nora Keller)',
-    );
-    expect(warningLine(i18n, w({ code: 'COACHING_MAX_REACHED', week: { year: 2026, month: 10, day: 19 } }))).toBe(
-      'plan.coaching.warn.max(Nora Keller,19.10.2026)',
-    );
+    expect(warningLine(i18n, w({ code: 'COACHING_WINDOW_NOT_ALLOWED' }))).toBe('plan.coaching.warn.window');
+    expect(
+      warningLine(i18n, w({ code: 'COACHING_MAX_REACHED', week: { year: 2026, month: 11, day: 2 }, count: 3, max: 2 })),
+    ).toBe('plan.coaching.warn.max(Nora Keller,02.11.2026,3,2)');
   });
 
   describe('the form', () => {
@@ -172,7 +174,10 @@ describe('the coaching appointments of a week (slice 2F.9d)', () => {
         first: '2026-10-21',
         last: '2026-12-16',
       });
-      expect(checkDraft(draft)).toBeUndefined();
+      // A stored appointment changes from a day on: the *Ab* field, not the first day.
+      expect(checkDraft(draft)).toBe('from');
+      expect(checkDraft({ ...draft, from: '2026-11-03' })).toBeUndefined();
+      expect(checkDraft({ ...draft, from: '2026-11-03', last: '2026-11-01' })).toBe('last');
     });
   });
 });

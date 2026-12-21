@@ -872,5 +872,8 @@
   "coaching.childOnly": "nur das Kind wird benachrichtigt",
   "coaching.error.load": "Die Coaching-Einstellungen konnten nicht geladen werden.",
   "coaching.error.fixed": "Ein fester Block kann nicht gewählt werden.",
-  "coaching.error.failed": "Das hat nicht geklappt. Bitte noch einmal versuchen."
+  "coaching.error.failed": "Das hat nicht geklappt. Bitte noch einmal versuchen.",
+  "coach.row.nocoaching": "Coaching nicht eingetragen",
+  "coach.filter.nocoaching": "ohne Coaching ({n})",
+  "coach.select.coaching": "Coaching eintragen ({n})"
 }

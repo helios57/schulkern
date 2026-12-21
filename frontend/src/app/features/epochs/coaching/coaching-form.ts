@@ -3,6 +3,7 @@ import { GrpcError, GrpcStatus } from 'nggorpc';
 import { CoachingAppointment, CoachingRepeat, CoachingWarning } from '../../../../gen/schulkern/epochs/v1/coaching';
 import { TimeWindow } from '../../../../gen/schulkern/core/v1/settings';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { SessionStore } from '../../../core/rpc/session.store';
 import { Button } from '../../../ui/button';
 import { WEEKDAYS } from '../plan/plan';
 import {
@@ -15,6 +16,7 @@ import {
   checkDraft,
   draftOf,
   emptyDraft,
+  isoDay,
   parseIso,
   warningLine,
   weekdayOfDate,
@@ -85,6 +87,9 @@ const REFUSALS: Readonly<Record<string, I18nKey>> = {
                 {{ i18n.t('plan.coaching.form.window.own') }}
               </option>
             </select>
+            @if (markedText()) {
+              <div class="sk-help" data-e2e="coaching.form.marked">{{ markedText() }}</div>
+            }
           </div>
           @if (!draft().windowId) {
             <div class="sk-row">
@@ -123,20 +128,38 @@ const REFUSALS: Readonly<Record<string, I18nKey>> = {
               }
             </select>
           </div>
-          <div class="sk-field">
-            <label class="sk-label" for="cf-first">{{ i18n.t('plan.coaching.form.first') }}</label>
-            <input
-              class="sk-input sk-num"
-              id="cf-first"
-              type="date"
-              [value]="draft().first"
-              (input)="patch({ first: value($event) })"
-              data-e2e="coaching.form.first"
-            />
-            @if (error() === 'first') {
-              <div class="sk-error" role="alert" data-e2e="coaching.form.error">{{ errorText() }}</div>
-            }
-          </div>
+          @if (appointment()) {
+            <div class="sk-field">
+              <label class="sk-label" for="cf-from">{{ i18n.t('plan.coaching.form.from') }}</label>
+              <input
+                class="sk-input sk-num"
+                id="cf-from"
+                type="date"
+                [value]="draft().from"
+                (input)="patch({ from: value($event) })"
+                data-e2e="coaching.form.from"
+              />
+              <div class="sk-help">{{ i18n.t('plan.coaching.form.from.help') }}</div>
+              @if (error() === 'from') {
+                <div class="sk-error" role="alert" data-e2e="coaching.form.error">{{ errorText() }}</div>
+              }
+            </div>
+          } @else {
+            <div class="sk-field">
+              <label class="sk-label" for="cf-first">{{ i18n.t('plan.coaching.form.first') }}</label>
+              <input
+                class="sk-input sk-num"
+                id="cf-first"
+                type="date"
+                [value]="draft().first"
+                (input)="patch({ first: value($event) })"
+                data-e2e="coaching.form.first"
+              />
+              @if (error() === 'first') {
+                <div class="sk-error" role="alert" data-e2e="coaching.form.error">{{ errorText() }}</div>
+              }
+            </div>
+          }
           @if (draft().repeat !== once) {
             <div class="sk-field">
               <label class="sk-label" for="cf-last">{{ i18n.t('plan.coaching.form.last') }}</label>
@@ -245,6 +268,7 @@ const REFUSALS: Readonly<Record<string, I18nKey>> = {
 export class CoachingForm implements OnInit {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(CoachingAppointmentsApi);
+  private readonly session = inject(SessionStore);
   protected readonly days = WEEKDAYS;
   protected readonly once = CoachingRepeat.COACHING_REPEAT_ONCE;
   protected readonly noteMax = NOTE_MAX;
@@ -277,8 +301,23 @@ export class CoachingForm implements OnInit {
   protected readonly failed = signal<I18nKey | undefined>(undefined);
   private readonly key = crypto.randomUUID();
   private readonly windows = signal<readonly TimeWindow[]>([]);
+  /** The windows marked *Coaching wählbar* (none marked: every window is allowed). */
+  private readonly marked = signal<readonly string[]>([]);
+  /** "Coaching-Fenster: Dienstag 11:00–12:00, Donnerstag 11:00–12:00". */
+  protected readonly markedText = computed(() => {
+    const list = this.windows().filter((w) => this.marked().includes(w.id));
+    return list.length === 0
+      ? ''
+      : this.i18n.t('plan.coaching.form.marked', {
+          list: list.map((w) => `${this.i18n.t(this.dayKey(w.weekday))} ${w.startsAt}–${w.endsAt}`).join(', '),
+        });
+  });
 
-  protected readonly names = computed(() => this.studentNames().join(', '));
+  /** The names after "für": up to three, else the count. */
+  protected readonly names = computed(() => {
+    const list = this.appointment()?.studentNames.length ? this.appointment()!.studentNames : this.studentNames();
+    return list.length > 3 ? this.i18n.t('plan.coaching.form.many', { n: String(list.length) }) : list.join(', ');
+  });
   protected readonly windowsOfDay = computed(() => this.windows().filter((w) => w.weekday === this.draft().weekday));
   protected readonly warningLines = computed(() => (this.warnings() ?? []).map((w) => warningLine(this.i18n, w)));
   protected readonly errorText = computed(() => {
@@ -297,11 +336,19 @@ export class CoachingForm implements OnInit {
   ngOnInit(): void {
     // The form opens on the appointment to change, else empty; the windows of the grid follow.
     const a = this.appointment();
-    if (a) this.draft.set(draftOf(a));
+    if (a) this.draft.set({ ...draftOf(a), from: isoDay(this.session.me()?.today) });
     this.api.windows(this.gridId()).then(
       (list) => this.windows.set(list),
       (error: unknown) => console.warn('the time windows did not load', error),
     );
+    // The marked windows are those of the students' grid: one of them tells.
+    const first = this.studentIds()[0];
+    if (first) {
+      this.api.list({ studentId: first }).then(
+        (answer) => this.marked.set(answer.markedWindowIds),
+        (error: unknown) => console.warn('the marked windows did not load', error),
+      );
+    }
   }
 
   protected dayKey(d: number): I18nKey {
@@ -350,18 +397,23 @@ export class CoachingForm implements OnInit {
     this.busy.set(true);
     this.failed.set(undefined);
     try {
-      const checked = await this.api.save(this.key, this.request(), { checkOnly: true });
+      const checked = await this.api.save(this.key, this.request(), { checkOnly: true, fromDay: this.fromDay() });
       if (checked.warnings.length > 0) {
         this.warnings.set(checked.warnings);
         return;
       }
-      await this.api.save(this.key, this.request());
+      await this.api.save(this.key, this.request(), { fromDay: this.fromDay() });
       this.saved.emit();
     } catch (error) {
       this.fail(error);
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** The day a change of a stored appointment begins; none for a new one. */
+  private fromDay() {
+    return this.appointment() ? parseIso(this.draft().from) : undefined;
   }
 
   /** *Trotzdem speichern*: saves over the warnings with the reason. */
@@ -374,7 +426,7 @@ export class CoachingForm implements OnInit {
     this.busy.set(true);
     this.failed.set(undefined);
     try {
-      await this.api.save(this.key, this.request(), { overrideReason: this.reason().trim() });
+      await this.api.save(this.key, this.request(), { overrideReason: this.reason().trim(), fromDay: this.fromDay() });
       this.saved.emit();
     } catch (error) {
       this.fail(error);

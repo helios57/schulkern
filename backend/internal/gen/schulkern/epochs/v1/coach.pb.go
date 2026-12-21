@@ -126,8 +126,13 @@ type Coachee struct {
 	MinimumTenths int32 `protobuf:"varint,14,opt,name=minimum_tenths,json=minimumTenths,proto3" json:"minimum_tenths,omitempty"`
 	// The plan's target is an individual one (*Eigene Vorgabe*).
 	TargetIndividual bool `protobuf:"varint,15,opt,name=target_individual,json=targetIndividual,proto3" json:"target_individual,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The coachee's time grid of today (UUID): the choice of several coachees for one coaching appointment needs one grid (slice 2F.9e).
+	GridId string `protobuf:"bytes,16,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
+	// The grid takes coaching appointments and the coachee has none from the current week to the end of the school year (*Coaching nicht
+	// eingetragen*, filter *ohne Coaching*; slice 2F.9e, REQ-CUST-ACAD-054).
+	CoachingMissing bool `protobuf:"varint,17,opt,name=coaching_missing,json=coachingMissing,proto3" json:"coaching_missing,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Coachee) Reset() {
@@ -261,6 +266,20 @@ func (x *Coachee) GetMinimumTenths() int32 {
 func (x *Coachee) GetTargetIndividual() bool {
 	if x != nil {
 		return x.TargetIndividual
+	}
+	return false
+}
+
+func (x *Coachee) GetGridId() string {
+	if x != nil {
+		return x.GridId
+	}
+	return ""
+}
+
+func (x *Coachee) GetCoachingMissing() bool {
+	if x != nil {
+		return x.CoachingMissing
 	}
 	return false
 }
@@ -1400,7 +1419,7 @@ const file_schulkern_epochs_v1_coach_proto_rawDesc = "" +
 	"\n" +
 	"min_tenths\x18\x02 \x01(\x05R\tminTenths\x12\x1d\n" +
 	"\n" +
-	"max_tenths\x18\x03 \x01(\x05R\tmaxTenths\"\xb0\x04\n" +
+	"max_tenths\x18\x03 \x01(\x05R\tmaxTenths\"\xf4\x04\n" +
 	"\aCoachee\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
@@ -1419,7 +1438,9 @@ const file_schulkern_epochs_v1_coach_proto_rawDesc = "" +
 	"\boverride\x18\f \x01(\bR\boverride\x12/\n" +
 	"\x05bands\x18\r \x03(\v2\x19.schulkern.epochs.v1.BandR\x05bands\x12%\n" +
 	"\x0eminimum_tenths\x18\x0e \x01(\x05R\rminimumTenths\x12+\n" +
-	"\x11target_individual\x18\x0f \x01(\bR\x10targetIndividual\"0\n" +
+	"\x11target_individual\x18\x0f \x01(\bR\x10targetIndividual\x12\x17\n" +
+	"\agrid_id\x18\x10 \x01(\tR\x06gridId\x12)\n" +
+	"\x10coaching_missing\x18\x11 \x01(\bR\x0fcoachingMissing\"0\n" +
 	"\x13ListCoacheesRequest\x12\x19\n" +
 	"\bepoch_id\x18\x01 \x01(\tR\aepochId\"\xe0\x02\n" +
 	"\x14ListCoacheesResponse\x120\n" +

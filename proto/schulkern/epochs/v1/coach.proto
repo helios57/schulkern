@@ -111,6 +111,11 @@ message Coachee {
   int32 minimum_tenths = 14;
   // The plan's target is an individual one (*Eigene Vorgabe*).
   bool target_individual = 15;
+  // The coachee's time grid of today (UUID): the choice of several coachees for one coaching appointment needs one grid (slice 2F.9e).
+  string grid_id = 16;
+  // The grid takes coaching appointments and the coachee has none from the current week to the end of the school year (*Coaching nicht
+  // eingetragen*, filter *ohne Coaching*; slice 2F.9e, REQ-CUST-ACAD-054).
+  bool coaching_missing = 17;
 }
 
 // Asks for the caller's coachees with the state of their plan for one epoch.

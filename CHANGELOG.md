@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-21: slice 2F.9e, group appointments, changes from a day on and coachees without coaching (issue 350, wish 176)
+
+A coach selects several coachees of one grid in *Coachees* and enters one coaching appointment for all of them (*Coaching eintragen (n)*; a choice from different grids offers none). Changing an appointment asks *Ab* (the weeks before stay as they were) and *Entfernen* of a group appointment takes out one child or all from a day on; the appointment ends the day before and the changed one is new, so only the children concerned are told. The warning over *Höchstens pro Woche* names the child, the week, the count and the maximum. A coach move takes the student out of the old coach's appointments from that day on. *Coachees* marks *Coaching nicht eingetragen* and filters *ohne Coaching*, live; cards say *ab* and *bis* where an appointment does not hold the whole epoch. `from_day` on `SaveCoachingAppointment` and `DeleteCoachingAppointment`; no migration.
+
 ## 2026-12-21: slice 2F.9d, the coach enters a coaching appointment (issue 349, wish 176)
 
 A coach enters a coaching appointment for one coachee in her plan (*Coaching eintragen*: weekday, a window of the grid or an own time, repetition, first and last day, note); the card *Coaching* shows in the coach's plan, on her *Start*, in the student's and guardians' *Meine Woche* and in the week plan PDF, without WS. Warnings (outside the windows *Coaching wählbar*, over *Höchstens pro Woche*, overlap) are saved with a reason; the child, and the guardians where the grid says so, are told. New service `CoachingService` (`ListCoachingAppointments`, `SaveCoachingAppointment`, `DeleteCoachingAppointment`), migration 0154; a window that becomes a fixed block loses its mark *Coaching wählbar*.

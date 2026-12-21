@@ -96,7 +96,9 @@ export function cardLine(i18n: I18n, a: CoachingAppointment, mode: CardMode): st
   } else {
     const key = repeatKey(a.repeat);
     if (key) parts.push(i18n.t(key));
-    if (mode === 'start') parts.push(i18n.t('plan.coaching.from', { day: shortDay(a.firstDay) }));
+    // The days of an appointment that does not hold the whole epoch: from a day on and until a day.
+    if (mode === 'start' || a.startsInEpoch) parts.push(i18n.t('plan.coaching.from', { day: shortDay(a.firstDay) }));
+    if (a.endsInEpoch) parts.push(i18n.t('plan.coaching.until', { day: shortDay(a.lastDay) }));
   }
   if (a.note) parts.push(a.note);
   return parts.join(' · ');
@@ -106,11 +108,16 @@ export function cardLine(i18n: I18n, a: CoachingAppointment, mode: CardMode): st
 export function warningLine(i18n: I18n, w: CoachingWarning): string {
   switch (w.code) {
     case 'COACHING_WINDOW_NOT_ALLOWED':
-      return i18n.t('plan.coaching.warn.window', { name: w.studentName });
+      return i18n.t('plan.coaching.warn.window');
     case 'COACHING_NO_DAY':
       return i18n.t('plan.coaching.warn.noday');
     case 'COACHING_MAX_REACHED':
-      return i18n.t('plan.coaching.warn.max', { name: w.studentName, week: shortDay(w.week, true) });
+      return i18n.t('plan.coaching.warn.max', {
+        name: w.studentName,
+        week: shortDay(w.week, true),
+        count: String(w.count),
+        max: String(w.max),
+      });
     default: {
       const when = { title: w.title, day: i18n.t(DAYS[w.weekday - 1] ?? DAYS[0]), from: w.startsAt, to: w.endsAt };
       return w.studentName
@@ -134,6 +141,8 @@ export interface CoachingDraft {
   /** "2026-12-16" or empty for the end of the school year. */
   last: string;
   note: string;
+  /** "2026-11-03": the day a change of a stored appointment begins (*ab*); unused for a new one. */
+  from: string;
 }
 
 /** An empty form. */
@@ -148,6 +157,7 @@ export function emptyDraft(): CoachingDraft {
     first: '',
     last: '',
     note: '',
+    from: '',
   };
 }
 
@@ -163,11 +173,12 @@ export function draftOf(a: CoachingAppointment): CoachingDraft {
     first: isoDay(a.firstDay),
     last: isoDay(a.lastDay),
     note: a.note,
+    from: '',
   };
 }
 
 /** The field a form refuses, or undefined when it can be sent. */
-export type DraftError = 'weekday' | 'time' | 'first' | 'last' | 'note';
+export type DraftError = 'weekday' | 'time' | 'first' | 'last' | 'note' | 'from';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -175,11 +186,14 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 export function checkDraft(d: CoachingDraft): DraftError | undefined {
   if (d.weekday < 1 || d.weekday > 5) return 'weekday';
   if (!d.windowId && !(TIME.test(d.start) && TIME.test(d.end) && d.start < d.end)) return 'time';
-  const first = parseIso(d.first);
-  if (!first || weekdayOfDate(first) !== d.weekday) return 'first';
+  // A stored appointment changes from a day on (*ab*); its first day follows from that day on the server.
+  const changing = d.id !== '';
+  const first = parseIso(changing ? d.from : d.first);
+  if (changing && !first) return 'from';
+  if (!changing && (!first || weekdayOfDate(first) !== d.weekday)) return 'first';
   if (d.repeat !== CoachingRepeat.COACHING_REPEAT_ONCE && d.last) {
     const last = parseIso(d.last);
-    if (!last || d.last < d.first) return 'last';
+    if (!last || d.last < (changing ? d.from : d.first)) return 'last';
   }
   if (d.note.length > NOTE_MAX) return 'note';
   return undefined;
@@ -208,6 +222,8 @@ export function appointmentOf(d: CoachingDraft, studentIds: readonly string[]): 
     overlap: false,
     overlapOfferingIds: [],
     inHolidays: false,
+    startsInEpoch: false,
+    endsInEpoch: false,
   };
 }
 
@@ -218,6 +234,7 @@ export const DRAFT_ERROR_KEY: Readonly<Record<DraftError, I18nKey>> = {
   first: 'plan.coaching.error.first',
   last: 'plan.coaching.error.last',
   note: 'plan.coaching.error.note',
+  from: 'plan.coaching.error.from',
 };
 
 /** The appointments a view shows, loaded again whenever the key changes or an appointment event arrives. */

@@ -59,6 +59,8 @@ type appt struct {
 	note, reason                       string
 	version                            int64
 	students, names                    []string
+	// leaves is, on a copy read by the notices, the day students left out of a group stop having it.
+	leaves time.Time
 }
 
 const apptSelect = `
@@ -275,9 +277,11 @@ func (c *CoachingService) ListCoachingAppointments(ctx context.Context, req *epo
 		if err != nil {
 			return nil, s.done("finding the grid", err)
 		}
-		if err := s.pool.QueryRow(ctx, `SELECT coalesce((SELECT enabled FROM coaching_grid_settings WHERE grid_id = $1::uuid), false)`, grid).Scan(&out.Enabled); err != nil {
+		g, err := coachingOf(ctx, s.pool, grid)
+		if err != nil {
 			return nil, s.done("reading the settings", err)
 		}
+		out.Enabled, out.MarkedWindowIds = g.enabled, g.marked
 	}
 	list, err := loadAppts(ctx, s.pool, where, false, args...)
 	if err != nil {
@@ -297,6 +301,8 @@ func (c *CoachingService) ListCoachingAppointments(ctx context.Context, req *epo
 			continue
 		}
 		pa := a.proto(reason || a.coach == p.UserID)
+		pa.StartsInEpoch = !a.first.Before(e.First.AddDate(0, 0, 7))
+		pa.EndsInEpoch = a.repeat != repeatOnce && a.last.Before(e.Last.AddDate(0, 0, -6))
 		if held {
 			pa.InHolidays = true
 			out.Appointments = append(out.Appointments, pa)

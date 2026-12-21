@@ -68,6 +68,13 @@ export interface Coachee {
   minimumTenths: number;
   /** The plan's target is an individual one (*Eigene Vorgabe*). */
   targetIndividual: boolean;
+  /** The coachee's time grid of today (UUID): the choice of several coachees for one coaching appointment needs one grid (slice 2F.9e). */
+  gridId: string;
+  /**
+   * The grid takes coaching appointments and the coachee has none from the current week to the end of the school year (*Coaching nicht
+   * eingetragen*, filter *ohne Coaching*; slice 2F.9e, REQ-CUST-ACAD-054).
+   */
+  coachingMissing: boolean;
 }
 
 /** Asks for the caller's coachees with the state of their plan for one epoch. */
@@ -440,6 +447,8 @@ function createBaseCoachee(): Coachee {
     bands: [],
     minimumTenths: 0,
     targetIndividual: false,
+    gridId: "",
+    coachingMissing: false,
   };
 }
 
@@ -489,6 +498,12 @@ export const Coachee: MessageFns<Coachee> = {
     }
     if (message.targetIndividual !== false) {
       writer.uint32(120).bool(message.targetIndividual);
+    }
+    if (message.gridId !== "") {
+      writer.uint32(130).string(message.gridId);
+    }
+    if (message.coachingMissing !== false) {
+      writer.uint32(136).bool(message.coachingMissing);
     }
     return writer;
   },
@@ -626,6 +641,22 @@ export const Coachee: MessageFns<Coachee> = {
             message.targetIndividual = reader.bool();
             continue;
           }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
+          case 17: {
+            if (tag !== 136) {
+              break;
+            }
+
+            message.coachingMissing = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -697,6 +728,16 @@ export const Coachee: MessageFns<Coachee> = {
         : isSet(object.target_individual)
         ? globalThis.Boolean(object.target_individual)
         : false,
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
+      coachingMissing: isSet(object.coachingMissing)
+        ? globalThis.Boolean(object.coachingMissing)
+        : isSet(object.coaching_missing)
+        ? globalThis.Boolean(object.coaching_missing)
+        : false,
     };
   },
 
@@ -747,6 +788,12 @@ export const Coachee: MessageFns<Coachee> = {
     if (message.targetIndividual !== false) {
       obj.targetIndividual = message.targetIndividual;
     }
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
+    if (message.coachingMissing !== false) {
+      obj.coachingMissing = message.coachingMissing;
+    }
     return obj;
   },
 
@@ -770,6 +817,8 @@ export const Coachee: MessageFns<Coachee> = {
     message.bands = object.bands?.map((e) => Band.fromPartial(e)) || [];
     message.minimumTenths = object.minimumTenths ?? 0;
     message.targetIndividual = object.targetIndividual ?? false;
+    message.gridId = object.gridId ?? "";
+    message.coachingMissing = object.coachingMissing ?? false;
     return message;
   },
 };

@@ -74,8 +74,12 @@ a{color:inherit}
           <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px">
             <button class="sk-btn" type="button" style="min-height: 44px">Auswählen</button>
             <button class="sk-btn sk-btn--primary" type="button" style="min-height: 44px">Andere Stufe freischalten (3)</button>
+            <button class="sk-btn sk-btn--primary" type="button" style="min-height: 44px">Coaching eintragen (8)</button>
             <button class="sk-btn sk-btn--ghost" type="button" style="min-height: 44px">Auswahl beenden</button>
+            <button class="sk-btn" type="button" aria-pressed="false" style="min-height: 44px">ohne Coaching (10)</button>
           </div>
+          <p class="sk-sm sk-muted" style="margin: 0 0 8px">Die ausgewählten Coachees haben verschiedene Zeitraster.</p>
+          <span class="sk-chip sk-chip--warn" style="margin-bottom: 8px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Coaching nicht eingetragen</span>
           <section class="sk-sheet" aria-label="Andere Stufe freischalten" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px">
             <h2 class="sk-h3" style="margin: 0">Andere Stufe freischalten</h2>
             <p class="sk-sm sk-muted" style="margin: 0">Schuljahr 2026/27</p>
@@ -316,6 +320,24 @@ a{color:inherit}
               </div>
               <div class="sk-field"><label class="sk-label" for="co-note">Notiz</label><textarea id="co-note" class="sk-input" rows="2" maxlength="120">Lernstand besprechen</textarea><div class="sk-help">Höchstens 120 Zeichen.</div></div>
               <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary">Speichern</button><button type="button" class="sk-btn">Abbrechen</button></div>
+            </section>
+            <section class="sk-card" aria-label="Coaching ändern" style="display: flex; flex-direction: column; gap: 10px">
+              <h3 class="sk-h3" style="margin: 0">Coaching ändern</h3>
+              <p class="sk-sm sk-muted" style="margin: 0">für 8 Coachees</p>
+              <div class="sk-field"><label class="sk-label" for="co-win2">Zeit</label><select id="co-win2" class="sk-input"><option selected>11:00–12:00</option><option>Eigene Zeit</option></select><div class="sk-help">Coaching-Fenster: Dienstag 11:00–12:00, Donnerstag 11:00–12:00</div></div>
+              <div class="sk-field"><label class="sk-label" for="co-ab">Ab</label><input id="co-ab" class="sk-input sk-num" type="text" inputmode="numeric" autocomplete="off" value="03.11.2026"><div class="sk-help">Die Wochen davor bleiben, wie sie waren.</div></div>
+              <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary">Speichern</button><button type="button" class="sk-btn">Abbrechen</button></div>
+            </section>
+            <section class="sk-card" aria-label="Coaching-Termin entfernen" style="display: flex; flex-direction: column; gap: 8px">
+              <h3 class="sk-h3" style="margin: 0">Coaching-Termin entfernen? Coaching · Lukas Meier · Di 11:00–12:00</h3>
+              <p class="sk-sm" style="margin: 0">Dieser Termin gilt auch für andere Coachees.</p>
+              <div class="sk-field"><label class="sk-label" for="co-rm">Entfernen ab</label><input id="co-rm" class="sk-input sk-num" type="text" inputmode="numeric" autocomplete="off" value="03.11.2026"></div>
+              <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" style="min-height: 44px">Nur Jonas entfernen</button><button type="button" class="sk-btn" style="min-height: 44px">Für alle entfernen</button><button type="button" class="sk-btn sk-btn--ghost" style="min-height: 44px">Behalten</button></div>
+            </section>
+            <section class="sk-card" aria-label="Warnungen" style="display: flex; flex-direction: column; gap: 8px">
+              <h3 class="sk-h3" style="margin: 0">Überschneidung</h3>
+              <ul class="sk-list"><li style="min-height: 44px"><span class="sk-list-main"><span class="sk-list-title">Nora Keller hätte in der Woche ab 02.11.2026 3 Coaching-Termine (höchstens 2).</span></span></li><li style="min-height: 44px"><span class="sk-list-main"><span class="sk-list-title">Nora Keller: Coaching (Donnerstag 11:00–12:00)</span></span></li><li style="min-height: 44px"><span class="sk-list-main"><span class="sk-list-title">Nicht in den Coaching-Fenstern dieses Zeitrasters.</span></span></li></ul>
+              <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary">Trotzdem speichern</button><button type="button" class="sk-btn">Zurück</button></div>
             </section>
             <section class="sk-card" aria-label="Überschneidung" style="display: flex; flex-direction: column; gap: 8px">
               <h3 class="sk-h3" style="margin: 0">Überschneidung</h3>
