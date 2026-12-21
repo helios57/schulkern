@@ -1,6 +1,6 @@
 import type { APIRequestContext } from '@playwright/test';
 import { expect, test } from '../../fixtures';
-import type { Server } from '../../fixtures/harness';
+import { DEMO_MAIL_DOMAIN as DEMO_DOMAIN, type Server } from '../../fixtures/harness';
 import { useSession } from '../../fixtures/login';
 import { GRADE_PICKS } from '../../fixtures/roster';
 import { seed } from '../../fixtures/seed';
@@ -183,9 +183,6 @@ test.describe('UJ-13 demo instance', () => {
     expect(await mail.to(seed.people.mirjam.email)).toHaveLength(0);
   });
 });
-
-/** The public demo's mail domain (SCHULKERN_DEMO_MAIL_DOMAIN) in UJ-13.S12. */
-const DEMO_DOMAIN = 'demo.schulkern.test';
 
 test.describe('UJ-13 public demo with its mail domain', () => {
   test.use({ demo: true, mailDomain: DEMO_DOMAIN });
