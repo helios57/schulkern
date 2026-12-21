@@ -5,8 +5,9 @@ import (
 	"sync"
 )
 
-// SubscriberBuffer is the capacity of a subscriber's channel (REQ-TECH-RPC-002). A subscriber
-// whose channel is full is dropped, and its stream resets with RESOURCE_EXHAUSTED: the client
+// SubscriberBuffer is the capacity of a subscriber's channel in batches (REQ-TECH-RPC-002): one
+// Publish call (one stamping of the relay, up to BatchSize events) takes one slot, so a large commit
+// never fills the channel of a stream that is being read. A subscriber whose channel is full is dropped, and its stream resets with RESOURCE_EXHAUSTED: the client
 // resumes from what it has seen, and nobody else waits for it.
 const SubscriberBuffer = 64
 
@@ -34,7 +35,7 @@ func NewHub() *Hub { return &Hub{subs: map[*Subscriber]struct{}{}} }
 type Subscriber struct {
 	owner  Owner
 	scopes []string
-	ch     chan Event
+	ch     chan []Event
 	// dropped is set (under the hub's lock) when the channel was closed because it was full.
 	dropped bool
 	// revoked is set (under the hub's lock) when Revise ended the subscriber: its session lost a
@@ -48,8 +49,9 @@ type Owner struct {
 	SessionID string
 }
 
-// Events delivers the subscriber's events. It is closed when the subscriber was too slow.
-func (s *Subscriber) Events() <-chan Event { return s.ch }
+// Events delivers the subscriber's events, one batch per Publish call that had any for it, in
+// published order. It is closed when the subscriber was too slow.
+func (s *Subscriber) Events() <-chan []Event { return s.ch }
 
 func (s *Subscriber) wants(e Event) bool {
 	for _, scope := range e.Scopes {
@@ -66,7 +68,7 @@ func (h *Hub) Subscribe(scopes []string) (*Subscriber, int64) { return h.Subscri
 
 // SubscribeAs is Subscribe for the stream of a session, which Revise can reach.
 func (h *Hub) SubscribeAs(owner Owner, scopes []string) (*Subscriber, int64) {
-	s := &Subscriber{owner: owner, scopes: slices.Clone(scopes), ch: make(chan Event, SubscriberBuffer)}
+	s := &Subscriber{owner: owner, scopes: slices.Clone(scopes), ch: make(chan []Event, SubscriberBuffer)}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.subs[s] = struct{}{}
@@ -95,17 +97,23 @@ func (h *Hub) Publish(events []Event) {
 		if e.Seq > h.head {
 			h.head = e.Seq
 		}
-		for s := range h.subs {
-			if !s.wants(e) {
-				continue
+	}
+	for s := range h.subs {
+		var batch []Event
+		for _, e := range events {
+			if s.wants(e) {
+				batch = append(batch, e)
 			}
-			select {
-			case s.ch <- e:
-			default:
-				s.dropped = true
-				delete(h.subs, s)
-				close(s.ch)
-			}
+		}
+		if len(batch) == 0 {
+			continue
+		}
+		select {
+		case s.ch <- batch:
+		default:
+			s.dropped = true
+			delete(h.subs, s)
+			close(s.ch)
 		}
 	}
 }

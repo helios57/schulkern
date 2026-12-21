@@ -207,7 +207,7 @@ func (s *Service) Subscribe(req *eventsv1.SubscribeRequest, stream grpc.ServerSt
 			if err := stream.Send(&eventsv1.SubscribeResponse{Head: sent}); err != nil {
 				return err
 			}
-		case e, open := <-sub.Events():
+		case got, open := <-sub.Events():
 			if !open {
 				if s.hub.Revoked(sub) {
 					// The rights changed (Revise): the client subscribes again with the scopes it has now.
@@ -215,24 +215,21 @@ func (s *Service) Subscribe(req *eventsv1.SubscribeRequest, stream grpc.ServerSt
 				}
 				return status.Error(codes.ResourceExhausted, "the stream fell behind; resume")
 			}
+			// One slot holds what one stamping published for this stream; it goes out in messages of
+			// at most maxBatch events.
 			batch := &eventsv1.SubscribeResponse{}
-			add := func(e Event) {
-				if e.Seq > sent {
-					batch.Events = append(batch.Events, wire(e))
-					sent = e.Seq
+			for _, e := range got {
+				if e.Seq <= sent {
+					continue
 				}
-			}
-			add(e)
-		more:
-			for len(batch.Events) < maxBatch {
-				select {
-				case e, open := <-sub.Events():
-					if !open {
-						break more
+				batch.Events = append(batch.Events, wire(e))
+				sent = e.Seq
+				if len(batch.Events) == maxBatch {
+					batch.Head = sent
+					if err := stream.Send(batch); err != nil {
+						return err
 					}
-					add(e)
-				default:
-					break more
+					batch = &eventsv1.SubscribeResponse{}
 				}
 			}
 			if len(batch.Events) == 0 {
