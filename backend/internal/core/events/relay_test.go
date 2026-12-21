@@ -124,8 +124,13 @@ func TestRelay_fiftyConcurrentWritersLeaveNoGapInPublishedSeq(t *testing.T) {
 
 	seen := map[string]bool{}
 	var last int64
+	var queue []events.Event
 	for range writers {
-		e := <-sub.Events()
+		if len(queue) == 0 {
+			queue = <-sub.Events()
+		}
+		e := queue[0]
+		queue = queue[1:]
 		if e.Seq != last+1 || seen[e.EntityID] {
 			t.Fatalf("event %d after %d (entity %s twice: %v)", e.Seq, last, e.EntityID, seen[e.EntityID])
 		}
@@ -156,8 +161,8 @@ func TestRelay_aSecondInstanceIsNotTheLeader(t *testing.T) {
 	}
 	// The first relay may have stamped it already on its notification; the second never does.
 	select {
-	case e := <-sub.Events():
-		t.Fatalf("the second relay published %+v", e)
+	case b := <-sub.Events():
+		t.Fatalf("the second relay published %+v", b)
 	default:
 	}
 }
@@ -185,9 +190,9 @@ func TestRelay_reconnectsAfterItsConnectionIsCut(t *testing.T) {
 		t.Fatal(err)
 	}
 	select {
-	case e := <-sub.Events():
-		if e.EntityID != uuidN(7) || e.Seq != 1 {
-			t.Fatalf("after the reconnect: %+v", e)
+	case b := <-sub.Events():
+		if len(b) != 1 || b[0].EntityID != uuidN(7) || b[0].Seq != 1 {
+			t.Fatalf("after the reconnect: %+v", b)
 		}
 	default:
 		t.Fatal("the event committed while the relay was away was not published")

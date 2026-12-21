@@ -40,10 +40,10 @@ func TestHub_reviseEndsOnlyTheStreamsThatLostAScope(t *testing.T) {
 	}
 	// The stream that gained office now receives office events; Karin's still does.
 	hub.Publish([]events.Event{{Seq: 1, Scopes: []string{"office"}, EntityID: "a"}})
-	if e := <-gained.Events(); e.EntityID != "a" {
+	if e := (<-gained.Events())[0]; e.EntityID != "a" {
 		t.Fatalf("the revised stream got %q", e.EntityID)
 	}
-	if e := <-other.Events(); e.EntityID != "a" {
+	if e := (<-other.Events())[0]; e.EntityID != "a" {
 		t.Fatalf("Karin got %q", e.EntityID)
 	}
 	// A session that ended ends its stream; an unknown account changes nothing.
@@ -86,9 +86,11 @@ func TestHub_reviseRacesPublishAndSubscribe(t *testing.T) {
 			owner := events.Owner{UserID: []string{"petra", "karin"}[i%2], SessionID: string(rune('a' + i))}
 			sub, _ := hub.SubscribeAs(owner, []string{"user:" + owner.UserID, "office"})
 			subs <- sub
-			for e := range sub.Events() {
-				if e.Scopes[0] != "office" && e.Scopes[0] != "user:"+owner.UserID {
-					t.Errorf("%s got an event of %v", owner.UserID, e.Scopes)
+			for b := range sub.Events() {
+				for _, e := range b {
+					if e.Scopes[0] != "office" && e.Scopes[0] != "user:"+owner.UserID {
+						t.Errorf("%s got an event of %v", owner.UserID, e.Scopes)
+					}
 				}
 			}
 		})

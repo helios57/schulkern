@@ -249,8 +249,8 @@ func TestFactsChanged_aClassChangeFollowsOnAllStreams(t *testing.T) {
 	defer stop()
 	recv := func(sub *events.Subscriber) string {
 		select {
-		case e := <-sub.Events():
-			return e.EntityID
+		case b := <-sub.Events():
+			return b[0].EntityID
 		case <-wait.Done():
 			t.Fatal("no event reached the stream")
 			return ""
@@ -260,8 +260,8 @@ func TestFactsChanged_aClassChangeFollowsOnAllStreams(t *testing.T) {
 		t.Fatalf("the student's fresh stream got %q first", got)
 	}
 	select {
-	case e := <-fresh.Events():
-		t.Fatalf("the student's stream got a second event %q", e.EntityID)
+	case b := <-fresh.Events():
+		t.Fatalf("the student's stream got a second event %q", b[0].EntityID)
 	default:
 	}
 	freshGuardian, _ := hub.SubscribeAs(events.Owner{UserID: mirjam.UserID, SessionID: mirjam.SessionID}, svc.ScopesOf(ctx, mirjam))

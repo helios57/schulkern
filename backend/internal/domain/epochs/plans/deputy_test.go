@@ -120,8 +120,8 @@ func TestCoachDeputy_rights(t *testing.T) {
 	e.Seq = 1
 	hub.Publish([]events.Event{e})
 	select {
-	case got := <-stream.Events():
-		if got.EntityID != jonas {
+	case b := <-stream.Events():
+		if got := b[0]; got.EntityID != jonas {
 			t.Fatalf("another event: %v", got)
 		}
 	default:
