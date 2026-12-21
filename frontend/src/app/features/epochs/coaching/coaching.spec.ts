@@ -34,6 +34,7 @@ const appointment = (extra: Partial<CoachingAppointment> = {}): CoachingAppointm
   rowVersion: 1n,
   overlap: false,
   overlapOfferingIds: [],
+  inHolidays: false,
   ...extra,
 });
 
@@ -116,6 +117,7 @@ describe('the coaching appointments of a week (slice 2F.9d)', () => {
     expect(warningLine(i18n, w({ studentName: '', title: 'Lernzeit' }))).toBe(
       'plan.coaching.warn.overlap.anon(Lernzeit,modules.day.2,11:00,12:00)',
     );
+    expect(warningLine(i18n, w({ code: 'COACHING_NO_DAY' }))).toBe('plan.coaching.warn.noday');
     expect(warningLine(i18n, w({ code: 'COACHING_WINDOW_NOT_ALLOWED' }))).toBe(
       'plan.coaching.warn.window(Nora Keller)',
     );

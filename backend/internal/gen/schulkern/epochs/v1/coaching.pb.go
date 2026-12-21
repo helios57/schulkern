@@ -123,8 +123,11 @@ type CoachingAppointment struct {
 	Overlap bool `protobuf:"varint,17,opt,name=overlap,proto3" json:"overlap,omitempty"`
 	// The offerings of the listed student's enrolments it overlaps (UUIDs), for the mark on their cards.
 	OverlapOfferingIds []string `protobuf:"bytes,18,rep,name=overlap_offering_ids,json=overlapOfferingIds,proto3" json:"overlap_offering_ids,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Every day of it falls in a school holiday: only the coach and the school admin list it (so they can see and remove it), a
+	// view draws no card for it and it is in no check, no printout and no family's list.
+	InHolidays    bool `protobuf:"varint,19,opt,name=in_holidays,json=inHolidays,proto3" json:"in_holidays,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CoachingAppointment) Reset() {
@@ -283,6 +286,13 @@ func (x *CoachingAppointment) GetOverlapOfferingIds() []string {
 	return nil
 }
 
+func (x *CoachingAppointment) GetInHolidays() bool {
+	if x != nil {
+		return x.InHolidays
+	}
+	return false
+}
+
 // Asks for appointments.
 type ListCoachingAppointmentsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -405,7 +415,7 @@ func (x *ListCoachingAppointmentsResponse) GetEnabled() bool {
 // A warning of a save.
 type CoachingWarning struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED or COACHING_OVERLAP.
+	// COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP or COACHING_NO_DAY.
 	Code string `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
 	// The student the warning concerns (UUID) and her name.
 	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
@@ -783,7 +793,7 @@ var File_schulkern_epochs_v1_coaching_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_coaching_proto_rawDesc = "" +
 	"\n" +
-	"\"schulkern/epochs/v1/coaching.proto\x12\x13schulkern.epochs.v1\x1a\x1fschulkern/common/v1/types.proto\"\x93\x05\n" +
+	"\"schulkern/epochs/v1/coaching.proto\x12\x13schulkern.epochs.v1\x1a\x1fschulkern/common/v1/types.proto\"\xb4\x05\n" +
 	"\x13CoachingAppointment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\"\n" +
 	"\rcoach_user_id\x18\x02 \x01(\tR\vcoachUserId\x12\x1d\n" +
@@ -806,7 +816,9 @@ const file_schulkern_epochs_v1_coaching_proto_rawDesc = "" +
 	"\vrow_version\x18\x10 \x01(\x03R\n" +
 	"rowVersion\x12\x18\n" +
 	"\aoverlap\x18\x11 \x01(\bR\aoverlap\x120\n" +
-	"\x14overlap_offering_ids\x18\x12 \x03(\tR\x12overlapOfferingIds\"\x7f\n" +
+	"\x14overlap_offering_ids\x18\x12 \x03(\tR\x12overlapOfferingIds\x12\x1f\n" +
+	"\vin_holidays\x18\x13 \x01(\bR\n" +
+	"inHolidays\"\x7f\n" +
 	"\x1fListCoachingAppointmentsRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\"\n" +

@@ -552,5 +552,7 @@
   "coaching.start.title": "Coaching-Termine",
   "coaching.form.repeat.once": "einmal",
   "coaching.unplaced": "Coaching ohne Zeitfenster",
-  "coaching.warn.overlap.anon": "{title} ({day} {from}–{to})"
+  "coaching.warn.overlap.anon": "{title} ({day} {from}–{to})",
+  "coaching.warn.noday": "Alle Tage fallen in die Ferien: der Termin findet nie statt",
+  "coaching.holidays": "fällt in die Ferien"
 }

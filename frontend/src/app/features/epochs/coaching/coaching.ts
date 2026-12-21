@@ -17,7 +17,7 @@ export function placedIn(
   startsAt: string,
   endsAt: string,
 ): CoachingAppointment[] {
-  return list.filter((a) => a.weekday === weekday && a.startsAt < endsAt && startsAt < a.endsAt);
+  return list.filter((a) => !a.inHolidays && a.weekday === weekday && a.startsAt < endsAt && startsAt < a.endsAt);
 }
 
 /** The appointments that stand in no window of the drawn grid (an own time in a gap): shown in a block above the week. */
@@ -26,7 +26,8 @@ export function unplaced(
   windows: readonly { weekday: number; startsAt: string; endsAt: string }[],
 ): CoachingAppointment[] {
   return list.filter(
-    (a) => !windows.some((w) => w.weekday === a.weekday && a.startsAt < w.endsAt && w.startsAt < a.endsAt),
+    (a) =>
+      !a.inHolidays && !windows.some((w) => w.weekday === a.weekday && a.startsAt < w.endsAt && w.startsAt < a.endsAt),
   );
 }
 
@@ -106,6 +107,8 @@ export function warningLine(i18n: I18n, w: CoachingWarning): string {
   switch (w.code) {
     case 'COACHING_WINDOW_NOT_ALLOWED':
       return i18n.t('plan.coaching.warn.window', { name: w.studentName });
+    case 'COACHING_NO_DAY':
+      return i18n.t('plan.coaching.warn.noday');
     case 'COACHING_MAX_REACHED':
       return i18n.t('plan.coaching.warn.max', { name: w.studentName, week: shortDay(w.week, true) });
     default: {
@@ -204,6 +207,7 @@ export function appointmentOf(d: CoachingDraft, studentIds: readonly string[]): 
     rowVersion: 0n,
     overlap: false,
     overlapOfferingIds: [],
+    inHolidays: false,
   };
 }
 

@@ -290,10 +290,18 @@ func (c *CoachingService) ListCoachingAppointments(ctx context.Context, req *epo
 	reason := p.Roles.Has(authz.RoleSchoolAdmin) || coach != ""
 	staff := p.Roles&(authz.RoleTeacher|authz.Office|authz.RoleSchoolAdmin) != 0
 	for _, a := range list {
-		if !a.takesPlaceIn(off, e) {
+		// An appointment whose days all fall in school holidays is kept for the coach and the school admin (so it can be seen and
+		// removed) and marked; the family never sees it.
+		held := !a.takesPlaceIn(off, e)
+		if held && !(coach != "" || p.Roles.Has(authz.RoleSchoolAdmin) || a.coach == p.UserID) {
 			continue
 		}
 		pa := a.proto(reason || a.coach == p.UserID)
+		if held {
+			pa.InHolidays = true
+			out.Appointments = append(out.Appointments, pa)
+			continue
+		}
 		students := a.students
 		if student != "" {
 			students = []string{student}

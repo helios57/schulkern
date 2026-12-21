@@ -552,5 +552,7 @@
   "coaching.start.title": "Coaching appointments",
   "coaching.form.repeat.once": "once",
   "coaching.unplaced": "Coaching outside the time windows",
-  "coaching.warn.overlap.anon": "{title} ({day} {from}–{to})"
+  "coaching.warn.overlap.anon": "{title} ({day} {from}–{to})",
+  "coaching.warn.noday": "Every day falls in the school holidays: the appointment never takes place",
+  "coaching.holidays": "falls in the holidays"
 }

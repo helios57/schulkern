@@ -552,5 +552,7 @@
   "coaching.start.title": "Appuntamenti di coaching",
   "coaching.form.repeat.once": "una volta",
   "coaching.unplaced": "Coaching fuori dalle finestre orarie",
-  "coaching.warn.overlap.anon": "{title} ({day} {from}–{to})"
+  "coaching.warn.overlap.anon": "{title} ({day} {from}–{to})",
+  "coaching.warn.noday": "Tutti i giorni cadono nelle vacanze: l’appuntamento non avviene mai",
+  "coaching.holidays": "cade nelle vacanze"
 }

@@ -113,6 +113,11 @@ export interface CoachingAppointment {
   overlap: boolean;
   /** The offerings of the listed student's enrolments it overlaps (UUIDs), for the mark on their cards. */
   overlapOfferingIds: string[];
+  /**
+   * Every day of it falls in a school holiday: only the coach and the school admin list it (so they can see and remove it), a
+   * view draws no card for it and it is in no check, no printout and no family's list.
+   */
+  inHolidays: boolean;
 }
 
 /** Asks for appointments. */
@@ -135,7 +140,7 @@ export interface ListCoachingAppointmentsResponse {
 
 /** A warning of a save. */
 export interface CoachingWarning {
-  /** COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED or COACHING_OVERLAP. */
+  /** COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP or COACHING_NO_DAY. */
   code: string;
   /** The student the warning concerns (UUID) and her name. */
   studentId: string;
@@ -219,6 +224,7 @@ function createBaseCoachingAppointment(): CoachingAppointment {
     rowVersion: 0n,
     overlap: false,
     overlapOfferingIds: [],
+    inHolidays: false,
   };
 }
 
@@ -280,6 +286,9 @@ export const CoachingAppointment: MessageFns<CoachingAppointment> = {
     }
     for (const v of message.overlapOfferingIds) {
       writer.uint32(146).string(v!);
+    }
+    if (message.inHolidays !== false) {
+      writer.uint32(152).bool(message.inHolidays);
     }
     return writer;
   },
@@ -441,6 +450,14 @@ export const CoachingAppointment: MessageFns<CoachingAppointment> = {
             message.overlapOfferingIds.push(reader.string());
             continue;
           }
+          case 19: {
+            if (tag !== 152) {
+              break;
+            }
+
+            message.inHolidays = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -525,6 +542,11 @@ export const CoachingAppointment: MessageFns<CoachingAppointment> = {
         : globalThis.Array.isArray(object?.overlap_offering_ids)
         ? object.overlap_offering_ids.map((e: any) => globalThis.String(e))
         : [],
+      inHolidays: isSet(object.inHolidays)
+        ? globalThis.Boolean(object.inHolidays)
+        : isSet(object.in_holidays)
+        ? globalThis.Boolean(object.in_holidays)
+        : false,
     };
   },
 
@@ -584,6 +606,9 @@ export const CoachingAppointment: MessageFns<CoachingAppointment> = {
     if (message.overlapOfferingIds?.length) {
       obj.overlapOfferingIds = message.overlapOfferingIds;
     }
+    if (message.inHolidays !== false) {
+      obj.inHolidays = message.inHolidays;
+    }
     return obj;
   },
 
@@ -616,6 +641,7 @@ export const CoachingAppointment: MessageFns<CoachingAppointment> = {
       : 0n;
     message.overlap = object.overlap ?? false;
     message.overlapOfferingIds = object.overlapOfferingIds?.map((e) => e) || [];
+    message.inHolidays = object.inHolidays ?? false;
     return message;
   },
 };
@@ -1489,7 +1515,7 @@ export const CoachingServiceDefinition = {
      * Enters a new appointment, or changes one in place (appointment.id set: the weekday, window or time, repetition, days, note
      * and students; the weeks before a change keep their cards only when a later slice's *ab* is used, so a change here applies to
      * all days). Once per idempotency key. With check_only nothing is saved, no idempotency_key is needed and the answer lists the warnings. A warning
-     * (COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP) is no refusal: without override_reason nothing is saved
+     * (COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP, COACHING_NO_DAY: no day outside the school holidays) is no refusal: without override_reason nothing is saved
      * and the call answers FAILED_PRECONDITION "coaching_warnings"; with one the appointment is saved, marked as an override and
      * audited with the reason. INVALID_ARGUMENT names the field: "idempotency_key", "appointment_id", "student_ids" (empty, or
      * not UUIDs), "weekday" (1-5), "window_id" (no UUID, or the window is not one of the grid and weekday), "time" (without a window_id: own start
