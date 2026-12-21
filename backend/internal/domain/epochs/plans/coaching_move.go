@@ -10,7 +10,6 @@ import (
 	"slices"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/core/events"
@@ -21,7 +20,7 @@ import (
 
 // leaveOldCoaches takes each student out of the appointments of a coach who is no longer hers, from today on.
 func leaveOldCoaches(ctx context.Context, tx people.Querier, now time.Time, students []string) error {
-	db, ok := tx.(pgx.Tx)
+	db, ok := tx.(execQuerier)
 	if !ok {
 		return errors.New("plans: a coach move runs in a transaction")
 	}
@@ -45,7 +44,7 @@ func leaveOldCoaches(ctx context.Context, tx people.Querier, now time.Time, stud
 
 // leave takes one student out of an appointment from today on: one that has not begun loses the student's row (the last row takes
 // the appointment with it), one that has begun ends the day before and goes on from today with the other students.
-func leave(ctx context.Context, tx pgx.Tx, now time.Time, a *appt, student string) error {
+func leave(ctx context.Context, tx execQuerier, now time.Time, a *appt, student string) error {
 	today := catalog.Day(now)
 	rest := slices.DeleteFunc(slices.Clone(a.students), func(x string) bool { return x == student })
 	if !a.first.Before(today) {
@@ -76,7 +75,7 @@ func leave(ctx context.Context, tx pgx.Tx, now time.Time, a *appt, student strin
 }
 
 // appointmentMoved sends the live event of a changed appointment to its coach, the student's circle, the office and the teachers.
-func appointmentMoved(ctx context.Context, tx pgx.Tx, now time.Time, a *appt, student string) error {
+func appointmentMoved(ctx context.Context, tx execQuerier, now time.Time, a *appt, student string) error {
 	scopes := []string{events.ScopeOffice, events.ScopeTeachers, events.UserScope(a.coach)}
 	circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), student)
 	if err != nil {
