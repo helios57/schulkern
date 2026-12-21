@@ -215,7 +215,7 @@ Every change, decision, cancellation or override that affects other people write
 | Coach's remark on a report saved | Family |
 | Individual learning goals of a participant set, changed or reset | Family and the coach (never the person who made the change) |
 | Self-reflection, weekly or epoch reflection, or a self-module time entry saved | Live only (the coach sees them; the offering's teachers see the module self-reflection) |
-| A coaching appointment entered, changed (time, repetition, days, students) or removed (`REQ-CUST-ACAD-054`; a change of the note alone tells nobody) | Each student it adds, removes or moves (old → new, the coach's name); her guardians with academic view where the grid's *Eltern benachrichtigen* is on, and always for a student without a login; the coach when the school admin made the change |
+| A coaching appointment entered, changed (time, repetition, days, students) or removed (`REQ-CUST-ACAD-054`; a change of the note alone tells nobody) | Each student it adds, removes or moves (old → new, the coach's name); her guardians with academic view where the grid's *Eltern benachrichtigen* is on, and always for a student without a login |
 | The coaching settings of a time grid changed (`REQ-CUST-ACAD-054`) | Live only (existing appointments stay; a new or changed one follows the new settings) |
 | Survey opened; the admin's reminder | Students with a login and guardians of children without one (reminder: those who have not answered) |
 | Survey results available after closing | The offering's teachers or the coach; nobody else, and never a name |

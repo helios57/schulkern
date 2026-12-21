@@ -212,7 +212,7 @@
 
 ### `UJ-15.S49` — Coaching in the Family's Week and in the Week Plan PDF
 1. **Action:** With the settings of `UJ-17.S90` and an appointment of `UP-04` for Nora alone on Tue W3 (`11:00–12:00`), *wöchentlich*, from `2026-10-20`, with the note *"Gruppenraum"* (set up by this step), on `2026-10-20` `UP-03` opens *Meine Woche* and downloads the week plan PDF of Epoch 2; `UP-01` opens Nora's week (screens: `MyWeek`, `WeekPlanPdf`).
-2. **Expected:** Nora's week shows on Tuesday `11:00–12:00` the card *"Coaching · Lukas Meier · Gruppenraum"* in the coaching style (no subject or *Art* colour, no WS); the fixed block *Coaching* on Wednesday and Friday stays. `UP-01` sees the same. The PDF shows the same card without WS, and its WS total equals the plan's (`19 WS`). Nobody gets a notice.
+2. **Expected:** Nora's week shows on Tuesday `11:00–12:00` the card *"Coaching · Lukas Meier · Gruppenraum"* in the coaching style (no subject or *Art* colour, no WS); the fixed block *Coaching* on Wednesday and Friday stays. `UP-01` sees the same. The PDF shows the same card without WS, and its WS total equals the plan's (`19 WS`). Opening the week and downloading the PDF send no notice.
 
 
 | Case ID | Trigger | Expected |
