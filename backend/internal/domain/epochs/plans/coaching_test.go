@@ -558,7 +558,7 @@ func TestCoaching_mixedGrids(t *testing.T) {
 	grid := c.id(`INSERT INTO time_grids (name, site_id) VALUES ('Spielhausen', $1::uuid) RETURNING time_grid_id::text`, site)
 	c.exec(`UPDATE classes SET site_id = $2::uuid WHERE class_id = (SELECT class_id FROM student_enrollments WHERE student_id = $1::uuid LIMIT 1)`, c.mael, site)
 	if c.id(`SELECT student_grid_id($1::uuid, '2026-10-27')::text`, c.mael) == c.id(`SELECT student_grid_id($1::uuid, '2026-10-27')::text`, c.nora) {
-		t.Skip("Mael and Nora share a class")
+		t.Fatal("Mael and Nora must use different grids")
 	}
 	if _, err := c.save(c.lukas, weekly("", "13:30", "14:00", c.mael, c.nora), ""); code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "coaching_mixed_grids") {
 		t.Fatalf("mixed: %v", err)
