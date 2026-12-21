@@ -15,6 +15,16 @@ export const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
  */
 export const BINARY = process.env['SCHULKERN_E2E_BINARY'] || join(REPO, 'e2e', '.bin', 'schulkern-e2e');
 
+/** The public demo's mail domain (SCHULKERN_DEMO_MAIL_DOMAIN) of the demo specs (UJ-13.S12). */
+export const DEMO_MAIL_DOMAIN = 'demo.schulkern.test';
+
+/**
+ * The mail domains the demo specs start demo servers with ('' for none). The global setup builds the
+ * demo template of each before the tests (`schulkern-e2e demo-templates`), so a demo server only
+ * clones it; a demo server with another domain builds its template on its first start.
+ */
+export const DEMO_MAIL_DOMAINS = ['', DEMO_MAIL_DOMAIN];
+
 /**
  * Where every server's output is kept for the log scanner (gate "log-scan", ci/scan-logs.mjs: no
  * token, address, name or body in a log, AGENTS.md §5). Set by ci/gates-inner.sh.

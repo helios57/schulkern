@@ -554,3 +554,97 @@ func TestEventually(t *testing.T) {
 		}
 	})
 }
+
+// A derived template is filled once from the fixture template: concurrent clones of it wait for the
+// one build, every clone holds what the fill wrote, a fill that fails publishes nothing, and another
+// variant is another template.
+func TestDerivedTemplate_isFilledOnceAndCloned(t *testing.T) {
+	admin := adminOrSkip(t)
+	ctx := context.Background()
+	var mu sync.Mutex
+	fills := 0
+	d := DerivedTemplate{
+		Variant: "testfx " + uniqueName(),
+		Fill: func(ctx context.Context, db *pgx.ConnConfig) error {
+			mu.Lock()
+			fills++
+			mu.Unlock()
+			conn, err := pgx.ConnectConfig(ctx, db)
+			if err != nil {
+				return err
+			}
+			defer conn.Close(ctx)
+			_, err = conn.Exec(ctx, `CREATE TABLE derived_marker (v text); INSERT INTO derived_marker VALUES ('filled')`)
+			return err
+		},
+	}
+	name, err := d.Name()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(name, derivedPrefix) {
+		t.Fatalf("name %q lacks the prefix %q", name, derivedPrefix)
+	}
+	t.Cleanup(func() { _ = DropDatabase(context.Background(), admin, name) })
+
+	clones := make([]string, 3)
+	errs := make([]error, 3)
+	var wg sync.WaitGroup
+	for i := range clones {
+		wg.Go(func() {
+			var cfg *pgx.ConnConfig
+			clones[i], cfg, errs[i] = d.CreateClone(ctx, admin)
+			if errs[i] != nil {
+				return
+			}
+			t.Cleanup(func() { _ = DropDatabase(context.Background(), admin, clones[i]) })
+			conn, err := pgx.ConnectConfig(ctx, cfg)
+			if err != nil {
+				errs[i] = err
+				return
+			}
+			defer conn.Close(ctx)
+			var v string
+			errs[i] = conn.QueryRow(ctx, `SELECT v FROM derived_marker`).Scan(&v)
+			if errs[i] == nil && v != "filled" {
+				errs[i] = fmt.Errorf("marker %q", v)
+			}
+		})
+	}
+	wg.Wait()
+	for i, err := range errs {
+		if err != nil {
+			t.Fatalf("clone %d: %v", i, err)
+		}
+	}
+	if fills != 1 {
+		t.Fatalf("the fill ran %d times, want once", fills)
+	}
+	if clones[0] == clones[1] || clones[1] == clones[2] || clones[0] == clones[2] {
+		t.Fatalf("clones share a name: %v", clones)
+	}
+
+	failing := DerivedTemplate{Variant: d.Variant + " failing", Fill: func(context.Context, *pgx.ConnConfig) error { return fmt.Errorf("planted") }}
+	other, err := failing.Name()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if other == name {
+		t.Fatal("two variants share one template name")
+	}
+	if _, err := failing.Ensure(ctx, admin); err == nil || !strings.Contains(err.Error(), "planted") {
+		t.Fatalf("Ensure with a failing fill: %v, want the fill's error", err)
+	}
+	conn, err := pgx.ConnectConfig(ctx, admin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close(ctx)
+	var left int
+	if err := conn.QueryRow(ctx, `SELECT count(*) FROM pg_database WHERE starts_with(datname, $1)`, other).Scan(&left); err != nil {
+		t.Fatal(err)
+	}
+	if left != 0 {
+		t.Fatalf("a failed fill left %d databases named %s…", left, other)
+	}
+}

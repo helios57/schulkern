@@ -35,6 +35,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -79,6 +80,10 @@ const (
 	// fixture template in which the setup project signed the staff personas in for real
 	// (AGENTS.md §6.8 Sessions, cmd/schulkern-e2e). The tests of the run clone it.
 	SessionTemplatePrefix = "schulkern_ss_"
+	// derivedPrefix starts the name of a derived template: a clone of the fixture template that a
+	// fill function turned into another starting state once (DerivedTemplate), such as the demo
+	// seed of a demo instance (cmd/schulkern-e2e). Its servers clone it instead of repeating the fill.
+	derivedPrefix = "schulkern_dt_"
 
 	// templateLockKey guards the templates across processes: exclusive while one is built or
 	// while the sweep drops databases, shared while a clone is made from one.
@@ -220,6 +225,115 @@ func CreateClone(ctx context.Context, admin *pgx.ConnConfig) (string, *pgx.ConnC
 			return "", nil, fmt.Errorf("testfx: releasing the template lock: %w", err)
 		}
 		if _, err := EnsureTemplate(ctx, admin); err != nil {
+			return "", nil, err
+		}
+	}
+	return "", nil, fmt.Errorf("testfx: the template %s disappeared three times while it was cloned", template)
+}
+
+// DerivedTemplate is a template derived from the fixture template: Variant names what Fill makes of
+// a clone of it and must change with everything the result depends on (the caller's inputs and its
+// code); the template's name is keyed by it and by the fixture template's name.
+type DerivedTemplate struct {
+	Variant string
+	Fill    func(ctx context.Context, db *pgx.ConnConfig) error
+}
+
+// Name is the name of the derived template.
+func (d DerivedTemplate) Name() (string, error) {
+	base, err := TemplateName()
+	if err != nil {
+		return "", err
+	}
+	key := sha256.Sum256([]byte(base + " " + d.Variant))
+	return derivedPrefix + hex.EncodeToString(key[:12]), nil
+}
+
+// Ensure builds the derived template if it does not exist yet and returns its name. Builders of the
+// same template wait on an advisory lock of their own; the fill runs on a clone of the fixture
+// template under a temporary name, outside the template lock (clones of other templates go on), and
+// the result is published by a rename, so a crashed build never leaves a half-filled template.
+func (d DerivedTemplate) Ensure(ctx context.Context, admin *pgx.ConnConfig) (string, error) {
+	name, err := d.Name()
+	if err != nil {
+		return "", err
+	}
+	base, err := EnsureTemplate(ctx, admin)
+	if err != nil {
+		return "", err
+	}
+	conn, err := pgx.ConnectConfig(ctx, admin)
+	if err != nil {
+		return "", fmt.Errorf("testfx: connecting to the maintenance database: %w", err)
+	}
+	defer conn.Close(context.WithoutCancel(ctx)) // releases the locks
+	lock := sha256.Sum256([]byte(name))
+	if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock($1)", int64(binary.BigEndian.Uint64(lock[:8]))); err != nil {
+		return "", fmt.Errorf("testfx: taking the lock of %s: %w", name, err)
+	}
+	var exists bool
+	if err := conn.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1)", name).Scan(&exists); err != nil {
+		return "", fmt.Errorf("testfx: looking for %s: %w", name, err)
+	}
+	if exists {
+		return name, nil
+	}
+	building := name + "_building"
+	if err := DropDatabase(ctx, admin, building); err != nil {
+		return "", err
+	}
+	// The fixture template is copied under the shared template lock, like every clone.
+	if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock_shared($1)", templateLockKey); err != nil {
+		return "", fmt.Errorf("testfx: taking the template lock: %w", err)
+	}
+	_, err = conn.Exec(ctx, "CREATE DATABASE "+ident(building)+" TEMPLATE "+ident(base))
+	if _, unlock := conn.Exec(ctx, "SELECT pg_advisory_unlock_shared($1)", templateLockKey); err == nil && unlock != nil {
+		err = unlock
+	}
+	if err != nil {
+		return "", fmt.Errorf("testfx: cloning %s for %s: %w", base, name, err)
+	}
+	if err := d.Fill(ctx, configForDB(admin, building)); err != nil {
+		_ = DropDatabase(context.WithoutCancel(ctx), admin, building)
+		return "", fmt.Errorf("testfx: filling %s: %w", name, err)
+	}
+	if _, err := conn.Exec(ctx, "ALTER DATABASE "+ident(building)+" RENAME TO "+ident(name)); err != nil {
+		return "", fmt.Errorf("testfx: publishing %s: %w", name, err)
+	}
+	return name, nil
+}
+
+// CreateClone creates a database from the derived template, building the template first when it
+// does not exist yet, under the shared template lock like CreateClone.
+func (d DerivedTemplate) CreateClone(ctx context.Context, admin *pgx.ConnConfig) (string, *pgx.ConnConfig, error) {
+	template, err := d.Name()
+	if err != nil {
+		return "", nil, err
+	}
+	conn, err := pgx.ConnectConfig(ctx, admin)
+	if err != nil {
+		return "", nil, fmt.Errorf("testfx: connecting to the maintenance database: %w", err)
+	}
+	defer conn.Close(context.WithoutCancel(ctx)) // releases the lock
+	for range 3 {
+		if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock_shared($1)", templateLockKey); err != nil {
+			return "", nil, fmt.Errorf("testfx: taking the template lock: %w", err)
+		}
+		var exists bool
+		if err := conn.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1)", template).Scan(&exists); err != nil {
+			return "", nil, fmt.Errorf("testfx: looking for %s: %w", template, err)
+		}
+		if exists {
+			name := uniqueName()
+			if _, err := conn.Exec(ctx, "CREATE DATABASE "+ident(name)+" TEMPLATE "+ident(template)); err != nil {
+				return "", nil, fmt.Errorf("testfx: cloning %s: %w", template, err)
+			}
+			return name, configForDB(admin, name), nil
+		}
+		if _, err := conn.Exec(ctx, "SELECT pg_advisory_unlock_shared($1)", templateLockKey); err != nil {
+			return "", nil, fmt.Errorf("testfx: releasing the template lock: %w", err)
+		}
+		if _, err := d.Ensure(ctx, admin); err != nil {
 			return "", nil, err
 		}
 	}
@@ -432,7 +546,14 @@ func Sweep(ctx context.Context, admin *pgx.ConnConfig) ([]string, error) {
 	// A session template has no session while its run clones it, so only a much older one is
 	// taken: one that a killed run's global teardown could not drop.
 	old, err := sweep(ctx, admin, SessionTemplatePrefix, SessionTemplatePrefix, "", now.Add(-SessionTemplateAge))
-	return append(dropped, old...), err
+	dropped = append(dropped, old...)
+	if err != nil {
+		return dropped, err
+	}
+	// A derived template is cloned for as long as its inputs stay the same, so it too is taken only
+	// when it is much older: one whose inputs (the fixture template, the test build) changed long ago.
+	derived, err := sweep(ctx, admin, derivedPrefix, derivedPrefix, "", now.Add(-SessionTemplateAge))
+	return append(dropped, derived...), err
 }
 
 // sweep drops the databases with the clone prefix, and those with the template

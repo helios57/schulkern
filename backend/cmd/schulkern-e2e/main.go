@@ -16,8 +16,9 @@
 // SCHULKERN_ENV=development, optional SCHULKERN_E2E_NOW (RFC 3339 start time
 // of the clock; default: testfx.FixtureStart; it stands still), optional
 // SCHULKERN_E2E_ENV (production or test: the wiring of that environment, UJ-13.E4), optional
-// SCHULKERN_DEMO=1 (a demo instance: the clone is reset to the demo seed first, with the role
-// addresses on SCHULKERN_DEMO_MAIL_DOMAIN when that is set), optional SCHULKERN_E2E_FRESH=1 (a
+// SCHULKERN_DEMO=1 (a demo instance: the clone holds the demo seed, with the role addresses on
+// SCHULKERN_DEMO_MAIL_DOMAIN when that is set; it is cloned from the demo template, which
+// `schulkern-e2e demo-templates <domain>…` builds ahead of a run), optional SCHULKERN_E2E_FRESH=1 (a
 // school before its first roster sync: students, guardians and classes are removed, fresh.go), optional
 // SCHULKERN_E2E_WITHOUT_LAST_EPOCH=1 (the last epoch of the school year is removed, fresh.go), optional
 // SCHULKERN_E2E_PROFILE_DIR (CPU, heap and allocation profiles of the process
@@ -52,13 +53,17 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"net"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -79,16 +84,30 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
+	if len(os.Args) > 1 && os.Args[1] == "demo-templates" {
+		if err := demoTemplates(ctx, os.Getenv, os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, "schulkern-e2e:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if err := run(ctx, os.Getenv, os.Stdout); err != nil {
 		fmt.Fprintln(os.Stderr, "schulkern-e2e:", err)
 		os.Exit(1)
 	}
 }
 
-// demoReset marks the clone as a demo instance's database and restores the demo seed in it, with the
-// public demo's mail domain (SCHULKERN_DEMO_MAIL_DOMAIN, "" for none) as `schulkern demo-reset` takes it.
-func demoReset(ctx context.Context, db *pgx.ConnConfig, blobDir string, domain notify.MailDomain, c *clocktest.FakeClock) error {
-	blobs, err := blob.Open(blobDir)
+// demoReset marks the clone as a demo instance's database and restores the demo seed in it at now,
+// with the public demo's mail domain (SCHULKERN_DEMO_MAIL_DOMAIN, "" for none) as `schulkern
+// demo-reset` takes it. The blob directory is a fresh one: the clone of the fixture template has no
+// feedback images to remove.
+func demoReset(ctx context.Context, db *pgx.ConnConfig, domain notify.MailDomain, now time.Time) error {
+	dir, err := os.MkdirTemp("", "schulkern-e2e-demo-blobs-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	blobs, err := blob.Open(dir)
 	if err != nil {
 		return err
 	}
@@ -98,10 +117,99 @@ func demoReset(ctx context.Context, db *pgx.ConnConfig, blobDir string, domain n
 		return err
 	}
 	defer conn.Close(context.WithoutCancel(ctx))
-	if _, err := conn.Exec(ctx, `INSERT INTO demo_seed (seeded_at) VALUES ($1) ON CONFLICT DO NOTHING`, c.Now()); err != nil {
+	if _, err := conn.Exec(ctx, `INSERT INTO demo_seed (seeded_at) VALUES ($1) ON CONFLICT DO NOTHING`, now); err != nil {
 		return err
 	}
-	return seed.Reset(ctx, conn, blobs, c.Now(), nil, domain)
+	return seed.Reset(ctx, conn, blobs, now, nil, domain)
+}
+
+// demoTemplate is the template a demo server clones (testfx.DerivedTemplate): the fixture template
+// after demoReset with domain at the instant now. The reset runs the seed's and the services' code,
+// which the fixture template's name does not cover, so the template is keyed by this binary too: a
+// changed build builds it anew.
+func demoTemplate(domain notify.MailDomain, now time.Time) (testfx.DerivedTemplate, error) {
+	build, err := executableHash()
+	if err != nil {
+		return testfx.DerivedTemplate{}, err
+	}
+	return testfx.DerivedTemplate{
+		Variant: fmt.Sprintf("demo domain=%q now=%s build=%s", domain, now.UTC().Format(time.RFC3339), build),
+		Fill: func(ctx context.Context, db *pgx.ConnConfig) error {
+			return demoReset(ctx, db, domain, now)
+		},
+	}, nil
+}
+
+// executableHash is the SHA-256 of this binary.
+func executableHash() (string, error) {
+	path, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// demoTemplatesUsage is the usage of the command that builds the demo templates ahead of a journey run.
+const demoTemplatesUsage = "usage: schulkern-e2e demo-templates [mail domain …]   (\"\" for none; SCHULKERN_TEST_DB_URL, optional SCHULKERN_E2E_NOW)"
+
+// demoTemplates builds the demo template of every mail domain in args at the start instant of the
+// run's servers, side by side, before the tests start (e2e/fixtures/global-setup.ts): a demo test then
+// only clones it, and the reset (several seconds, the demo school year) never runs inside a test.
+func demoTemplates(ctx context.Context, getenv func(string) string, args []string) error {
+	if len(args) == 0 {
+		return errors.New(demoTemplatesUsage)
+	}
+	start, err := startInstant(getenv)
+	if err != nil {
+		return err
+	}
+	admin, err := testfx.AdminConfig()
+	if err != nil {
+		return err
+	}
+	// The fixture template first, so the builders below do not queue on its lock one after another.
+	if _, err := testfx.EnsureTemplate(ctx, admin); err != nil {
+		return err
+	}
+	errs := make([]error, len(args))
+	var wg sync.WaitGroup
+	for i, arg := range args {
+		domain, err := notify.ParseMailDomain(arg)
+		if err != nil {
+			return fmt.Errorf("demo-templates: %q is not a mail domain: %w", arg, err)
+		}
+		demo, err := demoTemplate(domain, start)
+		if err != nil {
+			return err
+		}
+		wg.Go(func() {
+			_, errs[i] = demo.Ensure(ctx, admin)
+		})
+	}
+	wg.Wait()
+	return errors.Join(errs...)
+}
+
+// startInstant is where the clock of the test build starts: testfx.FixtureStart, or SCHULKERN_E2E_NOW.
+func startInstant(getenv func(string) string) (time.Time, error) {
+	start := testfx.FixtureStart()
+	if raw := getenv("SCHULKERN_E2E_NOW"); raw != "" {
+		t, err := time.Parse(time.RFC3339, raw)
+		if err != nil {
+			return time.Time{}, fmt.Errorf("SCHULKERN_E2E_NOW is not RFC 3339: %w", err)
+		}
+		start = t
+	}
+	return start, nil
 }
 
 // testSender is the sender address of every mail of the test build.
@@ -125,13 +233,9 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		return fmt.Errorf("SCHULKERN_ENV must be development, not %q", env)
 	}
 	// Never the real time: a test that does not set the clock sees the fixtures' instant on every run.
-	start := testfx.FixtureStart()
-	if raw := getenv("SCHULKERN_E2E_NOW"); raw != "" {
-		t, err := time.Parse(time.RFC3339, raw)
-		if err != nil {
-			return fmt.Errorf("SCHULKERN_E2E_NOW is not RFC 3339: %w", err)
-		}
-		start = t
+	start, err := startInstant(getenv)
+	if err != nil {
+		return err
 	}
 	fake := clocktest.NewFakeClock(start)
 
@@ -153,28 +257,6 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 			return fmt.Errorf("SCHULKERN_E2E_SAVE_AS: %w", err)
 		}
 	}
-	var database string
-	var db *pgx.ConnConfig
-	if template := getenv("SCHULKERN_E2E_TEMPLATE"); template != "" {
-		database, db, err = testfx.CreateCloneOf(ctx, admin, template)
-	} else {
-		database, db, err = testfx.CreateClone(ctx, admin)
-	}
-	if err != nil {
-		return err
-	}
-	// The clone goes away however this process ends, short of a kill; a clone to be saved as the
-	// session template is kept only when the server shut down cleanly.
-	saved := false
-	defer func() {
-		if saved {
-			return
-		}
-		if err := testfx.DropDatabase(context.Background(), admin, database); err != nil {
-			slog.Error("dropping the clone failed", "error", err.Error())
-		}
-	}()
-
 	// The blob directory of this process, removed however it ends, short of a kill.
 	blobDir, err := os.MkdirTemp("", "schulkern-e2e-blobs-")
 	if err != nil {
@@ -240,14 +322,37 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		listener.Close()
 		return fmt.Errorf("SCHULKERN_E2E_ENV must be development, test or production, not %q", env)
 	}
-	// A demo instance is seeded by `schulkern demo-reset` (REQ-TECH-QA-012): the clone of the fixture
-	// template, which holds the same school and personas, is marked as demo-seeded and reset once.
-	if cfg.Demo {
-		if err := demoReset(ctx, db, cfg.BlobDir, cfg.DemoMailDomain, fake); err != nil {
-			listener.Close()
-			return err
+	// A demo instance is seeded by `schulkern demo-reset` (REQ-TECH-QA-012): its clone comes from the
+	// demo template (demoTemplate), a clone of the fixture template that the reset ran on once. A
+	// demo server starts from it whatever session template the run has: the reset signs everyone out.
+	var database string
+	var db *pgx.ConnConfig
+	switch template := getenv("SCHULKERN_E2E_TEMPLATE"); {
+	case cfg.Demo:
+		var demo testfx.DerivedTemplate
+		if demo, err = demoTemplate(cfg.DemoMailDomain, fake.Now()); err == nil {
+			database, db, err = demo.CreateClone(ctx, admin)
 		}
+	case template != "":
+		database, db, err = testfx.CreateCloneOf(ctx, admin, template)
+	default:
+		database, db, err = testfx.CreateClone(ctx, admin)
 	}
+	if err != nil {
+		listener.Close()
+		return err
+	}
+	// The clone goes away however this process ends, short of a kill; a clone to be saved as the
+	// session template is kept only when the server shut down cleanly.
+	saved := false
+	defer func() {
+		if saved {
+			return
+		}
+		if err := testfx.DropDatabase(context.Background(), admin, database); err != nil {
+			slog.Error("dropping the clone failed", "error", err.Error())
+		}
+	}()
 	// A school before its first roster sync (UJ-13.S1): the clone keeps its school, year and staff.
 	if getenv("SCHULKERN_E2E_FRESH") == "1" {
 		if err := freshRoster(ctx, db); err != nil {
