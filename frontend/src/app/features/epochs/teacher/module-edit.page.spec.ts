@@ -3,9 +3,11 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { Subject, of } from 'rxjs';
 import { Module, ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
+import { I18n } from '../../../core/i18n/i18n';
 import { KindsApi } from '../office/kinds.api';
 import { ModuleEditPage } from './module-edit.page';
 import { ModulesApi } from './modules.api';
+import { modulesDictionary } from './modules.i18n';
 
 const stored = Module.fromPartial({
   id: 'm',
@@ -17,7 +19,7 @@ const stored = Module.fromPartial({
 });
 
 /** The page of /modules/new (id empty) or /modules/:id; `loaded` answers GetModule. */
-function open(id: string) {
+async function open(id: string) {
   const loaded = new Subject<{ module: Module }>();
   const saved: string[] = [];
   const transport = {
@@ -40,6 +42,7 @@ function open(id: string) {
       },
     ],
   });
+  await TestBed.inject(I18n).register('modules', modulesDictionary);
   const fixture = TestBed.createComponent(ModuleEditPage);
   const host = fixture.nativeElement as HTMLElement;
   return {
@@ -57,7 +60,7 @@ function open(id: string) {
 
 describe('ModuleEditPage', () => {
   it('shows the form of a module once it is loaded, so what is typed is what is saved', async () => {
-    const page = open('m');
+    const page = await open('m');
     await page.settle();
     expect(page.find('description')).toBeNull();
     expect(page.find('save')).toBeNull();
@@ -76,7 +79,7 @@ describe('ModuleEditPage', () => {
   });
 
   it('shows the form of a new module at once', async () => {
-    const page = open('');
+    const page = await open('');
     await page.settle();
     expect(page.find('description')).not.toBeNull();
   });
