@@ -8,16 +8,25 @@ import { seed } from '../../fixtures/seed';
 import { clickIfNarrow } from '../../fixtures/viewport';
 import { studentIds } from '../../fixtures/week';
 
-// UJ-13.S18: the public demo school can be tested at once (wish #217, boards TimeWindows, Planner and CoachPlans; REQ-TECH-QA-012,
+// UJ-13.S18, S19, S20: the public demo school can be tested at once (wish #217, boards TimeWindows, Planner and CoachPlans; REQ-TECH-QA-012,
 // REQ-CUST-ACAD-039, -043, -054): the grid of the Oberstufe with *Auch sichtbar für* the 6. Klasse, coloured Arten in every grid,
 // released offerings, and coaching settings and appointments. The demo-reset wrote all of it; the test writes nothing. The values
 // come from the seed.
 
 const { demoUpper, demoTypes, demoCoaching, demoAlsoGrade, demoGrids, defaultName } = seed.grids;
-const lukas = seed.people.lukas;
+const { karin, lukas } = seed.people;
 /** A child of the 6. Klasse at the site of the grid of the Oberstufe. */
 const sixth = seed.roster.students.find((s) => s.name === 'Julia Widmer')!;
 const DAYS = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr'];
+
+const middle = demoGrids.find((g) => g.site === demoUpper.site && g.level === 'Mittelstufe')!;
+
+/** The demo start page, signed in as the persona. */
+async function pick(page: Page, persona: string, start: string): Promise<void> {
+  await page.goto('/demo');
+  await page.getByTestId(`auth.demo.pick-${persona}`).click();
+  await expect(page).toHaveURL(start);
+}
 
 /** The colours of the Arten of the open grid, each on its kind. */
 async function expectArten(page: Page): Promise<void> {
@@ -39,14 +48,11 @@ const row = (page: Page, name: string): Locator =>
 test.describe('UJ-13 the demo school is ready to test', () => {
   test.use({ demo: true });
 
-  test('Oberstufe Lernwil also for the 6. Klasse, coloured Arten in every grid, offerings of both grids in a child’s planner, coaching entered @UJ-13.S18 @phone', async ({
+  test('Oberstufe Lernwil also for the 6. Klasse, coloured Arten in every grid, coaching settings per grid @UJ-13.S18 @phone', async ({
     page,
-    server,
     shot,
   }) => {
-    await page.goto('/demo');
-    await page.getByTestId('auth.demo.pick-UP-09').click();
-    await expect(page).toHaveURL('/overview');
+    await pick(page, karin.persona, '/overview');
 
     // Zeitfenster: the grid of the Oberstufe, its rule, its Arten and its two coaching windows.
     await openGrid(page, demoUpper.name);
@@ -61,7 +67,6 @@ test.describe('UJ-13 the demo school is ready to test', () => {
     );
     await shot('UJ-13.S18', 'TimeWindows');
     // A grid of the Mittelstufe: the same colours, coaching at any time. The default grid has the colours too.
-    const middle = demoGrids.find((g) => g.site === demoUpper.site && g.level === 'Mittelstufe')!;
     await openGrid(page, middle.name);
     await expectArten(page);
     await expect(page.getByTestId('coaching.summary')).toHaveText(
@@ -69,8 +74,15 @@ test.describe('UJ-13 the demo school is ready to test', () => {
     );
     await openGrid(page, defaultName);
     await expectArten(page);
+  });
 
-    // The planner of a child of the 6. Klasse: her grid, with the offerings of the Oberstufe at their real times beside her own.
+  test('the planner of a child of the 6. Klasse holds the offerings of her grid and of the Oberstufe in the colours of the Arten @UJ-13.S19 @phone', async ({
+    page,
+    server,
+    shot,
+  }) => {
+    await pick(page, karin.persona, '/overview');
+    // Her grid, with the offerings of the Oberstufe at their real times beside her own.
     const id = (await withRpc(page, server, studentIds)).get(sixth.name)!;
     await page.goto(`/plan?student=${id}`);
     await expect(page.getByTestId('planner.grid')).toHaveText(`Zeitraster: ${middle.name}`);
@@ -85,12 +97,14 @@ test.describe('UJ-13 the demo school is ready to test', () => {
     await expect(subjects.first()).toBeVisible();
     const colours = await subjects.evaluateAll((all) => all.map((e) => Number(e.getAttribute('data-colour'))));
     expect(colours.filter((c) => !demoTypes.some((t) => t.colour === c))).toEqual([]);
-    await shot('UJ-13.S18', 'Planner');
+    await shot('UJ-13.S19', 'Planner');
+  });
 
-    // Rolle wechseln: Lukas Meier's coachees, the ones without coaching marked, and Nora's appointment on her plan.
-    await page.goto('/demo');
-    await page.getByTestId(`auth.demo.pick-${lukas.persona}`).click();
-    await expect(page).toHaveURL('/');
+  test('Lukas Meier’s coachees: the ones without coaching are marked, Nora’s appointment stands on her plan @UJ-13.S20 @phone', async ({
+    page,
+    shot,
+  }) => {
+    await pick(page, lukas.persona, '/');
     await page.goto('/coachees');
     const mine = demoCoaching.filter((c) => lukas.name.endsWith(` ${c.coach}`));
     const coached = mine.flatMap((c) => c.pupils.map((p) => p.name));
@@ -103,6 +117,6 @@ test.describe('UJ-13 the demo school is ready to test', () => {
       `Coaching · ${lukas.name} · ${DAYS[nora!.weekday]} ${nora!.start}–${nora!.end} · ${nora!.note}`,
     );
     await expect(page.getByTestId('coaching.card.overlap')).toHaveCount(0);
-    await shot('UJ-13.S18', 'CoachPlans');
+    await shot('UJ-13.S20', 'CoachPlans');
   });
 });

@@ -32,12 +32,17 @@ func checkDemoSettings(t *testing.T, pool *pgxpool.Pool) {
 		WHERE se.grade >= 9 AND g.name <> $2 OR g.is_default`, townsDay, seed.UpperGrid.Name); n != 0 {
 		t.Errorf("%d students use another grid than their own", n)
 	}
-	// Every student of the 6. Klasse in the first town sees its released offerings, and no other younger student does.
-	sees := scalar[string](t, pool, `SELECT string_agg(DISTINCT se.grade::text, ' ') FROM student_enrollments se
-		JOIN module_offerings o ON o.grid_id = (SELECT time_grid_id FROM time_grids WHERE name = $2) AND o.status = 'RELEASED'
-		WHERE se.grade < 9 AND student_sees_offering(se.student_id, o.offering_id, $1::date)`, townsDay, seed.UpperGrid.Name)
-	if want := fmt.Sprint(seed.UpperAlsoGrade); sees != want {
-		t.Errorf("the grades that also see %s: %q, want %q", seed.UpperGrid.Name, sees, want)
+	// Every student of the 6. Klasse sees its released offerings (all of that grade are in the first town), and no other younger one does.
+	const sees = `EXISTS (SELECT 1 FROM module_offerings o JOIN time_grids g ON g.time_grid_id = o.grid_id
+		WHERE g.name = $2 AND o.status = 'RELEASED' AND student_sees_offering(se.student_id, o.offering_id, $1::date))`
+	if n := scalar[int](t, pool, `SELECT count(*) FROM student_enrollments se WHERE se.grade = $3 AND NOT `+sees, townsDay, seed.UpperGrid.Name, seed.UpperAlsoGrade); n != 0 {
+		t.Errorf("%d students of grade %d see no offering of %s", n, seed.UpperAlsoGrade, seed.UpperGrid.Name)
+	}
+	if n := scalar[int](t, pool, `SELECT count(*) FROM student_enrollments se WHERE se.grade < 9 AND se.grade <> $3 AND `+sees, townsDay, seed.UpperGrid.Name, seed.UpperAlsoGrade); n != 0 {
+		t.Errorf("%d younger students of another grade see the offerings of %s", n, seed.UpperGrid.Name)
+	}
+	if n := scalar[int](t, pool, `SELECT count(*) FROM student_enrollments WHERE grade = $1`, seed.UpperAlsoGrade); n == 0 {
+		t.Errorf("nobody is in grade %d", seed.UpperAlsoGrade)
 	}
 	types := ""
 	for _, x := range seed.DemoTypes {

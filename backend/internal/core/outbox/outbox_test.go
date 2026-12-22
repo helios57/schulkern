@@ -4,6 +4,9 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/outbox"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -49,5 +52,33 @@ func TestAppend(t *testing.T) {
 func TestGridScope(t *testing.T) {
 	if got := outbox.GridScope("g", "y"); got != "grid:g:y" {
 		t.Fatalf("the grid scope: %q", got)
+	}
+}
+
+// The commit of an appended event wakes a listener on Channel (the relay); it would else wait for its poll.
+func TestAppend_wakesTheListenerAtCommit(t *testing.T) {
+	pool := testfx.NewPool(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	listener, err := pgx.ConnectConfig(ctx, pool.Config().ConnConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close(context.Background())
+	if _, err := listener.Exec(ctx, "LISTEN "+outbox.Channel); err != nil {
+		t.Fatal(err)
+	}
+	if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		return outbox.Append(ctx, tx, testfx.FixtureStart(), outbox.New{Scopes: []string{outbox.ScopeSchool}, Type: "test.Thing",
+			EntityID: "00000000-0000-4000-8000-000000000001", RowVersion: 1})
+	}); err != nil {
+		t.Fatal(err)
+	}
+	n, err := listener.WaitForNotification(ctx)
+	if err != nil {
+		t.Fatalf("the commit woke nobody: %v", err)
+	}
+	if n.Channel != outbox.Channel {
+		t.Fatalf("woken on %q", n.Channel)
 	}
 }

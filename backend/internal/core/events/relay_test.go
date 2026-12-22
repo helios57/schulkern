@@ -4,10 +4,12 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"slices"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/core/events"
@@ -138,6 +140,39 @@ func TestRelay_fiftyConcurrentWritersLeaveNoGapInPublishedSeq(t *testing.T) {
 	}
 	if hub.Head() != writers {
 		t.Fatalf("hub head %d, want %d", hub.Head(), writers)
+	}
+}
+
+// The events of one transaction, all of one instant, are published in the order they were appended.
+func TestRelay_eventsOfOneTransactionKeepTheirOrder(t *testing.T) {
+	pool := testfx.NewPool(t)
+	ctx := context.Background()
+	r := startRelay(t, pool, events.NewHub())
+	want := []string{"test.Third", "test.First", "test.Second", "test.Fifth", "test.Fourth"} // no order of their own
+	if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		for i, name := range want {
+			if err := events.Append(ctx, tx, at, events.New{Scopes: []string{"school"}, Type: name,
+				EntityID: "00000000-0000-4000-8000-000000000001", RowVersion: int64(len(want) - i)}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Drain(ctx); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := pool.Query(ctx, `SELECT type FROM domain_events WHERE published_seq IS NOT NULL ORDER BY published_seq`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("published %v, appended %v", got, want)
 	}
 }
 
