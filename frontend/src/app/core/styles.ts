@@ -11,6 +11,9 @@ export async function loadStyles(...hrefs: string[]): Promise<void> {
 }
 
 function link(href: string): Promise<void> {
+  // app.css is the bundle "styles" (angular.json). Without it the sheet would stand last and win over the helpers and the print view.
+  const app = document.head.querySelector('link[rel="stylesheet"][href^="styles"]');
+  if (!app) return Promise.reject(new Error(`No stylesheet of the app to put ${href} before`));
   const element = document.createElement('link');
   element.rel = 'stylesheet';
   element.href = href;
@@ -23,7 +26,6 @@ function link(href: string): Promise<void> {
     };
   });
   sheets.set(href, loaded);
-  // app.css is the bundle "styles" (angular.json).
-  document.head.insertBefore(element, document.head.querySelector('link[rel="stylesheet"][href^="styles"]'));
+  document.head.insertBefore(element, app);
   return loaded;
 }

@@ -288,6 +288,26 @@ echo '<p style="margin:0"></p>' >> "$T/$HTML_FILE"
 must_fail "style attribute in a template" 'start\.page\.html:[0-9]+: style attribute' node "$T/ci/check-styles.mjs"
 restore "$HTML_FILE"
 
+# --- the stylesheets of the areas (frontend/scripts/check-sheets.mjs) -----------------------------
+# The check reads the TypeScript sources with the compiler, which the copy does not hold.
+ln -s "$ROOT/node_modules" "$T/node_modules"
+SHEETS="$T/frontend/scripts/check-sheets.mjs"
+must_pass "stylesheets of the areas" node "$SHEETS"
+AUTH_ROUTES=frontend/src/app/core/auth/auth.routes.ts
+sed 's/styles: () => loadStyles(authCss),\{0,1\}//' "$T/$AUTH_ROUTES" > "$T/auth.routes.planted" && mv "$T/auth.routes.planted" "$T/$AUTH_ROUTES"
+must_fail "a route that does not load the sheet of its page" 'login\.page\.ts uses auth\.css' node "$SHEETS"
+restore "$AUTH_ROUTES"
+COACH_CSS=frontend/src/styles/coach.css
+for planted in ".sk-cl-card{margin:0}|sk-cl-card is defined in" ".sk-card{margin:0}|\"\.sk-card\" names no class of this sheet" \
+  "@media print{h2{margin:0}}|\"h2\" names no class of this sheet" ".sk-card[data-state='on']{margin:0}|names no class of this sheet" \
+  ".sk-co-x{background:url(bild.png)}|the address bild\.png is relative" "@import 'plan.css';|@import does not work"; do
+  echo "${planted%%|*}" >> "$T/$COACH_CSS"
+  must_fail "in the sheet of an area: ${planted%%|*}" "${planted#*|}" node "$SHEETS"
+  restore "$COACH_CSS"
+done
+
+rm "$T/node_modules"
+
 # --- generated stylesheets (frontend/scripts/port-sk-css.mjs --check) ----------------------------
 must_pass "generated stylesheets" node "$T/frontend/scripts/port-sk-css.mjs" --check
 TOKENS=frontend/src/styles/tokens.css

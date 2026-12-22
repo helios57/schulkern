@@ -34,6 +34,13 @@ describe('loadStyles', () => {
     expect(links().filter((link) => link.getAttribute('href') === one)).toHaveLength(1);
   });
 
+  it('rejects when the sheet of the app is not there to come after it', async () => {
+    app.remove();
+    const homeless = sheet('.t4{z-index:4}');
+    await expect(loadStyles(homeless)).rejects.toThrow('No stylesheet of the app');
+    expect(links()).toHaveLength(0);
+  });
+
   it('rejects when a sheet does not load, and asks again the next time', async () => {
     const gone = 'http://127.0.0.1:1/gone.css';
     const found = () => document.head.querySelectorAll(`link[href="${gone}"]`).length;

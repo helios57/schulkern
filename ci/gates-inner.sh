@@ -213,7 +213,10 @@ prettier() { npx prettier --check .; }
 deps() { node ci/check-deps.mjs; }
 
 clock_gate() { node ci/check-now.mjs; }
-styles() { node ci/check-styles.mjs; }
+styles() {
+  node ci/check-styles.mjs
+  npm run --silent check:sheets -w frontend
+}
 locales() {
   node ci/check-locales.mjs
   node ci/check-template-text.mjs

@@ -261,6 +261,12 @@
   background: var(--sk-primary-soft);
 }
 
+@media print {
+  .sk-pp-sel {
+    display: none !important;
+  }
+}
+
 .sk-pp-sel-text {
   flex: 1 1 220px;
   min-width: 0;

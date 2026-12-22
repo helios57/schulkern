@@ -18,7 +18,7 @@ resolve: {
 ```
 
 - `loadStyles` (`core/styles.ts`) links the fingerprinted file between `sk.css` and `app.css`, so a helper and the print view always win and the order never depends on the way through the app. A part loaded on demand waits for its sheet beside its `import()` (the feedback sheet in `shell.ts`).
-- A class lives in exactly one sheet; one that two areas use goes to `app.css`, or both routes load its sheet. `npm run check:sheets -w frontend` fails when a page uses a class of a sheet its route does not load, or two sheets define the same class.
+- A class lives in exactly one sheet; one that two areas use goes to `app.css`, or both routes load its sheet. Every rule of an area's sheet names a class of its own, so opening the area never restyles another page. Area sheets never override each other: the order between two of them is not defined. A sheet has no `@import` and no relative `url()`, because it is linked as it is. `npm run check:sheets -w frontend` (gate `colour-literals`) checks all of it: also a class whose sheet the page's route does not load, and a class two sheets define.
 - `rxjs` and `@angular/common` are barrel files: what any lazy page takes from them sits in the first load. A plain `setTimeout` or promise is smaller than `timer`, `race` or `debounceTime`.
 - The API clients of an area are provided in its routes file, never in `app.config.ts`. `ci/bundle-size.mjs` measures the first load.
 

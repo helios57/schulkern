@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: the first load holds only what every page needs
+
+The styles and texts of an area load with its pages, not with the first page of the app, so the app starts faster and new areas do not slow it down.
+
 ## 2026-12-22: small corrections of the second train (issues 238 and 364)
 
 When two admins change the evaluation of the same level, the second is told and nothing is overwritten, as on the other cards of the settings. A logo just under 200 KB is no longer refused because the server writes it again a little larger (migration 0201). The nightly reset of the demo queues the reminders and the notice after each epoch. The slices 6C.11 to 6C.13 and 7A.11 to 7A.14 have their story issues (367 to 373), and PLAN states the build order of the milestones 6C and 7A.

@@ -2,9 +2,12 @@
 // The sheets of angular.json (tokens, sk, app) are always there; every other sheet of src/styles is loaded by a route
 // (loadStyles in its resolve) or beside a dynamic import. The gate fails when
 //   - a page uses a class of a sheet that neither its route nor a parent route in the same file loads;
-//   - two such sheets define the same class: the look would depend on the way through the app.
-// "Class" stands for a sk-* class or element and for a data-* attribute a sheet selects by. The gate reads the source: a
-// class counts as used when its name stands in the template or the code of the page or of anything the page imports.
+//   - two such sheets define the same class: the look would depend on the way through the app;
+//   - a rule of such a sheet names no class of its own, only classes of the sheets that are always there or plain tags
+//     (".sk-card {…}", "h2 {…}"): it would restyle every other page once its area was opened;
+//   - such a sheet has an @import or a relative url(): it is linked as it is, under another address.
+// "Class" stands for a sk-* class or element. One sheet styles by a data-* attribute instead (BY_ATTRIBUTE), which then counts
+// as its class. The gate reads the source: a class counts as used when its name stands in the template or the code of the page or of anything the page imports.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,17 +17,57 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const app = join(root, 'src', 'app');
 const problems = [];
 
+/** The sheet that styles what carries an attribute, also of the primitives (.sk-slot[data-colour]): the attribute is its own. */
+const BY_ATTRIBUTE = new Map([['subject-colours.css', 'data-colour']]);
+
 const comments = /\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g;
-const classesOf = (css) =>
-  new Set([...css.replace(comments, '').matchAll(/(?<![\w-])(sk-[\w-]+|(?<=\[)data-[\w-]+)/g)].map((m) => m[1]));
+const classesOf = (css) => new Set([...css.replace(comments, '').matchAll(/(?<![\w-])sk-[\w-]+/g)].map((m) => m[0]));
+/** The selectors of a stylesheet, one per comma, also of the rules inside @media and the like; not the steps of @keyframes. */
+function selectorsOf(css) {
+  const found = [];
+  const open = []; // per open brace: whether style rules may stand inside
+  let text = '';
+  for (const c of css.replace(comments, '')) {
+    if (c === '{') {
+      const prelude = text.trim();
+      const at = prelude.startsWith('@');
+      if (!at && open.every((inside) => inside)) found.push(...prelude.split(/,(?![^([]*[)\]])/).map((s) => s.trim()));
+      open.push(at && !/^@(font-face|keyframes|property)/.test(prelude));
+      text = '';
+    } else if (c === '}' || c === ';') {
+      if (c === '}') open.pop();
+      text = '';
+    } else text += c;
+  }
+  return found;
+}
 const options = JSON.parse(readFileSync(join(root, 'angular.json'), 'utf8')).projects.schulkern.architect.build.options;
 const always = new Set(options.styles.map((s) => basename(s.input ?? s)));
 const base = new Set();
 const sheets = new Map(); // sheet -> its own classes
+const texts = new Map();
 for (const name of readdirSync(join(root, 'src', 'styles')).filter((n) => n.endsWith('.css'))) {
-  const classes = classesOf(readFileSync(join(root, 'src', 'styles', name), 'utf8'));
+  const text = readFileSync(join(root, 'src', 'styles', name), 'utf8');
+  const classes = classesOf(text);
   if (always.has(name)) classes.forEach((c) => base.add(c));
-  else sheets.set(name, classes);
+  else {
+    if (BY_ATTRIBUTE.has(name)) classes.add(BY_ATTRIBUTE.get(name));
+    sheets.set(name, classes);
+    texts.set(name, text);
+  }
+}
+for (const [name, text] of texts) {
+  const own = [...sheets.get(name)].filter((c) => !base.has(c));
+  for (const selector of selectorsOf(text))
+    if (!own.some((c) => new RegExp(`(?<![\\w-])${c}(?![\\w-])`).test(selector)))
+      problems.push(
+        `${name}: "${selector}" names no class of this sheet and would restyle other pages: add one, or move it to app.css`,
+      );
+  for (const [, address] of text.replace(comments, '').matchAll(/(?:url\(|@import)\s*["']?([^"')\s]*)/g))
+    if (!/^(\/|data:|#)/.test(address))
+      problems.push(`${name}: the address ${address} is relative; the sheet is linked from another place`);
+  if (/@import/.test(text.replace(comments, '')))
+    problems.push(`${name}: @import does not work in a sheet a route loads`);
 }
 const home = new Map(); // class -> its sheet
 for (const [name, classes] of sheets)
