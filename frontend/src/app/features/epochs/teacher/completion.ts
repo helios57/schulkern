@@ -1,5 +1,6 @@
 import { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import {
+  GetCompletionsResponse,
   CompletionEntry,
   CompletionRow,
   CompletionStatus,
@@ -184,5 +185,24 @@ export function entryOf(
       upgrades,
       rowVersion: d.base,
     },
+  };
+}
+
+/**
+ * The sheet of an offering after the answer of a save. Several rows are saved side by side and every answer holds all rows, so an older
+ * answer may come last: a row never goes back behind the version already shown.
+ */
+export function forward(
+  shown: GetCompletionsResponse | undefined,
+  answer: GetCompletionsResponse | undefined,
+): GetCompletionsResponse | undefined {
+  if (!shown || !answer) return answer;
+  const newer = new Map(shown.rows.map((r) => [r.studentId, r]));
+  return {
+    ...answer,
+    rows: answer.rows.map((r) => {
+      const now = newer.get(r.studentId);
+      return now && now.rowVersion > r.rowVersion ? now : r;
+    }),
   };
 }

@@ -14,7 +14,7 @@ import { provideRpc } from '../rpc/rpc';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
 import { loadStyles } from '../styles';
-import { featureRoutes, startRoutes } from './features';
+import { featureRoutes, startRoutes, withEnd } from './features';
 import { Shell } from './shell';
 import { StartPage } from './start.page';
 
@@ -65,7 +65,7 @@ export const shellRoutes: Routes = [
       {
         path: 'student',
         canMatch: [teacherOnly],
-        loadChildren: () => import('../people/people.routes').then((m) => m.studentReadRoutes),
+        loadChildren: () => import('../people/people.routes').then((m) => withEnd(m.studentReadRoutes)),
       },
       // The school settings (slice 1B.1): only for the school admin's view.
       {

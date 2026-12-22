@@ -70,6 +70,49 @@ describe('the tab Abschluss: a stale read', () => {
     expect(select().value).toBe(String(CompletionStatus.COMPLETION_STATUS_COMPLETED));
   });
 
+  it('keeps every saved row when the answers of saves side by side arrive in another order', async () => {
+    const rows = ['s1', 's2'].map((studentId) => CompletionRow.fromPartial({ studentId, name: studentId }));
+    const respond = () => GetCompletionsResponse.fromPartial({ offeringId: 'o1', canRecord: true, rows: [...rows] });
+    const answers: (() => void)[] = [];
+    const api = {
+      changes: signal(0),
+      connects: signal(0),
+      get: () => Promise.resolve(respond()),
+      record: async (_o: string, entries: { studentId: string; status: CompletionStatus }[]) => {
+        const at = rows.findIndex((r) => r.studentId === entries[0]!.studentId);
+        rows[at] = CompletionRow.fromPartial({ ...rows[at]!, status: entries[0]!.status, rowVersion: 1n });
+        const completions = respond();
+        await new Promise<void>((r) => answers.push(r));
+        return { completions, errors: [], saved: 1 };
+      },
+    };
+    TestBed.overrideComponent(CompletionPanel, { set: { providers: [{ provide: CompletionApi, useValue: api }] } });
+    const i18n = TestBed.inject(I18n);
+    await i18n.use('de-CH');
+    await i18n.register('epochs', epochsDictionary);
+    const fixture = TestBed.createComponent(CompletionPanel);
+    fixture.componentRef.setInput('offeringId', 'o1');
+    const settle = async () => {
+      for (let round = 0; round < 10; round++) await fixture.whenStable();
+    };
+    await settle();
+    const el = fixture.nativeElement as HTMLElement;
+    const select = (n: number) => el.querySelectorAll<HTMLSelectElement>('[data-e2e="cmp.select"]')[n]!;
+    const done = String(CompletionStatus.COMPLETION_STATUS_COMPLETED);
+    for (const n of [0, 1]) {
+      select(n).value = done;
+      select(n).dispatchEvent(new Event('change'));
+      await settle();
+    }
+    // The second save answers with both rows, then the first one, whose answer is from before it.
+    answers[1]!();
+    await settle();
+    answers[0]!();
+    await settle();
+    expect([select(0).value, select(1).value]).toEqual([done, done]);
+    expect(el.querySelector('[data-e2e="cmp.progress"]')!.textContent).toContain('2 von 2');
+  });
+
   /** Two teachers of one offering: a server with one sheet, which refuses an entry that is based on another version. */
   async function twoTeachers() {
     const s = {

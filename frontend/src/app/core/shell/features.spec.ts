@@ -1,11 +1,12 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Router, Routes, provideRouter } from '@angular/router';
+import { Route, Router, Routes, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideNgGoRpc } from 'nggorpc';
 import { Role, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
 import { SessionStore } from '../rpc/session.store';
 import { featureCatalog, featureRoutes, withEnd } from './features';
+import { shellRoutes } from './shell.routes';
 
 /** WhoAmI as the server answers it for Mirjam (seed UP-01), with the given features. */
 const whoAmI = (features: string[], role = Role.ROLE_GUARDIAN): WhoAmIResponse => ({
@@ -140,33 +141,40 @@ describe('feature routes', () => {
 
   const roles = Object.values(Role).filter((r): r is Role => typeof r === 'number' && r > 0);
 
-  it.each(Object.keys(featureCatalog))('shows no view an empty page under /%s', async (area) => {
-    const areas = Object.fromEntries(
-      Object.entries(featureCatalog).map(([path, entry]) => [
-        path,
-        { ...entry, loadChildren: async () => bare(await entry.loadChildren()) },
-      ]),
-    );
-    for (const role of roles) {
-      TestBed.resetTestingModule();
-      TestBed.configureTestingModule({
-        providers: [
-          provideNgGoRpc(),
-          SessionStore,
-          provideRouter([...featureRoutes(areas), { path: '**', component: FallbackPage }]),
-        ],
-      });
-      TestBed.inject(SessionStore).me.set(whoAmI([...new Set(Object.values(featureCatalog).map((entry) => entry.feature))], role));
-      const harness = await RouterTestingHarness.create();
-      for (const url of [`/${area}`, `/${area}/no/such/page`]) {
-        await harness.navigateByUrl(url);
-        const shown = harness.routeNativeElement?.ownerDocument.querySelector(
-          '[data-e2e="fixture.page"], [data-e2e="fallback.page"]',
-        );
-        expect(shown, `${url} for ${Role[role]}`).toBeTruthy();
+  /** The areas of the core that load their routes, beside those of the features. */
+  const coreAreas = shellRoutes[0]!.children!.filter((r) => r.path && r.loadChildren && !(r.path in featureCatalog));
+
+  it.each([...coreAreas.map((r) => r.path!), ...Object.keys(featureCatalog)])(
+    'shows no view an empty page under /%s',
+    async (area) => {
+      const load = async (r: Route) => bare((await (r.loadChildren as () => Promise<Routes>)()) as Routes);
+      const areas = [...coreAreas, ...featureRoutes()].map((r) => ({
+        path: r.path,
+        canMatch: r.canMatch,
+        loadChildren: () => load(r),
+      }));
+      const features = [...new Set(Object.values(featureCatalog).map((entry) => entry.feature))];
+      for (const role of roles) {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+          providers: [
+            provideNgGoRpc(),
+            SessionStore,
+            provideRouter([...areas, { path: '**', component: FallbackPage }]),
+          ],
+        });
+        TestBed.inject(SessionStore).me.set(whoAmI(features, role));
+        const harness = await RouterTestingHarness.create();
+        for (const url of [`/${area}`, `/${area}/no/such/page`]) {
+          await harness.navigateByUrl(url);
+          const shown = harness.routeNativeElement?.ownerDocument.querySelector(
+            '[data-e2e="fixture.page"], [data-e2e="fallback.page"]',
+          );
+          expect(shown, `${url} for ${Role[role]}`).toBeTruthy();
+        }
       }
-    }
-  });
+    },
+  );
 
   it('has no page an address before it takes: a route without a path that has children is the last of its level', async () => {
     const check = (routes: Routes, area: string): void =>

@@ -15,6 +15,7 @@ import { Icon } from '../../../ui/icon';
 import { date } from './offering-labels';
 import { CompletionApi } from './completion.api';
 import {
+  forward,
   Draft,
   LEVELS,
   STATUS_CHOICES,
@@ -342,7 +343,8 @@ export class CompletionPanel {
     try {
       const out = await this.api.record(this.offeringId(), [entry]);
       this.version++;
-      this.data.set(out.completions);
+      const answered = forward(this.data(), out.completions);
+      this.data.set(answered);
       const row = out.completions?.rows.find((r) => r.studentId === id);
       const sent = this.unanswered.get(id) ?? [];
       this.unanswered.delete(id);
@@ -370,7 +372,7 @@ export class CompletionPanel {
         // The row keeps what was typed and opens its sheet, so the error is in view; the other values are saved.
         this.patch(id, { sheet: true }, false);
       }
-      this.merge(out.completions?.rows ?? []);
+      this.merge(answered?.rows ?? []);
       this.failed.set(false);
     } catch {
       this.unanswered.set(id, [...(this.unanswered.get(id) ?? []), d]);
