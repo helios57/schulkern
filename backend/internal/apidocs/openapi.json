@@ -7404,8 +7404,12 @@
             "$ref": "#/components/schemas/schulkern.epochs.v1.Plan",
             "description": "The plan after the pick."
           },
+          "removalId": {
+            "description": "Names this swap for RestoreEnrolments; empty when nothing was taken out.",
+            "type": "string"
+          },
           "removedEnrolmentIds": {
-            "description": "The enrolments the pick took out of the plan: the one it replaces and, for an offering over two windows, a choice that stood alone in its second window. RestoreEnrolments brings them back.",
+            "description": "The enrolments the pick took out of the plan: the one it replaces and, for an offering over two windows, a choice that stood alone in its second window.",
             "items": {
               "type": "string"
             },
@@ -12404,9 +12408,18 @@
       "schulkern.epochs.v1.RemoveEnrolmentsResponse": {
         "description": "The plan without the enrolments, or the warning that held the call back.",
         "properties": {
+          "minTenths": {
+            "description": "With WORKLOAD_LOW: the minimum of the student's target, in tenths of a WS; 0 otherwise.",
+            "format": "int32",
+            "type": "integer"
+          },
           "plan": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Plan",
             "description": "The plan after the removal; unset when a warning held it back."
+          },
+          "removalId": {
+            "description": "Names this removal for RestoreEnrolments; empty when nothing was removed.",
+            "type": "string"
           },
           "removedEnrolmentIds": {
             "description": "The enrolments that were removed: all of the request, or none.",
@@ -12415,8 +12428,13 @@
             },
             "type": "array"
           },
+          "totalTenths": {
+            "description": "With WORKLOAD_LOW: the plan's total after the removal, in tenths of a WS; 0 otherwise.",
+            "format": "int32",
+            "type": "integer"
+          },
           "warnings": {
-            "description": "WINDOW_CLOSED or WORKLOAD_LOW when nothing was removed, as Withdraw.",
+            "description": "As Withdraw: WINDOW_CLOSED or WORKLOAD_LOW when nothing was removed; WORKLOAD_LOW also as the hint of a coach's removal that is done.",
             "items": {
               "type": "string"
             },
@@ -12473,19 +12491,12 @@
       "schulkern.epochs.v1.RestoreEnrolmentsRequest": {
         "description": "Undoes a removal or a swap.",
         "properties": {
-          "enrolmentIds": {
-            "description": "The removed enrolments to bring back (UUIDs), 1 to 20 of one plan.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
           "idempotencyKey": {
             "description": "A UUID per tap: a retry restores once (PROTO-CONTRACTS §4).",
             "type": "string"
           },
-          "insteadEnrolmentId": {
-            "description": "The enrolment that replaced them, which goes; empty for the undo of a removal.",
+          "removalId": {
+            "description": "The removal_id that Withdraw, RemoveEnrolments or Enrol answered (a UUID).",
             "type": "string"
           },
           "studentId": {
@@ -12498,23 +12509,16 @@
       "schulkern.epochs.v1.RestoreEnrolmentsResponse": {
         "description": "The plan with the enrolments back.",
         "properties": {
-          "notRestoredTitles": {
-            "description": "The module titles (with the group) of the ones that could not come back.",
+          "modules": {
+            "description": "Every module of the removal that was not picked again since.",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/schulkern.epochs.v1.RestoredModule"
             },
             "type": "array"
           },
           "plan": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Plan",
             "description": "The plan after the undo; unset when nothing could be restored."
-          },
-          "restoredEnrolmentIds": {
-            "description": "The enrolments that are back.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
           }
         },
         "type": "object"
@@ -12539,6 +12543,37 @@
           "module": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Module",
             "description": "The module with archived cleared."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.RestoredModule": {
+        "description": "A module of an undone removal and how it came back.",
+        "properties": {
+          "back": {
+            "description": "It is in the plan again; false when it could not come back.",
+            "type": "boolean"
+          },
+          "changed": {
+            "description": "Something changed since the removal, so it was picked anew and is not as it was: the page says what is different.",
+            "type": "boolean"
+          },
+          "status": {
+            "description": "Its status now: PENDING waits for a decision, REQUESTED for the draw, WAITLISTED means its place went to somebody else. Unspecified when it is not back.",
+            "enum": [
+              "ENROLMENT_STATUS_UNSPECIFIED",
+              "ENROLMENT_STATUS_PENDING",
+              "ENROLMENT_STATUS_REQUESTED",
+              "ENROLMENT_STATUS_CONFIRMED",
+              "ENROLMENT_STATUS_WAITLISTED",
+              "ENROLMENT_STATUS_REJECTED",
+              "ENROLMENT_STATUS_CANCELLED"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "description": "The module title with its group.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -14701,6 +14736,10 @@
           "plan": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Plan",
             "description": "The plan after the removal."
+          },
+          "removalId": {
+            "description": "Names this removal for RestoreEnrolments; empty when nothing was removed.",
+            "type": "string"
           },
           "requestId": {
             "description": "The ID of the removal request; empty unless requested is true.",
@@ -30085,7 +30124,7 @@
     },
     "/api/v1/schulkern.epochs.v1.PlanService/RestoreEnrolments": {
       "post": {
-        "description": "*Rückgängig* of a removal or a swap in the open window: takes out what replaced the enrolments and restores each as it was, with its state, note, warnings and decision, in one transaction. A place that others hold by now becomes a free one, else the waitlist. Only what the caller removed herself in the last 24 hours, that nobody changed since, whose offering the student still sees and that overlaps no new choice comes back; the others are named, and when none comes back nothing changes at all. INVALID_ARGUMENT \"enrolment_ids\" (none, more than 20 or malformed), \"instead_enrolment_id\", \"student_id\" and \"idempotency_key\"; NOT_FOUND \"enrolment\" when one is not in one and the same plan of the student; FAILED_PRECONDITION \"window_closed\", \"window_not_open\" and \"plan_confirmed\" (the student and her guardians), \"workload_low\" (a school admin would leave a confirmed plan below the minimum), and what Withdraw answers for the one to take out; PERMISSION_DENIED \"student\". The family is told of a change on her behalf as by Enrol and Withdraw.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "*Rückgängig* of one removal or swap of the caller in the open window, in one transaction: what replaced the enrolments goes (unless it was rejected meanwhile), and each module comes back exactly as it was, with its state, note, warnings and decision, while nothing that matters to it changed: nothing new beside it, no more places held by others. Else it is a new pick of today with the checks of Enrol (it waits for a decision, asks for a place again, or goes to the waitlist), and the answer says so for each module. One whose offering is gone, that somebody changed since or that was removed more than 24 hours ago stays out; when none comes back nothing changes at all. INVALID_ARGUMENT \"removal_id\", \"student_id\" and \"idempotency_key\"; NOT_FOUND \"removal\" when the caller made no such removal in a plan of the student or it was undone already; FAILED_PRECONDITION \"window_closed\", \"window_not_open\" and \"plan_confirmed\" (the student and her guardians), and what Withdraw answers for the one to take out; PERMISSION_DENIED \"student\". The family is told of a change on her behalf as by Enrol and Withdraw.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "PlanService_RestoreEnrolments",
         "parameters": [
           {
@@ -30104,10 +30143,7 @@
             "application/json": {
               "example": {
                 "studentId": "\u003cid from a List... answer\u003e",
-                "enrolmentIds": [
-                  "\u003cid from a List... answer\u003e"
-                ],
-                "insteadEnrolmentId": "\u003cid from a List... answer\u003e"
+                "removalId": "\u003cid from a List... answer\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.RestoreEnrolmentsRequest"
@@ -30143,7 +30179,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "*Rückgängig* of a removal or a swap in the open window: takes out what replaced the enrolments and restores each as it was, with its state, note, warnings and decision, in one transaction.",
+        "summary": "*Rückgängig* of one removal or swap of the caller in the open window, in one transaction: what replaced the enrolments goes (unless it was rejected meanwhile), and each module comes back exactly as it was, with its state, note, warnings and decision, while nothing that matters to it changed: nothing new beside it, no more places held by others.",
         "tags": [
           "PlanService"
         ],
@@ -30160,15 +30196,13 @@
         "x-schulkern-profiles-row": "Epoch plan: build and submit",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
-          "enrolment_ids",
-          "instead_enrolment_id",
+          "removal_id",
           "student_id",
           "idempotency_key",
-          "enrolment",
+          "removal",
           "window_closed",
           "window_not_open",
           "plan_confirmed",
-          "workload_low",
           "student"
         ],
         "x-schulkern-roles": [

@@ -811,8 +811,9 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 
 // enrolOne is the body of Enrol for one offering in the transaction of its command; EnrolSeries (slice 2D.22) runs it once per
 // epoch. series is nil for a pick of the caller: an offering of a whole-year series is then not enrolled alone (errWholeYear,
-// slice 2D.23). A pick of a series action names the flag its caller read, and an offering whose series changed since is refused.
-func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.EnrolRequest, out *epochsv1.EnrolResponse, series *bool) error {
+// slice 2D.23). A pick of a series action names the flag its caller read, and an offering whose series changed since is refused. again is
+// a pick by an undo (RestoreEnrolments), which takes no other choice out.
+func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.EnrolRequest, out *epochsv1.EnrolResponse, series *bool, again bool) error {
 	note := strings.TrimSpace(req.GetStudentNote())
 	student, staff, err := actorOf(ctx, tx, now, p, req.GetStudentId())
 	if err != nil {
@@ -974,12 +975,13 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 			if err != nil {
 				return err
 			}
-			// One epoch of a whole-year series is never taken along, and a pick of a whole series takes nothing along: both clash.
+			// One epoch of a whole-year series is never taken along; a series action over several epochs and an undo take nothing along either,
+			// because nobody was told what would go: each clashes.
 			_, whole, err := seriesFlag(ctx, tx, m.offeringID)
 			if err != nil {
 				return err
 			}
-			if same && !whole && series == nil {
+			if same && !whole && series == nil && !again {
 				remove[m.id] = true
 				continue
 			}
@@ -1012,6 +1014,13 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 			return err
 		}
 	}
+	var rm *undoMemory
+	if len(going) > 0 {
+		if rm, err = newMemory(ctx, tx, planID); err != nil {
+			return err
+		}
+		out.RemovalId = rm.id
+	}
 	var freed, touched []string
 	for _, m := range active {
 		if !remove[m.id] {
@@ -1021,7 +1030,7 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		if err != nil {
 			return err
 		}
-		if err := cancelEnrolment(ctx, tx, now, p.UserID, m.id, cause); err != nil {
+		if err := rm.cancel(ctx, tx, now, p.UserID, m.id, cause); err != nil {
 			return err
 		}
 		out.RemovedEnrolmentIds = append(out.RemovedEnrolmentIds, m.id)
@@ -1113,7 +1122,8 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		ON CONFLICT (plan_id, offering_id) DO UPDATE SET status = EXCLUDED.status, warnings = EXCLUDED.warnings, trial = EXCLUDED.trial,
 		       student_note = EXCLUDED.student_note, alternative_offering_id = EXCLUDED.alternative_offering_id,
 		       draw_position = EXCLUDED.draw_position, draw_run_id = NULL, cancelled_at = NULL, cancel_reason = NULL,
-		       undo_status = NULL, undo_version = NULL, undo_by = NULL, undo_beside = NULL,
+		       undo_id = NULL, undo_by = NULL, undo_version = NULL, undo_status = NULL, undo_beside = NULL, undo_others = NULL, undo_max = NULL,
+		       undo_instead = NULL,
 		       entered_by = EXCLUDED.entered_by,
 		       decided_by = CASE WHEN $10 THEN enrolments.decided_by ELSE EXCLUDED.decided_by END,
 		       decided_at = CASE WHEN $10 THEN enrolments.decided_at ELSE EXCLUDED.decided_at END,
@@ -1122,6 +1132,12 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		planID, req.GetOfferingId(), state, append([]string{}, warnings...), stored, alternative, position, req.GetTrial(), now, keep,
 		enteredBy, decidedBy, comment); err != nil {
 		return err
+	}
+	if rm != nil {
+		if _, err := tx.Exec(ctx, `UPDATE enrolments SET undo_instead = (SELECT enrolment_id FROM enrolments WHERE plan_id = $2::uuid AND offering_id = $3::uuid)
+			WHERE undo_id = $1::uuid`, rm.id, planID, req.GetOfferingId()); err != nil {
+			return err
+		}
 	}
 	if staff {
 		var cancelled []string
@@ -1178,7 +1194,7 @@ func (s *Service) Withdraw(ctx context.Context, req *epochsv1.WithdrawRequest) (
 		if err != nil {
 			return err
 		}
-		return s.withdrawIn(ctx, tx, now, p, student, staff, req, nil, out)
+		return s.withdrawIn(ctx, tx, now, p, student, staff, req, nil, nil, out)
 	})
 	// A warning is an answer, not a change: it was held back, nothing is stored, and the same key may come again with a reason.
 	if err != nil && !errors.Is(err, errWarned) {
@@ -1242,9 +1258,9 @@ func ownsRemoval(ctx context.Context, tx pgx.Tx, now time.Time, p session.Princi
 }
 
 // withdrawIn is Withdraw in the caller's transaction, also for the replay of an approved request (skip are the people who asked,
-// whom the approval already told).
+// whom the approval already told). rm is the removal of several enrolments it is part of; nil for one of its own.
 func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string, staff bool,
-	req *epochsv1.WithdrawRequest, skip []string, out *epochsv1.WithdrawResponse) error {
+	req *epochsv1.WithdrawRequest, skip []string, rm *undoMemory, out *epochsv1.WithdrawResponse) error {
 	// The plan and the offering first (lock.go), so the promotion below sees what Enrol and DecideEnrolment committed.
 	if err := lockForEnrolment(ctx, tx, req.GetEnrolmentId(), student); err != nil {
 		return err
@@ -1309,7 +1325,7 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 		// A removal from a confirmed plan that leaves the total below the minimum of the student's target warns the coach
 		// (WORKLOAD_LOW, REQ-CUST-ACAD-008, REQ-CUST-ACAD-048): nothing is removed until she gives her reason.
 		low := false
-		if confirmed {
+		if confirmed && (rm == nil || !rm.undoing) {
 			if low, err = s.leavesLow(ctx, tx, now, student, epochID, offeringID, state, out); err != nil {
 				return err
 			}
@@ -1373,7 +1389,13 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 	if err != nil {
 		return err
 	}
-	if err := cancelEnrolment(ctx, tx, now, p.UserID, req.GetEnrolmentId(), cause); err != nil {
+	if rm == nil {
+		if rm, err = newMemory(ctx, tx, planID); err != nil {
+			return err
+		}
+	}
+	out.RemovalId = rm.id
+	if err := rm.cancel(ctx, tx, now, p.UserID, req.GetEnrolmentId(), cause); err != nil {
 		return err
 	}
 	if state == Confirmed && !trial {

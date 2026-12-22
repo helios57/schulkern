@@ -14,7 +14,7 @@ import { Undo } from './plan';
     <div class="sk-pl-undo">
       <div class="sk-toast sk-pl-undo-toast" role="status" data-e2e="plan.undo">
         <span data-e2e="plan.undo.text">{{ text() }}</span>
-        @if (!undo().lost) {
+        @if (!undo().told) {
           <button
             type="button"
             class="sk-pl-undo-act"
@@ -34,10 +34,8 @@ export class UndoToast {
   /** What went, or what an undo could not bring back. */
   readonly undo = input.required<Undo>();
   protected readonly text = computed(() => {
-    const { enrolments, lost } = this.undo();
-    return lost
-      ? this.i18n.t('plan.undo.lost', { titles: lost.join(', ') })
-      : this.i18n.t('plan.undo.removed', { title: enrolments.map((e) => e.title).join(', ') });
+    const { titles, told } = this.undo();
+    return told ? told.join(' ') : this.i18n.t('plan.undo.removed', { title: titles.join(', ') });
   });
   readonly busy = input(false);
   readonly undone = output();

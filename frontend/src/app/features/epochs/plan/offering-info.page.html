@@ -299,6 +299,11 @@
             >
               {{ i18n.t(whole() ? 'plan.series.enrolWhole' : 'plan.series.enrol') }}
             </button>
+            @if (!whole() && seriesClash(); as text) {
+              <div class="sk-notice-line" role="status" data-e2e="info.series.clash">
+                <sk-icon name="alert" /><span>{{ text }}</span>
+              </div>
+            }
             @if (whole()) {
               <div class="sk-notice-line" role="status" data-e2e="info.series.whole.hint">
                 <sk-icon name="lock" /><span>{{ i18n.t('plan.series.wholeEnrol') }}</span>

@@ -283,9 +283,10 @@ func (s *Service) ConvertTrial(ctx context.Context, req *epochsv1.ConvertTrialRe
 const (
 	outcomeTrialEnrolled = "trial_enrolled"
 	outcomeTrialRemoved  = "trial_removed"
+	outcomeTrialBack     = "trial_back"
 )
 
-// onTrialDecided writes the audit row and the notice of a trial that staff enrolled definitively or removed: the student's circle
+// onTrialDecided writes the audit row and the notice of a trial that staff enrolled definitively, removed or brought back: the student's circle
 // (herself, her guardians with custody or academic view, her coach) and the offering's teachers are told who acted, never the
 // actor (PROFILES §3, "Changes and who is informed"). warned: a warning of the enrolment was accepted in the same step.
 func (s *Service) onTrialDecided(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering, outcome string, warned bool) error {
@@ -295,7 +296,7 @@ func (s *Service) onTrialDecided(ctx context.Context, tx pgx.Tx, p session.Princ
 	}
 	entry := audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, SubjectKind: audit.KindStudent, SubjectID: student, RelatedID: offering,
 		Field: "offering", Override: warned}
-	if outcome == outcomeTrialEnrolled {
+	if outcome != outcomeTrialRemoved {
 		entry.Action, entry.After = audit.EnrolledOnBehalf, title
 	} else {
 		entry.Action, entry.Before = audit.RemovedOnBehalf, title

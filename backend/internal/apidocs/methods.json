@@ -15331,7 +15331,13 @@
       "name": "removed_enrolment_ids",
       "json": "removedEnrolmentIds",
       "type": "string[]",
-      "description": "The enrolments the pick took out of the plan: the one it replaces and, for an offering over two windows, a choice that stood alone in its second window. RestoreEnrolments brings them back."
+      "description": "The enrolments the pick took out of the plan: the one it replaces and, for an offering over two windows, a choice that stood alone in its second window."
+     },
+     {
+      "name": "removal_id",
+      "json": "removalId",
+      "type": "string",
+      "description": "Names this swap for RestoreEnrolments; empty when nothing was taken out."
      }
     ]
    },
@@ -16279,7 +16285,25 @@
       "name": "warnings",
       "json": "warnings",
       "type": "string[]",
-      "description": "WINDOW_CLOSED or WORKLOAD_LOW when nothing was removed, as Withdraw."
+      "description": "As Withdraw: WINDOW_CLOSED or WORKLOAD_LOW when nothing was removed; WORKLOAD_LOW also as the hint of a coach's removal that is done."
+     },
+     {
+      "name": "removal_id",
+      "json": "removalId",
+      "type": "string",
+      "description": "Names this removal for RestoreEnrolments; empty when nothing was removed."
+     },
+     {
+      "name": "total_tenths",
+      "json": "totalTenths",
+      "type": "int32",
+      "description": "With WORKLOAD_LOW: the plan's total after the removal, in tenths of a WS; 0 otherwise."
+     },
+     {
+      "name": "min_tenths",
+      "json": "minTenths",
+      "type": "int32",
+      "description": "With WORKLOAD_LOW: the minimum of the student's target, in tenths of a WS; 0 otherwise."
      }
     ]
    },
@@ -16406,8 +16430,8 @@
    "name": "RestoreEnrolments",
    "path": "/api/v1/schulkern.epochs.v1.PlanService/RestoreEnrolments",
    "feature": "epochs",
-   "summary": "*Rückgängig* of a removal or a swap in the open window: takes out what replaced the enrolments and restores each as it was, with its state, note, warnings and decision, in one transaction.",
-   "description": "*Rückgängig* of a removal or a swap in the open window: takes out what replaced the enrolments and restores each as it was, with its state, note, warnings and decision, in one transaction. A place that others hold by now becomes a free one, else the waitlist. Only what the caller removed herself in the last 24 hours, that nobody changed since, whose offering the student still sees and that overlaps no new choice comes back; the others are named, and when none comes back nothing changes at all. INVALID_ARGUMENT \"enrolment_ids\" (none, more than 20 or malformed), \"instead_enrolment_id\", \"student_id\" and \"idempotency_key\"; NOT_FOUND \"enrolment\" when one is not in one and the same plan of the student; FAILED_PRECONDITION \"window_closed\", \"window_not_open\" and \"plan_confirmed\" (the student and her guardians), \"workload_low\" (a school admin would leave a confirmed plan below the minimum), and what Withdraw answers for the one to take out; PERMISSION_DENIED \"student\". The family is told of a change on her behalf as by Enrol and Withdraw.",
+   "summary": "*Rückgängig* of one removal or swap of the caller in the open window, in one transaction: what replaced the enrolments goes (unless it was rejected meanwhile), and each module comes back exactly as it was, with its state, note, warnings and decision, while nothing that matters to it changed: nothing new beside it, no more places held by others.",
+   "description": "*Rückgängig* of one removal or swap of the caller in the open window, in one transaction: what replaced the enrolments goes (unless it was rejected meanwhile), and each module comes back exactly as it was, with its state, note, warnings and decision, while nothing that matters to it changed: nothing new beside it, no more places held by others. Else it is a new pick of today with the checks of Enrol (it waits for a decision, asks for a place again, or goes to the waitlist), and the answer says so for each module. One whose offering is gone, that somebody changed since or that was removed more than 24 hours ago stays out; when none comes back nothing changes at all. INVALID_ARGUMENT \"removal_id\", \"student_id\" and \"idempotency_key\"; NOT_FOUND \"removal\" when the caller made no such removal in a plan of the student or it was undone already; FAILED_PRECONDITION \"window_closed\", \"window_not_open\" and \"plan_confirmed\" (the student and her guardians), and what Withdraw answers for the one to take out; PERMISSION_DENIED \"student\". The family is told of a change on her behalf as by Enrol and Withdraw.",
    "command": true,
    "template": true,
    "notes": [],
@@ -16434,15 +16458,13 @@
     "PERMISSION_DENIED"
    ],
    "reasons": [
-    "enrolment_ids",
-    "instead_enrolment_id",
+    "removal_id",
     "student_id",
     "idempotency_key",
-    "enrolment",
+    "removal",
     "window_closed",
     "window_not_open",
     "plan_confirmed",
-    "workload_low",
     "student"
    ],
    "warningCodes": [],
@@ -16464,16 +16486,10 @@
       "description": "Empty for the caller's own."
      },
      {
-      "name": "enrolment_ids",
-      "json": "enrolmentIds",
-      "type": "string[]",
-      "description": "The removed enrolments to bring back (UUIDs), 1 to 20 of one plan."
-     },
-     {
-      "name": "instead_enrolment_id",
-      "json": "insteadEnrolmentId",
+      "name": "removal_id",
+      "json": "removalId",
       "type": "string",
-      "description": "The enrolment that replaced them, which goes; empty for the undo of a removal."
+      "description": "The removal_id that Withdraw, RemoveEnrolments or Enrol answered (a UUID)."
      }
     ]
    },
@@ -16489,28 +16505,19 @@
       "description": "The plan after the undo; unset when nothing could be restored."
      },
      {
-      "name": "restored_enrolment_ids",
-      "json": "restoredEnrolmentIds",
-      "type": "string[]",
-      "description": "The enrolments that are back."
-     },
-     {
-      "name": "not_restored_titles",
-      "json": "notRestoredTitles",
-      "type": "string[]",
-      "description": "The module titles (with the group) of the ones that could not come back."
+      "name": "modules",
+      "json": "modules",
+      "type": "RestoredModule[]",
+      "description": "Every module of the removal that was not picked again since."
      }
     ]
    },
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "studentId": "\u003cid from a List... answer\u003e",
-    "enrolmentIds": [
-     "\u003cid from a List... answer\u003e"
-    ],
-    "insteadEnrolmentId": "\u003cid from a List... answer\u003e"
+    "removalId": "\u003cid from a List... answer\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"enrolmentIds\":[\"\u003cid from a List... answer\u003e\"],\"insteadEnrolmentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/RestoreEnrolments"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"removalId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/RestoreEnrolments"
   },
   {
    "service": "PlanService",
@@ -17230,6 +17237,12 @@
       "json": "minTenths",
       "type": "int32",
       "description": "The minimum the total falls below, in tenths of a WS; 0 unless WORKLOAD_LOW."
+     },
+     {
+      "name": "removal_id",
+      "json": "removalId",
+      "type": "string",
+      "description": "Names this removal for RestoreEnrolments; empty when nothing was removed."
      }
     ]
    },

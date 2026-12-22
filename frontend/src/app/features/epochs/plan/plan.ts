@@ -5,6 +5,7 @@ import {
   GetWeekGridResponse,
   Plan,
   PlanState,
+  RestoredModule,
 } from '../../../../gen/schulkern/epochs/v1/plans';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
@@ -389,28 +390,40 @@ export function planConfirmed(error: unknown): boolean {
 }
 
 /**
- * What a removal or a swap took out of a plan (REQ-CUST-ACAD-008): the server brings exactly that back, for the student it was taken
- * from, also when a guardian looks at another child meanwhile.
+ * A removal or a swap that the toast offers to undo (REQ-CUST-ACAD-008). The server keeps what it took, for the student it was taken from,
+ * also when a guardian looks at another child meanwhile.
  */
 export interface Undo {
   student: string;
-  enrolments: readonly { id: string; title: string }[];
-  /** The enrolment that replaced them and goes with the undo; "" after a removal. */
-  instead: string;
-  /** The titles the last *Rückgängig* could not bring back: the toast says so and offers nothing any more. */
-  lost?: readonly string[];
+  /** The ID the server gave the removal; "" once it is undone. */
+  removal: string;
+  /** What the toast says went. */
+  titles: readonly string[];
+  /** After the undo: what did not come back as it was, a sentence each. The toast then offers nothing any more. */
+  told?: readonly string[];
 }
 
 /** The undo of a removal or a swap; none when nothing was taken out. */
-export function undoOf(
-  student: string,
-  removed: readonly string[],
-  titleOf: (enrolmentId: string) => string,
-  instead = '',
-): Undo | undefined {
-  return removed.length > 0
-    ? { student, enrolments: removed.map((id) => ({ id, title: titleOf(id) })), instead }
-    : undefined;
+export function undoOf(student: string, removal: string, titles: readonly string[]): Undo | undefined {
+  return removal ? { student, removal, titles } : undefined;
+}
+
+/** What an undo could not bring back as it was: gone, or picked anew with another result. Empty when everything is as before. */
+export function toldOf(i18n: I18n, modules: readonly RestoredModule[]): string[] {
+  const key = (m: RestoredModule) => {
+    if (!m.back) return 'plan.undo.gone';
+    switch (m.status) {
+      case EnrolmentStatus.ENROLMENT_STATUS_PENDING:
+        return 'plan.undo.pending';
+      case EnrolmentStatus.ENROLMENT_STATUS_REQUESTED:
+        return 'plan.undo.requested';
+      case EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED:
+        return 'plan.undo.waitlisted';
+      default:
+        return 'plan.undo.changed';
+    }
+  };
+  return modules.filter((m) => !m.back || m.changed).map((m) => i18n.t(key(m), { title: m.title }));
 }
 
 /** The module title with its group: "Geografie: Alpen · G2". */

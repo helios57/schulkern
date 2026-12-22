@@ -124,6 +124,8 @@ const (
 	NoticeTrialEnrolled       Key = "notice.trial_enrolled"
 	NoticeTrialRemovedOwn     Key = "notice.trial_removed_own"
 	NoticeTrialRemoved        Key = "notice.trial_removed"
+	NoticeTrialBackOwn        Key = "notice.trial_back_own"
+	NoticeTrialBack           Key = "notice.trial_back"
 	// A self module was proposed or resubmitted (told to the coach) and approved or sent back for a revision (told
 	// to the student, her guardians and the coach when the school admin decided; slice 2D.1; UJ-02.S3,
 	// UJ-15.S23): {student}, {module} and {note} (the comment in « », or empty).
@@ -244,6 +246,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeTrialEnrolled:                "{actor} hat {student} in «{module}» definitiv eingeschrieben.",
 		NoticeTrialRemovedOwn:              "{actor} hat dich aus «{module}» ausgeschrieben.",
 		NoticeTrialRemoved:                 "{actor} hat {student} aus «{module}» ausgeschrieben.",
+		NoticeTrialBackOwn:                 "{actor} hat dein Schnuppern in «{module}» wieder eingetragen.",
+		NoticeTrialBack:                    "{actor} hat das Schnuppern von {student} in «{module}» wieder eingetragen.",
 		NoticeTopicEnrolmentDecision:       "Einschreibung",
 		NoticeEnrolmentAccepted:            "Einschreibung angenommen: {student} in «{module}».{note}",
 		NoticeEnrolmentWaitlisted:          "Einschreibung angenommen, {student} ist auf der Warteliste von «{module}».{note}",
@@ -343,6 +347,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeTrialEnrolled:                "{actor} a inscrit {student} définitivement à « {module} ».",
 		NoticeTrialRemovedOwn:              "{actor} t'a désinscrit de « {module} ».",
 		NoticeTrialRemoved:                 "{actor} a désinscrit {student} de « {module} ».",
+		NoticeTrialBackOwn:                 "{actor} a rétabli ton essai dans « {module} ».",
+		NoticeTrialBack:                    "{actor} a rétabli l'essai de {student} dans « {module} ».",
 		NoticeTopicEnrolmentDecision:       "Inscription",
 		NoticeEnrolmentAccepted:            "Inscription acceptée : {student} dans « {module} ».{note}",
 		NoticeEnrolmentWaitlisted:          "Inscription acceptée, {student} est sur la liste d'attente de « {module} ».{note}",
@@ -442,6 +448,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeTrialEnrolled:                "{actor} ha iscritto {student} definitivamente a «{module}».",
 		NoticeTrialRemovedOwn:              "{actor} ti ha cancellato da «{module}».",
 		NoticeTrialRemoved:                 "{actor} ha cancellato {student} da «{module}».",
+		NoticeTrialBackOwn:                 "{actor} ha ripristinato la tua prova in «{module}».",
+		NoticeTrialBack:                    "{actor} ha ripristinato la prova di {student} in «{module}».",
 		NoticeTopicEnrolmentDecision:       "Iscrizione",
 		NoticeEnrolmentAccepted:            "Iscrizione accettata: {student} in «{module}».{note}",
 		NoticeEnrolmentWaitlisted:          "Iscrizione accettata, {student} è in lista d'attesa per «{module}».{note}",
@@ -541,6 +549,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeTrialEnrolled:                "{actor} enrolled {student} in “{module}” definitively.",
 		NoticeTrialRemovedOwn:              "{actor} removed you from “{module}”.",
 		NoticeTrialRemoved:                 "{actor} removed {student} from “{module}”.",
+		NoticeTrialBackOwn:                 "{actor} put your trial in “{module}” back.",
+		NoticeTrialBack:                    "{actor} put the trial of {student} in “{module}” back.",
 		NoticeTopicEnrolmentDecision:       "Enrolment",
 		NoticeEnrolmentAccepted:            "Enrolment accepted: {student} in “{module}”.{note}",
 		NoticeEnrolmentWaitlisted:          "Enrolment accepted, {student} is on the waitlist of “{module}”.{note}",

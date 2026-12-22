@@ -5,7 +5,14 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { Enrolment, EnrolmentStatus, GridUnlocks, Plan, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
+import {
+  Enrolment,
+  EnrolmentStatus,
+  GridUnlocks,
+  Plan,
+  PlanState,
+  RemoveEnrolmentsResponse,
+} from '../../../../gen/schulkern/epochs/v1/plans';
 import { SelfModule } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
@@ -118,6 +125,8 @@ export class PlannerPage {
   protected readonly error = signal(false);
   /** A removal found the window closed meanwhile: nothing was removed (slice 2D.27). */
   protected readonly closedNow = signal(false);
+  /** A removal from a confirmed plan left it, or would leave it, below the minimum workload. */
+  protected readonly low = signal('');
   protected readonly busy = signal(false);
   /** A pick into a window another choice holds waits in the sheet *Trotzdem einschreiben*. */
   protected readonly sheet = signal<{ offering: Offering; lines: string[]; swap: Swap } | undefined>(undefined);
@@ -347,6 +356,7 @@ export class PlannerPage {
     this.kept.set('');
     this.sheet.set(undefined);
     this.closedNow.set(false);
+    this.low.set('');
     this.error.set(false);
   }
 
@@ -557,7 +567,7 @@ export class PlannerPage {
     const title = this.titles();
     await this.change(async () => {
       const got = await this.api.enrol(crypto.randomUUID(), o.id, swap.replaces?.enrolment.id ?? '', note);
-      return { plan: got.plan, undo: undoOf(student, got.removedEnrolmentIds, title, got.enrolment?.id) };
+      return { plan: got.plan, undo: undoOf(student, got.removalId, got.removedEnrolmentIds.map(title)) };
     });
   }
 
@@ -640,6 +650,15 @@ export class PlannerPage {
     await this.drop([n]);
   }
 
+  /** The removal leaves a confirmed plan below the minimum: done as a hint for the coach, held back for the school admin, who gives a reason. */
+  private lowText(got: RemoveEnrolmentsResponse): string {
+    if (!got.warnings.includes('WORKLOAD_LOW') || got.warnings.includes('WINDOW_CLOSED')) return '';
+    return this.i18n.t(got.removedEnrolmentIds.length > 0 ? 'plan.low.done' : 'plan.low.held', {
+      ws: tenths(got.totalTenths, this.decimal()),
+      min: tenths(got.minTenths, this.decimal()),
+    });
+  }
+
   private async drop(held: Cell['held']): Promise<void> {
     const student = this.api.child();
     const title = this.titles();
@@ -651,8 +670,9 @@ export class PlannerPage {
       return {
         plan: got.plan,
         // The window closed meanwhile: nothing was removed.
-        closed: got.removedEnrolmentIds.length === 0,
-        undo: undoOf(student, got.removedEnrolmentIds, title),
+        closed: got.warnings.includes('WINDOW_CLOSED'),
+        low: this.lowText(got),
+        undo: undoOf(student, got.removalId, got.removedEnrolmentIds.map(title)),
       };
     });
   }
@@ -668,12 +688,15 @@ export class PlannerPage {
   }
 
   /** One change of the plan: the answer counts only while the page still shows the child and the epoch it was made for. */
-  private async change(call: () => Promise<{ plan: Plan | undefined; undo?: Undo; closed?: boolean }>): Promise<void> {
+  private async change(
+    call: () => Promise<{ plan: Plan | undefined; undo?: Undo; closed?: boolean; low?: string }>,
+  ): Promise<void> {
     const m = this.model();
     if (!m) return;
     const place = this.place;
     this.busy.set(true);
     this.closedNow.set(false);
+    this.low.set('');
     this.kept.set('');
     try {
       const got = await call();
@@ -681,6 +704,7 @@ export class PlannerPage {
       if (got.plan) this.model.set(new PlanModel(m.grid, got.plan));
       this.removed.set(got.undo);
       this.closedNow.set(got.closed ?? false);
+      this.low.set(got.low ?? '');
       this.error.set(false);
     } catch (e) {
       if (place !== this.place) return;

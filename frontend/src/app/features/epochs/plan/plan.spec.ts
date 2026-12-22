@@ -13,6 +13,7 @@ import {
   epochTag,
   mayChange,
   planConfirmed,
+  toldOf,
   undoOf,
   takesEnrolments,
   tenths,
@@ -317,17 +318,29 @@ describe('a confirmed plan', () => {
 });
 
 describe('Rückgängig of a removal', () => {
-  it('holds what went and for whom, and nothing when nothing went', () => {
-    const title = (id: string) => ({ e1: 'Schach', e2: 'Jonglieren' })[id] ?? '';
-    expect(undoOf('leo', ['e1', 'e2'], title, 'e3')).toEqual({
-      student: 'leo',
-      enrolments: [
-        { id: 'e1', title: 'Schach' },
-        { id: 'e2', title: 'Jonglieren' },
-      ],
-      instead: 'e3',
-    });
-    expect(undoOf('leo', ['e1'], title)?.instead).toBe('');
-    expect(undoOf('leo', [], title, 'e3')).toBeUndefined();
+  it('names the removal and whom it was made for, and offers nothing when nothing went', () => {
+    expect(undoOf('leo', 'r1', ['Schach'])).toEqual({ student: 'leo', removal: 'r1', titles: ['Schach'] });
+    expect(undoOf('leo', '', [])).toBeUndefined();
+  });
+
+  it('says only what did not come back as it was', () => {
+    const i18n = { t: (key: string, p: Record<string, string>) => `${key}:${p['title']}` } as unknown as I18n;
+    const back = (title: string, status: EnrolmentStatus, changed = true) => ({ title, status, changed, back: true });
+    expect(
+      toldOf(i18n, [
+        back('Schach', EnrolmentStatus.ENROLMENT_STATUS_PENDING, false),
+        back('Malen', EnrolmentStatus.ENROLMENT_STATUS_PENDING),
+        back('Chor', EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED),
+        back('Theater', EnrolmentStatus.ENROLMENT_STATUS_REQUESTED),
+        back('Werken', EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED),
+        { title: 'Kochen', status: EnrolmentStatus.ENROLMENT_STATUS_UNSPECIFIED, changed: false, back: false },
+      ]),
+    ).toEqual([
+      'plan.undo.pending:Malen',
+      'plan.undo.waitlisted:Chor',
+      'plan.undo.requested:Theater',
+      'plan.undo.changed:Werken',
+      'plan.undo.gone:Kochen',
+    ]);
   });
 });

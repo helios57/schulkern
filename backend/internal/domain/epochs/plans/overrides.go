@@ -127,7 +127,7 @@ func (s *Service) replayWithdraw(ctx context.Context, tx pgx.Tx, now time.Time, 
 		return err
 	}
 	req.OverrideReason, req.SendRequest, req.StudentId = reason, false, r.StudentID
-	return s.withdrawIn(ctx, tx, now, decider, r.StudentID, true, &req, skip, &epochsv1.WithdrawResponse{})
+	return s.withdrawIn(ctx, tx, now, decider, r.StudentID, true, &req, skip, nil, &epochsv1.WithdrawResponse{})
 }
 
 // removedAfterWindow writes the audit row and the notices of an enrolment removed after the window with the owner's

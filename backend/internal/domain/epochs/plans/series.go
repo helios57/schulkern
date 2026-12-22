@@ -68,7 +68,7 @@ func refuseWholeYear(ctx context.Context, db querier, offeringIDs ...string) err
 
 // enrolIn is the body of Enrol in the transaction of its command: an offering of a whole-year series enrols in the whole series.
 func (s *Service) enrolIn(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.EnrolRequest, out *epochsv1.EnrolResponse) error {
-	err := s.enrolOne(ctx, tx, now, p, req, out, nil)
+	err := s.enrolOne(ctx, tx, now, p, req, out, nil, false)
 	if !errors.Is(err, errWholeYear) {
 		return err
 	}
@@ -87,7 +87,7 @@ func (s *Service) enrolIn(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	var first *epochsv1.EnrolResponse
 	for _, m := range picks {
 		one := &epochsv1.EnrolResponse{}
-		if err := s.enrolOne(ctx, tx, now, p, &epochsv1.EnrolRequest{StudentId: req.GetStudentId(), OfferingId: m.offering, StudentNote: req.GetStudentNote()}, one, ptr(true)); err != nil {
+		if err := s.enrolOne(ctx, tx, now, p, &epochsv1.EnrolRequest{StudentId: req.GetStudentId(), OfferingId: m.offering, StudentNote: req.GetStudentNote()}, one, ptr(true), false); err != nil {
 			return err
 		}
 		if first == nil || m.offering == req.GetOfferingId() {
@@ -191,7 +191,7 @@ func (s *Service) EnrolSeries(ctx context.Context, req *epochsv1.EnrolSeriesRequ
 		}
 		for _, m := range picks {
 			one := &epochsv1.EnrolResponse{}
-			if err := s.enrolOne(ctx, tx, now, p, &epochsv1.EnrolRequest{StudentId: req.GetStudentId(), OfferingId: m.offering}, one, &whole); err != nil {
+			if err := s.enrolOne(ctx, tx, now, p, &epochsv1.EnrolRequest{StudentId: req.GetStudentId(), OfferingId: m.offering}, one, &whole, false); err != nil {
 				return err
 			}
 			out.Enrolments = append(out.Enrolments, one.Enrolment)

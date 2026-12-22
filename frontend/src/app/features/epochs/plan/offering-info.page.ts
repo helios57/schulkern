@@ -330,6 +330,11 @@ export class OfferingInfoPage {
         )
       : '';
   });
+  /** *Für alle Epochen einschreiben* takes nothing out of a plan: what a single pick would take stays and clashes, and the page says so. */
+  protected readonly seriesClash = computed(() => {
+    const titles = (this.info()?.clashWith ?? []).filter((w) => w.goes).map((w) => w.title);
+    return titles.length > 0 ? this.i18n.t('plan.series.clash', { titles: titles.join(', ') }) : '';
+  });
   /** The offering is in a series marked *Nur für alle Epochen* (slice 2D.23): one action enrols in all, no single epoch is removed. */
   protected readonly whole = computed(() => !!this.offering()?.series?.wholeYear);
   /** The epochs of the series from this offering's epoch on: the choices of *Für alle Epochen einschreiben* (slice 2D.22); all of a whole-year series. */
@@ -411,8 +416,8 @@ export class OfferingInfoPage {
       const student = this.api.child();
       const got = await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', note, ask ? this.alt() : '');
       this.done.set(i.warnings.length > 0 || ask ? '' : 'enrolled');
-      const title = (id: string) => i.clashWith.find((w) => w.enrolmentId === id)?.title ?? '';
-      this.removed.set(undoOf(student, got.removedEnrolmentIds, title, got.enrolment?.id));
+      const went = i.clashWith.filter((w) => got.removedEnrolmentIds.includes(w.enrolmentId)).map((w) => w.title);
+      this.removed.set(undoOf(student, got.removalId, went));
     });
     this.sheet.set(false);
   }
@@ -486,7 +491,7 @@ export class OfferingInfoPage {
       this.closedNow.set(got.warnings.length > 0);
       if (got.warnings.length > 0) return;
       this.done.set('');
-      this.removed.set(undoOf(student, [id], () => this.title()));
+      this.removed.set(undoOf(student, got.removalId, [this.title()]));
     });
   }
 
@@ -506,6 +511,8 @@ export class OfferingInfoPage {
     if (!gone || this.busy()) return;
     await this.change(async () => {
       this.removed.set((await this.api.undo(gone)).left);
+      // The pick of a swap is out of the plan again: its confirmation goes too.
+      this.done.set('');
     });
   }
 

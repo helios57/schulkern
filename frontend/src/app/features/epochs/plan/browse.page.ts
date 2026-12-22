@@ -548,8 +548,8 @@ export class BrowsePage {
     await this.change(async () => {
       const student = this.api.child();
       const got = await this.api.enrol(crypto.randomUUID(), c.hit.offering!.id, '', note);
-      const title = (id: string) => c.hit.clashWith.find((w) => w.enrolmentId === id)?.title ?? '';
-      this.removed.set(undoOf(student, got.removedEnrolmentIds, title, got.enrolment?.id));
+      const went = c.hit.clashWith.filter((w) => got.removedEnrolmentIds.includes(w.enrolmentId)).map((w) => w.title);
+      this.removed.set(undoOf(student, got.removalId, went));
     });
   }
 
@@ -564,7 +564,7 @@ export class BrowsePage {
         this.closing.set(c);
         return;
       }
-      this.removed.set(undoOf(student, [c.enrolmentId], () => c.title));
+      this.removed.set(undoOf(student, got.removalId, [c.title]));
     });
   }
 

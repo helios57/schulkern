@@ -23,9 +23,10 @@ import {
   WithdrawResponse,
 } from '../../../../gen/schulkern/epochs/v1/plans';
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
+import { I18n } from '../../../core/i18n/i18n';
 import { EventStream } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
-import { Undo } from './plan';
+import { Undo, toldOf } from './plan';
 import { CHILDREN_EVENT } from '../../../core/shell/my-children';
 
 /** The live event of an offering (released offerings reach everyone, scope school). */
@@ -45,6 +46,7 @@ const YEAR_EVENT = 'schulkern.epochs.v1.YearPlanningChanged';
 @Injectable()
 export class PlanApi {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
+  private readonly i18n = inject(I18n);
   private readonly service = PlanServiceDefinition;
   readonly changes = signal(0);
   /**
@@ -224,23 +226,19 @@ export class PlanApi {
   }
 
   /**
-   * *Rückgängig* of a removal or a swap: the server takes out what replaced the enrolments and restores each as it was, in one step.
-   * `left` says in the toast what could not come back; undefined when all of it did.
+   * *Rückgängig* of a removal or a swap, in one step on the server. `left` says in the toast what did not come back as it was; undefined
+   * when all of it did.
    */
   async undo(u: Undo): Promise<{ plan: Plan | undefined; left: Undo | undefined }> {
     const answer = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.restoreEnrolments, {
         idempotencyKey: crypto.randomUUID(),
         studentId: u.student,
-        enrolmentIds: u.enrolments.map((e) => e.id),
-        insteadEnrolmentId: u.instead,
+        removalId: u.removal,
       }),
     );
-    const lost = answer.notRestoredTitles;
-    return {
-      plan: answer.plan,
-      left: lost.length > 0 ? { student: u.student, enrolments: [], instead: '', lost } : undefined,
-    };
+    const told = toldOf(this.i18n, answer.modules);
+    return { plan: answer.plan, left: told.length > 0 ? { ...u, removal: '', told } : undefined };
   }
 
   /** *Regulär einschreiben*: turns the trial into a regular enrolment (the normal rules apply). */
