@@ -497,6 +497,8 @@ func (s *site) ids(sql string, args ...any) []string {
 
 // UJ-17.E106: a coach change during the deputy's period tells the old coach's deputy as it tells the old coach, one notice per
 // student, also when the class is left without a class teacher (no coach any more); before and after her period she hears nothing.
+//
+// @UJ-17.E106
 func TestCoachChange_tellsTheOldCoachsDeputy(t *testing.T) {
 	s := newSite(t)
 	ctx := s.as("UP-12")
