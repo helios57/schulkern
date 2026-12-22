@@ -20,12 +20,14 @@ const Name = "comm"
 func Feature() feature.Feature {
 	return feature.Feature{
 		Name:     Name,
-		Services: []*grpc.ServiceDesc{&commv1.AnnouncementService_ServiceDesc, &commv1.ConferenceService_ServiceDesc, &commv1.PhoneListService_ServiceDesc, &commv1.CommSettingsService_ServiceDesc},
+		Services: []*grpc.ServiceDesc{&commv1.AnnouncementService_ServiceDesc, &commv1.ConferenceService_ServiceDesc, &commv1.ConsentService_ServiceDesc, &commv1.PhoneListService_ServiceDesc, &commv1.CommSettingsService_ServiceDesc},
 		Register: func(r *feature.Registrar) error {
 			s := NewService(r.Deps)
 			r.Service(&commv1.AnnouncementService_ServiceDesc, AnnouncementService{Service: s})
 			// The conferences with parents (slice 8A.6).
 			r.Service(&commv1.ConferenceService_ServiceDesc, ConferenceService{Service: s})
+			// The photo consent and the consent forms (slice 8A.8).
+			r.Service(&commv1.ConsentService_ServiceDesc, ConsentService{Service: s})
 			// The phone list of a class (slice 8A.10).
 			r.Service(&commv1.PhoneListService_ServiceDesc, PhoneListService{Service: s})
 			r.Service(&commv1.CommSettingsService_ServiceDesc, SettingsService{Service: s})

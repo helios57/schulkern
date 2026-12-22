@@ -39,6 +39,8 @@ const (
 	AnnouncementKind_ANNOUNCEMENT_KIND_LETTER AnnouncementKind = 1
 	// An event with a day and a place, with a registration if wished.
 	AnnouncementKind_ANNOUNCEMENT_KIND_EVENT AnnouncementKind = 2
+	// A consent form with one question, answered for each child by a guardian with consent authority (ConsentService).
+	AnnouncementKind_ANNOUNCEMENT_KIND_CONSENT AnnouncementKind = 3
 )
 
 // Enum value maps for AnnouncementKind.
@@ -47,11 +49,13 @@ var (
 		0: "ANNOUNCEMENT_KIND_UNSPECIFIED",
 		1: "ANNOUNCEMENT_KIND_LETTER",
 		2: "ANNOUNCEMENT_KIND_EVENT",
+		3: "ANNOUNCEMENT_KIND_CONSENT",
 	}
 	AnnouncementKind_value = map[string]int32{
 		"ANNOUNCEMENT_KIND_UNSPECIFIED": 0,
 		"ANNOUNCEMENT_KIND_LETTER":      1,
 		"ANNOUNCEMENT_KIND_EVENT":       2,
+		"ANNOUNCEMENT_KIND_CONSENT":     3,
 	}
 )
 
@@ -448,6 +452,10 @@ type AnnouncementContent struct {
 	Event *EventDetails `protobuf:"bytes,5,opt,name=event,proto3" json:"event,omitempty"`
 	// The files in their order, at most 10, uploaded before with POST /api/comm/attachments by the caller.
 	AttachmentIds []string `protobuf:"bytes,6,rep,name=attachment_ids,json=attachmentIds,proto3" json:"attachment_ids,omitempty"`
+	// The photos of a letter, in order.
+	Photos []*Photo `protobuf:"bytes,7,rep,name=photos,proto3" json:"photos,omitempty"`
+	// The question of a consent form; unset for another kind.
+	Consent       *ConsentDetails `protobuf:"bytes,8,opt,name=consent,proto3" json:"consent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -524,6 +532,357 @@ func (x *AnnouncementContent) GetAttachmentIds() []string {
 	return nil
 }
 
+func (x *AnnouncementContent) GetPhotos() []*Photo {
+	if x != nil {
+		return x.Photos
+	}
+	return nil
+}
+
+func (x *AnnouncementContent) GetConsent() *ConsentDetails {
+	if x != nil {
+		return x.Consent
+	}
+	return nil
+}
+
+// A photo with the children one recognises.
+type Photo struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The uploaded file, a JPEG or PNG.
+	AttachmentId string `protobuf:"bytes,1,opt,name=attachment_id,json=attachmentId,proto3" json:"attachment_id,omitempty"`
+	// The children on it; read by the author and the school admin alone.
+	StudentIds []string `protobuf:"bytes,2,rep,name=student_ids,json=studentIds,proto3" json:"student_ids,omitempty"`
+	// Their names, in the same order; ignored on input.
+	StudentNames []string `protobuf:"bytes,3,rep,name=student_names,json=studentNames,proto3" json:"student_names,omitempty"`
+	// It is hidden from everyone, because a child on it has no consent any more; the families get no hidden photo at all. Ignored on input.
+	Hidden bool `protobuf:"varint,4,opt,name=hidden,proto3" json:"hidden,omitempty"`
+	// Since when it is hidden. Ignored on input.
+	HiddenSince *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=hidden_since,json=hiddenSince,proto3" json:"hidden_since,omitempty"`
+	// The author looked, and one recognises nobody. A photo is published only with this or with children.
+	Nobody        bool `protobuf:"varint,6,opt,name=nobody,proto3" json:"nobody,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Photo) Reset() {
+	*x = Photo{}
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Photo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Photo) ProtoMessage() {}
+
+func (x *Photo) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Photo.ProtoReflect.Descriptor instead.
+func (*Photo) Descriptor() ([]byte, []int) {
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *Photo) GetAttachmentId() string {
+	if x != nil {
+		return x.AttachmentId
+	}
+	return ""
+}
+
+func (x *Photo) GetStudentIds() []string {
+	if x != nil {
+		return x.StudentIds
+	}
+	return nil
+}
+
+func (x *Photo) GetStudentNames() []string {
+	if x != nil {
+		return x.StudentNames
+	}
+	return nil
+}
+
+func (x *Photo) GetHidden() bool {
+	if x != nil {
+		return x.Hidden
+	}
+	return false
+}
+
+func (x *Photo) GetHiddenSince() *timestamppb.Timestamp {
+	if x != nil {
+		return x.HiddenSince
+	}
+	return nil
+}
+
+func (x *Photo) GetNobody() bool {
+	if x != nil {
+		return x.Nobody
+	}
+	return false
+}
+
+// What a consent form asks.
+type ConsentDetails struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The sentence the guardian agrees to, at most 300 characters.
+	Question string `protobuf:"bytes,1,opt,name=question,proto3" json:"question,omitempty"`
+	// The last day for an answer.
+	AnswerUntil *v1.LocalDate `protobuf:"bytes,2,opt,name=answer_until,json=answerUntil,proto3" json:"answer_until,omitempty"`
+	// The version of the form: a change of its title, text, question or files after publication is a new one. Ignored on input.
+	Version       int32 `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConsentDetails) Reset() {
+	*x = ConsentDetails{}
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConsentDetails) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConsentDetails) ProtoMessage() {}
+
+func (x *ConsentDetails) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConsentDetails.ProtoReflect.Descriptor instead.
+func (*ConsentDetails) Descriptor() ([]byte, []int) {
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ConsentDetails) GetQuestion() string {
+	if x != nil {
+		return x.Question
+	}
+	return ""
+}
+
+func (x *ConsentDetails) GetAnswerUntil() *v1.LocalDate {
+	if x != nil {
+		return x.AnswerUntil
+	}
+	return nil
+}
+
+func (x *ConsentDetails) GetVersion() int32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+// What one guardian decided about a consent form or a photo consent.
+type ConsentDecision struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The guardian.
+	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Her name.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// It is the caller.
+	Own bool `protobuf:"varint,3,opt,name=own,proto3" json:"own,omitempty"`
+	// She agreed.
+	Agrees bool `protobuf:"varint,4,opt,name=agrees,proto3" json:"agrees,omitempty"`
+	// When.
+	At *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=at,proto3" json:"at,omitempty"`
+	// Who entered it from a paper; empty when she decided herself.
+	EnteredBy string `protobuf:"bytes,6,opt,name=entered_by,json=enteredBy,proto3" json:"entered_by,omitempty"`
+	// The note of the office about the paper.
+	Note string `protobuf:"bytes,7,opt,name=note,proto3" json:"note,omitempty"`
+	// It is about the text that holds now; false for an older one, which decides nothing any more.
+	Holds         bool `protobuf:"varint,8,opt,name=holds,proto3" json:"holds,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConsentDecision) Reset() {
+	*x = ConsentDecision{}
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConsentDecision) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConsentDecision) ProtoMessage() {}
+
+func (x *ConsentDecision) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConsentDecision.ProtoReflect.Descriptor instead.
+func (*ConsentDecision) Descriptor() ([]byte, []int) {
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ConsentDecision) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *ConsentDecision) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ConsentDecision) GetOwn() bool {
+	if x != nil {
+		return x.Own
+	}
+	return false
+}
+
+func (x *ConsentDecision) GetAgrees() bool {
+	if x != nil {
+		return x.Agrees
+	}
+	return false
+}
+
+func (x *ConsentDecision) GetAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.At
+	}
+	return nil
+}
+
+func (x *ConsentDecision) GetEnteredBy() string {
+	if x != nil {
+		return x.EnteredBy
+	}
+	return ""
+}
+
+func (x *ConsentDecision) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
+func (x *ConsentDecision) GetHolds() bool {
+	if x != nil {
+		return x.Holds
+	}
+	return false
+}
+
+// A child on a photo without consent for the audience of the letter.
+type MissingConsent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The photo.
+	AttachmentId string `protobuf:"bytes,1,opt,name=attachment_id,json=attachmentId,proto3" json:"attachment_id,omitempty"`
+	// Its place among the photos, from 1.
+	Position int32 `protobuf:"varint,2,opt,name=position,proto3" json:"position,omitempty"`
+	// The child, first and last name.
+	StudentName string `protobuf:"bytes,3,opt,name=student_name,json=studentName,proto3" json:"student_name,omitempty"`
+	// The audience, as the school calls it.
+	AudienceName  string `protobuf:"bytes,4,opt,name=audience_name,json=audienceName,proto3" json:"audience_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MissingConsent) Reset() {
+	*x = MissingConsent{}
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MissingConsent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MissingConsent) ProtoMessage() {}
+
+func (x *MissingConsent) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MissingConsent.ProtoReflect.Descriptor instead.
+func (*MissingConsent) Descriptor() ([]byte, []int) {
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *MissingConsent) GetAttachmentId() string {
+	if x != nil {
+		return x.AttachmentId
+	}
+	return ""
+}
+
+func (x *MissingConsent) GetPosition() int32 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+func (x *MissingConsent) GetStudentName() string {
+	if x != nil {
+		return x.StudentName
+	}
+	return ""
+}
+
+func (x *MissingConsent) GetAudienceName() string {
+	if x != nil {
+		return x.AudienceName
+	}
+	return ""
+}
+
 // A file of an announcement, served by GET /api/comm/attachments/{id}.
 type Attachment struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -541,7 +900,7 @@ type Attachment struct {
 
 func (x *Attachment) Reset() {
 	*x = Attachment{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[3]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -553,7 +912,7 @@ func (x *Attachment) String() string {
 func (*Attachment) ProtoMessage() {}
 
 func (x *Attachment) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[3]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -566,7 +925,7 @@ func (x *Attachment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Attachment.ProtoReflect.Descriptor instead.
 func (*Attachment) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{3}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Attachment) GetId() string {
@@ -625,14 +984,16 @@ type ChildRegistration struct {
 	// The open requests of other guardians for this child: each is decided by itself.
 	OtherRequests []*LateRequest `protobuf:"bytes,12,rep,name=other_requests,json=otherRequests,proto3" json:"other_requests,omitempty"`
 	// The child left the school or the group the event was sent to: its family reads what it received and answers no more.
-	Left          bool `protobuf:"varint,13,opt,name=left,proto3" json:"left,omitempty"`
+	Left bool `protobuf:"varint,13,opt,name=left,proto3" json:"left,omitempty"`
+	// Who answered a consent form for the child, for a guardian who may consent.
+	Decisions     []*ConsentDecision `protobuf:"bytes,14,rep,name=decisions,proto3" json:"decisions,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ChildRegistration) Reset() {
 	*x = ChildRegistration{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[4]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -644,7 +1005,7 @@ func (x *ChildRegistration) String() string {
 func (*ChildRegistration) ProtoMessage() {}
 
 func (x *ChildRegistration) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[4]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -657,7 +1018,7 @@ func (x *ChildRegistration) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChildRegistration.ProtoReflect.Descriptor instead.
 func (*ChildRegistration) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{4}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ChildRegistration) GetStudentId() string {
@@ -751,6 +1112,13 @@ func (x *ChildRegistration) GetLeft() bool {
 	return false
 }
 
+func (x *ChildRegistration) GetDecisions() []*ConsentDecision {
+	if x != nil {
+		return x.Decisions
+	}
+	return nil
+}
+
 // An open request of another guardian after the deadline.
 type LateRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -768,7 +1136,7 @@ type LateRequest struct {
 
 func (x *LateRequest) Reset() {
 	*x = LateRequest{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[5]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -780,7 +1148,7 @@ func (x *LateRequest) String() string {
 func (*LateRequest) ProtoMessage() {}
 
 func (x *LateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[5]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -793,7 +1161,7 @@ func (x *LateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LateRequest.ProtoReflect.Descriptor instead.
 func (*LateRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{5}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *LateRequest) GetByName() string {
@@ -839,7 +1207,7 @@ type FieldChange struct {
 
 func (x *FieldChange) Reset() {
 	*x = FieldChange{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[6]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -851,7 +1219,7 @@ func (x *FieldChange) String() string {
 func (*FieldChange) ProtoMessage() {}
 
 func (x *FieldChange) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[6]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -864,7 +1232,7 @@ func (x *FieldChange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FieldChange.ProtoReflect.Descriptor instead.
 func (*FieldChange) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{6}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *FieldChange) GetField() string {
@@ -905,7 +1273,7 @@ type AnnouncementChange struct {
 
 func (x *AnnouncementChange) Reset() {
 	*x = AnnouncementChange{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[7]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -917,7 +1285,7 @@ func (x *AnnouncementChange) String() string {
 func (*AnnouncementChange) ProtoMessage() {}
 
 func (x *AnnouncementChange) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[7]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -930,7 +1298,7 @@ func (x *AnnouncementChange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnnouncementChange.ProtoReflect.Descriptor instead.
 func (*AnnouncementChange) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{7}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *AnnouncementChange) GetAt() *timestamppb.Timestamp {
@@ -999,14 +1367,16 @@ type Announcement struct {
 	// A family has answered: the questions and the registration are fixed. Only for whoever manages it.
 	Answered bool `protobuf:"varint,17,opt,name=answered,proto3" json:"answered,omitempty"`
 	// The children of the group of a draft, for whoever may change it; also those who can no longer be chosen.
-	Group         []*AudienceStudent `protobuf:"bytes,18,rep,name=group,proto3" json:"group,omitempty"`
+	Group []*AudienceStudent `protobuf:"bytes,18,rep,name=group,proto3" json:"group,omitempty"`
+	// The name of the photo audience of the published photos; empty without photos.
+	PhotoAudience string `protobuf:"bytes,19,opt,name=photo_audience,json=photoAudience,proto3" json:"photo_audience,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Announcement) Reset() {
 	*x = Announcement{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[8]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1018,7 +1388,7 @@ func (x *Announcement) String() string {
 func (*Announcement) ProtoMessage() {}
 
 func (x *Announcement) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[8]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1031,7 +1401,7 @@ func (x *Announcement) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Announcement.ProtoReflect.Descriptor instead.
 func (*Announcement) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{8}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Announcement) GetId() string {
@@ -1160,6 +1530,13 @@ func (x *Announcement) GetGroup() []*AudienceStudent {
 	return nil
 }
 
+func (x *Announcement) GetPhotoAudience() string {
+	if x != nil {
+		return x.PhotoAudience
+	}
+	return ""
+}
+
 // An announcement in a list.
 type AnnouncementRow struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1185,7 +1562,7 @@ type AnnouncementRow struct {
 	Children []*ChildRegistration `protobuf:"bytes,10,rep,name=children,proto3" json:"children,omitempty"`
 	// For a family: an answer of the caller is still open, until register_until.
 	ToDo bool `protobuf:"varint,11,opt,name=to_do,json=toDo,proto3" json:"to_do,omitempty"`
-	// The last day of the registration; unset without one.
+	// The last day for a registration or for the answer to a consent form; unset without one.
 	RegisterUntil *v1.LocalDate `protobuf:"bytes,12,opt,name=register_until,json=registerUntil,proto3" json:"register_until,omitempty"`
 	// For whoever manages it: how many children it reaches.
 	Students int32 `protobuf:"varint,13,opt,name=students,proto3" json:"students,omitempty"`
@@ -1205,7 +1582,7 @@ type AnnouncementRow struct {
 
 func (x *AnnouncementRow) Reset() {
 	*x = AnnouncementRow{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[9]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1217,7 +1594,7 @@ func (x *AnnouncementRow) String() string {
 func (*AnnouncementRow) ProtoMessage() {}
 
 func (x *AnnouncementRow) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[9]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1230,7 +1607,7 @@ func (x *AnnouncementRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnnouncementRow.ProtoReflect.Descriptor instead.
 func (*AnnouncementRow) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *AnnouncementRow) GetId() string {
@@ -1373,7 +1750,7 @@ type ListAnnouncementsRequest struct {
 
 func (x *ListAnnouncementsRequest) Reset() {
 	*x = ListAnnouncementsRequest{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[10]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1385,7 +1762,7 @@ func (x *ListAnnouncementsRequest) String() string {
 func (*ListAnnouncementsRequest) ProtoMessage() {}
 
 func (x *ListAnnouncementsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[10]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1398,7 +1775,7 @@ func (x *ListAnnouncementsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAnnouncementsRequest.ProtoReflect.Descriptor instead.
 func (*ListAnnouncementsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ListAnnouncementsRequest) GetView() v11.Role {
@@ -1439,7 +1816,7 @@ type ListAnnouncementsResponse struct {
 
 func (x *ListAnnouncementsResponse) Reset() {
 	*x = ListAnnouncementsResponse{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[11]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1451,7 +1828,7 @@ func (x *ListAnnouncementsResponse) String() string {
 func (*ListAnnouncementsResponse) ProtoMessage() {}
 
 func (x *ListAnnouncementsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[11]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1464,7 +1841,7 @@ func (x *ListAnnouncementsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAnnouncementsResponse.ProtoReflect.Descriptor instead.
 func (*ListAnnouncementsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ListAnnouncementsResponse) GetReceived() []*AnnouncementRow {
@@ -1529,7 +1906,7 @@ type GetAnnouncementRequest struct {
 
 func (x *GetAnnouncementRequest) Reset() {
 	*x = GetAnnouncementRequest{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[12]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1541,7 +1918,7 @@ func (x *GetAnnouncementRequest) String() string {
 func (*GetAnnouncementRequest) ProtoMessage() {}
 
 func (x *GetAnnouncementRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[12]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1554,7 +1931,7 @@ func (x *GetAnnouncementRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAnnouncementRequest.ProtoReflect.Descriptor instead.
 func (*GetAnnouncementRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetAnnouncementRequest) GetAnnouncementId() string {
@@ -1582,7 +1959,7 @@ type GetAnnouncementResponse struct {
 
 func (x *GetAnnouncementResponse) Reset() {
 	*x = GetAnnouncementResponse{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[13]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1594,7 +1971,7 @@ func (x *GetAnnouncementResponse) String() string {
 func (*GetAnnouncementResponse) ProtoMessage() {}
 
 func (x *GetAnnouncementResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[13]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1607,7 +1984,7 @@ func (x *GetAnnouncementResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAnnouncementResponse.ProtoReflect.Descriptor instead.
 func (*GetAnnouncementResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetAnnouncementResponse) GetAnnouncement() *Announcement {
@@ -1628,7 +2005,7 @@ type GetAnnouncementFormRequest struct {
 
 func (x *GetAnnouncementFormRequest) Reset() {
 	*x = GetAnnouncementFormRequest{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[14]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1640,7 +2017,7 @@ func (x *GetAnnouncementFormRequest) String() string {
 func (*GetAnnouncementFormRequest) ProtoMessage() {}
 
 func (x *GetAnnouncementFormRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[14]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1653,7 +2030,7 @@ func (x *GetAnnouncementFormRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAnnouncementFormRequest.ProtoReflect.Descriptor instead.
 func (*GetAnnouncementFormRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{14}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *GetAnnouncementFormRequest) GetView() v11.Role {
@@ -1676,7 +2053,7 @@ type AudienceOption struct {
 
 func (x *AudienceOption) Reset() {
 	*x = AudienceOption{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[15]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1688,7 +2065,7 @@ func (x *AudienceOption) String() string {
 func (*AudienceOption) ProtoMessage() {}
 
 func (x *AudienceOption) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[15]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1701,7 +2078,7 @@ func (x *AudienceOption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AudienceOption.ProtoReflect.Descriptor instead.
 func (*AudienceOption) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{15}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *AudienceOption) GetId() string {
@@ -1733,7 +2110,7 @@ type AudienceStudent struct {
 
 func (x *AudienceStudent) Reset() {
 	*x = AudienceStudent{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[16]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1745,7 +2122,7 @@ func (x *AudienceStudent) String() string {
 func (*AudienceStudent) ProtoMessage() {}
 
 func (x *AudienceStudent) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[16]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1758,7 +2135,7 @@ func (x *AudienceStudent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AudienceStudent.ProtoReflect.Descriptor instead.
 func (*AudienceStudent) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{16}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *AudienceStudent) GetId() string {
@@ -1803,7 +2180,7 @@ type GetAnnouncementFormResponse struct {
 
 func (x *GetAnnouncementFormResponse) Reset() {
 	*x = GetAnnouncementFormResponse{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[17]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1815,7 +2192,7 @@ func (x *GetAnnouncementFormResponse) String() string {
 func (*GetAnnouncementFormResponse) ProtoMessage() {}
 
 func (x *GetAnnouncementFormResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[17]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1828,7 +2205,7 @@ func (x *GetAnnouncementFormResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAnnouncementFormResponse.ProtoReflect.Descriptor instead.
 func (*GetAnnouncementFormResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{17}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *GetAnnouncementFormResponse) GetKinds() []AudienceKind {
@@ -1886,7 +2263,7 @@ type CountAudienceRequest struct {
 
 func (x *CountAudienceRequest) Reset() {
 	*x = CountAudienceRequest{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[18]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1898,7 +2275,7 @@ func (x *CountAudienceRequest) String() string {
 func (*CountAudienceRequest) ProtoMessage() {}
 
 func (x *CountAudienceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[18]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1911,7 +2288,7 @@ func (x *CountAudienceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountAudienceRequest.ProtoReflect.Descriptor instead.
 func (*CountAudienceRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{18}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *CountAudienceRequest) GetAudience() *Audience {
@@ -1941,7 +2318,7 @@ type CountAudienceResponse struct {
 
 func (x *CountAudienceResponse) Reset() {
 	*x = CountAudienceResponse{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[19]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1953,7 +2330,7 @@ func (x *CountAudienceResponse) String() string {
 func (*CountAudienceResponse) ProtoMessage() {}
 
 func (x *CountAudienceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[19]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1966,7 +2343,7 @@ func (x *CountAudienceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CountAudienceResponse.ProtoReflect.Descriptor instead.
 func (*CountAudienceResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{19}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *CountAudienceResponse) GetStudents() int32 {
@@ -1997,14 +2374,16 @@ type SaveAnnouncementRequest struct {
 	// Publish it; ignored for one that is published.
 	Publish bool `protobuf:"varint,5,opt,name=publish,proto3" json:"publish,omitempty"`
 	// A message to the families told of a change, at most 500 characters.
-	Message       string `protobuf:"bytes,6,opt,name=message,proto3" json:"message,omitempty"`
+	Message string `protobuf:"bytes,6,opt,name=message,proto3" json:"message,omitempty"`
+	// Change a consent form that families answered already: their answers are for the old version, and everybody is asked again.
+	AskAgain      bool `protobuf:"varint,7,opt,name=ask_again,json=askAgain,proto3" json:"ask_again,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SaveAnnouncementRequest) Reset() {
 	*x = SaveAnnouncementRequest{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[20]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2016,7 +2395,7 @@ func (x *SaveAnnouncementRequest) String() string {
 func (*SaveAnnouncementRequest) ProtoMessage() {}
 
 func (x *SaveAnnouncementRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[20]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2029,7 +2408,7 @@ func (x *SaveAnnouncementRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveAnnouncementRequest.ProtoReflect.Descriptor instead.
 func (*SaveAnnouncementRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{20}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *SaveAnnouncementRequest) GetIdempotencyKey() string {
@@ -2074,18 +2453,29 @@ func (x *SaveAnnouncementRequest) GetMessage() string {
 	return ""
 }
 
+func (x *SaveAnnouncementRequest) GetAskAgain() bool {
+	if x != nil {
+		return x.AskAgain
+	}
+	return false
+}
+
 // The saved announcement.
 type SaveAnnouncementResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The announcement as saved.
-	Announcement  *Announcement `protobuf:"bytes,1,opt,name=announcement,proto3" json:"announcement,omitempty"`
+	Announcement *Announcement `protobuf:"bytes,1,opt,name=announcement,proto3" json:"announcement,omitempty"`
+	// Publishing stopped: these children on photos have no consent for the audience. Nothing is stored; only the author reads who it is.
+	Missing []*MissingConsent `protobuf:"bytes,2,rep,name=missing,proto3" json:"missing,omitempty"`
+	// The change would end the answers for so many children (consent form); nothing is stored until ask_again is set.
+	Answered      int32 `protobuf:"varint,3,opt,name=answered,proto3" json:"answered,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SaveAnnouncementResponse) Reset() {
 	*x = SaveAnnouncementResponse{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[21]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2097,7 +2487,7 @@ func (x *SaveAnnouncementResponse) String() string {
 func (*SaveAnnouncementResponse) ProtoMessage() {}
 
 func (x *SaveAnnouncementResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[21]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2110,7 +2500,7 @@ func (x *SaveAnnouncementResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveAnnouncementResponse.ProtoReflect.Descriptor instead.
 func (*SaveAnnouncementResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{21}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *SaveAnnouncementResponse) GetAnnouncement() *Announcement {
@@ -2118,6 +2508,20 @@ func (x *SaveAnnouncementResponse) GetAnnouncement() *Announcement {
 		return x.Announcement
 	}
 	return nil
+}
+
+func (x *SaveAnnouncementResponse) GetMissing() []*MissingConsent {
+	if x != nil {
+		return x.Missing
+	}
+	return nil
+}
+
+func (x *SaveAnnouncementResponse) GetAnswered() int32 {
+	if x != nil {
+		return x.Answered
+	}
+	return 0
 }
 
 // Cancels an event.
@@ -2137,7 +2541,7 @@ type CancelAnnouncementRequest struct {
 
 func (x *CancelAnnouncementRequest) Reset() {
 	*x = CancelAnnouncementRequest{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[22]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2149,7 +2553,7 @@ func (x *CancelAnnouncementRequest) String() string {
 func (*CancelAnnouncementRequest) ProtoMessage() {}
 
 func (x *CancelAnnouncementRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[22]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2162,7 +2566,7 @@ func (x *CancelAnnouncementRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelAnnouncementRequest.ProtoReflect.Descriptor instead.
 func (*CancelAnnouncementRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{22}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *CancelAnnouncementRequest) GetIdempotencyKey() string {
@@ -2204,7 +2608,7 @@ type CancelAnnouncementResponse struct {
 
 func (x *CancelAnnouncementResponse) Reset() {
 	*x = CancelAnnouncementResponse{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[23]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2216,7 +2620,7 @@ func (x *CancelAnnouncementResponse) String() string {
 func (*CancelAnnouncementResponse) ProtoMessage() {}
 
 func (x *CancelAnnouncementResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[23]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2229,7 +2633,7 @@ func (x *CancelAnnouncementResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelAnnouncementResponse.ProtoReflect.Descriptor instead.
 func (*CancelAnnouncementResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{23}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *CancelAnnouncementResponse) GetAnnouncement() *Announcement {
@@ -2254,7 +2658,7 @@ type DeleteAnnouncementRequest struct {
 
 func (x *DeleteAnnouncementRequest) Reset() {
 	*x = DeleteAnnouncementRequest{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[24]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2266,7 +2670,7 @@ func (x *DeleteAnnouncementRequest) String() string {
 func (*DeleteAnnouncementRequest) ProtoMessage() {}
 
 func (x *DeleteAnnouncementRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[24]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2279,7 +2683,7 @@ func (x *DeleteAnnouncementRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteAnnouncementRequest.ProtoReflect.Descriptor instead.
 func (*DeleteAnnouncementRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{24}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *DeleteAnnouncementRequest) GetIdempotencyKey() string {
@@ -2312,7 +2716,7 @@ type DeleteAnnouncementResponse struct {
 
 func (x *DeleteAnnouncementResponse) Reset() {
 	*x = DeleteAnnouncementResponse{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[25]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2324,7 +2728,7 @@ func (x *DeleteAnnouncementResponse) String() string {
 func (*DeleteAnnouncementResponse) ProtoMessage() {}
 
 func (x *DeleteAnnouncementResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[25]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2337,7 +2741,7 @@ func (x *DeleteAnnouncementResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteAnnouncementResponse.ProtoReflect.Descriptor instead.
 func (*DeleteAnnouncementResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{25}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{29}
 }
 
 // Answers for one child.
@@ -2363,7 +2767,7 @@ type RegisterChildRequest struct {
 
 func (x *RegisterChildRequest) Reset() {
 	*x = RegisterChildRequest{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[26]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2375,7 +2779,7 @@ func (x *RegisterChildRequest) String() string {
 func (*RegisterChildRequest) ProtoMessage() {}
 
 func (x *RegisterChildRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[26]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2388,7 +2792,7 @@ func (x *RegisterChildRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterChildRequest.ProtoReflect.Descriptor instead.
 func (*RegisterChildRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{26}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *RegisterChildRequest) GetIdempotencyKey() string {
@@ -2451,7 +2855,7 @@ type RegisterChildResponse struct {
 
 func (x *RegisterChildResponse) Reset() {
 	*x = RegisterChildResponse{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[27]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2463,7 +2867,7 @@ func (x *RegisterChildResponse) String() string {
 func (*RegisterChildResponse) ProtoMessage() {}
 
 func (x *RegisterChildResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[27]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2476,7 +2880,7 @@ func (x *RegisterChildResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterChildResponse.ProtoReflect.Descriptor instead.
 func (*RegisterChildResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{27}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *RegisterChildResponse) GetChild() *ChildRegistration {
@@ -2501,7 +2905,7 @@ type WithdrawRequestRequest struct {
 
 func (x *WithdrawRequestRequest) Reset() {
 	*x = WithdrawRequestRequest{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[28]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2513,7 +2917,7 @@ func (x *WithdrawRequestRequest) String() string {
 func (*WithdrawRequestRequest) ProtoMessage() {}
 
 func (x *WithdrawRequestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[28]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2526,7 +2930,7 @@ func (x *WithdrawRequestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WithdrawRequestRequest.ProtoReflect.Descriptor instead.
 func (*WithdrawRequestRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{28}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *WithdrawRequestRequest) GetIdempotencyKey() string {
@@ -2561,7 +2965,7 @@ type WithdrawRequestResponse struct {
 
 func (x *WithdrawRequestResponse) Reset() {
 	*x = WithdrawRequestResponse{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[29]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2573,7 +2977,7 @@ func (x *WithdrawRequestResponse) String() string {
 func (*WithdrawRequestResponse) ProtoMessage() {}
 
 func (x *WithdrawRequestResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[29]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2586,7 +2990,7 @@ func (x *WithdrawRequestResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WithdrawRequestResponse.ProtoReflect.Descriptor instead.
 func (*WithdrawRequestResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{29}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *WithdrawRequestResponse) GetChild() *ChildRegistration {
@@ -2607,7 +3011,7 @@ type ListRegistrationsRequest struct {
 
 func (x *ListRegistrationsRequest) Reset() {
 	*x = ListRegistrationsRequest{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[30]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2619,7 +3023,7 @@ func (x *ListRegistrationsRequest) String() string {
 func (*ListRegistrationsRequest) ProtoMessage() {}
 
 func (x *ListRegistrationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[30]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2632,7 +3036,7 @@ func (x *ListRegistrationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRegistrationsRequest.ProtoReflect.Descriptor instead.
 func (*ListRegistrationsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{30}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ListRegistrationsRequest) GetAnnouncementId() string {
@@ -2669,7 +3073,7 @@ type RegistrationRow struct {
 
 func (x *RegistrationRow) Reset() {
 	*x = RegistrationRow{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[31]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2681,7 +3085,7 @@ func (x *RegistrationRow) String() string {
 func (*RegistrationRow) ProtoMessage() {}
 
 func (x *RegistrationRow) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[31]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2694,7 +3098,7 @@ func (x *RegistrationRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegistrationRow.ProtoReflect.Descriptor instead.
 func (*RegistrationRow) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{31}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *RegistrationRow) GetStudentId() string {
@@ -2777,7 +3181,7 @@ type ListRegistrationsResponse struct {
 
 func (x *ListRegistrationsResponse) Reset() {
 	*x = ListRegistrationsResponse{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[32]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2789,7 +3193,7 @@ func (x *ListRegistrationsResponse) String() string {
 func (*ListRegistrationsResponse) ProtoMessage() {}
 
 func (x *ListRegistrationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[32]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2802,7 +3206,7 @@ func (x *ListRegistrationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRegistrationsResponse.ProtoReflect.Descriptor instead.
 func (*ListRegistrationsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{32}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ListRegistrationsResponse) GetRows() []*RegistrationRow {
@@ -2844,7 +3248,7 @@ type ExportRegistrationsRequest struct {
 
 func (x *ExportRegistrationsRequest) Reset() {
 	*x = ExportRegistrationsRequest{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[33]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2856,7 +3260,7 @@ func (x *ExportRegistrationsRequest) String() string {
 func (*ExportRegistrationsRequest) ProtoMessage() {}
 
 func (x *ExportRegistrationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[33]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2869,7 +3273,7 @@ func (x *ExportRegistrationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportRegistrationsRequest.ProtoReflect.Descriptor instead.
 func (*ExportRegistrationsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{33}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ExportRegistrationsRequest) GetAnnouncementId() string {
@@ -2894,7 +3298,7 @@ type ExportRegistrationsResponse struct {
 
 func (x *ExportRegistrationsResponse) Reset() {
 	*x = ExportRegistrationsResponse{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[34]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2906,7 +3310,7 @@ func (x *ExportRegistrationsResponse) String() string {
 func (*ExportRegistrationsResponse) ProtoMessage() {}
 
 func (x *ExportRegistrationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[34]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2919,7 +3323,7 @@ func (x *ExportRegistrationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportRegistrationsResponse.ProtoReflect.Descriptor instead.
 func (*ExportRegistrationsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{34}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ExportRegistrationsResponse) GetFileName() string {
@@ -2954,7 +3358,7 @@ type MarkAnnouncementReadRequest struct {
 
 func (x *MarkAnnouncementReadRequest) Reset() {
 	*x = MarkAnnouncementReadRequest{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[35]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2966,7 +3370,7 @@ func (x *MarkAnnouncementReadRequest) String() string {
 func (*MarkAnnouncementReadRequest) ProtoMessage() {}
 
 func (x *MarkAnnouncementReadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[35]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2979,7 +3383,7 @@ func (x *MarkAnnouncementReadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkAnnouncementReadRequest.ProtoReflect.Descriptor instead.
 func (*MarkAnnouncementReadRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{35}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *MarkAnnouncementReadRequest) GetAnnouncementId() string {
@@ -2998,7 +3402,7 @@ type MarkAnnouncementReadResponse struct {
 
 func (x *MarkAnnouncementReadResponse) Reset() {
 	*x = MarkAnnouncementReadResponse{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[36]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3010,7 +3414,7 @@ func (x *MarkAnnouncementReadResponse) String() string {
 func (*MarkAnnouncementReadResponse) ProtoMessage() {}
 
 func (x *MarkAnnouncementReadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[36]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3023,7 +3427,7 @@ func (x *MarkAnnouncementReadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkAnnouncementReadResponse.ProtoReflect.Descriptor instead.
 func (*MarkAnnouncementReadResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{36}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{40}
 }
 
 // A household an announcement reached.
@@ -3043,7 +3447,7 @@ type HouseholdReceipt struct {
 
 func (x *HouseholdReceipt) Reset() {
 	*x = HouseholdReceipt{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[37]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3055,7 +3459,7 @@ func (x *HouseholdReceipt) String() string {
 func (*HouseholdReceipt) ProtoMessage() {}
 
 func (x *HouseholdReceipt) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[37]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3068,7 +3472,7 @@ func (x *HouseholdReceipt) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HouseholdReceipt.ProtoReflect.Descriptor instead.
 func (*HouseholdReceipt) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{37}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *HouseholdReceipt) GetGuardians() []string {
@@ -3109,14 +3513,16 @@ type ReadReceipts struct {
 	// When the author reminded the others last; unset for never.
 	RemindedAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=reminded_at,json=remindedAt,proto3" json:"reminded_at,omitempty"`
 	// How many households have someone with access: the counter is of these.
-	Reachable     int32 `protobuf:"varint,4,opt,name=reachable,proto3" json:"reachable,omitempty"`
+	Reachable int32 `protobuf:"varint,4,opt,name=reachable,proto3" json:"reachable,omitempty"`
+	// Of a consent form: the children nobody answered for yet, although a guardian with an account may; RemindUnread reminds these guardians.
+	Unanswered    int32 `protobuf:"varint,5,opt,name=unanswered,proto3" json:"unanswered,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ReadReceipts) Reset() {
 	*x = ReadReceipts{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[38]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3128,7 +3534,7 @@ func (x *ReadReceipts) String() string {
 func (*ReadReceipts) ProtoMessage() {}
 
 func (x *ReadReceipts) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[38]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3141,7 +3547,7 @@ func (x *ReadReceipts) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadReceipts.ProtoReflect.Descriptor instead.
 func (*ReadReceipts) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{38}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *ReadReceipts) GetHouseholds() []*HouseholdReceipt {
@@ -3172,6 +3578,13 @@ func (x *ReadReceipts) GetReachable() int32 {
 	return 0
 }
 
+func (x *ReadReceipts) GetUnanswered() int32 {
+	if x != nil {
+		return x.Unanswered
+	}
+	return 0
+}
+
 // Asks for the read receipts.
 type GetReadReceiptsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -3183,7 +3596,7 @@ type GetReadReceiptsRequest struct {
 
 func (x *GetReadReceiptsRequest) Reset() {
 	*x = GetReadReceiptsRequest{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[39]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3195,7 +3608,7 @@ func (x *GetReadReceiptsRequest) String() string {
 func (*GetReadReceiptsRequest) ProtoMessage() {}
 
 func (x *GetReadReceiptsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[39]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3208,7 +3621,7 @@ func (x *GetReadReceiptsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetReadReceiptsRequest.ProtoReflect.Descriptor instead.
 func (*GetReadReceiptsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{39}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *GetReadReceiptsRequest) GetAnnouncementId() string {
@@ -3229,7 +3642,7 @@ type GetReadReceiptsResponse struct {
 
 func (x *GetReadReceiptsResponse) Reset() {
 	*x = GetReadReceiptsResponse{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[40]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3241,7 +3654,7 @@ func (x *GetReadReceiptsResponse) String() string {
 func (*GetReadReceiptsResponse) ProtoMessage() {}
 
 func (x *GetReadReceiptsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[40]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3254,7 +3667,7 @@ func (x *GetReadReceiptsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetReadReceiptsResponse.ProtoReflect.Descriptor instead.
 func (*GetReadReceiptsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{40}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *GetReadReceiptsResponse) GetReceipts() *ReadReceipts {
@@ -3277,7 +3690,7 @@ type RemindUnreadRequest struct {
 
 func (x *RemindUnreadRequest) Reset() {
 	*x = RemindUnreadRequest{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[41]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3289,7 +3702,7 @@ func (x *RemindUnreadRequest) String() string {
 func (*RemindUnreadRequest) ProtoMessage() {}
 
 func (x *RemindUnreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[41]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3302,7 +3715,7 @@ func (x *RemindUnreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemindUnreadRequest.ProtoReflect.Descriptor instead.
 func (*RemindUnreadRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{41}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *RemindUnreadRequest) GetIdempotencyKey() string {
@@ -3332,7 +3745,7 @@ type RemindUnreadResponse struct {
 
 func (x *RemindUnreadResponse) Reset() {
 	*x = RemindUnreadResponse{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[42]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3344,7 +3757,7 @@ func (x *RemindUnreadResponse) String() string {
 func (*RemindUnreadResponse) ProtoMessage() {}
 
 func (x *RemindUnreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[42]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3357,7 +3770,7 @@ func (x *RemindUnreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemindUnreadResponse.ProtoReflect.Descriptor instead.
 func (*RemindUnreadResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{42}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *RemindUnreadResponse) GetReminded() int32 {
@@ -3385,7 +3798,7 @@ type AnnouncementChanged struct {
 
 func (x *AnnouncementChanged) Reset() {
 	*x = AnnouncementChanged{}
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[43]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3397,7 +3810,7 @@ func (x *AnnouncementChanged) String() string {
 func (*AnnouncementChanged) ProtoMessage() {}
 
 func (x *AnnouncementChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[43]
+	mi := &file_schulkern_comm_v1_announcements_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3410,7 +3823,7 @@ func (x *AnnouncementChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnnouncementChanged.ProtoReflect.Descriptor instead.
 func (*AnnouncementChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{43}
+	return file_schulkern_comm_v1_announcements_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *AnnouncementChanged) GetAnnouncementId() string {
@@ -3437,20 +3850,49 @@ const file_schulkern_comm_v1_announcements_proto_rawDesc = "" +
 	"\x05place\x18\x04 \x01(\tR\x05place\x12\"\n" +
 	"\fregistration\x18\x05 \x01(\bR\fregistration\x12E\n" +
 	"\x0eregister_until\x18\x06 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\rregisterUntil\x12\x1c\n" +
-	"\tquestions\x18\a \x03(\tR\tquestions\"\x8f\x02\n" +
+	"\tquestions\x18\a \x03(\tR\tquestions\"\xfe\x02\n" +
 	"\x13AnnouncementContent\x127\n" +
 	"\x04kind\x18\x01 \x01(\x0e2#.schulkern.comm.v1.AnnouncementKindR\x04kind\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
 	"\x04text\x18\x03 \x01(\tR\x04text\x127\n" +
 	"\baudience\x18\x04 \x01(\v2\x1b.schulkern.comm.v1.AudienceR\baudience\x125\n" +
 	"\x05event\x18\x05 \x01(\v2\x1f.schulkern.comm.v1.EventDetailsR\x05event\x12%\n" +
-	"\x0eattachment_ids\x18\x06 \x03(\tR\rattachmentIds\"g\n" +
+	"\x0eattachment_ids\x18\x06 \x03(\tR\rattachmentIds\x120\n" +
+	"\x06photos\x18\a \x03(\v2\x18.schulkern.comm.v1.PhotoR\x06photos\x12;\n" +
+	"\aconsent\x18\b \x01(\v2!.schulkern.comm.v1.ConsentDetailsR\aconsent\"\xe1\x01\n" +
+	"\x05Photo\x12#\n" +
+	"\rattachment_id\x18\x01 \x01(\tR\fattachmentId\x12\x1f\n" +
+	"\vstudent_ids\x18\x02 \x03(\tR\n" +
+	"studentIds\x12#\n" +
+	"\rstudent_names\x18\x03 \x03(\tR\fstudentNames\x12\x16\n" +
+	"\x06hidden\x18\x04 \x01(\bR\x06hidden\x12=\n" +
+	"\fhidden_since\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\vhiddenSince\x12\x16\n" +
+	"\x06nobody\x18\x06 \x01(\bR\x06nobody\"\x89\x01\n" +
+	"\x0eConsentDetails\x12\x1a\n" +
+	"\bquestion\x18\x01 \x01(\tR\bquestion\x12A\n" +
+	"\fanswer_until\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\vanswerUntil\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\x05R\aversion\"\xdd\x01\n" +
+	"\x0fConsentDecision\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
+	"\x03own\x18\x03 \x01(\bR\x03own\x12\x16\n" +
+	"\x06agrees\x18\x04 \x01(\bR\x06agrees\x12*\n" +
+	"\x02at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x12\x1d\n" +
+	"\n" +
+	"entered_by\x18\x06 \x01(\tR\tenteredBy\x12\x12\n" +
+	"\x04note\x18\a \x01(\tR\x04note\x12\x14\n" +
+	"\x05holds\x18\b \x01(\bR\x05holds\"\x99\x01\n" +
+	"\x0eMissingConsent\x12#\n" +
+	"\rattachment_id\x18\x01 \x01(\tR\fattachmentId\x12\x1a\n" +
+	"\bposition\x18\x02 \x01(\x05R\bposition\x12!\n" +
+	"\fstudent_name\x18\x03 \x01(\tR\vstudentName\x12#\n" +
+	"\raudience_name\x18\x04 \x01(\tR\faudienceName\"g\n" +
 	"\n" +
 	"Attachment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12!\n" +
 	"\fcontent_type\x18\x03 \x01(\tR\vcontentType\x12\x12\n" +
-	"\x04size\x18\x04 \x01(\x03R\x04size\"\x8e\x04\n" +
+	"\x04size\x18\x04 \x01(\x03R\x04size\"\xd0\x04\n" +
 	"\x11ChildRegistration\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
@@ -3470,7 +3912,8 @@ const file_schulkern_comm_v1_announcements_proto_rawDesc = "" +
 	" \x01(\x0e2$.schulkern.comm.v1.RegistrationStateR\x05holds\x12'\n" +
 	"\x0fholding_answers\x18\v \x03(\bR\x0eholdingAnswers\x12E\n" +
 	"\x0eother_requests\x18\f \x03(\v2\x1e.schulkern.comm.v1.LateRequestR\rotherRequests\x12\x12\n" +
-	"\x04left\x18\r \x01(\bR\x04left\"\x8e\x01\n" +
+	"\x04left\x18\r \x01(\bR\x04left\x12@\n" +
+	"\tdecisions\x18\x0e \x03(\v2\".schulkern.comm.v1.ConsentDecisionR\tdecisions\"\x8e\x01\n" +
 	"\vLateRequest\x12\x17\n" +
 	"\aby_name\x18\x01 \x01(\tR\x06byName\x12*\n" +
 	"\x02at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x12 \n" +
@@ -3485,7 +3928,7 @@ const file_schulkern_comm_v1_announcements_proto_rawDesc = "" +
 	"\x02at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x12\x17\n" +
 	"\aby_name\x18\x02 \x01(\tR\x06byName\x126\n" +
 	"\x06fields\x18\x03 \x03(\v2\x1e.schulkern.comm.v1.FieldChangeR\x06fields\x12\x18\n" +
-	"\amessage\x18\x04 \x01(\tR\amessage\"\xb5\x06\n" +
+	"\amessage\x18\x04 \x01(\tR\amessage\"\xdc\x06\n" +
 	"\fAnnouncement\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x03R\aversion\x12:\n" +
@@ -3506,7 +3949,8 @@ const file_schulkern_comm_v1_announcements_proto_rawDesc = "" +
 	"\x04over\x18\x0f \x01(\bR\x04over\x12\x18\n" +
 	"\amanages\x18\x10 \x01(\bR\amanages\x12\x1a\n" +
 	"\banswered\x18\x11 \x01(\bR\banswered\x128\n" +
-	"\x05group\x18\x12 \x03(\v2\".schulkern.comm.v1.AudienceStudentR\x05group\"\xe2\x05\n" +
+	"\x05group\x18\x12 \x03(\v2\".schulkern.comm.v1.AudienceStudentR\x05group\x12%\n" +
+	"\x0ephoto_audience\x18\x13 \x01(\tR\rphotoAudience\"\xe2\x05\n" +
 	"\x0fAnnouncementRow\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x127\n" +
 	"\x04kind\x18\x02 \x01(\x0e2#.schulkern.comm.v1.AnnouncementKindR\x04kind\x12:\n" +
@@ -3572,16 +4016,19 @@ const file_schulkern_comm_v1_announcements_proto_rawDesc = "" +
 	"\bstudents\x18\x01 \x01(\x05R\bstudents\x12\x1e\n" +
 	"\n" +
 	"households\x18\x02 \x01(\x05R\n" +
-	"households\"\xfb\x01\n" +
+	"households\"\x98\x02\n" +
 	"\x17SaveAnnouncementRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12'\n" +
 	"\x0fannouncement_id\x18\x02 \x01(\tR\x0eannouncementId\x12\x18\n" +
 	"\aversion\x18\x03 \x01(\x03R\aversion\x12@\n" +
 	"\acontent\x18\x04 \x01(\v2&.schulkern.comm.v1.AnnouncementContentR\acontent\x12\x18\n" +
 	"\apublish\x18\x05 \x01(\bR\apublish\x12\x18\n" +
-	"\amessage\x18\x06 \x01(\tR\amessage\"_\n" +
+	"\amessage\x18\x06 \x01(\tR\amessage\x12\x1b\n" +
+	"\task_again\x18\a \x01(\bR\baskAgain\"\xb8\x01\n" +
 	"\x18SaveAnnouncementResponse\x12C\n" +
-	"\fannouncement\x18\x01 \x01(\v2\x1f.schulkern.comm.v1.AnnouncementR\fannouncement\"\xa1\x01\n" +
+	"\fannouncement\x18\x01 \x01(\v2\x1f.schulkern.comm.v1.AnnouncementR\fannouncement\x12;\n" +
+	"\amissing\x18\x02 \x03(\v2!.schulkern.comm.v1.MissingConsentR\amissing\x12\x1a\n" +
+	"\banswered\x18\x03 \x01(\x05R\banswered\"\xa1\x01\n" +
 	"\x19CancelAnnouncementRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12'\n" +
 	"\x0fannouncement_id\x18\x02 \x01(\tR\x0eannouncementId\x12\x18\n" +
@@ -3646,7 +4093,7 @@ const file_schulkern_comm_v1_announcements_proto_rawDesc = "" +
 	"\tguardians\x18\x01 \x03(\tR\tguardians\x12\x1a\n" +
 	"\bchildren\x18\x02 \x03(\tR\bchildren\x123\n" +
 	"\aread_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x06readAt\x12%\n" +
-	"\x0ewithout_access\x18\x04 \x03(\tR\rwithoutAccess\"\xc2\x01\n" +
+	"\x0ewithout_access\x18\x04 \x03(\tR\rwithoutAccess\"\xe2\x01\n" +
 	"\fReadReceipts\x12C\n" +
 	"\n" +
 	"households\x18\x01 \x03(\v2#.schulkern.comm.v1.HouseholdReceiptR\n" +
@@ -3654,7 +4101,10 @@ const file_schulkern_comm_v1_announcements_proto_rawDesc = "" +
 	"\x04read\x18\x02 \x01(\x05R\x04read\x12;\n" +
 	"\vreminded_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"remindedAt\x12\x1c\n" +
-	"\treachable\x18\x04 \x01(\x05R\treachable\"A\n" +
+	"\treachable\x18\x04 \x01(\x05R\treachable\x12\x1e\n" +
+	"\n" +
+	"unanswered\x18\x05 \x01(\x05R\n" +
+	"unanswered\"A\n" +
 	"\x16GetReadReceiptsRequest\x12'\n" +
 	"\x0fannouncement_id\x18\x01 \x01(\tR\x0eannouncementId\"V\n" +
 	"\x17GetReadReceiptsResponse\x12;\n" +
@@ -3666,11 +4116,12 @@ const file_schulkern_comm_v1_announcements_proto_rawDesc = "" +
 	"\breminded\x18\x01 \x01(\x05R\breminded\x12;\n" +
 	"\breceipts\x18\x02 \x01(\v2\x1f.schulkern.comm.v1.ReadReceiptsR\breceipts\">\n" +
 	"\x13AnnouncementChanged\x12'\n" +
-	"\x0fannouncement_id\x18\x01 \x01(\tR\x0eannouncementId*p\n" +
+	"\x0fannouncement_id\x18\x01 \x01(\tR\x0eannouncementId*\x8f\x01\n" +
 	"\x10AnnouncementKind\x12!\n" +
 	"\x1dANNOUNCEMENT_KIND_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18ANNOUNCEMENT_KIND_LETTER\x10\x01\x12\x1b\n" +
-	"\x17ANNOUNCEMENT_KIND_EVENT\x10\x02*\x99\x01\n" +
+	"\x17ANNOUNCEMENT_KIND_EVENT\x10\x02\x12\x1d\n" +
+	"\x19ANNOUNCEMENT_KIND_CONSENT\x10\x03*\x99\x01\n" +
 	"\x11AnnouncementState\x12\"\n" +
 	"\x1eANNOUNCEMENT_STATE_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18ANNOUNCEMENT_STATE_DRAFT\x10\x01\x12 \n" +
@@ -3719,7 +4170,7 @@ func file_schulkern_comm_v1_announcements_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_comm_v1_announcements_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_schulkern_comm_v1_announcements_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
+var file_schulkern_comm_v1_announcements_proto_msgTypes = make([]protoimpl.MessageInfo, 48)
 var file_schulkern_comm_v1_announcements_proto_goTypes = []any{
 	(AnnouncementKind)(0),                // 0: schulkern.comm.v1.AnnouncementKind
 	(AnnouncementState)(0),               // 1: schulkern.comm.v1.AnnouncementState
@@ -3728,139 +4179,150 @@ var file_schulkern_comm_v1_announcements_proto_goTypes = []any{
 	(*Audience)(nil),                     // 4: schulkern.comm.v1.Audience
 	(*EventDetails)(nil),                 // 5: schulkern.comm.v1.EventDetails
 	(*AnnouncementContent)(nil),          // 6: schulkern.comm.v1.AnnouncementContent
-	(*Attachment)(nil),                   // 7: schulkern.comm.v1.Attachment
-	(*ChildRegistration)(nil),            // 8: schulkern.comm.v1.ChildRegistration
-	(*LateRequest)(nil),                  // 9: schulkern.comm.v1.LateRequest
-	(*FieldChange)(nil),                  // 10: schulkern.comm.v1.FieldChange
-	(*AnnouncementChange)(nil),           // 11: schulkern.comm.v1.AnnouncementChange
-	(*Announcement)(nil),                 // 12: schulkern.comm.v1.Announcement
-	(*AnnouncementRow)(nil),              // 13: schulkern.comm.v1.AnnouncementRow
-	(*ListAnnouncementsRequest)(nil),     // 14: schulkern.comm.v1.ListAnnouncementsRequest
-	(*ListAnnouncementsResponse)(nil),    // 15: schulkern.comm.v1.ListAnnouncementsResponse
-	(*GetAnnouncementRequest)(nil),       // 16: schulkern.comm.v1.GetAnnouncementRequest
-	(*GetAnnouncementResponse)(nil),      // 17: schulkern.comm.v1.GetAnnouncementResponse
-	(*GetAnnouncementFormRequest)(nil),   // 18: schulkern.comm.v1.GetAnnouncementFormRequest
-	(*AudienceOption)(nil),               // 19: schulkern.comm.v1.AudienceOption
-	(*AudienceStudent)(nil),              // 20: schulkern.comm.v1.AudienceStudent
-	(*GetAnnouncementFormResponse)(nil),  // 21: schulkern.comm.v1.GetAnnouncementFormResponse
-	(*CountAudienceRequest)(nil),         // 22: schulkern.comm.v1.CountAudienceRequest
-	(*CountAudienceResponse)(nil),        // 23: schulkern.comm.v1.CountAudienceResponse
-	(*SaveAnnouncementRequest)(nil),      // 24: schulkern.comm.v1.SaveAnnouncementRequest
-	(*SaveAnnouncementResponse)(nil),     // 25: schulkern.comm.v1.SaveAnnouncementResponse
-	(*CancelAnnouncementRequest)(nil),    // 26: schulkern.comm.v1.CancelAnnouncementRequest
-	(*CancelAnnouncementResponse)(nil),   // 27: schulkern.comm.v1.CancelAnnouncementResponse
-	(*DeleteAnnouncementRequest)(nil),    // 28: schulkern.comm.v1.DeleteAnnouncementRequest
-	(*DeleteAnnouncementResponse)(nil),   // 29: schulkern.comm.v1.DeleteAnnouncementResponse
-	(*RegisterChildRequest)(nil),         // 30: schulkern.comm.v1.RegisterChildRequest
-	(*RegisterChildResponse)(nil),        // 31: schulkern.comm.v1.RegisterChildResponse
-	(*WithdrawRequestRequest)(nil),       // 32: schulkern.comm.v1.WithdrawRequestRequest
-	(*WithdrawRequestResponse)(nil),      // 33: schulkern.comm.v1.WithdrawRequestResponse
-	(*ListRegistrationsRequest)(nil),     // 34: schulkern.comm.v1.ListRegistrationsRequest
-	(*RegistrationRow)(nil),              // 35: schulkern.comm.v1.RegistrationRow
-	(*ListRegistrationsResponse)(nil),    // 36: schulkern.comm.v1.ListRegistrationsResponse
-	(*ExportRegistrationsRequest)(nil),   // 37: schulkern.comm.v1.ExportRegistrationsRequest
-	(*ExportRegistrationsResponse)(nil),  // 38: schulkern.comm.v1.ExportRegistrationsResponse
-	(*MarkAnnouncementReadRequest)(nil),  // 39: schulkern.comm.v1.MarkAnnouncementReadRequest
-	(*MarkAnnouncementReadResponse)(nil), // 40: schulkern.comm.v1.MarkAnnouncementReadResponse
-	(*HouseholdReceipt)(nil),             // 41: schulkern.comm.v1.HouseholdReceipt
-	(*ReadReceipts)(nil),                 // 42: schulkern.comm.v1.ReadReceipts
-	(*GetReadReceiptsRequest)(nil),       // 43: schulkern.comm.v1.GetReadReceiptsRequest
-	(*GetReadReceiptsResponse)(nil),      // 44: schulkern.comm.v1.GetReadReceiptsResponse
-	(*RemindUnreadRequest)(nil),          // 45: schulkern.comm.v1.RemindUnreadRequest
-	(*RemindUnreadResponse)(nil),         // 46: schulkern.comm.v1.RemindUnreadResponse
-	(*AnnouncementChanged)(nil),          // 47: schulkern.comm.v1.AnnouncementChanged
-	(*v1.LocalDate)(nil),                 // 48: schulkern.common.v1.LocalDate
-	(*timestamppb.Timestamp)(nil),        // 49: google.protobuf.Timestamp
-	(v11.Role)(0),                        // 50: schulkern.core.v1.Role
+	(*Photo)(nil),                        // 7: schulkern.comm.v1.Photo
+	(*ConsentDetails)(nil),               // 8: schulkern.comm.v1.ConsentDetails
+	(*ConsentDecision)(nil),              // 9: schulkern.comm.v1.ConsentDecision
+	(*MissingConsent)(nil),               // 10: schulkern.comm.v1.MissingConsent
+	(*Attachment)(nil),                   // 11: schulkern.comm.v1.Attachment
+	(*ChildRegistration)(nil),            // 12: schulkern.comm.v1.ChildRegistration
+	(*LateRequest)(nil),                  // 13: schulkern.comm.v1.LateRequest
+	(*FieldChange)(nil),                  // 14: schulkern.comm.v1.FieldChange
+	(*AnnouncementChange)(nil),           // 15: schulkern.comm.v1.AnnouncementChange
+	(*Announcement)(nil),                 // 16: schulkern.comm.v1.Announcement
+	(*AnnouncementRow)(nil),              // 17: schulkern.comm.v1.AnnouncementRow
+	(*ListAnnouncementsRequest)(nil),     // 18: schulkern.comm.v1.ListAnnouncementsRequest
+	(*ListAnnouncementsResponse)(nil),    // 19: schulkern.comm.v1.ListAnnouncementsResponse
+	(*GetAnnouncementRequest)(nil),       // 20: schulkern.comm.v1.GetAnnouncementRequest
+	(*GetAnnouncementResponse)(nil),      // 21: schulkern.comm.v1.GetAnnouncementResponse
+	(*GetAnnouncementFormRequest)(nil),   // 22: schulkern.comm.v1.GetAnnouncementFormRequest
+	(*AudienceOption)(nil),               // 23: schulkern.comm.v1.AudienceOption
+	(*AudienceStudent)(nil),              // 24: schulkern.comm.v1.AudienceStudent
+	(*GetAnnouncementFormResponse)(nil),  // 25: schulkern.comm.v1.GetAnnouncementFormResponse
+	(*CountAudienceRequest)(nil),         // 26: schulkern.comm.v1.CountAudienceRequest
+	(*CountAudienceResponse)(nil),        // 27: schulkern.comm.v1.CountAudienceResponse
+	(*SaveAnnouncementRequest)(nil),      // 28: schulkern.comm.v1.SaveAnnouncementRequest
+	(*SaveAnnouncementResponse)(nil),     // 29: schulkern.comm.v1.SaveAnnouncementResponse
+	(*CancelAnnouncementRequest)(nil),    // 30: schulkern.comm.v1.CancelAnnouncementRequest
+	(*CancelAnnouncementResponse)(nil),   // 31: schulkern.comm.v1.CancelAnnouncementResponse
+	(*DeleteAnnouncementRequest)(nil),    // 32: schulkern.comm.v1.DeleteAnnouncementRequest
+	(*DeleteAnnouncementResponse)(nil),   // 33: schulkern.comm.v1.DeleteAnnouncementResponse
+	(*RegisterChildRequest)(nil),         // 34: schulkern.comm.v1.RegisterChildRequest
+	(*RegisterChildResponse)(nil),        // 35: schulkern.comm.v1.RegisterChildResponse
+	(*WithdrawRequestRequest)(nil),       // 36: schulkern.comm.v1.WithdrawRequestRequest
+	(*WithdrawRequestResponse)(nil),      // 37: schulkern.comm.v1.WithdrawRequestResponse
+	(*ListRegistrationsRequest)(nil),     // 38: schulkern.comm.v1.ListRegistrationsRequest
+	(*RegistrationRow)(nil),              // 39: schulkern.comm.v1.RegistrationRow
+	(*ListRegistrationsResponse)(nil),    // 40: schulkern.comm.v1.ListRegistrationsResponse
+	(*ExportRegistrationsRequest)(nil),   // 41: schulkern.comm.v1.ExportRegistrationsRequest
+	(*ExportRegistrationsResponse)(nil),  // 42: schulkern.comm.v1.ExportRegistrationsResponse
+	(*MarkAnnouncementReadRequest)(nil),  // 43: schulkern.comm.v1.MarkAnnouncementReadRequest
+	(*MarkAnnouncementReadResponse)(nil), // 44: schulkern.comm.v1.MarkAnnouncementReadResponse
+	(*HouseholdReceipt)(nil),             // 45: schulkern.comm.v1.HouseholdReceipt
+	(*ReadReceipts)(nil),                 // 46: schulkern.comm.v1.ReadReceipts
+	(*GetReadReceiptsRequest)(nil),       // 47: schulkern.comm.v1.GetReadReceiptsRequest
+	(*GetReadReceiptsResponse)(nil),      // 48: schulkern.comm.v1.GetReadReceiptsResponse
+	(*RemindUnreadRequest)(nil),          // 49: schulkern.comm.v1.RemindUnreadRequest
+	(*RemindUnreadResponse)(nil),         // 50: schulkern.comm.v1.RemindUnreadResponse
+	(*AnnouncementChanged)(nil),          // 51: schulkern.comm.v1.AnnouncementChanged
+	(*v1.LocalDate)(nil),                 // 52: schulkern.common.v1.LocalDate
+	(*timestamppb.Timestamp)(nil),        // 53: google.protobuf.Timestamp
+	(v11.Role)(0),                        // 54: schulkern.core.v1.Role
 }
 var file_schulkern_comm_v1_announcements_proto_depIdxs = []int32{
 	2,  // 0: schulkern.comm.v1.Audience.kind:type_name -> schulkern.comm.v1.AudienceKind
-	48, // 1: schulkern.comm.v1.EventDetails.day:type_name -> schulkern.common.v1.LocalDate
-	48, // 2: schulkern.comm.v1.EventDetails.register_until:type_name -> schulkern.common.v1.LocalDate
+	52, // 1: schulkern.comm.v1.EventDetails.day:type_name -> schulkern.common.v1.LocalDate
+	52, // 2: schulkern.comm.v1.EventDetails.register_until:type_name -> schulkern.common.v1.LocalDate
 	0,  // 3: schulkern.comm.v1.AnnouncementContent.kind:type_name -> schulkern.comm.v1.AnnouncementKind
 	4,  // 4: schulkern.comm.v1.AnnouncementContent.audience:type_name -> schulkern.comm.v1.Audience
 	5,  // 5: schulkern.comm.v1.AnnouncementContent.event:type_name -> schulkern.comm.v1.EventDetails
-	3,  // 6: schulkern.comm.v1.ChildRegistration.state:type_name -> schulkern.comm.v1.RegistrationState
-	49, // 7: schulkern.comm.v1.ChildRegistration.at:type_name -> google.protobuf.Timestamp
-	3,  // 8: schulkern.comm.v1.ChildRegistration.holds:type_name -> schulkern.comm.v1.RegistrationState
-	9,  // 9: schulkern.comm.v1.ChildRegistration.other_requests:type_name -> schulkern.comm.v1.LateRequest
-	49, // 10: schulkern.comm.v1.LateRequest.at:type_name -> google.protobuf.Timestamp
-	49, // 11: schulkern.comm.v1.AnnouncementChange.at:type_name -> google.protobuf.Timestamp
-	10, // 12: schulkern.comm.v1.AnnouncementChange.fields:type_name -> schulkern.comm.v1.FieldChange
-	1,  // 13: schulkern.comm.v1.Announcement.state:type_name -> schulkern.comm.v1.AnnouncementState
-	6,  // 14: schulkern.comm.v1.Announcement.content:type_name -> schulkern.comm.v1.AnnouncementContent
-	49, // 15: schulkern.comm.v1.Announcement.published_at:type_name -> google.protobuf.Timestamp
-	7,  // 16: schulkern.comm.v1.Announcement.attachments:type_name -> schulkern.comm.v1.Attachment
-	11, // 17: schulkern.comm.v1.Announcement.changes:type_name -> schulkern.comm.v1.AnnouncementChange
-	49, // 18: schulkern.comm.v1.Announcement.cancelled_at:type_name -> google.protobuf.Timestamp
-	8,  // 19: schulkern.comm.v1.Announcement.children:type_name -> schulkern.comm.v1.ChildRegistration
-	20, // 20: schulkern.comm.v1.Announcement.group:type_name -> schulkern.comm.v1.AudienceStudent
-	0,  // 21: schulkern.comm.v1.AnnouncementRow.kind:type_name -> schulkern.comm.v1.AnnouncementKind
-	1,  // 22: schulkern.comm.v1.AnnouncementRow.state:type_name -> schulkern.comm.v1.AnnouncementState
-	4,  // 23: schulkern.comm.v1.AnnouncementRow.audience:type_name -> schulkern.comm.v1.Audience
-	49, // 24: schulkern.comm.v1.AnnouncementRow.at:type_name -> google.protobuf.Timestamp
-	48, // 25: schulkern.comm.v1.AnnouncementRow.day:type_name -> schulkern.common.v1.LocalDate
-	8,  // 26: schulkern.comm.v1.AnnouncementRow.children:type_name -> schulkern.comm.v1.ChildRegistration
-	48, // 27: schulkern.comm.v1.AnnouncementRow.register_until:type_name -> schulkern.common.v1.LocalDate
-	50, // 28: schulkern.comm.v1.ListAnnouncementsRequest.view:type_name -> schulkern.core.v1.Role
-	13, // 29: schulkern.comm.v1.ListAnnouncementsResponse.received:type_name -> schulkern.comm.v1.AnnouncementRow
-	13, // 30: schulkern.comm.v1.ListAnnouncementsResponse.written:type_name -> schulkern.comm.v1.AnnouncementRow
-	13, // 31: schulkern.comm.v1.ListAnnouncementsResponse.to_do:type_name -> schulkern.comm.v1.AnnouncementRow
-	50, // 32: schulkern.comm.v1.GetAnnouncementRequest.view:type_name -> schulkern.core.v1.Role
-	12, // 33: schulkern.comm.v1.GetAnnouncementResponse.announcement:type_name -> schulkern.comm.v1.Announcement
-	50, // 34: schulkern.comm.v1.GetAnnouncementFormRequest.view:type_name -> schulkern.core.v1.Role
-	2,  // 35: schulkern.comm.v1.GetAnnouncementFormResponse.kinds:type_name -> schulkern.comm.v1.AudienceKind
-	19, // 36: schulkern.comm.v1.GetAnnouncementFormResponse.classes:type_name -> schulkern.comm.v1.AudienceOption
-	19, // 37: schulkern.comm.v1.GetAnnouncementFormResponse.levels:type_name -> schulkern.comm.v1.AudienceOption
-	20, // 38: schulkern.comm.v1.GetAnnouncementFormResponse.students:type_name -> schulkern.comm.v1.AudienceStudent
-	4,  // 39: schulkern.comm.v1.CountAudienceRequest.audience:type_name -> schulkern.comm.v1.Audience
-	6,  // 40: schulkern.comm.v1.SaveAnnouncementRequest.content:type_name -> schulkern.comm.v1.AnnouncementContent
-	12, // 41: schulkern.comm.v1.SaveAnnouncementResponse.announcement:type_name -> schulkern.comm.v1.Announcement
-	12, // 42: schulkern.comm.v1.CancelAnnouncementResponse.announcement:type_name -> schulkern.comm.v1.Announcement
-	8,  // 43: schulkern.comm.v1.RegisterChildResponse.child:type_name -> schulkern.comm.v1.ChildRegistration
-	8,  // 44: schulkern.comm.v1.WithdrawRequestResponse.child:type_name -> schulkern.comm.v1.ChildRegistration
-	3,  // 45: schulkern.comm.v1.RegistrationRow.state:type_name -> schulkern.comm.v1.RegistrationState
-	49, // 46: schulkern.comm.v1.RegistrationRow.at:type_name -> google.protobuf.Timestamp
-	9,  // 47: schulkern.comm.v1.RegistrationRow.requests:type_name -> schulkern.comm.v1.LateRequest
-	35, // 48: schulkern.comm.v1.ListRegistrationsResponse.rows:type_name -> schulkern.comm.v1.RegistrationRow
-	49, // 49: schulkern.comm.v1.HouseholdReceipt.read_at:type_name -> google.protobuf.Timestamp
-	41, // 50: schulkern.comm.v1.ReadReceipts.households:type_name -> schulkern.comm.v1.HouseholdReceipt
-	49, // 51: schulkern.comm.v1.ReadReceipts.reminded_at:type_name -> google.protobuf.Timestamp
-	42, // 52: schulkern.comm.v1.GetReadReceiptsResponse.receipts:type_name -> schulkern.comm.v1.ReadReceipts
-	42, // 53: schulkern.comm.v1.RemindUnreadResponse.receipts:type_name -> schulkern.comm.v1.ReadReceipts
-	14, // 54: schulkern.comm.v1.AnnouncementService.ListAnnouncements:input_type -> schulkern.comm.v1.ListAnnouncementsRequest
-	16, // 55: schulkern.comm.v1.AnnouncementService.GetAnnouncement:input_type -> schulkern.comm.v1.GetAnnouncementRequest
-	18, // 56: schulkern.comm.v1.AnnouncementService.GetAnnouncementForm:input_type -> schulkern.comm.v1.GetAnnouncementFormRequest
-	22, // 57: schulkern.comm.v1.AnnouncementService.CountAudience:input_type -> schulkern.comm.v1.CountAudienceRequest
-	24, // 58: schulkern.comm.v1.AnnouncementService.SaveAnnouncement:input_type -> schulkern.comm.v1.SaveAnnouncementRequest
-	26, // 59: schulkern.comm.v1.AnnouncementService.CancelAnnouncement:input_type -> schulkern.comm.v1.CancelAnnouncementRequest
-	28, // 60: schulkern.comm.v1.AnnouncementService.DeleteAnnouncement:input_type -> schulkern.comm.v1.DeleteAnnouncementRequest
-	30, // 61: schulkern.comm.v1.AnnouncementService.RegisterChild:input_type -> schulkern.comm.v1.RegisterChildRequest
-	32, // 62: schulkern.comm.v1.AnnouncementService.WithdrawRequest:input_type -> schulkern.comm.v1.WithdrawRequestRequest
-	34, // 63: schulkern.comm.v1.AnnouncementService.ListRegistrations:input_type -> schulkern.comm.v1.ListRegistrationsRequest
-	37, // 64: schulkern.comm.v1.AnnouncementService.ExportRegistrations:input_type -> schulkern.comm.v1.ExportRegistrationsRequest
-	39, // 65: schulkern.comm.v1.AnnouncementService.MarkAnnouncementRead:input_type -> schulkern.comm.v1.MarkAnnouncementReadRequest
-	43, // 66: schulkern.comm.v1.AnnouncementService.GetReadReceipts:input_type -> schulkern.comm.v1.GetReadReceiptsRequest
-	45, // 67: schulkern.comm.v1.AnnouncementService.RemindUnread:input_type -> schulkern.comm.v1.RemindUnreadRequest
-	15, // 68: schulkern.comm.v1.AnnouncementService.ListAnnouncements:output_type -> schulkern.comm.v1.ListAnnouncementsResponse
-	17, // 69: schulkern.comm.v1.AnnouncementService.GetAnnouncement:output_type -> schulkern.comm.v1.GetAnnouncementResponse
-	21, // 70: schulkern.comm.v1.AnnouncementService.GetAnnouncementForm:output_type -> schulkern.comm.v1.GetAnnouncementFormResponse
-	23, // 71: schulkern.comm.v1.AnnouncementService.CountAudience:output_type -> schulkern.comm.v1.CountAudienceResponse
-	25, // 72: schulkern.comm.v1.AnnouncementService.SaveAnnouncement:output_type -> schulkern.comm.v1.SaveAnnouncementResponse
-	27, // 73: schulkern.comm.v1.AnnouncementService.CancelAnnouncement:output_type -> schulkern.comm.v1.CancelAnnouncementResponse
-	29, // 74: schulkern.comm.v1.AnnouncementService.DeleteAnnouncement:output_type -> schulkern.comm.v1.DeleteAnnouncementResponse
-	31, // 75: schulkern.comm.v1.AnnouncementService.RegisterChild:output_type -> schulkern.comm.v1.RegisterChildResponse
-	33, // 76: schulkern.comm.v1.AnnouncementService.WithdrawRequest:output_type -> schulkern.comm.v1.WithdrawRequestResponse
-	36, // 77: schulkern.comm.v1.AnnouncementService.ListRegistrations:output_type -> schulkern.comm.v1.ListRegistrationsResponse
-	38, // 78: schulkern.comm.v1.AnnouncementService.ExportRegistrations:output_type -> schulkern.comm.v1.ExportRegistrationsResponse
-	40, // 79: schulkern.comm.v1.AnnouncementService.MarkAnnouncementRead:output_type -> schulkern.comm.v1.MarkAnnouncementReadResponse
-	44, // 80: schulkern.comm.v1.AnnouncementService.GetReadReceipts:output_type -> schulkern.comm.v1.GetReadReceiptsResponse
-	46, // 81: schulkern.comm.v1.AnnouncementService.RemindUnread:output_type -> schulkern.comm.v1.RemindUnreadResponse
-	68, // [68:82] is the sub-list for method output_type
-	54, // [54:68] is the sub-list for method input_type
-	54, // [54:54] is the sub-list for extension type_name
-	54, // [54:54] is the sub-list for extension extendee
-	0,  // [0:54] is the sub-list for field type_name
+	7,  // 6: schulkern.comm.v1.AnnouncementContent.photos:type_name -> schulkern.comm.v1.Photo
+	8,  // 7: schulkern.comm.v1.AnnouncementContent.consent:type_name -> schulkern.comm.v1.ConsentDetails
+	53, // 8: schulkern.comm.v1.Photo.hidden_since:type_name -> google.protobuf.Timestamp
+	52, // 9: schulkern.comm.v1.ConsentDetails.answer_until:type_name -> schulkern.common.v1.LocalDate
+	53, // 10: schulkern.comm.v1.ConsentDecision.at:type_name -> google.protobuf.Timestamp
+	3,  // 11: schulkern.comm.v1.ChildRegistration.state:type_name -> schulkern.comm.v1.RegistrationState
+	53, // 12: schulkern.comm.v1.ChildRegistration.at:type_name -> google.protobuf.Timestamp
+	3,  // 13: schulkern.comm.v1.ChildRegistration.holds:type_name -> schulkern.comm.v1.RegistrationState
+	13, // 14: schulkern.comm.v1.ChildRegistration.other_requests:type_name -> schulkern.comm.v1.LateRequest
+	9,  // 15: schulkern.comm.v1.ChildRegistration.decisions:type_name -> schulkern.comm.v1.ConsentDecision
+	53, // 16: schulkern.comm.v1.LateRequest.at:type_name -> google.protobuf.Timestamp
+	53, // 17: schulkern.comm.v1.AnnouncementChange.at:type_name -> google.protobuf.Timestamp
+	14, // 18: schulkern.comm.v1.AnnouncementChange.fields:type_name -> schulkern.comm.v1.FieldChange
+	1,  // 19: schulkern.comm.v1.Announcement.state:type_name -> schulkern.comm.v1.AnnouncementState
+	6,  // 20: schulkern.comm.v1.Announcement.content:type_name -> schulkern.comm.v1.AnnouncementContent
+	53, // 21: schulkern.comm.v1.Announcement.published_at:type_name -> google.protobuf.Timestamp
+	11, // 22: schulkern.comm.v1.Announcement.attachments:type_name -> schulkern.comm.v1.Attachment
+	15, // 23: schulkern.comm.v1.Announcement.changes:type_name -> schulkern.comm.v1.AnnouncementChange
+	53, // 24: schulkern.comm.v1.Announcement.cancelled_at:type_name -> google.protobuf.Timestamp
+	12, // 25: schulkern.comm.v1.Announcement.children:type_name -> schulkern.comm.v1.ChildRegistration
+	24, // 26: schulkern.comm.v1.Announcement.group:type_name -> schulkern.comm.v1.AudienceStudent
+	0,  // 27: schulkern.comm.v1.AnnouncementRow.kind:type_name -> schulkern.comm.v1.AnnouncementKind
+	1,  // 28: schulkern.comm.v1.AnnouncementRow.state:type_name -> schulkern.comm.v1.AnnouncementState
+	4,  // 29: schulkern.comm.v1.AnnouncementRow.audience:type_name -> schulkern.comm.v1.Audience
+	53, // 30: schulkern.comm.v1.AnnouncementRow.at:type_name -> google.protobuf.Timestamp
+	52, // 31: schulkern.comm.v1.AnnouncementRow.day:type_name -> schulkern.common.v1.LocalDate
+	12, // 32: schulkern.comm.v1.AnnouncementRow.children:type_name -> schulkern.comm.v1.ChildRegistration
+	52, // 33: schulkern.comm.v1.AnnouncementRow.register_until:type_name -> schulkern.common.v1.LocalDate
+	54, // 34: schulkern.comm.v1.ListAnnouncementsRequest.view:type_name -> schulkern.core.v1.Role
+	17, // 35: schulkern.comm.v1.ListAnnouncementsResponse.received:type_name -> schulkern.comm.v1.AnnouncementRow
+	17, // 36: schulkern.comm.v1.ListAnnouncementsResponse.written:type_name -> schulkern.comm.v1.AnnouncementRow
+	17, // 37: schulkern.comm.v1.ListAnnouncementsResponse.to_do:type_name -> schulkern.comm.v1.AnnouncementRow
+	54, // 38: schulkern.comm.v1.GetAnnouncementRequest.view:type_name -> schulkern.core.v1.Role
+	16, // 39: schulkern.comm.v1.GetAnnouncementResponse.announcement:type_name -> schulkern.comm.v1.Announcement
+	54, // 40: schulkern.comm.v1.GetAnnouncementFormRequest.view:type_name -> schulkern.core.v1.Role
+	2,  // 41: schulkern.comm.v1.GetAnnouncementFormResponse.kinds:type_name -> schulkern.comm.v1.AudienceKind
+	23, // 42: schulkern.comm.v1.GetAnnouncementFormResponse.classes:type_name -> schulkern.comm.v1.AudienceOption
+	23, // 43: schulkern.comm.v1.GetAnnouncementFormResponse.levels:type_name -> schulkern.comm.v1.AudienceOption
+	24, // 44: schulkern.comm.v1.GetAnnouncementFormResponse.students:type_name -> schulkern.comm.v1.AudienceStudent
+	4,  // 45: schulkern.comm.v1.CountAudienceRequest.audience:type_name -> schulkern.comm.v1.Audience
+	6,  // 46: schulkern.comm.v1.SaveAnnouncementRequest.content:type_name -> schulkern.comm.v1.AnnouncementContent
+	16, // 47: schulkern.comm.v1.SaveAnnouncementResponse.announcement:type_name -> schulkern.comm.v1.Announcement
+	10, // 48: schulkern.comm.v1.SaveAnnouncementResponse.missing:type_name -> schulkern.comm.v1.MissingConsent
+	16, // 49: schulkern.comm.v1.CancelAnnouncementResponse.announcement:type_name -> schulkern.comm.v1.Announcement
+	12, // 50: schulkern.comm.v1.RegisterChildResponse.child:type_name -> schulkern.comm.v1.ChildRegistration
+	12, // 51: schulkern.comm.v1.WithdrawRequestResponse.child:type_name -> schulkern.comm.v1.ChildRegistration
+	3,  // 52: schulkern.comm.v1.RegistrationRow.state:type_name -> schulkern.comm.v1.RegistrationState
+	53, // 53: schulkern.comm.v1.RegistrationRow.at:type_name -> google.protobuf.Timestamp
+	13, // 54: schulkern.comm.v1.RegistrationRow.requests:type_name -> schulkern.comm.v1.LateRequest
+	39, // 55: schulkern.comm.v1.ListRegistrationsResponse.rows:type_name -> schulkern.comm.v1.RegistrationRow
+	53, // 56: schulkern.comm.v1.HouseholdReceipt.read_at:type_name -> google.protobuf.Timestamp
+	45, // 57: schulkern.comm.v1.ReadReceipts.households:type_name -> schulkern.comm.v1.HouseholdReceipt
+	53, // 58: schulkern.comm.v1.ReadReceipts.reminded_at:type_name -> google.protobuf.Timestamp
+	46, // 59: schulkern.comm.v1.GetReadReceiptsResponse.receipts:type_name -> schulkern.comm.v1.ReadReceipts
+	46, // 60: schulkern.comm.v1.RemindUnreadResponse.receipts:type_name -> schulkern.comm.v1.ReadReceipts
+	18, // 61: schulkern.comm.v1.AnnouncementService.ListAnnouncements:input_type -> schulkern.comm.v1.ListAnnouncementsRequest
+	20, // 62: schulkern.comm.v1.AnnouncementService.GetAnnouncement:input_type -> schulkern.comm.v1.GetAnnouncementRequest
+	22, // 63: schulkern.comm.v1.AnnouncementService.GetAnnouncementForm:input_type -> schulkern.comm.v1.GetAnnouncementFormRequest
+	26, // 64: schulkern.comm.v1.AnnouncementService.CountAudience:input_type -> schulkern.comm.v1.CountAudienceRequest
+	28, // 65: schulkern.comm.v1.AnnouncementService.SaveAnnouncement:input_type -> schulkern.comm.v1.SaveAnnouncementRequest
+	30, // 66: schulkern.comm.v1.AnnouncementService.CancelAnnouncement:input_type -> schulkern.comm.v1.CancelAnnouncementRequest
+	32, // 67: schulkern.comm.v1.AnnouncementService.DeleteAnnouncement:input_type -> schulkern.comm.v1.DeleteAnnouncementRequest
+	34, // 68: schulkern.comm.v1.AnnouncementService.RegisterChild:input_type -> schulkern.comm.v1.RegisterChildRequest
+	36, // 69: schulkern.comm.v1.AnnouncementService.WithdrawRequest:input_type -> schulkern.comm.v1.WithdrawRequestRequest
+	38, // 70: schulkern.comm.v1.AnnouncementService.ListRegistrations:input_type -> schulkern.comm.v1.ListRegistrationsRequest
+	41, // 71: schulkern.comm.v1.AnnouncementService.ExportRegistrations:input_type -> schulkern.comm.v1.ExportRegistrationsRequest
+	43, // 72: schulkern.comm.v1.AnnouncementService.MarkAnnouncementRead:input_type -> schulkern.comm.v1.MarkAnnouncementReadRequest
+	47, // 73: schulkern.comm.v1.AnnouncementService.GetReadReceipts:input_type -> schulkern.comm.v1.GetReadReceiptsRequest
+	49, // 74: schulkern.comm.v1.AnnouncementService.RemindUnread:input_type -> schulkern.comm.v1.RemindUnreadRequest
+	19, // 75: schulkern.comm.v1.AnnouncementService.ListAnnouncements:output_type -> schulkern.comm.v1.ListAnnouncementsResponse
+	21, // 76: schulkern.comm.v1.AnnouncementService.GetAnnouncement:output_type -> schulkern.comm.v1.GetAnnouncementResponse
+	25, // 77: schulkern.comm.v1.AnnouncementService.GetAnnouncementForm:output_type -> schulkern.comm.v1.GetAnnouncementFormResponse
+	27, // 78: schulkern.comm.v1.AnnouncementService.CountAudience:output_type -> schulkern.comm.v1.CountAudienceResponse
+	29, // 79: schulkern.comm.v1.AnnouncementService.SaveAnnouncement:output_type -> schulkern.comm.v1.SaveAnnouncementResponse
+	31, // 80: schulkern.comm.v1.AnnouncementService.CancelAnnouncement:output_type -> schulkern.comm.v1.CancelAnnouncementResponse
+	33, // 81: schulkern.comm.v1.AnnouncementService.DeleteAnnouncement:output_type -> schulkern.comm.v1.DeleteAnnouncementResponse
+	35, // 82: schulkern.comm.v1.AnnouncementService.RegisterChild:output_type -> schulkern.comm.v1.RegisterChildResponse
+	37, // 83: schulkern.comm.v1.AnnouncementService.WithdrawRequest:output_type -> schulkern.comm.v1.WithdrawRequestResponse
+	40, // 84: schulkern.comm.v1.AnnouncementService.ListRegistrations:output_type -> schulkern.comm.v1.ListRegistrationsResponse
+	42, // 85: schulkern.comm.v1.AnnouncementService.ExportRegistrations:output_type -> schulkern.comm.v1.ExportRegistrationsResponse
+	44, // 86: schulkern.comm.v1.AnnouncementService.MarkAnnouncementRead:output_type -> schulkern.comm.v1.MarkAnnouncementReadResponse
+	48, // 87: schulkern.comm.v1.AnnouncementService.GetReadReceipts:output_type -> schulkern.comm.v1.GetReadReceiptsResponse
+	50, // 88: schulkern.comm.v1.AnnouncementService.RemindUnread:output_type -> schulkern.comm.v1.RemindUnreadResponse
+	75, // [75:89] is the sub-list for method output_type
+	61, // [61:75] is the sub-list for method input_type
+	61, // [61:61] is the sub-list for extension type_name
+	61, // [61:61] is the sub-list for extension extendee
+	0,  // [0:61] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_comm_v1_announcements_proto_init() }
@@ -3874,7 +4336,7 @@ func file_schulkern_comm_v1_announcements_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_comm_v1_announcements_proto_rawDesc), len(file_schulkern_comm_v1_announcements_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   44,
+			NumMessages:   48,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

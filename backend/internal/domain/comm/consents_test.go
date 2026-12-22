@@ -1,0 +1,907 @@
+package comm_test
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"google.golang.org/grpc/codes"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/domain/comm"
+	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+)
+
+const (
+	forClass  = commv1.PhotoReach_PHOTO_REACH_CLASS
+	forSchool = commv1.PhotoReach_PHOTO_REACH_SCHOOL
+	forPublic = commv1.PhotoReach_PHOTO_REACH_PUBLIC
+	marco     = "marco.aeschlimann@example.ch"
+)
+
+// authority gives every guardian but an information-only one the right to consent, as the office does after the roster import.
+func (s *site) authority() {
+	s.exec(`UPDATE student_guardians SET consent_authority = true WHERE NOT info_only`)
+}
+
+// photoRequest is a decision about the text that holds now.
+func (s *site) photoRequest(student string, reach commv1.PhotoReach, granted bool) *commv1.SetPhotoConsentRequest {
+	name := strings.TrimPrefix(reach.String(), "PHOTO_REACH_")
+	version := get[int32](s, `SELECT coalesce((SELECT text_version FROM photo_audiences WHERE reach = $1), 1)`, name)
+	return &commv1.SetPhotoConsentRequest{IdempotencyKey: key(), StudentId: student, Reach: reach, Granted: granted, TextVersion: version}
+}
+
+func (s *site) consent(email, student string, reach commv1.PhotoReach, granted bool) (*commv1.ChildConsents, error) {
+	out, err := s.consents.SetPhotoConsent(s.as(email), s.photoRequest(student, reach, granted))
+	return out.GetChild(), err
+}
+
+func (s *site) mustConsent(email, student string, reach commv1.PhotoReach, granted bool) {
+	s.t.Helper()
+	if _, err := s.consent(email, student, reach, granted); err != nil {
+		s.t.Fatal(err)
+	}
+}
+
+// given are the consents of the only child as the person reads them: "Klasse REGISTERED Sandra Wyss yes*", an old answer with "old".
+func (s *site) given(email, student string) string {
+	s.t.Helper()
+	out, err := s.consents.ListConsents(s.as(email), &commv1.ListConsentsRequest{StudentId: student})
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	var rows []string
+	say := func(name string, state commv1.RegistrationState, list []*commv1.ConsentDecision) {
+		row := name + " " + strings.TrimPrefix(state.String(), "REGISTRATION_STATE_")
+		for _, d := range list {
+			row += " " + d.Name + map[bool]string{true: " yes", false: " no"}[d.Agrees]
+			if d.Own {
+				row += "*"
+			}
+			if !d.Holds {
+				row += " old"
+			}
+			if d.EnteredBy != "" {
+				row += " by " + d.EnteredBy + " «" + d.Note + "»"
+			}
+		}
+		rows = append(rows, row)
+	}
+	for _, c := range out.Children {
+		for _, p := range c.Photos {
+			if len(p.Decisions) > 0 || p.State != open {
+				say(p.Name, p.State, p.Decisions)
+			}
+		}
+		for _, f := range c.Forms {
+			say(f.Title, f.State, f.Decisions)
+		}
+	}
+	return strings.Join(rows, " | ")
+}
+
+// taken is a photo with the children on it, or the word that there are none, uploaded by the person.
+func (s *site) taken(email string, students ...string) *commv1.Photo {
+	s.t.Helper()
+	return &commv1.Photo{AttachmentId: s.uploaded(email, "Foto.png", "\x89PNG\r\n\x1a\n"+key()), StudentIds: students, Nobody: len(students) == 0}
+}
+
+// fetch asks for a file at its direct address.
+func (s *site) fetch(email, id string) int {
+	s.t.Helper()
+	s.person = s.principal(email)
+	w := httptest.NewRecorder()
+	s.mux.ServeHTTP(w, httptest.NewRequest(http.MethodGet, comm.FilesPath+"/"+id, nil))
+	return w.Code
+}
+
+// try publishes and returns the children without consent.
+func (s *site) try(email, id string, version int64, c *commv1.AnnouncementContent) (*commv1.Announcement, []string) {
+	s.t.Helper()
+	out, err := s.announcements.SaveAnnouncement(s.as(email), &commv1.SaveAnnouncementRequest{IdempotencyKey: key(), AnnouncementId: id, Version: version, Content: c, Publish: true})
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	var missing []string
+	for _, m := range out.Missing {
+		missing = append(missing, m.StudentName+" "+string(rune('0'+m.Position))+" "+m.AudienceName)
+	}
+	if (out.Announcement == nil) != (len(missing) > 0) {
+		s.t.Errorf("published %v, missing %v", out.Announcement != nil, missing)
+	}
+	return out.Announcement, missing
+}
+
+// UJ-04.S5 and E10: publishing stops for a child without consent, and a revoked consent hides the photo from everyone at once.
+func TestPhotos_consent(t *testing.T) {
+	s := newSite(t)
+	s.authority()
+	leo, mael := s.student("Leo", "Keller"), s.student("Mael", "Wyss")
+	third := get[string](s, `SELECT e.student_id::text FROM student_enrollments e WHERE e.class_id = $1::uuid AND NOT (e.student_id = ANY($2::uuid[])) ORDER BY 1 LIMIT 1`, s.class("3./4. Klasse"), []string{leo, mael})
+	name := get[string](s, `SELECT first_name || ' ' || last_name FROM students WHERE student_id = $1::uuid`, third)
+	s.mustConsent(mirjam, leo, forClass, true)
+	s.mustConsent(sandra, mael, forClass, true)
+
+	c := letter("Fotos vom Klassenfest", s.klasse("3./4. Klasse"))
+	c.Photos = []*commv1.Photo{s.taken(lukas, leo), s.taken(lukas, leo, mael), s.taken(lukas, mael, third)}
+	if _, missing := s.try(lukas, "", 0, c); !slices.Equal(missing, []string{name + " 3 Klasse"}) {
+		t.Fatalf("missing: %v", missing)
+	}
+	s.run()
+	if n := get[int](s, `SELECT count(*)::int FROM announcements`); n != 0 || len(s.told(mirjam)) != 0 {
+		t.Fatalf("something was stored or sent: %d", n)
+	}
+	// A draft keeps what she has done; it needs no consent, and its photos are hers alone.
+	draft, err := s.save(s.as(lukas), "", 0, c, false, "")
+	if err != nil || len(draft.Content.Photos) != 3 || !slices.Equal(draft.Content.Photos[1].StudentNames, []string{"Leo Keller", "Mael Wyss"}) {
+		t.Fatalf("the draft: %v %v", draft, err)
+	}
+	if s.fetch(lukas, c.Photos[2].AttachmentId) != http.StatusOK || s.fetch(mirjam, c.Photos[0].AttachmentId) != http.StatusNotFound {
+		t.Error("who reads the photos of a draft")
+	}
+	c.Photos = c.Photos[:2]
+	a, missing := s.try(lukas, draft.Id, draft.Version, c)
+	if a == nil || a.PhotoAudience != "Klasse" || get[int](s, `SELECT count(*)::int FROM announcement_attachments`) != 2 {
+		t.Fatalf("after removing it: %v %v", a, missing)
+	}
+	got, err := s.read(mirjam, a.Id)
+	if err != nil || len(got.Content.Photos) != 2 || len(got.Attachments) != 0 {
+		t.Fatalf("the family: %v %v", got, err)
+	}
+	if p := got.Content.Photos[1]; len(p.StudentIds)+len(p.StudentNames) != 0 || p.Nobody {
+		t.Errorf("a family reads who is on a photo: %v", p)
+	}
+	if s.fetch(sandra, c.Photos[0].AttachmentId) != http.StatusOK {
+		t.Error("the photo of the class")
+	}
+
+	// Mirjam revokes: both photos show Leo, the first one alone.
+	seen := s.woken.Load()
+	child, err := s.consent(mirjam, leo, forClass, false)
+	if err != nil || child.Photos[0].State != notComing || s.woken.Load() == seen {
+		t.Fatalf("revoking: %v %v", child, err)
+	}
+	for _, who := range []string{sandra, lukas, karin, mirjam} {
+		if s.fetch(who, c.Photos[0].AttachmentId) != http.StatusNotFound || s.fetch(who, c.Photos[1].AttachmentId) != http.StatusNotFound {
+			t.Errorf("%s still gets a photo of Leo", who)
+		}
+	}
+	if got, _ = s.read(sandra, a.Id); len(got.Content.Photos) != 0 {
+		t.Errorf("Sandra still sees %v", got.Content.Photos)
+	}
+	if got, _ = s.read(lukas, a.Id); len(got.Content.Photos) != 2 || !got.Content.Photos[0].Hidden || got.Content.Photos[0].HiddenSince == nil {
+		t.Errorf("the author: %v", got.Content.Photos)
+	}
+	s.last(mirjam, "Foto-Einwilligung für Leo («Klasse») gilt nicht: Fotos mit Leo in Mitteilungen an die Klasse sind in Schulkern ausgeblendet.")
+	s.wantTold(lukas)
+	// A typo is corrected without a word about the hidden photos; Leo on another photo stops it.
+	c.Title = "Fotos vom Klassenfest im September"
+	if a, missing = s.try(lukas, a.Id, a.Version, c); a == nil || !a.Content.Photos[0].Hidden {
+		t.Fatalf("a typo: %v", missing)
+	}
+	more := letter(c.Title, c.Audience)
+	more.Photos = append(slices.Clone(c.Photos), s.taken(lukas, leo))
+	if _, missing = s.try(lukas, a.Id, a.Version, more); !slices.Equal(missing, []string{"Leo Keller 3 Klasse"}) {
+		t.Errorf("another photo of Leo: %v", missing)
+	}
+	s.mustConsent(mirjam, leo, forClass, true)
+	if got, _ = s.read(sandra, a.Id); len(got.Content.Photos) != 2 || s.fetch(sandra, c.Photos[0].AttachmentId) != http.StatusOK {
+		t.Error("agreed again")
+	}
+	if text := get[string](s, `SELECT string_agg(field || ' ' || coalesce(before_value, '') || '>' || after_value, ', ' ORDER BY entry_id) FROM admin_audit_log WHERE action = 'CONSENT_CHANGED' AND subject_id = $1::uuid`, leo); text !=
+		"Klasse >given, Klasse given>refused, Klasse refused>given" {
+		t.Errorf("the audit trail: %s", text)
+	}
+}
+
+// How far a photo goes: a letter to one class stays in it for the children of that class; any other needs the consent for the school.
+func TestPhotos_reach(t *testing.T) {
+	s := newSite(t)
+	s.authority()
+	leo, ben := s.student("Leo", "Keller"), s.student("Ben", "Aeschlimann")
+	s.mustConsent(mirjam, leo, forClass, true)
+	s.mustConsent(marco, ben, forClass, true)
+	for what, x := range map[string]struct {
+		to       *commv1.Audience
+		students []string
+		want     string
+	}{
+		"two classes":               {&commv1.Audience{Kind: classes, Ids: []string{s.class("3./4. Klasse"), s.class("Basisstufe")}}, []string{leo}, "Leo Keller 1 Schule"},
+		"the school":                {&commv1.Audience{Kind: school}, []string{leo}, "Leo Keller 1 Schule"},
+		"a child of another class":  {s.klasse("3./4. Klasse"), []string{leo, ben}, "Ben Aeschlimann 1 Schule, Leo Keller 1 Schule"},
+		"a group in the class only": {groupOf(leo), []string{leo}, ""},
+	} {
+		c := letter("Fotos", x.to)
+		c.Photos = []*commv1.Photo{s.taken(karin, x.students...)}
+		if _, missing := s.try(karin, "", 0, c); strings.Join(missing, ", ") != x.want {
+			t.Errorf("%s: %v, want %s", what, missing, x.want)
+		}
+	}
+	s.mustConsent(mirjam, leo, forSchool, true)
+	c := letter("Fotos", &commv1.Audience{Kind: school})
+	c.Photos = []*commv1.Photo{s.taken(karin, leo)}
+	if a, missing := s.try(karin, "", 0, c); a == nil || a.PhotoAudience != "Schule" {
+		t.Errorf("the school: %v", missing)
+	}
+
+	// What does not go: a child she does not write to, a PDF, the same file twice, a photo without a word about who is on it, and a picture
+	// among the files.
+	other := letter("Fotos", s.klasse("3./4. Klasse"))
+	photo := s.taken(lukas, ben)
+	picture := s.uploaded(lukas, "Bild.png", "\x89PNG\r\n\x1a\n"+key())
+	pdf := s.uploaded(lukas, "Liste.pdf", "%PDF-1.4 Liste")
+	for what, x := range map[string]struct {
+		change  func(*commv1.AnnouncementContent)
+		code    codes.Code
+		message string
+	}{
+		"a child of another teacher": {func(c *commv1.AnnouncementContent) { c.Photos = []*commv1.Photo{photo} }, codes.PermissionDenied, "photos"},
+		"an unknown child": {func(c *commv1.AnnouncementContent) {
+			c.Photos = []*commv1.Photo{{AttachmentId: photo.AttachmentId, StudentIds: []string{key()}}}
+		}, codes.PermissionDenied, "photos"},
+		"a PDF": {func(c *commv1.AnnouncementContent) { c.Photos = []*commv1.Photo{{AttachmentId: pdf, Nobody: true}} }, codes.InvalidArgument, "photos"},
+		"no ID": {func(c *commv1.AnnouncementContent) { c.Photos = []*commv1.Photo{{AttachmentId: "x"}} }, codes.InvalidArgument, "photos"},
+		"nobody and Leo": {func(c *commv1.AnnouncementContent) {
+			c.Photos = []*commv1.Photo{{AttachmentId: picture, Nobody: true, StudentIds: []string{leo}}}
+		}, codes.InvalidArgument, "photos"},
+		"no word":             {func(c *commv1.AnnouncementContent) { c.Photos = []*commv1.Photo{{AttachmentId: picture}} }, codes.InvalidArgument, "photo_children"},
+		"a picture as a file": {func(c *commv1.AnnouncementContent) { c.AttachmentIds = []string{pdf, picture} }, codes.InvalidArgument, "pictures"},
+		"a file and a photo": {func(c *commv1.AnnouncementContent) {
+			c.AttachmentIds, c.Photos = []string{pdf}, []*commv1.Photo{{AttachmentId: pdf}}
+		}, codes.InvalidArgument, "photos"},
+		"too many": {func(c *commv1.AnnouncementContent) {
+			for range 21 {
+				c.Photos = append(c.Photos, &commv1.Photo{AttachmentId: key()})
+			}
+		}, codes.InvalidArgument, "photos"},
+	} {
+		c := letter(other.Title, other.Audience)
+		x.change(c)
+		_, err := s.save(s.as(lukas), "", 0, c, true, "")
+		s.want(what, err, x.code, x.message)
+	}
+	c = letter("Fotos", &commv1.Audience{Kind: school})
+	c.Photos = []*commv1.Photo{s.taken(karin, key())}
+	_, err := s.save(s.as(karin), "", 0, c, true, "")
+	s.want("an unknown child at the office", err, codes.InvalidArgument, "photos")
+	// An event has photos too, and one on which nobody is recognised needs no consent.
+	e := s.excursion()
+	e.Photos = []*commv1.Photo{s.taken(lukas)}
+	if a, missing := s.try(lukas, "", 0, e); a == nil || !a.Content.Photos[0].Nobody || s.fetch(sandra, e.Photos[0].AttachmentId) != http.StatusOK {
+		t.Errorf("a photo of the forest: %v %v", a, missing)
+	}
+	// A picture that stood among the files of a letter from before stays there.
+	b := s.publish(lukas, letter("Plan", s.klasse("3./4. Klasse")))
+	s.exec(`UPDATE announcement_attachments SET announcement_id = $1::uuid, position = 1 WHERE attachment_id = $2::uuid`, b.Id, picture)
+	old := letter("Plan der Woche", s.klasse("3./4. Klasse"))
+	old.AttachmentIds = []string{picture}
+	if _, err := s.save(s.as(lukas), b.Id, b.Version, old, true, ""); err != nil {
+		t.Errorf("a letter with an old picture: %v", err)
+	}
+}
+
+// A child who is deleted takes no photo with her into the open: a hidden one never comes back, also after a change of the letter.
+func TestPhotos_deletedChild(t *testing.T) {
+	s := newSite(t)
+	s.authority()
+	leo, mael := s.student("Leo", "Keller"), s.student("Mael", "Wyss")
+	s.mustConsent(mirjam, leo, forClass, true)
+	s.mustConsent(sandra, mael, forClass, true)
+	c := letter("Fotos", s.klasse("3./4. Klasse"))
+	c.Photos = []*commv1.Photo{s.taken(lukas, leo, mael), s.taken(lukas, mael)}
+	a, _ := s.try(lukas, "", 0, c)
+	s.mustConsent(mirjam, leo, forClass, false)
+	s.exec(`DELETE FROM photo_tags WHERE false`)
+	s.exec(`UPDATE photo_tags SET student_id = NULL WHERE student_id = $1::uuid`, leo) // what ON DELETE SET NULL leaves of her
+	if rule := get[string](s, `SELECT confdeltype::text FROM pg_constraint WHERE conrelid = 'photo_tags'::regclass AND confrelid = 'students'::regclass`); rule != "n" {
+		t.Errorf("a tag goes with its student: %s", rule)
+	}
+	c.Title = "Fotos vom Fest"
+	c.Photos[0].StudentIds = []string{mael}
+	if a, _ = s.try(lukas, a.Id, a.Version, c); a == nil || !a.Content.Photos[0].Hidden || a.Content.Photos[1].Hidden {
+		t.Fatalf("after a change: %v", a)
+	}
+	if s.fetch(sandra, c.Photos[0].AttachmentId) != http.StatusNotFound || s.fetch(sandra, c.Photos[1].AttachmentId) != http.StatusOK {
+		t.Error("the photo of a deleted child came back")
+	}
+}
+
+// Who gives, revokes and reads consents (PROFILES §3).
+func TestConsents_who(t *testing.T) {
+	s := newSite(t)
+	leo, mael := s.student("Leo", "Keller"), s.student("Mael", "Wyss")
+	s.graf(mael)
+	_, err := s.consent(sandra, mael, forClass, true)
+	s.want("custody without the right to consent", err, codes.PermissionDenied, "student")
+	s.authority()
+	_, err = s.consent(daniel, mael, forClass, true)
+	s.want("an information-only guardian", err, codes.PermissionDenied, "student")
+	_, err = s.consent(sandra, leo, forClass, true)
+	s.want("the child of another family", err, codes.PermissionDenied, "student")
+	_, err = s.consent(sandra, "x", forClass, true)
+	s.want("no child", err, codes.InvalidArgument, "student_id")
+	_, err = s.consent(sandra, mael, commv1.PhotoReach_PHOTO_REACH_UNSPECIFIED, true)
+	s.want("no audience", err, codes.InvalidArgument, "reach")
+	s.mustConsent(sandra, mael, forPublic, true)
+
+	s.eq("she", s.given(sandra, ""), "Öffentlich REGISTERED Sandra Wyss yes*")
+	s.eq("the father who may consent", s.given(reto, ""), "Öffentlich REGISTERED Sandra Wyss yes")
+	s.eq("the information alone: what holds, not who", s.given(daniel, ""), "Öffentlich REGISTERED")
+	s.eq("the office", s.given(andrea, mael), "Öffentlich REGISTERED Sandra Wyss yes")
+	list := func(email, student string) (*commv1.ListConsentsResponse, error) {
+		return s.consents.ListConsents(s.as(email), &commv1.ListConsentsRequest{StudentId: student})
+	}
+	for email, may := range map[string]bool{reto: true, sandra: true, daniel: false} {
+		got, err := list(email, "")
+		if err != nil || len(got.Children) != 1 || got.Children[0].MayChange != may || len(got.Children[0].Photos) != 3 || (len(got.Children[0].Guardians) == 2) != may {
+			t.Errorf("%s: %v %v", email, got, err)
+		}
+	}
+	if got, err := list(andrea, mael); err != nil || got.Children[0].MayChange || len(got.Children[0].Guardians) != 2 {
+		t.Errorf("the office: %v %v", got, err)
+	}
+	for _, id := range []string{"", s.norah()} {
+		if got, err := list(nora, id); err != nil || len(got.Children) != 0 {
+			t.Errorf("a student reads what her parents decided: %v %v", got, err)
+		}
+	}
+	_, err = list(sandra, leo)
+	s.want("reading of another family", err, codes.PermissionDenied, "student")
+	_, err = list(andrea, "x")
+	s.want("no ID", err, codes.InvalidArgument, "student_id")
+	_, err = s.consents.ListTakedowns(s.as(sandra), &commv1.ListTakedownsRequest{})
+	if err == nil {
+		t.Log("the matrix of authz refuses this call before it comes here")
+	}
+}
+
+// UJ-04.E54: the no of one guardian who may consent is enough and holds until she changes it; the other one is told and reads who it was.
+func TestConsents_oneNoIsEnough(t *testing.T) {
+	s := newSite(t)
+	s.authority()
+	mael := s.student("Mael", "Wyss")
+	s.mustConsent(sandra, mael, forClass, true)
+	s.last(reto, "Sandra Wyss hat für Mael in Fotos eingewilligt («Klasse»).")
+	s.mustConsent(reto, mael, forClass, false)
+	s.last(sandra, "Reto Wyss hat für Mael nicht in Fotos eingewilligt («Klasse»). Das gilt, bis Reto Wyss es ändert.")
+	s.eq("one no", s.given(sandra, ""), "Klasse NOT_COMING Reto Wyss no Sandra Wyss yes*")
+	s.mustConsent(sandra, mael, forClass, false)
+	s.mustConsent(sandra, mael, forClass, true)
+	s.eq("her yes changes nothing", s.given(reto, ""), "Klasse NOT_COMING Reto Wyss no* Sandra Wyss yes")
+	c := letter("Fotos", s.klasse("3./4. Klasse"))
+	c.Photos = []*commv1.Photo{s.taken(lukas, mael)}
+	if _, missing := s.try(lukas, "", 0, c); len(missing) != 1 {
+		t.Errorf("published against his no: %v", missing)
+	}
+	// A guardian who may not consent any more decides nothing, and it counts again when the right comes back.
+	s.exec(`UPDATE student_guardians SET consent_authority = false WHERE guardian_id = $1::uuid`, s.guardian(reto))
+	s.eq("without his right", s.given(sandra, ""), "Klasse REGISTERED Sandra Wyss yes*")
+	s.exec(`UPDATE student_guardians SET consent_authority = true WHERE guardian_id = $1::uuid`, s.guardian(reto))
+	s.mustConsent(reto, mael, forClass, true)
+	s.eq("he changes it", s.given(sandra, ""), "Klasse REGISTERED Reto Wyss yes Sandra Wyss yes*")
+	// The same again changes nothing and tells nobody.
+	n := len(s.told(sandra))
+	s.mustConsent(reto, mael, forClass, true)
+	if len(s.told(sandra)) != n {
+		t.Error("the same decision was told twice")
+	}
+}
+
+// UJ-04.E55: a consent holds for the text she read. Another name or description of an audience ends the consents to the old one, after the
+// school admin read for how many children, and the families are asked again.
+func TestConsents_anotherText(t *testing.T) {
+	s := newSite(t)
+	s.authority()
+	leo, mael := s.student("Leo", "Keller"), s.student("Mael", "Wyss")
+	s.mustConsent(mirjam, leo, forClass, true)
+	s.mustConsent(mirjam, s.norah(), forClass, true)
+	s.mustConsent(sandra, mael, forClass, true)
+	s.mustConsent(reto, mael, forClass, true)
+	s.mustConsent(sandra, mael, forPublic, true)
+	c := letter("Fotos", s.klasse("3./4. Klasse"))
+	c.Photos = []*commv1.Photo{s.taken(lukas, leo)}
+	a, _ := s.try(lukas, "", 0, c)
+	read := s.photoRequest(leo, forClass, false)
+
+	settings, err := s.settings.GetCommSettings(s.as(karin), &commv1.GetCommSettingsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	x := settings.Settings
+	save := func(end bool) (int32, error) {
+		out, err := s.settings.SaveCommSettings(s.as(karin), &commv1.SaveCommSettingsRequest{IdempotencyKey: key(), Settings: x, EndConsents: end})
+		if out.GetSettings() != nil {
+			x = out.Settings
+		}
+		return out.GetEnding(), err
+	}
+	// Not asking for one any more is no other text.
+	x.PhotoAudiences[2].Offered = false
+	if n, err := save(false); err != nil || n != 0 || x.PhotoAudiences[2].TextVersion != 1 || s.given(reto, "") != "Klasse REGISTERED Reto Wyss yes* Sandra Wyss yes | Öffentlich REGISTERED Sandra Wyss yes" {
+		t.Fatalf("not offered: %d %v %s", n, err, s.given(reto, ""))
+	}
+	_, err = s.consent(mirjam, leo, forPublic, true)
+	s.want("an audience the school does not ask for", err, codes.InvalidArgument, "reach")
+	s.mustConsent(sandra, mael, forPublic, false)
+
+	x.PhotoAudiences[0].Name, x.PhotoAudiences[0].Description = "Lerngruppe", "Familien der Lerngruppe und die Schulleitung"
+	if n, err := save(false); err != nil || n != 3 || get[string](s, `SELECT name FROM photo_audiences WHERE reach = 'CLASS'`) != "Klasse" {
+		t.Fatalf("before she knows it: %d children, %v", n, err)
+	}
+	x.PhotoAudiences[0].Name, x.PhotoAudiences[0].Description = "Lerngruppe", "Familien der Lerngruppe und die Schulleitung"
+	if n, err := save(true); err != nil || n != 0 || x.PhotoAudiences[0].TextVersion != 2 {
+		t.Fatalf("%d %v %v", n, err, x)
+	}
+	s.run()
+	s.eq("hers was for the old text", s.given(mirjam, leo), "Lerngruppe OPEN Mirjam Keller yes* old")
+	for _, who := range []string{mirjam, sandra, reto} {
+		if told := s.told(who); !strings.Contains(told[len(told)-1], "Die Schule hat geändert, wofür die Foto-Einwilligung gilt.") {
+			t.Errorf("%s is not asked again: %v", who, told)
+		}
+	}
+	if told := fmt.Sprint(s.told(mirjam)); !strings.Contains(told, "entscheide für Leo neu") || !strings.Contains(told, "entscheide für Norah neu") {
+		t.Errorf("each of her children is named: %s", told)
+	}
+	if s.fetch(sandra, c.Photos[0].AttachmentId) != http.StatusNotFound {
+		t.Error("the photo is still shown")
+	}
+	if got, _ := s.read(lukas, a.Id); !got.Content.Photos[0].Hidden || got.Content.Photos[0].HiddenSince != nil {
+		t.Errorf("the author: nobody revoked it, so there is no day: %v", got.Content.Photos)
+	}
+	_, err = s.consents.SetPhotoConsent(s.as(mirjam), read)
+	s.want("the text she read before", err, codes.Aborted, "stale")
+	s.mustConsent(mirjam, leo, forClass, true)
+	if s.fetch(sandra, c.Photos[0].AttachmentId) != http.StatusOK {
+		t.Error("agreed to the new text")
+	}
+	for what, change := range map[string]func(){
+		"the same name twice": func() { x.PhotoAudiences[1].Name = "Lerngruppe" },
+		"no name":             func() { x.PhotoAudiences[1].Name = " " },
+		"one is missing":      func() { x.PhotoAudiences = x.PhotoAudiences[:2] },
+	} {
+		change()
+		_, err := save(true)
+		s.want(what, err, codes.InvalidArgument, "photo_audiences")
+	}
+}
+
+// A no to photos outlives another text: it holds until that guardian changes it, whatever the other one says to the new text.
+func TestConsents_aNoOutlivesTheText(t *testing.T) {
+	s := newSite(t)
+	s.authority()
+	mael := s.student("Mael", "Wyss")
+	s.mustConsent(reto, mael, forClass, false)
+	s.exec(`UPDATE photo_audiences SET name = 'Lerngruppe', text_version = 2 WHERE reach = 'CLASS'`)
+	s.mustConsent(sandra, mael, forClass, true)
+	s.eq("his no still holds", s.given(sandra, ""), "Lerngruppe NOT_COMING Reto Wyss no Sandra Wyss yes*")
+	n := len(s.told(sandra))
+	s.mustConsent(reto, mael, forClass, false)
+	if len(s.told(sandra)) != n {
+		t.Error("the same no was told again")
+	}
+	s.mustConsent(reto, mael, forClass, true)
+	s.eq("he changes it", s.given(sandra, ""), "Lerngruppe REGISTERED Reto Wyss yes Sandra Wyss yes*")
+}
+
+// A guardian who loses the right to consent decides nothing any more, at once and also on the author's list.
+func TestConsentForm_followsTheRight(t *testing.T) {
+	s := newSite(t)
+	s.authority()
+	mael := s.student("Mael", "Wyss")
+	a := s.publish(karin, s.theatreFor("3./4. Klasse"))
+	s.mustAnswer(sandra, a.Id, mael, true)
+	flags := func(consent bool) {
+		t.Helper()
+		if _, err := s.people.SetGuardianFlags(s.as(karin), &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(), StudentId: mael, GuardianId: s.guardian(sandra),
+			Flags: &corev1.GuardianFlags{Custody: true, AcademicView: true, ConsentAuthority: consent}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	state := func() commv1.RegistrationState {
+		t.Helper()
+		rows, err := s.announcements.ListRegistrations(s.as(karin), &commv1.ListRegistrationsRequest{AnnouncementId: a.Id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rows.Rows[slices.IndexFunc(rows.Rows, func(r *commv1.RegistrationRow) bool { return r.StudentId == mael })].State
+	}
+	flags(false)
+	if got := state(); got != open {
+		t.Errorf("without the right: %v", got)
+	}
+	flags(true)
+	if got := state(); got != registered {
+		t.Errorf("the right is back: %v", got)
+	}
+}
+
+// What a no changes, in true words, and the list of the office for what is outside Schulkern (UJ-04.S55).
+func TestConsents_revoked(t *testing.T) {
+	s := newSite(t)
+	s.authority()
+	leo := s.student("Leo", "Keller")
+	for _, reach := range []commv1.PhotoReach{forClass, forSchool, forPublic} {
+		s.mustConsent(mirjam, leo, reach, true)
+	}
+	s.mustConsent(mirjam, leo, forSchool, false)
+	s.last(mirjam, "Foto-Einwilligung für Leo («Schule») gilt nicht: Fotos mit Leo in Mitteilungen an die Schule sind in Schulkern ausgeblendet. Fotos in Mitteilungen an die Klasse bleiben, bis du auch diese Einwilligung widerrufst.")
+	s.mustConsent(mirjam, leo, forClass, false)
+	s.mustConsent(mirjam, leo, forSchool, true)
+	s.mustConsent(mirjam, leo, forSchool, false)
+	s.last(mirjam, "Foto-Einwilligung für Leo («Schule») gilt nicht: Fotos mit Leo in Mitteilungen an die Schule sind in Schulkern ausgeblendet.")
+	takedowns := func() []*commv1.PhotoTakedown {
+		t.Helper()
+		out, err := s.consents.ListTakedowns(s.as(andrea), &commv1.ListTakedownsRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out.Takedowns
+	}
+	if n := len(takedowns()); n != 0 {
+		t.Fatalf("%d before a no for the public", n)
+	}
+	s.mustConsent(mirjam, leo, forPublic, false)
+	s.last(mirjam, "Foto-Einwilligung für Leo («Öffentlich») gilt nicht: Die Schule veröffentlicht keine neuen Fotos und nimmt weg, was sie ausserhalb von Schulkern wegnehmen kann.")
+	for _, who := range []string{andrea, karin} {
+		s.last(who, "Leo Keller: «Öffentlich» widerrufen. Bitte prüfe Website, Flyer und Zeitung.")
+	}
+	list := takedowns()
+	if len(list) != 1 || list[0].StudentName != "Leo Keller" || list[0].ClassName != "3./4. Klasse" || list[0].DoneAt != nil {
+		t.Fatalf("the list: %v", list)
+	}
+	settle := func(id string) error {
+		_, err := s.consents.SettleTakedown(s.as(andrea), &commv1.SettleTakedownRequest{IdempotencyKey: key(), TakedownId: id})
+		return err
+	}
+	if err := settle(list[0].TakedownId); err != nil {
+		t.Fatal(err)
+	}
+	if list = takedowns(); list[0].DoneAt == nil || list[0].DoneByName != "Andrea Brunner" {
+		t.Errorf("who did it: %v", list)
+	}
+	s.want("a colleague was faster", settle(list[0].TakedownId), codes.FailedPrecondition, "done")
+	s.want("no ID", settle("x"), codes.InvalidArgument, "takedown_id")
+	if n := get[int](s, `SELECT count(*)::int FROM admin_audit_log WHERE action = 'PHOTOS_TAKEN_DOWN' AND subject_id = $1::uuid`, leo); n != 1 {
+		t.Errorf("%d audit rows", n)
+	}
+	// Given and revoked again: a new entry; given again before anybody looked: none.
+	s.mustConsent(mirjam, leo, forPublic, true)
+	s.mustConsent(mirjam, leo, forPublic, false)
+	if list = takedowns(); len(list) != 2 || list[0].DoneAt != nil {
+		t.Errorf("again: %v", list)
+	}
+	s.mustConsent(mirjam, leo, forPublic, true)
+	if list = takedowns(); len(list) != 1 {
+		t.Errorf("it holds again: %v", list)
+	}
+}
+
+// UJ-04.S55: the office enters what a guardian signed on paper, for her alone, with a note, and everybody concerned is told.
+func TestConsents_paper(t *testing.T) {
+	s := newSite(t)
+	s.authority()
+	mael := s.student("Mael", "Wyss")
+	s.graf(mael)
+	enter := func(email, guardian, note string, granted bool) error {
+		req := s.photoRequest(mael, forClass, granted)
+		req.GuardianUserId, req.Note = guardian, note
+		_, err := s.consents.SetPhotoConsent(s.as(email), req)
+		return err
+	}
+	s.want("a guardian for the other", enter(sandra, s.user(reto), "Papier", true), codes.PermissionDenied, "guardian_user_id")
+	s.want("a teacher", enter(lukas, s.user(reto), "Papier", true), codes.PermissionDenied, "guardian_user_id")
+	s.want("the office for itself", enter(andrea, "", "", true), codes.PermissionDenied, "student")
+	s.want("without a note", enter(andrea, s.user(reto), " ", true), codes.InvalidArgument, "note")
+	s.want("for the information-only one", enter(andrea, s.user(daniel), "Papier", true), codes.InvalidArgument, "guardian_user_id")
+	s.want("for nobody", enter(andrea, "x", "Papier", true), codes.InvalidArgument, "guardian_user_id")
+	if err := enter(andrea, s.user(reto), "Ordner 3, 18.09.2026", true); err != nil {
+		t.Fatal(err)
+	}
+	s.eq("the office reads its note", s.given(andrea, mael), "Klasse REGISTERED Reto Wyss yes by Andrea Brunner «Ordner 3, 18.09.2026»")
+	s.eq("the families do not", s.given(sandra, ""), "Klasse REGISTERED Reto Wyss yes by Andrea Brunner «»")
+	for _, who := range []string{sandra, reto} {
+		s.last(who, "Reto Wyss hat für Mael in Fotos eingewilligt («Klasse»).")
+	}
+	if text := get[string](s, `SELECT actor_user_id::text || ' ' || after_value || ' ' || reason FROM admin_audit_log WHERE action = 'CONSENT_CHANGED'`); text != s.user(andrea)+" given Ordner 3, 18.09.2026" {
+		t.Errorf("the audit trail: %s", text)
+	}
+	if n := get[int](s, `SELECT count(*)::int FROM processed_commands WHERE position(convert_to('Ordner', 'UTF8') in response) > 0`); n != 0 {
+		t.Error("the note is kept for a retry")
+	}
+	// The same for a form.
+	a := s.publish(karin, s.theatreFor("3./4. Klasse"))
+	_, err := s.consents.AnswerConsent(s.as(andrea), &commv1.AnswerConsentRequest{IdempotencyKey: key(), AnnouncementId: a.Id, StudentId: mael, Agrees: false, Version: 1, GuardianUserId: s.user(sandra), Note: "Telefon"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.eq("a form", s.given(andrea, mael), "Klasse REGISTERED Reto Wyss yes by Andrea Brunner «Ordner 3, 18.09.2026» | Theaterbesuch in Thun NOT_COMING Sandra Wyss no by Andrea Brunner «Telefon»")
+}
+
+// theatre is the consent form of UJ-04.E3.
+func (s *site) theatre() *commv1.AnnouncementContent { return s.theatreFor("Basisstufe") }
+
+func (s *site) theatreFor(class string) *commv1.AnnouncementContent {
+	c := letter("Theaterbesuch in Thun", s.klasse(class))
+	c.Kind = commv1.AnnouncementKind_ANNOUNCEMENT_KIND_CONSENT
+	c.Consent = &commv1.ConsentDetails{Question: "Mein Kind darf direkt am Bahnhof Thun abgeholt werden.", AnswerUntil: day(2026, 9, 30)}
+	return c
+}
+
+// answer answers a form in the version that holds now.
+func (s *site) answer(email, id, student string, agrees bool) (*commv1.ChildRegistration, error) {
+	version := get[int32](s, `SELECT coalesce((SELECT consent_version FROM announcements WHERE announcement_id = $1::uuid), 1)`, id)
+	out, err := s.consents.AnswerConsent(s.as(email), &commv1.AnswerConsentRequest{IdempotencyKey: key(), AnnouncementId: id, StudentId: student, Agrees: agrees, Version: version})
+	return out.GetChild(), err
+}
+
+func (s *site) mustAnswer(email, id, student string, agrees bool) {
+	s.t.Helper()
+	if _, err := s.answer(email, id, student, agrees); err != nil {
+		s.t.Fatal(err)
+	}
+}
+
+// UJ-04.E3: a consent form is answered by the guardians with consent authority; the others read it.
+func TestConsentForm(t *testing.T) {
+	s := newSite(t)
+	ben := s.student("Ben", "Aeschlimann")
+	s.graf(ben)
+	s.authority()
+	a := s.publish(hofer, s.theatre())
+	s.run()
+	s.wantTold(marco, "Einwilligung nötig: «Theaterbesuch in Thun», Antwort bis 30.09.2026.")
+	todo := func(email string) int {
+		t.Helper()
+		out, err := s.announcements.ListAnnouncements(s.as(email), &commv1.ListAnnouncementsRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(out.ToDo)
+	}
+	if got, err := s.read(daniel, a.Id); err != nil || got.Children[0].MayAnswer || got.Content.Consent.Question == "" || todo(daniel) != 0 {
+		t.Errorf("the information-only father: %v %v", got, err)
+	}
+	_, err := s.answer(daniel, a.Id, ben, true)
+	s.want("he answers", err, codes.PermissionDenied, "student")
+	_, err = s.answer(mirjam, a.Id, ben, true)
+	s.want("who never got it", err, codes.NotFound, "announcement")
+	_, err = s.answer(marco, a.Id, s.student("Leo", "Keller"), true)
+	s.want("a child of somebody else", err, codes.PermissionDenied, "student")
+	if todo(marco) != 1 {
+		t.Error("it is on his list")
+	}
+	child, err := s.answer(marco, a.Id, ben, true)
+	if err != nil || child.State != registered || !child.MayAnswer || len(child.Decisions) != 1 || !child.Decisions[0].Own || todo(marco) != 0 {
+		t.Fatalf("he agrees: %v %v", child, err)
+	}
+	if child, err = s.answer(marco, a.Id, ben, false); err != nil || child.State != notComing {
+		t.Fatalf("he revokes: %v %v", child, err)
+	}
+	if child, err = s.answer(marco, a.Id, ben, false); err != nil || child.State != notComing {
+		t.Fatalf("the same again: %v %v", child, err)
+	}
+	if text := get[string](s, `SELECT string_agg(field || ':' || coalesce(before_value, '') || '>' || after_value, ', ' ORDER BY entry_id) FROM admin_audit_log WHERE action = 'CONSENT_CHANGED'`); text !=
+		"Theaterbesuch in Thun:>given, Theaterbesuch in Thun:given>refused" {
+		t.Errorf("the audit trail: %s", text)
+	}
+	s.eq("the information alone", s.given(daniel, ""), "Theaterbesuch in Thun NOT_COMING")
+	if got, _ := s.read(daniel, a.Id); len(got.Children[0].Decisions) != 0 {
+		t.Errorf("he reads who said no: %v", got.Children)
+	}
+	rows, err := s.announcements.ListRegistrations(s.as(hofer), &commv1.ListRegistrationsRequest{AnnouncementId: a.Id})
+	if err != nil || rows.Registered != 0 || !slices.ContainsFunc(rows.Rows, func(r *commv1.RegistrationRow) bool { return r.StudentId == ben && r.State == notComing }) {
+		t.Errorf("the author's list: %v %v", rows, err)
+	}
+	s.wantTold(hofer)
+
+	c := s.theatre()
+	c.Consent.AnswerUntil = day(2026, 9, 1)
+	_, err = s.save(s.as(hofer), a.Id, a.Version, c, false, "")
+	s.want("a past deadline", err, codes.InvalidArgument, "answer_until")
+	_, err = s.save(s.as(hofer), "", 0, c, true, "")
+	s.want("a new one with a past deadline", err, codes.InvalidArgument, "answer_until")
+	c.Consent = &commv1.ConsentDetails{Question: "Ja?"}
+	_, err = s.save(s.as(hofer), "", 0, c, true, "")
+	s.want("no deadline", err, codes.InvalidArgument, "answer_until")
+	c.Consent = &commv1.ConsentDetails{AnswerUntil: day(2026, 10, 2)}
+	_, err = s.save(s.as(hofer), "", 0, c, true, "")
+	s.want("no question", err, codes.InvalidArgument, "question")
+	c.Consent = nil
+	_, err = s.save(s.as(hofer), "", 0, c, true, "")
+	s.want("no consent", err, codes.InvalidArgument, "kind")
+	b := s.publish(hofer, letter("Brief", s.klasse("Basisstufe")))
+	_, err = s.answer(marco, b.Id, ben, true)
+	s.want("a letter", err, codes.FailedPrecondition, "no_consent")
+}
+
+// UJ-04.E55: what a family agreed to stays what it was. A change of the title, the text, the question or the files after the first answer is
+// another version, after the author read how many answers it ends; another last day is not.
+func TestConsentForm_changed(t *testing.T) {
+	s := newSite(t)
+	s.authority()
+	mael := s.student("Mael", "Wyss")
+	a := s.publish(karin, s.theatreFor("3./4. Klasse"))
+	s.mustAnswer(sandra, a.Id, mael, true)
+	s.mustAnswer(reto, a.Id, mael, true)
+	s.run()
+	save := func(c *commv1.AnnouncementContent, again bool) (*commv1.SaveAnnouncementResponse, error) {
+		return s.announcements.SaveAnnouncement(s.as(karin), &commv1.SaveAnnouncementRequest{IdempotencyKey: key(), AnnouncementId: a.Id, Version: a.Version, Content: c, Publish: true, AskAgain: again})
+	}
+	c := s.theatreFor("3./4. Klasse")
+	c.Consent.AnswerUntil = day(2026, 10, 2)
+	out, err := save(c, false)
+	if err != nil || out.Answered != 0 || out.Announcement.Changes[0].Fields[0].Field != "answer_until" || out.Announcement.Content.Consent.Version != 1 {
+		t.Fatalf("another last day: %v %v", out, err)
+	}
+	a = out.Announcement
+	s.eq("the answers stay", s.given(sandra, ""), "Theaterbesuch in Thun REGISTERED Reto Wyss yes Sandra Wyss yes*")
+	told, first := len(s.told(sandra)), len(s.told(mirjam))
+
+	pdf := s.uploaded(karin, "Programm.pdf", "%PDF-1.4 Programm")
+	for i, change := range []func(){
+		func() { c.Title = "Theaterbesuch in Bern" },
+		func() { c.Text = "Wir kommen erst um 22 Uhr zurück." },
+		func() { c.Consent.Question = "Mein Kind darf allein nach Hause." },
+		func() { c.AttachmentIds = []string{pdf} },
+	} {
+		change()
+		if out, err = save(c, false); err != nil || out.Announcement != nil || out.Answered != 1 {
+			t.Fatalf("change %d before she knows it: %v %v", i, out, err)
+		}
+	}
+	if n := get[int](s, `SELECT count(*)::int FROM announcements WHERE title = 'Theaterbesuch in Thun' AND consent_version = 1`); n != 1 {
+		t.Fatal("something was stored")
+	}
+	stale := &commv1.AnswerConsentRequest{IdempotencyKey: key(), AnnouncementId: a.Id, StudentId: mael, Agrees: true, Version: 1}
+	if out, err = save(c, true); err != nil || out.Announcement.Content.Consent.Version != 2 {
+		t.Fatalf("%v %v", out, err)
+	}
+	a = out.Announcement
+	s.run()
+	s.eq("the old answers", s.given(sandra, ""), "Theaterbesuch in Bern OPEN Reto Wyss yes old Sandra Wyss yes* old")
+	s.last(sandra, "«Theaterbesuch in Bern» wurde geändert. Bitte antworte nochmals bis 02.10.2026: Die bisherige Antwort galt für die alte Fassung.")
+	if len(s.told(sandra)) != told+1 {
+		t.Error("one notice for one change")
+	}
+	if len(s.told(mirjam)) != first {
+		t.Errorf("Mirjam has not answered yet and is asked again: %v", s.told(mirjam))
+	}
+	rows, err := s.announcements.ListRegistrations(s.as(karin), &commv1.ListRegistrationsRequest{AnnouncementId: a.Id})
+	if err != nil || rows.Registered != 0 {
+		t.Errorf("the author still counts on the old answers: %v %v", rows, err)
+	}
+	_, err = s.consents.AnswerConsent(s.as(sandra), stale)
+	s.want("an answer to the old version", err, codes.Aborted, "stale")
+	s.mustAnswer(sandra, a.Id, mael, true)
+	s.eq("she answers the new one", s.given(sandra, ""), "Theaterbesuch in Bern REGISTERED Reto Wyss yes old Sandra Wyss yes*")
+}
+
+// The no of one guardian is enough for a form too, a student never reads what her parents decided, and the author is told when a consent she
+// counted on ends after the last day.
+func TestConsentForm_oneNo(t *testing.T) {
+	s := newSite(t)
+	s.authority()
+	mael, norah := s.student("Mael", "Wyss"), s.norah()
+	b := s.publish(karin, s.theatreFor(get[string](s, `SELECT c.name FROM classes c JOIN student_enrollments e USING (class_id) WHERE e.student_id = $1::uuid`, norah)))
+	a := s.publish(karin, s.theatreFor("3./4. Klasse"))
+	s.mustAnswer(sandra, a.Id, mael, true)
+	s.last(reto, "Sandra Wyss hat für Mael eingewilligt: «Theaterbesuch in Thun».")
+	s.wantTold(karin)
+	s.clock.Set(time.Date(2026, 10, 1, 9, 0, 0, 0, clock.Zurich))
+	s.mustAnswer(reto, a.Id, mael, false)
+	s.eq("one no", s.given(sandra, ""), "Theaterbesuch in Thun NOT_COMING Reto Wyss no Sandra Wyss yes*")
+	s.last(sandra, "Reto Wyss hat für Mael nicht eingewilligt: «Theaterbesuch in Thun». Das gilt, bis Reto Wyss es ändert.")
+	s.last(karin, "Mael Wyss: Die Einwilligung zu «Theaterbesuch in Thun» gilt nach der Frist nicht mehr.")
+
+	s.mustAnswer(mirjam, b.Id, norah, false)
+	got, err := s.read(nora, b.Id)
+	if err != nil || len(got.Children) != 0 {
+		t.Errorf("she reads what her mother decided: %v %v", got, err)
+	}
+	list, err := s.announcements.ListAnnouncements(s.as(nora), &commv1.ListAnnouncementsRequest{})
+	if err != nil || len(list.ToDo) != 0 || len(list.Received[0].Children) != 0 {
+		t.Errorf("her list: %v %v", list, err)
+	}
+}
+
+// A form reaches a child who joins until its last day; whoever read it and did not answer is reminded; only those who can answer are asked;
+// and the author can take it back.
+func TestConsentForm_joinRemindWithdraw(t *testing.T) {
+	s := newSite(t)
+	s.authority()
+	mael, ben := s.student("Mael", "Wyss"), s.student("Ben", "Aeschlimann")
+	// Sandra has custody and may not consent; Reto may.
+	s.exec(`UPDATE student_guardians SET consent_authority = false WHERE guardian_id = $1::uuid`, s.guardian(sandra))
+	a := s.publish(karin, s.theatreFor("3./4. Klasse"))
+	s.run()
+	s.last(reto, "Einwilligung nötig: «Theaterbesuch in Thun», Antwort bis 30.09.2026.")
+	if told := s.told(sandra); len(told) != 1 || strings.Contains(told[0], "nötig") {
+		t.Errorf("Sandra cannot answer and reads %v", told)
+	}
+	s.mustAnswer(mirjam, a.Id, s.student("Leo", "Keller"), true)
+	if _, err := s.announcements.MarkAnnouncementRead(s.as(reto), &commv1.MarkAnnouncementReadRequest{AnnouncementId: a.Id}); err != nil {
+		t.Fatal(err)
+	}
+	receipts := func() *commv1.ReadReceipts {
+		t.Helper()
+		out, err := s.announcements.GetReadReceipts(s.as(karin), &commv1.GetReadReceiptsRequest{AnnouncementId: a.Id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out.Receipts
+	}
+	before := receipts().Unanswered
+	out, err := s.announcements.RemindUnread(s.as(karin), &commv1.RemindUnreadRequest{IdempotencyKey: key(), AnnouncementId: a.Id})
+	if err != nil || out.Reminded != before || before == 0 {
+		t.Fatalf("%d without an answer, %v %v", before, out, err)
+	}
+	s.run()
+	if n := len(s.told(reto)); n != 2 {
+		t.Errorf("Reto read it, did not answer and was told %d times", n)
+	}
+	s.last(reto, "Erinnerung: Deine Antwort zu «Theaterbesuch in Thun» fehlt noch. Bitte antworte bis 30.09.2026.")
+	if told := fmt.Sprint(s.told(mirjam)); strings.Contains(told, "Erinnerung") {
+		t.Errorf("Mirjam answered and is reminded: %s", told)
+	}
+	if n := len(s.told(sandra)); n != 1 {
+		t.Errorf("Sandra cannot answer and is told %d times", n)
+	}
+
+	// Ben joins the class: his father is asked; after the last day nobody is.
+	s.exec(`UPDATE student_enrollments SET class_id = $1::uuid WHERE student_id = $2::uuid`, s.class("3./4. Klasse"), ben)
+	s.morning(9, 22)
+	s.last(marco, "Einwilligung nötig: «Theaterbesuch in Thun», Antwort bis 30.09.2026.")
+	if n := receipts().Unanswered; n != before+1 {
+		t.Errorf("%d without an answer", n)
+	}
+	s.mustAnswer(marco, a.Id, ben, true)
+
+	// She takes it back: everybody it reached is told, and it takes no answer any more.
+	got, err := s.announcements.GetAnnouncement(s.as(karin), &commv1.GetAnnouncementRequest{AnnouncementId: a.Id})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.announcements.CancelAnnouncement(s.as(karin), &commv1.CancelAnnouncementRequest{IdempotencyKey: key(), AnnouncementId: a.Id, Version: got.Announcement.Version, Message: "Der Ausflug fällt aus."}); err != nil {
+		t.Fatal(err)
+	}
+	s.run()
+	for _, who := range []string{reto, sandra, marco, mirjam} {
+		s.last(who, "«Theaterbesuch in Thun» ist zurückgezogen. Es braucht keine Antwort mehr. [Der Ausflug fällt aus.]")
+	}
+	_, err = s.answer(reto, a.Id, mael, true)
+	s.want("too late", err, codes.FailedPrecondition, "no_consent")
+	if c, _ := s.consents.ListConsents(s.as(marco), &commv1.ListConsentsRequest{}); !c.Children[0].Forms[0].Cancelled {
+		t.Error("the page of the consents does not say so")
+	}
+}
+
+// Two guardians decide at the same moment, one yes and one no: whatever the order, no holds.
+func TestConsents_twoAtOnce(t *testing.T) {
+	s := newSite(t)
+	s.authority()
+	mael := s.student("Mael", "Wyss")
+	a := s.publish(karin, s.theatreFor("3./4. Klasse"))
+	done := make(chan error, 4)
+	for who, yes := range map[string]bool{sandra: true, reto: false} {
+		ctx, photo := s.as(who), s.photoRequest(mael, forClass, yes)
+		go func() { _, err := s.consents.SetPhotoConsent(ctx, photo); done <- err }()
+		go func() {
+			_, err := s.consents.AnswerConsent(ctx, &commv1.AnswerConsentRequest{IdempotencyKey: key(), AnnouncementId: a.Id, StudentId: mael, Agrees: yes, Version: 1})
+			done <- err
+		}()
+	}
+	for range 4 {
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.eq("no holds", s.given(andrea, mael), "Klasse NOT_COMING Reto Wyss no Sandra Wyss yes | Theaterbesuch in Thun NOT_COMING Reto Wyss no Sandra Wyss yes")
+	if coming := get[bool](s, `SELECT coming FROM announcement_responses WHERE student_id = $1::uuid`, mael); coming {
+		t.Error("the author's list says yes")
+	}
+}

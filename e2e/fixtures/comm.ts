@@ -128,6 +128,16 @@ export async function phones(
   });
 }
 
+/** Every right of a guardian who looks after her child. */
+export const FULL: GuardianFlags = {
+  custody: true,
+  academicView: true,
+  billing: true,
+  pickup: true,
+  consentAuthority: true,
+  infoOnly: false,
+};
+
 /** The rights of a guardian for one of her children. */
 export async function rights(
   admin: Page,

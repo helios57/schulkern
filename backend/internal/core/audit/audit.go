@@ -233,6 +233,15 @@ const (
 	// required reason; override).
 	RegisteredLate Action = "REGISTERED_LATE"
 
+	// ConsentChanged: a guardian decided about the photo consent of her child or answered a consent form (slice 8A.8, UJ-04.S5, E3, E10;
+	// subject the student, related the form, field the audience or the title of the form, before and after "given" or "refused"; when the
+	// office entered it from a paper, she is the actor and the reason is her note).
+	ConsentChanged Action = "CONSENT_CHANGED"
+
+	// PhotosTakenDown: the office looked after the public photos of a child whose consent was revoked (slice 8A.8, UJ-04.S55; subject the
+	// student, field "photos", before "open", after "done").
+	PhotosTakenDown Action = "PHOTOS_TAKEN_DOWN"
+
 	// OverrideDeclined: the owner of a soft rule or the school admin declined a request (slice 2D.4, UJ-17.S46; subject
 	// the student, related the record the request names, field "request", before the kind of request, after the
 	// record's title, reason the required reason). An approved request writes the row of the command it replays.

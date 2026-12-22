@@ -68,8 +68,9 @@ type AnnouncementServiceClient interface {
 	// "message"); PERMISSION_DENIED "audience", or "announcement" for one that is not the caller's; NOT_FOUND "announcement"; ABORTED
 	// "stale" when someone else saved since the version was read; FAILED_PRECONDITION "cancelled" for a cancelled event, "answered"
 	// when the questions or the registration change although a family has answered.
+	// For a consent form that families answered, a change of what they agreed to answers with answered and stores nothing until ask_again.
 	SaveAnnouncement(ctx context.Context, in *SaveAnnouncementRequest, opts ...grpc.CallOption) (*SaveAnnouncementResponse, error)
-	// Cancels a published event: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.
+	// Cancels a published event or consent form: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.
 	// NOT_FOUND "announcement", PERMISSION_DENIED "announcement", ABORTED "stale", FAILED_PRECONDITION "cancelled" when it is
 	// cancelled already or "not_published" for a draft or a letter, INVALID_ARGUMENT "message".
 	CancelAnnouncement(ctx context.Context, in *CancelAnnouncementRequest, opts ...grpc.CallOption) (*CancelAnnouncementResponse, error)
@@ -278,8 +279,9 @@ type AnnouncementServiceServer interface {
 	// "message"); PERMISSION_DENIED "audience", or "announcement" for one that is not the caller's; NOT_FOUND "announcement"; ABORTED
 	// "stale" when someone else saved since the version was read; FAILED_PRECONDITION "cancelled" for a cancelled event, "answered"
 	// when the questions or the registration change although a family has answered.
+	// For a consent form that families answered, a change of what they agreed to answers with answered and stores nothing until ask_again.
 	SaveAnnouncement(context.Context, *SaveAnnouncementRequest) (*SaveAnnouncementResponse, error)
-	// Cancels a published event: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.
+	// Cancels a published event or consent form: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.
 	// NOT_FOUND "announcement", PERMISSION_DENIED "announcement", ABORTED "stale", FAILED_PRECONDITION "cancelled" when it is
 	// cancelled already or "not_published" for a draft or a letter, INVALID_ARGUMENT "message".
 	CancelAnnouncement(context.Context, *CancelAnnouncementRequest) (*CancelAnnouncementResponse, error)

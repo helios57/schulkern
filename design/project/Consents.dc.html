@@ -124,6 +124,28 @@ a{color:inherit}
       </sc-if>
     </sc-if>
 </sc-if>
+<sc-if value="{{on_office}}" hint-placeholder-val="{{ false }}">
+    <header class="sk-pagehead"><div><h1 class="sk-h1">Einwilligungen</h1><nav class="sk-tabs" aria-label="Post"><a href="Announcements.dc.html" class="sk-btn sk-btn--ghost">Mitteilungen</a><a href="Conferences.dc.html" class="sk-btn sk-btn--ghost">Gespräche</a><a href="Consents.dc.html" class="sk-btn sk-btn--ghost" aria-current="page">Einwilligungen</a></nav></div></header>
+    <div class="sk-cols">
+      <section class="sk-card" aria-labelledby="co-down" style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+        <div><h2 class="sk-h3" id="co-down">Öffentliche Fotos prüfen</h2><p class="sk-sm sk-muted" style="margin: 4px 0 0">Eine Familie hat die Einwilligung für die Öffentlichkeit widerrufen. Nimm Fotos des Kindes von der Website und anderen Orten weg, so weit es geht, und hake sie dann ab.</p></div>
+        <div class="sk-row" style="padding: 10px 12px"><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">Leo Keller <span class="sk-xs sk-muted">3./4. Klasse</span></span><span class="sk-sm sk-num">Widerrufen am 21.09.2026, 10:12</span></span><button type="button" class="sk-btn">Erledigt</button></div>
+      </section>
+      <section class="sk-card" aria-labelledby="co-child" style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+        <h2 class="sk-h3" id="co-child">Einwilligungen eines Kindes</h2>
+        <label class="sk-field"><span class="sk-label">Kind suchen</span><input class="sk-input" type="search" value="Mael Wyss"></label>
+        <h3 class="sk-h3">Mael Wyss</h3>
+        <div class="sk-cluster"><span style="flex: 1">Fotos: Klasse</span><span class="sk-chip sk-chip--ok">Eingewilligt</span></div>
+        <span class="sk-sm sk-num">Reto Wyss: Ja, 21.09.2026, 10:12 · vom Papier eingetragen von Andrea Brunner («Ordner 3»)</span>
+        <h3 class="sk-h3">Antwort vom Papier eintragen</h3>
+        <label class="sk-field"><span class="sk-label">Worum geht es?</span><select class="sk-input"><option>Fotos: Klasse</option><option>Theaterbesuch in Thun</option></select></label>
+        <label class="sk-field"><span class="sk-label">Wer hat unterschrieben?</span><select class="sk-input"><option>Reto Wyss</option><option>Sandra Wyss</option></select></label>
+        <fieldset style="border: 0; margin: 0; padding: 0"><legend class="sk-label">Antwort</legend><label class="sk-check"><input type="radio" name="co-a" checked>Eingewilligt</label><label class="sk-check"><input type="radio" name="co-a">Nicht eingewilligt</label></fieldset>
+        <label class="sk-field"><span class="sk-label">Notiz zum Papier</span><input class="sk-input" type="text" value="Ordner 3"><span class="sk-help">Wo liegt das Papier, von wann ist es? Nur das Sekretariat liest die Notiz.</span></label>
+        <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary">Eintragen</button></div>
+      </section>
+    </div>
+</sc-if>
 <sc-if value="{{ms9Off}}" hint-placeholder-val="{{ true }}">
     <header class="sk-pagehead">
       <div>
@@ -136,19 +158,24 @@ a{color:inherit}
 
     <div class="sk-cols">
       <section class="sk-card" aria-labelledby="co-photo" style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
-        <div><h2 class="sk-h3" id="co-photo">Fotos von {{kid}}</h2><p class="sk-sm sk-muted" style="margin: 4px 0 0">Wer darf Fotos sehen, auf denen man {{kid}} erkennt? Ohne Einwilligung veröffentlicht die Schule keine.</p></div>
+        <div><h2 class="sk-h3" id="co-photo">Fotos von {{kid}}</h2><p class="sk-sm sk-muted" style="margin: 4px 0 0">Wer darf Fotos sehen, auf denen man {{kid}} erkennt? Ohne Einwilligung veröffentlicht die Schule keine. Sagt eine Person, die einwilligen darf, Nein, gilt Nein.</p></div>
         <sc-if value="{{on_read}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Du kannst die Einwilligungen lesen. Ändern kann sie nur, wer für Lina einwilligen darf.</span></div></sc-if>
         <ul style="list-style: none; margin: 0; padding: 0">
           <sc-for list="{{photos}}" as="p" hint-placeholder-count="3">
             <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--sk-border)">
-              <sc-if value="{{p.edit}}" hint-placeholder-val="{{ false }}"><label class="sk-switch" style="flex: 1 1 200px; min-width: 0"><input type="checkbox" checked="{{p.on}}" onChange="{{p.flip}}"><span></span><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">{{p.name}}</span><span class="sk-xs sk-muted" style="display: block">{{p.who}}</span></span></label></sc-if>
+              <sc-if value="{{p.edit}}" hint-placeholder-val="{{ false }}"><span style="flex: 1 1 200px; min-width: 0"><span class="sk-strong" style="display: block">{{p.name}}</span><span class="sk-xs sk-muted" style="display: block">{{p.who}}</span></span></sc-if>
               <sc-if value="{{p.fixed}}" hint-placeholder-val="{{ false }}"><span style="flex: 1 1 200px; min-width: 0"><span class="sk-strong" style="display: block">{{p.name}}</span><span class="sk-xs sk-muted" style="display: block">{{p.who}}</span></span></sc-if>
               <sc-if value="{{p.on}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{p.state}}</span></sc-if><sc-if value="{{p.off}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>{{p.state}}</span></sc-if>
+              <sc-if value="{{p.edit}}" hint-placeholder-val="{{ false }}"><div style="flex: 1 0 100%; display: flex; flex-direction: column; gap: 6px">
+                <sc-if value="{{p.again}}" hint-placeholder-val="{{ false }}"><p class="sk-sm sk-strong" style="margin: 0">Die Schule hat geändert, wofür das gilt. Bitte entscheide neu.</p></sc-if>
+                <div class="sk-seg" role="group" aria-label="Deine Entscheidung" style="align-self: flex-start"><button type="button" aria-pressed="{{p.yes}}" onClick="{{p.flip}}">Ja</button><button type="button" aria-pressed="{{p.no}}" onClick="{{p.flip}}">Nein</button></div>
+                <sc-for list="{{p.decisions}}" as="d" hint-placeholder-count="2"><span class="sk-sm sk-num">{{d.text}}</span></sc-for>
+              </div></sc-if>
             </li>
           </sc-for>
         </ul>
         <sc-if value="{{on_ask}}" hint-placeholder-val="{{ false }}">
-          <div class="sk-banner" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px"><strong>Einwilligung für «Klasse» widerrufen?</strong><span>Fotos, auf denen Leo markiert ist, werden innert einer Minute für alle ausgeblendet. Die anderen Fotos bleiben sichtbar.</span><span class="sk-actions"><button type="button" class="sk-btn" onClick="{{go_saved}}">Behalten</button><button type="button" class="sk-btn sk-btn--danger" onClick="{{go_gone}}">Widerrufen</button></span></div></div>
+          <div class="sk-banner" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px"><strong>Einwilligung für «Klasse» widerrufen?</strong><span>Fotos in Mitteilungen an die Klasse, auf denen Leo markiert ist, werden sofort für alle ausgeblendet. Die anderen Fotos bleiben sichtbar.</span><span class="sk-actions"><button type="button" class="sk-btn" onClick="{{go_saved}}">Behalten</button><button type="button" class="sk-btn sk-btn--danger" onClick="{{go_gone}}">Widerrufen</button></span></div></div>
         </sc-if>
         <div class="sk-sm sk-strong" role="status">{{status}}</div>
       </section>
@@ -167,7 +194,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Einwilligungen","options":["Einwilligungen","erteilt","widerrufen: bestätigen","widerrufen","nur lesen","Microsoft 365: Elternteil entscheidet","Microsoft 365: Kind entscheidet","Microsoft 365: beide einverstanden","Microsoft 365: Widerruf","Microsoft 365: widerrufen","Microsoft 365: Kind unter der Klassenstufe","Gesundheit: Widerruf ohne Sicherheitshinweis","Gesundheit: widerrufen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Einwilligungen","options":["Einwilligungen","erteilt","widerrufen: bestätigen","widerrufen","andere Person sagt Nein","neuer Text","nur lesen","Sekretariat","Microsoft 365: Elternteil entscheidet","Microsoft 365: Kind entscheidet","Microsoft 365: beide einverstanden","Microsoft 365: Widerruf","Microsoft 365: widerrufen","Microsoft 365: Kind unter der Klassenstufe","Gesundheit: Widerruf ohne Sicherheitshinweis","Gesundheit: widerrufen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -182,7 +209,10 @@ class Component extends DCLogic {
       'erteilt': ['saved', 'mirjam'],
       'widerrufen: bestätigen': ['ask', 'mirjam'],
       'widerrufen': ['gone', 'mirjam'],
-      'nur lesen': ['read', 'daniel']
+      'andere Person sagt Nein': ['against', 'mirjam'],
+      'neuer Text': ['again', 'mirjam'],
+      'nur lesen': ['read', 'daniel'],
+      'Sekretariat': ['office', 'andrea']
     };
     const [want] = (VIEWS[this.props.ansicht ?? 'Einwilligungen'] || VIEWS['Einwilligungen']);
     if (this._want !== want) { this._want = want; this.state.view = want; }
@@ -191,7 +221,8 @@ class Component extends DCLogic {
     const go = (key) => () => this.setState({ view: key });
     const PEOPLE = {
       mirjam: ['guardian', 'Mirjam Keller', 'MK', 'Mutter von Nora und Leo'],
-      daniel: ['guardian', 'Daniel Graf', 'DG', 'Vater von Lina, nur Information']
+      daniel: ['guardian', 'Daniel Graf', 'DG', 'Vater von Lina, nur Information'],
+      andrea: ['office', 'Andrea Brunner', 'AB', 'Sekretariat']
     };
     const person = Object.values(VIEWS).find((v) => v[0] === view)[1];
     const [part, who, initials, role] = PEOPLE[person] || ['', '', '', ''];
@@ -200,13 +231,16 @@ class Component extends DCLogic {
     const edit = view !== 'read';
     const lead = edit ? 'Du kannst jede Einwilligung jederzeit ändern oder widerrufen.' : 'Was für Lina gilt.';
     const given = on('saved', 'ask');
-    const photo = (name, w, yes, state, flip) => ({ name: name, who: w, on: yes, off: !yes, state: state, edit: edit, fixed: !edit, flip: flip });
+    const photo = (name, w, yes, state, flip, decisions) => ({ name: name, who: w, on: yes, off: !yes, state: state, edit: edit, fixed: !edit, flip: flip,
+      again: name === 'Klasse' && on('again'), yes: String(name === 'Klasse' && on('saved', 'ask', 'against')), no: String(name === 'Klasse' && on('gone')), decisions: (decisions || []).map((text) => ({ text: text })) });
+    const heard = view === 'gone' ? ['Du: Nein, 22.09.2026, 14:20'] : view === 'against' ? ['Du: Ja, 21.09.2026, 10:12', 'Beat Keller: Nein, 21.09.2026, 18:40', 'Es gilt Nein, bis Beat Keller es ändert.']
+      : view === 'again' ? ['Du: Ja, 21.09.2026, 10:12 · galt für die alte Fassung'] : given ? ['Du: Ja, 21.09.2026, 10:12'] : [];
     const photos = [
-      photo('Klasse', 'Familien und Lehrpersonen der eigenen Klasse', edit ? given : true, given ? 'Erteilt am 21.09.2026' : !edit ? 'Erteilt' : view === 'gone' ? 'Widerrufen heute, 14:20' : 'Keine Einwilligung', () => this.setState({ view: given ? 'ask' : 'saved' })),
+      photo('Klasse', 'Familien und Lehrpersonen der eigenen Klasse', edit ? given : true, given || !edit ? 'Eingewilligt' : on('gone', 'against') ? 'Nicht eingewilligt' : 'Keine Einwilligung', () => this.setState({ view: given ? 'ask' : 'saved' }), heard),
       photo('Schule', 'Alle Familien und Mitarbeitenden', false, 'Keine Einwilligung', () => this.setState({ view: 'saved' })),
       photo('Öffentlich', 'Website, Flyer und Zeitung', false, 'Keine Einwilligung', () => this.setState({ view: 'saved' }))
     ];
-    const status = view === 'saved' ? 'Gespeichert: Fotos von Leo dürfen in der Klasse erscheinen.' : view === 'gone' ? 'Widerrufen. Fotos von Leo sind spätestens um 14:21 ausgeblendet. Du bekommst eine Bestätigung.' : '';
+    const status = view === 'saved' ? 'Gespeichert: Fotos von Leo dürfen in der Klasse erscheinen.' : view === 'gone' ? 'Gespeichert: Für «Klasse» gilt keine Einwilligung für Fotos von Leo. Du bekommst eine Bestätigung.' : '';
     const form = (title, meta, state) => ({ title: title, meta: meta, open: state === 'open', yes: state === 'yes', no: state === 'no' });
     const forms = two ? [form('Schwimmen im See', 'Von dir am 24.08.2026', 'yes'), form('Zahnkontrolle in der Schule', 'Von dir am 24.08.2026', 'no')]
       : [form('Theaterbesuch in Thun', 'Miriam Hofer · 18.09.2026', 'open')];
@@ -226,11 +260,12 @@ class Component extends DCLogic {
       ms9_ms: ['Microsoft 365: Elternteil entscheidet', 'Microsoft 365: Kind entscheidet', 'Microsoft 365: beide einverstanden', 'Microsoft 365: Widerruf', 'Microsoft 365: widerrufen'].includes((this.props.ansicht ?? 'Einwilligungen')),
       ms9_on: ['Microsoft 365: beide einverstanden', 'Microsoft 365: Widerruf'].includes((this.props.ansicht ?? 'Einwilligungen')),
       ms9_hea: ['Gesundheit: Widerruf ohne Sicherheitshinweis', 'Gesundheit: widerrufen'].includes((this.props.ansicht ?? 'Einwilligungen')),
-      ms9: ['Microsoft 365: Elternteil entscheidet', 'Microsoft 365: Kind entscheidet', 'Microsoft 365: beide einverstanden', 'Microsoft 365: Widerruf', 'Microsoft 365: widerrufen', 'Microsoft 365: Kind unter der Klassenstufe', 'Gesundheit: Widerruf ohne Sicherheitshinweis', 'Gesundheit: widerrufen'].includes((this.props.ansicht ?? 'Einwilligungen')), ms9Off: !['Microsoft 365: Elternteil entscheidet', 'Microsoft 365: Kind entscheidet', 'Microsoft 365: beide einverstanden', 'Microsoft 365: Widerruf', 'Microsoft 365: widerrufen', 'Microsoft 365: Kind unter der Klassenstufe', 'Gesundheit: Widerruf ohne Sicherheitshinweis', 'Gesundheit: widerrufen'].includes((this.props.ansicht ?? 'Einwilligungen')), ms9NoraOff: (this.props.ansicht ?? 'Einwilligungen') !== 'Microsoft 365: Kind entscheidet',
+      ms9: ['Microsoft 365: Elternteil entscheidet', 'Microsoft 365: Kind entscheidet', 'Microsoft 365: beide einverstanden', 'Microsoft 365: Widerruf', 'Microsoft 365: widerrufen', 'Microsoft 365: Kind unter der Klassenstufe', 'Gesundheit: Widerruf ohne Sicherheitshinweis', 'Gesundheit: widerrufen'].includes((this.props.ansicht ?? 'Einwilligungen')), ms9Off: !['Sekretariat', 'Microsoft 365: Elternteil entscheidet', 'Microsoft 365: Kind entscheidet', 'Microsoft 365: beide einverstanden', 'Microsoft 365: Widerruf', 'Microsoft 365: widerrufen', 'Microsoft 365: Kind unter der Klassenstufe', 'Gesundheit: Widerruf ohne Sicherheitshinweis', 'Gesundheit: widerrufen'].includes((this.props.ansicht ?? 'Einwilligungen')), ms9NoraOff: (this.props.ansicht ?? 'Einwilligungen') !== 'Microsoft 365: Kind entscheidet',
       ms9_leoOn: (this.props.ansicht ?? 'Einwilligungen') === 'Microsoft 365: Kind unter der Klassenstufe' ? 'true' : 'false', ms9_noraOn: (this.props.ansicht ?? 'Einwilligungen') === 'Microsoft 365: Kind unter der Klassenstufe' ? 'false' : 'true',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px',
       who: who, initials: initials, role: role,
       on_read: on('read'),
+      on_office: on('office'),
       on_ask: on('ask'),
       go_saved: go('saved'),
       go_gone: go('gone'),

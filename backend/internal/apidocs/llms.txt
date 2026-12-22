@@ -67,7 +67,7 @@
 
 ### AnnouncementService
 
-- /api/v1/schulkern.comm.v1.AnnouncementService/CancelAnnouncement  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Cancels a published event: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.
+- /api/v1/schulkern.comm.v1.AnnouncementService/CancelAnnouncement  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Cancels a published event or consent form: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.
 - /api/v1/schulkern.comm.v1.AnnouncementService/CountAudience  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: How many children and households an audience reaches today, before publishing.
 - /api/v1/schulkern.comm.v1.AnnouncementService/DeleteAnnouncement  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Deletes a draft with its files.
 - /api/v1/schulkern.comm.v1.AnnouncementService/ExportRegistrations  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The registrations as a CSV file, with the rights and errors of ListRegistrations (PERMISSION_DENIED "announcement").
@@ -100,6 +100,14 @@
 - /api/v1/schulkern.comm.v1.ConferenceService/MoveConference  [roles GUARDIAN]: Moves the caller's conference to another free slot of the series in one step: the new slot is hers before the old one is free, and when somebody else was faster nothing changes.
 - /api/v1/schulkern.comm.v1.ConferenceService/PublishConferences  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Offers slots and tells the guardians who may book.
 - /api/v1/schulkern.comm.v1.ConferenceService/RemoveConferenceSlot  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Takes back a free slot.
+
+### ConsentService
+
+- /api/v1/schulkern.comm.v1.ConsentService/AnswerConsent  [roles GUARDIAN,SECRETARY,SCHOOL_ADMIN]: Answers a consent form for a child, or changes the answer.
+- /api/v1/schulkern.comm.v1.ConsentService/ListConsents  [read only; roles GUARDIAN,SECRETARY,SCHOOL_ADMIN]: The consents of the caller's children, or for the office those of one student.
+- /api/v1/schulkern.comm.v1.ConsentService/ListTakedowns  [read only; roles SECRETARY,SCHOOL_ADMIN]: The photos to take down outside Schulkern, because the consent for the public was revoked; for the office.
+- /api/v1/schulkern.comm.v1.ConsentService/SetPhotoConsent  [roles GUARDIAN,SECRETARY,SCHOOL_ADMIN]: Gives, refuses or revokes the photo consent of a child for an audience.
+- /api/v1/schulkern.comm.v1.ConsentService/SettleTakedown  [roles SECRETARY,SCHOOL_ADMIN]: Notes that the office looked and took down what it could.
 
 ### PhoneListService
 

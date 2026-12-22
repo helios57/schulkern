@@ -1,0 +1,144 @@
+<header class="sk-pagehead">
+  <div>
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/account" data-e2e="consents.back">
+      <sk-icon name="back" />{{ i18n.t('comm.consents.account') }}
+    </a>
+    <h1 class="sk-h1" data-e2e="consents.title">{{ i18n.t('comm.consents') }}</h1>
+    @if (child(); as c) {
+      <p class="sk-sm sk-muted sk-m0">
+        {{ i18n.t(c.mayChange ? 'comm.consents.lead' : 'comm.consents.lead.read', { name: c.firstName }) }}
+      </p>
+    }
+  </div>
+  @if ((children()?.length ?? 0) > 1) {
+    <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('comm.child')">
+      @for (c of children(); track c.studentId) {
+        <button
+          type="button"
+          [attr.aria-pressed]="c.studentId === child()!.studentId"
+          (click)="choose(c.studentId)"
+          data-e2e="consents.child"
+        >
+          {{ c.firstName }}
+        </button>
+      }
+    </div>
+  }
+</header>
+@if (failed()) {
+  <p class="sk-error" role="alert"><sk-icon name="alert" />{{ i18n.t('comm.consents.error.load') }}</p>
+}
+@if (child(); as c) {
+  <div class="sk-cols">
+    <section class="sk-card sk-vstack sk-cm-col" aria-labelledby="co-photo" data-e2e="consents.photos">
+      <div>
+        <h2 class="sk-h3" id="co-photo">{{ i18n.t('comm.consents.photos', { name: c.firstName }) }}</h2>
+        <p class="sk-sm sk-muted sk-m0">{{ i18n.t('comm.consents.photos.help', { name: c.firstName }) }}</p>
+      </div>
+      @if (!c.mayChange) {
+        <div class="sk-row sk-row--info" role="note" data-e2e="consents.read">
+          <sk-icon name="info" />
+          <span class="sk-grow">{{ i18n.t('comm.consents.read', { name: c.firstName }) }}</span>
+        </div>
+      }
+      <ul class="sk-cm-consents">
+        @for (p of c.photos; track p.reach) {
+          <li data-e2e="consents.photo">
+            <span class="sk-grow sk-cm-lines"
+              ><span class="sk-strong">{{ p.name }}</span
+              ><span class="sk-xs sk-muted">{{ p.description }}</span></span
+            >
+            <span skChip [tone]="photoStates[p.state]!.tone" data-e2e="consents.photo.state"
+              ><sk-icon [name]="photoStates[p.state]!.icon" />{{ i18n.t(photoStates[p.state]!.key) }}</span
+            >
+            @if (c.mayChange) {
+              <div class="sk-cm-decide sk-vstack">
+                @if (again(p.decisions)) {
+                  <p class="sk-sm sk-strong sk-m0" data-e2e="consents.photo.again">
+                    {{ i18n.t('comm.consents.again') }}
+                  </p>
+                }
+                <div
+                  class="sk-seg sk-self-start"
+                  role="group"
+                  [attr.aria-label]="i18n.t('comm.consents.decide', { audience: p.name })"
+                >
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="own(p) === true"
+                    [disabled]="busy()"
+                    (click)="decide(p, true)"
+                    data-e2e="consents.photo.yes"
+                  >
+                    {{ i18n.t('comm.consents.allow') }}
+                  </button>
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="own(p) === false"
+                    [disabled]="busy()"
+                    (click)="decide(p, false)"
+                    data-e2e="consents.photo.no"
+                  >
+                    {{ i18n.t('comm.consents.deny') }}
+                  </button>
+                </div>
+                <sk-decisions [decisions]="p.decisions" />
+              </div>
+            }
+          </li>
+        }
+      </ul>
+      @if (question(); as p) {
+        <div class="sk-banner" role="group" aria-labelledby="co-ask" data-e2e="consents.ask">
+          <sk-icon name="alert" />
+          <div class="sk-grow sk-vstack">
+            <strong id="co-ask">{{ i18n.t('comm.consents.ask', { audience: p.name }) }}</strong>
+            <span>{{ effect() }}</span>
+            <span class="sk-actions">
+              <button skButton (click)="asking.set(undefined)" data-e2e="consents.keep">
+                {{ i18n.t('comm.consents.keep') }}
+              </button>
+              <button skButton variant="danger" [disabled]="busy()" (click)="save(p, false)" data-e2e="consents.revoke">
+                {{ i18n.t('comm.consents.revoke') }}
+              </button>
+            </span>
+          </div>
+        </div>
+      }
+      @if (error(); as text) {
+        <p class="sk-error" role="alert" data-e2e="consents.error"><sk-icon name="alert" />{{ text }}</p>
+      }
+      <div class="sk-sm sk-strong" role="status" data-e2e="consents.said">{{ said() }}</div>
+    </section>
+    <section class="sk-card sk-vstack sk-cm-col" aria-labelledby="co-forms" data-e2e="consents.forms">
+      <h2 class="sk-h3" id="co-forms">{{ i18n.t('comm.consents.forms') }}</h2>
+      @if (c.forms.length > 0) {
+        <ul class="sk-list">
+          @for (f of c.forms; track f.announcementId) {
+            <li class="sk-cm-item">
+              <a class="sk-cm-row" [routerLink]="['/post/announcements', f.announcementId]" data-e2e="consents.form">
+                <span class="sk-list-main">
+                  <span class="sk-list-title">{{ f.title }}</span>
+                  <span class="sk-list-meta">{{ i18n.t('comm.consents.from', { name: f.authorName }) }}</span>
+                  <span
+                    ><span skChip [tone]="f.cancelled ? 'neutral' : states[f.state]!.tone"
+                      ><sk-icon [name]="f.cancelled ? 'close' : states[f.state]!.icon" />{{ formState(f) }}</span
+                    ></span
+                  >
+                </span>
+                <sk-icon name="chevron" />
+              </a>
+              <sk-decisions class="sk-cm-under" [decisions]="f.decisions" />
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="sk-m0 sk-muted">{{ i18n.t('comm.consents.forms.none') }}</p>
+      }
+    </section>
+  </div>
+} @else if (children()) {
+  <div class="sk-card sk-empty sk-cm-wide" data-e2e="consents.empty">
+    <div class="sk-strong">{{ i18n.t('comm.consents.nobody') }}</div>
+  </div>
+}

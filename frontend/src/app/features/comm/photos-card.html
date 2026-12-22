@@ -1,0 +1,135 @@
+<section class="sk-card sk-vstack" aria-labelledby="cm-photos" data-e2e="comm.photos">
+  <div>
+    <h2 class="sk-h3" id="cm-photos">{{ i18n.t('comm.photos') }}</h2>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('comm.photos.help') }}</p>
+    <p class="sk-sm sk-muted sk-m0" data-e2e="comm.photos.others">{{ i18n.t('comm.photos.others') }}</p>
+  </div>
+  @if (stops().length > 0) {
+    <div class="sk-banner" role="alert" data-e2e="comm.photos.stopped">
+      <sk-icon name="alert" />
+      <div class="sk-grow sk-vstack">
+        <strong>{{ i18n.t('comm.photos.stopped') }}</strong>
+        @for (s of stops(); track s.id) {
+          <span data-e2e="comm.photos.missing">{{ i18n.t('comm.photos.missing', s) }}</span>
+          <button skButton class="sk-self-start" (click)="remove(s.id, s.n)" data-e2e="comm.photos.take">
+            {{ i18n.t('comm.photos.take', { n: s.n }) }}
+          </button>
+        }
+        <span>{{ i18n.t('comm.photos.stopped.help') }}</span>
+      </div>
+    </div>
+  }
+  @if (removed(); as text) {
+    <div class="sk-row sk-row--info sk-strong" role="status" data-e2e="comm.photos.removed">
+      <sk-icon name="check" /><span class="sk-grow">{{ text }}</span>
+    </div>
+  }
+  @if (photos().length > 0) {
+    <ul class="sk-cm-photos" [attr.aria-label]="i18n.t('comm.photos')">
+      @for (p of photos(); track p.id) {
+        <li class="sk-vstack" data-e2e="comm.photos.item">
+          <sk-comm-photo [file]="p.id" [label]="i18n.t('comm.photo.n', { n: $index + 1 })" />
+          <div class="sk-cluster">
+            <span class="sk-strong sk-sm sk-grow">{{ i18n.t('comm.photo.n', { n: $index + 1 }) }}</span>
+            <button
+              skButton
+              variant="ghost"
+              class="sk-btn--icon"
+              [attr.aria-label]="i18n.t('comm.remove', { name: i18n.t('comm.photo.n', { n: $index + 1 }) })"
+              (click)="remove(p.id, $index + 1)"
+              data-e2e="comm.photos.remove"
+            >
+              <sk-icon name="close" />
+            </button>
+          </div>
+          @if (marking() === p.id) {
+            <sk-field [label]="i18n.t('comm.photos.search')">
+              <input
+                skInput
+                type="search"
+                autocomplete="off"
+                [value]="search()"
+                (input)="search.set(value($event))"
+                data-e2e="comm.photos.search"
+              />
+            </sk-field>
+            @for (s of found(); track s.id) {
+              <button type="button" class="sk-row sk-cm-pick" (click)="tag(p.id, s)" data-e2e="comm.photos.found">
+                <sk-icon name="plus" /><span class="sk-grow">{{ s.name }}</span>
+              </button>
+            }
+            @for (c of p.children; track c.id) {
+              <div class="sk-row sk-cm-file" data-e2e="comm.photos.child">
+                <span class="sk-grow">{{ c.name }}</span>
+                <button
+                  skButton
+                  variant="ghost"
+                  class="sk-btn--icon"
+                  [attr.aria-label]="i18n.t('comm.remove', { name: c.name })"
+                  (click)="untag(p.id, c.id)"
+                >
+                  <sk-icon name="close" />
+                </button>
+              </div>
+            }
+          } @else if (p.children.length > 0) {
+            <div class="sk-cluster">
+              @for (c of p.children; track c.id) {
+                <span skChip [tone]="blocks(p, c.name) ? 'danger' : 'neutral'" data-e2e="comm.photos.child"
+                  ><sk-icon [name]="blocks(p, c.name) ? 'alert' : 'check'" />{{ c.name }}</span
+                >
+              }
+            </div>
+          }
+          @if (p.children.length === 0) {
+            <label class="sk-check"
+              ><input
+                type="checkbox"
+                [checked]="p.nobody"
+                (change)="nobody(p.id, checked($event))"
+                data-e2e="comm.photos.nobody"
+              />{{ i18n.t('comm.photos.nobody') }}</label
+            >
+          }
+          <button
+            skButton
+            [attr.aria-label]="
+              i18n.t(marking() === p.id ? 'comm.photos.done.n' : 'comm.photos.mark.n', { n: $index + 1 })
+            "
+            (click)="mark(p.id)"
+            data-e2e="comm.photos.mark"
+          >
+            {{ i18n.t(marking() === p.id ? 'comm.photos.done' : 'comm.photos.mark') }}
+          </button>
+        </li>
+      }
+    </ul>
+  }
+  @if (unsaid()) {
+    <p class="sk-error" role="alert" data-e2e="comm.photos.unsaid">
+      <sk-icon name="alert" />{{ i18n.t('comm.error.photoChildren') }}
+    </p>
+  }
+  @if (refused(); as r) {
+    <p class="sk-error" role="alert" data-e2e="comm.photos.error">
+      <sk-icon name="alert" /><span
+        ><strong class="sk-wrap-anywhere">{{ r.name }}</strong
+        >: {{ i18n.t(r.type ? 'comm.photos.error.type' : 'comm.photos.error.other') }}</span
+      >
+    </p>
+  }
+  @if (photos().length < 20) {
+    <label class="sk-btn sk-self-start sk-cm-upload" [class.sk-cm-busy]="uploading()">
+      <input
+        type="file"
+        class="sk-vh"
+        multiple
+        accept="image/*"
+        [disabled]="uploading()"
+        (change)="pick($event)"
+        data-e2e="comm.photos.upload"
+      />
+      <sk-icon name="plus" />{{ i18n.t(uploading() ? 'comm.file.uploading' : 'comm.photos.add') }}
+    </label>
+  }
+</section>

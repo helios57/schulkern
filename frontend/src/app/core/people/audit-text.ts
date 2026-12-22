@@ -132,6 +132,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   ENROLMENT_MOVED: 'people.trail.action.ENROLMENT_MOVED',
   OVERRIDE_DECLINED: 'people.trail.action.OVERRIDE_DECLINED',
   REGISTERED_LATE: 'people.trail.action.REGISTERED_LATE',
+  CONSENT_CHANGED: 'people.trail.action.CONSENT_CHANGED',
   PLAN_CONFIRMED_OVERRIDE: 'people.trail.action.PLAN_CONFIRMED_OVERRIDE',
   COMPLETION_RECORDED_LATE: 'people.trail.action.COMPLETION_RECORDED_LATE',
   COACHING_CHANGED: 'people.trail.action.COACHING_CHANGED',
@@ -171,7 +172,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
   {
     id: 'guardians',
     key: 'people.trail.group.guardians',
-    actions: ['GUARDIAN_LINKED', 'GUARDIAN_FLAGS_CHANGED', 'GUARDIAN_UNLINKED'],
+    actions: ['GUARDIAN_LINKED', 'GUARDIAN_FLAGS_CHANGED', 'GUARDIAN_UNLINKED', 'CONSENT_CHANGED'],
     overrides: false,
   },
   {
@@ -996,6 +997,11 @@ export class AuditText {
         return this.i18n.t(
           entry.after === 'registered' ? 'people.trail.change.registeredLate' : 'people.trail.change.signedOffLate',
           { event: entry.field },
+        );
+      case 'CONSENT_CHANGED':
+        return this.i18n.t(
+          entry.after === 'given' ? 'people.trail.change.consentGiven' : 'people.trail.change.consentRefused',
+          { what: entry.field },
         );
       case 'ENROLMENT_MOVED':
         return this.i18n.t('people.trail.change.enrolmentMoved', { before: entry.before, after: entry.after });

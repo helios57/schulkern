@@ -191,6 +191,8 @@ var reads = map[string]bool{
 	"/schulkern.comm.v1.ConferenceService/ListFamilyConferences":         true,
 	"/schulkern.comm.v1.ConferenceService/ListTeacherConferences":        true,
 	"/schulkern.comm.v1.ConferenceService/GetConferenceForm":             true,
+	"/schulkern.comm.v1.ConsentService/ListConsents":                     true,
+	"/schulkern.comm.v1.ConsentService/ListTakedowns":                    true,
 	"/schulkern.comm.v1.PhoneListService/GetPhoneList":                   true,
 	"/schulkern.comm.v1.PhoneListService/GetPhoneShare":                  true,
 	"/schulkern.comm.v1.CommSettingsService/GetCommSettings":             true,

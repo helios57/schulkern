@@ -16,7 +16,7 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { CommApi } from './comm.api';
-import { audienceName, kindName } from './labels';
+import { CONSENT, audienceName, kindName } from './labels';
 import { PostTabs } from './post-tabs';
 
 /** How many announcements a list shows more at a time. */
@@ -91,6 +91,10 @@ export class AnnouncementsPage {
     return r.state === AnnouncementState.ANNOUNCEMENT_STATE_DRAFT;
   }
 
+  private consent(r: AnnouncementRow): boolean {
+    return r.kind === AnnouncementKind.ANNOUNCEMENT_KIND_CONSENT;
+  }
+
   protected cancelled(r: AnnouncementRow): boolean {
     return r.state === AnnouncementState.ANNOUNCEMENT_STATE_CANCELLED;
   }
@@ -110,12 +114,18 @@ export class AnnouncementsPage {
   }
 
   protected due(r: AnnouncementRow): string {
-    return r.toDo ? this.i18n.t('comm.list.due', { day: numericDate(r.registerUntil) }) : '';
+    if (!r.toDo) return '';
+    const key = this.consent(r) ? 'comm.consents.open' : 'comm.list.due';
+    return this.i18n.t(key, { day: numericDate(r.registerUntil) });
   }
 
   /** The answers the family gave: "Nora ist angemeldet". */
   protected answers(r: AnnouncementRow): { text: string; waits: boolean }[] {
     return r.children.flatMap((c): { text: string; waits: boolean }[] => {
+      if (this.consent(r))
+        return c.state === RegistrationState.REGISTRATION_STATE_OPEN
+          ? []
+          : [{ text: `${c.firstName}: ${this.i18n.t(CONSENT[c.state]!.key)}`, waits: false }];
       if (c.state === RegistrationState.REGISTRATION_STATE_REGISTERED)
         return [{ text: this.i18n.t('comm.list.registered', { name: c.firstName }), waits: false }];
       if (c.state === RegistrationState.REGISTRATION_STATE_REQUESTED)
@@ -126,6 +136,7 @@ export class AnnouncementsPage {
 
   /** "7 / 9 Kinder angemeldet" for an event with a registration, else "1 / 3 Haushalten gelesen". */
   protected counter(r: AnnouncementRow): string {
+    if (this.consent(r)) return this.i18n.t('comm.consent.count', { n: r.registered, of: r.students });
     if (r.registerUntil) return this.i18n.t('comm.list.count', { n: r.registered, of: r.students });
     return this.i18n.t('comm.read.count', { n: r.householdsRead, of: r.households });
   }

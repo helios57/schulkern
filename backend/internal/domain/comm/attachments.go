@@ -56,21 +56,25 @@ func typeOf(head []byte) string {
 type file struct {
 	id, announcement, name, kind, sha, uploader string
 	size                                        int64
+	hidden                                      bool // a photo of a child whose consent was revoked
 }
 
 func (f file) wire() *commv1.Attachment {
 	return &commv1.Attachment{Id: f.id, Name: f.name, ContentType: f.kind, Size: f.size}
 }
 
-const selectFile = `SELECT attachment_id::text, coalesce(announcement_id::text, ''), file_name, content_type, sha256, coalesce(uploaded_by::text, ''), size_bytes FROM announcement_attachments`
+// selectFile reads files; a photo is hidden on the day while a child on it has no consent.
+func selectFile(today time.Time) string {
+	return `SELECT attachment_id::text, coalesce(announcement_id::text, ''), file_name, content_type, sha256, coalesce(uploaded_by::text, ''), size_bytes, photo AND photo_hidden(attachment_id, DATE '` + iso(today) + `') FROM announcement_attachments`
+}
 
 func scanFile(r pgx.CollectableRow) (f file, err error) {
-	err = r.Scan(&f.id, &f.announcement, &f.name, &f.kind, &f.sha, &f.uploader, &f.size)
+	err = r.Scan(&f.id, &f.announcement, &f.name, &f.kind, &f.sha, &f.uploader, &f.size, &f.hidden)
 	return f, err
 }
 
-func attachments(ctx context.Context, tx pgx.Tx, announcement string) ([]file, error) {
-	rows, err := tx.Query(ctx, selectFile+` WHERE announcement_id = $1::uuid ORDER BY position, attachment_id`, announcement)
+func attachments(ctx context.Context, tx pgx.Tx, today time.Time, announcement string) ([]file, error) {
+	rows, err := tx.Query(ctx, selectFile(today)+` WHERE announcement_id = $1::uuid AND NOT photo ORDER BY position, attachment_id`, announcement)
 	if err != nil {
 		return nil, err
 	}
@@ -263,7 +267,7 @@ func (s *Service) readableFile(ctx context.Context, p session.Principal, id stri
 		return f, missing("file")
 	}
 	err = pgx.BeginTxFunc(ctx, s.Pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, selectFile+` WHERE attachment_id = $1::uuid`, id)
+		rows, err := tx.Query(ctx, selectFile(dayOf(s.Clock.Now()))+` WHERE attachment_id = $1::uuid`, id)
 		if err != nil {
 			return err
 		}
@@ -283,7 +287,10 @@ func (s *Service) readableFile(ctx context.Context, p session.Principal, id stri
 		if err != nil {
 			return err
 		}
-		_, err = r.readable(ctx, tx, f.announcement, "")
+		if _, err = r.readable(ctx, tx, f.announcement, ""); err == nil && f.hidden {
+			// A revoked consent hides the photo from everyone, also at its direct address.
+			err = missing("file")
+		}
 		return err
 	})
 	return f, err

@@ -14,14 +14,12 @@
   @if (asking()) {
     <section class="sk-sheet sk-vstack sk-cm-sheet" aria-labelledby="cm-ask" data-e2e="comm.ask">
       <h1 class="sk-h2" id="cm-ask">
-        {{
-          i18n.t(asking() === 'cancel' ? 'comm.cancelEvent.ask' : 'comm.delete.ask', { title: item()!.content!.title })
-        }}
+        {{ i18n.t(sheet(), { title: item()!.content!.title, n: answered() }) }}
       </h1>
       @if (asking() === 'cancel') {
-        <p class="sk-m0">{{ i18n.t('comm.cancelEvent.help') }}</p>
+        <p class="sk-m0">{{ i18n.t(event() ? 'comm.cancelEvent.help' : 'comm.withdraw.help') }}</p>
         <div class="sk-notice-line" role="note">
-          <sk-icon name="bell" /><span>{{ i18n.t('comm.tell.registered') }}</span>
+          <sk-icon name="bell" /><span>{{ i18n.t(event() ? 'comm.tell.registered' : 'comm.withdraw.tell') }}</span>
         </div>
         <sk-field [label]="i18n.t('comm.message')">
           <textarea
@@ -33,6 +31,8 @@
             data-e2e="comm.ask.message"
           ></textarea>
         </sk-field>
+      } @else if (asking() === 'again') {
+        <p class="sk-m0" data-e2e="comm.ask.again">{{ i18n.t('comm.consent.renew.help') }}</p>
       } @else {
         <p class="sk-m0">{{ i18n.t('comm.delete.help') }}</p>
       }
@@ -41,12 +41,12 @@
         <button skButton (click)="ask('')" data-e2e="comm.ask.back">{{ i18n.t('comm.back') }}</button>
         <button
           skButton
-          variant="danger"
+          [variant]="asking() === 'again' ? 'primary' : 'danger'"
           [disabled]="busy()"
-          (click)="asking() === 'cancel' ? cancelEvent() : remove()"
+          (click)="confirm()"
           data-e2e="comm.ask.confirm"
         >
-          {{ i18n.t(asking() === 'cancel' ? 'comm.cancelEvent' : 'comm.delete') }}
+          {{ i18n.t(action()) }}
         </button>
       </div>
     </section>
@@ -59,7 +59,7 @@
           <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('comm.kind')">
             <button
               type="button"
-              [attr.aria-pressed]="!event()"
+              [attr.aria-pressed]="!event() && !consent()"
               (click)="set({ kind: letterKind })"
               data-e2e="comm.edit.letter"
             >
@@ -72,6 +72,14 @@
               data-e2e="comm.edit.event"
             >
               {{ i18n.t('comm.kind.event') }}
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="consent()"
+              (click)="set({ kind: consentKind })"
+              data-e2e="comm.edit.consent"
+            >
+              {{ i18n.t('comm.kind.consent') }}
             </button>
           </div>
         }
@@ -305,6 +313,38 @@
           }
         </section>
       }
+      @if (consent()) {
+        <section class="sk-card sk-vstack" aria-labelledby="cm-consent">
+          <h2 class="sk-h3" id="cm-consent">{{ i18n.t('comm.kind.consent') }}</h2>
+          @if (published()) {
+            <p class="sk-sm sk-muted sk-m0" data-e2e="comm.edit.answered">{{ i18n.t('comm.consent.renews') }}</p>
+          }
+          <sk-field [label]="i18n.t('comm.consent.what')" [error]="errors().consent ? i18n.t(errors().consent!) : ''">
+            <textarea
+              skInput
+              rows="2"
+              maxlength="300"
+              [value]="d.consent"
+              (input)="set({ consent: value($event) })"
+              data-e2e="comm.edit.question.consent"
+            ></textarea>
+          </sk-field>
+          <sk-field [label]="i18n.t('comm.field.answerUntil')" [error]="errors().until ? i18n.t(errors().until!) : ''">
+            <input
+              skInput
+              skDate
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [attr.placeholder]="i18n.t('comm.date.format')"
+              [value]="d.until"
+              (input)="set({ until: value($event) })"
+              data-e2e="comm.edit.answerUntil"
+            />
+          </sk-field>
+          <p class="sk-help sk-m0">{{ i18n.t('comm.consent.help') }}</p>
+        </section>
+      }
       <section class="sk-card sk-vstack" aria-labelledby="cm-files">
         <h2 class="sk-h3" id="cm-files">{{ i18n.t('comm.field.attachments') }}</h2>
         @for (f of d.files; track f.id) {
@@ -349,11 +389,33 @@
           </label>
         }
         <p class="sk-help sk-m0">{{ i18n.t('comm.file.limits', limits()) }}</p>
+        @if (moved()) {
+          <div class="sk-row sk-row--info" role="status" data-e2e="comm.edit.file.moved">
+            <sk-icon name="info" /><span class="sk-grow">{{ i18n.t('comm.file.moved') }}</span>
+          </div>
+        }
       </section>
+      @if (photos()) {
+        <sk-photos-card
+          [photos]="d.photos"
+          [students]="form()!.students"
+          [missing]="without()"
+          [unsaid]="unsaid()"
+          (changed)="set({ photos: $event })"
+        />
+      }
       <div class="sk-notice-line" role="note" data-e2e="comm.edit.tell">
         <sk-icon name="bell" />
         <span>{{
-          i18n.t(!published() ? 'comm.tell.new' : event() ? 'comm.tell.registered' : 'comm.tell.letter')
+          i18n.t(
+            !published()
+              ? 'comm.tell.new'
+              : event()
+                ? 'comm.tell.registered'
+                : consent()
+                  ? 'comm.tell.consent'
+                  : 'comm.tell.letter'
+          )
         }}</span>
       </div>
       @if (published() && event()) {
@@ -403,14 +465,16 @@
           </button>
         }
       </div>
-      @if (published() && event()) {
+      @if (published() && (event() || consent())) {
         <section class="sk-card sk-cluster" aria-labelledby="cm-off">
           <div class="sk-grow">
-            <h2 class="sk-h3" id="cm-off">{{ i18n.t('comm.cancelEvent') }}</h2>
-            <p class="sk-sm sk-muted sk-m0">{{ i18n.t('comm.cancelEvent.help') }}</p>
+            <h2 class="sk-h3" id="cm-off">{{ i18n.t(event() ? 'comm.cancelEvent' : 'comm.withdraw') }}</h2>
+            <p class="sk-sm sk-muted sk-m0">
+              {{ i18n.t(event() ? 'comm.cancelEvent.help' : 'comm.withdraw.help') }}
+            </p>
           </div>
           <button skButton variant="danger" (click)="ask('cancel')" data-e2e="comm.edit.cancelEvent">
-            {{ i18n.t('comm.cancelEvent') }}
+            {{ i18n.t(event() ? 'comm.cancelEvent' : 'comm.withdraw') }}
           </button>
         </section>
       }

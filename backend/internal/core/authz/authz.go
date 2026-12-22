@@ -441,6 +441,16 @@ const ActionConferenceKeep Action = "comm.conferences.keep"
 // ActionConferenceCancel is cancelling a conference: a guardian signs herself off, the teacher and the office cancel it for her.
 const ActionConferenceCancel Action = "comm.conferences.cancel"
 
+// ActionConsentsRead and ActionConsentsAnswer are the photo consent and the consent forms (feature comm, ConsentService, slice 8A.8): the
+// PROFILES §3 row "Photo consent and consent forms", ◐ guardians for their own children (the service asks for consent authority), and the
+// office, which reads them and enters what a guardian signed on paper. ActionTakedowns is the list of the photos the office takes down
+// outside Schulkern.
+const (
+	ActionTakedowns      Action = "comm.consents.takedowns"
+	ActionConsentsRead   Action = "comm.consents.read"
+	ActionConsentsAnswer Action = "comm.consents.answer"
+)
+
 // ActionPhoneList is reading the phone list of a class and sharing the own number (feature comm, PhoneListService, slice 8A.10): the
 // PROFILES §3 row "Class phone list", ◐ guardians for the classes of their own children (the service keeps out an information-only one).
 const ActionPhoneList Action = "comm.phones"
@@ -561,6 +571,10 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleTeacher|Office) != 0
 	case ActionAnnouncementsWrite, ActionConferenceKeep:
 		return s.Roles&(RoleTeacher|Office) != 0
+	case ActionConsentsRead, ActionConsentsAnswer:
+		return s.Roles&(RoleGuardian|Office) != 0
+	case ActionTakedowns:
+		return s.Roles&Office != 0
 	case ActionEventRegister, ActionConferenceBook, ActionPhoneList, ActionScheduleRequest:
 		return s.Roles.Has(RoleGuardian)
 	case ActionMealsBook:

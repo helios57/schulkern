@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GrpcError } from 'nggorpc';
@@ -9,6 +18,7 @@ import {
   Attachment,
   AudienceKind,
   GetAnnouncementFormResponse,
+  MissingConsent,
 } from '../../../gen/schulkern/comm/v1/announcements';
 import { I18n, I18nKey } from '../../core/i18n/i18n';
 import { checked, parseDate, value } from '../../core/people/labels';
@@ -18,8 +28,21 @@ import { DateDots } from '../../ui/date-input';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { CommApi } from './comm.api';
-import { Draft, Errors, audienceErrors, audienceOf, checkDraft, draftOf, emptyDraft, isEvent, preset } from './draft';
+import {
+  Draft,
+  Errors,
+  audienceErrors,
+  audienceOf,
+  checkDraft,
+  draftOf,
+  emptyDraft,
+  isConsent,
+  isEvent,
+  photosSaid,
+  preset,
+} from './draft';
 import { FileRefused, Files } from './files';
+import { PhotosCard } from './photos-card';
 import { AUDIENCE_CHOICE, fileMeta, isStale, refusal, typeNames, weekday } from './labels';
 
 const FILE_ERRORS: Readonly<Record<string, I18nKey>> = {
@@ -30,12 +53,12 @@ const FILE_ERRORS: Readonly<Record<string, I18nKey>> = {
 
 /**
  * Writing an announcement (board AnnouncementEdit; UJ-04.S1, S41): the content, the recipients with how many children and households
- * they are, the registration and the files; saved as a draft or published. A published one is changed with the same form: its audience
+ * they are, the registration, the files and photos; saved as a draft or published. A published one is changed with the same form: its audience
  * stays, and the families are told what changed. What was typed stays when a save is refused, also when someone else saved meanwhile.
  */
 @Component({
   selector: 'sk-announcement-edit-page',
-  imports: [Button, DateDots, Field, Icon, Input, NgTemplateOutlet, RouterLink],
+  imports: [Button, DateDots, Field, Icon, Input, NgTemplateOutlet, PhotosCard, RouterLink],
   templateUrl: './edit.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +78,7 @@ export class AnnouncementEditPage {
   protected readonly fileMeta = fileMeta;
   protected readonly letterKind = AnnouncementKind.ANNOUNCEMENT_KIND_LETTER;
   protected readonly eventKind = AnnouncementKind.ANNOUNCEMENT_KIND_EVENT;
+  protected readonly consentKind = AnnouncementKind.ANNOUNCEMENT_KIND_CONSENT;
   protected readonly choice = AUDIENCE_CHOICE;
 
   protected readonly form = signal<GetAnnouncementFormResponse | undefined>(undefined);
@@ -73,14 +97,26 @@ export class AnnouncementEditPage {
   protected readonly refused = signal<{ name: string; text: string } | undefined>(undefined);
   protected readonly search = signal('');
   protected readonly reach = signal('');
-  /** The sheet that asks before the event is cancelled or the draft deleted. */
-  protected readonly asking = signal<'' | 'cancel' | 'delete'>('');
+  /** The sheet that asks before the announcement is cancelled, the draft deleted or a form answered already is sent anew. */
+  protected readonly asking = signal<'' | 'cancel' | 'delete' | 'again'>('');
+  /** For how many children the change of a consent form ends the answers. */
+  protected readonly answered = signal(0);
+  /** A picture she added as a file stands with the photos now. */
+  protected readonly moved = signal(false);
+  private readonly album = viewChild(PhotosCard);
 
   protected readonly event = computed(() => !!this.draft() && isEvent(this.draft()!));
+  protected readonly consent = computed(() => !!this.draft() && isConsent(this.draft()!));
+  /** Every announcement may have photos, unless the school allows no images. */
+  protected readonly photos = computed(() => !!this.form()?.attachmentTypes.includes('image/jpeg'));
+  /** Publishing was tried and a photo says nothing about who is on it. */
+  protected readonly unsaid = signal(false);
+  /** The children on photos for whom publishing stopped. */
+  protected readonly without = signal<readonly MissingConsent[]>([]);
   protected readonly published = computed(() => this.item()?.state === AnnouncementState.ANNOUNCEMENT_STATE_PUBLISHED);
   protected readonly heading = computed(() => {
     if (!this.published()) return this.i18n.t('comm.write');
-    return this.i18n.t(this.event() ? 'comm.edit.event' : 'comm.edit.letter');
+    return this.i18n.t(this.event() ? 'comm.edit.event' : this.consent() ? 'comm.edit.consent' : 'comm.edit.letter');
   });
   protected readonly errors = computed<Errors>(() => {
     const d = this.draft();
@@ -204,7 +240,11 @@ export class AnnouncementEditPage {
     const chosen = [...(input.files ?? [])];
     input.value = '';
     this.refused.set(undefined);
-    for (const file of chosen) {
+    // A picture is a photo wherever she adds it: drawn again, and with the question who is on it.
+    const pictures = this.photos() ? chosen.filter((f) => f.type.startsWith('image/')) : [];
+    this.moved.set(pictures.length > 0);
+    if (pictures.length > 0) await this.album()!.add(pictures);
+    for (const file of chosen.filter((f) => !pictures.includes(f))) {
       this.uploading.update((n) => n + 1);
       try {
         const stored = await this.files.upload(file);
@@ -222,26 +262,41 @@ export class AnnouncementEditPage {
     this.set({ files: this.draft()!.files.filter((f) => f.id !== file.id) });
   }
 
-  protected async save(publish: boolean): Promise<void> {
+  /** `again`: she read that the answers so far are for the old version, and everybody is asked anew. */
+  protected async save(publish: boolean, again = false): Promise<void> {
     if (this.busy()) return;
     this.tried.set(true);
     const { content } = checkDraft(this.draft()!, this.published());
-    if (!content) return;
+    this.unsaid.set(publish && !photosSaid(this.draft()!));
+    if (!content || this.unsaid()) return;
     await this.send(async () => {
       const item = this.item();
-      const saved = await this.api.save({
+      const {
+        announcement: saved,
+        missing,
+        answered,
+      } = await this.api.save({
         id: item?.id ?? this.newId,
         version: item?.version ?? 0n,
         content,
         publish,
         message: this.message(),
+        askAgain: again,
       });
+      this.without.set(missing);
+      this.answered.set(answered);
+      this.asking.set(answered > 0 ? 'again' : '');
+      if (answered > 0) return;
+      if (!saved) {
+        this.error.set(this.i18n.t('comm.photos.stopped'));
+        return;
+      }
       const draft = saved.state === AnnouncementState.ANNOUNCEMENT_STATE_DRAFT;
       await this.router.navigate(draft ? ['/post/announcements'] : ['/post/announcements', saved.id]);
     });
   }
 
-  protected cancelEvent(): Promise<void> {
+  protected withdraw(): Promise<void> {
     return this.send(async () => {
       await this.api.cancel(this.item()!, this.farewell());
       await this.router.navigate(['/post/announcements', this.item()!.id]);
@@ -282,7 +337,24 @@ export class AnnouncementEditPage {
     this.asking.set('');
   }
 
-  protected ask(what: '' | 'cancel' | 'delete'): void {
+  /** What the sheet asks and what its button says. */
+  protected readonly sheet = computed<I18nKey>(() => {
+    if (this.asking() === 'again') return 'comm.consent.renew.ask';
+    if (this.asking() === 'delete') return 'comm.delete.ask';
+    return this.event() ? 'comm.cancelEvent.ask' : 'comm.withdraw.ask';
+  });
+  protected readonly action = computed<I18nKey>(() => {
+    if (this.asking() === 'again') return 'comm.consent.renew';
+    if (this.asking() === 'delete') return 'comm.delete';
+    return this.event() ? 'comm.cancelEvent' : 'comm.withdraw';
+  });
+
+  protected confirm(): Promise<void> {
+    if (this.asking() === 'again') return this.save(true, true);
+    return this.asking() === 'cancel' ? this.withdraw() : this.remove();
+  }
+
+  protected ask(what: '' | 'cancel' | 'delete' | 'again'): void {
     this.error.set('');
     this.stale.set(false);
     this.asking.set(what);

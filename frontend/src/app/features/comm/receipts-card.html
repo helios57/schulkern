@@ -31,7 +31,7 @@
       {{ i18n.t('comm.read.last', { at: at(receipts().remindedAt) }) }}
     </p>
   }
-  @if (open() && unread().length > 0) {
+  @if (open() && due() > 0) {
     <div class="sk-notice-line" role="note">
       <sk-icon name="bell" /><span data-e2e="comm.read.who">{{ who() }}</span>
     </div>
@@ -40,7 +40,7 @@
     }
     <div class="sk-actions">
       <button skButton variant="primary" [disabled]="busy()" (click)="remind()" data-e2e="comm.read.remind">
-        {{ i18n.t('comm.read.remind', { n: unread().length }) }}
+        {{ i18n.t(form() ? 'comm.consent.remind' : 'comm.read.remind', { n: due() }) }}
       </button>
     </div>
   }

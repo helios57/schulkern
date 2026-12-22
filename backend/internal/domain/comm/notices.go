@@ -16,7 +16,7 @@ const (
 	KindPublished = "comm.published"
 	// KindChanged: a published event was changed (Subject the title, After the changes as changeText writes them, Message).
 	KindChanged = "comm.changed"
-	// KindCancelled: an event was cancelled (Subject the title, Message).
+	// KindCancelled: an event was cancelled or a consent form taken back (Before the kind; Subject the title, Message).
 	KindCancelled = "comm.cancelled"
 	// KindLateAsked is told to the author: a registration after the deadline (Before the child, After the title, Message who asks,
 	// Subject her message; written by core's override requests).
@@ -28,6 +28,9 @@ const (
 	// recipients, "right" when she may not answer for the child any more; After the title).
 	KindLateClosed = "comm.late_closed"
 )
+
+// ConsentsPath is the page of the consents.
+const ConsentsPath = "/post/consents"
 
 // ConferencesPath is the page of the conferences.
 const ConferencesPath = "/post/conferences"
@@ -61,6 +64,36 @@ func Renderers() map[string]notify.Renderer {
 		}}
 	}
 	return map[string]notify.Renderer{
+		KindPhotoConsentOff: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			key := i18n.NoticePhotoOffClass
+			switch {
+			case v.Params.Before == reachPublic:
+				key = i18n.NoticePhotoOffPublic
+			case v.Params.After == "class":
+				key = i18n.NoticePhotoOffSchoolOnly
+			case v.Params.Before == reachSchool:
+				key = i18n.NoticePhotoOffSchool
+			}
+			return consentText(l, v, key, ConsentsPath)
+		}},
+		KindPhotoConsent: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			return consentText(l, v, yesNo(v, i18n.NoticePhotoYes, i18n.NoticePhotoNo), ConsentsPath)
+		}},
+		KindPhotoAsk: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			return consentText(l, v, i18n.NoticePhotoAsk, ConsentsPath)
+		}},
+		KindFormConsent: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			return consentText(l, v, yesNo(v, i18n.NoticeFormYes, i18n.NoticeFormNo), announcementPath(v.RelatedID))
+		}},
+		KindFormAgain: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			return consentText(l, v, i18n.NoticeFormAgain, announcementPath(v.RelatedID))
+		}},
+		KindFormLate: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			return consentText(l, v, i18n.NoticeFormLate, announcementPath(v.RelatedID))
+		}},
+		KindTakedown: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			return consentText(l, v, i18n.NoticeTakedown, ConsentsPath)
+		}},
 		KindConferencesOpen:  conference(i18n.NoticeConferencesOpen),
 		KindConferenceBooked: conference(i18n.NoticeConferenceBooked),
 		KindConferenceJoined: conference(i18n.NoticeConferenceJoined),
@@ -83,9 +116,16 @@ func Renderers() map[string]notify.Renderer {
 					key, args["until"] = i18n.NoticeEventRegister, readDay(v.Params.From)
 				}
 			}
+			if v.Params.After == "" && v.Params.From != "" {
+				key, args["until"] = i18n.NoticeConsentNew, readDay(v.Params.From)
+			}
 			return notify.Text{Topic: topic(l), What: i18n.T(l, key, args), Link: announcementPath(v.RelatedID)}
 		}},
 		KindReminder: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			if v.Params.From != "" {
+				// A consent form asks for an answer, also from whoever read it.
+				return consentText(l, v, i18n.NoticeFormReminder, announcementPath(v.RelatedID))
+			}
 			return notify.Text{Topic: topic(l), What: i18n.T(l, i18n.NoticeAnnouncementReminder, map[string]string{"title": v.Params.Subject}), Link: announcementPath(v.RelatedID)}
 		}},
 		KindChanged: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
@@ -93,6 +133,9 @@ func Renderers() map[string]notify.Renderer {
 				What: i18n.T(l, i18n.NoticeEventChanged, map[string]string{"student": first(v), "title": v.Params.Subject, "changes": readChanges(l, v.Params.After)})}
 		}},
 		KindCancelled: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			if v.Params.Before == consent {
+				return consentText(l, v, i18n.NoticeFormWithdrawn, announcementPath(v.RelatedID))
+			}
 			return notify.Text{Topic: topic(l), Link: announcementPath(v.RelatedID),
 				What: i18n.T(l, i18n.NoticeEventCancelled, map[string]string{"student": first(v), "title": v.Params.Subject})}
 		}},
@@ -123,6 +166,24 @@ func Renderers() map[string]notify.Renderer {
 	}
 }
 
+// consentText is a notice about a consent: {student} the first name, {child} the whole name, {audience} or {title}, {name} who decided and
+// {until} the last day.
+func consentText(l i18n.Locale, v notify.View, key i18n.Key, link string) notify.Text {
+	student, child := "", ""
+	if v.Student != nil {
+		student, child = v.Student.FirstName, v.Student.FirstName+" "+v.Student.LastName
+	}
+	return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConsent, nil), Link: link, What: i18n.T(l, key, map[string]string{
+		"student": student, "child": child, "audience": v.Params.Subject, "title": v.Params.Subject, "name": v.Params.Before, "until": readDay(v.Params.From)})}
+}
+
+func yesNo(v notify.View, yes, no i18n.Key) i18n.Key {
+	if v.Params.After == "yes" {
+		return yes
+	}
+	return no
+}
+
 // RegisterTopics names the topics of the feature's neutral emails.
 func RegisterTopics() {
 	for kind := range Renderers() {
@@ -130,6 +191,9 @@ func RegisterTopics() {
 	}
 	for _, kind := range []string{KindLateAsked, KindLateDecided, KindLateClosed} {
 		notify.RegisterTopic(kind, i18n.NoticeTopicRequest)
+	}
+	for _, kind := range []string{KindPhotoConsentOff, KindPhotoConsent, KindPhotoAsk, KindFormConsent, KindFormAgain, KindFormLate, KindTakedown} {
+		notify.RegisterTopic(kind, i18n.NoticeTopicConsent)
 	}
 	for _, kind := range []string{KindConferencesOpen, KindConferenceBooked, KindConferenceJoined, KindConferenceLeft, KindConferenceMoved, KindConferenceOff, KindConferenceDayOff, KindConferenceEntered} {
 		notify.RegisterTopic(kind, i18n.NoticeTopicConference)

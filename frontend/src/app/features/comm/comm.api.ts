@@ -14,8 +14,13 @@ import {
   ListRegistrationsResponse,
   ReadReceipts,
   RemindUnreadResponse,
+  SaveAnnouncementResponse,
 } from '../../../gen/schulkern/comm/v1/announcements';
-import { CommSettings, CommSettingsServiceDefinition } from '../../../gen/schulkern/comm/v1/settings';
+import {
+  CommSettings,
+  CommSettingsServiceDefinition,
+  SaveCommSettingsResponse,
+} from '../../../gen/schulkern/comm/v1/settings';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Commands } from '../../core/rpc/attempt';
 import { EventStream } from '../../core/rpc/events';
@@ -34,6 +39,8 @@ export interface Save {
   content: AnnouncementContent;
   publish: boolean;
   message: string;
+  /** The author knows that the change of a consent form ends the answers so far. */
+  askAgain: boolean;
 }
 
 /**
@@ -75,13 +82,16 @@ export class CommApi {
     return firstValueFrom(this.transport.request(this.posts, this.posts.methods.countAudience, request));
   }
 
-  async save(s: Save): Promise<Announcement> {
-    const { id: announcementId, version, content, publish, message } = s;
-    const request = { announcementId, version, content, publish, message };
-    const answer = await this.commands.send('save', request, (r) =>
+  /**
+   * The announcement as saved. Nothing was stored when a child on its photos has no consent (`missing`), or when families answered the
+   * consent form already (`answered`) and she does not know yet that they are asked again.
+   */
+  save(s: Save): Promise<SaveAnnouncementResponse> {
+    const { id: announcementId, version, content, publish, message, askAgain } = s;
+    const request = { announcementId, version, content, publish, message, askAgain };
+    return this.commands.send('save', request, (r) =>
       this.transport.request(this.posts, this.posts.methods.saveAnnouncement, r),
     );
-    return answer.announcement!;
   }
 
   async cancel(a: Announcement, message: string): Promise<Announcement> {
@@ -162,10 +172,10 @@ export class CommApi {
       .settings!;
   }
 
-  async saveSettings(settings: CommSettings): Promise<CommSettings> {
-    const answer = await this.commands.send('settings', { settings }, (r) =>
+  /** Nothing was stored when `ending` photo consents would end with another text and she does not know it yet (`endConsents`). */
+  saveSettings(settings: CommSettings, endConsents: boolean): Promise<SaveCommSettingsResponse> {
+    return this.commands.send('settings', { settings, endConsents }, (r) =>
       this.transport.request(this.config, this.config.methods.saveCommSettings, r),
     );
-    return answer.settings!;
   }
 }

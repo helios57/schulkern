@@ -166,7 +166,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if err := blob.MarkUnused(ctx, tx, now, files); err != nil {
 			return err
 		}
-		for _, table := range []string{"announcements", "announcement_attachments", "comm_sendings", "conference_series", "phone_list_consents"} {
+		for _, table := range []string{"announcements", "announcement_attachments", "comm_sendings", "conference_series", "phone_list_consents", "photo_consents", "photo_takedowns"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
 				return err
 			}
@@ -196,6 +196,12 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 			if _, err := tx.Exec(ctx, sql); err != nil {
 				return err
 			}
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE photo_audiences a SET name = d.name, description = d.description, offered = true, text_version = 1
+			FROM (VALUES ('CLASS', 'Klasse', 'Familien und Lehrpersonen der eigenen Klasse'), ('SCHOOL', 'Schule', 'Alle Familien und Mitarbeitenden'),
+			             ('PUBLIC', 'Öffentlich', 'Website, Flyer und Zeitung')) d (reach, name, description) WHERE a.reach = d.reach`); err != nil {
+			return err
 		}
 		// The module catalog (it names subjects and teachers) and the roster go first (classes name
 		// their teachers, whose accounts go next); they are written

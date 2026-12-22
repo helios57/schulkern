@@ -6,9 +6,17 @@ import {
   Audience,
   AudienceKind,
   GetAnnouncementFormResponse,
+  Photo,
 } from '../../../gen/schulkern/comm/v1/announcements';
 import type { I18nKey } from '../../core/i18n/i18n';
 import { numericDate, parseDate } from '../../core/people/labels';
+
+/** A photo with the children one recognises, or the word that there are none (`nobody`). */
+export interface DraftPhoto {
+  readonly id: string;
+  readonly nobody: boolean;
+  readonly children: readonly { readonly id: string; readonly name: string }[];
+}
 
 /** What the form holds while it is open: every field as typed. */
 export interface Draft {
@@ -27,10 +35,16 @@ export interface Draft {
   until: string;
   questions: readonly string[];
   files: readonly Attachment[];
+  photos: readonly DraftPhoto[];
+  /** What a consent form asks. */
+  consent: string;
 }
 
 export type Errors = Partial<
-  Record<'title' | 'text' | 'day' | 'times' | 'until' | 'questions' | 'audience' | 'group', I18nKey>
+  Record<
+    'title' | 'text' | 'day' | 'times' | 'until' | 'questions' | 'audience' | 'group' | 'consent' | 'photos',
+    I18nKey
+  >
 >;
 
 /** A new letter to the first audience the author may choose; with one class it is chosen already. */
@@ -51,6 +65,8 @@ export function emptyDraft(form: GetAnnouncementFormResponse): Draft {
     until: '',
     questions: [''],
     files: [],
+    photos: [],
+    consent: '',
   };
 }
 
@@ -80,12 +96,21 @@ export function draftOf(a: Announcement): Draft {
     ids: c.audience!.ids,
     group: c.audience!.groupName,
     registration: e ? e.registration : true,
-    until: numericDate(e?.registerUntil),
+    until: numericDate(e?.registerUntil ?? c.consent?.answerUntil),
     questions: e?.questions.length ? e.questions : [''],
     files: a.attachments,
+    photos: c.photos.map((p) => ({
+      id: p.attachmentId,
+      nobody: p.nobody,
+      children: p.studentIds.map((id, i) => ({ id, name: p.studentNames[i] ?? '' })),
+    })),
+    consent: c.consent?.question ?? '',
   };
 }
 
+export const isConsent = (d: Draft) => d.kind === AnnouncementKind.ANNOUNCEMENT_KIND_CONSENT;
+/** Every photo says whom one recognises, or that there is nobody. */
+export const photosSaid = (d: Draft) => d.photos.every((p) => p.nobody || p.children.length > 0);
 export const isEvent = (d: Draft) => d.kind === AnnouncementKind.ANNOUNCEMENT_KIND_EVENT;
 
 /** "8.30", "8:30" and "0830" are 08:30; undefined for anything that is no time of day. */
@@ -126,7 +151,17 @@ export function checkDraft(d: Draft, published: boolean): { content?: Announceme
     audience: audienceOf(d),
     event: undefined,
     attachmentIds: d.files.map((f) => f.id),
+    photos: d.photos.map((p) =>
+      Photo.fromPartial({ attachmentId: p.id, studentIds: p.children.map((c) => c.id), nobody: p.nobody }),
+    ),
+    consent: undefined,
   };
+  if (isConsent(d)) {
+    const answerUntil = parseDate(d.until);
+    if (!d.consent.trim()) errors.consent = 'comm.error.consent';
+    if (!answerUntil) errors.until = 'comm.error.answerUntil';
+    content.consent = { question: d.consent, answerUntil, version: 0 };
+  }
   if (isEvent(d)) {
     const day = parseDate(d.day);
     const [from, to] = [parseTime(d.from), parseTime(d.to)];

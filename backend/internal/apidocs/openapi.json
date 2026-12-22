@@ -968,6 +968,10 @@
             "description": "The day of the event is over.",
             "type": "boolean"
           },
+          "photoAudience": {
+            "description": "The name of the photo audience of the published photos; empty without photos.",
+            "type": "string"
+          },
           "publishedAt": {
             "$ref": "#/components/schemas/google.protobuf.Timestamp",
             "description": "When it was published; unset for a draft."
@@ -1032,6 +1036,10 @@
             "$ref": "#/components/schemas/schulkern.comm.v1.Audience",
             "description": "The audience; fixed once published."
           },
+          "consent": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.ConsentDetails",
+            "description": "The question of a consent form; unset for another kind."
+          },
           "event": {
             "$ref": "#/components/schemas/schulkern.comm.v1.EventDetails",
             "description": "The event; set exactly for an event."
@@ -1041,9 +1049,17 @@
             "enum": [
               "ANNOUNCEMENT_KIND_UNSPECIFIED",
               "ANNOUNCEMENT_KIND_LETTER",
-              "ANNOUNCEMENT_KIND_EVENT"
+              "ANNOUNCEMENT_KIND_EVENT",
+              "ANNOUNCEMENT_KIND_CONSENT"
             ],
             "type": "string"
+          },
+          "photos": {
+            "description": "The photos of a letter, in order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.Photo"
+            },
+            "type": "array"
           },
           "text": {
             "description": "The text as plain text, at most 5000 characters.",
@@ -1108,13 +1124,14 @@
             "enum": [
               "ANNOUNCEMENT_KIND_UNSPECIFIED",
               "ANNOUNCEMENT_KIND_LETTER",
-              "ANNOUNCEMENT_KIND_EVENT"
+              "ANNOUNCEMENT_KIND_EVENT",
+              "ANNOUNCEMENT_KIND_CONSENT"
             ],
             "type": "string"
           },
           "registerUntil": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
-            "description": "The last day of the registration; unset without one."
+            "description": "The last day for a registration or for the answer to a consent form; unset without one."
           },
           "registered": {
             "description": "For whoever manages it: how many of them are registered.",
@@ -1152,6 +1169,51 @@
           "unread": {
             "description": "For whoever reads it: the caller has not opened it yet.",
             "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.AnswerConsentRequest": {
+        "description": "Answers a consent form.",
+        "properties": {
+          "agrees": {
+            "description": "Agree (true) or not (false).",
+            "type": "boolean"
+          },
+          "announcementId": {
+            "description": "The form.",
+            "type": "string"
+          },
+          "guardianUserId": {
+            "description": "For the office: the guardian whose paper it enters; empty for the caller's own answer.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "note": {
+            "description": "For the office: where the paper is, 1 to 300 characters.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version of the form she read (ConsentDetails.version, ConsentForm.version).",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.AnswerConsentResponse": {
+        "description": "The answer as it stands.",
+        "properties": {
+          "child": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.ChildRegistration",
+            "description": "The child on the form; unset for the office."
           }
         },
         "type": "object"
@@ -1436,6 +1498,49 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.ChildConsents": {
+        "description": "The consents of one child.",
+        "properties": {
+          "firstName": {
+            "description": "The first name.",
+            "type": "string"
+          },
+          "forms": {
+            "description": "The forms, the newest first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConsentForm"
+            },
+            "type": "array"
+          },
+          "guardians": {
+            "description": "Who may consent for the child; only for whoever may consent and for the office.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConsentGuardian"
+            },
+            "type": "array"
+          },
+          "mayChange": {
+            "description": "The caller may decide.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "photos": {
+            "description": "By audience: those the school offers, and one that is not offered any more while its consent still stands.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.PhotoConsent"
+            },
+            "type": "array"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.ChildRegistration": {
         "description": "The answer for one child.",
         "properties": {
@@ -1457,6 +1562,13 @@
           "byName": {
             "description": "Who answered or asked; empty for no one.",
             "type": "string"
+          },
+          "decisions": {
+            "description": "Who answered a consent form for the child, for a guardian who may consent.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConsentDecision"
+            },
+            "type": "array"
           },
           "firstName": {
             "description": "Her first name.",
@@ -1536,6 +1648,13 @@
             "description": "*Telefonliste anbieten*: guardians may share a number with the classes of their children.",
             "type": "boolean"
           },
+          "photoAudiences": {
+            "description": "The audiences of the photo consent, one for each reach.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.PhotoAudience"
+            },
+            "type": "array"
+          },
           "separateConferences": {
             "description": "*Getrennte Termine für getrennte Eltern*: the default for new conference slots.",
             "type": "boolean"
@@ -1586,6 +1705,130 @@
           "together": {
             "description": "They share a household record, or there is one alone: the form ticks them all. Otherwise it ticks nobody in advance.",
             "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ConsentDecision": {
+        "description": "What one guardian decided about a consent form or a photo consent.",
+        "properties": {
+          "agrees": {
+            "description": "She agreed.",
+            "type": "boolean"
+          },
+          "at": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When."
+          },
+          "enteredBy": {
+            "description": "Who entered it from a paper; empty when she decided herself.",
+            "type": "string"
+          },
+          "holds": {
+            "description": "It is about the text that holds now; false for an older one, which decides nothing any more.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Her name.",
+            "type": "string"
+          },
+          "note": {
+            "description": "The note of the office about the paper.",
+            "type": "string"
+          },
+          "own": {
+            "description": "It is the caller.",
+            "type": "boolean"
+          },
+          "userId": {
+            "description": "The guardian.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ConsentDetails": {
+        "description": "What a consent form asks.",
+        "properties": {
+          "answerUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day for an answer."
+          },
+          "question": {
+            "description": "The sentence the guardian agrees to, at most 300 characters.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version of the form: a change of its title, text, question or files after publication is a new one. Ignored on input.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ConsentForm": {
+        "description": "A consent form that reached a child.",
+        "properties": {
+          "announcementId": {
+            "description": "The announcement.",
+            "type": "string"
+          },
+          "answerUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day for an answer."
+          },
+          "authorName": {
+            "description": "Its author.",
+            "type": "string"
+          },
+          "cancelled": {
+            "description": "The author cancelled the form.",
+            "type": "boolean"
+          },
+          "decisions": {
+            "description": "Who answered what; only for whoever may consent and for the office.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConsentDecision"
+            },
+            "type": "array"
+          },
+          "question": {
+            "description": "The sentence one agrees to.",
+            "type": "string"
+          },
+          "state": {
+            "description": "What holds, as PhotoConsent.state.",
+            "enum": [
+              "REGISTRATION_STATE_UNSPECIFIED",
+              "REGISTRATION_STATE_OPEN",
+              "REGISTRATION_STATE_REGISTERED",
+              "REGISTRATION_STATE_NOT_COMING",
+              "REGISTRATION_STATE_REQUESTED"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "description": "Its title.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version of the form, to send with an answer.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ConsentGuardian": {
+        "description": "A guardian who may consent for a child.",
+        "properties": {
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The account.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -2415,6 +2658,29 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.ListConsentsRequest": {
+        "description": "Asks for consents.",
+        "properties": {
+          "studentId": {
+            "description": "For the office: the student; empty for the caller's own children.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListConsentsResponse": {
+        "description": "The consents by child.",
+        "properties": {
+          "children": {
+            "description": "The children.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ChildConsents"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.ListFamilyConferencesRequest": {
         "description": "Lists the conferences of the caller's family.",
         "properties": {},
@@ -2480,6 +2746,24 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.ListTakedownsRequest": {
+        "description": "Asks for the photos to take down.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListTakedownsResponse": {
+        "description": "The photos to take down.",
+        "properties": {
+          "takedowns": {
+            "description": "By child.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.PhotoTakedown"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.ListTeacherConferencesRequest": {
         "description": "Lists the slots of the caller.",
         "properties": {
@@ -2529,6 +2813,29 @@
       "schulkern.comm.v1.MarkAnnouncementReadResponse": {
         "description": "It is noted.",
         "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.MissingConsent": {
+        "description": "A child on a photo without consent for the audience of the letter.",
+        "properties": {
+          "attachmentId": {
+            "description": "The photo.",
+            "type": "string"
+          },
+          "audienceName": {
+            "description": "The audience, as the school calls it.",
+            "type": "string"
+          },
+          "position": {
+            "description": "Its place among the photos, from 1.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "studentName": {
+            "description": "The child, first and last name.",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "schulkern.comm.v1.MoveConferenceRequest": {
@@ -2648,6 +2955,152 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.Photo": {
+        "description": "A photo with the children one recognises.",
+        "properties": {
+          "attachmentId": {
+            "description": "The uploaded file, a JPEG or PNG.",
+            "type": "string"
+          },
+          "hidden": {
+            "description": "It is hidden from everyone, because a child on it has no consent any more; the families get no hidden photo at all. Ignored on input.",
+            "type": "boolean"
+          },
+          "hiddenSince": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "Since when it is hidden. Ignored on input."
+          },
+          "nobody": {
+            "description": "The author looked, and one recognises nobody. A photo is published only with this or with children.",
+            "type": "boolean"
+          },
+          "studentIds": {
+            "description": "The children on it; read by the author and the school admin alone.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "studentNames": {
+            "description": "Their names, in the same order; ignored on input.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.PhotoAudience": {
+        "description": "An audience the families consent to for photos.",
+        "properties": {
+          "description": {
+            "description": "Who that is, at most 120 characters.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name, 1 to 40 characters, another one for each audience.",
+            "type": "string"
+          },
+          "offered": {
+            "description": "The school asks for it. A consent that was given for one it no longer asks for holds until it is revoked.",
+            "type": "boolean"
+          },
+          "reach": {
+            "description": "How far a photo goes.",
+            "enum": [
+              "PHOTO_REACH_UNSPECIFIED",
+              "PHOTO_REACH_CLASS",
+              "PHOTO_REACH_SCHOOL",
+              "PHOTO_REACH_PUBLIC"
+            ],
+            "type": "string"
+          },
+          "textVersion": {
+            "description": "The version of the name and the description: another text ends the consents to the old one. Ignored on input.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.PhotoConsent": {
+        "description": "The photo consent for an audience.",
+        "properties": {
+          "decisions": {
+            "description": "Who decided what; only for whoever may consent and for the office.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConsentDecision"
+            },
+            "type": "array"
+          },
+          "description": {
+            "description": "Who that is; empty for nothing.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name, as the school calls it.",
+            "type": "string"
+          },
+          "reach": {
+            "description": "The audience.",
+            "enum": [
+              "PHOTO_REACH_UNSPECIFIED",
+              "PHOTO_REACH_CLASS",
+              "PHOTO_REACH_SCHOOL",
+              "PHOTO_REACH_PUBLIC"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "description": "What holds: OPEN while nobody decided, REGISTERED for a consent, NOT_COMING when at least one guardian said no.",
+            "enum": [
+              "REGISTRATION_STATE_UNSPECIFIED",
+              "REGISTRATION_STATE_OPEN",
+              "REGISTRATION_STATE_REGISTERED",
+              "REGISTRATION_STATE_NOT_COMING",
+              "REGISTRATION_STATE_REQUESTED"
+            ],
+            "type": "string"
+          },
+          "textVersion": {
+            "description": "The version of the name and the description, to send with a decision.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.PhotoTakedown": {
+        "description": "The photos of a child outside Schulkern whose consent was revoked.",
+        "properties": {
+          "askedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the consent was revoked."
+          },
+          "className": {
+            "description": "The class; empty for none.",
+            "type": "string"
+          },
+          "doneAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When somebody took them down; unset while it is open."
+          },
+          "doneByName": {
+            "description": "Who.",
+            "type": "string"
+          },
+          "studentName": {
+            "description": "The child, first and last name.",
+            "type": "string"
+          },
+          "takedownId": {
+            "description": "The entry.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.PublishConferencesRequest": {
         "description": "Offers slots.",
         "properties": {
@@ -2734,6 +3187,11 @@
           "remindedAt": {
             "$ref": "#/components/schemas/google.protobuf.Timestamp",
             "description": "When the author reminded the others last; unset for never."
+          },
+          "unanswered": {
+            "description": "Of a consent form: the children nobody answered for yet, although a guardian with an account may; RemindUnread reminds these guardians.",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -2898,6 +3356,10 @@
             "description": "The announcement to change; empty for a new one.",
             "type": "string"
           },
+          "askAgain": {
+            "description": "Change a consent form that families answered already: their answers are for the old version, and everybody is asked again.",
+            "type": "boolean"
+          },
           "content": {
             "$ref": "#/components/schemas/schulkern.comm.v1.AnnouncementContent",
             "description": "What the author writes."
@@ -2931,6 +3393,18 @@
           "announcement": {
             "$ref": "#/components/schemas/schulkern.comm.v1.Announcement",
             "description": "The announcement as saved."
+          },
+          "answered": {
+            "description": "The change would end the answers for so many children (consent form); nothing is stored until ask_again is set.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "missing": {
+            "description": "Publishing stopped: these children on photos have no consent for the audience. Nothing is stored; only the author reads who it is.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.MissingConsent"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -2938,6 +3412,10 @@
       "schulkern.comm.v1.SaveCommSettingsRequest": {
         "description": "Saves the settings.",
         "properties": {
+          "endConsents": {
+            "description": "End the photo consents to a text that changes and ask the families again.",
+            "type": "boolean"
+          },
           "idempotencyKey": {
             "description": "A UUID made by the client: the same key runs the command once.",
             "type": "string"
@@ -2952,6 +3430,11 @@
       "schulkern.comm.v1.SaveCommSettingsResponse": {
         "description": "The saved settings.",
         "properties": {
+          "ending": {
+            "description": "The change of an audience would end the photo consents of so many children; nothing is stored until end_consents is set.",
+            "format": "int32",
+            "type": "integer"
+          },
           "settings": {
             "$ref": "#/components/schemas/schulkern.comm.v1.CommSettings",
             "description": "The settings."
@@ -2994,6 +3477,76 @@
       },
       "schulkern.comm.v1.SetPhoneShareResponse": {
         "description": "Done. A number is never part of the answer, which is kept for a retry.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.SetPhotoConsentRequest": {
+        "description": "Decides about a photo consent.",
+        "properties": {
+          "granted": {
+            "description": "Give it (true), or refuse or revoke it (false).",
+            "type": "boolean"
+          },
+          "guardianUserId": {
+            "description": "For the office: the guardian whose paper it enters; empty for the caller's own decision.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "note": {
+            "description": "For the office: where the paper is, 1 to 300 characters.",
+            "type": "string"
+          },
+          "reach": {
+            "description": "The audience.",
+            "enum": [
+              "PHOTO_REACH_UNSPECIFIED",
+              "PHOTO_REACH_CLASS",
+              "PHOTO_REACH_SCHOOL",
+              "PHOTO_REACH_PUBLIC"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "textVersion": {
+            "description": "The version of the text she read (PhotoConsent.text_version).",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SetPhotoConsentResponse": {
+        "description": "The consent as it stands.",
+        "properties": {
+          "child": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.ChildConsents",
+            "description": "The child with all consents."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SettleTakedownRequest": {
+        "description": "Settles an entry.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "takedownId": {
+            "description": "The entry.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SettleTakedownResponse": {
+        "description": "Done.",
         "properties": {},
         "type": "object"
       },
@@ -25141,7 +25694,7 @@
     },
     "/api/v1/schulkern.comm.v1.AnnouncementService/CancelAnnouncement": {
       "post": {
-        "description": "Cancels a published event: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told. NOT_FOUND \"announcement\", PERMISSION_DENIED \"announcement\", ABORTED \"stale\", FAILED_PRECONDITION \"cancelled\" when it is cancelled already or \"not_published\" for a draft or a letter, INVALID_ARGUMENT \"message\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Cancels a published event or consent form: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told. NOT_FOUND \"announcement\", PERMISSION_DENIED \"announcement\", ABORTED \"stale\", FAILED_PRECONDITION \"cancelled\" when it is cancelled already or \"not_published\" for a draft or a letter, INVALID_ARGUMENT \"message\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "AnnouncementService_CancelAnnouncement",
         "parameters": [
           {
@@ -25197,7 +25750,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Cancels a published event: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.",
+        "summary": "Cancels a published event or consent form: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.",
         "tags": [
           "AnnouncementService"
         ],
@@ -26085,7 +26638,7 @@
     },
     "/api/v1/schulkern.comm.v1.AnnouncementService/SaveAnnouncement": {
       "post": {
-        "description": "Creates a draft, changes it, publishes it, or changes a published announcement. Publishing fixes the children concerned and sends the notices in the background. A change of a published event tells the registered families what changed. INVALID_ARGUMENT names the field (\"title\", \"text\", \"audience\", \"day\", \"times\", \"place\", \"register_until\", \"questions\", \"attachments\", \"message\"); PERMISSION_DENIED \"audience\", or \"announcement\" for one that is not the caller's; NOT_FOUND \"announcement\"; ABORTED \"stale\" when someone else saved since the version was read; FAILED_PRECONDITION \"cancelled\" for a cancelled event, \"answered\" when the questions or the registration change although a family has answered.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Creates a draft, changes it, publishes it, or changes a published announcement. Publishing fixes the children concerned and sends the notices in the background. A change of a published event tells the registered families what changed. INVALID_ARGUMENT names the field (\"title\", \"text\", \"audience\", \"day\", \"times\", \"place\", \"register_until\", \"questions\", \"attachments\", \"message\"); PERMISSION_DENIED \"audience\", or \"announcement\" for one that is not the caller's; NOT_FOUND \"announcement\"; ABORTED \"stale\" when someone else saved since the version was read; FAILED_PRECONDITION \"cancelled\" for a cancelled event, \"answered\" when the questions or the registration change although a family has answered. For a consent form that families answered, a change of what they agreed to answers with answered and stores nothing until ask_again.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "AnnouncementService_SaveAnnouncement",
         "parameters": [
           {
@@ -26106,7 +26659,7 @@
                 "announcementId": "\u003cid from a List... answer\u003e",
                 "version": "\u003cnumber\u003e",
                 "content": {
-                  "kind": "\u003cone of: ANNOUNCEMENT_KIND_LETTER, ANNOUNCEMENT_KIND_EVENT\u003e",
+                  "kind": "\u003cone of: ANNOUNCEMENT_KIND_LETTER, ANNOUNCEMENT_KIND_EVENT, ANNOUNCEMENT_KIND_CONSENT\u003e",
                   "title": "\u003ctitle\u003e",
                   "text": "\u003ctext\u003e",
                   "audience": {
@@ -26127,10 +26680,29 @@
                   },
                   "attachmentIds": [
                     "\u003cid from a List... answer\u003e"
-                  ]
+                  ],
+                  "photos": [
+                    {
+                      "attachmentId": "\u003cid from a List... answer\u003e",
+                      "studentIds": [
+                        "\u003cid from a List... answer\u003e"
+                      ],
+                      "studentNames": [
+                        "\u003cstudent names\u003e"
+                      ],
+                      "hidden": "\u003ctrue or false: ask the person\u003e",
+                      "hiddenSince": "\u003ctime, RFC 3339\u003e",
+                      "nobody": "\u003ctrue or false: ask the person\u003e"
+                    }
+                  ],
+                  "consent": {
+                    "question": "\u003cquestion\u003e",
+                    "version": "\u003cnumber\u003e"
+                  }
                 },
                 "publish": "\u003ctrue or false: ask the person\u003e",
-                "message": "\u003cfree text from the person\u003e"
+                "message": "\u003cfree text from the person\u003e",
+                "askAgain": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.comm.v1.SaveAnnouncementRequest"
@@ -26360,7 +26932,7 @@
     },
     "/api/v1/schulkern.comm.v1.CommSettingsService/SaveCommSettings": {
       "post": {
-        "description": "Saves the settings; they hold for what is written from now on. INVALID_ARGUMENT names the field (\"attachment_types\", \"attachment_max_mb\"); ABORTED \"stale\" when someone else saved since the version was read; PERMISSION_DENIED.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Saves the settings; they hold for what is written from now on. INVALID_ARGUMENT names the field (\"attachment_types\", \"attachment_max_mb\"); ABORTED \"stale\" when someone else saved since the version was read; PERMISSION_DENIED. Another name or description of a photo audience answers with ending and stores nothing until end_consents, while consents hold.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "CommSettingsService_SaveCommSettings",
         "parameters": [
           {
@@ -26385,8 +26957,18 @@
                   ],
                   "attachmentMaxMb": "\u003cnumber\u003e",
                   "separateConferences": "\u003ctrue or false: ask the person\u003e",
-                  "phoneList": "\u003ctrue or false: ask the person\u003e"
-                }
+                  "phoneList": "\u003ctrue or false: ask the person\u003e",
+                  "photoAudiences": [
+                    {
+                      "reach": "\u003cone of: PHOTO_REACH_CLASS, PHOTO_REACH_SCHOOL, PHOTO_REACH_PUBLIC\u003e",
+                      "name": "\u003cname\u003e",
+                      "description": "\u003cdescription\u003e",
+                      "offered": "\u003ctrue or false: ask the person\u003e",
+                      "textVersion": "\u003cnumber\u003e"
+                    }
+                  ]
+                },
+                "endConsents": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.comm.v1.SaveCommSettingsRequest"
@@ -27387,6 +27969,413 @@
         ],
         "x-schulkern-roles": [
           "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConsentService/AnswerConsent": {
+      "post": {
+        "description": "Answers a consent form for a child, or changes the answer. ABORTED \"stale\" when the author changed the form since the caller read it; PERMISSION_DENIED \"student\" without consent authority or for a child the form did not reach; NOT_FOUND \"announcement\"; FAILED_PRECONDITION \"no_consent\" for another kind of announcement and for a cancelled one; INVALID_ARGUMENT as SetPhotoConsent.\n\nRights: roles GUARDIAN, SECRETARY, SCHOOL_ADMIN (row \"Photo consent and consent forms\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConsentService_AnswerConsent",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "announcementId": "\u003cid from a List... answer\u003e",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "agrees": "\u003ctrue or false: ask the person\u003e",
+                "version": "\u003cnumber\u003e",
+                "guardianUserId": "\u003cid from a List... answer\u003e",
+                "note": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.AnswerConsentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.AnswerConsentResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Answers a consent form for a child, or changes the answer.",
+        "tags": [
+          "ConsentService"
+        ],
+        "x-schulkern-action": "comm.consents.answer",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "ABORTED",
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Photo consent and consent forms",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "stale",
+          "student",
+          "announcement",
+          "no_consent"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConsentService/ListConsents": {
+      "post": {
+        "description": "The consents of the caller's children, or for the office those of one student. PERMISSION_DENIED \"student\" for a student of somebody else; INVALID_ARGUMENT \"student_id\".\n\nRights: roles GUARDIAN, SECRETARY, SCHOOL_ADMIN (row \"Photo consent and consent forms\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConsentService_ListConsents",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.ListConsentsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.ListConsentsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The consents of the caller's children, or for the office those of one student.",
+        "tags": [
+          "ConsentService"
+        ],
+        "x-schulkern-action": "comm.consents.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Photo consent and consent forms",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student",
+          "student_id"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConsentService/ListTakedowns": {
+      "post": {
+        "description": "The photos to take down outside Schulkern, because the consent for the public was revoked; for the office. The open ones first, at most 100. PERMISSION_DENIED for everybody else.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Photo consent and consent forms\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConsentService_ListTakedowns",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.ListTakedownsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.ListTakedownsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The photos to take down outside Schulkern, because the consent for the public was revoked; for the office.",
+        "tags": [
+          "ConsentService"
+        ],
+        "x-schulkern-action": "comm.consents.takedowns",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Photo consent and consent forms",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConsentService/SetPhotoConsent": {
+      "post": {
+        "description": "Gives, refuses or revokes the photo consent of a child for an audience. Without it the photos on which the child is tagged are hidden at once, also at their direct address, and whoever decided it gets a confirmation. ABORTED \"stale\" for another version of the text than the one that holds; PERMISSION_DENIED \"student\" without consent authority, \"guardian_user_id\" when somebody but the office decides for another person; INVALID_ARGUMENT \"reach\" for an audience the school does not offer (refusing always works), \"guardian_user_id\" for a person who may not consent for the child, \"note\" for a paper without one.\n\nRights: roles GUARDIAN, SECRETARY, SCHOOL_ADMIN (row \"Photo consent and consent forms\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConsentService_SetPhotoConsent",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "reach": "\u003cone of: PHOTO_REACH_CLASS, PHOTO_REACH_SCHOOL, PHOTO_REACH_PUBLIC\u003e",
+                "granted": "\u003ctrue or false: ask the person\u003e",
+                "textVersion": "\u003cnumber\u003e",
+                "guardianUserId": "\u003cid from a List... answer\u003e",
+                "note": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.SetPhotoConsentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.SetPhotoConsentResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Gives, refuses or revokes the photo consent of a child for an audience.",
+        "tags": [
+          "ConsentService"
+        ],
+        "x-schulkern-action": "comm.consents.answer",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "ABORTED",
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Photo consent and consent forms",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "stale",
+          "student",
+          "guardian_user_id",
+          "reach",
+          "note"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConsentService/SettleTakedown": {
+      "post": {
+        "description": "Notes that the office looked and took down what it could. FAILED_PRECONDITION \"done\" when a colleague was faster or the consent holds again; INVALID_ARGUMENT \"takedown_id\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Photo consent and consent forms\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConsentService_SettleTakedown",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "takedownId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.SettleTakedownRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.SettleTakedownResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Notes that the office looked and took down what it could.",
+        "tags": [
+          "ConsentService"
+        ],
+        "x-schulkern-action": "comm.consents.takedowns",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Photo consent and consent forms",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "done",
+          "takedown_id"
+        ],
+        "x-schulkern-roles": [
           "SECRETARY",
           "SCHOOL_ADMIN"
         ],
@@ -49213,6 +50202,10 @@
     {
       "description": "The RPCs of schulkern.comm.v1.ConferenceService.",
       "name": "ConferenceService"
+    },
+    {
+      "description": "The RPCs of schulkern.comm.v1.ConsentService.",
+      "name": "ConsentService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.DaySheetService.",

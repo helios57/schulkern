@@ -1,6 +1,7 @@
 package comm
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"time"
@@ -36,11 +37,39 @@ func stringPayload(text string) []byte {
 func followLater(ctx context.Context, tx pgx.Tx, now time.Time, a record) error {
 	z := now.In(clock.Zurich)
 	next := time.Date(z.Year(), z.Month(), z.Day()+1, followHour, 0, 0, 0, clock.Zurich)
-	if a.kind != event || a.state != published || a.overOn(dayOf(next)) {
+	if !a.follows(dayOf(next)) || a.state != published {
 		return nil
 	}
 	return jobs.Enqueue(ctx, tx, now, jobs.New{Feature: Name, Kind: JobFollow, Payload: stringPayload(a.id), RunAt: next,
 		IdempotencyKey: JobFollow + ":" + a.id + ":" + iso(dayOf(next))})
+}
+
+// follows reports whether an announcement still takes children who join its audience: an event until its day, a consent form until its last
+// day for an answer.
+func (a record) follows(today time.Time) bool {
+	return (a.kind == event && !a.overOn(today)) || (a.kind == consent && !a.answerUntil.Before(today))
+}
+
+// tellNew tells the families of an announcement they did not have before. For a consent form only whoever may consent reads that an answer is
+// needed; everybody else reads that there is something new.
+func (a record) tellNew(ctx context.Context, tx pgx.Tx, now time.Time, actor string, to []recipient) error {
+	if a.kind != consent {
+		return send(ctx, tx, now, actor, KindPublished, a.id, a.news(dayOf(now)), oncePerPerson(to))
+	}
+	answer, err := unanswered(ctx, tx, now, a.id)
+	if err != nil {
+		return err
+	}
+	asked := slices.DeleteFunc(slices.Clone(answer), func(r recipient) bool {
+		return !slices.ContainsFunc(to, func(x recipient) bool { return x.student == r.student })
+	})
+	others := slices.DeleteFunc(slices.Clone(to), func(r recipient) bool {
+		return slices.ContainsFunc(asked, func(x recipient) bool { return x.user == r.user })
+	})
+	if err := send(ctx, tx, now, actor, KindPublished, a.id, a.news(dayOf(now)), oncePerPerson(asked)); err != nil {
+		return err
+	}
+	return send(ctx, tx, now, actor, KindPublished, a.id, notify.Params{Subject: a.title}, oncePerPerson(others))
 }
 
 // followJob is the look in the morning.
@@ -88,7 +117,7 @@ func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, a record
 	if err != nil {
 		return err
 	}
-	moves := a.kind == event && a.audience != audienceNames[toGroup] && !a.overOn(today)
+	moves := a.follows(today) && a.audience != audienceNames[toGroup]
 	var here []string
 	if moves {
 		day, err := schoolDay(ctx, tx, today)
@@ -118,6 +147,12 @@ func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, a record
 		WHERE announcement_id = $1::uuid AND (left_on IS NULL) <> (student_id = ANY($2::uuid[]))`, a.id, append([]string{}, stay...), iso(today)); err != nil {
 		return err
 	}
+	if a.kind == consent {
+		// A guardian who may not consent any more decides nothing any more.
+		if err := settleForm(ctx, tx, now, a.id); err != nil {
+			return err
+		}
+	}
 	// A request after the deadline whose child left, or whose guardian lost custody, has nobody to answer for any more.
 	if s.overrides() != nil {
 		closed, err := s.overrides().CloseWithout(ctx, tx, now, KindLate, a.id, func(person, student string) (ok bool, err error) {
@@ -146,7 +181,7 @@ func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, a record
 	if err != nil {
 		return err
 	}
-	if err := send(ctx, tx, now, "", KindPublished, a.id, a.news(today), oncePerPerson(to)); err != nil {
+	if err := a.tellNew(ctx, tx, now, "", to); err != nil {
 		return err
 	}
 	return s.changed(ctx, tx, now, a)
@@ -184,7 +219,7 @@ func (s *Service) tellClosed(ctx context.Context, tx pgx.Tx, now time.Time, a re
 func (a record) news(today time.Time) notify.Params {
 	x := notify.Params{Subject: a.title, After: dayText(a.day)}
 	if !a.lateOn(today) {
-		x.From = dayText(a.until)
+		x.From = dayText(cmp.Or(a.until, a.answerUntil))
 	}
 	return x
 }

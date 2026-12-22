@@ -1689,8 +1689,8 @@
    "name": "CancelAnnouncement",
    "path": "/api/v1/schulkern.comm.v1.AnnouncementService/CancelAnnouncement",
    "feature": "comm",
-   "summary": "Cancels a published event: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.",
-   "description": "Cancels a published event: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told. NOT_FOUND \"announcement\", PERMISSION_DENIED \"announcement\", ABORTED \"stale\", FAILED_PRECONDITION \"cancelled\" when it is cancelled already or \"not_published\" for a draft or a letter, INVALID_ARGUMENT \"message\".",
+   "summary": "Cancels a published event or consent form: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.",
+   "description": "Cancels a published event or consent form: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told. NOT_FOUND \"announcement\", PERMISSION_DENIED \"announcement\", ABORTED \"stale\", FAILED_PRECONDITION \"cancelled\" when it is cancelled already or \"not_published\" for a draft or a letter, INVALID_ARGUMENT \"message\".",
    "command": true,
    "template": true,
    "notes": [],
@@ -2738,7 +2738,7 @@
    "path": "/api/v1/schulkern.comm.v1.AnnouncementService/SaveAnnouncement",
    "feature": "comm",
    "summary": "Creates a draft, changes it, publishes it, or changes a published announcement.",
-   "description": "Creates a draft, changes it, publishes it, or changes a published announcement. Publishing fixes the children concerned and sends the notices in the background. A change of a published event tells the registered families what changed. INVALID_ARGUMENT names the field (\"title\", \"text\", \"audience\", \"day\", \"times\", \"place\", \"register_until\", \"questions\", \"attachments\", \"message\"); PERMISSION_DENIED \"audience\", or \"announcement\" for one that is not the caller's; NOT_FOUND \"announcement\"; ABORTED \"stale\" when someone else saved since the version was read; FAILED_PRECONDITION \"cancelled\" for a cancelled event, \"answered\" when the questions or the registration change although a family has answered.",
+   "description": "Creates a draft, changes it, publishes it, or changes a published announcement. Publishing fixes the children concerned and sends the notices in the background. A change of a published event tells the registered families what changed. INVALID_ARGUMENT names the field (\"title\", \"text\", \"audience\", \"day\", \"times\", \"place\", \"register_until\", \"questions\", \"attachments\", \"message\"); PERMISSION_DENIED \"audience\", or \"announcement\" for one that is not the caller's; NOT_FOUND \"announcement\"; ABORTED \"stale\" when someone else saved since the version was read; FAILED_PRECONDITION \"cancelled\" for a cancelled event, \"answered\" when the questions or the registration change although a family has answered. For a consent form that families answered, a change of what they agreed to answers with answered and stores nothing until ask_again.",
    "command": true,
    "template": true,
    "notes": [],
@@ -2820,6 +2820,12 @@
       "json": "message",
       "type": "string",
       "description": "A message to the families told of a change, at most 500 characters."
+     },
+     {
+      "name": "ask_again",
+      "json": "askAgain",
+      "type": "bool",
+      "description": "Change a consent form that families answered already: their answers are for the old version, and everybody is asked again."
      }
     ]
    },
@@ -2833,6 +2839,18 @@
       "json": "announcement",
       "type": "Announcement",
       "description": "The announcement as saved."
+     },
+     {
+      "name": "missing",
+      "json": "missing",
+      "type": "MissingConsent[]",
+      "description": "Publishing stopped: these children on photos have no consent for the audience. Nothing is stored; only the author reads who it is."
+     },
+     {
+      "name": "answered",
+      "json": "answered",
+      "type": "int32",
+      "description": "The change would end the answers for so many children (consent form); nothing is stored until ask_again is set."
      }
     ]
    },
@@ -2841,7 +2859,7 @@
     "announcementId": "\u003cid from a List... answer\u003e",
     "version": "\u003cnumber\u003e",
     "content": {
-     "kind": "\u003cone of: ANNOUNCEMENT_KIND_LETTER, ANNOUNCEMENT_KIND_EVENT\u003e",
+     "kind": "\u003cone of: ANNOUNCEMENT_KIND_LETTER, ANNOUNCEMENT_KIND_EVENT, ANNOUNCEMENT_KIND_CONSENT\u003e",
      "title": "\u003ctitle\u003e",
      "text": "\u003ctext\u003e",
      "audience": {
@@ -2862,12 +2880,31 @@
      },
      "attachmentIds": [
       "\u003cid from a List... answer\u003e"
-     ]
+     ],
+     "photos": [
+      {
+       "attachmentId": "\u003cid from a List... answer\u003e",
+       "studentIds": [
+        "\u003cid from a List... answer\u003e"
+       ],
+       "studentNames": [
+        "\u003cstudent names\u003e"
+       ],
+       "hidden": "\u003ctrue or false: ask the person\u003e",
+       "hiddenSince": "\u003ctime, RFC 3339\u003e",
+       "nobody": "\u003ctrue or false: ask the person\u003e"
+      }
+     ],
+     "consent": {
+      "question": "\u003cquestion\u003e",
+      "version": "\u003cnumber\u003e"
+     }
     },
     "publish": "\u003ctrue or false: ask the person\u003e",
-    "message": "\u003cfree text from the person\u003e"
+    "message": "\u003cfree text from the person\u003e",
+    "askAgain": "\u003ctrue or false: ask the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"announcementId\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\",\"content\":{\"kind\":\"\u003cone of: ANNOUNCEMENT_KIND_LETTER, ANNOUNCEMENT_KIND_EVENT\u003e\",\"title\":\"\u003ctitle\u003e\",\"text\":\"\u003ctext\u003e\",\"audience\":{\"kind\":\"\u003cone of: AUDIENCE_KIND_SCHOOL, AUDIENCE_KIND_LEVELS, AUDIENCE_KIND_CLASSES, AUDIENCE_KIND_COACHEES, AUDIENCE_KIND_GROUP, AUDIENCE_KIND_OFFERING\u003e\",\"ids\":[\"\u003cid from a List... answer\u003e\"],\"groupName\":\"\u003cgroup name\u003e\"},\"event\":{\"startsAt\":\"\u003cstarts at\u003e\",\"endsAt\":\"\u003cends at\u003e\",\"place\":\"\u003cplace\u003e\",\"registration\":\"\u003ctrue or false: ask the person\u003e\",\"questions\":[\"\u003cquestions\u003e\"]},\"attachmentIds\":[\"\u003cid from a List... answer\u003e\"]},\"publish\":\"\u003ctrue or false: ask the person\u003e\",\"message\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.AnnouncementService/SaveAnnouncement"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"announcementId\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\",\"content\":{\"kind\":\"\u003cone of: ANNOUNCEMENT_KIND_LETTER, ANNOUNCEMENT_KIND_EVENT, ANNOUNCEMENT_KIND_CONSENT\u003e\",\"title\":\"\u003ctitle\u003e\",\"text\":\"\u003ctext\u003e\",\"audience\":{\"kind\":\"\u003cone of: AUDIENCE_KIND_SCHOOL, AUDIENCE_KIND_LEVELS, AUDIENCE_KIND_CLASSES, AUDIENCE_KIND_COACHEES, AUDIENCE_KIND_GROUP, AUDIENCE_KIND_OFFERING\u003e\",\"ids\":[\"\u003cid from a List... answer\u003e\"],\"groupName\":\"\u003cgroup name\u003e\"},\"event\":{\"startsAt\":\"\u003cstarts at\u003e\",\"endsAt\":\"\u003cends at\u003e\",\"place\":\"\u003cplace\u003e\",\"registration\":\"\u003ctrue or false: ask the person\u003e\",\"questions\":[\"\u003cquestions\u003e\"]},\"attachmentIds\":[\"\u003cid from a List... answer\u003e\"],\"photos\":[{\"attachmentId\":\"\u003cid from a List... answer\u003e\",\"studentIds\":[\"\u003cid from a List... answer\u003e\"],\"studentNames\":[\"\u003cstudent names\u003e\"],\"hidden\":\"\u003ctrue or false: ask the person\u003e\",\"hiddenSince\":\"\u003ctime, RFC 3339\u003e\",\"nobody\":\"\u003ctrue or false: ask the person\u003e\"}],\"consent\":{\"question\":\"\u003cquestion\u003e\",\"version\":\"\u003cnumber\u003e\"}},\"publish\":\"\u003ctrue or false: ask the person\u003e\",\"message\":\"\u003cfree text from the person\u003e\",\"askAgain\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.AnnouncementService/SaveAnnouncement"
   },
   {
    "service": "AnnouncementService",
@@ -3005,7 +3042,7 @@
    "path": "/api/v1/schulkern.comm.v1.CommSettingsService/SaveCommSettings",
    "feature": "comm",
    "summary": "Saves the settings; they hold for what is written from now on.",
-   "description": "Saves the settings; they hold for what is written from now on. INVALID_ARGUMENT names the field (\"attachment_types\", \"attachment_max_mb\"); ABORTED \"stale\" when someone else saved since the version was read; PERMISSION_DENIED.",
+   "description": "Saves the settings; they hold for what is written from now on. INVALID_ARGUMENT names the field (\"attachment_types\", \"attachment_max_mb\"); ABORTED \"stale\" when someone else saved since the version was read; PERMISSION_DENIED. Another name or description of a photo audience answers with ending and stores nothing until end_consents, while consents hold.",
    "command": true,
    "template": true,
    "notes": [],
@@ -3048,6 +3085,12 @@
       "json": "settings",
       "type": "CommSettings",
       "description": "The settings with the version they were read with."
+     },
+     {
+      "name": "end_consents",
+      "json": "endConsents",
+      "type": "bool",
+      "description": "End the photo consents to a text that changes and ask the families again."
      }
     ]
    },
@@ -3061,6 +3104,12 @@
       "json": "settings",
       "type": "CommSettings",
       "description": "The settings."
+     },
+     {
+      "name": "ending",
+      "json": "ending",
+      "type": "int32",
+      "description": "The change of an audience would end the photo consents of so many children; nothing is stored until end_consents is set."
      }
     ]
    },
@@ -3073,10 +3122,20 @@
      ],
      "attachmentMaxMb": "\u003cnumber\u003e",
      "separateConferences": "\u003ctrue or false: ask the person\u003e",
-     "phoneList": "\u003ctrue or false: ask the person\u003e"
-    }
+     "phoneList": "\u003ctrue or false: ask the person\u003e",
+     "photoAudiences": [
+      {
+       "reach": "\u003cone of: PHOTO_REACH_CLASS, PHOTO_REACH_SCHOOL, PHOTO_REACH_PUBLIC\u003e",
+       "name": "\u003cname\u003e",
+       "description": "\u003cdescription\u003e",
+       "offered": "\u003ctrue or false: ask the person\u003e",
+       "textVersion": "\u003cnumber\u003e"
+      }
+     ]
+    },
+    "endConsents": "\u003ctrue or false: ask the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"settings\":{\"version\":\"\u003cnumber\u003e\",\"attachmentTypes\":[\"\u003cattachment types\u003e\"],\"attachmentMaxMb\":\"\u003cnumber\u003e\",\"separateConferences\":\"\u003ctrue or false: ask the person\u003e\",\"phoneList\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.CommSettingsService/SaveCommSettings"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"settings\":{\"version\":\"\u003cnumber\u003e\",\"attachmentTypes\":[\"\u003cattachment types\u003e\"],\"attachmentMaxMb\":\"\u003cnumber\u003e\",\"separateConferences\":\"\u003ctrue or false: ask the person\u003e\",\"phoneList\":\"\u003ctrue or false: ask the person\u003e\",\"photoAudiences\":[{\"reach\":\"\u003cone of: PHOTO_REACH_CLASS, PHOTO_REACH_SCHOOL, PHOTO_REACH_PUBLIC\u003e\",\"name\":\"\u003cname\u003e\",\"description\":\"\u003cdescription\u003e\",\"offered\":\"\u003ctrue or false: ask the person\u003e\",\"textVersion\":\"\u003cnumber\u003e\"}]},\"endConsents\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.CommSettingsService/SaveCommSettings"
   },
   {
    "service": "ConferenceService",
@@ -4204,6 +4263,415 @@
     "slotId": "\u003cid from a List... answer\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"slotId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceService/RemoveConferenceSlot"
+  },
+  {
+   "service": "ConsentService",
+   "package": "schulkern.comm.v1",
+   "name": "AnswerConsent",
+   "path": "/api/v1/schulkern.comm.v1.ConsentService/AnswerConsent",
+   "feature": "comm",
+   "summary": "Answers a consent form for a child, or changes the answer.",
+   "description": "Answers a consent form for a child, or changes the answer. ABORTED \"stale\" when the author changed the form since the caller read it; PERMISSION_DENIED \"student\" without consent authority or for a child the form did not reach; NOT_FOUND \"announcement\"; FAILED_PRECONDITION \"no_consent\" for another kind of announcement and for a cancelled one; INVALID_ARGUMENT as SetPhotoConsent.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.consents.answer",
+    "row": "Photo consent and consent forms",
+    "roles": [
+     "GUARDIAN",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "ABORTED",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "stale",
+    "student",
+    "announcement",
+    "no_consent"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "AnswerConsentRequest",
+    "fullName": "schulkern.comm.v1.AnswerConsentRequest",
+    "description": "Answers a consent form.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made by the client: the same key runs the command once."
+     },
+     {
+      "name": "announcement_id",
+      "json": "announcementId",
+      "type": "string",
+      "description": "The form."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
+     },
+     {
+      "name": "agrees",
+      "json": "agrees",
+      "type": "bool",
+      "description": "Agree (true) or not (false)."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int32",
+      "description": "The version of the form she read (ConsentDetails.version, ConsentForm.version)."
+     },
+     {
+      "name": "guardian_user_id",
+      "json": "guardianUserId",
+      "type": "string",
+      "description": "For the office: the guardian whose paper it enters; empty for the caller's own answer."
+     },
+     {
+      "name": "note",
+      "json": "note",
+      "type": "string",
+      "description": "For the office: where the paper is, 1 to 300 characters."
+     }
+    ]
+   },
+   "response": {
+    "name": "AnswerConsentResponse",
+    "fullName": "schulkern.comm.v1.AnswerConsentResponse",
+    "description": "The answer as it stands.",
+    "fields": [
+     {
+      "name": "child",
+      "json": "child",
+      "type": "ChildRegistration",
+      "description": "The child on the form; unset for the office."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "announcementId": "\u003cid from a List... answer\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "agrees": "\u003ctrue or false: ask the person\u003e",
+    "version": "\u003cnumber\u003e",
+    "guardianUserId": "\u003cid from a List... answer\u003e",
+    "note": "\u003cfree text from the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"announcementId\":\"\u003cid from a List... answer\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\",\"agrees\":\"\u003ctrue or false: ask the person\u003e\",\"version\":\"\u003cnumber\u003e\",\"guardianUserId\":\"\u003cid from a List... answer\u003e\",\"note\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConsentService/AnswerConsent"
+  },
+  {
+   "service": "ConsentService",
+   "package": "schulkern.comm.v1",
+   "name": "ListConsents",
+   "path": "/api/v1/schulkern.comm.v1.ConsentService/ListConsents",
+   "feature": "comm",
+   "summary": "The consents of the caller's children, or for the office those of one student.",
+   "description": "The consents of the caller's children, or for the office those of one student. PERMISSION_DENIED \"student\" for a student of somebody else; INVALID_ARGUMENT \"student_id\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.consents.read",
+    "row": "Photo consent and consent forms",
+    "roles": [
+     "GUARDIAN",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "student",
+    "student_id"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListConsentsRequest",
+    "fullName": "schulkern.comm.v1.ListConsentsRequest",
+    "description": "Asks for consents.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "For the office: the student; empty for the caller's own children."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListConsentsResponse",
+    "fullName": "schulkern.comm.v1.ListConsentsResponse",
+    "description": "The consents by child.",
+    "fields": [
+     {
+      "name": "children",
+      "json": "children",
+      "type": "ChildConsents[]",
+      "description": "The children."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConsentService/ListConsents"
+  },
+  {
+   "service": "ConsentService",
+   "package": "schulkern.comm.v1",
+   "name": "ListTakedowns",
+   "path": "/api/v1/schulkern.comm.v1.ConsentService/ListTakedowns",
+   "feature": "comm",
+   "summary": "The photos to take down outside Schulkern, because the consent for the public was revoked; for the office.",
+   "description": "The photos to take down outside Schulkern, because the consent for the public was revoked; for the office. The open ones first, at most 100. PERMISSION_DENIED for everybody else.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.consents.takedowns",
+    "row": "Photo consent and consent forms",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListTakedownsRequest",
+    "fullName": "schulkern.comm.v1.ListTakedownsRequest",
+    "description": "Asks for the photos to take down.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListTakedownsResponse",
+    "fullName": "schulkern.comm.v1.ListTakedownsResponse",
+    "description": "The photos to take down.",
+    "fields": [
+     {
+      "name": "takedowns",
+      "json": "takedowns",
+      "type": "PhotoTakedown[]",
+      "description": "By child."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConsentService/ListTakedowns"
+  },
+  {
+   "service": "ConsentService",
+   "package": "schulkern.comm.v1",
+   "name": "SetPhotoConsent",
+   "path": "/api/v1/schulkern.comm.v1.ConsentService/SetPhotoConsent",
+   "feature": "comm",
+   "summary": "Gives, refuses or revokes the photo consent of a child for an audience.",
+   "description": "Gives, refuses or revokes the photo consent of a child for an audience. Without it the photos on which the child is tagged are hidden at once, also at their direct address, and whoever decided it gets a confirmation. ABORTED \"stale\" for another version of the text than the one that holds; PERMISSION_DENIED \"student\" without consent authority, \"guardian_user_id\" when somebody but the office decides for another person; INVALID_ARGUMENT \"reach\" for an audience the school does not offer (refusing always works), \"guardian_user_id\" for a person who may not consent for the child, \"note\" for a paper without one.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.consents.answer",
+    "row": "Photo consent and consent forms",
+    "roles": [
+     "GUARDIAN",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "ABORTED",
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "stale",
+    "student",
+    "guardian_user_id",
+    "reach",
+    "note"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SetPhotoConsentRequest",
+    "fullName": "schulkern.comm.v1.SetPhotoConsentRequest",
+    "description": "Decides about a photo consent.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made by the client: the same key runs the command once."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
+     },
+     {
+      "name": "reach",
+      "json": "reach",
+      "type": "PhotoReach",
+      "description": "The audience.",
+      "values": [
+       "PHOTO_REACH_UNSPECIFIED",
+       "PHOTO_REACH_CLASS",
+       "PHOTO_REACH_SCHOOL",
+       "PHOTO_REACH_PUBLIC"
+      ]
+     },
+     {
+      "name": "granted",
+      "json": "granted",
+      "type": "bool",
+      "description": "Give it (true), or refuse or revoke it (false)."
+     },
+     {
+      "name": "text_version",
+      "json": "textVersion",
+      "type": "int32",
+      "description": "The version of the text she read (PhotoConsent.text_version)."
+     },
+     {
+      "name": "guardian_user_id",
+      "json": "guardianUserId",
+      "type": "string",
+      "description": "For the office: the guardian whose paper it enters; empty for the caller's own decision."
+     },
+     {
+      "name": "note",
+      "json": "note",
+      "type": "string",
+      "description": "For the office: where the paper is, 1 to 300 characters."
+     }
+    ]
+   },
+   "response": {
+    "name": "SetPhotoConsentResponse",
+    "fullName": "schulkern.comm.v1.SetPhotoConsentResponse",
+    "description": "The consent as it stands.",
+    "fields": [
+     {
+      "name": "child",
+      "json": "child",
+      "type": "ChildConsents",
+      "description": "The child with all consents."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "reach": "\u003cone of: PHOTO_REACH_CLASS, PHOTO_REACH_SCHOOL, PHOTO_REACH_PUBLIC\u003e",
+    "granted": "\u003ctrue or false: ask the person\u003e",
+    "textVersion": "\u003cnumber\u003e",
+    "guardianUserId": "\u003cid from a List... answer\u003e",
+    "note": "\u003cfree text from the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"reach\":\"\u003cone of: PHOTO_REACH_CLASS, PHOTO_REACH_SCHOOL, PHOTO_REACH_PUBLIC\u003e\",\"granted\":\"\u003ctrue or false: ask the person\u003e\",\"textVersion\":\"\u003cnumber\u003e\",\"guardianUserId\":\"\u003cid from a List... answer\u003e\",\"note\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConsentService/SetPhotoConsent"
+  },
+  {
+   "service": "ConsentService",
+   "package": "schulkern.comm.v1",
+   "name": "SettleTakedown",
+   "path": "/api/v1/schulkern.comm.v1.ConsentService/SettleTakedown",
+   "feature": "comm",
+   "summary": "Notes that the office looked and took down what it could.",
+   "description": "Notes that the office looked and took down what it could. FAILED_PRECONDITION \"done\" when a colleague was faster or the consent holds again; INVALID_ARGUMENT \"takedown_id\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.consents.takedowns",
+    "row": "Photo consent and consent forms",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "done",
+    "takedown_id"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SettleTakedownRequest",
+    "fullName": "schulkern.comm.v1.SettleTakedownRequest",
+    "description": "Settles an entry.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made by the client: the same key runs the command once."
+     },
+     {
+      "name": "takedown_id",
+      "json": "takedownId",
+      "type": "string",
+      "description": "The entry."
+     }
+    ]
+   },
+   "response": {
+    "name": "SettleTakedownResponse",
+    "fullName": "schulkern.comm.v1.SettleTakedownResponse",
+    "description": "Done.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "takedownId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"takedownId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConsentService/SettleTakedown"
   },
   {
    "service": "PhoneListService",

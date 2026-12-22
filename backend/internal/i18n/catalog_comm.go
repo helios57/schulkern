@@ -20,6 +20,24 @@ const (
 	NoticeLateApproved Key = "notice.event.late_approved"
 	NoticeLateDeclined Key = "notice.event.late_declined"
 
+	// NoticeTopicConsent is the topic of the consents. The others take {student}, {child}, {audience} or {title}, {name} and {until}.
+	NoticeTopicConsent       Key = "notice.topic.consent"
+	NoticePhotoOffClass      Key = "notice.consent.off.class"
+	NoticePhotoOffSchool     Key = "notice.consent.off.school"
+	NoticePhotoOffSchoolOnly Key = "notice.consent.off.school_only"
+	NoticePhotoOffPublic     Key = "notice.consent.off.public"
+	NoticePhotoYes           Key = "notice.consent.photo.yes"
+	NoticePhotoNo            Key = "notice.consent.photo.no"
+	NoticePhotoAsk           Key = "notice.consent.photo.ask"
+	NoticeFormYes            Key = "notice.consent.form.yes"
+	NoticeFormNo             Key = "notice.consent.form.no"
+	NoticeFormAgain          Key = "notice.consent.form.again"
+	NoticeFormLate           Key = "notice.consent.form.late"
+	NoticeFormWithdrawn      Key = "notice.consent.form.withdrawn"
+	NoticeFormReminder       Key = "notice.consent.form.reminder"
+	NoticeTakedown           Key = "notice.consent.takedown"
+	// NoticeConsentNew takes {title} and {until}.
+	NoticeConsentNew Key = "notice.consent.new"
 	// NoticeTopicConference is the topic of the conferences with parents; their notices take {student}, {when} and {teacher}.
 	NoticeTopicConference  Key = "notice.topic.conference"
 	NoticeConferencesOpen  Key = "notice.conference.open"
@@ -72,6 +90,22 @@ var commCatalogs = map[Locale]map[Key]string{
 		NoticeEventRegister:        "Neuer Anlass am {day}: «{title}». Anmelden bis {until}.",
 		NoticeEventChanged:         "{student}: «{title}» wurde geändert. {changes}",
 		NoticeEventCancelled:       "{student}: «{title}» ist abgesagt.",
+		NoticeTopicConsent:         "Einwilligung",
+		NoticeConsentNew:           "Einwilligung nötig: «{title}», Antwort bis {until}.",
+		NoticePhotoOffClass:        "Foto-Einwilligung für {student} («{audience}») gilt nicht: Fotos mit {student} in Mitteilungen an die Klasse sind in Schulkern ausgeblendet.",
+		NoticePhotoOffSchool:       "Foto-Einwilligung für {student} («{audience}») gilt nicht: Fotos mit {student} in Mitteilungen an die Schule sind in Schulkern ausgeblendet.",
+		NoticePhotoOffSchoolOnly:   "Foto-Einwilligung für {student} («{audience}») gilt nicht: Fotos mit {student} in Mitteilungen an die Schule sind in Schulkern ausgeblendet. Fotos in Mitteilungen an die Klasse bleiben, bis du auch diese Einwilligung widerrufst.",
+		NoticePhotoOffPublic:       "Foto-Einwilligung für {student} («{audience}») gilt nicht: Die Schule veröffentlicht keine neuen Fotos und nimmt weg, was sie ausserhalb von Schulkern wegnehmen kann.",
+		NoticePhotoYes:             "{name} hat für {student} in Fotos eingewilligt («{audience}»).",
+		NoticePhotoNo:              "{name} hat für {student} nicht in Fotos eingewilligt («{audience}»). Das gilt, bis {name} es ändert.",
+		NoticePhotoAsk:             "Die Schule hat geändert, wofür die Foto-Einwilligung gilt. Bitte entscheide für {student} neu.",
+		NoticeFormYes:              "{name} hat für {student} eingewilligt: «{title}».",
+		NoticeFormNo:               "{name} hat für {student} nicht eingewilligt: «{title}». Das gilt, bis {name} es ändert.",
+		NoticeFormAgain:            "«{title}» wurde geändert. Bitte antworte nochmals bis {until}: Die bisherige Antwort galt für die alte Fassung.",
+		NoticeFormLate:             "{child}: Die Einwilligung zu «{title}» gilt nach der Frist nicht mehr.",
+		NoticeTakedown:             "{child}: «Öffentlich» widerrufen. Bitte prüfe Website, Flyer und Zeitung.",
+		NoticeFormWithdrawn:        "«{title}» ist zurückgezogen. Es braucht keine Antwort mehr.",
+		NoticeFormReminder:         "Erinnerung: Deine Antwort zu «{title}» fehlt noch. Bitte antworte bis {until}.",
 		NoticeTopicConference:      "Elterngespräch",
 		NoticeConferencesOpen:      "Elterngespräche mit {teacher} am {when}: Die Termine sind aufgeschaltet.",
 		NoticeConferenceBooked:     "Gespräch zu {student} am {when}: gebucht.",
@@ -105,6 +139,22 @@ var commCatalogs = map[Locale]map[Key]string{
 		NoticeEventRegister:        "Nouvel événement le {day} : « {title} ». Inscription jusqu'au {until}.",
 		NoticeEventChanged:         "{student} : « {title} » a été modifié. {changes}",
 		NoticeEventCancelled:       "{student} : « {title} » est annulé.",
+		NoticeTopicConsent:         "Consentement",
+		NoticeConsentNew:           "Consentement demandé : « {title} », réponse jusqu'au {until}.",
+		NoticePhotoOffClass:        "Le consentement photo pour {student} (« {audience} ») n'est pas valable : les photos avec {student} dans les messages à la classe sont masquées dans Schulkern.",
+		NoticePhotoOffSchool:       "Le consentement photo pour {student} (« {audience} ») n'est pas valable : les photos avec {student} dans les messages à l'école sont masquées dans Schulkern.",
+		NoticePhotoOffSchoolOnly:   "Le consentement photo pour {student} (« {audience} ») n'est pas valable : les photos avec {student} dans les messages à l'école sont masquées dans Schulkern. Celles des messages à la classe restent tant que tu ne révoques pas aussi ce consentement.",
+		NoticePhotoOffPublic:       "Le consentement photo pour {student} (« {audience} ») n'est pas valable : l'école ne publie plus de nouvelles photos et retire ce qu'elle peut retirer hors de Schulkern.",
+		NoticePhotoYes:             "{name} a consenti aux photos pour {student} (« {audience} »).",
+		NoticePhotoNo:              "{name} n'a pas consenti aux photos pour {student} (« {audience} »). Cela vaut jusqu'à ce que {name} le modifie.",
+		NoticePhotoAsk:             "L'école a modifié ce que couvre le consentement photo. Décide à nouveau pour {student}.",
+		NoticeFormYes:              "{name} a consenti pour {student} : « {title} ».",
+		NoticeFormNo:               "{name} n'a pas consenti pour {student} : « {title} ». Cela vaut jusqu'à ce que {name} le modifie.",
+		NoticeFormAgain:            "« {title} » a été modifié. Réponds encore une fois jusqu'au {until} : la réponse donnée valait pour l'ancienne version.",
+		NoticeFormLate:             "{child} : le consentement à « {title} » n'est plus valable après le délai.",
+		NoticeTakedown:             "{child} : consentement public révoqué. Vérifie le site web, les dépliants et le journal.",
+		NoticeFormWithdrawn:        "« {title} » est retiré. Il ne faut plus répondre.",
+		NoticeFormReminder:         "Rappel : ta réponse à « {title} » manque encore. Réponds jusqu'au {until}.",
 		NoticeTopicConference:      "Entretien avec les parents",
 		NoticeConferencesOpen:      "Entretiens avec {teacher} le {when} : les rendez-vous sont ouverts.",
 		NoticeConferenceBooked:     "Entretien pour {student} le {when} : réservé.",
@@ -138,6 +188,22 @@ var commCatalogs = map[Locale]map[Key]string{
 		NoticeEventRegister:        "Nuovo evento il {day}: «{title}». Iscrizione fino al {until}.",
 		NoticeEventChanged:         "{student}: «{title}» è stato modificato. {changes}",
 		NoticeEventCancelled:       "{student}: «{title}» è annullato.",
+		NoticeTopicConsent:         "Consenso",
+		NoticeConsentNew:           "Consenso richiesto: «{title}», risposta entro il {until}.",
+		NoticePhotoOffClass:        "Il consenso foto per {student} («{audience}») non vale: le foto con {student} nelle comunicazioni alla classe sono nascoste in Schulkern.",
+		NoticePhotoOffSchool:       "Il consenso foto per {student} («{audience}») non vale: le foto con {student} nelle comunicazioni alla scuola sono nascoste in Schulkern.",
+		NoticePhotoOffSchoolOnly:   "Il consenso foto per {student} («{audience}») non vale: le foto con {student} nelle comunicazioni alla scuola sono nascoste in Schulkern. Quelle nelle comunicazioni alla classe restano finché non revochi anche quel consenso.",
+		NoticePhotoOffPublic:       "Il consenso foto per {student} («{audience}») non vale: la scuola non pubblica nuove foto e toglie ciò che può togliere fuori da Schulkern.",
+		NoticePhotoYes:             "{name} ha acconsentito alle foto per {student} («{audience}»).",
+		NoticePhotoNo:              "{name} non ha acconsentito alle foto per {student} («{audience}»). Vale finché {name} non lo cambia.",
+		NoticePhotoAsk:             "La scuola ha cambiato ciò per cui vale il consenso foto. Decidi di nuovo per {student}.",
+		NoticeFormYes:              "{name} ha acconsentito per {student}: «{title}».",
+		NoticeFormNo:               "{name} non ha acconsentito per {student}: «{title}». Vale finché {name} non lo cambia.",
+		NoticeFormAgain:            "«{title}» è stato modificato. Rispondi di nuovo entro il {until}: la risposta data valeva per la vecchia versione.",
+		NoticeFormLate:             "{child}: il consenso a «{title}» non vale più dopo il termine.",
+		NoticeTakedown:             "{child}: consenso pubblico revocato. Controlla sito web, volantini e giornale.",
+		NoticeFormWithdrawn:        "«{title}» è ritirato. Non serve più rispondere.",
+		NoticeFormReminder:         "Promemoria: manca ancora la tua risposta a «{title}». Rispondi entro il {until}.",
 		NoticeTopicConference:      "Colloquio con i genitori",
 		NoticeConferencesOpen:      "Colloqui con {teacher} il {when}: gli appuntamenti sono aperti.",
 		NoticeConferenceBooked:     "Colloquio per {student} il {when}: prenotato.",
@@ -171,6 +237,22 @@ var commCatalogs = map[Locale]map[Key]string{
 		NoticeEventRegister:        "New event on {day}: “{title}”. Register until {until}.",
 		NoticeEventChanged:         "{student}: “{title}” was changed. {changes}",
 		NoticeEventCancelled:       "{student}: “{title}” is cancelled.",
+		NoticeTopicConsent:         "Consent",
+		NoticeConsentNew:           "Consent needed: “{title}”, answer by {until}.",
+		NoticePhotoOffClass:        "The photo consent for {student} (“{audience}”) does not hold: photos with {student} in messages to the class are hidden in Schulkern.",
+		NoticePhotoOffSchool:       "The photo consent for {student} (“{audience}”) does not hold: photos with {student} in messages to the school are hidden in Schulkern.",
+		NoticePhotoOffSchoolOnly:   "The photo consent for {student} (“{audience}”) does not hold: photos with {student} in messages to the school are hidden in Schulkern. Those in messages to the class stay until you revoke that consent too.",
+		NoticePhotoOffPublic:       "The photo consent for {student} (“{audience}”) does not hold: the school publishes no new photos and takes down what it can outside Schulkern.",
+		NoticePhotoYes:             "{name} agreed to photos of {student} (“{audience}”).",
+		NoticePhotoNo:              "{name} did not agree to photos of {student} (“{audience}”). This holds until {name} changes it.",
+		NoticePhotoAsk:             "The school changed what the photo consent is for. Please decide for {student} again.",
+		NoticeFormYes:              "{name} agreed for {student}: “{title}”.",
+		NoticeFormNo:               "{name} did not agree for {student}: “{title}”. This holds until {name} changes it.",
+		NoticeFormAgain:            "“{title}” was changed. Please answer again by {until}: the answer so far was for the old version.",
+		NoticeFormLate:             "{child}: the consent to “{title}” does not hold any more after the deadline.",
+		NoticeTakedown:             "{child}: public consent revoked. Please check the website, flyers and the newspaper.",
+		NoticeFormWithdrawn:        "“{title}” is withdrawn. No answer is needed any more.",
+		NoticeFormReminder:         "Reminder: your answer to “{title}” is still missing. Please answer by {until}.",
 		NoticeTopicConference:      "Conference with parents",
 		NoticeConferencesOpen:      "Conferences with {teacher} on {when}: the slots are open.",
 		NoticeConferenceBooked:     "Conference about {student} on {when}: booked.",

@@ -1,6 +1,7 @@
 package comm
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -36,11 +37,14 @@ const (
 
 	letter = "LETTER"
 	event  = "EVENT"
+	// consent is a consent form.
+	consent = "CONSENT"
 )
 
 var kindNames = map[commv1.AnnouncementKind]string{
-	commv1.AnnouncementKind_ANNOUNCEMENT_KIND_LETTER: letter,
-	commv1.AnnouncementKind_ANNOUNCEMENT_KIND_EVENT:  event,
+	commv1.AnnouncementKind_ANNOUNCEMENT_KIND_LETTER:  letter,
+	commv1.AnnouncementKind_ANNOUNCEMENT_KIND_EVENT:   event,
+	commv1.AnnouncementKind_ANNOUNCEMENT_KIND_CONSENT: consent,
 }
 
 func kindOf(name string) commv1.AnnouncementKind {
@@ -77,6 +81,10 @@ type record struct {
 	cancelledBy, cancelMessage   string
 	version                      int64
 	ids, names                   []string // of the audience
+	question                     string   // of a consent form
+	answerUntil                  *time.Time
+	photoAudience                string // its name, once photos are published
+	edition                      int32  // the version of a consent form
 }
 
 const selectRecord = `
@@ -87,12 +95,13 @@ const selectRecord = `
 	       ARRAY(SELECT coalesce(x.level_id, x.class_id, x.student_id)::text FROM announcement_audiences x WHERE x.announcement_id = a.announcement_id ORDER BY 1),
 	       ARRAY(SELECT coalesce(l.name, c.name) FROM announcement_audiences x LEFT JOIN school_levels l ON l.level_id = x.level_id
 	             LEFT JOIN classes c ON c.class_id = x.class_id
-	             WHERE x.announcement_id = a.announcement_id AND x.student_id IS NULL ORDER BY l.grade_from, c.name)
+	             WHERE x.announcement_id = a.announcement_id AND x.student_id IS NULL ORDER BY l.grade_from, c.name),
+	       coalesce(a.consent_question, ''), a.answer_until, coalesce((SELECT pa.name FROM photo_audiences pa WHERE pa.reach = a.photo_reach), ''), a.consent_version
 	FROM announcements a LEFT JOIN users u ON u.user_id = a.author_user_id LEFT JOIN users cu ON cu.user_id = a.cancelled_by`
 
 func scanRecord(r pgx.CollectableRow) (a record, err error) {
 	err = r.Scan(&a.id, &a.kind, &a.state, &a.title, &a.body, &a.author, &a.authorName, &a.audience, &a.group, &a.day, &a.until, &a.from, &a.to, &a.place,
-		&a.registration, &a.questions, &a.updated, &a.publishedAt, &a.cancelledAt, &a.cancelledBy, &a.cancelMessage, &a.version, &a.ids, &a.names)
+		&a.registration, &a.questions, &a.updated, &a.publishedAt, &a.cancelledAt, &a.cancelledBy, &a.cancelMessage, &a.version, &a.ids, &a.names, &a.question, &a.answerUntil, &a.photoAudience, &a.edition)
 	return a, err
 }
 
@@ -129,6 +138,23 @@ func (a record) event() *commv1.EventDetails {
 	}
 	return &commv1.EventDetails{Day: wireDay(a.day), StartsAt: a.from, EndsAt: a.to, Place: a.place, Registration: a.registration,
 		RegisterUntil: wireDay(a.until), Questions: a.questions}
+}
+
+// consent is what a consent form asks; nil for another kind.
+func (a record) consent() *commv1.ConsentDetails {
+	if a.kind != consent {
+		return nil
+	}
+	return &commv1.ConsentDetails{Question: a.question, AnswerUntil: wireDay(a.answerUntil), Version: a.edition}
+}
+
+// mayAnswer: a guardian with custody registers a child for an event before its day is over; one with consent authority answers a consent
+// form as long as it stands.
+func (a record) mayAnswer(k kid, today time.Time) bool {
+	if a.kind == consent {
+		return a.state == published && k.consents
+	}
+	return a.registration && a.state == published && !a.overOn(today) && k.custody
 }
 
 func (a record) audienceNames() []string {
@@ -223,8 +249,12 @@ func (r reader) answers(ctx context.Context, tx pgx.Tx, list []record) (map[stri
 	var left bool
 	_, err = pgx.ForEachRow(rows, []any{&id, &student, &name, &coming, &given, &by, &at, &left}, func() error {
 		a := byID[id]
+		if a.kind == consent && r.kids[student].self {
+			// A student reads the form and never what her parents decided about her (PROFILES §3).
+			return nil
+		}
 		row := &commv1.ChildRegistration{StudentId: student, FirstName: name, State: recorded(coming), Answers: slices.Clone(given), ByName: by,
-			Left: left, MayAnswer: a.registration && a.state == published && !left && !a.overOn(r.today) && r.kids[student].custody}
+			Left: left, MayAnswer: !left && a.mayAnswer(r.kids[student], r.today)}
 		if at != nil {
 			row.At = timestamppb.New(*at)
 		}
@@ -240,6 +270,19 @@ func (r reader) answers(ctx context.Context, tx pgx.Tx, list []record) (map[stri
 		out[id] = append(out[id], row)
 		return nil
 	})
+	if err != nil {
+		return nil, err
+	}
+	// Whoever may consent reads who answered what.
+	answered, err := answersTo(ctx, tx, r.p, iso(r.today), `c.announcement_id = ANY($1::uuid[])`, keys(byID))
+	for _, x := range answered {
+		if !r.kids[x.student].consents {
+			continue
+		}
+		if i := slices.IndexFunc(out[x.form], func(c *commv1.ChildRegistration) bool { return c.StudentId == x.student }); i >= 0 {
+			out[x.form][i].Decisions = append(out[x.form][i].Decisions, x.decision)
+		}
+	}
 	return out, err
 }
 
@@ -288,11 +331,13 @@ func lateRequests(ctx context.Context, tx pgx.Tx, announcements, students []stri
 }
 
 // openForFamily is the condition on an announcement a that its registration is open and nobody has answered for one of the children $1 of
-// whom the person has custody; $2 is today.
-const openForFamily = ` WHERE a.state = 'PUBLISHED' AND a.registration AND a.register_until >= $2::date AND a.event_day >= $2::date AND EXISTS (
-	SELECT 1 FROM announcement_students x WHERE x.announcement_id = a.announcement_id AND x.student_id = ANY($1::uuid[]) AND x.left_on IS NULL
+// whom the person has custody, or of a consent form for one of $3, for whom she has consent authority; $2 is today.
+const openForFamily = ` WHERE a.state = 'PUBLISHED' AND CASE WHEN a.kind = 'CONSENT' THEN a.answer_until >= $2::date
+	ELSE a.registration AND a.register_until >= $2::date AND a.event_day >= $2::date END AND EXISTS (
+	SELECT 1 FROM announcement_students x WHERE x.announcement_id = a.announcement_id AND x.left_on IS NULL
+	  AND x.student_id = ANY(CASE WHEN a.kind = 'CONSENT' THEN $3::uuid[] ELSE $1::uuid[] END)
 	  AND NOT EXISTS (SELECT 1 FROM announcement_responses r WHERE r.announcement_id = x.announcement_id AND r.student_id = x.student_id))
-	ORDER BY a.register_until, a.announcement_id`
+	ORDER BY coalesce(a.answer_until, a.register_until), a.announcement_id`
 
 // ListAnnouncements lists what the caller reads and what she wrote, the newest first; what is to do is complete, however long the list.
 func (s AnnouncementService) ListAnnouncements(ctx context.Context, req *commv1.ListAnnouncementsRequest) (*commv1.ListAnnouncementsResponse, error) {
@@ -348,13 +393,16 @@ func (s AnnouncementService) ListAnnouncements(ctx context.Context, req *commv1.
 		// Whoever writes reads what is to do for her own children in the view of the family.
 		var todo []record
 		if !out.MayWrite {
-			var custody []string
+			custody, consents := []string{}, []string{}
 			for id, k := range r.kids {
 				if k.custody {
 					custody = append(custody, id)
 				}
+				if k.consents {
+					consents = append(consents, id)
+				}
 			}
-			rows, err := tx.Query(ctx, selectRecord+openForFamily, custody, iso(r.today))
+			rows, err := tx.Query(ctx, selectRecord+openForFamily, custody, iso(r.today), consents)
 			if err != nil {
 				return err
 			}
@@ -374,7 +422,7 @@ func (s AnnouncementService) ListAnnouncements(ctx context.Context, req *commv1.
 			row := a.row()
 			row.Children, row.Unread = answers[a.id], !slices.Contains(opened, a.id)
 			for _, c := range row.Children {
-				row.ToDo = row.ToDo || (c.MayAnswer && c.Holds == commv1.RegistrationState_REGISTRATION_STATE_OPEN && !a.lateOn(r.today))
+				row.ToDo = row.ToDo || (c.MayAnswer && c.Holds == commv1.RegistrationState_REGISTRATION_STATE_OPEN && !a.lateOn(r.today) && (a.answerUntil == nil || !a.answerUntil.Before(r.today)))
 			}
 			return row
 		}
@@ -394,7 +442,7 @@ func (a record) row() *commv1.AnnouncementRow {
 		at = *a.publishedAt
 	}
 	return &commv1.AnnouncementRow{Id: a.id, Kind: kindOf(a.kind), State: stateOf(a.state), Title: a.title, Audience: &commv1.Audience{Kind: audienceOf(a.audience), GroupName: a.group},
-		AudienceNames: a.audienceNames(), AuthorName: a.authorName, At: timestamppb.New(at), Day: wireDay(a.day), RegisterUntil: wireDay(a.until)}
+		AudienceNames: a.audienceNames(), AuthorName: a.authorName, At: timestamppb.New(at), Day: wireDay(a.day), RegisterUntil: wireDay(cmp.Or(a.until, a.answerUntil))}
 }
 
 // managed are the rows of whoever manages the announcements, with their counters.
@@ -421,7 +469,7 @@ func managed(ctx context.Context, tx pgx.Tx, today time.Time, list []record) ([]
 	// The list shows the households that have read it where it has no registrations to count.
 	var letters []string
 	for _, a := range list {
-		if a.state != draft && !a.registration {
+		if a.state != draft && !a.registration && a.kind != consent {
 			letters = append(letters, a.id)
 		}
 	}
@@ -462,7 +510,7 @@ func (r reader) wire(ctx context.Context, tx pgx.Tx, a record) (*commv1.Announce
 	manages := a.managedBy(r.p)
 	out := &commv1.Announcement{
 		Id: a.id, Version: a.version, State: stateOf(a.state), AudienceNames: a.audienceNames(), AuthorName: a.authorName, Manages: manages,
-		Content: &commv1.AnnouncementContent{Kind: kindOf(a.kind), Title: a.title, Text: a.body, Event: a.event(),
+		Content: &commv1.AnnouncementContent{Kind: kindOf(a.kind), Title: a.title, Text: a.body, Event: a.event(), Consent: a.consent(),
 			Audience: &commv1.Audience{Kind: audienceOf(a.audience), GroupName: a.group}},
 		CancelMessage: a.cancelMessage, CancelledBy: a.cancelledBy, AfterDeadline: a.lateOn(r.today), Over: a.overOn(r.today),
 	}
@@ -472,13 +520,17 @@ func (r reader) wire(ctx context.Context, tx pgx.Tx, a record) (*commv1.Announce
 	if a.cancelledAt != nil {
 		out.CancelledAt = timestamppb.New(*a.cancelledAt)
 	}
-	files, err := attachments(ctx, tx, a.id)
+	files, err := attachments(ctx, tx, r.today, a.id)
 	if err != nil {
 		return nil, err
 	}
 	for _, f := range files {
 		out.Attachments = append(out.Attachments, f.wire())
 		out.Content.AttachmentIds = append(out.Content.AttachmentIds, f.id)
+	}
+	out.PhotoAudience = a.photoAudience
+	if out.Content.Photos, err = photosOf(ctx, tx, r.today, a.id, manages); err != nil {
+		return nil, err
 	}
 	if manages {
 		out.Content.Audience.Ids = a.ids

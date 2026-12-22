@@ -1,8 +1,10 @@
-// CommSettingsService: the settings of the communication (feature comm; REQ-CUST-COMM-007, -014, -017; board SettingsSchool, card
+// CommSettingsService: the settings of the communication (feature comm; REQ-CUST-COMM-007, -013, -014, -017; board SettingsSchool, card
 // *Kommunikation*). Each slice of milestone 8A adds its own.
 syntax = "proto3";
 
 package schulkern.comm.v1;
+
+import "schulkern/comm/v1/consents.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1;commv1";
 
@@ -13,6 +15,7 @@ service CommSettingsService {
   rpc GetCommSettings(GetCommSettingsRequest) returns (GetCommSettingsResponse);
   // Saves the settings; they hold for what is written from now on. INVALID_ARGUMENT names the field ("attachment_types",
   // "attachment_max_mb"); ABORTED "stale" when someone else saved since the version was read; PERMISSION_DENIED.
+  // Another name or description of a photo audience answers with ending and stores nothing until end_consents, while consents hold.
   rpc SaveCommSettings(SaveCommSettingsRequest) returns (SaveCommSettingsResponse);
 }
 
@@ -28,6 +31,22 @@ message CommSettings {
   bool separate_conferences = 4;
   // *Telefonliste anbieten*: guardians may share a number with the classes of their children.
   bool phone_list = 5;
+  // The audiences of the photo consent, one for each reach.
+  repeated PhotoAudience photo_audiences = 6;
+}
+
+// An audience the families consent to for photos.
+message PhotoAudience {
+  // How far a photo goes.
+  PhotoReach reach = 1;
+  // Its name, 1 to 40 characters, another one for each audience.
+  string name = 2;
+  // Who that is, at most 120 characters.
+  string description = 3;
+  // The school asks for it. A consent that was given for one it no longer asks for holds until it is revoked.
+  bool offered = 4;
+  // The version of the name and the description: another text ends the consents to the old one. Ignored on input.
+  int32 text_version = 5;
 }
 
 // Asks for the settings.
@@ -45,12 +64,16 @@ message SaveCommSettingsRequest {
   string idempotency_key = 1;
   // The settings with the version they were read with.
   CommSettings settings = 2;
+  // End the photo consents to a text that changes and ask the families again.
+  bool end_consents = 3;
 }
 
 // The saved settings.
 message SaveCommSettingsResponse {
   // The settings.
   CommSettings settings = 1;
+  // The change of an audience would end the photo consents of so many children; nothing is stored until end_consents is set.
+  int32 ending = 2;
 }
 
 // Live event: the settings of the communication were saved.

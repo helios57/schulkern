@@ -27,7 +27,7 @@
     <div class="sk-banner" role="status" data-e2e="comm.item.cancelled">
       <sk-icon name="alert" />
       <div class="sk-grow">
-        <strong>{{ i18n.t('comm.cancelled') }}</strong>
+        <strong>{{ i18n.t(consent() ? 'comm.consent.withdrawn' : 'comm.cancelled') }}</strong>
         <div>
           @if (a.cancelMessage) {
             «{{ a.cancelMessage }}»
@@ -55,6 +55,27 @@
             <dd class="sk-num">{{ date(e.registerUntil) }}</dd>
           }
         </dl>
+      }
+      @if (consent(); as c) {
+        <dl class="sk-kv">
+          <dt>{{ i18n.t('comm.field.answerUntil') }}</dt>
+          <dd class="sk-num" data-e2e="comm.item.answerUntil">{{ date(c.answerUntil) }}</dd>
+        </dl>
+      }
+      @if (photos().length > 0) {
+        <ul class="sk-cm-photos" [attr.aria-label]="i18n.t('comm.photos')" data-e2e="comm.item.photos">
+          @for (p of photos(); track p.attachmentId) {
+            <li>
+              <sk-comm-photo [file]="p.attachmentId" [label]="i18n.t('comm.photo.n', { n: $index + 1 })" />
+            </li>
+          }
+        </ul>
+        <p class="sk-xs sk-muted sk-m0">{{ i18n.t('comm.photos.private') }}</p>
+      }
+      @if (hidden(); as text) {
+        <div class="sk-row sk-row--info" role="note" data-e2e="comm.item.hidden">
+          <sk-icon name="info" /><span class="sk-grow">{{ text }}</span>
+        </div>
       }
       @for (f of a.attachments; track f.id) {
         <div class="sk-row sk-cm-file" data-e2e="comm.item.file">
@@ -95,10 +116,23 @@
         <sk-register-card class="sk-cm-side" [announcement]="a" [child]="c" (changed)="take($event)" />
       }
     }
+    @if (consent()) {
+      @for (c of a.children; track c.studentId) {
+        <sk-consent-card
+          class="sk-cm-side"
+          [announcement]="a"
+          [child]="c"
+          (changed)="take($event)"
+          (outdated)="reload()"
+        />
+      }
+    }
     @if (list(); as l) {
       <section class="sk-card sk-vstack sk-cm-table" aria-labelledby="cm-regs" data-e2e="comm.registrations">
         <div class="sk-cluster">
-          <h2 class="sk-h3 sk-grow" id="cm-regs">{{ i18n.t('comm.registrations') }}</h2>
+          <h2 class="sk-h3 sk-grow" id="cm-regs">
+            {{ i18n.t(consent() ? 'comm.consent.answers' : 'comm.registrations') }}
+          </h2>
           <span skChip tone="primary" data-e2e="comm.registrations.count"><sk-icon name="people" />{{ count() }}</span>
           <span class="sk-xs sk-muted sk-cluster"
             ><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('comm.live') }}</span
@@ -111,7 +145,7 @@
               @for (q of l.questions; track $index) {
                 <th scope="col">{{ q }}</th>
               }
-              <th scope="col">{{ i18n.t('comm.registrations.state') }}</th>
+              <th scope="col">{{ i18n.t(consent() ? 'comm.consent.answer' : 'comm.registrations.state') }}</th>
               <th scope="col">{{ i18n.t('comm.registrations.by') }}</th>
             </tr>
           </thead>
@@ -126,8 +160,8 @@
                 }
                 <td [attr.data-label]="i18n.t('comm.registrations.state')">
                   <span class="sk-stack">
-                    <span skChip [tone]="states[r.state]!.tone"
-                      ><sk-icon [name]="states[r.state]!.icon" />{{ i18n.t(states[r.state]!.key) }}</span
+                    <span skChip [tone]="states()[r.state]!.tone"
+                      ><sk-icon [name]="states()[r.state]!.icon" />{{ i18n.t(states()[r.state]!.key) }}</span
                     >
                     @if (r.exceptionReason) {
                       <span skChip tone="warn" [attr.title]="r.exceptionReason" data-e2e="comm.registrations.exception"
@@ -150,9 +184,11 @@
           </tbody>
         </table>
         <div class="sk-actions">
-          <button skButton (click)="csv()" data-e2e="comm.registrations.csv">
-            <sk-icon name="download" />{{ i18n.t('comm.registrations.csv') }}
-          </button>
+          @if (!consent()) {
+            <button skButton (click)="csv()" data-e2e="comm.registrations.csv">
+              <sk-icon name="download" />{{ i18n.t('comm.registrations.csv') }}
+            </button>
+          }
           @if (l.requests > 0) {
             <a skButton routerLink="/requests" data-e2e="comm.registrations.requests">
               {{ i18n.t('comm.registrations.requests', { n: l.requests }) }}
@@ -166,6 +202,7 @@
         class="sk-cm-side"
         [announcementId]="a.id"
         [receipts]="r"
+        [form]="!!consent()"
         [open]="!cancelled() && !a.over"
         (changed)="receipts.set($event)"
       />

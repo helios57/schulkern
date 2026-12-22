@@ -183,3 +183,57 @@
 .sk-cm-time {
   min-width: 52px;
 }
+
+/* The photos of a letter, side by side where there is room (boards AnnouncementEdit, AnnouncementDetail). */
+.sk-cm-photos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+}
+.sk-cm-photo,
+.sk-cm-photo > a {
+  display: block;
+}
+.sk-cm-photo img,
+.sk-cm-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+  color: var(--sk-muted);
+}
+/* The audiences of the photo consent (board Consents). */
+.sk-cm-consents {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sk-cm-consents > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-height: 60px;
+  padding: 8px 0;
+  border-top: 1px solid var(--sk-border);
+}
+.sk-cm-consents > li > .sk-grow {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+/* What one decides and who decided what, under the audience. */
+.sk-cm-decide {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+.sk-cm-under {
+  padding: 0 12px 10px;
+}

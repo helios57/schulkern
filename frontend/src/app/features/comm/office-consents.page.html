@@ -1,0 +1,172 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1" data-e2e="consents.title">{{ i18n.t('comm.consents') }}</h1>
+    <sk-post-tabs />
+  </div>
+</header>
+@if (failed()) {
+  <p class="sk-error" role="alert"><sk-icon name="alert" />{{ i18n.t('comm.consents.error.load') }}</p>
+}
+@if (error(); as text) {
+  <p class="sk-error" role="alert" data-e2e="consents.error"><sk-icon name="alert" />{{ text }}</p>
+}
+<div class="sk-sm sk-strong" role="status" data-e2e="consents.said">{{ said() }}</div>
+<div class="sk-cols">
+  <section class="sk-card sk-vstack sk-cm-col" aria-labelledby="oc-down" data-e2e="consents.takedowns">
+    <div>
+      <h2 class="sk-h3" id="oc-down">{{ i18n.t('comm.takedown') }}</h2>
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('comm.takedown.help') }}</p>
+    </div>
+    @for (t of takedowns(); track t.takedownId) {
+      <div class="sk-row sk-cm-file" data-e2e="consents.takedown">
+        <span class="sk-grow sk-cm-lines">
+          <span class="sk-strong"
+            >{{ t.studentName }} <span class="sk-xs sk-muted">{{ t.className }}</span></span
+          >
+          <span class="sk-sm sk-num">{{ i18n.t('comm.takedown.since', { at: at(t.askedAt) }) }}</span>
+          @if (t.doneAt) {
+            <span class="sk-sm sk-muted sk-num" data-e2e="consents.takedown.done">{{
+              i18n.t('comm.takedown.done', { name: t.doneByName, at: at(t.doneAt) })
+            }}</span>
+          }
+        </span>
+        @if (!t.doneAt) {
+          <button
+            skButton
+            [disabled]="busy()"
+            [attr.aria-label]="i18n.t('comm.takedown.settle.n', { name: t.studentName })"
+            (click)="settle(t)"
+            data-e2e="consents.takedown.settle"
+          >
+            <sk-icon name="check" />{{ i18n.t('comm.takedown.settle') }}
+          </button>
+        }
+      </div>
+    } @empty {
+      @if (takedowns()) {
+        <p class="sk-m0 sk-muted" data-e2e="consents.takedown.none">{{ i18n.t('comm.takedown.none') }}</p>
+      }
+    }
+  </section>
+  <section class="sk-card sk-vstack sk-cm-col" aria-labelledby="oc-child">
+    <h2 class="sk-h3" id="oc-child">{{ i18n.t('comm.paper.child') }}</h2>
+    <sk-field [label]="i18n.t('comm.photos.search')">
+      <input
+        skInput
+        type="search"
+        autocomplete="off"
+        [value]="search()"
+        (input)="search.set(value($event))"
+        data-e2e="consents.search"
+      />
+    </sk-field>
+    @for (s of found(); track s.id) {
+      <button type="button" class="sk-row sk-cm-pick" (click)="choose(s)" data-e2e="consents.found">
+        <span class="sk-grow"
+          >{{ s.name }} <span class="sk-xs sk-muted">{{ s.className }}</span></span
+        >
+      </button>
+    }
+    @if (child(); as c) {
+      <h3 class="sk-h3" data-e2e="consents.of">{{ c.name }}</h3>
+      <ul class="sk-cm-consents">
+        @for (p of c.photos; track p.reach) {
+          <li data-e2e="consents.photo">
+            <span class="sk-grow">{{ i18n.t('comm.paper.photo', { audience: p.name }) }}</span>
+            <span skChip [tone]="photoStates[p.state]!.tone" data-e2e="consents.photo.state"
+              ><sk-icon [name]="photoStates[p.state]!.icon" />{{ i18n.t(photoStates[p.state]!.key) }}</span
+            >
+            <sk-decisions class="sk-cm-decide" [decisions]="p.decisions" />
+          </li>
+        }
+        @for (f of c.forms; track f.announcementId) {
+          <li data-e2e="consents.form">
+            <span class="sk-grow">{{ f.title }}</span>
+            <span skChip [tone]="f.cancelled ? 'neutral' : states[f.state]!.tone"
+              ><sk-icon [name]="f.cancelled ? 'close' : states[f.state]!.icon" />{{
+                i18n.t(f.cancelled ? 'comm.consent.withdrawn' : states[f.state]!.key)
+              }}</span
+            >
+            <sk-decisions class="sk-cm-decide" [decisions]="f.decisions" />
+          </li>
+        }
+      </ul>
+      @if (c.guardians.length > 0) {
+        <form class="sk-form" novalidate aria-labelledby="oc-paper" (submit)="enter($event)">
+          <h3 class="sk-h3" id="oc-paper">{{ i18n.t('comm.paper') }}</h3>
+          <sk-field
+            [label]="i18n.t('comm.paper.what')"
+            [error]="tried() && !matter() ? i18n.t('comm.paper.what.error') : ''"
+          >
+            <select skInput (change)="matter.set(value($event))" data-e2e="consents.paper.what">
+              <option value="" [selected]="matter() === ''"></option>
+              @for (m of matters(); track m.id) {
+                <option [value]="m.id" [selected]="m.id === matter()">{{ m.name }}</option>
+              }
+            </select>
+          </sk-field>
+          <sk-field
+            [label]="i18n.t('comm.paper.who')"
+            [error]="tried() && !guardian() ? i18n.t('comm.paper.who.error') : ''"
+          >
+            <select skInput (change)="guardian.set(value($event))" data-e2e="consents.paper.who">
+              <option value="" [selected]="guardian() === ''"></option>
+              @for (g of c.guardians; track g.userId) {
+                <option [value]="g.userId" [selected]="g.userId === guardian()">{{ g.name }}</option>
+              }
+            </select>
+          </sk-field>
+          <fieldset class="sk-cm-set">
+            <legend class="sk-label">{{ i18n.t('comm.consent.answer') }}</legend>
+            <label class="sk-check"
+              ><input
+                type="radio"
+                name="oc-answer"
+                [checked]="agrees() === true"
+                (change)="agrees.set(true)"
+                data-e2e="consents.paper.yes"
+              />{{ i18n.t('comm.consent.yes') }}</label
+            >
+            <label class="sk-check"
+              ><input
+                type="radio"
+                name="oc-answer"
+                [checked]="agrees() === false"
+                (change)="agrees.set(false)"
+                data-e2e="consents.paper.no"
+              />{{ i18n.t('comm.consent.no') }}</label
+            >
+            @if (tried() && agrees() === undefined) {
+              <p class="sk-error" role="alert"><sk-icon name="alert" />{{ i18n.t('comm.paper.answer.error') }}</p>
+            }
+          </fieldset>
+          <sk-field
+            [label]="i18n.t('comm.paper.note')"
+            [help]="i18n.t('comm.paper.note.help')"
+            [error]="tried() && !note().trim() ? i18n.t('comm.paper.note.error') : ''"
+          >
+            <input
+              skInput
+              type="text"
+              autocomplete="off"
+              maxlength="300"
+              [value]="note()"
+              (input)="note.set(value($event))"
+              data-e2e="consents.paper.note"
+            />
+          </sk-field>
+          <div class="sk-notice-line" role="note">
+            <sk-icon name="bell" /><span>{{ i18n.t('comm.paper.tell') }}</span>
+          </div>
+          <div class="sk-actions">
+            <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="consents.paper.save">
+              {{ i18n.t('comm.paper.save') }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <p class="sk-m0" data-e2e="consents.paper.nobody">{{ i18n.t('comm.paper.nobody') }}</p>
+      }
+    }
+  </section>
+</div>

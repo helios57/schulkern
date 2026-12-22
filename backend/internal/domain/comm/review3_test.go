@@ -317,6 +317,7 @@ func TestSave_anotherAudienceAfterALostAnswer(t *testing.T) {
 // A command that is sent again gives the first answer again, and what is kept for that names nobody.
 func TestCommands_whatIsKeptForARetry(t *testing.T) {
 	s := newSite(t)
+	s.authority()
 	leo := s.student("Leo", "Keller")
 	twice := func(what string, call func(id string) (proto.Message, error)) proto.Message {
 		t.Helper()
@@ -340,6 +341,15 @@ func TestCommands_whatIsKeptForARetry(t *testing.T) {
 	})
 	twice("reminding", func(id string) (proto.Message, error) {
 		return s.announcements.RemindUnread(s.as(lukas), &commv1.RemindUnreadRequest{IdempotencyKey: id, AnnouncementId: saved.Id})
+	})
+	twice("the consent", func(id string) (proto.Message, error) {
+		return s.consents.SetPhotoConsent(s.as(mirjam), &commv1.SetPhotoConsentRequest{IdempotencyKey: id, StudentId: leo, Reach: forClass, Granted: true, TextVersion: 1})
+	})
+	trip := s.theatre()
+	trip.Audience = s.klasse("3./4. Klasse")
+	form := s.publish(lukas, trip)
+	twice("the answer to a form", func(id string) (proto.Message, error) {
+		return s.consents.AnswerConsent(s.as(mirjam), &commv1.AnswerConsentRequest{IdempotencyKey: id, AnnouncementId: form.Id, StudentId: leo, Agrees: true, Version: 1})
 	})
 	slots := twice("the slots", func(id string) (proto.Message, error) {
 		req := afternoon(s.klasse("3./4. Klasse"))

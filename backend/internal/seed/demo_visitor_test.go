@@ -46,6 +46,7 @@ var visitorSettings = [][2]string{
 		INSERT INTO menu_dishes (week_start, meal_date, menu, dish) SELECT week_start, week_start, 'VEGAN', 'x' FROM m`},
 	{"schedule_settings", `UPDATE schedule_settings SET min_halfdays = 3, notice_days = 28, epoch_start_only = true, row_version = row_version + 1`},
 	{"schedule_level_halfdays", `INSERT INTO schedule_level_halfdays (level_id, mandatory_mask) SELECT level_id, B'1000000000' FROM school_levels LIMIT 1`},
+	{"photo_audiences", `UPDATE photo_audiences SET name = name || ' neu', offered = false`},
 	{"comm_settings", `UPDATE comm_settings SET attachment_types = '{image/png}', attachment_max_mb = 1, separate_conferences = false, phone_list = false, row_version = row_version + 1`},
 }
 

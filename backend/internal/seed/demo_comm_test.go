@@ -27,7 +27,7 @@ func TestReset_theCommunicationOfAVisitorGoes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	settings := `SELECT (to_jsonb(s) - 'row_version')::text FROM comm_settings s`
+	settings := `SELECT (to_jsonb(s) - 'row_version')::text || (SELECT jsonb_agg(a ORDER BY position)::text FROM photo_audiences a) FROM comm_settings s`
 	before := scalar[string](t, pool, settings)
 	for _, sql := range []string{
 		`INSERT INTO announcements (kind, title, author_user_id, audience_kind, created_at, updated_at) SELECT 'LETTER', 'Brief', user_id, 'SCHOOL', now(), now() FROM demo_personas LIMIT 1`,
@@ -36,7 +36,12 @@ func TestReset_theCommunicationOfAVisitorGoes(t *testing.T) {
 		`INSERT INTO comm_sendings (kind, related_id, params, created_at) SELECT 'comm.published', announcement_id, '', now() FROM announcements`,
 		`INSERT INTO conference_series (teacher_user_id, audience_kind, day, minutes, separate_parents, created_at) SELECT user_id, 'COACHEES', '2026-10-07', 30, true, now() FROM demo_personas LIMIT 1`,
 		`UPDATE comm_settings SET attachment_types = '{image/png}', attachment_max_mb = 1, separate_conferences = false, phone_list = false`,
+		`UPDATE photo_audiences SET name = 'x ' || reach, description = '', offered = false`,
+		`INSERT INTO photo_tags (attachment_id, student_id) SELECT attachment_id, (SELECT student_id FROM students LIMIT 1) FROM announcement_attachments`,
 		`INSERT INTO phone_list_consents (guardian_id, student_id, kind, number, text_version, granted_on) SELECT guardian_id, student_id, 'MOBILE', '+41790001122', 1, '2026-10-05' FROM student_guardians LIMIT 1`,
+		`INSERT INTO photo_consents (student_id, reach, user_id, granted, text_version, decided_at) SELECT student_id, 'CLASS', (SELECT user_id FROM demo_personas LIMIT 1), true, 1, now() FROM students LIMIT 1`,
+		`INSERT INTO photo_takedowns (student_id, asked_at) SELECT student_id, now() FROM students LIMIT 1`,
+		`INSERT INTO consent_answers (announcement_id, student_id, user_id, agrees, version, answered_at) SELECT announcement_id, (SELECT student_id FROM students LIMIT 1), author_user_id, true, 1, now() FROM announcements`,
 	} {
 		if _, err := pool.Exec(ctx, sql); err != nil {
 			t.Fatalf("%s: %v", sql, err)
@@ -54,7 +59,7 @@ func TestReset_theCommunicationOfAVisitorGoes(t *testing.T) {
 		}
 	}
 	reset(townsDay)
-	for _, table := range []string{"announcements", "announcement_attachments", "comm_sendings", "conference_series", "phone_list_consents"} {
+	for _, table := range []string{"announcements", "announcement_attachments", "comm_sendings", "conference_series", "photo_consents", "photo_takedowns", "consent_answers", "phone_list_consents"} {
 		if n := scalar[int](t, pool, `SELECT count(*)::int FROM `+table); n != 0 {
 			t.Errorf("%s: %d rows after the reset", table, n)
 		}

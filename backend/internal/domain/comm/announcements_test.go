@@ -817,7 +817,8 @@ func TestSettings(t *testing.T) {
 	}
 	_, err = save(func(c *commv1.CommSettings) { c.AttachmentMaxMb = 7 })
 	s.want("the stale save", err, codes.Aborted, "stale")
-	if text := get[string](s, `SELECT before_value || ' | ' || after_value FROM admin_audit_log WHERE action = 'SETTINGS_CHANGED' AND field = 'comm'`); text != "files=pdf,jpeg,png; mb=10; separate=true; phones=true | files=pdf; mb=5; separate=false; phones=false" {
+	const audiences = "Klasse (Familien und Lehrpersonen der eigenen Klasse) true, Schule (Alle Familien und Mitarbeitenden) true, Öffentlich (Website, Flyer und Zeitung) true"
+	if text := get[string](s, `SELECT before_value || ' | ' || after_value FROM admin_audit_log WHERE action = 'SETTINGS_CHANGED' AND field = 'comm'`); text != "files=pdf,jpeg,png; mb=10; separate=true; phones=true; photos="+audiences+" | files=pdf; mb=5; separate=false; phones=false; photos="+audiences {
 		t.Errorf("the audit row: %q", text)
 	}
 }

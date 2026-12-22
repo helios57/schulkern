@@ -398,6 +398,12 @@ var rpcRules = map[string]Action{
 	"/schulkern.comm.v1.ConferenceService/RemoveConferenceSlot":   ActionConferenceKeep,
 	"/schulkern.comm.v1.ConferenceService/CancelConferenceDay":    ActionConferenceKeep,
 	"/schulkern.comm.v1.ConferenceService/EnterConference":        ActionConferenceKeep,
+	// The consents (slice 8A.8): guardians answer, the office reads.
+	"/schulkern.comm.v1.ConsentService/ListConsents":    ActionConsentsRead,
+	"/schulkern.comm.v1.ConsentService/SetPhotoConsent": ActionConsentsAnswer,
+	"/schulkern.comm.v1.ConsentService/AnswerConsent":   ActionConsentsAnswer,
+	"/schulkern.comm.v1.ConsentService/ListTakedowns":   ActionTakedowns,
+	"/schulkern.comm.v1.ConsentService/SettleTakedown":  ActionTakedowns,
 	// The phone list of a class (slice 8A.10): the guardians of its children.
 	"/schulkern.comm.v1.PhoneListService/GetPhoneList":  ActionPhoneList,
 	"/schulkern.comm.v1.PhoneListService/GetPhoneShare": ActionPhoneList,

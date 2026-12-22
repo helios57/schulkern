@@ -1,3 +1,12 @@
+@if (ready()) {
+  <a class="sk-card sk-account-card sk-ac-link" routerLink="/post/consents" data-e2e="account.consents">
+    <span class="sk-grow">
+      <span class="sk-strong sk-block">{{ i18n.t('comm.consents') }}</span>
+      <span class="sk-sm sk-muted sk-block">{{ i18n.t('comm.consents.card') }}</span>
+    </span>
+    <sk-icon name="chevron" />
+  </a>
+}
 @if (ready() && failed()) {
   <section class="sk-card sk-account-card" aria-labelledby="phone-list">
     <h2 class="sk-h3" id="phone-list">{{ i18n.t('comm.phones.card') }}</h2>

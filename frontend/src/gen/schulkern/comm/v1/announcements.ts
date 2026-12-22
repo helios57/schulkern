@@ -29,6 +29,8 @@ export enum AnnouncementKind {
   ANNOUNCEMENT_KIND_LETTER = 1,
   /** ANNOUNCEMENT_KIND_EVENT - An event with a day and a place, with a registration if wished. */
   ANNOUNCEMENT_KIND_EVENT = 2,
+  /** ANNOUNCEMENT_KIND_CONSENT - A consent form with one question, answered for each child by a guardian with consent authority (ConsentService). */
+  ANNOUNCEMENT_KIND_CONSENT = 3,
   UNRECOGNIZED = -1,
 }
 
@@ -43,6 +45,9 @@ export function announcementKindFromJSON(object: any): AnnouncementKind {
     case 2:
     case "ANNOUNCEMENT_KIND_EVENT":
       return AnnouncementKind.ANNOUNCEMENT_KIND_EVENT;
+    case 3:
+    case "ANNOUNCEMENT_KIND_CONSENT":
+      return AnnouncementKind.ANNOUNCEMENT_KIND_CONSENT;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -58,6 +63,8 @@ export function announcementKindToJSON(object: AnnouncementKind): string {
       return "ANNOUNCEMENT_KIND_LETTER";
     case AnnouncementKind.ANNOUNCEMENT_KIND_EVENT:
       return "ANNOUNCEMENT_KIND_EVENT";
+    case AnnouncementKind.ANNOUNCEMENT_KIND_CONSENT:
+      return "ANNOUNCEMENT_KIND_CONSENT";
     case AnnouncementKind.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -292,6 +299,74 @@ export interface AnnouncementContent {
     | undefined;
   /** The files in their order, at most 10, uploaded before with POST /api/comm/attachments by the caller. */
   attachmentIds: string[];
+  /** The photos of a letter, in order. */
+  photos: Photo[];
+  /** The question of a consent form; unset for another kind. */
+  consent: ConsentDetails | undefined;
+}
+
+/** A photo with the children one recognises. */
+export interface Photo {
+  /** The uploaded file, a JPEG or PNG. */
+  attachmentId: string;
+  /** The children on it; read by the author and the school admin alone. */
+  studentIds: string[];
+  /** Their names, in the same order; ignored on input. */
+  studentNames: string[];
+  /** It is hidden from everyone, because a child on it has no consent any more; the families get no hidden photo at all. Ignored on input. */
+  hidden: boolean;
+  /** Since when it is hidden. Ignored on input. */
+  hiddenSince:
+    | Date
+    | undefined;
+  /** The author looked, and one recognises nobody. A photo is published only with this or with children. */
+  nobody: boolean;
+}
+
+/** What a consent form asks. */
+export interface ConsentDetails {
+  /** The sentence the guardian agrees to, at most 300 characters. */
+  question: string;
+  /** The last day for an answer. */
+  answerUntil:
+    | LocalDate
+    | undefined;
+  /** The version of the form: a change of its title, text, question or files after publication is a new one. Ignored on input. */
+  version: number;
+}
+
+/** What one guardian decided about a consent form or a photo consent. */
+export interface ConsentDecision {
+  /** The guardian. */
+  userId: string;
+  /** Her name. */
+  name: string;
+  /** It is the caller. */
+  own: boolean;
+  /** She agreed. */
+  agrees: boolean;
+  /** When. */
+  at:
+    | Date
+    | undefined;
+  /** Who entered it from a paper; empty when she decided herself. */
+  enteredBy: string;
+  /** The note of the office about the paper. */
+  note: string;
+  /** It is about the text that holds now; false for an older one, which decides nothing any more. */
+  holds: boolean;
+}
+
+/** A child on a photo without consent for the audience of the letter. */
+export interface MissingConsent {
+  /** The photo. */
+  attachmentId: string;
+  /** Its place among the photos, from 1. */
+  position: number;
+  /** The child, first and last name. */
+  studentName: string;
+  /** The audience, as the school calls it. */
+  audienceName: string;
 }
 
 /** A file of an announcement, served by GET /api/comm/attachments/{id}. */
@@ -336,6 +411,8 @@ export interface ChildRegistration {
   otherRequests: LateRequest[];
   /** The child left the school or the group the event was sent to: its family reads what it received and answers no more. */
   left: boolean;
+  /** Who answered a consent form for the child, for a guardian who may consent. */
+  decisions: ConsentDecision[];
 }
 
 /** An open request of another guardian after the deadline. */
@@ -420,6 +497,8 @@ export interface Announcement {
   answered: boolean;
   /** The children of the group of a draft, for whoever may change it; also those who can no longer be chosen. */
   group: AudienceStudent[];
+  /** The name of the photo audience of the published photos; empty without photos. */
+  photoAudience: string;
 }
 
 /** An announcement in a list. */
@@ -452,7 +531,7 @@ export interface AnnouncementRow {
   children: ChildRegistration[];
   /** For a family: an answer of the caller is still open, until register_until. */
   toDo: boolean;
-  /** The last day of the registration; unset without one. */
+  /** The last day for a registration or for the answer to a consent form; unset without one. */
   registerUntil:
     | LocalDate
     | undefined;
@@ -590,12 +669,20 @@ export interface SaveAnnouncementRequest {
   publish: boolean;
   /** A message to the families told of a change, at most 500 characters. */
   message: string;
+  /** Change a consent form that families answered already: their answers are for the old version, and everybody is asked again. */
+  askAgain: boolean;
 }
 
 /** The saved announcement. */
 export interface SaveAnnouncementResponse {
   /** The announcement as saved. */
-  announcement: Announcement | undefined;
+  announcement:
+    | Announcement
+    | undefined;
+  /** Publishing stopped: these children on photos have no consent for the audience. Nothing is stored; only the author reads who it is. */
+  missing: MissingConsent[];
+  /** The change would end the answers for so many children (consent form); nothing is stored until ask_again is set. */
+  answered: number;
 }
 
 /** Cancels an event. */
@@ -764,6 +851,8 @@ export interface ReadReceipts {
     | undefined;
   /** How many households have someone with access: the counter is of these. */
   reachable: number;
+  /** Of a consent form: the children nobody answered for yet, although a guardian with an account may; RemindUnread reminds these guardians. */
+  unanswered: number;
 }
 
 /** Asks for the read receipts. */
@@ -1095,7 +1184,16 @@ export const EventDetails: MessageFns<EventDetails> = {
 };
 
 function createBaseAnnouncementContent(): AnnouncementContent {
-  return { kind: 0, title: "", text: "", audience: undefined, event: undefined, attachmentIds: [] };
+  return {
+    kind: 0,
+    title: "",
+    text: "",
+    audience: undefined,
+    event: undefined,
+    attachmentIds: [],
+    photos: [],
+    consent: undefined,
+  };
 }
 
 export const AnnouncementContent: MessageFns<AnnouncementContent> = {
@@ -1117,6 +1215,12 @@ export const AnnouncementContent: MessageFns<AnnouncementContent> = {
     }
     for (const v of message.attachmentIds) {
       writer.uint32(50).string(v!);
+    }
+    for (const v of message.photos) {
+      Photo.encode(v!, writer.uint32(58).fork()).join();
+    }
+    if (message.consent !== undefined) {
+      ConsentDetails.encode(message.consent, writer.uint32(66).fork()).join();
     }
     return writer;
   },
@@ -1182,6 +1286,22 @@ export const AnnouncementContent: MessageFns<AnnouncementContent> = {
             message.attachmentIds.push(reader.string());
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.photos.push(Photo.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.consent = ConsentDetails.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1206,6 +1326,8 @@ export const AnnouncementContent: MessageFns<AnnouncementContent> = {
         : globalThis.Array.isArray(object?.attachment_ids)
         ? object.attachment_ids.map((e: any) => globalThis.String(e))
         : [],
+      photos: globalThis.Array.isArray(object?.photos) ? object.photos.map((e: any) => Photo.fromJSON(e)) : [],
+      consent: isSet(object.consent) ? ConsentDetails.fromJSON(object.consent) : undefined,
     };
   },
 
@@ -1229,6 +1351,12 @@ export const AnnouncementContent: MessageFns<AnnouncementContent> = {
     if (message.attachmentIds?.length) {
       obj.attachmentIds = message.attachmentIds;
     }
+    if (message.photos?.length) {
+      obj.photos = message.photos.map((e) => Photo.toJSON(e));
+    }
+    if (message.consent !== undefined) {
+      obj.consent = ConsentDetails.toJSON(message.consent);
+    }
     return obj;
   },
 
@@ -1247,6 +1375,600 @@ export const AnnouncementContent: MessageFns<AnnouncementContent> = {
       ? EventDetails.fromPartial(object.event)
       : undefined;
     message.attachmentIds = object.attachmentIds?.map((e) => e) || [];
+    message.photos = object.photos?.map((e) => Photo.fromPartial(e)) || [];
+    message.consent = (object.consent !== undefined && object.consent !== null)
+      ? ConsentDetails.fromPartial(object.consent)
+      : undefined;
+    return message;
+  },
+};
+
+function createBasePhoto(): Photo {
+  return { attachmentId: "", studentIds: [], studentNames: [], hidden: false, hiddenSince: undefined, nobody: false };
+}
+
+export const Photo: MessageFns<Photo> = {
+  encode(message: Photo, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.attachmentId !== "") {
+      writer.uint32(10).string(message.attachmentId);
+    }
+    for (const v of message.studentIds) {
+      writer.uint32(18).string(v!);
+    }
+    for (const v of message.studentNames) {
+      writer.uint32(26).string(v!);
+    }
+    if (message.hidden !== false) {
+      writer.uint32(32).bool(message.hidden);
+    }
+    if (message.hiddenSince !== undefined) {
+      Timestamp.encode(toTimestamp(message.hiddenSince), writer.uint32(42).fork()).join();
+    }
+    if (message.nobody !== false) {
+      writer.uint32(48).bool(message.nobody);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): Photo {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePhoto();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.attachmentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentIds.push(reader.string());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.studentNames.push(reader.string());
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.hidden = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.hiddenSince = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.nobody = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): Photo {
+    return {
+      attachmentId: isSet(object.attachmentId)
+        ? globalThis.String(object.attachmentId)
+        : isSet(object.attachment_id)
+        ? globalThis.String(object.attachment_id)
+        : "",
+      studentIds: globalThis.Array.isArray(object?.studentIds)
+        ? object.studentIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.student_ids)
+        ? object.student_ids.map((e: any) => globalThis.String(e))
+        : [],
+      studentNames: globalThis.Array.isArray(object?.studentNames)
+        ? object.studentNames.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.student_names)
+        ? object.student_names.map((e: any) => globalThis.String(e))
+        : [],
+      hidden: isSet(object.hidden) ? globalThis.Boolean(object.hidden) : false,
+      hiddenSince: isSet(object.hiddenSince)
+        ? fromJsonTimestamp(object.hiddenSince)
+        : isSet(object.hidden_since)
+        ? fromJsonTimestamp(object.hidden_since)
+        : undefined,
+      nobody: isSet(object.nobody) ? globalThis.Boolean(object.nobody) : false,
+    };
+  },
+
+  toJSON(message: Photo): unknown {
+    const obj: any = {};
+    if (message.attachmentId !== "") {
+      obj.attachmentId = message.attachmentId;
+    }
+    if (message.studentIds?.length) {
+      obj.studentIds = message.studentIds;
+    }
+    if (message.studentNames?.length) {
+      obj.studentNames = message.studentNames;
+    }
+    if (message.hidden !== false) {
+      obj.hidden = message.hidden;
+    }
+    if (message.hiddenSince !== undefined) {
+      obj.hiddenSince = message.hiddenSince.toISOString();
+    }
+    if (message.nobody !== false) {
+      obj.nobody = message.nobody;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<Photo>): Photo {
+    return Photo.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<Photo>): Photo {
+    const message = createBasePhoto();
+    message.attachmentId = object.attachmentId ?? "";
+    message.studentIds = object.studentIds?.map((e) => e) || [];
+    message.studentNames = object.studentNames?.map((e) => e) || [];
+    message.hidden = object.hidden ?? false;
+    message.hiddenSince = object.hiddenSince ?? undefined;
+    message.nobody = object.nobody ?? false;
+    return message;
+  },
+};
+
+function createBaseConsentDetails(): ConsentDetails {
+  return { question: "", answerUntil: undefined, version: 0 };
+}
+
+export const ConsentDetails: MessageFns<ConsentDetails> = {
+  encode(message: ConsentDetails, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.question !== "") {
+      writer.uint32(10).string(message.question);
+    }
+    if (message.answerUntil !== undefined) {
+      LocalDate.encode(message.answerUntil, writer.uint32(18).fork()).join();
+    }
+    if (message.version !== 0) {
+      writer.uint32(24).int32(message.version);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ConsentDetails {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseConsentDetails();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.question = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.answerUntil = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.version = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ConsentDetails {
+    return {
+      question: isSet(object.question) ? globalThis.String(object.question) : "",
+      answerUntil: isSet(object.answerUntil)
+        ? LocalDate.fromJSON(object.answerUntil)
+        : isSet(object.answer_until)
+        ? LocalDate.fromJSON(object.answer_until)
+        : undefined,
+      version: isSet(object.version) ? globalThis.Number(object.version) : 0,
+    };
+  },
+
+  toJSON(message: ConsentDetails): unknown {
+    const obj: any = {};
+    if (message.question !== "") {
+      obj.question = message.question;
+    }
+    if (message.answerUntil !== undefined) {
+      obj.answerUntil = LocalDate.toJSON(message.answerUntil);
+    }
+    if (message.version !== 0) {
+      obj.version = Math.round(message.version);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ConsentDetails>): ConsentDetails {
+    return ConsentDetails.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ConsentDetails>): ConsentDetails {
+    const message = createBaseConsentDetails();
+    message.question = object.question ?? "";
+    message.answerUntil = (object.answerUntil !== undefined && object.answerUntil !== null)
+      ? LocalDate.fromPartial(object.answerUntil)
+      : undefined;
+    message.version = object.version ?? 0;
+    return message;
+  },
+};
+
+function createBaseConsentDecision(): ConsentDecision {
+  return { userId: "", name: "", own: false, agrees: false, at: undefined, enteredBy: "", note: "", holds: false };
+}
+
+export const ConsentDecision: MessageFns<ConsentDecision> = {
+  encode(message: ConsentDecision, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.own !== false) {
+      writer.uint32(24).bool(message.own);
+    }
+    if (message.agrees !== false) {
+      writer.uint32(32).bool(message.agrees);
+    }
+    if (message.at !== undefined) {
+      Timestamp.encode(toTimestamp(message.at), writer.uint32(42).fork()).join();
+    }
+    if (message.enteredBy !== "") {
+      writer.uint32(50).string(message.enteredBy);
+    }
+    if (message.note !== "") {
+      writer.uint32(58).string(message.note);
+    }
+    if (message.holds !== false) {
+      writer.uint32(64).bool(message.holds);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ConsentDecision {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseConsentDecision();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.own = reader.bool();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.agrees = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.at = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.enteredBy = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.note = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.holds = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ConsentDecision {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      own: isSet(object.own) ? globalThis.Boolean(object.own) : false,
+      agrees: isSet(object.agrees) ? globalThis.Boolean(object.agrees) : false,
+      at: isSet(object.at) ? fromJsonTimestamp(object.at) : undefined,
+      enteredBy: isSet(object.enteredBy)
+        ? globalThis.String(object.enteredBy)
+        : isSet(object.entered_by)
+        ? globalThis.String(object.entered_by)
+        : "",
+      note: isSet(object.note) ? globalThis.String(object.note) : "",
+      holds: isSet(object.holds) ? globalThis.Boolean(object.holds) : false,
+    };
+  },
+
+  toJSON(message: ConsentDecision): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.own !== false) {
+      obj.own = message.own;
+    }
+    if (message.agrees !== false) {
+      obj.agrees = message.agrees;
+    }
+    if (message.at !== undefined) {
+      obj.at = message.at.toISOString();
+    }
+    if (message.enteredBy !== "") {
+      obj.enteredBy = message.enteredBy;
+    }
+    if (message.note !== "") {
+      obj.note = message.note;
+    }
+    if (message.holds !== false) {
+      obj.holds = message.holds;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ConsentDecision>): ConsentDecision {
+    return ConsentDecision.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ConsentDecision>): ConsentDecision {
+    const message = createBaseConsentDecision();
+    message.userId = object.userId ?? "";
+    message.name = object.name ?? "";
+    message.own = object.own ?? false;
+    message.agrees = object.agrees ?? false;
+    message.at = object.at ?? undefined;
+    message.enteredBy = object.enteredBy ?? "";
+    message.note = object.note ?? "";
+    message.holds = object.holds ?? false;
+    return message;
+  },
+};
+
+function createBaseMissingConsent(): MissingConsent {
+  return { attachmentId: "", position: 0, studentName: "", audienceName: "" };
+}
+
+export const MissingConsent: MessageFns<MissingConsent> = {
+  encode(message: MissingConsent, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.attachmentId !== "") {
+      writer.uint32(10).string(message.attachmentId);
+    }
+    if (message.position !== 0) {
+      writer.uint32(16).int32(message.position);
+    }
+    if (message.studentName !== "") {
+      writer.uint32(26).string(message.studentName);
+    }
+    if (message.audienceName !== "") {
+      writer.uint32(34).string(message.audienceName);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MissingConsent {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseMissingConsent();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.attachmentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.position = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.studentName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.audienceName = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): MissingConsent {
+    return {
+      attachmentId: isSet(object.attachmentId)
+        ? globalThis.String(object.attachmentId)
+        : isSet(object.attachment_id)
+        ? globalThis.String(object.attachment_id)
+        : "",
+      position: isSet(object.position) ? globalThis.Number(object.position) : 0,
+      studentName: isSet(object.studentName)
+        ? globalThis.String(object.studentName)
+        : isSet(object.student_name)
+        ? globalThis.String(object.student_name)
+        : "",
+      audienceName: isSet(object.audienceName)
+        ? globalThis.String(object.audienceName)
+        : isSet(object.audience_name)
+        ? globalThis.String(object.audience_name)
+        : "",
+    };
+  },
+
+  toJSON(message: MissingConsent): unknown {
+    const obj: any = {};
+    if (message.attachmentId !== "") {
+      obj.attachmentId = message.attachmentId;
+    }
+    if (message.position !== 0) {
+      obj.position = Math.round(message.position);
+    }
+    if (message.studentName !== "") {
+      obj.studentName = message.studentName;
+    }
+    if (message.audienceName !== "") {
+      obj.audienceName = message.audienceName;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<MissingConsent>): MissingConsent {
+    return MissingConsent.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<MissingConsent>): MissingConsent {
+    const message = createBaseMissingConsent();
+    message.attachmentId = object.attachmentId ?? "";
+    message.position = object.position ?? 0;
+    message.studentName = object.studentName ?? "";
+    message.audienceName = object.audienceName ?? "";
     return message;
   },
 };
@@ -1390,6 +2112,7 @@ function createBaseChildRegistration(): ChildRegistration {
     holdingAnswers: [],
     otherRequests: [],
     left: false,
+    decisions: [],
   };
 }
 
@@ -1441,6 +2164,9 @@ export const ChildRegistration: MessageFns<ChildRegistration> = {
     }
     if (message.left !== false) {
       writer.uint32(104).bool(message.left);
+    }
+    for (const v of message.decisions) {
+      ConsentDecision.encode(v!, writer.uint32(114).fork()).join();
     }
     return writer;
   },
@@ -1582,6 +2308,14 @@ export const ChildRegistration: MessageFns<ChildRegistration> = {
             message.left = reader.bool();
             continue;
           }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.decisions.push(ConsentDecision.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1641,6 +2375,9 @@ export const ChildRegistration: MessageFns<ChildRegistration> = {
         ? object.other_requests.map((e: any) => LateRequest.fromJSON(e))
         : [],
       left: isSet(object.left) ? globalThis.Boolean(object.left) : false,
+      decisions: globalThis.Array.isArray(object?.decisions)
+        ? object.decisions.map((e: any) => ConsentDecision.fromJSON(e))
+        : [],
     };
   },
 
@@ -1685,6 +2422,9 @@ export const ChildRegistration: MessageFns<ChildRegistration> = {
     if (message.left !== false) {
       obj.left = message.left;
     }
+    if (message.decisions?.length) {
+      obj.decisions = message.decisions.map((e) => ConsentDecision.toJSON(e));
+    }
     return obj;
   },
 
@@ -1706,6 +2446,7 @@ export const ChildRegistration: MessageFns<ChildRegistration> = {
     message.holdingAnswers = object.holdingAnswers?.map((e) => e) || [];
     message.otherRequests = object.otherRequests?.map((e) => LateRequest.fromPartial(e)) || [];
     message.left = object.left ?? false;
+    message.decisions = object.decisions?.map((e) => ConsentDecision.fromPartial(e)) || [];
     return message;
   },
 };
@@ -2091,6 +2832,7 @@ function createBaseAnnouncement(): Announcement {
     manages: false,
     answered: false,
     group: [],
+    photoAudience: "",
   };
 }
 
@@ -2152,6 +2894,9 @@ export const Announcement: MessageFns<Announcement> = {
     }
     for (const v of message.group) {
       AudienceStudent.encode(v!, writer.uint32(146).fork()).join();
+    }
+    if (message.photoAudience !== "") {
+      writer.uint32(154).string(message.photoAudience);
     }
     return writer;
   },
@@ -2313,6 +3058,14 @@ export const Announcement: MessageFns<Announcement> = {
             message.group.push(AudienceStudent.decode(reader, reader.uint32()));
             continue;
           }
+          case 19: {
+            if (tag !== 154) {
+              break;
+            }
+
+            message.photoAudience = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2381,6 +3134,11 @@ export const Announcement: MessageFns<Announcement> = {
       group: globalThis.Array.isArray(object?.group)
         ? object.group.map((e: any) => AudienceStudent.fromJSON(e))
         : [],
+      photoAudience: isSet(object.photoAudience)
+        ? globalThis.String(object.photoAudience)
+        : isSet(object.photo_audience)
+        ? globalThis.String(object.photo_audience)
+        : "",
     };
   },
 
@@ -2440,6 +3198,9 @@ export const Announcement: MessageFns<Announcement> = {
     if (message.group?.length) {
       obj.group = message.group.map((e) => AudienceStudent.toJSON(e));
     }
+    if (message.photoAudience !== "") {
+      obj.photoAudience = message.photoAudience;
+    }
     return obj;
   },
 
@@ -2468,6 +3229,7 @@ export const Announcement: MessageFns<Announcement> = {
     message.manages = object.manages ?? false;
     message.answered = object.answered ?? false;
     message.group = object.group?.map((e) => AudienceStudent.fromPartial(e)) || [];
+    message.photoAudience = object.photoAudience ?? "";
     return message;
   },
 };
@@ -3903,7 +4665,15 @@ export const CountAudienceResponse: MessageFns<CountAudienceResponse> = {
 };
 
 function createBaseSaveAnnouncementRequest(): SaveAnnouncementRequest {
-  return { idempotencyKey: "", announcementId: "", version: 0n, content: undefined, publish: false, message: "" };
+  return {
+    idempotencyKey: "",
+    announcementId: "",
+    version: 0n,
+    content: undefined,
+    publish: false,
+    message: "",
+    askAgain: false,
+  };
 }
 
 export const SaveAnnouncementRequest: MessageFns<SaveAnnouncementRequest> = {
@@ -3928,6 +4698,9 @@ export const SaveAnnouncementRequest: MessageFns<SaveAnnouncementRequest> = {
     }
     if (message.message !== "") {
       writer.uint32(50).string(message.message);
+    }
+    if (message.askAgain !== false) {
+      writer.uint32(56).bool(message.askAgain);
     }
     return writer;
   },
@@ -3993,6 +4766,14 @@ export const SaveAnnouncementRequest: MessageFns<SaveAnnouncementRequest> = {
             message.message = reader.string();
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.askAgain = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4021,6 +4802,11 @@ export const SaveAnnouncementRequest: MessageFns<SaveAnnouncementRequest> = {
       content: isSet(object.content) ? AnnouncementContent.fromJSON(object.content) : undefined,
       publish: isSet(object.publish) ? globalThis.Boolean(object.publish) : false,
       message: isSet(object.message) ? globalThis.String(object.message) : "",
+      askAgain: isSet(object.askAgain)
+        ? globalThis.Boolean(object.askAgain)
+        : isSet(object.ask_again)
+        ? globalThis.Boolean(object.ask_again)
+        : false,
     };
   },
 
@@ -4044,6 +4830,9 @@ export const SaveAnnouncementRequest: MessageFns<SaveAnnouncementRequest> = {
     if (message.message !== "") {
       obj.message = message.message;
     }
+    if (message.askAgain !== false) {
+      obj.askAgain = message.askAgain;
+    }
     return obj;
   },
 
@@ -4060,18 +4849,25 @@ export const SaveAnnouncementRequest: MessageFns<SaveAnnouncementRequest> = {
       : undefined;
     message.publish = object.publish ?? false;
     message.message = object.message ?? "";
+    message.askAgain = object.askAgain ?? false;
     return message;
   },
 };
 
 function createBaseSaveAnnouncementResponse(): SaveAnnouncementResponse {
-  return { announcement: undefined };
+  return { announcement: undefined, missing: [], answered: 0 };
 }
 
 export const SaveAnnouncementResponse: MessageFns<SaveAnnouncementResponse> = {
   encode(message: SaveAnnouncementResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.announcement !== undefined) {
       Announcement.encode(message.announcement, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.missing) {
+      MissingConsent.encode(v!, writer.uint32(18).fork()).join();
+    }
+    if (message.answered !== 0) {
+      writer.uint32(24).int32(message.answered);
     }
     return writer;
   },
@@ -4097,6 +4893,22 @@ export const SaveAnnouncementResponse: MessageFns<SaveAnnouncementResponse> = {
             message.announcement = Announcement.decode(reader, reader.uint32());
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.missing.push(MissingConsent.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.answered = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4110,13 +4922,25 @@ export const SaveAnnouncementResponse: MessageFns<SaveAnnouncementResponse> = {
   },
 
   fromJSON(object: any): SaveAnnouncementResponse {
-    return { announcement: isSet(object.announcement) ? Announcement.fromJSON(object.announcement) : undefined };
+    return {
+      announcement: isSet(object.announcement) ? Announcement.fromJSON(object.announcement) : undefined,
+      missing: globalThis.Array.isArray(object?.missing)
+        ? object.missing.map((e: any) => MissingConsent.fromJSON(e))
+        : [],
+      answered: isSet(object.answered) ? globalThis.Number(object.answered) : 0,
+    };
   },
 
   toJSON(message: SaveAnnouncementResponse): unknown {
     const obj: any = {};
     if (message.announcement !== undefined) {
       obj.announcement = Announcement.toJSON(message.announcement);
+    }
+    if (message.missing?.length) {
+      obj.missing = message.missing.map((e) => MissingConsent.toJSON(e));
+    }
+    if (message.answered !== 0) {
+      obj.answered = Math.round(message.answered);
     }
     return obj;
   },
@@ -4129,6 +4953,8 @@ export const SaveAnnouncementResponse: MessageFns<SaveAnnouncementResponse> = {
     message.announcement = (object.announcement !== undefined && object.announcement !== null)
       ? Announcement.fromPartial(object.announcement)
       : undefined;
+    message.missing = object.missing?.map((e) => MissingConsent.fromPartial(e)) || [];
+    message.answered = object.answered ?? 0;
     return message;
   },
 };
@@ -5812,7 +6638,7 @@ export const HouseholdReceipt: MessageFns<HouseholdReceipt> = {
 };
 
 function createBaseReadReceipts(): ReadReceipts {
-  return { households: [], read: 0, remindedAt: undefined, reachable: 0 };
+  return { households: [], read: 0, remindedAt: undefined, reachable: 0, unanswered: 0 };
 }
 
 export const ReadReceipts: MessageFns<ReadReceipts> = {
@@ -5828,6 +6654,9 @@ export const ReadReceipts: MessageFns<ReadReceipts> = {
     }
     if (message.reachable !== 0) {
       writer.uint32(32).int32(message.reachable);
+    }
+    if (message.unanswered !== 0) {
+      writer.uint32(40).int32(message.unanswered);
     }
     return writer;
   },
@@ -5877,6 +6706,14 @@ export const ReadReceipts: MessageFns<ReadReceipts> = {
             message.reachable = reader.int32();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.unanswered = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5901,6 +6738,7 @@ export const ReadReceipts: MessageFns<ReadReceipts> = {
         ? fromJsonTimestamp(object.reminded_at)
         : undefined,
       reachable: isSet(object.reachable) ? globalThis.Number(object.reachable) : 0,
+      unanswered: isSet(object.unanswered) ? globalThis.Number(object.unanswered) : 0,
     };
   },
 
@@ -5918,6 +6756,9 @@ export const ReadReceipts: MessageFns<ReadReceipts> = {
     if (message.reachable !== 0) {
       obj.reachable = Math.round(message.reachable);
     }
+    if (message.unanswered !== 0) {
+      obj.unanswered = Math.round(message.unanswered);
+    }
     return obj;
   },
 
@@ -5930,6 +6771,7 @@ export const ReadReceipts: MessageFns<ReadReceipts> = {
     message.read = object.read ?? 0;
     message.remindedAt = object.remindedAt ?? undefined;
     message.reachable = object.reachable ?? 0;
+    message.unanswered = object.unanswered ?? 0;
     return message;
   },
 };
@@ -6396,6 +7238,7 @@ export const AnnouncementServiceDefinition = {
      * "message"); PERMISSION_DENIED "audience", or "announcement" for one that is not the caller's; NOT_FOUND "announcement"; ABORTED
      * "stale" when someone else saved since the version was read; FAILED_PRECONDITION "cancelled" for a cancelled event, "answered"
      * when the questions or the registration change although a family has answered.
+     * For a consent form that families answered, a change of what they agreed to answers with answered and stores nothing until ask_again.
      */
     saveAnnouncement: {
       name: "SaveAnnouncement",
@@ -6406,7 +7249,7 @@ export const AnnouncementServiceDefinition = {
       options: {},
     },
     /**
-     * Cancels a published event: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.
+     * Cancels a published event or consent form: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.
      * NOT_FOUND "announcement", PERMISSION_DENIED "announcement", ABORTED "stale", FAILED_PRECONDITION "cancelled" when it is
      * cancelled already or "not_published" for a draft or a letter, INVALID_ARGUMENT "message".
      */

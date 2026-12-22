@@ -36,8 +36,9 @@ service AnnouncementService {
   // "message"); PERMISSION_DENIED "audience", or "announcement" for one that is not the caller's; NOT_FOUND "announcement"; ABORTED
   // "stale" when someone else saved since the version was read; FAILED_PRECONDITION "cancelled" for a cancelled event, "answered"
   // when the questions or the registration change although a family has answered.
+  // For a consent form that families answered, a change of what they agreed to answers with answered and stores nothing until ask_again.
   rpc SaveAnnouncement(SaveAnnouncementRequest) returns (SaveAnnouncementResponse);
-  // Cancels a published event: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.
+  // Cancels a published event or consent form: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.
   // NOT_FOUND "announcement", PERMISSION_DENIED "announcement", ABORTED "stale", FAILED_PRECONDITION "cancelled" when it is
   // cancelled already or "not_published" for a draft or a letter, INVALID_ARGUMENT "message".
   rpc CancelAnnouncement(CancelAnnouncementRequest) returns (CancelAnnouncementResponse);
@@ -78,6 +79,8 @@ enum AnnouncementKind {
   ANNOUNCEMENT_KIND_LETTER = 1;
   // An event with a day and a place, with a registration if wished.
   ANNOUNCEMENT_KIND_EVENT = 2;
+  // A consent form with one question, answered for each child by a guardian with consent authority (ConsentService).
+  ANNOUNCEMENT_KIND_CONSENT = 3;
 }
 
 // The state of an announcement.
@@ -166,6 +169,68 @@ message AnnouncementContent {
   EventDetails event = 5;
   // The files in their order, at most 10, uploaded before with POST /api/comm/attachments by the caller.
   repeated string attachment_ids = 6;
+  // The photos of a letter, in order.
+  repeated Photo photos = 7;
+  // The question of a consent form; unset for another kind.
+  ConsentDetails consent = 8;
+}
+
+// A photo with the children one recognises.
+message Photo {
+  // The uploaded file, a JPEG or PNG.
+  string attachment_id = 1;
+  // The children on it; read by the author and the school admin alone.
+  repeated string student_ids = 2;
+  // Their names, in the same order; ignored on input.
+  repeated string student_names = 3;
+  // It is hidden from everyone, because a child on it has no consent any more; the families get no hidden photo at all. Ignored on input.
+  bool hidden = 4;
+  // Since when it is hidden. Ignored on input.
+  google.protobuf.Timestamp hidden_since = 5;
+  // The author looked, and one recognises nobody. A photo is published only with this or with children.
+  bool nobody = 6;
+}
+
+// What a consent form asks.
+message ConsentDetails {
+  // The sentence the guardian agrees to, at most 300 characters.
+  string question = 1;
+  // The last day for an answer.
+  schulkern.common.v1.LocalDate answer_until = 2;
+  // The version of the form: a change of its title, text, question or files after publication is a new one. Ignored on input.
+  int32 version = 3;
+}
+
+// What one guardian decided about a consent form or a photo consent.
+message ConsentDecision {
+  // The guardian.
+  string user_id = 1;
+  // Her name.
+  string name = 2;
+  // It is the caller.
+  bool own = 3;
+  // She agreed.
+  bool agrees = 4;
+  // When.
+  google.protobuf.Timestamp at = 5;
+  // Who entered it from a paper; empty when she decided herself.
+  string entered_by = 6;
+  // The note of the office about the paper.
+  string note = 7;
+  // It is about the text that holds now; false for an older one, which decides nothing any more.
+  bool holds = 8;
+}
+
+// A child on a photo without consent for the audience of the letter.
+message MissingConsent {
+  // The photo.
+  string attachment_id = 1;
+  // Its place among the photos, from 1.
+  int32 position = 2;
+  // The child, first and last name.
+  string student_name = 3;
+  // The audience, as the school calls it.
+  string audience_name = 4;
 }
 
 // A file of an announcement, served by GET /api/comm/attachments/{id}.
@@ -208,6 +273,8 @@ message ChildRegistration {
   repeated LateRequest other_requests = 12;
   // The child left the school or the group the event was sent to: its family reads what it received and answers no more.
   bool left = 13;
+  // Who answered a consent form for the child, for a guardian who may consent.
+  repeated ConsentDecision decisions = 14;
 }
 
 // An open request of another guardian after the deadline.
@@ -282,6 +349,8 @@ message Announcement {
   bool answered = 17;
   // The children of the group of a draft, for whoever may change it; also those who can no longer be chosen.
   repeated AudienceStudent group = 18;
+  // The name of the photo audience of the published photos; empty without photos.
+  string photo_audience = 19;
 }
 
 // An announcement in a list.
@@ -308,7 +377,7 @@ message AnnouncementRow {
   repeated ChildRegistration children = 10;
   // For a family: an answer of the caller is still open, until register_until.
   bool to_do = 11;
-  // The last day of the registration; unset without one.
+  // The last day for a registration or for the answer to a consent form; unset without one.
   schulkern.common.v1.LocalDate register_until = 12;
   // For whoever manages it: how many children it reaches.
   int32 students = 13;
@@ -436,12 +505,18 @@ message SaveAnnouncementRequest {
   bool publish = 5;
   // A message to the families told of a change, at most 500 characters.
   string message = 6;
+  // Change a consent form that families answered already: their answers are for the old version, and everybody is asked again.
+  bool ask_again = 7;
 }
 
 // The saved announcement.
 message SaveAnnouncementResponse {
   // The announcement as saved.
   Announcement announcement = 1;
+  // Publishing stopped: these children on photos have no consent for the audience. Nothing is stored; only the author reads who it is.
+  repeated MissingConsent missing = 2;
+  // The change would end the answers for so many children (consent form); nothing is stored until ask_again is set.
+  int32 answered = 3;
 }
 
 // Cancels an event.
@@ -602,6 +677,8 @@ message ReadReceipts {
   google.protobuf.Timestamp reminded_at = 3;
   // How many households have someone with access: the counter is of these.
   int32 reachable = 4;
+  // Of a consent form: the children nobody answered for yet, although a guardian with an account may; RemindUnread reminds these guardians.
+  int32 unanswered = 5;
 }
 
 // Asks for the read receipts.

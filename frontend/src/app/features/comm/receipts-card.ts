@@ -25,6 +25,8 @@ export class ReceiptsCard {
   readonly receipts = input.required<ReadReceipts>();
   /** A cancelled event and one that has passed remind nobody. */
   readonly open = input(true);
+  /** A consent form: the reminder goes to whoever may answer and did not, also when she read it. */
+  readonly form = input(false);
   readonly changed = output<ReadReceipts>();
 
   protected readonly at = zurichDateTime;
@@ -38,8 +40,11 @@ export class ReceiptsCard {
   protected readonly unread = computed(() =>
     this.receipts().households.filter((h) => !h.readAt && h.guardians.length > 0),
   );
+  /** For how many children or households a reminder would go out. */
+  protected readonly due = computed(() => (this.form() ? this.receipts().unanswered : this.unread().length));
   /** Who gets the reminder, by name while they are few. */
   protected readonly who = computed(() => {
+    if (this.form()) return this.i18n.t('comm.consent.remind.who', { n: this.due() });
     // The mother of half-siblings lives in two households and is told once.
     const names = [...new Set(this.unread().flatMap((h) => h.guardians))];
     if (names.length === 1) return this.i18n.t('comm.read.tell.one', { name: names[0]! });
@@ -59,7 +64,9 @@ export class ReceiptsCard {
     this.error.set('');
     try {
       const answer = await this.api.remind(this.announcementId(), zurichDateTime(this.receipts().remindedAt));
-      const key = answer.reminded === 1 ? 'comm.read.reminded.one' : 'comm.read.reminded.many';
+      const one = answer.reminded === 1;
+      const form = one ? 'comm.consent.reminded.one' : 'comm.consent.reminded.many';
+      const key = this.form() ? form : one ? 'comm.read.reminded.one' : 'comm.read.reminded.many';
       this.reminded.set(this.i18n.t(key, { n: answer.reminded }));
       this.changed.emit(answer.receipts!);
     } catch (error) {

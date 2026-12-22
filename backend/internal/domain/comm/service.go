@@ -234,7 +234,9 @@ func holidays(ctx context.Context, db querier, today time.Time) (free bool, err 
 // kid is a student a person has as a guardian, or herself.
 type kid struct {
 	custody bool
-	self    bool
+	// consents: the guardian may answer a consent for her (consent_authority).
+	consents bool
+	self     bool
 }
 
 // family reads the students whose family the person belongs to today: the children of a guardian, information-only links included,
@@ -242,16 +244,16 @@ type kid struct {
 func family(ctx context.Context, db querier, today time.Time, userID string) (map[string]kid, error) {
 	out := map[string]kid{}
 	rows, err := db.Query(ctx, `
-		SELECT sg.student_id::text, sg.custody AND NOT sg.info_only, false
+		SELECT sg.student_id::text, sg.custody AND NOT sg.info_only, sg.consent_authority AND NOT sg.info_only, false
 		FROM student_guardians sg JOIN guardians g USING (guardian_id)
 		WHERE g.user_id = $1::uuid AND sg.valid_period @> $2::date
-		UNION ALL SELECT student_id::text, false, true FROM students WHERE user_id = $1::uuid`, userID, iso(today))
+		UNION ALL SELECT student_id::text, false, false, true FROM students WHERE user_id = $1::uuid`, userID, iso(today))
 	if err != nil {
 		return nil, err
 	}
 	var id string
 	var k kid
-	_, err = pgx.ForEachRow(rows, []any{&id, &k.custody, &k.self}, func() error { out[id] = k; return nil })
+	_, err = pgx.ForEachRow(rows, []any{&id, &k.custody, &k.consents, &k.self}, func() error { out[id] = k; return nil })
 	return out, err
 }
 

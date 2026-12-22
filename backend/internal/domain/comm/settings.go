@@ -11,6 +11,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 )
@@ -20,6 +21,12 @@ var fileTypes = []string{"application/pdf", "image/jpeg", "image/png"}
 
 // maxMegabytes is the largest limit a school may set for a file.
 const maxMegabytes = 25
+
+// The longest name and description of a photo audience.
+const (
+	maxAudienceName = 40
+	maxAudienceText = 120
+)
 
 // SettingsService implements CommSettingsService.
 type SettingsService struct {
@@ -32,19 +39,44 @@ type rules struct {
 	types     []string
 	maxMB     int
 	separate  bool // conferences of separated parents
+	photos    []photoAudience
 	phoneList bool // the school offers phone lists
 	version   int64
+}
+
+// photoAudience is an audience of the photo consent as the school offers it.
+type photoAudience struct {
+	reach, name, description string
+	offered                  bool
+	version                  int32
+}
+
+func readPhotoAudiences(ctx context.Context, db querier) ([]photoAudience, error) {
+	rows, err := db.Query(ctx, `SELECT reach, name, description, offered, text_version FROM photo_audiences ORDER BY position`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (a photoAudience, err error) {
+		return a, r.Scan(&a.reach, &a.name, &a.description, &a.offered, &a.version)
+	})
 }
 
 func readRules(ctx context.Context, db querier, lock string) (r rules, err error) {
 	err = db.QueryRow(ctx, `SELECT attachment_types, attachment_max_mb, separate_conferences, phone_list, row_version FROM comm_settings`+lock).
 		Scan(&r.types, &r.maxMB, &r.separate, &r.phoneList, &r.version)
 	slices.SortFunc(r.types, func(a, b string) int { return slices.Index(fileTypes, a) - slices.Index(fileTypes, b) })
+	if err == nil {
+		r.photos, err = readPhotoAudiences(ctx, db)
+	}
 	return r, err
 }
 
 func (r rules) wire() *commv1.CommSettings {
-	return &commv1.CommSettings{Version: r.version, AttachmentTypes: r.types, AttachmentMaxMb: int32(r.maxMB), SeparateConferences: r.separate, PhoneList: r.phoneList}
+	out := &commv1.CommSettings{Version: r.version, AttachmentTypes: r.types, AttachmentMaxMb: int32(r.maxMB), SeparateConferences: r.separate, PhoneList: r.phoneList}
+	for _, a := range r.photos {
+		out.PhotoAudiences = append(out.PhotoAudiences, &commv1.PhotoAudience{Reach: reaches[a.reach], Name: a.name, Description: a.description, Offered: a.offered, TextVersion: a.version})
+	}
+	return out
 }
 
 // text is the settings as the audit trail stores them.
@@ -53,7 +85,11 @@ func (r rules) text() string {
 	for i, t := range r.types {
 		_, short[i], _ = strings.Cut(t, "/")
 	}
-	return "files=" + strings.Join(short, ",") + "; mb=" + strconv.Itoa(r.maxMB) + "; separate=" + strconv.FormatBool(r.separate) + "; phones=" + strconv.FormatBool(r.phoneList)
+	audiences := make([]string, len(r.photos))
+	for i, a := range r.photos {
+		audiences[i] = a.name + " (" + a.description + ") " + strconv.FormatBool(a.offered)
+	}
+	return "files=" + strings.Join(short, ",") + "; mb=" + strconv.Itoa(r.maxMB) + "; separate=" + strconv.FormatBool(r.separate) + "; phones=" + strconv.FormatBool(r.phoneList) + "; photos=" + strings.Join(audiences, ", ")
 }
 
 // GetCommSettings reads the settings.
@@ -85,9 +121,33 @@ func (s SettingsService) SaveCommSettings(ctx context.Context, req *commv1.SaveC
 			out.Settings = old.wire()
 			return nil
 		}
+		// Another name or description says something else than what the families agreed to.
+		renewed := []string{}
+		for i, a := range next.photos {
+			if o := old.photos[i]; o.name != a.name || o.description != a.description {
+				renewed = append(renewed, a.reach)
+			}
+		}
+		asked, err := consentsTo(ctx, tx, now, renewed)
+		if err != nil {
+			return err
+		}
+		if out.Ending = childrenOf(asked); out.Ending > 0 && !req.GetEndConsents() {
+			return errAsk
+		}
+		out.Ending = 0
 		next.version = old.version + 1
 		if _, err := tx.Exec(ctx, `UPDATE comm_settings SET attachment_types = $1, attachment_max_mb = $2, separate_conferences = $3, phone_list = $4, row_version = $5`,
 			next.types, next.maxMB, next.separate, next.phoneList, next.version); err != nil {
+			return err
+		}
+		for _, a := range next.photos {
+			if _, err := tx.Exec(ctx, `UPDATE photo_audiences SET name = $2, description = $3, offered = $4,
+				text_version = text_version + CASE WHEN name <> $2 OR description <> $3 THEN 1 ELSE 0 END WHERE reach = $1`, a.reach, a.name, a.description, a.offered); err != nil {
+				return err
+			}
+		}
+		if err := send(ctx, tx, now, p.UserID, KindPhotoAsk, audit.SchoolID, notify.Params{}, asked); err != nil {
 			return err
 		}
 		if old.phoneList && !next.phoneList {
@@ -100,12 +160,29 @@ func (s SettingsService) SaveCommSettings(ctx context.Context, req *commv1.SaveC
 			SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID, Field: "comm", Before: old.text(), After: next.text()}); err != nil {
 			return err
 		}
+		if next, err = readRules(ctx, tx, ""); err != nil {
+			return err
+		}
 		out.Settings = next.wire()
 		return announce(ctx, tx, now, audit.SchoolID, &commv1.CommSettingsChanged{}, nil, events.ScopeSchool)
 	}, func(tx pgx.Tx, p session.Principal, now time.Time) (err error) {
 		r, err := readRules(ctx, tx, "")
 		out.Settings = r.wire()
 		return err
+	})
+}
+
+// consentsTo are the guardians who may consent for the children with a photo consent for one of the audiences.
+func consentsTo(ctx context.Context, tx pgx.Tx, now time.Time, audiences []string) ([]recipient, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT DISTINCT g.user_id::text, sg.student_id::text FROM student_guardians sg JOIN guardians g USING (guardian_id)
+		WHERE sg.valid_period @> $1::date AND may_consent(g.user_id, sg.student_id, $1::date)
+		  AND EXISTS (SELECT 1 FROM unnest($2::text[]) r WHERE photo_consent(sg.student_id, r, $1::date)) ORDER BY 2, 1`, iso(dayOf(now)), audiences)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (x recipient, err error) {
+		return x, r.Scan(&x.user, &x.student)
 	})
 }
 
@@ -121,6 +198,19 @@ func parseRules(in *commv1.CommSettings) (rules, error) {
 	}
 	if r.maxMB < 1 || r.maxMB > maxMegabytes {
 		return r, invalid("attachment_max_mb")
+	}
+	for _, reach := range []string{reachClass, reachSchool, reachPublic} {
+		i := slices.IndexFunc(in.GetPhotoAudiences(), func(a *commv1.PhotoAudience) bool { return a.GetReach() == reaches[reach] })
+		if i < 0 || len(in.GetPhotoAudiences()) != len(reaches) {
+			return r, invalid("photo_audiences")
+		}
+		x := in.GetPhotoAudiences()[i]
+		a := photoAudience{reach: reach, name: line(x.GetName()), description: line(x.GetDescription()), offered: x.GetOffered()}
+		twice := slices.ContainsFunc(r.photos, func(o photoAudience) bool { return o.name == a.name })
+		if a.name == "" || twice || tooLong(a.name, maxAudienceName) || tooLong(a.description, maxAudienceText) {
+			return r, invalid("photo_audiences")
+		}
+		r.photos = append(r.photos, a)
 	}
 	return r, nil
 }

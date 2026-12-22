@@ -148,8 +148,12 @@ func stillTold(ctx context.Context, tx pgx.Tx, now time.Time, kind, related stri
 		teachers, err := column(ctx, tx, `SELECT teacher_user_id::text FROM conference_series WHERE series_id = $1::uuid`, related)
 		return slices.DeleteFunc(list, func(r recipient) bool { return !slices.Contains(family, r) && !slices.Contains(teachers, r.user) }), err
 	}
-	var off bool
-	if err := tx.QueryRow(ctx, `SELECT state = 'CANCELLED' FROM announcements WHERE announcement_id = $1::uuid`, related).Scan(&off); err != nil {
+	if kind == KindPhotoAsk {
+		may, err := consenting(ctx, tx, now, students)
+		return slices.DeleteFunc(list, func(r recipient) bool { return !slices.Contains(may, r) }), err
+	}
+	var off, form bool
+	if err := tx.QueryRow(ctx, `SELECT state = 'CANCELLED', kind = 'CONSENT' FROM announcements WHERE announcement_id = $1::uuid`, related).Scan(&off, &form); err != nil {
 		return nil, err
 	}
 	if off && kind != KindCancelled {
@@ -158,6 +162,14 @@ func stillTold(ctx context.Context, tx pgx.Tx, now time.Time, kind, related stri
 	here, err := column(ctx, tx, `SELECT student_id::text FROM announcement_students WHERE announcement_id = $1::uuid AND left_on IS NULL`, related)
 	if err != nil {
 		return nil, err
+	}
+	if form && kind != KindCancelled {
+		// Whoever may consent is asked while there is no answer, also when she has neither custody nor the academic view.
+		open, err := unanswered(ctx, tx, now, related)
+		if err != nil || kind != KindPublished {
+			return slices.DeleteFunc(list, func(r recipient) bool { return !slices.Contains(open, r) }), err
+		}
+		family = append(family, open...)
 	}
 	var read []recipient
 	if kind == KindReminder {

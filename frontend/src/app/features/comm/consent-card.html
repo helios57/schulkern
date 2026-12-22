@@ -1,0 +1,51 @@
+<section
+  class="sk-card sk-vstack"
+  [attr.aria-label]="i18n.t('comm.consent.title', { name: child().firstName })"
+  data-e2e="comm.consent"
+>
+  <h2 class="sk-h3">
+    {{ i18n.t(child().mayAnswer ? 'comm.consent.yours' : 'comm.consent.title', { name: child().firstName }) }}
+  </h2>
+  <p class="sk-m0" data-e2e="comm.consent.question">{{ announcement().content!.consent!.question }}</p>
+  @if (answered()) {
+    <div role="status">
+      <span skChip [tone]="state().tone" data-e2e="comm.consent.state"
+        ><sk-icon [name]="state().icon" />{{ i18n.t(state().key) }}</span
+      >
+    </div>
+  }
+  <sk-decisions [decisions]="child().decisions" />
+  @if (error(); as text) {
+    <p class="sk-error" role="alert" data-e2e="comm.consent.error"><sk-icon name="alert" />{{ text }}</p>
+  }
+  @if (child().left) {
+    <p class="sk-sm sk-m0">{{ i18n.t('comm.consent.gone', { name: child().firstName }) }}</p>
+  } @else if (withdrawn()) {
+    <p class="sk-sm sk-m0">{{ i18n.t('comm.consent.withdrawn.help') }}</p>
+  } @else if (!child().mayAnswer) {
+    <div class="sk-row sk-row--info" role="note" data-e2e="comm.consent.read">
+      <sk-icon name="info" />
+      <span class="sk-grow">{{ i18n.t('comm.consent.read', { name: child().firstName }) }}</span>
+    </div>
+  } @else if (own() === undefined || editing()) {
+    @if (again()) {
+      <p class="sk-strong sk-m0" data-e2e="comm.consent.again">{{ i18n.t('comm.consent.again') }}</p>
+    }
+    <div class="sk-actions">
+      <button skButton [disabled]="busy()" (click)="answer(false)" data-e2e="comm.consent.refuse">
+        {{ i18n.t('comm.consent.refuse') }}
+      </button>
+      <button skButton variant="primary" [disabled]="busy()" (click)="answer(true)" data-e2e="comm.consent.agree">
+        {{ i18n.t('comm.consent.agree') }}
+      </button>
+    </div>
+    <p class="sk-xs sk-muted sk-m0">{{ i18n.t('comm.consent.later') }}</p>
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/post/consents">{{
+      i18n.t('comm.consents')
+    }}</a>
+  } @else {
+    <button skButton class="sk-self-start" (click)="editing.set(true)" data-e2e="comm.consent.change">
+      {{ i18n.t('comm.consent.change') }}
+    </button>
+  }
+</section>

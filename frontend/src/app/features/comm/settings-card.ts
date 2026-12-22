@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { CommSettings } from '../../../gen/schulkern/comm/v1/settings';
+import { CommSettings, PhotoAudience } from '../../../gen/schulkern/comm/v1/settings';
 import { I18n } from '../../core/i18n/i18n';
 import { checked, value } from '../../core/people/labels';
 import { Button } from '../../ui/button';
@@ -19,10 +19,11 @@ interface Draft {
   megabytes: string;
   separate: boolean;
   phoneList: boolean;
+  audiences: readonly PhotoAudience[];
 }
 
 /**
- * *Kommunikation* in the school settings (board SettingsSchool; REQ-CUST-COMM-007, -014, -017): the files the school allows and the conferences of
+ * *Kommunikation* in the school settings (board SettingsSchool; REQ-CUST-COMM-007, -013, -014, -017): the files the school allows and the conferences of
  * separated parents and the phone lists. The settings page loads
  * this card only while the feature is on.
  */
@@ -48,6 +49,8 @@ export class CommSettingsCard {
   protected readonly error = signal('');
   protected readonly saved = signal('');
   protected readonly stale = signal(false);
+  /** Another name or description of an audience would end the consents of so many children. */
+  protected readonly ending = signal(0);
   /** The version the open form was filled from: a live change moves the card, never the form. */
   private version = 0n;
 
@@ -61,6 +64,17 @@ export class CommSettingsCard {
     const d = this.draft();
     return this.tried() && !!d && !d.pdf && !d.images;
   });
+  protected readonly badAudiences = computed(() => {
+    const names = (this.draft()?.audiences ?? []).map((a) => a.name.trim());
+    return this.tried() && (names.includes('') || new Set(names).size < names.length);
+  });
+  /** The audiences the school asks for: "Klasse, Schule". */
+  protected readonly offered = computed(() =>
+    (this.settings()?.photoAudiences ?? [])
+      .filter((a) => a.offered)
+      .map((a) => a.name)
+      .join(', '),
+  );
   protected readonly badSize = computed(() => this.tried() && this.megabytes() === undefined);
 
   constructor() {
@@ -94,10 +108,12 @@ export class CommSettingsCard {
       megabytes: String(s.attachmentMaxMb),
       separate: s.separateConferences,
       phoneList: s.phoneList,
+      audiences: s.photoAudiences,
     });
   }
 
   protected close(): void {
+    this.ending.set(0);
     this.draft.set(undefined);
     this.stale.set(false);
     this.error.set('');
@@ -110,16 +126,23 @@ export class CommSettingsCard {
   }
 
   protected set(change: Partial<Draft>): void {
+    this.ending.set(0);
     this.draft.update((d) => d && { ...d, ...change });
   }
 
-  protected async save(event: Event): Promise<void> {
-    event.preventDefault();
+  protected audience(index: number, change: Partial<PhotoAudience>): void {
+    this.set({ audiences: this.draft()!.audiences.map((a, i) => (i === index ? { ...a, ...change } : a)) });
+  }
+
+  protected async save(event?: Event): Promise<void> {
+    event?.preventDefault();
+    // Set: she read how many consents end, and confirms.
+    const endConsents = !event;
     const d = this.draft();
     if (!d || this.saving()) return;
     this.tried.set(true);
     const attachmentMaxMb = this.megabytes();
-    if (this.badTypes() || attachmentMaxMb === undefined) return;
+    if (this.badTypes() || this.badAudiences() || attachmentMaxMb === undefined) return;
     this.saving.set(true);
     this.error.set('');
     try {
@@ -131,8 +154,12 @@ export class CommSettingsCard {
         attachmentMaxMb,
         separateConferences,
         phoneList: d.phoneList,
+        photoAudiences: [...d.audiences],
       };
-      this.settings.set(await this.api.saveSettings(next));
+      const { settings, ending } = await this.api.saveSettings(next, endConsents);
+      this.ending.set(ending);
+      if (!settings) return;
+      this.settings.set(settings);
       this.draft.set(undefined);
       this.saved.set(this.i18n.t('comm.saved'));
     } catch (error) {

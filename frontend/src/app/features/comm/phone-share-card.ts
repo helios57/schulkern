@@ -18,7 +18,8 @@ const KINDS: Readonly<Record<number, I18nKey>> = {
 };
 
 /**
- * *Telefonliste der Klasse* in the account of a guardian (board Account; REQ-CUST-COMM-017; UJ-04.S12, E53): she chooses and sees the number, reads what the list shows and who reads it, and then agrees for each
+ * The communication in the account of a guardian: the way to *Einwilligungen* (UJ-04.S5) and *Telefonliste der Klasse* (board Account;
+ * REQ-CUST-COMM-017; UJ-04.S12, E53): she chooses and sees the number, reads what the list shows and who reads it, and then agrees for each
  * child; one click withdraws it. The account page loads this card only while the feature is on.
  */
 @Component({

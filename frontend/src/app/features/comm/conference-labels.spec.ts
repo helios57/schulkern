@@ -34,7 +34,8 @@ describe('the texts of the conferences', () => {
   it('has the tabs of the view', () => {
     const paths = (role: Role) => tabsOf(role).map((t) => t.path);
     expect(paths(Role.ROLE_GUARDIAN)).toEqual(['announcements', 'conferences', 'phones']);
-    expect(paths(Role.ROLE_SECRETARY)).toEqual(['announcements', 'conferences']);
+    expect(paths(Role.ROLE_SECRETARY)).toEqual(['announcements', 'conferences', 'consents']);
+    expect(paths(Role.ROLE_TEACHER)).toEqual(['announcements', 'conferences']);
     expect(paths(Role.ROLE_STUDENT_OS)).toEqual(['announcements']);
     expect(paths(Role.ROLE_FINANCE_ADMIN)).toEqual([]);
   });

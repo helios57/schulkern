@@ -3,6 +3,9 @@ import { Attachment } from '../../../gen/schulkern/comm/v1/announcements';
 
 const PATH = '/api/comm/attachments';
 
+/** The longest side of a photo. */
+const MAX_PIXELS = 2000;
+
 /** Why the server refused a file: the type or the size, too many waiting files, a full volume, or anything else. */
 export type FileProblem = 'type' | 'size' | 'too_many' | 'other';
 
@@ -34,6 +37,25 @@ export class Files {
     }
     const problem = ((await answer.json().catch(() => ({}))) as { error?: string }).error;
     throw new FileRefused(problem === 'type' || problem === 'size' || problem === 'too_many' ? problem : 'other');
+  }
+
+  /**
+   * A photo is drawn again before it is sent, at most 2000 pixels wide or high: that drops everything the camera wrote into the file, such
+   * as the place, and keeps a letter small.
+   */
+  async uploadPhoto(file: File): Promise<Attachment> {
+    const image = await createImageBitmap(file).catch(() => {
+      throw new FileRefused('type');
+    });
+    const scale = Math.min(1, MAX_PIXELS / Math.max(image.width, image.height));
+    const canvas = this.document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
+    image.close();
+    const drawn = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.85));
+    if (!drawn) throw new FileRefused('other');
+    return this.upload(new File([drawn], 'photo.jpg', { type: 'image/jpeg' }));
   }
 
   async blob(id: string): Promise<Blob> {

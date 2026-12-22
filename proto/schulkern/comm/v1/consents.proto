@@ -1,0 +1,216 @@
+// ConsentService: the photo consent of a child and the consent forms of the school (feature comm, slice 8A.8; REQ-CUST-COMM-013, -001;
+// UJ-04.S5, S55, E3, E10, E54, E55; board Consents). A consent form is an announcement of the kind CONSENT (AnnouncementService); its answer
+// is here. One rule for both: a yes holds for the version of the text it was given to, and the no of one guardian who may consent is enough and
+// holds until she changes it (for a form: until the form changes, then everybody is asked again).
+syntax = "proto3";
+
+package schulkern.comm.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/comm/v1/announcements.proto";
+import "schulkern/common/v1/types.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1;commv1";
+
+// Authorization (PROFILES §3, row "Photo consent and consent forms"): a guardian with consent authority decides for her children; the office
+// reads and enters what a guardian signed on paper, with a note; an information-only guardian reads what holds; everybody else, the student
+// included, is denied. Every decision is audited, and the other guardians who may consent are told.
+service ConsentService {
+  // The consents of the caller's children, or for the office those of one student. PERMISSION_DENIED "student" for a student of somebody
+  // else; INVALID_ARGUMENT "student_id".
+  rpc ListConsents(ListConsentsRequest) returns (ListConsentsResponse);
+  // Gives, refuses or revokes the photo consent of a child for an audience. Without it the photos on which the child is tagged are hidden
+  // at once, also at their direct address, and whoever decided it gets a confirmation. ABORTED "stale" for another version of the text than
+  // the one that holds; PERMISSION_DENIED "student" without consent authority, "guardian_user_id" when somebody but the office decides for
+  // another person; INVALID_ARGUMENT "reach" for an audience the school does not offer (refusing always works), "guardian_user_id" for a
+  // person who may not consent for the child, "note" for a paper without one.
+  rpc SetPhotoConsent(SetPhotoConsentRequest) returns (SetPhotoConsentResponse);
+  // Answers a consent form for a child, or changes the answer. ABORTED "stale" when the author changed the form since the caller read it;
+  // PERMISSION_DENIED "student" without consent authority or for a child the form did not reach; NOT_FOUND "announcement";
+  // FAILED_PRECONDITION "no_consent" for another kind of announcement and for a cancelled one; INVALID_ARGUMENT as SetPhotoConsent.
+  rpc AnswerConsent(AnswerConsentRequest) returns (AnswerConsentResponse);
+  // The photos to take down outside Schulkern, because the consent for the public was revoked; for the office. The open ones first, at most
+  // 100. PERMISSION_DENIED for everybody else.
+  rpc ListTakedowns(ListTakedownsRequest) returns (ListTakedownsResponse);
+  // Notes that the office looked and took down what it could. FAILED_PRECONDITION "done" when a colleague was faster or the consent holds
+  // again; INVALID_ARGUMENT "takedown_id".
+  rpc SettleTakedown(SettleTakedownRequest) returns (SettleTakedownResponse);
+}
+
+// How far a photo goes.
+enum PhotoReach {
+  // Not set; never valid.
+  PHOTO_REACH_UNSPECIFIED = 0;
+  // The families and teachers of the child's own class.
+  PHOTO_REACH_CLASS = 1;
+  // The whole school.
+  PHOTO_REACH_SCHOOL = 2;
+  // Everybody: the website, a flyer, the newspaper.
+  PHOTO_REACH_PUBLIC = 3;
+}
+
+// The photo consent for an audience.
+message PhotoConsent {
+  // The audience.
+  PhotoReach reach = 1;
+  // Its name, as the school calls it.
+  string name = 2;
+  // Who that is; empty for nothing.
+  string description = 3;
+  // The version of the name and the description, to send with a decision.
+  int32 text_version = 4;
+  // What holds: OPEN while nobody decided, REGISTERED for a consent, NOT_COMING when at least one guardian said no.
+  RegistrationState state = 5;
+  // Who decided what; only for whoever may consent and for the office.
+  repeated ConsentDecision decisions = 6;
+}
+
+// A consent form that reached a child.
+message ConsentForm {
+  // The announcement.
+  string announcement_id = 1;
+  // Its title.
+  string title = 2;
+  // The sentence one agrees to.
+  string question = 3;
+  // Its author.
+  string author_name = 4;
+  // The last day for an answer.
+  schulkern.common.v1.LocalDate answer_until = 5;
+  // The version of the form, to send with an answer.
+  int32 version = 6;
+  // What holds, as PhotoConsent.state.
+  RegistrationState state = 7;
+  // Who answered what; only for whoever may consent and for the office.
+  repeated ConsentDecision decisions = 8;
+  // The author cancelled the form.
+  bool cancelled = 9;
+}
+
+// A guardian who may consent for a child.
+message ConsentGuardian {
+  // The account.
+  string user_id = 1;
+  // First and last name.
+  string name = 2;
+}
+
+// The consents of one child.
+message ChildConsents {
+  // The student.
+  string student_id = 1;
+  // The first name.
+  string first_name = 2;
+  // First and last name.
+  string name = 3;
+  // The caller may decide.
+  bool may_change = 4;
+  // By audience: those the school offers, and one that is not offered any more while its consent still stands.
+  repeated PhotoConsent photos = 5;
+  // The forms, the newest first.
+  repeated ConsentForm forms = 6;
+  // Who may consent for the child; only for whoever may consent and for the office.
+  repeated ConsentGuardian guardians = 7;
+}
+
+// Asks for consents.
+message ListConsentsRequest {
+  // For the office: the student; empty for the caller's own children.
+  string student_id = 1;
+}
+
+// The consents by child.
+message ListConsentsResponse {
+  // The children.
+  repeated ChildConsents children = 1;
+}
+
+// Decides about a photo consent.
+message SetPhotoConsentRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The child.
+  string student_id = 2;
+  // The audience.
+  PhotoReach reach = 3;
+  // Give it (true), or refuse or revoke it (false).
+  bool granted = 4;
+  // The version of the text she read (PhotoConsent.text_version).
+  int32 text_version = 5;
+  // For the office: the guardian whose paper it enters; empty for the caller's own decision.
+  string guardian_user_id = 6;
+  // For the office: where the paper is, 1 to 300 characters.
+  string note = 7;
+}
+
+// The consent as it stands.
+message SetPhotoConsentResponse {
+  // The child with all consents.
+  ChildConsents child = 1;
+}
+
+// Answers a consent form.
+message AnswerConsentRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The form.
+  string announcement_id = 2;
+  // The child.
+  string student_id = 3;
+  // Agree (true) or not (false).
+  bool agrees = 4;
+  // The version of the form she read (ConsentDetails.version, ConsentForm.version).
+  int32 version = 5;
+  // For the office: the guardian whose paper it enters; empty for the caller's own answer.
+  string guardian_user_id = 6;
+  // For the office: where the paper is, 1 to 300 characters.
+  string note = 7;
+}
+
+// The answer as it stands.
+message AnswerConsentResponse {
+  // The child on the form; unset for the office.
+  ChildRegistration child = 1;
+}
+
+// Asks for the photos to take down.
+message ListTakedownsRequest {}
+
+// The photos to take down.
+message ListTakedownsResponse {
+  // By child.
+  repeated PhotoTakedown takedowns = 1;
+}
+
+// The photos of a child outside Schulkern whose consent was revoked.
+message PhotoTakedown {
+  // The entry.
+  string takedown_id = 1;
+  // The child, first and last name.
+  string student_name = 2;
+  // The class; empty for none.
+  string class_name = 3;
+  // When the consent was revoked.
+  google.protobuf.Timestamp asked_at = 4;
+  // When somebody took them down; unset while it is open.
+  google.protobuf.Timestamp done_at = 5;
+  // Who.
+  string done_by_name = 6;
+}
+
+// Settles an entry.
+message SettleTakedownRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The entry.
+  string takedown_id = 2;
+}
+
+// Done.
+message SettleTakedownResponse {}
+
+// Live event: a consent of a child changed. The payload names the student alone; it goes to the family and the office.
+message ConsentsChanged {
+  // The student.
+  string student_id = 1;
+}

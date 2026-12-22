@@ -132,8 +132,8 @@ func households(ctx context.Context, tx pgx.Tx, today time.Time, ids []string) (
 }
 
 // receipts is the counter of the author: which households have opened it, and the last reminder.
-func receipts(ctx context.Context, tx pgx.Tx, today time.Time, id string) (*commv1.ReadReceipts, []*home, error) {
-	all, err := households(ctx, tx, today, []string{id})
+func receipts(ctx context.Context, tx pgx.Tx, now time.Time, id string) (*commv1.ReadReceipts, []*home, error) {
+	all, err := households(ctx, tx, dayOf(now), []string{id})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -153,7 +153,22 @@ func receipts(ctx context.Context, tx pgx.Tx, today time.Time, id string) (*comm
 	if last != nil {
 		out.RemindedAt = timestamppb.New(*last)
 	}
-	return out, list, nil
+	var form bool
+	if err := tx.QueryRow(ctx, `SELECT kind = 'CONSENT' FROM announcements WHERE announcement_id = $1::uuid`, id).Scan(&form); err != nil || !form {
+		return out, list, err
+	}
+	open, err := unanswered(ctx, tx, now, id)
+	out.Unanswered = childrenOf(open)
+	return out, list, err
+}
+
+// childrenOf counts the children the people are told about.
+func childrenOf(list []recipient) int32 {
+	seen := map[string]bool{}
+	for _, r := range list {
+		seen[r.student] = true
+	}
+	return int32(len(seen))
 }
 
 // GetReadReceipts reads which households have opened an announcement.
@@ -167,7 +182,7 @@ func (s AnnouncementService) GetReadReceipts(ctx context.Context, req *commv1.Ge
 		if !a.managedBy(p) {
 			return denied("announcement")
 		}
-		out.Receipts, _, err = receipts(ctx, tx, dayOf(now), a.id)
+		out.Receipts, _, err = receipts(ctx, tx, now, a.id)
 		return err
 	})
 }
@@ -191,28 +206,39 @@ func (s AnnouncementService) RemindUnread(ctx context.Context, req *commv1.Remin
 		if err := s.follow(ctx, tx, now, a, false); err != nil {
 			return err
 		}
-		_, list, err := receipts(ctx, tx, dayOf(now), a.id)
-		if err != nil {
-			return err
-		}
 		var to []recipient
-		for _, h := range list {
-			if h.read == nil && len(h.to) > 0 {
-				out.Reminded++
-				to = append(to, h.to...)
+		if a.kind == consent {
+			// A form asks for an answer, not for a look: whoever read it and did not answer is reminded too.
+			if to, err = unanswered(ctx, tx, now, a.id); err != nil {
+				return err
 			}
+			out.Reminded = childrenOf(to)
+		} else {
+			_, list, err := receipts(ctx, tx, now, a.id)
+			if err != nil {
+				return err
+			}
+			for _, h := range list {
+				if h.read == nil && len(h.to) > 0 {
+					out.Reminded++
+					to = append(to, h.to...)
+				}
+			}
+		}
+		if len(to) == 0 && a.kind == consent {
+			return refused("all_answered")
 		}
 		if len(to) == 0 {
 			return refused("all_read")
 		}
-		if err := send(ctx, tx, now, p.UserID, KindReminder, a.id, notify.Params{Subject: a.title}, oncePerPerson(to)); err != nil {
+		if err := send(ctx, tx, now, p.UserID, KindReminder, a.id, notify.Params{Subject: a.title, From: dayText(a.answerUntil)}, oncePerPerson(to)); err != nil {
 			return err
 		}
 		// A child who joined since gets the event itself, not a reminder of it.
 		if err := s.follow(ctx, tx, now, a, true); err != nil {
 			return err
 		}
-		if out.Receipts, _, err = receipts(ctx, tx, dayOf(now), a.id); err != nil {
+		if out.Receipts, _, err = receipts(ctx, tx, now, a.id); err != nil {
 			return err
 		}
 		return announce(ctx, tx, now, a.id, &commv1.AnnouncementChanged{AnnouncementId: a.id}, []string{a.author}, scopeOffice)
@@ -224,7 +250,7 @@ func (s AnnouncementService) RemindUnread(ctx context.Context, req *commv1.Remin
 		if !a.managedBy(p) {
 			return denied("announcement")
 		}
-		out.Receipts, _, err = receipts(ctx, tx, dayOf(now), a.id)
+		out.Receipts, _, err = receipts(ctx, tx, now, a.id)
 		return err
 	})
 }

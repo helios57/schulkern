@@ -423,6 +423,12 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.comm.v1.ConferenceService/RemoveConferenceSlot":   moduleReaders,
 	"/schulkern.comm.v1.ConferenceService/CancelConferenceDay":    moduleReaders,
 	"/schulkern.comm.v1.ConferenceService/EnterConference":        moduleReaders,
+	// The consents (slice 8A.8): ◐ guardians answer, the office reads and enters a paper; the list of the public photos is the office's.
+	"/schulkern.comm.v1.ConsentService/ListConsents":    consentReaders,
+	"/schulkern.comm.v1.ConsentService/SetPhotoConsent": consentReaders,
+	"/schulkern.comm.v1.ConsentService/AnswerConsent":   consentReaders,
+	"/schulkern.comm.v1.ConsentService/ListTakedowns":   office,
+	"/schulkern.comm.v1.ConsentService/SettleTakedown":  office,
 	// The phone list (slice 8A.10): ◐ guardians alone.
 	"/schulkern.comm.v1.PhoneListService/GetPhoneList":        guardians,
 	"/schulkern.comm.v1.PhoneListService/GetPhoneShare":       guardians,
@@ -467,6 +473,12 @@ var reportReaders = map[string]bool{
 // announcementReaders read announcements: the families and the staff who write some.
 var announcementReaders = map[string]bool{
 	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
+}
+
+// consentReaders read consents: guardians and the office.
+var consentReaders = map[string]bool{
+	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 

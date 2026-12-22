@@ -81,6 +81,62 @@
             ><span class="sk-xs sk-muted">{{ i18n.t('comm.phones.offer.help') }}</span></span
           >
         </label>
+        <fieldset class="sk-cm-set" data-e2e="settings.comm.audiences">
+          <legend class="sk-label">{{ i18n.t('comm.set.audiences') }}</legend>
+          <p class="sk-help sk-m0">{{ i18n.t('comm.set.audiences.help') }}</p>
+          @for (a of d.audiences; track a.reach) {
+            <sk-field [label]="i18n.t('comm.set.audience.name', { n: $index + 1 })">
+              <input
+                skInput
+                type="text"
+                autocomplete="off"
+                maxlength="40"
+                [value]="a.name"
+                (input)="audience($index, { name: value($event) })"
+                data-e2e="settings.comm.audience.name"
+              />
+            </sk-field>
+            <sk-field [label]="i18n.t('comm.set.audience.who', { n: $index + 1 })">
+              <input
+                skInput
+                type="text"
+                autocomplete="off"
+                maxlength="120"
+                [value]="a.description"
+                (input)="audience($index, { description: value($event) })"
+              />
+            </sk-field>
+            <label class="sk-check"
+              ><input
+                type="checkbox"
+                [checked]="a.offered"
+                (change)="audience($index, { offered: checked($event) })"
+                data-e2e="settings.comm.audience.offered"
+              />{{ i18n.t('comm.set.audience.offered', { n: $index + 1 }) }}</label
+            >
+          }
+          @if (badAudiences()) {
+            <p class="sk-error" role="alert"><sk-icon name="alert" />{{ i18n.t('comm.set.error.audiences') }}</p>
+          }
+        </fieldset>
+        @if (ending() > 0) {
+          <div class="sk-banner" role="alert" data-e2e="settings.comm.ending">
+            <sk-icon name="alert" />
+            <div class="sk-grow sk-vstack">
+              <strong>{{ i18n.t('comm.set.audiences.ending', { n: ending() }) }}</strong>
+              <span>{{ i18n.t('comm.set.audiences.ending.help') }}</span>
+              <button
+                skButton
+                class="sk-self-start"
+                [disabled]="saving()"
+                (click)="save()"
+                data-e2e="settings.comm.end"
+              >
+                {{ i18n.t('comm.set.audiences.end') }}
+              </button>
+            </div>
+          </div>
+        }
         @if (error(); as text) {
           <p class="sk-error" role="alert" data-e2e="settings.comm.error"><sk-icon name="alert" />{{ text }}</p>
           @if (stale()) {
@@ -106,6 +162,8 @@
         <dd data-e2e="settings.comm.separate.value">{{ i18n.t(s.separateConferences ? 'comm.yes' : 'comm.no') }}</dd>
         <dt>{{ i18n.t('comm.phones.offer') }}</dt>
         <dd data-e2e="settings.comm.phones.value">{{ i18n.t(s.phoneList ? 'comm.yes' : 'comm.no') }}</dd>
+        <dt>{{ i18n.t('comm.set.audiences') }}</dt>
+        <dd data-e2e="settings.comm.audiences.value">{{ offered() || i18n.t('comm.set.audiences.none') }}</dd>
       </dl>
       <p class="sk-help sk-m0">{{ i18n.t('comm.set.help') }}</p>
     }

@@ -273,10 +273,13 @@ func (s *Service) PhonesChanged(ctx context.Context, tx pgx.Tx, now time.Time, g
 }
 
 // PeopleChanged ends the consents of a guardian whose link to the child ended or became information-only, and lets the open lists follow her,
-// her account and her child (people.ContactObserver).
+// her account and her child (people.ContactObserver). The consent forms follow her rights too.
 func (s *Service) PeopleChanged(ctx context.Context, tx pgx.Tx, now time.Time, ids ...string) error {
 	// Her own row, as SetPhoneShare holds it: a number she shares at this moment is seen here, or she is refused.
 	if _, err := tx.Exec(ctx, `SELECT 1 FROM guardians WHERE guardian_id = ANY($1::uuid[]) OR user_id = ANY($1::uuid[]) ORDER BY guardian_id FOR NO KEY UPDATE`, ids); err != nil {
+		return err
+	}
+	if err := s.settleForms(ctx, tx, now, ids); err != nil {
 		return err
 	}
 	var listed bool

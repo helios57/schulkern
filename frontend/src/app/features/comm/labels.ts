@@ -12,6 +12,7 @@ import type { ChipTone } from '../../ui/chip';
 import type { IconName } from '../../ui/icon';
 
 export function kindName(i18n: I18n, kind: AnnouncementKind): string {
+  if (kind === AnnouncementKind.ANNOUNCEMENT_KIND_CONSENT) return i18n.t('comm.kind.consent');
   return i18n.t(kind === AnnouncementKind.ANNOUNCEMENT_KIND_EVENT ? 'comm.kind.event' : 'comm.kind.letter');
 }
 
@@ -45,6 +46,19 @@ export const STATES: Readonly<Record<number, { key: I18nKey; tone: ChipTone; ico
   [RegistrationState.REGISTRATION_STATE_REGISTERED]: { key: 'comm.state.registered', tone: 'ok', icon: 'check' },
   [RegistrationState.REGISTRATION_STATE_NOT_COMING]: { key: 'comm.state.notComing', tone: 'neutral', icon: 'close' },
   [RegistrationState.REGISTRATION_STATE_REQUESTED]: { key: 'comm.state.requested', tone: 'warn', icon: 'clock' },
+};
+
+/** The answer to a consent form. */
+export const CONSENT: typeof STATES = {
+  [RegistrationState.REGISTRATION_STATE_OPEN]: { key: 'comm.state.open', tone: 'warn', icon: 'clock' },
+  [RegistrationState.REGISTRATION_STATE_REGISTERED]: { key: 'comm.consent.yes', tone: 'ok', icon: 'check' },
+  [RegistrationState.REGISTRATION_STATE_NOT_COMING]: { key: 'comm.consent.no', tone: 'neutral', icon: 'close' },
+};
+
+/** What holds for the photos of a child: without a word there is no consent. */
+export const PHOTO_CONSENT: typeof STATES = {
+  ...CONSENT,
+  [RegistrationState.REGISTRATION_STATE_OPEN]: { key: 'comm.consents.none', tone: 'neutral', icon: 'minus' },
 };
 
 /** "PDF · 180 KB". */
@@ -84,6 +98,9 @@ const FIELDS: Readonly<Record<string, I18nKey>> = {
   attachments: 'comm.field.attachments',
   questions: 'comm.field.questions',
   registration: 'comm.field.registration',
+  photos: 'comm.photos',
+  answer_until: 'comm.field.answerUntil',
+  consent_question: 'comm.consent.what',
 };
 
 const shown = (stored: string) => {
@@ -111,11 +128,20 @@ const REFUSED: Readonly<Record<string, I18nKey>> = {
   register_until: 'comm.error.registerUntil',
   questions: 'comm.error.questions',
   attachments: 'comm.error.attachments',
+  photos: 'comm.error.photos',
+  question: 'comm.error.consent',
+  answer_until: 'comm.error.answerUntil',
   answered: 'comm.error.answered',
   cancelled: 'comm.error.cancelled',
   over: 'comm.error.over',
   decided: 'comm.error.decided',
   all_read: 'comm.error.allRead',
+  all_answered: 'comm.error.allAnswered',
+  photo_children: 'comm.error.photoChildren',
+  pictures: 'comm.error.pictures',
+  no_consent: 'comm.error.noConsent',
+  done: 'comm.error.settled',
+  guardian_user_id: 'comm.error.guardian',
 };
 
 export function isStale(error: unknown): boolean {
