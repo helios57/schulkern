@@ -46,7 +46,7 @@ test('Mittelstufe Spielhausen gets Angebot in Violett, draussen and Kochen; the 
       .click();
   }
   await page.getByTestId('kinds.save').click();
-  await expect(page.getByTestId('kinds.note')).toHaveText('Die Arten sind gespeichert.');
+  await expect(page.getByTestId('kinds.note')).toHaveText('Gespeichert um 09:00');
   const colours = rows.locator('[data-e2e="kinds.row.colour"][aria-pressed="true"]');
   expect(
     await rows.getByTestId('kinds.row.label').evaluateAll((l) => l.map((x) => (x as HTMLInputElement).value)),
