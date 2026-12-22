@@ -173,10 +173,9 @@ func Feature() feature.Feature {
 			// The rooms, subjects and time windows its offerings and modules use are kept (slice 2A.8).
 			if r.Usages != nil {
 				r.Usages.Add(offerings.Usage{})
-				r.Usages.AddEffects(offerings.Effects{})
 				// The coaching appointments are uses of the grids and windows too (slice 2F.9d).
 				r.Usages.Add(plans.CoachingUsage{})
-				r.Usages.AddEffects(plans.CoachingEffects{})
+				r.Usages.AddEffects(plans.WindowEffects{})
 			}
 			// The dashboard, the person page and a coach move of the people pages (slice 2C.5).
 			if r.People != nil {

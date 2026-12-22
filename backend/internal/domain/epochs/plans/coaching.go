@@ -329,7 +329,7 @@ func (c *CoachingService) ListCoachingAppointments(ctx context.Context, req *epo
 				}
 			}
 		}
-		found, err := c.overlapsOf(ctx, s.pool, a, students, coach != "", off)
+		found, err := c.overlapsOf(ctx, s.pool, a, students, coach != "", off, catalog.Day(now))
 		if err != nil {
 			return nil, s.done("checking the overlaps", err)
 		}

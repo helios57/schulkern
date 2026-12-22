@@ -62,9 +62,10 @@ type slot struct {
 
 // overlapsOf lists what the appointment overlaps for the given students (their enrolments that are CONFIRMED, PENDING or
 // REQUESTED, and their other appointments), with coachToo also the offerings its coach teaches. Overlap
-// is in real intervals on a day both take place on; touching times do not overlap.
-func (c *CoachingService) overlapsOf(ctx context.Context, db querier, a *appt, students []string, coachToo bool, off []span) ([]slot, error) {
-	mine := a.days(off)
+// is in real intervals on a day both take place on; touching times do not overlap. Only the days from the given one on count: the
+// offerings are read with the times of today's grid, which say nothing about a day that is over.
+func (c *CoachingService) overlapsOf(ctx context.Context, db querier, a *appt, students []string, coachToo bool, off []span, from time.Time) ([]slot, error) {
+	mine := slices.DeleteFunc(a.days(off), func(d time.Time) bool { return d.Before(from) })
 	var out []slot
 	if len(mine) == 0 {
 		return nil, nil
@@ -171,7 +172,7 @@ func (c *CoachingService) warningsOf(ctx context.Context, db querier, a *appt, g
 			}
 		}
 	}
-	found, err := c.overlapsOf(ctx, db, a, a.students, true, off)
+	found, err := c.overlapsOf(ctx, db, a, a.students, true, off, time.Time{})
 	if err != nil {
 		return nil, err
 	}

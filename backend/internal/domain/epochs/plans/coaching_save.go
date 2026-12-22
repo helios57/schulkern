@@ -161,8 +161,12 @@ type resolved struct {
 func (c *CoachingService) resolve(ctx context.Context, tx execQuerier, now time.Time, p session.Principal, d draft) (resolved, error) {
 	var r resolved
 	if d.window != "" {
-		// The window first, and before any appointment (the settings lock it before they count its uses and write appointments): its kind
-		// and times stay until the commit.
+		// The grid, then its window, and both before any appointment: the order in which the settings remove a grid (its row, its
+		// windows) and save the windows (they lock them, count their uses and write appointments). The window's kind and times stay until
+		// the commit.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM time_grids WHERE time_grid_id = (SELECT grid_id FROM time_windows WHERE time_window_id = $1::uuid) FOR KEY SHARE`, d.window); err != nil {
+			return r, err
+		}
 		if _, err := tx.Exec(ctx, `SELECT 1 FROM time_windows WHERE time_window_id = $1::uuid FOR SHARE`, d.window); err != nil {
 			return r, err
 		}

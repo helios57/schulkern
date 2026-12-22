@@ -91,6 +91,15 @@ func scanCounts(rows pgx.Rows) (offerings, enrolments int, err error) {
 
 // Changed tells everyone concerned, one notice each with the windows that concern her.
 func (Effects) Changed(ctx context.Context, tx settings.Querier, changes []settings.WindowChange, actor, _ string, now time.Time) error {
+	lines, err := Concerned(ctx, tx, changes, now)
+	if err != nil {
+		return err
+	}
+	return TellWindows(ctx, tx, changes, lines, actor, now)
+}
+
+// Concerned finds who is told about the changed windows and which of them (their index in changes) concern her.
+func Concerned(ctx context.Context, tx settings.Querier, changes []settings.WindowChange, now time.Time) (map[string]map[int]bool, error) {
 	today := catalog.Day(now)
 	circles := map[string][]string{}   // student -> circle, read once
 	lines := map[string]map[int]bool{} // recipient -> changed windows that concern her
@@ -107,28 +116,28 @@ func (Effects) Changed(ctx context.Context, tx settings.Querier, changes []setti
 			JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 			WHERE `+takes, today, c.Weekday, c.Position, c.GridID)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		students, err := pgx.CollectRows(rows, pgx.RowTo[string])
 		if err != nil {
-			return err
+			return nil, err
 		}
 		// The students whose self module holds the window, in every state: her circle and coach are told too.
 		rows, err = tx.Query(ctx, `
 			SELECT DISTINCT sm.student_id::text FROM self_modules sm JOIN epochs e ON e.epoch_id = sm.epoch_id
 			WHERE upper(e.active_period) > $1::date AND sm.weekday = $2 AND sm.window_position = $3 AND sm.grid_id = coalesce(nullif($4, '')::uuid, default_time_grid_id())`, today, c.Weekday, c.Position, c.GridID)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		withSelf, err := pgx.CollectRows(rows, pgx.RowTo[string])
 		if err != nil {
-			return err
+			return nil, err
 		}
 		students = append(students, withSelf...)
 		for _, st := range students {
 			if _, ok := circles[st]; !ok {
 				if circles[st], err = catalog.CircleOf(ctx, tx, today, st); err != nil {
-					return err
+					return nil, err
 				}
 			}
 			for _, u := range circles[st] {
@@ -140,16 +149,21 @@ func (Effects) Changed(ctx context.Context, tx settings.Querier, changes []setti
 			JOIN module_offering_teachers t ON t.offering_id = o.offering_id
 			WHERE `+takes, today, c.Weekday, c.Position, c.GridID)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		teachers, err := pgx.CollectRows(rows, pgx.RowTo[string])
 		if err != nil {
-			return err
+			return nil, err
 		}
 		for _, u := range teachers {
 			add(u, i)
 		}
 	}
+	return lines, nil
+}
+
+// TellWindows writes each person one notice with the changed windows that concern her.
+func TellWindows(ctx context.Context, tx settings.Querier, changes []settings.WindowChange, lines map[string]map[int]bool, actor string, now time.Time) error {
 	people := make([]string, 0, len(lines))
 	for u := range lines {
 		people = append(people, u)

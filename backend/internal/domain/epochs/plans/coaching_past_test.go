@@ -7,6 +7,7 @@ import (
 
 	"google.golang.org/grpc/codes"
 
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -155,13 +156,13 @@ func TestCoaching_saveAgainstAFixedBlock(t *testing.T) {
 	t.Run("the appointment first", func(t *testing.T) {
 		t.Parallel()
 		c := newCoachSite(t)
-		// The save has read the window and waits to write: its grid's row is held.
+		// The save has read the window and waits to write: its coach's row is held.
 		hold, err := c.pool.Begin(bg)
 		if err != nil {
 			t.Fatal(err)
 		}
 		defer func() { _ = hold.Rollback(bg) }()
-		if _, err := hold.Exec(bg, `SELECT 1 FROM time_grids WHERE time_grid_id = $1::uuid FOR UPDATE`, c.grid); err != nil {
+		if _, err := hold.Exec(bg, `SELECT 1 FROM users WHERE user_id = $1::uuid FOR UPDATE`, c.lukasID); err != nil {
 			t.Fatal(err)
 		}
 		saved, blocked := make(chan error, 1), make(chan error, 1)
@@ -169,7 +170,7 @@ func TestCoaching_saveAgainstAFixedBlock(t *testing.T) {
 			_, err := c.save(c.lukas, weekly(c.tue3, "", "", c.nora), "")
 			saved <- err
 		}()
-		c.waiting("the save waits for the grid", 1, none)
+		c.waiting("the save waits for the coach", 1, none)
 		go func() { blocked <- c.saveWindows(fixed(c)) }()
 		c.waiting("the settings wait for the save", 2, func() bool { return len(blocked) == 1 })
 		if err := hold.Commit(bg); err != nil {
@@ -206,4 +207,83 @@ func TestCoaching_saveAgainstAFixedBlock(t *testing.T) {
 			t.Errorf("the save: %v", err)
 		}
 	})
+}
+
+// The settings remove a grid in the order row, windows: a save that waits for the grid holds none of its windows, so the two never wait
+// for each other.
+func TestCoaching_saveHoldsNoWindowOfAGridBeingRemoved(t *testing.T) {
+	t.Parallel()
+	bg := context.Background()
+	c := newCoachSite(t)
+	tx, err := c.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(bg) }()
+	if _, err := tx.Exec(bg, `SELECT 1 FROM time_grids WHERE time_grid_id = $1::uuid FOR UPDATE`, c.grid); err != nil {
+		t.Fatal(err)
+	}
+	saved := make(chan error, 1)
+	go func() {
+		_, err := c.save(c.lukas, weekly(c.tue3, "", "", c.nora), "")
+		saved <- err
+	}()
+	c.waiting("the save waits for the grid", 1, none)
+	if _, err := tx.Exec(bg, `SELECT 1 FROM time_windows WHERE grid_id = $1::uuid FOR UPDATE NOWAIT`, c.grid); err != nil {
+		t.Errorf("the save holds a window: %v", err)
+	}
+	_ = tx.Rollback(bg)
+	if err := <-saved; err != nil {
+		t.Errorf("the save: %v", err)
+	}
+}
+
+// Nora's module and her coaching follow each other on Tuesday (W2 09:45-10:45 and W3 from 11:00 on). When W2 grows into the time the
+// coaching had and W3 moves after it, neither the weeks before nor the weeks to come carry the mark Überschneidung, and Nora, whom both
+// windows concern, gets one notice with both.
+func TestCoaching_twoWindowsMoveTogether(t *testing.T) {
+	t.Parallel()
+	c := newCoachSite(t)
+	tue2 := c.id(`SELECT time_window_id::text FROM time_windows WHERE grid_id = $1::uuid AND weekday = 2 AND position = 2`, c.grid)
+	c.exec(`UPDATE time_windows SET starts_at = '09:45', ends_at = '10:45' WHERE time_window_id = $1::uuid`, tue2)
+	if _, err := c.enrol(c.noraCtx, c.offer("Töpfern", 2, 2, 2, 0, true), ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.save(c.lukas, weekly(c.tue3, "", "", c.nora), ""); err != nil {
+		t.Fatal(err)
+	}
+	c.at(2026, 11, 11)
+	c.exec(`DELETE FROM notifications`)
+	if err := c.saveWindows(func(w *corev1.TimeWindow) bool {
+		switch w.Id {
+		case tue2:
+			w.StartsAt, w.EndsAt = "10:15", "11:15"
+		case c.tue3:
+			w.StartsAt, w.EndsAt = "11:15", "12:15"
+		}
+		return true
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := c.rows(), "2026-10-27..2026-11-16 11:00-12:00 own 1; 2026-11-17.. 11:15-12:15 window 1"; got != want {
+		t.Fatalf("got %s", got)
+	}
+	got, err := c.svc.ListCoachingAppointments(c.lukas, &epochsv1.ListCoachingAppointmentsRequest{StudentId: c.nora, EpochId: c.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)})
+	if err != nil || len(got.Appointments) != 2 {
+		t.Fatalf("the list: %v %v", got, err)
+	}
+	for _, a := range got.Appointments {
+		if a.Overlap || len(a.OverlapOfferingIds) != 0 {
+			t.Errorf("from %v: a false mark", a.FirstDay)
+		}
+	}
+	for name, user := range map[string]string{"Nora": c.noraUser, "her mother": c.user("mirjam@example.ch"), "her coach": c.lukasID} {
+		if n := c.told(offerings.KindWindowChanged, user); n != 1 {
+			t.Errorf("%s got %d notices", name, n)
+		}
+	}
+	payload := c.id(`SELECT encode(payload, 'escape') FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, offerings.KindWindowChanged, c.noraUser)
+	if !strings.Contains(payload, "2 09:45 10:45 10:15 11:15;2 11:00 12:00 11:15 12:15") {
+		t.Errorf("Nora's notice: %q", payload)
+	}
 }

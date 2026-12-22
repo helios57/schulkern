@@ -122,8 +122,9 @@ func TestCoaching_noAppointmentWithoutStudents(t *testing.T) {
 // settingsService is the settings service with the coaching appointments registered as a use of windows and grids.
 func (c *coachSite) settingsService() *settingsrpc.Service {
 	usages := &settings.Usages{}
+	usages.Add(offerings.Usage{})
 	usages.Add(plans.CoachingUsage{})
-	usages.AddEffects(plans.CoachingEffects{})
+	usages.AddEffects(plans.WindowEffects{})
 	return settingsrpc.NewService(c.pool, c.clock, slog.New(slog.NewTextHandler(io.Discard, nil)), notify.MailDomain("")).WithUsages(usages)
 }
 

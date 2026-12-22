@@ -8,13 +8,10 @@ package plans
 import (
 	"context"
 	"fmt"
-	"sort"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
@@ -63,7 +60,7 @@ func (CoachingUsage) ListUses(ctx context.Context, db settings.Querier, now time
 	return out, nil
 }
 
-// CoachingEffects tells the students of the appointments in a window whose time changes.
+// CoachingEffects are the part of the coaching appointments in the effects of a window whose time changes (WindowEffects).
 type CoachingEffects struct{}
 
 // takesAppointments adds the window of a weekday ($2), a position ($3) and a grid ($4, empty for the default grid) to running.
@@ -86,10 +83,9 @@ func (CoachingEffects) Impact(ctx context.Context, db settings.Querier, changes 
 	return out, nil
 }
 
-// Changed tells each student of an appointment in a changed window and the coach of the appointment, and the guardians with academic view where the grid's
-// *Eltern benachrichtigen* is on, in one notice with the windows that concern her (the notice of the offerings' windows).
-func (CoachingEffects) Changed(ctx context.Context, tx settings.Querier, changes []settings.WindowChange, actor, _ string, now time.Time) error {
-	lines := map[string]map[int]bool{}
+// concerned adds to lines each student of an appointment in a changed window and the coach of the appointment, and the guardians with academic view where the grid's
+// *Eltern benachrichtigen* is on, with the windows that concern her.
+func (CoachingEffects) concerned(ctx context.Context, tx settings.Querier, changes []settings.WindowChange, lines map[string]map[int]bool, now time.Time) error {
 	for i, c := range changes {
 		rows, err := tx.Query(ctx, `
 			SELECT DISTINCT s.student_id::text, a.coach_user_id::text, coalesce((SELECT g.notify_guardians FROM coaching_grid_settings g WHERE g.grid_id = a.grid_id), true)
@@ -128,23 +124,37 @@ func (CoachingEffects) Changed(ctx context.Context, tx settings.Querier, changes
 			}
 		}
 	}
-	people := make([]string, 0, len(lines))
-	for u := range lines {
-		people = append(people, u)
+	return nil
+}
+
+// WindowEffects are the effects of the whole feature, registered as one: the offerings and self modules (offerings.Effects) and the
+// coaching appointments, so a person whom both concern gets one notice (PROFILES §3).
+type WindowEffects struct{ CoachingEffects }
+
+// Impact sums what takes each changed window.
+func (e WindowEffects) Impact(ctx context.Context, db settings.Querier, changes []settings.WindowChange, now time.Time) ([]settings.WindowImpact, error) {
+	out, err := offerings.Effects{}.Impact(ctx, db, changes, now)
+	if err != nil {
+		return nil, err
 	}
-	sort.Strings(people)
-	b := notify.NewBatch(actor, now)
-	for _, u := range people {
-		var parts []string
-		for i, c := range changes {
-			if lines[u][i] {
-				parts = append(parts, fmt.Sprintf("%d %s %s %s %s", c.Weekday, c.OldStart, c.OldEnd, c.Start, c.End))
-			}
-		}
-		if _, err := b.Add(ctx, tx, notify.Notice{Kind: offerings.KindWindowChanged, SubjectKind: notify.SubjectAccount, SubjectID: u,
-			Params: notify.Params{Before: strings.Join(parts, ";")}}, u); err != nil {
-			return err
-		}
+	more, err := e.CoachingEffects.Impact(ctx, db, changes, now)
+	if err != nil {
+		return nil, err
 	}
-	return b.Close(ctx, tx)
+	for i := range out {
+		out[i].Enrolments += more[i].Enrolments
+	}
+	return out, nil
+}
+
+// Changed tells everyone concerned, each person once.
+func (e WindowEffects) Changed(ctx context.Context, tx settings.Querier, changes []settings.WindowChange, actor, _ string, now time.Time) error {
+	lines, err := offerings.Concerned(ctx, tx, changes, now)
+	if err != nil {
+		return err
+	}
+	if err := e.concerned(ctx, tx, changes, lines, now); err != nil {
+		return err
+	}
+	return offerings.TellWindows(ctx, tx, changes, lines, actor, now)
 }
