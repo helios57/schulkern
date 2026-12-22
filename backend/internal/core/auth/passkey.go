@@ -84,8 +84,13 @@ var (
 	ErrNoPasskeys = errors.New("auth: this installation offers no passkeys")
 )
 
+// hasTOTPSQL is whether the account of the users row u has an authenticator app that can confirm: one whose secret the operator gave up (crypto.GiveUp) cannot, so a new
+// one may take its place.
+const hasTOTPSQL = `EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL AND substr(t.secret, 1, 2) <> '\x0000')`
+
 // HasFactorSQL is whether the account of the users row u owes a second factor on every sign-in: an active
-// authenticator app, or for staff also a passkey (the comment above says why not for guardians).
+// authenticator app, or for staff also a passkey (the comment above says why not for guardians). A secret that was given up counts here: it must never open an account
+// without a second factor, so she needs a recovery code, and only behind it she sets up a new one.
 var HasFactorSQL = `(EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL)
 	OR (u.roles & ` + strconv.Itoa(int(authz.StaffRoles)) + ` <> 0 AND EXISTS (SELECT 1 FROM auth_passkeys k WHERE k.user_id = u.user_id)))`
 
@@ -94,7 +99,7 @@ var HasFactorSQL = `(EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_
 const HasPasskeySQL = `EXISTS (SELECT 1 FROM auth_passkeys k WHERE k.user_id = u.user_id)`
 
 // anyFactorSQL is whether the account of the users row u has a second factor or a passkey: a staff member keeps one.
-const anyFactorSQL = `(EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL)
+const anyFactorSQL = `(` + hasTOTPSQL + `
 	OR EXISTS (SELECT 1 FROM auth_passkeys k WHERE k.user_id = u.user_id))`
 
 // newWebAuthn is the relying party of the installation at baseURL: its host and its one origin. An installation

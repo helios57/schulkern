@@ -22,6 +22,20 @@
   }
 </header>
 
+@if (leaving(); as answer) {
+  <div class="sk-banner" role="alertdialog" aria-labelledby="hp-leave" data-e2e="health.leave">
+    <sk-icon name="alert" />
+    <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
+      <span id="hp-leave">{{ i18n.t('health.leave') }}</span>
+      <div class="sk-actions">
+        <button skButton (click)="answer(true)" data-e2e="health.leave.drop">{{ i18n.t('health.leave.drop') }}</button>
+        <button skButton variant="primary" (click)="answer(false)" data-e2e="health.leave.stay">
+          {{ i18n.t('health.leave.stay') }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
 @if (none()) {
   <p class="sk-card sk-empty" data-e2e="health.none">{{ i18n.t('health.none') }}</p>
 }
@@ -125,7 +139,7 @@
 
       <section class="sk-card sk-vstack" aria-labelledby="hp-data" data-e2e="health.data">
         <div class="sk-cluster">
-          <h2 class="sk-h3 sk-grow sk-m0" id="hp-data">{{ i18n.t('health.data.title') }}</h2>
+          <h2 class="sk-h3 sk-hp-title sk-m0" id="hp-data">{{ i18n.t('health.data.title') }}</h2>
           @if (d.consentGiven && d.canChange && !broken() && !draft()) {
             <button skButton variant="ghost" class="sk-btn--flush" (click)="edit()" data-e2e="health.data.edit">
               <sk-icon name="edit" />{{ i18n.t('health.edit') }}

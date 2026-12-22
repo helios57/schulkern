@@ -1,4 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GrpcStatus } from 'nggorpc';
 import type { MyChild } from '../../../gen/schulkern/core/v1/family';
@@ -8,6 +21,7 @@ import { zurichTime } from '../../core/format/zurich-time';
 import { I18n } from '../../core/i18n/i18n';
 import { checked, gradeLabel, value, zurichDay } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
+import { Unsaved } from '../../core/unsaved';
 import { SaveNote } from '../../core/settings/save-note';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
@@ -41,7 +55,7 @@ interface Draft {
   selector: 'sk-health-profile-page',
   imports: [Button, Chip, ContactsCard, Field, Icon, Input, RouterLink, SaveNote],
   templateUrl: './profile.page.html',
-  host: { class: 'sk-page' },
+  host: { class: 'sk-page', '(window:beforeunload)': 'unload($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HealthProfilePage {
@@ -65,6 +79,12 @@ export class HealthProfilePage {
   private readonly again = signal(0);
 
   protected readonly draft = signal<Draft | null>(null);
+  /** Something is typed in the form that is not saved. */
+  private readonly typed = signal(false);
+  private readonly contacts = viewChild(ContactsCard);
+  private readonly holding = inject(Unsaved);
+  /** Answers whoever wants to go while something typed is not saved; undefined while nothing is asked. */
+  protected readonly leaving = signal<((go: boolean) => void) | undefined>(undefined);
   protected readonly asking = signal(false);
   protected readonly busy = signal(false);
   protected readonly saved = signal('');
@@ -146,6 +166,14 @@ export class HealthProfilePage {
   });
 
   constructor() {
+    inject(DestroyRef).onDestroy(this.holding.watch(() => this.mayLeave()));
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const injector = inject(Injector);
+    // The question stands at the top and she may be far below: it takes the focus, so she sees it.
+    effect(() => {
+      if (this.leaving())
+        afterNextRender(() => host.querySelector<HTMLElement>('[data-e2e="health.leave.stay"]')?.focus(), { injector });
+    });
     if (this.session.view() === Role.ROLE_GUARDIAN) {
       this.api.children().then(
         (list) => {
@@ -203,14 +231,41 @@ export class HealthProfilePage {
     }
   }
 
+  private dirty(): boolean {
+    return !this.holding.released && (this.typed() || !!this.contacts()?.typed());
+  }
+
+  /** Whether she may go: what she typed and did not save is asked for first (UJ-06.E64); a session that ended holds nobody. */
+  mayLeave(): boolean | Promise<boolean> {
+    if (!this.dirty()) return true;
+    this.leaving()?.(false);
+    return new Promise((resolve) =>
+      this.leaving.set((go) => {
+        this.leaving.set(undefined);
+        if (go) this.drop();
+        resolve(go);
+      }),
+    );
+  }
+
+  private drop(): void {
+    this.draft.set(null);
+    this.typed.set(false);
+    this.contacts()?.close();
+  }
+
+  protected unload(event: BeforeUnloadEvent): void {
+    if (this.dirty()) event.preventDefault();
+  }
+
   protected retry(): void {
     this.again.update((n) => n + 1);
   }
 
-  protected choose(id: string): void {
-    if (id === this.studentId()) return;
+  protected async choose(id: string): Promise<void> {
+    if (id === this.studentId() || !(await this.mayLeave())) return;
     this.data.set(null);
-    this.draft.set(null);
+    this.drop();
     this.asking.set(false);
     this.opening = false;
     this.visit++;
@@ -279,7 +334,8 @@ export class HealthProfilePage {
     );
   }
 
-  protected ask(): void {
+  protected async ask(): Promise<void> {
+    if (!(await this.mayLeave())) return;
     this.clearNotes();
     this.draft.set(null);
     this.asking.set(true);
@@ -312,15 +368,18 @@ export class HealthProfilePage {
       note: d.parentsNote?.text ?? '',
     });
     if (!d.allergies.length) this.addRow();
+    this.typed.set(false);
   }
 
   protected close(): void {
     this.draft.set(null);
+    this.typed.set(false);
     this.clearNotes();
   }
 
   protected set(change: Partial<Draft>): void {
     this.twice.set(false);
+    this.typed.set(true);
     // The same content sent again keeps its key; other content is another command.
     this.key = crypto.randomUUID();
     this.draft.update((d) => (d ? { ...d, ...change } : d));
@@ -391,6 +450,7 @@ export class HealthProfilePage {
           : held,
       );
       this.draft.set(null);
+      this.typed.set(false);
       this.saved.set(
         this.i18n.t('health.saved', { time: answer.savedAt ? zurichTime(answer.savedAt.toISOString()) : '' }),
       );

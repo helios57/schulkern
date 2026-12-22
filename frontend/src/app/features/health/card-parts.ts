@@ -76,6 +76,8 @@ export class CardImportant {
               data-e2e="card.contact.phone"
               ><sk-icon name="phone" />{{ call.text }}</a
             >
+            <!-- Buttons are not printed; on paper the number stands as text. -->
+            <span class="sk-hp-printed sk-num sk-strong" data-e2e="card.contact.printed">{{ call.text }}</span>
           } @empty {
             <span class="sk-sm sk-muted">{{ i18n.t('health.card.noPhone') }}</span>
           }

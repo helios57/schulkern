@@ -2,7 +2,7 @@ import { type Provider, Type, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { of } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { vi } from 'vitest';
 import { EmergencyContact, SaveEmergencyContactRequest } from '../../../gen/schulkern/core/v1/contacts';
 import { MyChild } from '../../../gen/schulkern/core/v1/family';
@@ -48,13 +48,14 @@ async function render<T>(
 ) {
   const health = signal<Change | null>(null);
   const contacts = signal<Change | null>(null);
+  const connected = signal(true);
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       ...more,
       {
         provide: HealthApi,
-        useValue: { health, contacts, contactList: () => Promise.resolve({ canEdit: false }), ...api },
+        useValue: { health, contacts, connected, contactList: () => Promise.resolve({ canEdit: false }), ...api },
       },
       { provide: SessionStore, useValue: { view: () => view, name: () => 'Karin Tobler', me: () => null } },
       { provide: StepUp, useValue: { run: (command: () => Promise<unknown>) => command() } },
@@ -84,6 +85,7 @@ async function render<T>(
     at,
     health,
     contacts,
+    connected,
     settle,
     text: (id: string) => at(id)?.textContent?.trim() ?? '',
     all: (id: string) =>
@@ -104,6 +106,8 @@ async function render<T>(
       await settle();
     },
     typed: (id: string) => (at(id) as HTMLInputElement | null)?.value,
+    destroy: () => fixture.destroy(),
+    page: fixture.componentInstance,
   };
 }
 
@@ -637,6 +641,83 @@ describe('the open card', () => {
     page.contacts.set({ studentId: 'nora' });
     await page.settle();
     expect(waiting).toHaveLength(3);
+  });
+});
+
+describe('Notfall ohne Verbindung', () => {
+  const answer = (hint: string) =>
+    OpenEmergencyCardInEmergencyResponse.fromPartial({
+      card: { student: LEO, emergencyHint: { text: hint } },
+      schoolAdminsTold: true,
+    });
+
+  it('says so and sends nothing, takes a call back that is on its way, and opens with the same key afterwards', async () => {
+    const calls: { key: string; stopped: boolean; resolve: (a: OpenEmergencyCardInEmergencyResponse) => void }[] = [];
+    const page = await render(
+      EmergencyPage,
+      {
+        atSchool: () => Promise.resolve([LEO]),
+        emergency: (key: string, _: string, stop: Observable<unknown>) =>
+          new Promise((resolve, reject) => {
+            const call = { key, stopped: false, resolve };
+            calls.push(call);
+            stop.subscribe(() => {
+              call.stopped = true;
+              reject(new Error('taken back'));
+            });
+          }),
+      },
+      Role.ROLE_TEACHER,
+    );
+    await page.type('emergency.search', 'leo');
+    page.connected.set(false);
+    await page.settle();
+    expect(page.text('emergency.offline')).toContain('Ruf 144 an und danach die Schule.');
+    await page.click('emergency.student');
+    expect(calls).toHaveLength(0);
+
+    page.connected.set(true);
+    await page.settle();
+    expect(page.at('emergency.offline')).toBeNull();
+    expect(calls).toHaveLength(0); // nobody tapped since
+    await page.click('emergency.student');
+    expect(page.text('emergency.opening')).toBe('Die Karte wird geöffnet …');
+    page.connected.set(false);
+    await page.settle();
+    expect(calls[0].stopped).toBe(true);
+    expect(page.at('emergency.opening')).toBeNull();
+    page.connected.set(true);
+    await page.settle();
+    expect(calls).toHaveLength(1);
+    await page.click('emergency.student');
+    expect(calls[1].key).toBe(calls[0].key);
+    page.destroy();
+    expect(calls[1].stopped).toBe(true);
+  });
+
+  it('keeps an open card when a refresh fails, and takes it away when it is refused', async () => {
+    let next: () => Promise<OpenEmergencyCardInEmergencyResponse> = () => Promise.resolve(answer('alt'));
+    const page = await render(
+      EmergencyPage,
+      { atSchool: () => Promise.resolve([LEO]), emergency: () => next() },
+      Role.ROLE_TEACHER,
+    );
+    await page.type('emergency.search', 'leo');
+    await page.click('emergency.student');
+    next = () => refused(GrpcStatus.UNAVAILABLE, 'gone');
+    page.health.set({ studentId: 'leo', rowVersion: 2n });
+    await page.settle();
+    expect(page.text('card.hint.text')).toBe('alt');
+    page.connected.set(false);
+    page.health.set({ studentId: 'leo', rowVersion: 3n });
+    await page.settle();
+    expect(page.text('card.hint.text')).toBe('alt');
+    page.connected.set(true);
+    next = () => refused(GrpcStatus.PERMISSION_DENIED, 'not_on_duty');
+    page.health.set({ studentId: undefined });
+    await page.settle();
+    expect(page.at('card.hint.text')).toBeNull();
+    expect(page.at('emergency.off')).not.toBeNull();
   });
 });
 

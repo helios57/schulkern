@@ -366,11 +366,83 @@ func TestSecondFactor_aSecretThatDoesNotOpenFailsClosed(t *testing.T) {
 	if _, err := f.pool.Exec(ctx, `UPDATE auth_totp SET secret = '\x0000'::bytea || secret`); err != nil {
 		t.Fatal(err)
 	}
-	if err := one.VerifyTOTP(ctx, second, "000000"); !errors.Is(err, crypto.ErrGivenUp) {
+	if err := one.VerifyTOTP(ctx, second, "000000"); !errors.Is(err, auth.ErrCodeInvalid) {
 		t.Errorf("a secret given up: %v", err)
 	}
 	if err := f.pool.QueryRow(ctx, `SELECT count(*)::text FROM background_jobs WHERE kind = 'ops.security_alert' AND convert_from(payload, 'UTF8') LIKE 'CiphertextKeyUnavailable%'`).Scan(&alarms); err != nil || alarms != "2" {
 		t.Errorf("no alarm about it: %q, %v", alarms, err)
+	}
+}
+
+// A second factor that the operator gave up (`schulkern rotate-keys`) has an end for everybody, and never opens an account without one: the sign-in still asks, no code fits, a
+// recovery code opens the session, and only behind it a new app takes the place of the old one. A set-up that was pending simply starts again.
+func TestSecondFactor_givenUpIsSetUpAnew(t *testing.T) {
+	ctx := context.Background()
+	for _, who := range []seed.Person{seed.Lukas, seed.Mirjam} {
+		t.Run(who.Persona, func(t *testing.T) {
+			f := setup(t)
+			giveUp := func() {
+				t.Helper()
+				if _, err := f.pool.Exec(ctx, `UPDATE auth_totp SET secret = '\x0000'::bytea || secret`); err != nil {
+					t.Fatal(err)
+				}
+			}
+			activate := func(id auth.Identity, before auth.Setup) (string, []string) {
+				t.Helper()
+				setup, err := f.svc.BeginTOTP(ctx, id, "")
+				if err != nil || setup.Secret == before.Secret {
+					t.Fatalf("a new secret: %v", err)
+				}
+				codes, err := f.svc.ActivateTOTP(ctx, id, f.code(t, setup.Secret), "")
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := f.runner.RunDue(ctx); err != nil { // the mail about the new factor
+					t.Fatal(err)
+				}
+				return setup.Secret, codes
+			}
+			// Pending.
+			id, _ := f.identity(t, who)
+			pending, err := f.svc.BeginTOTP(ctx, id, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			giveUp()
+			secret, codes := activate(id, pending)
+			// Active.
+			giveUp()
+			next, tokens := f.identity(t, who)
+			if next.State != auth.StateRequired || next.HasTOTP {
+				t.Fatalf("the next sign-in: %s, app %t", next.State, next.HasTOTP)
+			}
+			if err := f.svc.VerifyTOTP(ctx, next, f.code(t, secret)); !errors.Is(err, auth.ErrCodeInvalid) {
+				t.Errorf("the code of the lost secret: %v", err)
+			}
+			if _, err := f.svc.BeginTOTP(ctx, next, ""); !errors.Is(err, auth.ErrWrongState) {
+				t.Errorf("a new app without the recovery code: %v", err)
+			}
+			if err := f.svc.UseRecoveryCode(ctx, next, codes[0]); err != nil {
+				t.Fatal(err)
+			}
+			full, err := f.svc.Authenticate(ctx, tokens.Session)
+			if err != nil || full.State != auth.StateFull {
+				t.Fatalf("after the recovery code: %s, %v", full.State, err)
+			}
+			if _, has, err := f.svc.Sessions(ctx, full.UserID, full.SessionID); err != nil || has {
+				t.Errorf("the account page says that the app is there: %t, %v", has, err)
+			}
+			// Until she sets it up, the next sign-in asks again.
+			if other, _ := f.identity(t, who); other.State != auth.StateRequired {
+				t.Errorf("another sign-in before the new app: %s", other.State)
+			}
+			secret, _ = activate(full, auth.Setup{Secret: secret})
+			f.clock.Advance(time.Minute)
+			last, _ := f.identity(t, who)
+			if err := f.svc.VerifyTOTP(ctx, last, f.code(t, secret)); err != nil {
+				t.Errorf("the code of the new app: %v", err)
+			}
+		})
 	}
 }
 

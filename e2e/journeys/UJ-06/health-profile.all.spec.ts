@@ -6,7 +6,9 @@ import type { Server } from '../../fixtures/harness';
 import {
   FLAG,
   HEALTH,
+  MIRJAM_PHONE,
   PEANUTS,
+  RUTH_PHONE,
   accessRows,
   confirmFactor,
   fillLeo,
@@ -87,7 +89,7 @@ test.describe('UJ-06 health data and the kitchen', () => {
     );
 
     // Ruth as the second emergency contact; Mirjam is on the list with the number the school has of her.
-    await expect(page.getByTestId('health.contact.meta')).toHaveText('Elternteil · +41 79 000 11 22');
+    await expect(page.getByTestId('health.contact.meta')).toHaveText(`Elternteil · ${MIRJAM_PHONE}`);
     await page.getByTestId('health.contacts.add').click();
     await page.getByTestId('health.contacts.form.name').fill(HEALTH.ruthName);
     await page.getByTestId('health.contacts.form.relationship').fill(HEALTH.ruthIs);
@@ -124,7 +126,7 @@ test.describe('UJ-06 health data and the kitchen', () => {
     await expect(teacher.getByTestId('card.allergy')).toHaveText(PEANUTS);
     await expect(teacher.getByTestId('card.hint.text')).toHaveText(HEALTH.hint);
     await expect(teacher.getByTestId('card.contact.name')).toHaveText(['Mirjam Keller', 'Ruth Keller']);
-    await expect(teacher.getByTestId('card.contact.phone')).toHaveText(['+41 79 000 11 22', '+41 44 000 33 44']);
+    await expect(teacher.getByTestId('card.contact.phone')).toHaveText([MIRJAM_PHONE, RUTH_PHONE]);
     await expect(teacher.getByTestId('card.contact.phone').first()).toHaveAttribute(
       'href',
       `tel:${HEALTH.mirjamPhone}`,
@@ -132,6 +134,14 @@ test.describe('UJ-06 health data and the kitchen', () => {
     await expect(teacher.getByTestId('card.logged.card')).toContainText('Notfallkarte gelesen');
     await expect(teacher.getByTestId('shell.main')).not.toContainText('Kinderallergologe');
     await shot('UJ-06.S1', 'EmergencyCard', teacher);
+    // On paper the buttons are gone and the numbers stand as text.
+    await teacher.emulateMedia({ media: 'print' });
+    await expect(teacher.getByTestId('card.contact.phone').first()).toBeHidden();
+    const printed = teacher.getByTestId('card.contact.printed');
+    await expect(printed).toHaveText([MIRJAM_PHONE, RUTH_PHONE]);
+    await expect(printed.first()).toBeVisible();
+    await expect(printed.last()).toBeVisible();
+    await teacher.emulateMedia({ media: null });
 
     // Marc filters on Leo: who, what and why, never a content; the chain is whole.
     const dpo = await newPage();
@@ -214,7 +224,7 @@ test.describe('UJ-06 health data and the kitchen', () => {
 
     await office.goto('/health/flags');
     await expect(office.getByTestId('flags.student')).toHaveText('Leo Keller, 3. Klasse');
-    await expect(office.getByTestId('card.contact.phone')).toHaveText('+41 79 000 11 22');
+    await expect(office.getByTestId('card.contact.phone')).toHaveText(MIRJAM_PHONE);
     await office.getByTestId('flags.close').click();
     await expect(office.getByTestId('flags.talkMissing')).toHaveText('Bitte zuerst das Gespräch bestätigen.');
     await office.getByTestId('flags.talked').check();

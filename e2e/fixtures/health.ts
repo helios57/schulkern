@@ -15,6 +15,11 @@ export const PEANUTS = 'Erdnüsse (Anaphylaxie)';
 export const FLAG = 'Sicherheitskritische Allergie: Eltern kontaktieren';
 export const HEALTH = seed.health;
 
+/** A Swiss number as the pages show it: +41790001122 is +41 79 000 11 22. */
+const shown = (e164: string) => e164.replace(/^(\+41)(\d{2})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4 $5');
+export const MIRJAM_PHONE = shown(HEALTH.mirjamPhone);
+export const RUTH_PHONE = shown(HEALTH.ruthE164);
+
 /** The server's status of a refused raw call, 'answered' when it was not refused. */
 export function codeOf(call: Promise<unknown>): Promise<number | 'answered'> {
   return call.then(

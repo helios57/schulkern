@@ -1,6 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GrpcStatus } from 'nggorpc';
+import { Subject } from 'rxjs';
 import type {
   EmergencyCard,
   HealthStudent,
@@ -23,7 +33,8 @@ const SHOWN = 8;
 /**
  * *Notfall* on the phone of a teacher on duty (boards EmergencyCard, EmergencyCardPhone, states *Notfall*; slice 6A.1; UJ-06.S60, E60): 144 first,
  * then the child, then her card without a second factor. The school admins and the guardians are told, and the page says so. When the card does
- * not open the page says that nobody was told.
+ * not open the page says what helps instead. Without a connection nothing is asked and nothing waits: the family must never be told late about a card
+ * that nobody read (UJ-06.E63).
  */
 @Component({
   selector: 'sk-emergency-page',
@@ -44,6 +55,7 @@ export class EmergencyPage {
   protected readonly off = signal(false);
   protected readonly failed = signal(false);
   protected readonly busy = signal(false);
+  protected readonly connected = this.api.connected;
   protected readonly answer = signal<OpenEmergencyCardInEmergencyResponse | null>(null);
   protected readonly card = computed<EmergencyCard | null>(() => this.answer()?.card ?? null);
   protected readonly name = computed(() => studentName(this.card()?.student));
@@ -84,10 +96,11 @@ export class EmergencyPage {
   });
 
   constructor() {
-    this.api.atSchool().then(
-      (list) => this.students.set(list),
-      (error: unknown) => this.refuse(error),
-    );
+    effect(() => {
+      if (this.connected()) untracked(() => this.list());
+      else untracked(() => this.stop.next());
+    });
+    inject(DestroyRef).onDestroy(() => this.stop.next());
     // The card follows the family while the emergency lasts; opening it again tells nobody twice (the same key).
     effect(() => {
       const changes = [this.api.health(), this.api.contacts()];
@@ -108,6 +121,17 @@ export class EmergencyPage {
   private again = false;
   /** The child tapped while the card of another one was still loading. */
   private waiting = '';
+  /** Takes the call that is on its way back: the connection is gone, or she left. */
+  private readonly stop = new Subject<void>();
+
+  /** The children at school; asked again when the connection is back and they are not here yet. */
+  private list(): void {
+    if (this.students()) return;
+    this.api.atSchool().then(
+      (list) => this.students.set(list),
+      (error: unknown) => this.refuse(error),
+    );
+  }
 
   private refuse(error: unknown): void {
     console.warn('the emergency card did not open', error);
@@ -121,8 +145,8 @@ export class EmergencyPage {
       this.waiting = id;
       return;
     }
-    // A second tap on the same child while her card loads is the same opening.
-    if (this.busy()) return;
+    // A second tap on the same child while her card loads is the same opening. Without a connection the page says so, and nothing is sent.
+    if (this.busy() || !this.connected()) return;
     const key = this.keys.get(id) ?? crypto.randomUUID();
     this.keys.set(id, key);
     await this.open(id, key);
@@ -133,19 +157,17 @@ export class EmergencyPage {
       this.again = true;
       return;
     }
+    if (!this.connected()) return; // the stream asks for everything anew once the connection is back
     this.busy.set(true);
     this.again = false;
     this.shown.set(id);
     this.failed.set(false);
     try {
-      const answer = await this.api.emergency(key, id);
+      const answer = await this.api.emergency(key, id, this.stop);
       // She went on to another child meanwhile: a late answer never brings this one back.
       if (this.shown() === id) this.answer.set(answer);
     } catch (error) {
-      if (this.shown() === id) {
-        this.answer.set(null);
-        this.refuse(error);
-      }
+      if (this.shown() === id) this.fail(error);
     } finally {
       this.busy.set(false);
     }
@@ -153,6 +175,13 @@ export class EmergencyPage {
     this.waiting = '';
     if (next) await this.choose(next);
     else if (this.again && this.shown() === id && this.answer()) await this.open(id, key);
+  }
+
+  /** Only a refusal takes a card away that is open: what she reads stays when a refresh fails. */
+  private fail(error: unknown): void {
+    if (this.answer() && !refusedWith(error, GrpcStatus.PERMISSION_DENIED)) return;
+    this.answer.set(null);
+    if (this.connected()) this.refuse(error);
   }
 
   protected another(): void {

@@ -184,7 +184,7 @@ func (s *Service) Sessions(ctx context.Context, userID, currentID string) (list 
 	if err != nil {
 		return nil, false, fmt.Errorf("auth: listing sessions: %w", err)
 	}
-	err = s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM auth_totp WHERE user_id = $1::uuid AND confirmed_at IS NOT NULL)`,
+	err = s.pool.QueryRow(ctx, `SELECT `+hasTOTPSQL+` FROM (SELECT $1::uuid AS user_id) u`,
 		userID).Scan(&hasFactor)
 	if err != nil {
 		return nil, false, fmt.Errorf("auth: reading the second factor: %w", err)

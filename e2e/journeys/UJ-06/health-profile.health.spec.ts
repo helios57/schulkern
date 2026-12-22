@@ -64,6 +64,47 @@ test.describe('UJ-06 health data', () => {
     await expect(page.getByTestId('health.contact.remove')).toHaveCount(0);
   });
 
+  test('what Mirjam typed and did not save is asked for before she leaves @UJ-06.E64', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    await signIn(page, server, mail, mirjam.email);
+    const office = await newPage();
+    await useSession(office, 'karin');
+    await fillLeo(page, server, await withRpc(office, server, (rpc) => studentId(rpc, 'Leo Keller')));
+    await openHealth(page, 'Leo');
+    await page.getByTestId('health.data.edit').click();
+    await page.getByTestId('health.child').filter({ hasText: 'Norah' }).click();
+    await expect(page.getByTestId('health.child.line')).toContainText('Norah'); // nothing typed, nothing asked
+    await page.getByTestId('health.child').filter({ hasText: 'Leo' }).click();
+    await page.getByTestId('health.data.edit').click();
+    await page.getByTestId('health.form.note').fill('Neue Notiz');
+    await page.getByTestId('health.child').filter({ hasText: 'Norah' }).click();
+    const ask = page.getByTestId('health.leave');
+    await expect(ask).toContainText('Du hast etwas eingetippt, das noch nicht gespeichert ist.');
+    await shot('UJ-06.E64', 'HealthProfile');
+    await page.getByTestId('health.leave.stay').click();
+    await expect(page.getByTestId('health.form.note')).toHaveValue('Neue Notiz');
+    await page.getByTestId('health.back').click();
+    await page.getByTestId('health.leave.drop').click();
+    await expect(page.getByTestId('shell.start.title')).toBeVisible();
+
+    // A contact too, and what was dropped is not there any more.
+    await openHealth(page, 'Leo');
+    await expect(page.getByTestId('health.data.note')).toContainText(HEALTH.note);
+    await page.getByTestId('health.contacts.add').click();
+    await page.getByTestId('health.contacts.form.name').fill(HEALTH.ruthName);
+    await page.getByTestId('shell.nav.start').click();
+    // She is far down the page: the question comes into view.
+    await expect(ask).toBeInViewport();
+    await expect(page.getByTestId('health.leave.stay')).toBeFocused();
+    await page.getByTestId('health.leave.stay').click();
+    await expect(page.getByTestId('health.contacts.form.name')).toHaveValue(HEALTH.ruthName);
+  });
+
   test('from Leo’s page Lukas opens the card and reads the note, an access of its own @UJ-06.S21', async ({
     page,
     server,

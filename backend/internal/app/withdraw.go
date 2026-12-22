@@ -8,6 +8,7 @@ import (
 	"io"
 	"slices"
 	"strings"
+	"uuid"
 
 	"github.com/jackc/pgx/v5"
 
@@ -17,7 +18,7 @@ import (
 )
 
 // WithdrawConsentUsage is the usage of the withdrawal of a health consent.
-const WithdrawConsentUsage = "usage: schulkern withdraw-health-consent --student <ID in the school's list> --by <who>"
+const WithdrawConsentUsage = "usage: schulkern withdraw-health-consent --student <ID in the school's list, or the one in the address of her page> --by <who>"
 
 // WithdrawConsentCommand is `schulkern withdraw-health-consent` (REQ-CUST-GOV-004, OPERATIONS-AND-DEPLOYMENT §5): a school that switched the feature health off keeps the
 // allergy tags for its kitchen, and the family has no page any more on which she withdraws her consent. The office passes her wish on, and the operator does it here. The name behind
@@ -44,8 +45,16 @@ func WithdrawConsentCommand(ctx context.Context, getenv func(string) string, c c
 	}
 	defer conn.Close(context.WithoutCancel(ctx))
 	var flagged bool
+	way := "the ID in the school's list"
 	err = pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT student_id::text FROM students WHERE external_id = $1`, strings.TrimSpace(*student))
+		id := strings.TrimSpace(*student)
+		// A child entered by hand has no ID in the school's list.
+		column := "external_id"
+		if _, err := uuid.Parse(id); err == nil {
+			column, way = "student_id::text", "the ID in the address of her page"
+			id = strings.ToLower(id)
+		}
+		rows, err := tx.Query(ctx, `SELECT student_id::text FROM students WHERE `+column+` = $1`, id)
 		if err != nil {
 			return err
 		}
@@ -71,7 +80,7 @@ func WithdrawConsentCommand(ctx context.Context, getenv func(string) string, c c
 	if flagged {
 		stays = " An allergy was life-threatening: the kitchen and the care still see that there is one and ask the parents; tell the school to talk to them."
 	}
-	_, err = fmt.Fprintf(out, "schulkern withdraw-health-consent: the consent is withdrawn and what it covered is deleted; the access log says so.%s\n", stays)
+	_, err = fmt.Fprintf(out, "schulkern withdraw-health-consent: the student was found by %s; the consent is withdrawn and what it covered is deleted; the access log says so.%s\n", way, stays)
 	return err
 }
 

@@ -55,9 +55,16 @@
     @if (off()) {
       <p class="sk-card sk-empty" role="alert" data-e2e="emergency.off">{{ i18n.t('health.emergency.off') }}</p>
     } @else {
-      @if (failed()) {
+      @if (!connected()) {
+        <p class="sk-error sk-m0" role="alert" data-e2e="emergency.offline">{{ i18n.t('health.emergency.offline') }}</p>
+      } @else if (failed()) {
         <p class="sk-error sk-m0" role="alert" data-e2e="emergency.failed">{{ i18n.t('health.emergency.failed') }}</p>
       }
+      <div role="status">
+        @if (busy()) {
+          <p class="sk-m0 sk-strong" data-e2e="emergency.opening">{{ i18n.t('health.emergency.opening') }}</p>
+        }
+      </div>
       <sk-field [label]="i18n.t('health.emergency.name')" [help]="i18n.t('health.emergency.help')">
         <input
           skInput

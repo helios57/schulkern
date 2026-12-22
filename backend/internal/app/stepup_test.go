@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"strings"
@@ -8,6 +9,7 @@ import (
 	"time"
 	"uuid"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	grpcstatus "google.golang.org/grpc/status"
@@ -22,12 +24,15 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/staff"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/importer"
+	"github.com/helios57/schulkern/backend/internal/domain/health"
 	"github.com/helios57/schulkern/backend/internal/domain/meals"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	healthv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
 	mealsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
+	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
@@ -104,6 +109,21 @@ func TestStepUp_everyMarkedRPCRefuses(t *testing.T) {
 			return err
 		},
 	}
+	// The health data that staff read (REQ-CUST-GOV-004). The emergency card with *Notfall* is another RPC, which asks for no factor (below).
+	calls[healthRPC+"OpenEmergencyCard"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := w.health.OpenEmergencyCard(ctx, &healthv1.OpenEmergencyCardRequest{StudentId: w.leo()})
+		return err
+	}
+	calls[healthRPC+"ReadParentsNote"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := w.health.ReadParentsNote(ctx, &healthv1.ReadParentsNoteRequest{StudentId: w.leo()})
+		return err
+	}
+	calls[healthRPC+"ReadHealthInSingleCase"] = func(ctx context.Context, w *stepUpWorld) error {
+		_, err := w.health.ReadHealthInSingleCase(ctx, &healthv1.ReadHealthInSingleCaseRequest{StudentId: w.leo(), Reason: "Gespräch mit dem Rettungsdienst"})
+		return err
+	}
+	// Who calls what the school admin may not: Leo's class teacher.
+	caller := map[string]string{healthRPC + "OpenEmergencyCard": seed.Lukas.Email, healthRPC + "ReadParentsNote": seed.Lukas.Email}
 	marked := authz.StepUpRPCs()
 	slices.Sort(marked)
 	for _, rpc := range marked {
@@ -112,12 +132,14 @@ func TestStepUp_everyMarkedRPCRefuses(t *testing.T) {
 			if call == nil {
 				t.Fatalf("%s is marked as a sensitive action (authz/docs.go): add a request to this test", rpc)
 			}
+			who := cmp.Or(caller[rpc], seed.Karin.Email)
 			w := newStepUpWorld(t)
-			if err := call(w.karin(t, 11*time.Minute), w); grpcstatus.Code(err) != codes.FailedPrecondition || grpcstatus.Convert(err).Message() != auth.StepUpRequired {
+			if err := call(w.as(who, 11*time.Minute), w); grpcstatus.Code(err) != codes.FailedPrecondition || grpcstatus.Convert(err).Message() != auth.StepUpRequired {
 				t.Errorf("a second factor of eleven minutes ago: %v", err)
 			}
 			w = newStepUpWorld(t)
-			if err := call(w.karin(t, time.Minute), w); grpcstatus.Convert(err).Message() == auth.StepUpRequired {
+			err := call(w.as(who, time.Minute), w)
+			if grpcstatus.Convert(err).Message() == auth.StepUpRequired || (strings.HasPrefix(rpc, healthRPC) && err != nil) {
 				t.Errorf("a fresh second factor is refused: %v", err)
 			}
 			if authz.BrowserOnlyRPC(rpc) {
@@ -137,6 +159,20 @@ func TestStepUp_everyMarkedRPCRefuses(t *testing.T) {
 	}
 }
 
+// ADR-18: *Notfall* opens the card of a child at school for a teacher on duty with a factor of eleven minutes ago; nobody waits for a code then. The same teacher is asked
+// for it on the ordinary way.
+func TestStepUp_notfallAsksForNoFactor(t *testing.T) {
+	w := newStepUpWorld(t)
+	ctx := w.as(seed.Lukas.Email, 11*time.Minute)
+	got, err := w.health.OpenEmergencyCardInEmergency(ctx, &healthv1.OpenEmergencyCardInEmergencyRequest{IdempotencyKey: newKey(), StudentId: w.leo()})
+	if err != nil || got.GetCard().GetEmergencyHint().GetText() != seed.Health.Hint {
+		t.Errorf("Notfall: %v, %v", got, err)
+	}
+	if _, err := w.health.OpenEmergencyCard(ctx, &healthv1.OpenEmergencyCardRequest{StudentId: w.leo()}); grpcstatus.Convert(err).Message() != auth.StepUpRequired {
+		t.Errorf("the ordinary way: %v", err)
+	}
+}
+
 func newKey() string { return uuid.New().String() }
 
 type stepUpWorld struct {
@@ -150,6 +186,7 @@ type stepUpWorld struct {
 	importer *importer.Service
 	devices  *account.DeviceService
 	meals    meals.MealImportService
+	health   *health.Service
 }
 
 func newStepUpWorld(t *testing.T) *stepUpWorld {
@@ -168,6 +205,10 @@ func newStepUpWorld(t *testing.T) *stepUpWorld {
 	w.importer = importer.NewService(w.pool, w.clock, log)
 	w.devices = account.NewDeviceService(w.pool, w.clock, log, sessions, func() []string { return []string{"KITCHEN"} })
 	w.meals = meals.MealImportService{Service: meals.NewService(w.pool, w.clock, log)}
+	w.health = health.NewService(w.pool, w.clock, log, keys, nil)
+	if err := pgx.BeginFunc(context.Background(), w.pool, func(tx pgx.Tx) error { return seed.WriteHealth(context.Background(), tx, keys, keys, w.clock.Now()) }); err != nil {
+		t.Fatal(err)
+	}
 	// Another school admin, so nothing is refused for want of one.
 	w.exec(`UPDATE users SET roles = roles | $1 WHERE email = 'petra.lang@example.ch'`, int32(authz.RoleSchoolAdmin))
 	w.exec(`UPDATE school_settings SET api_access = 'staff'`)
@@ -195,20 +236,29 @@ func (w *stepUpWorld) user(email string) string {
 	return w.text(`SELECT user_id::text FROM users WHERE email = $1`, email)
 }
 
+func (w *stepUpWorld) leo() string {
+	w.t.Helper()
+	return w.text(`SELECT student_id::text FROM students WHERE first_name = 'Leo'`)
+}
+
 func (w *stepUpWorld) exit(email, state string) {
 	w.t.Helper()
 	w.exec(`INSERT INTO staff_exits (user_id, last_day, state, planned_at, ended_at, row_version)
 		VALUES ($1::uuid, '2027-01-29', $2::text, $3::timestamptz, CASE WHEN $2::text = 'PLANNED' THEN NULL ELSE $3::timestamptz END, 1)`, w.user(email), state, w.clock.Now())
 }
 
-// karin is a call of the school admin whose second factor is of that long ago.
-func (w *stepUpWorld) karin(t *testing.T, ago time.Duration) context.Context {
-	t.Helper()
-	id, now := w.user("karin.tobler@example.ch"), w.clock.Now()
+// as is a call of a member of staff whose second factor is of that long ago.
+func (w *stepUpWorld) as(email string, ago time.Duration) context.Context {
+	w.t.Helper()
+	id, now := w.user(email), w.clock.Now()
+	var roles int32
+	if err := w.pool.QueryRow(context.Background(), `SELECT roles FROM users WHERE user_id = $1::uuid`, id).Scan(&roles); err != nil {
+		w.t.Fatal(err)
+	}
 	w.exec(`INSERT INTO auth_totp (user_id, secret, created_at, confirmed_at) VALUES ($1::uuid, '\x00', $2, $2) ON CONFLICT DO NOTHING`, id, now.Add(-ago))
 	sid := w.text(`
 		INSERT INTO auth_sessions (user_id, session_hash, session_expires_at, refresh_hash, refresh_expires_at, generation, method, created_at, last_seen_at, second_factor_at)
 		VALUES ($1::uuid, sha256(gen_random_uuid()::text::bytea), $2::timestamptz + interval '15 minutes', sha256(gen_random_uuid()::text::bytea),
 		        $2::timestamptz + interval '7 days', 1, 'MAGIC_LINK', $3, $2, $3) RETURNING session_id::text`, id, now, now.Add(-ago))
-	return session.WithPrincipal(context.Background(), session.Principal{UserID: id, SessionID: sid, Roles: authz.RoleSchoolAdmin})
+	return session.WithPrincipal(context.Background(), session.Principal{UserID: id, SessionID: sid, Roles: authz.Role(roles)})
 }

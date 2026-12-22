@@ -243,7 +243,7 @@ func (s *Service) endBrowser(ctx context.Context, session, refresh, keep string)
 // state (State): whether the session has passed a second factor, whether the account owes one, and
 // which it has. For a users row named u and an auth_sessions row named s.
 var sessionIdentityColumns = identityColumns + `, s.session_id::text, s.second_factor_at IS NOT NULL, ` + HasFactorSQL + `,
-	EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL),
+	` + hasTOTPSQL + `,
 	EXISTS (SELECT 1 FROM auth_passkeys k WHERE k.user_id = u.user_id), s.method = 'DEMO', coalesce(s.idle_minutes, 0), s.method = 'RECOVERY', ` + RecoveringSQL
 
 // scanSessionIdentity reads sessionIdentityColumns.

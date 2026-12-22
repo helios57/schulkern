@@ -66,4 +66,19 @@ describe('StartPage', () => {
     expect(el.querySelector('sk-my-children')).not.toBeNull();
     sessionStorage.removeItem('schulkern.view');
   });
+
+  it('leads a student to her health data while the feature is on, and nobody else', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideNgGoRpc(), SessionStore] });
+    const store = TestBed.inject(SessionStore);
+    const fixture = TestBed.createComponent(StartPage);
+    const link = async (role: Role, features: string[]) => {
+      store.me.set({ ...mirjam, roles: [role], features });
+      await fixture.whenStable();
+      return (fixture.nativeElement as HTMLElement).querySelector('[data-e2e="shell.start.health"]') !== null;
+    };
+    expect(await link(Role.ROLE_STUDENT_OS, ['health'])).toBe(true);
+    expect(await link(Role.ROLE_STUDENT_OS, [])).toBe(false);
+    expect(await link(Role.ROLE_GUARDIAN, ['health'])).toBe(false);
+    expect(await link(Role.ROLE_TEACHER, ['health'])).toBe(false);
+  });
 });

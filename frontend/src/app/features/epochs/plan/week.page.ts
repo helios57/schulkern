@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
@@ -128,8 +129,12 @@ export class MyWeekPage {
   protected readonly child = computed(() => this.api.children().find((c) => c.studentId === this.api.child()));
   /** A guardian who may only read (*Nur Information*) sees no planner actions and no tabs (UJ-17.S54). */
   protected readonly full = computed(() => !this.child()?.infoOnly);
-  /** The feature health is on and the child is in her custody: the page leads to *Gesundheit und Notfall* (UJ-06.S1). */
-  protected readonly health = computed(() => !!this.child()?.custody && this.session.features().includes('health'));
+  /** The feature health is on and the child is in her custody, or it is the student's own week: the page leads to *Gesundheit und Notfall* (UJ-06.S1, S61). */
+  protected readonly health = computed(
+    () =>
+      (!!this.child()?.custody || this.session.view() === Role.ROLE_STUDENT_OS) &&
+      this.session.features().includes('health'),
+  );
   /** The planner changes a child's plan only for a guardian with full rights and a child without a login. */
   protected readonly canPlan = computed(() => this.full() && !this.child()?.hasLogin);
   protected readonly title = computed(() =>

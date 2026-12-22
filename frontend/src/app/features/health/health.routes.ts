@@ -11,6 +11,7 @@ import { settingsDictionary } from '../../core/settings/settings.i18n';
 import { loadStyles } from '../../core/styles';
 import { HealthApi } from './health.api';
 import { healthDictionary } from './health.i18n';
+import type { HealthProfilePage } from './profile.page';
 
 /** The access log: the data protection officer's view, the school admin has none (PROFILES §3). */
 const dpoOnly = viewFor((role) => role === Role.ROLE_DPO_AUDITOR);
@@ -32,6 +33,7 @@ export const healthRoutes: Routes = [
         path: '',
         pathMatch: 'full',
         canMatch: [familyOnly],
+        canDeactivate: [(page: HealthProfilePage) => page.mayLeave()],
         loadComponent: () => import('./profile.page').then((m) => m.HealthProfilePage),
       },
       {

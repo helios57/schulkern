@@ -2,6 +2,7 @@ import { expect, test } from '../../fixtures';
 import { notices } from '../../fixtures/decide';
 import {
   HEALTH,
+  MIRJAM_PHONE,
   PEANUTS,
   accessRows,
   confirmFactor,
@@ -99,7 +100,7 @@ test.describe('UJ-06 a single case and an emergency', () => {
     await expect(page.getByTestId('emergency.ambulance')).toContainText('1. Zuerst Sanität 144');
     await expect(page.getByTestId('card.allergy')).toHaveText(PEANUTS);
     await expect(page.getByTestId('card.hint.text')).toHaveText(HEALTH.hint);
-    await expect(page.getByTestId('card.contact.phone')).toContainText('+41 79 000 11 22');
+    await expect(page.getByTestId('card.contact.phone')).toContainText(MIRJAM_PHONE);
     await expect(page.getByTestId('emergency.logged')).toHaveText(
       'Protokolliert: Simon Hunziker, 08:13, Notfall. Alle Schulleitungen und Mirjam Keller sind informiert, ohne Angabe zur Gesundheit.',
     );
@@ -160,5 +161,47 @@ test.describe('UJ-06 a single case and an emergency', () => {
     await expect(page.getByTestId('emergency.ambulance')).toBeVisible();
     await expect(page.getByTestId('emergency.search')).toHaveCount(0);
     await shot('UJ-06.E60', 'EmergencyCard');
+  });
+
+  test('without a connection Notfall says so and sends nothing; the open card stays, and nobody is told late @UJ-06.E63 @phone', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    const parent = await newPage();
+    await signIn(parent, server, mail, mirjam.email);
+    const office = await newPage();
+    await useSession(office, 'karin');
+    const leo = await withRpc(office, server, (rpc) => studentId(rpc, 'Leo Keller'));
+    await fillLeo(parent, server, leo);
+    await signIn(page, server, mail, simonEmail());
+    await page.getByTestId('shell.nav.emergency').click();
+    await page.getByTestId('cards.emergency').click();
+    await page.getByTestId('emergency.search').fill('leo k');
+    await page.context().setOffline(true);
+    await expect(page.getByTestId('emergency.offline')).toHaveText(
+      'Keine Verbindung. Die Karte lässt sich jetzt nicht öffnen. Ruf 144 an und danach die Schule. Sobald die Verbindung wieder da ist, tippe nochmals auf den Namen.',
+    );
+    await expect(page.getByTestId('emergency.ambulance')).toBeVisible();
+    await page.getByTestId('emergency.student').click();
+    await expect(page.getByTestId('emergency.name')).toHaveCount(0);
+    await shot('UJ-06.E63', 'EmergencyCard');
+
+    // The connection is back: the tap from before does not open the card by itself, and nobody was told.
+    await page.context().setOffline(false);
+    await expect(page.getByTestId('emergency.offline')).toHaveCount(0);
+    await server.quiesce();
+    await expect(parent.getByTestId('shell.bell.count')).toHaveCount(0);
+    await page.getByTestId('emergency.student').click();
+    await expect(page.getByTestId('emergency.name')).toHaveText('Leo Keller');
+    await expect(parent.getByTestId('shell.bell.count')).toHaveText('1');
+
+    // The card is open and stays open without a connection.
+    await page.context().setOffline(true);
+    await expect(page.getByTestId('card.hint.text')).toHaveText(HEALTH.hint);
+    await page.context().setOffline(false);
+    await expect(page.getByTestId('card.contact.phone')).toContainText(MIRJAM_PHONE);
   });
 });

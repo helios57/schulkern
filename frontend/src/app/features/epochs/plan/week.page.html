@@ -42,7 +42,7 @@
 
 <sk-survey-todo />
 @if (health()) {
-  <a class="sk-row" routerLink="/health" [queryParams]="{ student: api.child() }" data-e2e="week.health"
+  <a class="sk-row" routerLink="/health" [queryParams]="{ student: api.child() || null }" data-e2e="week.health"
     ><span class="sk-grow sk-strong">{{ i18n.t('shell.start.health') }}</span
     ><sk-icon name="chevron"
   /></a>

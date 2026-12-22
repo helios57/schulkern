@@ -69,7 +69,17 @@ const ROLE_HINTS: Partial<Record<Role, I18nKey>> = {
  */
 @Component({
   selector: 'sk-person-page',
-  imports: [RouterLink, Button, Chip, Icon, EffectLine, HealthSlot, StaffExitPanel, StaffRecoveryPanel, StudentLevelPanel],
+  imports: [
+    RouterLink,
+    Button,
+    Chip,
+    Icon,
+    EffectLine,
+    HealthSlot,
+    StaffExitPanel,
+    StaffRecoveryPanel,
+    StudentLevelPanel,
+  ],
   providers: [StaffApi],
   templateUrl: './person.page.html',
   host: { class: 'sk-page' },

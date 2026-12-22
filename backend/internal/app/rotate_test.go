@@ -144,9 +144,18 @@ func TestWithdrawConsentCommand(t *testing.T) {
 			t.Errorf("%v: %q, %v", tc.args, out, err)
 		}
 	}
-	for student, flag := range map[string]bool{leo: true, ben: false} {
+	// Ben was entered by hand: he has no ID in the school's list.
+	var byHand string
+	if err := pool.QueryRow(ctx, `UPDATE students SET external_id = NULL, external_source = NULL, external_synced_at = NULL WHERE external_id = $1 RETURNING student_id::text`, ben).Scan(&byHand); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		student, way string
+		flag         bool
+	}{{leo, "found by the ID in the school's list;", true}, {strings.ToUpper(byHand), "found by the ID in the address of her page;", false}} {
+		student, flag := tc.student, tc.flag
 		out, err := run("meals", "--student", student, "--by", "Reto Keller")
-		if err != nil || strings.Contains(out, "life-threatening") != flag || strings.Contains(out, "Keller") || strings.Contains(out, student) {
+		if err != nil || !strings.Contains(out, tc.way) || strings.Contains(out, "life-threatening") != flag || strings.Contains(out, "Keller") || strings.Contains(out, student) {
 			t.Errorf("%s: %q, %v", student, out, err)
 		}
 	}

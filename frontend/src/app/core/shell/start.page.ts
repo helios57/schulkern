@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
 import { Card } from '../../ui/card';
+import { Icon } from '../../ui/icon';
 import { longDate } from '../format/local-date';
 import { I18n } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
@@ -16,7 +17,7 @@ import { MyChildren } from './my-children';
  */
 @Component({
   selector: 'sk-start-page',
-  imports: [RouterLink, Button, Card, MyChildren],
+  imports: [RouterLink, Button, Card, Icon, MyChildren],
   templateUrl: './start.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -26,6 +27,10 @@ export class StartPage {
   protected readonly session = inject(SessionStore);
   /** A guardian sees her children; with several roles in the guardian's view only (UJ-11.S5). */
   protected readonly guardian = computed(() => this.session.view() === Role.ROLE_GUARDIAN);
+  /** A student has the way to her own health data here (UJ-06.S61); a guardian has it at each child. */
+  protected readonly health = computed(
+    () => this.session.view() === Role.ROLE_STUDENT_OS && this.session.features().includes('health'),
+  );
   protected readonly today = computed(() => {
     const today = this.session.me()?.today;
     return today ? longDate(today, this.i18n.locale()) : '';

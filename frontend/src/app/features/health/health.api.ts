@@ -1,6 +1,6 @@
-import { DestroyRef, Injectable, inject, signal } from '@angular/core';
-import { NG_GO_RPC_CLIENT } from 'nggorpc';
-import { firstValueFrom } from 'rxjs';
+import { DOCUMENT, DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { ConnectionState, NG_GO_RPC_CLIENT } from 'nggorpc';
+import { Observable, firstValueFrom, takeUntil } from 'rxjs';
 import {
   EmergencyContactServiceDefinition,
   EmergencyContacts,
@@ -48,7 +48,12 @@ export interface Change {
  */
 @Injectable()
 export class HealthApi {
-  private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
+  private readonly client = inject(NG_GO_RPC_CLIENT);
+  private readonly transport = this.client.createTransport();
+  /** The device knows that it has no network, long before the client gives its silent socket up. */
+  private readonly online = signal(true);
+  /** While this is false a call would wait and go out later, when nobody expects it any more. */
+  readonly connected = computed(() => this.online() && this.client.connectionState() === ConnectionState.Connected);
   private readonly rpc = HealthServiceDefinition;
   private readonly people = EmergencyContactServiceDefinition;
   private readonly session = inject(SessionStore, { optional: true });
@@ -71,7 +76,16 @@ export class HealthApi {
         this.contacts.set({ studentId: undefined });
       }),
     ];
-    inject(DestroyRef).onDestroy(() => subs.forEach((s) => s?.unsubscribe()));
+    const view = inject(DOCUMENT).defaultView;
+    const look = () => this.online.set(view?.navigator.onLine !== false);
+    look();
+    view?.addEventListener('online', look);
+    view?.addEventListener('offline', look);
+    inject(DestroyRef).onDestroy(() => {
+      subs.forEach((s) => s?.unsubscribe());
+      view?.removeEventListener('online', look);
+      view?.removeEventListener('offline', look);
+    });
   }
 
   /** The children the guardian has custody of: whose health data she keeps. */
@@ -135,9 +149,16 @@ export class HealthApi {
       .students;
   }
 
-  emergency(idempotencyKey: string, studentId: string): Promise<OpenEmergencyCardInEmergencyResponse> {
+  /** Opens the card of a child with *Notfall*; `stop` takes the call back, so it never goes out later. */
+  emergency(
+    idempotencyKey: string,
+    studentId: string,
+    stop: Observable<unknown>,
+  ): Promise<OpenEmergencyCardInEmergencyResponse> {
     return firstValueFrom(
-      this.transport.request(this.rpc, this.rpc.methods.openEmergencyCardInEmergency, { idempotencyKey, studentId }),
+      this.transport
+        .request(this.rpc, this.rpc.methods.openEmergencyCardInEmergency, { idempotencyKey, studentId })
+        .pipe(takeUntil(stop)),
     );
   }
 

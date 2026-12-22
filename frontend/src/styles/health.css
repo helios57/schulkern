@@ -162,6 +162,11 @@
   gap: 12px;
 }
 
+/* The heading beside its button: the button goes to the next line before the word runs under it. */
+.sk-hp-title {
+  flex: 1 0 auto;
+}
+
 .sk-hp-chain > .sk-grow {
   flex-basis: 220px;
 }
@@ -169,4 +174,15 @@
 .sk-hp-bad {
   outline: 2px solid var(--sk-danger);
   outline-offset: -2px;
+}
+
+/* What a button says on the screen and paper needs as text: the phone numbers of a card. */
+.sk-hp-printed {
+  display: none;
+}
+
+@media print {
+  .sk-hp-printed {
+    display: block;
+  }
 }

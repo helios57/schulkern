@@ -7,8 +7,8 @@ import { Observable, Subscriber, Subscription, retry, throwError, timer } from '
  */
 export const MAX_STREAMS = 8;
 
-/** The verbs of the calls that only read; every other call is a command. */
-const READS = /^(Get|List|Search|Find|Count|Export|DryRun|Quote|Preview|Check|WhoAmI)/;
+/** The verbs of the calls that only read; every other call is a command. A check that stores its result is one too (CheckAccessLog). */
+const READS = /^(Get|List|Search|Find|Count|Export|DryRun|Quote|Preview|CheckYearReportSentences|WhoAmI)/;
 
 /**
  * The commands without an idempotency key: they are never sent twice. A Go test (backend/internal/apidocs) keeps the list equal to the

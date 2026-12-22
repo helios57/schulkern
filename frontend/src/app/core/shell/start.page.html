@@ -8,6 +8,12 @@
   @if (guardian()) {
     <sk-my-children />
   }
+  @if (health()) {
+    <a class="sk-row" routerLink="/health" data-e2e="shell.start.health"
+      ><span class="sk-grow sk-strong">{{ i18n.t('shell.start.health') }}</span
+      ><sk-icon name="chevron"
+    /></a>
+  }
   <section skCard class="sk-vstack" data-e2e="shell.start.card">
     <p class="sk-m0" data-e2e="shell.start.lead">{{ i18n.t('shell.start.lead', { school: school.name() }) }}</p>
     <p class="sk-sm sk-muted sk-m0 sk-wrap-anywhere" data-e2e="shell.start.email">{{ session.me()?.email }}</p>

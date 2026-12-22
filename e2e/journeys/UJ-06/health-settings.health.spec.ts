@@ -20,7 +20,10 @@ test('Karin sets the grade to OS 9: Nora reads her details and changes nothing a
   await useSession(page, 'karin');
   const student = await newPage();
   await noraAccepts(page, student, server, mail);
-  await student.goto('/health');
+  await student.goto('/');
+  await expect(student.getByTestId('shell.start.health')).toBeVisible();
+  await shot('UJ-06.S61', 'Home', student);
+  await student.getByTestId('shell.start.health').click();
   await expect(student.getByTestId('health.consent.state')).toHaveText('Erteilt');
   await expect(student.getByTestId('health.data.note')).toContainText(seed.health.noraNote);
   await expect(student.getByTestId('health.data.edit')).toBeVisible();
@@ -83,7 +86,8 @@ test('what Nora withdrew herself only Nora gives again: Mirjam asks her, and Nor
   const student = await newPage();
   await noraAccepts(office, student, server, mail);
   await signIn(page, server, mail, mirjam.email);
-  await student.goto('/health');
+  await student.goto('/');
+  await student.getByTestId('shell.start.health').click();
   await student.getByTestId('health.consent.revoke').click();
   await student.getByTestId('health.revoke.confirm').click();
   await expect(student.getByTestId('health.consent.state')).toHaveText('Zurückgezogen');

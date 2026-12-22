@@ -47,6 +47,8 @@ export class ContactsCard {
   protected readonly list = signal<EmergencyContacts | undefined>(undefined);
   protected readonly canEdit = signal(false);
   protected readonly draft = signal<Draft | null>(null);
+  /** Something is typed that is not saved: the page asks before it goes. */
+  readonly typed = signal(false);
   protected readonly tried = signal(false);
   protected readonly wrongPhone = signal(false);
   protected readonly busy = signal(false);
@@ -102,6 +104,7 @@ export class ContactsCard {
     this.list.set(undefined);
     this.canEdit.set(false);
     this.draft.set(null);
+    this.typed.set(false);
     this.tried.set(false);
     this.wrongPhone.set(false);
     this.problem.set('');
@@ -134,6 +137,7 @@ export class ContactsCard {
     this.tried.set(false);
     this.wrongPhone.set(false);
     this.problem.set('');
+    this.typed.set(false);
     this.draft.set({
       id: c.id,
       rowVersion: this.list()?.rowVersion ?? 0n,
@@ -150,11 +154,13 @@ export class ContactsCard {
     this.wrongPhone.set(false);
     // The same content sent again (the answer got lost) keeps its key, so nobody stands on the list twice.
     this.key = crypto.randomUUID();
+    this.typed.set(true);
     this.draft.update((d) => (d ? { ...d, ...change } : d));
   }
 
-  protected close(): void {
+  close(): void {
     this.draft.set(null);
+    this.typed.set(false);
     this.problem.set('');
   }
 
@@ -176,7 +182,7 @@ export class ContactsCard {
           pickup: d.pickup,
           place: d.place,
         }),
-      () => this.draft.set(null),
+      () => this.close(),
     );
     if (id !== this.shown) return;
     // The list moved on under an open form: what was typed is sent on the new state next time.

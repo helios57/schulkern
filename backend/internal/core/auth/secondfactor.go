@@ -226,10 +226,12 @@ func (s *Service) BeginTOTP(ctx context.Context, id Identity, current string) (S
 		if err != nil {
 			return err
 		}
-		// Of two first calls at once, one inserts; both read the row that won.
+		// Of two first calls at once, one inserts; both read the row that won. A secret that the operator gave up counts as none, a pending one and an active one: canSetUp
+		// has seen that this session needs no proof by it any more.
 		_, err = tx.Exec(ctx, `
 			INSERT INTO auth_totp (user_id, secret, created_at) VALUES ($1::uuid, $2, $3)
-			ON CONFLICT (user_id) DO NOTHING`, id.UserID, sealed, now)
+			ON CONFLICT (user_id) DO UPDATE SET secret = EXCLUDED.secret, created_at = EXCLUDED.created_at, confirmed_at = NULL, last_used_totp_step = DEFAULT
+			WHERE substr(auth_totp.secret, 1, 2) = '\x0000'`, id.UserID, sealed, now)
 		return err
 	})
 	if errors.Is(err, errLockedMeanwhile) {
@@ -434,6 +436,9 @@ func (s *Service) VerifyTOTP(ctx context.Context, id Identity, code string) erro
 		secret, lastUsed, err := s.readSecret(ctx, tx, id.UserID, true)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrWrongState
+		}
+		if errors.Is(err, crypto.ErrGivenUp) {
+			return ErrCodeInvalid // no code fits any more: she takes a recovery code
 		}
 		if err != nil {
 			return err

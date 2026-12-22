@@ -220,6 +220,16 @@ func TestWithdraw(t *testing.T) {
 	if _, err := withdraw(s.leo); !errors.Is(err, consent.ErrNotGiven) {
 		t.Errorf("twice: %v", err)
 	}
+	// The school admin closes the to-do after the talk; nobody of the family revoked it, so nobody is told.
+	karin := s.as("Karin Tobler")
+	flags, err := s.svc.ListSafetyFlags(karin, &healthv1.ListSafetyFlagsRequest{})
+	if err != nil || len(flags.Flags) != 1 || flags.Flags[0].RevokedByName != "" {
+		t.Fatalf("the to-do: %+v, %v", flags, err)
+	}
+	if _, err := s.svc.CloseSafetyFlag(karin, &healthv1.CloseSafetyFlagRequest{IdempotencyKey: key(), FlagId: flags.Flags[0].Id, Talked: true}); err != nil {
+		t.Errorf("closing it: %v", err)
+	}
+	same(t, "nobody is told", s.text(`SELECT count(*)::text FROM notifications WHERE kind = 'health.flag_closed'`), "0")
 	// Nothing life-threatening: no flag. A parent gives the consent again, when the feature is back.
 	s.ok(s.give(s.as("Mirjam Keller"), s.nora))
 	if flagged, err := withdraw(s.nora); err != nil || flagged {
