@@ -23,7 +23,7 @@ import { PrintButton } from '../exports/print-button';
 import { hours, kindName, noHours } from '../teacher/labels';
 import { DAYS, colourOf, slotText } from '../teacher/offering-labels';
 import { TimetableApi } from './timetable.api';
-import { cellsOf, firstDay, unplacedOf } from './timetable';
+import { cellsOf, firstDay, Mark, marksOf, unplacedOf } from './timetable';
 
 const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
 
@@ -72,6 +72,12 @@ export class TimetableView {
   protected readonly unplaced = computed(() => {
     const t = this.answer();
     return t ? unplacedOf(t) : [];
+  });
+
+  /** The offerings the student is in or waits for. */
+  protected readonly marks = computed(() => {
+    const t = this.answer();
+    return t ? marksOf(t) : new Map<string, Mark>();
   });
 
   /** The weekday a phone shows; 0 until one is picked. */
@@ -166,6 +172,12 @@ export class TimetableView {
     return noHours(o.moduleKind) || o.workloadTenths === 0
       ? art
       : `${this.i18n.t('modules.ws', { n: hours(this.i18n, o.workloadTenths) })} · ${art}`;
+  }
+
+  /** *Du bist eingeschrieben.*, for a guardian *Nora ist eingeschrieben.* */
+  protected sentence(m: Mark): string {
+    const name = this.answer()?.childName ?? '';
+    return name ? this.i18n.t(m.child, { name }) : this.i18n.t(m.own);
   }
 
   /** "12 eingeschrieben · 3 angefragt". */

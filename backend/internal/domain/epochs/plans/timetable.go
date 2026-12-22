@@ -116,6 +116,9 @@ func (t *TimetableService) timetable(ctx context.Context, p session.Principal, r
 		if err := addOtherGrids(ctx, s.pool, now, out, student, e); err != nil {
 			return nil, e, err
 		}
+		if err := markEnrolments(ctx, s.pool, out, student, p.UserID); err != nil {
+			return nil, e, err
+		}
 	}
 	placeTimetable(out, windows)
 	return out, e, nil
@@ -168,6 +171,33 @@ func addOtherGrids(ctx context.Context, db catalog.DB, now time.Time, out *epoch
 	}
 	out.Offerings = append(out.Offerings, seen...)
 	return nil
+}
+
+// markEnrolments names the student's own enrolments in the offerings of her timetable (REQ-CUST-ACAD-087).
+func markEnrolments(ctx context.Context, db catalog.DB, out *epochsv1.GetTimetableResponse, student, caller string) error {
+	shown := make([]string, 0, len(out.Offerings))
+	for _, o := range out.Offerings {
+		shown = append(shown, o.Id)
+	}
+	if err := db.QueryRow(ctx, `SELECT CASE WHEN user_id IS NOT DISTINCT FROM $2::uuid THEN '' ELSE first_name END FROM students WHERE student_id = $1::uuid`,
+		student, caller).Scan(&out.ChildName); err != nil {
+		return err
+	}
+	rows, err := db.Query(ctx, `
+		SELECT en.offering_id::text, en.status, en.trial FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		WHERE pl.student_id = $1::uuid AND en.offering_id = ANY ($2::uuid[]) AND en.status IN ('PENDING', 'REQUESTED', 'WAITLISTED', 'CONFIRMED')
+		ORDER BY en.offering_id`, student, shown)
+	if err != nil {
+		return err
+	}
+	out.Enrolments, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.TimetableEnrolment, error) {
+		var state string
+		x := &epochsv1.TimetableEnrolment{}
+		err := r.Scan(&x.OfferingId, &state, &x.Trial)
+		x.Status = enrolmentStatuses[state]
+		return x, err
+	})
+	return err
 }
 
 // placeTimetable puts each offering into every window it takes: by the windows it names, or, with an own time, by every window of
@@ -231,6 +261,15 @@ func (t *TimetableService) GetTimetablePdf(ctx context.Context, req *epochsv1.Ge
 	pc, err := printouts.LoadContext(ctx, t.s.pool, p.UserID, t.s.clock.Now())
 	if err != nil {
 		return nil, t.s.done("reading the school", err)
+	}
+	if !view.Participants {
+		student, err := t.s.printable(ctx, p, req.GetStudentId())
+		if err != nil {
+			return nil, t.s.done("reading the student", err)
+		}
+		if err := t.s.pool.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM students WHERE student_id = $1::uuid`, student).Scan(&pc.Student); err != nil {
+			return nil, t.s.done("reading the student", err)
+		}
 	}
 	f, err := file("stundenplan-epoche-"+strconv.Itoa(e.Number)+".pdf", printouts.Timetable(pc, e, view), len(view.Offerings))
 	if err != nil {

@@ -70,6 +70,11 @@
                   (click)="toggle(key)"
                   data-e2e="timetable.slot"
                 >
+                  @if (marks().get(o.id); as m) {
+                    <span class="sk-xs sk-strong sk-tt-mark" data-e2e="timetable.slot.mark"
+                      ><sk-icon [name]="m.icon" />{{ i18n.t(m.word) }}</span
+                    >
+                  }
                   <span class="sk-strong" lang="de" data-e2e="timetable.slot.title">{{ title(o) }}</span>
                   @if (o.otherGrid) {
                     <span class="sk-xs sk-strong" data-e2e="timetable.slot.grid">{{ o.gridName }}</span>
@@ -82,6 +87,9 @@
                 </button>
                 @if (open() === key) {
                   <div class="sk-tt-detail" data-e2e="timetable.detail">
+                    @if (marks().get(o.id); as m) {
+                      <p class="sk-sm sk-strong sk-m0" data-e2e="timetable.detail.mark">{{ sentence(m) }}</p>
+                    }
                     <dl class="sk-tt-facts sk-sm">
                       <dt>{{ i18n.t('plan.timetable.time') }}</dt>
                       <dd class="sk-num" data-e2e="timetable.detail.time">{{ slotText(o) }}</dd>
@@ -148,6 +156,11 @@
               <a class="sk-cat-link" [routerLink]="[link(), o.id]" queryParamsHandling="preserve" lang="de">{{
                 title(o)
               }}</a>
+              @if (marks().get(o.id); as m) {
+                <span class="sk-xs sk-strong sk-tt-mark" data-e2e="timetable.unplaced.mark"
+                  ><sk-icon [name]="m.icon" />{{ i18n.t(m.word) }}</span
+                >
+              }
               <span class="sk-xs sk-muted sk-block">{{ unplacedLine(o) }}</span>
             </li>
           }

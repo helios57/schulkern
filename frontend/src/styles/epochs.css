@@ -455,6 +455,14 @@
   cursor: pointer;
 }
 
+/* The student's own enrolment in the timetable of all offerings: a sign and a word at the top right of the field. */
+.sk-tt-mark {
+  display: flex;
+  align-self: flex-end;
+  align-items: center;
+  gap: 4px;
+}
+
 .sk-tt-slot[aria-expanded='true'] {
   border-color: var(--sk-text);
 }

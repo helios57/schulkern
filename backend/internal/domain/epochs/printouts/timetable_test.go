@@ -43,6 +43,19 @@ func TestTimetable(t *testing.T) {
 		t.Errorf("%d pages, want 1", pageCount(got))
 	}
 
+	// Made for a child: her name, and her own enrolments with a sign and a word.
+	const confirmed, pending, requested = epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED, epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING, epochsv1.EnrolmentStatus_ENROLMENT_STATUS_REQUESTED
+	v.Enrolments = []*epochsv1.TimetableEnrolment{{OfferingId: clay.Id, Status: confirmed}, {OfferingId: own.Id, Status: pending},
+		{OfferingId: dance.Id, Status: confirmed, Trial: true}, {OfferingId: read.Id, Status: requested}}
+	hers := newContext(i18n.DeCH)
+	hers.Student = "Nora Keller"
+	marked := printouts.Timetable(hers, e, v)
+	golden(t, "timetable-child", marked)
+	text := lines(marked)
+	noCut(t, text)
+	has(t, text, "Nora Keller", "eingeschrieben", "wartet", "Schnuppern", "• Lesenacht · 2 WS · Treffpunkt · wartet")
+	v.Enrolments = nil
+
 	// Sixty offerings in one window: more than a page holds.
 	v.Offerings, v.Slots, v.UnplacedOfferingIds = nil, []*epochsv1.TimetableSlot{{Weekday: 1, Position: 1, Row: 1, StartsAt: "08:30", EndsAt: "09:30"}}, nil
 	for i := range 60 {
@@ -54,7 +67,7 @@ func TestTimetable(t *testing.T) {
 	if pageCount(many) < 2 {
 		t.Errorf("%d pages", pageCount(many))
 	}
-	text := lines(many)
+	text = lines(many)
 	for i := range 60 {
 		has(t, text, "Kurs "+strconv.Itoa(i+1))
 	}

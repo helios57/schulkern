@@ -15802,6 +15802,17 @@
       "schulkern.epochs.v1.GetTimetableResponse": {
         "description": "The timetable of one epoch and one grid.",
         "properties": {
+          "childName": {
+            "description": "The view of a student: her first name; empty for the staff view and for the student herself.",
+            "type": "string"
+          },
+          "enrolments": {
+            "description": "The view of a student: her own enrolments in the offerings shown that take place or wait for a decision; empty for the staff view.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TimetableEnrolment"
+            },
+            "type": "array"
+          },
           "epoch": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch",
             "description": "The epoch shown."
@@ -22820,6 +22831,33 @@
             "description": "The minutes logged on the days of the current school week (Monday to Sunday of today).",
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.TimetableEnrolment": {
+        "description": "An enrolment of the student whose timetable it is.",
+        "properties": {
+          "offeringId": {
+            "description": "The offering (UUID).",
+            "type": "string"
+          },
+          "status": {
+            "description": "PENDING (the teacher or the coach decides), REQUESTED (the draw decides), WAITLISTED or CONFIRMED.",
+            "enum": [
+              "ENROLMENT_STATUS_UNSPECIFIED",
+              "ENROLMENT_STATUS_PENDING",
+              "ENROLMENT_STATUS_REQUESTED",
+              "ENROLMENT_STATUS_CONFIRMED",
+              "ENROLMENT_STATUS_WAITLISTED",
+              "ENROLMENT_STATUS_REJECTED",
+              "ENROLMENT_STATUS_CANCELLED"
+            ],
+            "type": "string"
+          },
+          "trial": {
+            "description": "She is trying it out (*Schnuppern*).",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -54826,7 +54864,7 @@
     },
     "/api/v1/schulkern.epochs.v1.TimetableService/GetTimetablePdf": {
       "post": {
-        "description": "The same as an A4 PDF (portrait, the school's logo and colour, the caller's language), never with participants. The same errors as GetTimetable, plus FAILED_PRECONDITION \"too_large\" for a file over the limit of one answer.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The same as an A4 PDF (portrait, the school's logo and colour, the caller's language), never with participants, in the view of a student with her name and her own enrolments marked. The same errors as GetTimetable, plus FAILED_PRECONDITION \"too_large\" for a file over the limit of one answer.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "TimetableService_GetTimetablePdf",
         "requestBody": {
           "content": {
@@ -54871,7 +54909,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "The same as an A4 PDF (portrait, the school's logo and colour, the caller's language), never with participants.",
+        "summary": "The same as an A4 PDF (portrait, the school's logo and colour, the caller's language), never with participants, in the view of a student with her name and her own enrolments marked.",
         "tags": [
           "TimetableService"
         ],

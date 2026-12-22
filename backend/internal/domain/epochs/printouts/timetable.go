@@ -23,10 +23,45 @@ type ttCard struct {
 	fill   pdf.RGB
 	tinted bool
 	fixed  bool
-	other  bool // an offering of another grid: the frame
+	other  bool   // an offering of another grid: the frame
+	mark   string // *eingeschrieben*, *wartet* or *Schnuppern* of the student whose timetable it is, at the top right
+	waits  bool   // the hourglass instead of the tick
 }
 
-func (k ttCard) height() float64 { return float64(len(k.lines))*planLead + 2*planPad }
+func (k ttCard) height() float64 {
+	h := float64(len(k.lines))*planLead + 2*planPad
+	if k.mark != "" {
+		h += planLead
+	}
+	return h
+}
+
+// markOf is the mark of the student's own enrolment in an offering, "" without one, and whether it waits.
+func (c Context) markOf(v *epochsv1.GetTimetableResponse, offering string) (string, bool) {
+	for _, e := range v.GetEnrolments() {
+		switch {
+		case e.GetOfferingId() != offering:
+		case e.GetStatus() != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED:
+			return c.t(i18n.PrintMarkWaits, nil), true
+		case e.GetTrial():
+			return c.t(i18n.PrintMarkTrial, nil), false
+		default:
+			return c.t(i18n.PrintMarkIn, nil), false
+		}
+	}
+	return "", false
+}
+
+// sign draws the tick or the hourglass, five points wide, with its lower left corner at x and y.
+func sign(p *pdf.Page, waits bool, x, y float64) {
+	lines := [][4]float64{{0, 2.2, 1.8, 0.4}, {1.8, 0.4, 5, 4.8}}
+	if waits {
+		lines = [][4]float64{{0.5, 5, 4.5, 5}, {0.5, 0, 4.5, 0}, {0.5, 5, 4.5, 0}, {4.5, 5, 0.5, 0}}
+	}
+	for _, l := range lines {
+		p.Line(x+l[0], y+l[1], x+l[2], y+l[3], 0.8)
+	}
+}
 
 // timetableSheet is the page being written.
 type timetableSheet struct {
@@ -108,6 +143,9 @@ func Timetable(c Context, e catalog.Epoch, v *epochsv1.GetTimetableResponse) []b
 	if len(v.GetGrids()) > 1 {
 		facts = append(facts, pdf.Fact{Label: c.t(i18n.PrintFactGrid, nil), Value: grid})
 	}
+	if c.Student != "" {
+		facts = append(facts, pdf.Fact{Label: c.t(i18n.PrintFactStudent, nil), Value: c.Student})
+	}
 	lh := c.letterhead(facts)
 	t := &timetableSheet{c: c, heading: c.t(i18n.PrintTimetableTitle, nil), left: pdf.Margin,
 		colW: (pdf.PageWidth - 2*pdf.Margin - planTimeWidth) / 5}
@@ -148,7 +186,9 @@ func Timetable(c Context, e catalog.Epoch, v *epochsv1.GetTimetableResponse) []b
 			}
 			for _, id := range s.GetOfferingIds() {
 				if o := byID[id]; o != nil {
-					cards[wd-1] = append(cards[wd-1], c.card(o, t.colW-2*timetableGap))
+					k := c.card(o, t.colW-2*timetableGap)
+					k.mark, k.waits = c.markOf(v, id)
+					cards[wd-1] = append(cards[wd-1], k)
 				}
 			}
 		}
@@ -234,6 +274,12 @@ func (t *timetableSheet) draw(k ttCard, x, y float64) {
 		t.p.Frame(OtherGrid(t.c.ThemeCSS), x+planFrame/2+0.25, y-h+planFrame/2+0.25, w-planFrame-0.5, h-planFrame-0.5, planFrame)
 	}
 	ty := y - planPad - planBodySize
+	if k.mark != "" {
+		word := pdf.Cut(k.mark, w-2*planPad-7, planBodySize, true)
+		t.p.TextRight(true, planBodySize, x+w-planPad, ty, w-2*planPad, word)
+		sign(t.p, k.waits, x+w-planPad-pdf.Measure(word, planBodySize, true)-7, ty)
+		ty -= planLead
+	}
 	for _, l := range k.lines {
 		t.p.TextIn(l.bold, planBodySize, x+planPad, ty, w-2*planPad, l.text)
 		ty -= planLead
@@ -267,6 +313,9 @@ func (t *timetableSheet) outside(v *epochsv1.GetTimetableResponse, byID map[stri
 			if x != "" {
 				parts = append(parts, x)
 			}
+		}
+		if mark, _ := t.c.markOf(v, id); mark != "" {
+			parts = append(parts, mark)
 		}
 		for _, l := range pdf.Wrap("• "+strings.Join(parts, " · "), pdf.PageWidth-2*pdf.Margin, 8, false, 0) {
 			line(false, 8, 10.5, l)

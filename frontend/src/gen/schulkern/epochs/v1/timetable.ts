@@ -10,7 +10,7 @@ import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
 import { Epoch } from "./catalog";
 import { ExportFile } from "./exports";
 import { Offering } from "./offerings";
-import { GridOption } from "./plans";
+import { EnrolmentStatus, enrolmentStatusFromJSON, enrolmentStatusToJSON, GridOption } from "./plans";
 
 export const protobufPackage = "schulkern.epochs.v1";
 
@@ -78,6 +78,23 @@ export interface GetTimetableResponse {
   unplacedOfferingIds: string[];
   /** The staff view: enrolled and requested are filled and the names can be read. */
   participants: boolean;
+  /**
+   * The view of a student: her own enrolments in the offerings shown that take place or wait for a decision (REQ-CUST-ACAD-087); empty
+   * for the staff view.
+   */
+  enrolments: TimetableEnrolment[];
+  /** The view of a student: her first name; empty for the staff view and for the student herself. */
+  childName: string;
+}
+
+/** An enrolment of the student whose timetable it is. */
+export interface TimetableEnrolment {
+  /** The offering (UUID). */
+  offeringId: string;
+  /** PENDING (the teacher or the coach decides), REQUESTED (the draw decides), WAITLISTED or CONFIRMED. */
+  status: EnrolmentStatus;
+  /** She is trying it out (*Schnuppern*). */
+  trial: boolean;
 }
 
 /** Which timetable to print; the same fields as GetTimetableRequest. */
@@ -470,6 +487,8 @@ function createBaseGetTimetableResponse(): GetTimetableResponse {
     offerings: [],
     unplacedOfferingIds: [],
     participants: false,
+    enrolments: [],
+    childName: "",
   };
 }
 
@@ -498,6 +517,12 @@ export const GetTimetableResponse: MessageFns<GetTimetableResponse> = {
     }
     if (message.participants !== false) {
       writer.uint32(64).bool(message.participants);
+    }
+    for (const v of message.enrolments) {
+      TimetableEnrolment.encode(v!, writer.uint32(74).fork()).join();
+    }
+    if (message.childName !== "") {
+      writer.uint32(82).string(message.childName);
     }
     return writer;
   },
@@ -579,6 +604,22 @@ export const GetTimetableResponse: MessageFns<GetTimetableResponse> = {
             message.participants = reader.bool();
             continue;
           }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.enrolments.push(TimetableEnrolment.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.childName = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -611,6 +652,14 @@ export const GetTimetableResponse: MessageFns<GetTimetableResponse> = {
         ? object.unplaced_offering_ids.map((e: any) => globalThis.String(e))
         : [],
       participants: isSet(object.participants) ? globalThis.Boolean(object.participants) : false,
+      enrolments: globalThis.Array.isArray(object?.enrolments)
+        ? object.enrolments.map((e: any) => TimetableEnrolment.fromJSON(e))
+        : [],
+      childName: isSet(object.childName)
+        ? globalThis.String(object.childName)
+        : isSet(object.child_name)
+        ? globalThis.String(object.child_name)
+        : "",
     };
   },
 
@@ -640,6 +689,12 @@ export const GetTimetableResponse: MessageFns<GetTimetableResponse> = {
     if (message.participants !== false) {
       obj.participants = message.participants;
     }
+    if (message.enrolments?.length) {
+      obj.enrolments = message.enrolments.map((e) => TimetableEnrolment.toJSON(e));
+    }
+    if (message.childName !== "") {
+      obj.childName = message.childName;
+    }
     return obj;
   },
 
@@ -656,6 +711,113 @@ export const GetTimetableResponse: MessageFns<GetTimetableResponse> = {
     message.offerings = object.offerings?.map((e) => Offering.fromPartial(e)) || [];
     message.unplacedOfferingIds = object.unplacedOfferingIds?.map((e) => e) || [];
     message.participants = object.participants ?? false;
+    message.enrolments = object.enrolments?.map((e) => TimetableEnrolment.fromPartial(e)) || [];
+    message.childName = object.childName ?? "";
+    return message;
+  },
+};
+
+function createBaseTimetableEnrolment(): TimetableEnrolment {
+  return { offeringId: "", status: 0, trial: false };
+}
+
+export const TimetableEnrolment: MessageFns<TimetableEnrolment> = {
+  encode(message: TimetableEnrolment, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.offeringId !== "") {
+      writer.uint32(10).string(message.offeringId);
+    }
+    if (message.status !== 0) {
+      writer.uint32(16).int32(message.status);
+    }
+    if (message.trial !== false) {
+      writer.uint32(24).bool(message.trial);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): TimetableEnrolment {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseTimetableEnrolment();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.trial = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): TimetableEnrolment {
+    return {
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      status: isSet(object.status) ? enrolmentStatusFromJSON(object.status) : 0,
+      trial: isSet(object.trial) ? globalThis.Boolean(object.trial) : false,
+    };
+  },
+
+  toJSON(message: TimetableEnrolment): unknown {
+    const obj: any = {};
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.status !== 0) {
+      obj.status = enrolmentStatusToJSON(message.status);
+    }
+    if (message.trial !== false) {
+      obj.trial = message.trial;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<TimetableEnrolment>): TimetableEnrolment {
+    return TimetableEnrolment.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<TimetableEnrolment>): TimetableEnrolment {
+    const message = createBaseTimetableEnrolment();
+    message.offeringId = object.offeringId ?? "";
+    message.status = object.status ?? 0;
+    message.trial = object.trial ?? false;
     return message;
   },
 };
@@ -1476,7 +1638,7 @@ export const TimetableServiceDefinition = {
       options: {},
     },
     /**
-     * The same as an A4 PDF (portrait, the school's logo and colour, the caller's language), never with participants. The same
+     * The same as an A4 PDF (portrait, the school's logo and colour, the caller's language), never with participants, in the view of a student with her name and her own enrolments marked. The same
      * errors as GetTimetable, plus FAILED_PRECONDITION "too_large" for a file over the limit of one answer.
      */
     getTimetablePdf: {

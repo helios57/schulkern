@@ -2,6 +2,7 @@ package plans_test
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -110,6 +111,24 @@ func TestTimetable(t *testing.T) {
 			t.Errorf("%s: %d enrolled, %d requested", name, c.Enrolled, c.Requested)
 		}
 	}
+	// The view of a student marks her own enrolments and nobody else's; staff see no marks in their own view.
+	for name, c := range map[string]struct {
+		ctx            context.Context
+		student, child string
+		want           epochsv1.EnrolmentStatus
+	}{
+		"herself":     {s.as(noraUser), "", "", epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED},
+		"for Nora":    {admin, nora, s.id(`SELECT first_name FROM students WHERE student_id = $1::uuid`, nora), epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED},
+		"for another": {admin, other, s.id(`SELECT first_name FROM students WHERE student_id = $1::uuid`, other), epochsv1.EnrolmentStatus_ENROLMENT_STATUS_REQUESTED},
+	} {
+		v := get(c.ctx, &epochsv1.GetTimetableRequest{StudentId: c.student})
+		if len(v.Enrolments) != 1 || v.Enrolments[0].OfferingId != clay || v.Enrolments[0].Status != c.want || v.Enrolments[0].Trial || v.ChildName != c.child {
+			t.Errorf("%s: %v %q", name, v.Enrolments, v.ChildName)
+		}
+	}
+	if v := get(admin, &epochsv1.GetTimetableRequest{}); len(v.Enrolments) != 0 || v.ChildName != "" {
+		t.Errorf("the staff view has marks: %v %q", v.Enrolments, v.ChildName)
+	}
 	if v := get(teacher, &epochsv1.GetTimetableRequest{GridId: far}); len(v.Offerings) != 1 || len(v.UnplacedOfferingIds) != 1 {
 		t.Errorf("the other grid: %v", v.Offerings)
 	}
@@ -127,14 +146,20 @@ func TestTimetable(t *testing.T) {
 		t.Errorf("the family's view opened by a teacher: %v", v.Participants)
 	}
 
-	// The PDF never holds a participant.
+	// The PDF never holds a participant; the one of a student has her own name, and nobody else's.
 	for name, ctx := range map[string]context.Context{"teacher": teacher, "Nora": s.as(noraUser)} {
 		pdf, err := svc.GetTimetablePdf(ctx, &epochsv1.GetTimetablePdfRequest{})
 		if err != nil || pdf.File.ContentType != "application/pdf" || pdf.File.FileName != "stundenplan-epoche-2.pdf" {
 			t.Fatalf("%s: %v", name, err)
 		}
 		wants(t, pdf.File.Data, "Stundenplan aller Angebote", "Töpfern", "Holzwerkstatt III", "Theater")
-		lacks(t, pdf.File.Data, "Geometrie", list.Participants[0].Name, list.Participants[1].Name)
+		others := []string{list.Participants[0].Name, list.Participants[1].Name}
+		if name == "Nora" {
+			hers := s.id(`SELECT first_name || ' ' || last_name FROM students WHERE student_id = $1::uuid`, nora)
+			wants(t, pdf.File.Data, hers, "eingeschrieben")
+			others = slices.DeleteFunc(others, func(n string) bool { return n == hers })
+		}
+		lacks(t, pdf.File.Data, append(others, "Geometrie")...)
 	}
 
 	refused := func(name string, want codes.Code, message string, call func() error) {

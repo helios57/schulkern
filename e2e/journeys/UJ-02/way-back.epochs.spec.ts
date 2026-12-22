@@ -60,12 +60,12 @@ test.describe('UJ-02 the arrow back', () => {
     await title.click();
     await office.getByTestId('offeringDetail.back').click();
     await asLeft();
-    await shot('UJ-02.S110', 'Catalog', office);
     // The back button of the browser does the same.
     await title.click();
     await expect(office.getByTestId('offeringDetail.back')).toBeVisible();
     await office.goBack();
     await asLeft();
+    await shot('UJ-02.S110', 'Catalog', office);
     // *Module* of the menu is no way back: the list starts again.
     await office.getByTestId('shell.nav.overview').click();
     await office.getByTestId('shell.nav.modules').click();

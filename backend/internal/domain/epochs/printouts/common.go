@@ -40,6 +40,8 @@ type Context struct {
 	// REQ-CUST-ACAD-086). An enrolment with a text field is in it also without a text.
 	Texts map[string]string
 	Week  time.Time
+	// Student is whose view the timetable of all offerings is, with her enrolments marked; empty for the view of the staff.
+	Student string
 }
 
 func (c Context) t(key i18n.Key, params map[string]string) string {

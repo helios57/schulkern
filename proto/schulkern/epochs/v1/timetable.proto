@@ -24,7 +24,7 @@ service TimetableService {
   // student does not see; PERMISSION_DENIED "student" for another student; FAILED_PRECONDITION "timetable_off" for the view of a
   // student while the school does not show the timetable to families.
   rpc GetTimetable(GetTimetableRequest) returns (GetTimetableResponse);
-  // The same as an A4 PDF (portrait, the school's logo and colour, the caller's language), never with participants. The same
+  // The same as an A4 PDF (portrait, the school's logo and colour, the caller's language), never with participants, in the view of a student with her name and her own enrolments marked. The same
   // errors as GetTimetable, plus FAILED_PRECONDITION "too_large" for a file over the limit of one answer.
   rpc GetTimetablePdf(GetTimetablePdfRequest) returns (GetTimetablePdfResponse);
   // The participants of one offering of the timetable, by last name, for staff only: the confirmed students and those who asked
@@ -89,6 +89,21 @@ message GetTimetableResponse {
   repeated string unplaced_offering_ids = 7;
   // The staff view: enrolled and requested are filled and the names can be read.
   bool participants = 8;
+  // The view of a student: her own enrolments in the offerings shown that take place or wait for a decision (REQ-CUST-ACAD-087); empty
+  // for the staff view.
+  repeated TimetableEnrolment enrolments = 9;
+  // The view of a student: her first name; empty for the staff view and for the student herself.
+  string child_name = 10;
+}
+
+// An enrolment of the student whose timetable it is.
+message TimetableEnrolment {
+  // The offering (UUID).
+  string offering_id = 1;
+  // PENDING (the teacher or the coach decides), REQUESTED (the draw decides), WAITLISTED or CONFIRMED.
+  EnrolmentStatus status = 2;
+  // She is trying it out (*Schnuppern*).
+  bool trial = 3;
 }
 
 // Which timetable to print; the same fields as GetTimetableRequest.

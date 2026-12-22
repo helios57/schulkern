@@ -45,7 +45,7 @@ type TimetableServiceClient interface {
 	// student does not see; PERMISSION_DENIED "student" for another student; FAILED_PRECONDITION "timetable_off" for the view of a
 	// student while the school does not show the timetable to families.
 	GetTimetable(ctx context.Context, in *GetTimetableRequest, opts ...grpc.CallOption) (*GetTimetableResponse, error)
-	// The same as an A4 PDF (portrait, the school's logo and colour, the caller's language), never with participants. The same
+	// The same as an A4 PDF (portrait, the school's logo and colour, the caller's language), never with participants, in the view of a student with her name and her own enrolments marked. The same
 	// errors as GetTimetable, plus FAILED_PRECONDITION "too_large" for a file over the limit of one answer.
 	GetTimetablePdf(ctx context.Context, in *GetTimetablePdfRequest, opts ...grpc.CallOption) (*GetTimetablePdfResponse, error)
 	// The participants of one offering of the timetable, by last name, for staff only: the confirmed students and those who asked
@@ -133,7 +133,7 @@ type TimetableServiceServer interface {
 	// student does not see; PERMISSION_DENIED "student" for another student; FAILED_PRECONDITION "timetable_off" for the view of a
 	// student while the school does not show the timetable to families.
 	GetTimetable(context.Context, *GetTimetableRequest) (*GetTimetableResponse, error)
-	// The same as an A4 PDF (portrait, the school's logo and colour, the caller's language), never with participants. The same
+	// The same as an A4 PDF (portrait, the school's logo and colour, the caller's language), never with participants, in the view of a student with her name and her own enrolments marked. The same
 	// errors as GetTimetable, plus FAILED_PRECONDITION "too_large" for a file over the limit of one answer.
 	GetTimetablePdf(context.Context, *GetTimetablePdfRequest) (*GetTimetablePdfResponse, error)
 	// The participants of one offering of the timetable, by last name, for staff only: the confirmed students and those who asked

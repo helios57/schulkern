@@ -1,5 +1,6 @@
 import { GetTimetableResponse } from '../../../../gen/schulkern/epochs/v1/timetable';
-import { cellsOf, firstDay, unplacedOf } from './timetable';
+import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
+import { cellsOf, firstDay, marksOf, unplacedOf } from './timetable';
 
 const answer = GetTimetableResponse.fromPartial({
   slots: [
@@ -25,5 +26,26 @@ describe('the timetable of all offerings', () => {
     expect(unplacedOf(answer).map((o) => o.id)).toEqual(['lesen']);
     expect(firstDay(answer)).toBe(2);
     expect(firstDay(GetTimetableResponse.fromPartial({}))).toBe(1);
+  });
+
+  it('marks what the student is in with a tick and what waits with an hourglass (issue #430)', () => {
+    const marks = marksOf(
+      GetTimetableResponse.fromPartial({
+        enrolments: [
+          { offeringId: 'in', status: EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED },
+          { offeringId: 'try', status: EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED, trial: true },
+          { offeringId: 'pending', status: EnrolmentStatus.ENROLMENT_STATUS_PENDING },
+          { offeringId: 'asked', status: EnrolmentStatus.ENROLMENT_STATUS_REQUESTED },
+          { offeringId: 'listed', status: EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED },
+        ],
+      }),
+    );
+    expect([...marks].map(([id, m]) => [id, m.icon, m.own])).toEqual([
+      ['in', 'check', 'plan.timetable.mine.in'],
+      ['try', 'check', 'plan.timetable.mine.trial'],
+      ['pending', 'hourglass', 'plan.timetable.mine.pending'],
+      ['asked', 'hourglass', 'plan.timetable.mine.asked'],
+      ['listed', 'hourglass', 'plan.timetable.mine.listed'],
+    ]);
   });
 });

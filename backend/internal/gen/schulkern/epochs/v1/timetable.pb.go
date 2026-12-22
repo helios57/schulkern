@@ -219,7 +219,12 @@ type GetTimetableResponse struct {
 	// The offerings without a fixed time, which stand in no window.
 	UnplacedOfferingIds []string `protobuf:"bytes,7,rep,name=unplaced_offering_ids,json=unplacedOfferingIds,proto3" json:"unplaced_offering_ids,omitempty"`
 	// The staff view: enrolled and requested are filled and the names can be read.
-	Participants  bool `protobuf:"varint,8,opt,name=participants,proto3" json:"participants,omitempty"`
+	Participants bool `protobuf:"varint,8,opt,name=participants,proto3" json:"participants,omitempty"`
+	// The view of a student: her own enrolments in the offerings shown that take place or wait for a decision (REQ-CUST-ACAD-087); empty
+	// for the staff view.
+	Enrolments []*TimetableEnrolment `protobuf:"bytes,9,rep,name=enrolments,proto3" json:"enrolments,omitempty"`
+	// The view of a student: her first name; empty for the staff view and for the student herself.
+	ChildName     string `protobuf:"bytes,10,opt,name=child_name,json=childName,proto3" json:"child_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -310,6 +315,84 @@ func (x *GetTimetableResponse) GetParticipants() bool {
 	return false
 }
 
+func (x *GetTimetableResponse) GetEnrolments() []*TimetableEnrolment {
+	if x != nil {
+		return x.Enrolments
+	}
+	return nil
+}
+
+func (x *GetTimetableResponse) GetChildName() string {
+	if x != nil {
+		return x.ChildName
+	}
+	return ""
+}
+
+// An enrolment of the student whose timetable it is.
+type TimetableEnrolment struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The offering (UUID).
+	OfferingId string `protobuf:"bytes,1,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
+	// PENDING (the teacher or the coach decides), REQUESTED (the draw decides), WAITLISTED or CONFIRMED.
+	Status EnrolmentStatus `protobuf:"varint,2,opt,name=status,proto3,enum=schulkern.epochs.v1.EnrolmentStatus" json:"status,omitempty"`
+	// She is trying it out (*Schnuppern*).
+	Trial         bool `protobuf:"varint,3,opt,name=trial,proto3" json:"trial,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TimetableEnrolment) Reset() {
+	*x = TimetableEnrolment{}
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TimetableEnrolment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TimetableEnrolment) ProtoMessage() {}
+
+func (x *TimetableEnrolment) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TimetableEnrolment.ProtoReflect.Descriptor instead.
+func (*TimetableEnrolment) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *TimetableEnrolment) GetOfferingId() string {
+	if x != nil {
+		return x.OfferingId
+	}
+	return ""
+}
+
+func (x *TimetableEnrolment) GetStatus() EnrolmentStatus {
+	if x != nil {
+		return x.Status
+	}
+	return EnrolmentStatus_ENROLMENT_STATUS_UNSPECIFIED
+}
+
+func (x *TimetableEnrolment) GetTrial() bool {
+	if x != nil {
+		return x.Trial
+	}
+	return false
+}
+
 // Which timetable to print; the same fields as GetTimetableRequest.
 type GetTimetablePdfRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -327,7 +410,7 @@ type GetTimetablePdfRequest struct {
 
 func (x *GetTimetablePdfRequest) Reset() {
 	*x = GetTimetablePdfRequest{}
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[3]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -339,7 +422,7 @@ func (x *GetTimetablePdfRequest) String() string {
 func (*GetTimetablePdfRequest) ProtoMessage() {}
 
 func (x *GetTimetablePdfRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[3]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -352,7 +435,7 @@ func (x *GetTimetablePdfRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTimetablePdfRequest.ProtoReflect.Descriptor instead.
 func (*GetTimetablePdfRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{3}
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetTimetablePdfRequest) GetEpochId() string {
@@ -394,7 +477,7 @@ type GetTimetablePdfResponse struct {
 
 func (x *GetTimetablePdfResponse) Reset() {
 	*x = GetTimetablePdfResponse{}
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[4]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -406,7 +489,7 @@ func (x *GetTimetablePdfResponse) String() string {
 func (*GetTimetablePdfResponse) ProtoMessage() {}
 
 func (x *GetTimetablePdfResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[4]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -419,7 +502,7 @@ func (x *GetTimetablePdfResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTimetablePdfResponse.ProtoReflect.Descriptor instead.
 func (*GetTimetablePdfResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{4}
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetTimetablePdfResponse) GetFile() *ExportFile {
@@ -440,7 +523,7 @@ type ListTimetableParticipantsRequest struct {
 
 func (x *ListTimetableParticipantsRequest) Reset() {
 	*x = ListTimetableParticipantsRequest{}
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[5]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -452,7 +535,7 @@ func (x *ListTimetableParticipantsRequest) String() string {
 func (*ListTimetableParticipantsRequest) ProtoMessage() {}
 
 func (x *ListTimetableParticipantsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[5]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -465,7 +548,7 @@ func (x *ListTimetableParticipantsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTimetableParticipantsRequest.ProtoReflect.Descriptor instead.
 func (*ListTimetableParticipantsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{5}
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ListTimetableParticipantsRequest) GetOfferingId() string {
@@ -490,7 +573,7 @@ type TimetableParticipant struct {
 
 func (x *TimetableParticipant) Reset() {
 	*x = TimetableParticipant{}
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[6]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -502,7 +585,7 @@ func (x *TimetableParticipant) String() string {
 func (*TimetableParticipant) ProtoMessage() {}
 
 func (x *TimetableParticipant) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[6]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -515,7 +598,7 @@ func (x *TimetableParticipant) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TimetableParticipant.ProtoReflect.Descriptor instead.
 func (*TimetableParticipant) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{6}
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *TimetableParticipant) GetName() string {
@@ -550,7 +633,7 @@ type ListTimetableParticipantsResponse struct {
 
 func (x *ListTimetableParticipantsResponse) Reset() {
 	*x = ListTimetableParticipantsResponse{}
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[7]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -562,7 +645,7 @@ func (x *ListTimetableParticipantsResponse) String() string {
 func (*ListTimetableParticipantsResponse) ProtoMessage() {}
 
 func (x *ListTimetableParticipantsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[7]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -575,7 +658,7 @@ func (x *ListTimetableParticipantsResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use ListTimetableParticipantsResponse.ProtoReflect.Descriptor instead.
 func (*ListTimetableParticipantsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{7}
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ListTimetableParticipantsResponse) GetParticipants() []*TimetableParticipant {
@@ -594,7 +677,7 @@ type GetTimetableSettingsRequest struct {
 
 func (x *GetTimetableSettingsRequest) Reset() {
 	*x = GetTimetableSettingsRequest{}
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[8]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -606,7 +689,7 @@ func (x *GetTimetableSettingsRequest) String() string {
 func (*GetTimetableSettingsRequest) ProtoMessage() {}
 
 func (x *GetTimetableSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[8]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -619,7 +702,7 @@ func (x *GetTimetableSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTimetableSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetTimetableSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{8}
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{9}
 }
 
 // The setting.
@@ -633,7 +716,7 @@ type GetTimetableSettingsResponse struct {
 
 func (x *GetTimetableSettingsResponse) Reset() {
 	*x = GetTimetableSettingsResponse{}
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[9]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -645,7 +728,7 @@ func (x *GetTimetableSettingsResponse) String() string {
 func (*GetTimetableSettingsResponse) ProtoMessage() {}
 
 func (x *GetTimetableSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[9]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -658,7 +741,7 @@ func (x *GetTimetableSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTimetableSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetTimetableSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetTimetableSettingsResponse) GetFamilies() bool {
@@ -681,7 +764,7 @@ type SaveTimetableSettingsRequest struct {
 
 func (x *SaveTimetableSettingsRequest) Reset() {
 	*x = SaveTimetableSettingsRequest{}
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -693,7 +776,7 @@ func (x *SaveTimetableSettingsRequest) String() string {
 func (*SaveTimetableSettingsRequest) ProtoMessage() {}
 
 func (x *SaveTimetableSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -706,7 +789,7 @@ func (x *SaveTimetableSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveTimetableSettingsRequest.ProtoReflect.Descriptor instead.
 func (*SaveTimetableSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *SaveTimetableSettingsRequest) GetIdempotencyKey() string {
@@ -734,7 +817,7 @@ type SaveTimetableSettingsResponse struct {
 
 func (x *SaveTimetableSettingsResponse) Reset() {
 	*x = SaveTimetableSettingsResponse{}
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -746,7 +829,7 @@ func (x *SaveTimetableSettingsResponse) String() string {
 func (*SaveTimetableSettingsResponse) ProtoMessage() {}
 
 func (x *SaveTimetableSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -759,7 +842,7 @@ func (x *SaveTimetableSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveTimetableSettingsResponse.ProtoReflect.Descriptor instead.
 func (*SaveTimetableSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *SaveTimetableSettingsResponse) GetFamilies() bool {
@@ -780,7 +863,7 @@ type TimetableSettingsChanged struct {
 
 func (x *TimetableSettingsChanged) Reset() {
 	*x = TimetableSettingsChanged{}
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -792,7 +875,7 @@ func (x *TimetableSettingsChanged) String() string {
 func (*TimetableSettingsChanged) ProtoMessage() {}
 
 func (x *TimetableSettingsChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_timetable_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -805,7 +888,7 @@ func (x *TimetableSettingsChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TimetableSettingsChanged.ProtoReflect.Descriptor instead.
 func (*TimetableSettingsChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_epochs_v1_timetable_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *TimetableSettingsChanged) GetFamilies() bool {
@@ -835,7 +918,7 @@ const file_schulkern_epochs_v1_timetable_proto_rawDesc = "" +
 	"\vfixed_label\x18\x05 \x01(\tR\n" +
 	"fixedLabel\x12!\n" +
 	"\foffering_ids\x18\x06 \x03(\tR\vofferingIds\x12\x10\n" +
-	"\x03row\x18\a \x01(\x05R\x03row\"\x9b\x03\n" +
+	"\x03row\x18\a \x01(\x05R\x03row\"\x83\x04\n" +
 	"\x14GetTimetableResponse\x120\n" +
 	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x122\n" +
 	"\x06epochs\x18\x02 \x03(\v2\x1a.schulkern.epochs.v1.EpochR\x06epochs\x125\n" +
@@ -844,7 +927,18 @@ const file_schulkern_epochs_v1_timetable_proto_rawDesc = "" +
 	"\x05slots\x18\x05 \x03(\v2\".schulkern.epochs.v1.TimetableSlotR\x05slots\x12;\n" +
 	"\tofferings\x18\x06 \x03(\v2\x1d.schulkern.epochs.v1.OfferingR\tofferings\x122\n" +
 	"\x15unplaced_offering_ids\x18\a \x03(\tR\x13unplacedOfferingIds\x12\"\n" +
-	"\fparticipants\x18\b \x01(\bR\fparticipants\"\xa6\x01\n" +
+	"\fparticipants\x18\b \x01(\bR\fparticipants\x12G\n" +
+	"\n" +
+	"enrolments\x18\t \x03(\v2'.schulkern.epochs.v1.TimetableEnrolmentR\n" +
+	"enrolments\x12\x1d\n" +
+	"\n" +
+	"child_name\x18\n" +
+	" \x01(\tR\tchildName\"\x89\x01\n" +
+	"\x12TimetableEnrolment\x12\x1f\n" +
+	"\voffering_id\x18\x01 \x01(\tR\n" +
+	"offeringId\x12<\n" +
+	"\x06status\x18\x02 \x01(\x0e2$.schulkern.epochs.v1.EnrolmentStatusR\x06status\x12\x14\n" +
+	"\x05trial\x18\x03 \x01(\bR\x05trial\"\xa6\x01\n" +
 	"\x16GetTimetablePdfRequest\x12\x19\n" +
 	"\bepoch_id\x18\x01 \x01(\tR\aepochId\x12\x17\n" +
 	"\agrid_id\x18\x02 \x01(\tR\x06gridId\x12\x1d\n" +
@@ -893,52 +987,56 @@ func file_schulkern_epochs_v1_timetable_proto_rawDescGZIP() []byte {
 	return file_schulkern_epochs_v1_timetable_proto_rawDescData
 }
 
-var file_schulkern_epochs_v1_timetable_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_schulkern_epochs_v1_timetable_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_schulkern_epochs_v1_timetable_proto_goTypes = []any{
 	(*GetTimetableRequest)(nil),               // 0: schulkern.epochs.v1.GetTimetableRequest
 	(*TimetableSlot)(nil),                     // 1: schulkern.epochs.v1.TimetableSlot
 	(*GetTimetableResponse)(nil),              // 2: schulkern.epochs.v1.GetTimetableResponse
-	(*GetTimetablePdfRequest)(nil),            // 3: schulkern.epochs.v1.GetTimetablePdfRequest
-	(*GetTimetablePdfResponse)(nil),           // 4: schulkern.epochs.v1.GetTimetablePdfResponse
-	(*ListTimetableParticipantsRequest)(nil),  // 5: schulkern.epochs.v1.ListTimetableParticipantsRequest
-	(*TimetableParticipant)(nil),              // 6: schulkern.epochs.v1.TimetableParticipant
-	(*ListTimetableParticipantsResponse)(nil), // 7: schulkern.epochs.v1.ListTimetableParticipantsResponse
-	(*GetTimetableSettingsRequest)(nil),       // 8: schulkern.epochs.v1.GetTimetableSettingsRequest
-	(*GetTimetableSettingsResponse)(nil),      // 9: schulkern.epochs.v1.GetTimetableSettingsResponse
-	(*SaveTimetableSettingsRequest)(nil),      // 10: schulkern.epochs.v1.SaveTimetableSettingsRequest
-	(*SaveTimetableSettingsResponse)(nil),     // 11: schulkern.epochs.v1.SaveTimetableSettingsResponse
-	(*TimetableSettingsChanged)(nil),          // 12: schulkern.epochs.v1.TimetableSettingsChanged
-	(v1.Role)(0),                              // 13: schulkern.core.v1.Role
-	(*Epoch)(nil),                             // 14: schulkern.epochs.v1.Epoch
-	(*GridOption)(nil),                        // 15: schulkern.epochs.v1.GridOption
-	(*Offering)(nil),                          // 16: schulkern.epochs.v1.Offering
-	(*ExportFile)(nil),                        // 17: schulkern.epochs.v1.ExportFile
+	(*TimetableEnrolment)(nil),                // 3: schulkern.epochs.v1.TimetableEnrolment
+	(*GetTimetablePdfRequest)(nil),            // 4: schulkern.epochs.v1.GetTimetablePdfRequest
+	(*GetTimetablePdfResponse)(nil),           // 5: schulkern.epochs.v1.GetTimetablePdfResponse
+	(*ListTimetableParticipantsRequest)(nil),  // 6: schulkern.epochs.v1.ListTimetableParticipantsRequest
+	(*TimetableParticipant)(nil),              // 7: schulkern.epochs.v1.TimetableParticipant
+	(*ListTimetableParticipantsResponse)(nil), // 8: schulkern.epochs.v1.ListTimetableParticipantsResponse
+	(*GetTimetableSettingsRequest)(nil),       // 9: schulkern.epochs.v1.GetTimetableSettingsRequest
+	(*GetTimetableSettingsResponse)(nil),      // 10: schulkern.epochs.v1.GetTimetableSettingsResponse
+	(*SaveTimetableSettingsRequest)(nil),      // 11: schulkern.epochs.v1.SaveTimetableSettingsRequest
+	(*SaveTimetableSettingsResponse)(nil),     // 12: schulkern.epochs.v1.SaveTimetableSettingsResponse
+	(*TimetableSettingsChanged)(nil),          // 13: schulkern.epochs.v1.TimetableSettingsChanged
+	(v1.Role)(0),                              // 14: schulkern.core.v1.Role
+	(*Epoch)(nil),                             // 15: schulkern.epochs.v1.Epoch
+	(*GridOption)(nil),                        // 16: schulkern.epochs.v1.GridOption
+	(*Offering)(nil),                          // 17: schulkern.epochs.v1.Offering
+	(EnrolmentStatus)(0),                      // 18: schulkern.epochs.v1.EnrolmentStatus
+	(*ExportFile)(nil),                        // 19: schulkern.epochs.v1.ExportFile
 }
 var file_schulkern_epochs_v1_timetable_proto_depIdxs = []int32{
-	13, // 0: schulkern.epochs.v1.GetTimetableRequest.view:type_name -> schulkern.core.v1.Role
-	14, // 1: schulkern.epochs.v1.GetTimetableResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
-	14, // 2: schulkern.epochs.v1.GetTimetableResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
-	15, // 3: schulkern.epochs.v1.GetTimetableResponse.grids:type_name -> schulkern.epochs.v1.GridOption
+	14, // 0: schulkern.epochs.v1.GetTimetableRequest.view:type_name -> schulkern.core.v1.Role
+	15, // 1: schulkern.epochs.v1.GetTimetableResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	15, // 2: schulkern.epochs.v1.GetTimetableResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
+	16, // 3: schulkern.epochs.v1.GetTimetableResponse.grids:type_name -> schulkern.epochs.v1.GridOption
 	1,  // 4: schulkern.epochs.v1.GetTimetableResponse.slots:type_name -> schulkern.epochs.v1.TimetableSlot
-	16, // 5: schulkern.epochs.v1.GetTimetableResponse.offerings:type_name -> schulkern.epochs.v1.Offering
-	13, // 6: schulkern.epochs.v1.GetTimetablePdfRequest.view:type_name -> schulkern.core.v1.Role
-	17, // 7: schulkern.epochs.v1.GetTimetablePdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	6,  // 8: schulkern.epochs.v1.ListTimetableParticipantsResponse.participants:type_name -> schulkern.epochs.v1.TimetableParticipant
-	0,  // 9: schulkern.epochs.v1.TimetableService.GetTimetable:input_type -> schulkern.epochs.v1.GetTimetableRequest
-	3,  // 10: schulkern.epochs.v1.TimetableService.GetTimetablePdf:input_type -> schulkern.epochs.v1.GetTimetablePdfRequest
-	5,  // 11: schulkern.epochs.v1.TimetableService.ListTimetableParticipants:input_type -> schulkern.epochs.v1.ListTimetableParticipantsRequest
-	8,  // 12: schulkern.epochs.v1.TimetableService.GetTimetableSettings:input_type -> schulkern.epochs.v1.GetTimetableSettingsRequest
-	10, // 13: schulkern.epochs.v1.TimetableService.SaveTimetableSettings:input_type -> schulkern.epochs.v1.SaveTimetableSettingsRequest
-	2,  // 14: schulkern.epochs.v1.TimetableService.GetTimetable:output_type -> schulkern.epochs.v1.GetTimetableResponse
-	4,  // 15: schulkern.epochs.v1.TimetableService.GetTimetablePdf:output_type -> schulkern.epochs.v1.GetTimetablePdfResponse
-	7,  // 16: schulkern.epochs.v1.TimetableService.ListTimetableParticipants:output_type -> schulkern.epochs.v1.ListTimetableParticipantsResponse
-	9,  // 17: schulkern.epochs.v1.TimetableService.GetTimetableSettings:output_type -> schulkern.epochs.v1.GetTimetableSettingsResponse
-	11, // 18: schulkern.epochs.v1.TimetableService.SaveTimetableSettings:output_type -> schulkern.epochs.v1.SaveTimetableSettingsResponse
-	14, // [14:19] is the sub-list for method output_type
-	9,  // [9:14] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	17, // 5: schulkern.epochs.v1.GetTimetableResponse.offerings:type_name -> schulkern.epochs.v1.Offering
+	3,  // 6: schulkern.epochs.v1.GetTimetableResponse.enrolments:type_name -> schulkern.epochs.v1.TimetableEnrolment
+	18, // 7: schulkern.epochs.v1.TimetableEnrolment.status:type_name -> schulkern.epochs.v1.EnrolmentStatus
+	14, // 8: schulkern.epochs.v1.GetTimetablePdfRequest.view:type_name -> schulkern.core.v1.Role
+	19, // 9: schulkern.epochs.v1.GetTimetablePdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	7,  // 10: schulkern.epochs.v1.ListTimetableParticipantsResponse.participants:type_name -> schulkern.epochs.v1.TimetableParticipant
+	0,  // 11: schulkern.epochs.v1.TimetableService.GetTimetable:input_type -> schulkern.epochs.v1.GetTimetableRequest
+	4,  // 12: schulkern.epochs.v1.TimetableService.GetTimetablePdf:input_type -> schulkern.epochs.v1.GetTimetablePdfRequest
+	6,  // 13: schulkern.epochs.v1.TimetableService.ListTimetableParticipants:input_type -> schulkern.epochs.v1.ListTimetableParticipantsRequest
+	9,  // 14: schulkern.epochs.v1.TimetableService.GetTimetableSettings:input_type -> schulkern.epochs.v1.GetTimetableSettingsRequest
+	11, // 15: schulkern.epochs.v1.TimetableService.SaveTimetableSettings:input_type -> schulkern.epochs.v1.SaveTimetableSettingsRequest
+	2,  // 16: schulkern.epochs.v1.TimetableService.GetTimetable:output_type -> schulkern.epochs.v1.GetTimetableResponse
+	5,  // 17: schulkern.epochs.v1.TimetableService.GetTimetablePdf:output_type -> schulkern.epochs.v1.GetTimetablePdfResponse
+	8,  // 18: schulkern.epochs.v1.TimetableService.ListTimetableParticipants:output_type -> schulkern.epochs.v1.ListTimetableParticipantsResponse
+	10, // 19: schulkern.epochs.v1.TimetableService.GetTimetableSettings:output_type -> schulkern.epochs.v1.GetTimetableSettingsResponse
+	12, // 20: schulkern.epochs.v1.TimetableService.SaveTimetableSettings:output_type -> schulkern.epochs.v1.SaveTimetableSettingsResponse
+	16, // [16:21] is the sub-list for method output_type
+	11, // [11:16] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_timetable_proto_init() }
@@ -951,14 +1049,14 @@ func file_schulkern_epochs_v1_timetable_proto_init() {
 	file_schulkern_epochs_v1_offerings_proto_init()
 	file_schulkern_epochs_v1_plans_proto_init()
 	file_schulkern_epochs_v1_timetable_proto_msgTypes[0].OneofWrappers = []any{}
-	file_schulkern_epochs_v1_timetable_proto_msgTypes[3].OneofWrappers = []any{}
+	file_schulkern_epochs_v1_timetable_proto_msgTypes[4].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_timetable_proto_rawDesc), len(file_schulkern_epochs_v1_timetable_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
