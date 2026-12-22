@@ -101,7 +101,7 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 **Theme ([ADR-26](docs/DECISIONS.md))**
 - Components use only semantic tokens (`--sk-*`); no raw colour literals outside `tokens.css` (CI check). Source: `design/project/sk.css`.
 - The school theme is five values served by `GET /theme.css`; the defaults in `tokens.css` sit in a cascade layer (`@layer sk-defaults`), so the unlayered `/theme.css` wins whatever the link order; personal appearance is `data-scheme`, `data-contrast` and `data-text` on the root element.
-- **Strict CSP, `style-src 'self'` without `'unsafe-inline'`:** one global stylesheet ported from `sk.css`, no component `styles`, `inlineCritical: false`, no `style` attributes (dynamic values go through `[style.prop]`, which uses the CSSOM). The CSP watcher fixture fails any test whose page reports a violation.
+- **Strict CSP, `style-src 'self'` without `'unsafe-inline'`:** linked stylesheets only (`sk.css` and `app.css` for everyone, one per area that its lazy route loads with `loadStyles`; area sheets never override each other or a base class), no component `styles`, `inlineCritical: false`, no `style` attributes (dynamic values go through `[style.prop]`, which uses the CSSOM). The CSP watcher fixture fails any test whose page reports a violation.
 
 **Security & privacy**
 - Authorization only via `internal/core/authz` (deny by default; role + relationship facts + `device_scope`), tested against PROFILES §3.
