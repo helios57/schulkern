@@ -25,7 +25,8 @@ import (
 // The operator steps of UJ-12 run the release binary as a Job does: a process with its command
 // line and its environment, judged by its exit code and its output.
 
-// build compiles the release binary the way the image does (no cgo, -trimpath) and returns its path.
+// build compiles the command as a static binary (no cgo, -trimpath) and returns its path. The image also packs the API documents and
+// leaves gRPC's trace pages out (deploy/Dockerfile), which no operator step meets.
 func build(t *testing.T) string {
 	t.Helper()
 	goTool, err := exec.LookPath("go")

@@ -3,7 +3,9 @@ package apidocs
 import (
 	"bytes"
 	"compress/gzip"
+	"errors"
 	"io"
+	"io/fs"
 	"testing"
 	"testing/fstest"
 )
@@ -35,4 +37,35 @@ func TestDocument_textAndPacked(t *testing.T) {
 			t.Errorf("%s: the embedded form has %d bytes, want %d: %v", name, len(got), len(tc.embedded), err)
 		}
 	}
+}
+
+// Only a release build packs the documents, in its own copy of the sources. A packed form that was left in the working copy wins over
+// the text, so an old one would be served: where both lie, they say the same.
+func TestDocument_noStalePackedForm(t *testing.T) {
+	for _, d := range []Document{OpenAPI, Methods} {
+		if !sameForms(t, d) {
+			t.Errorf("%s.gz lies in the working copy and is not the packed form of %s: delete it", d.name, d.name)
+		}
+	}
+	var old bytes.Buffer
+	zw := gzip.NewWriter(&old)
+	_, _ = zw.Write([]byte(`{"methods": ["Old"]}`))
+	_ = zw.Close()
+	stale := fstest.MapFS{"a.json": {Data: []byte(`{"methods": ["New"]}`)}, "a.json.gz": {Data: old.Bytes()}}
+	if sameForms(t, Document{stale, "a.json"}) {
+		t.Error("an old packed form beside the text was not noticed")
+	}
+}
+
+// sameForms compares the two forms of a document; one alone is fine.
+func sameForms(t *testing.T, d Document) bool {
+	t.Helper()
+	text, err := fs.ReadFile(d.files, d.name)
+	if errors.Is(err, fs.ErrNotExist) {
+		return true
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return bytes.Equal(text, d.Bytes())
 }
