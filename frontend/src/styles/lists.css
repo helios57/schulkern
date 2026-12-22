@@ -1,0 +1,15 @@
+/* The school's lists: the filter by site and level, the telephone list and the class list (core/lists). Loaded with the routes that show them.
+   Semantic tokens only, no colour literals. */
+
+.sk-place-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+
+.sk-place-pick {
+  flex: 1 1 140px;
+  min-width: 0;
+  max-width: 320px;
+}
