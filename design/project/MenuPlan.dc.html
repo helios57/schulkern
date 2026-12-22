@@ -137,7 +137,8 @@ class Component extends DCLogic {
     if (this.state.view !== view) Object.assign(this.state, { view: view, pub: view === 'Küche: veröffentlicht', open: view === 'Küche: Allergene wählen' ? 'mp-1-1' : '', picked: { 'Erdnüsse': true, 'Sellerie': true }, tab: 1, note: '' });
     const st = this.state;
     const parent = view.indexOf('Eltern') === 0;
-    const GROUPS = ['Glutenhaltiges Getreide', 'Milch', 'Eier', 'Erdnüsse', 'Sellerie'];
+    // an excerpt: the groups of this week's dishes; the app lists all 14 of the LIV by name
+    const GROUPS = ['Glutenhaltiges Getreide', 'Eier', 'Fische', 'Erdnüsse', 'Sojabohnen', 'Milch', 'Sellerie', 'Senf'];
     const G = 'Glutenhaltiges Getreide';
     const WEEK = [
       ['Montag, 16.11.', [['Spaghetti Bolognese', [G, 'Sellerie']], ['Spaghetti mit Tomatensauce', [G]], ['Spaghetti mit Tomatensauce', [G]]]],

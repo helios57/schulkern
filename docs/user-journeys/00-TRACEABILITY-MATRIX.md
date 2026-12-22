@@ -92,7 +92,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-OPS-002` | MUST | Cascade | `UP-01`, `UP-04`..`UP-07` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E4`, `UJ-03.E6`, `UJ-17.E35` |
 | `REQ-CUST-OPS-003` | MUST | Meal subscriptions | `UP-01`, `UP-05` | `UJ-03.S1`, `UJ-03.S2`, `UJ-03.S11`, `UJ-03.S12`, `UJ-03.E6`, `UJ-03.E12`, `UJ-03.S14`, `UJ-03.S15`, `UJ-03.S16` |
 | `REQ-CUST-OPS-004` | MUST | Cutoff vs. billing | `UP-01`, `UP-05`, `UP-08` | `UJ-03.S2`, `UJ-03.S11`, `UJ-03.S12`, `UJ-03.S13`, `UJ-03.E6`, `UJ-03.E11`, `UJ-03.E14`, `UJ-03.S15`, `UJ-03.S16`, `UJ-03.E16`, `UJ-03.E17` |
-| `REQ-CUST-OPS-005` | MUST | Kitchen view | `UP-05` | `UJ-03.S1`, `UJ-03.S11`, `UJ-06.S1`, `UJ-03.S12`, `UJ-03.E1`, `UJ-03.S5`, `UJ-03.S9`, `UJ-03.S16`, `UJ-11.S6` |
+| `REQ-CUST-OPS-005` | MUST | Kitchen view | `UP-05` | `UJ-03.S1`, `UJ-03.S11`, `UJ-06.S1`, `UJ-03.S12`, `UJ-03.E1`, `UJ-03.S5`, `UJ-03.S9`, `UJ-03.S16`, `UJ-11.S6`, `UJ-03.S40` |
 | `REQ-CUST-OPS-006` | MUST | Routes & stops | `UP-02`, `UP-06`, `UP-09` | `UJ-03.S3`, `UJ-03.E5`, `UJ-03.S33` |
 | `REQ-CUST-OPS-007` | MUST | Ride exceptions | `UP-01`, `UP-06`, `UP-12` | `UJ-09.S2`, `UJ-03.E5`, `UJ-03.S33`, `UJ-03.S32` |
 | `REQ-CUST-OPS-008` | MUST | Driver manifest | `UP-06` | `UJ-03.S3`, `UJ-03.E7`, `UJ-03.S31` |
@@ -101,7 +101,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-OPS-011` | MUST | Pickup verification | `UP-07`, `UP-09` | `UJ-03.S4`, `UJ-03.E3`, `UJ-03.S30`, `UJ-09.E9` |
 | `REQ-CUST-OPS-012` | MUST | Substitution (*Stellvertretung*) | `UP-09`, `UP-04`, `UP-11` | `UJ-07.S2`, `UJ-07.E2`, `UJ-07.E4` |
 | `REQ-CUST-OPS-013` | SHOULD | Menu & allergens | `UP-05`, `UP-01` | `UJ-03.S5` |
-| `REQ-CUST-OPS-014` | SHOULD | Staff & guest meals | `UP-05`, `UP-04`, `UP-08` | `UJ-03.S9`, `UJ-05.S19`, `UJ-05.E20`, `UJ-03.E11`, `UJ-03.E17`, `UJ-05.S41` |
+| `REQ-CUST-OPS-014` | SHOULD | Staff & guest meals | `UP-05`, `UP-04`, `UP-08`, `UP-12` | `UJ-03.S9`, `UJ-05.S19`, `UJ-05.E20`, `UJ-03.E11`, `UJ-03.E17`, `UJ-05.S41`, `UJ-03.S40`, `UJ-03.E40` |
 | `REQ-CUST-OPS-015` | SHOULD | Bus delay notice | `UP-06`, `UP-02`, `UP-01` | `UJ-03.S6`, `UJ-03.E31`, `UJ-03.S32` |
 | `REQ-CUST-OPS-016` | MUST | Printable fallbacks | `UP-12`, `UP-05`, `UP-06` | `UJ-03.S7`, `UJ-09.S5`, `UJ-03.E10` |
 | `REQ-CUST-OPS-017` | SHOULD | Ad-hoc & holiday care | `UP-01`, `UP-07` | `UJ-03.S10`, `UJ-03.E30`, `UJ-03.E9` |

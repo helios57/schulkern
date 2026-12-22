@@ -10,7 +10,7 @@ The canonical test personas for every integration and E2E test. All names, addre
 | `UP-02` | Reto & Sandra Wyss | `GUARDIAN` ×2 (shared custody) | **Mael** (Primary 4): Mon–Tue at Reto's (*Hofmatt*, no house number), Wed–Fri at Sandra's (*Bernstrasse 8, Thun*); 50/50 tuition | Reto: Android, Google. Sandra: iPhone, password + TOTP | Each other's invoices, bank data, private threads |
 | `UP-03` | Nora Keller (14) | `STUDENT_OS` | OS grade 8, capable of judgement (Art. 16 ZGB); has a login because her grade is at or above the configured login grade (default OS). Coachee of `UP-04`, workload target 22–24 WS per epoch | School iPad; Microsoft + passkey | Sibling data, family invoices, other students |
 | `UP-04` | Lukas Meier | `TEACHER` (coach) | Class teacher, coach (*Lernbegleitung*) of a group of students incl. Nora, teacher of several module offerings; 3 tabs | Desktop Firefox; password + passkey/TOTP | Finance, audit logs, health data of non-assigned students |
-| `UP-05` | Elena Rossi | `KITCHEN_STAFF` | Head of kitchen, about 60 meals/day | Paired kitchen tablet; personal password + TOTP otherwise | Diagnoses, absence reasons, addresses, phones, invoices, messages |
+| `UP-05` | Elena Rossi | `KITCHEN_STAFF` | Head of kitchen, about 60 meals/day | Paired kitchen tablet; personal password + TOTP otherwise | Diagnoses, absence reasons, addresses, phones, invoices (except for her own staff meals), messages |
 | `UP-06` | Beat Zimmermann | `BUS_DRIVER` | *Route Nord*, 10-min dead zone | Paired bus tablet (installed PWA) + trip PIN | Other routes, phones outside the trip, health, grades, finance |
 | `UP-07` | Claudia Schmid | `CARE_STAFF` | Leads *Hort* and holiday care; duty phone `15:30–18:30` | Paired care tablet; personal password + TOTP otherwise | Contracts, academic records, audit logs |
 | `UP-08` | Thomas Frei | `FINANCE_ADMIN` | Bursar, works with the fiduciary | Desktop; password + passkey | Health data, pedagogical notes, parent–teacher threads |
@@ -80,7 +80,8 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Surveys (`epochs`): answer an offering or coach survey (one answer per student) | ◐ children without login | – | ◐ own | – | – | – | – | – | – | – | – | – | – | – |
 | Surveys (`epochs`): open, remind, read who has answered (names) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Survey results after closing, whatever the number of answers (never who answered); the coach survey result only the coach and the school admin, for now; the *Umgebung* comments go only to the school admin, in random order, also in the CSV and PDF | – | – | – | ◐ own offerings and own coach result | – | – | – | – | – | – | ✓ | – | – | – |
-| Meal / bus / care bookings | ◐ | – | – | ◐ own staff meal | ◐ manifest in window | ✓ | R count; ✓ menu | R manifest | ◐ care | ✓ meals; R bus and care billable | ✓ | – | – | – |
+| Own staff meal and the meal of a guest: sign up, cancel (`REQ-CUST-OPS-014`; signed in personally, never on a paired device) | – | – | – | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – | – |
+| Meal / bus / care bookings | ◐ | – | – | – | ◐ manifest in window | ✓ | R count; ✓ menu | R manifest | ◐ care | ✓ meals; R bus and care billable | ✓ | – | – | – |
 | Meals: percentage reduction, *Kulanz* | – | – | – | – | – | – | – | – | – | ✓ | ✓ | – | – | – |
 | Meals: settings (prices, cutoff, periods, meal weekdays), one-time import | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Meals: staff and guest overview | – | – | – | – | – | ✓ | – | – | – | ✓ | ✓ | – | – | – |
@@ -112,7 +113,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Class phone list (`REQ-CUST-COMM-017`) | ◐ classes of own children; own number | – | – | – | – | – | – | – | – | – | – | – | – | – |
 | Conference booking | ◐ | – | – | ◐ publish | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Emergency broadcast / evacuation | R ack | R ack | R ack | ◐ headcount | ◐ headcount | ✓ call list | R ack | ◐ route | ◐ headcount | R ack | ✓ start | – | – | – |
-| Invoices, QR-bills, payments, statements | ◐ billing flag | ◐ own share, when finance made him its debtor with a reason (`REQ-CUST-FIN-002`); nothing else of the contract or the child | – | ◐ own staff meals | – | – | – | – | – | ✓ | R | – | ◐ deposit | – |
+| Invoices, QR-bills, payments, statements | ◐ billing flag | ◐ own share, when finance made him its debtor with a reason (`REQ-CUST-FIN-002`); nothing else of the contract or the child | – | ◐ own staff meals | ◐ own staff meals | ◐ own staff meals | ◐ own staff meals | ◐ own staff meals | ◐ own staff meals | ✓ | R | – | ◐ deposit | – |
 | Tariffs, contracts with their care share, billing runs, bank import, manual payments, refunds, dunning, statements, finance reports, opening balances, accounting export (the school admin reads and downloads a batch, she creates none) | – | – | – | – | – | – | – | – | – | ✓ | R | – | – | – |
 | Finance settings (creditor, accounts, payment term, dunning days, account mapping, end of the fiscal year, childcare certificate, income bands) | – | – | – | – | – | – | – | – | – | ✓ step-up to change an account | R | – | – | – |
 | Income declaration, its tax assessment and the level set from it (`REQ-CUST-FIN-014`; the reduced amount on the contract is visible without its reason) | ◐ own declaration (never the other debtor's) | – | – | – | – | – | – | – | – | ✓ step-up to set the level | – | – | – | – |
