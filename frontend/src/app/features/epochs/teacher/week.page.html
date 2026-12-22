@@ -101,6 +101,9 @@
         </div>
       }
     }
+    @if (rows().length === 0) {
+      <p class="sk-sm sk-muted sk-m0 sk-only-wide" data-e2e="week.none">{{ i18n.t('epochs.week.mine.none') }}</p>
+    }
     @if (noFixed().length > 0) {
       <section class="sk-vstack sk-vstack--tight" aria-labelledby="tw-nofixed" data-e2e="week.nofixed">
         <h3 class="sk-h3 sk-m0" id="tw-nofixed">{{ i18n.t('plan.nofixed.title') }}</h3>

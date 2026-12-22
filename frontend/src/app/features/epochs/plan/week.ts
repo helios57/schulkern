@@ -2,7 +2,7 @@ import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Enrolment, EnrolmentStatus, GridWindow } from '../../../../gen/schulkern/epochs/v1/plans';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import type { I18nKey } from '../../../core/i18n/i18n';
-import { Cell, PlanModel, WEEKDAYS, gridLines, holds } from './plan';
+import { Cell, PlanModel, WEEKDAYS, gridLines, holds, offeringTitle, ownTimes, rivals } from './plan';
 
 /** What an enrolment still waits for, as the week says it (UJ-02.E6); `undefined` for a confirmed one. */
 export type WeekState = 'pending' | 'trialPending' | 'requested' | 'waitlisted' | 'trial' | undefined;
@@ -54,12 +54,23 @@ export function runsOn(
   return key(first) <= key(day) && key(day) <= key(last);
 }
 
+/** A module as a cell shows it. */
+export interface WeekSlot {
+  offering: Offering;
+  state: WeekState;
+  /** Its own time when it is not the window's ("12:00–13:15"). */
+  when: string;
+  /** The other choices it clashes with in this window. */
+  doubled: string;
+}
+
 /** A window of a weekday with what the plan holds in it; a window an earlier module covers is left out. */
 export interface WeekCell {
   cell: Cell;
   /** How many windows of the day the module spans (1 or 2). */
   span: number;
-  state: WeekState;
+  /** The module of the window; an extra window shows every one it holds, because their times may follow each other. */
+  slots: WeekSlot[];
 }
 
 /**
@@ -77,7 +88,14 @@ export function weekCells(
     .map((cell) => ({
       cell,
       span: cell.chosen?.fields ? Math.max(1, cell.chosen.fields.lastWindow - cell.chosen.fields.firstWindow + 1) : 1,
-      state: weekState(cell.enrolment),
+      slots: (cell.extra ? cell.held : cell.held.slice(0, 1)).map(({ offering, enrolment }) => ({
+        offering,
+        state: weekState(enrolment),
+        when: ownTimes(offering, cell.window),
+        doubled: rivals(cell, offering)
+          .held.map((h) => offeringTitle(h.offering))
+          .join(', '),
+      })),
     }));
 }
 
@@ -108,8 +126,9 @@ export function weekLayout(model: PlanModel, also: (w: GridWindow) => boolean): 
 /** The confirmed modules of a weekday in the order of their start, each once: *Als Nächstes*. */
 export function dayModules(model: PlanModel, weekday: number): Offering[] {
   const list = weekCells(model, weekday)
-    .filter((c) => c.cell.chosen && c.cell.enrolment?.status === EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED)
-    .map((c) => c.cell.chosen!);
+    .flatMap((c) => (c.cell.extra ? c.cell.held : c.cell.held.slice(0, 1)))
+    .filter((h) => h.enrolment.status === EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED)
+    .map((h) => h.offering);
   return [...new Set(list)];
 }
 

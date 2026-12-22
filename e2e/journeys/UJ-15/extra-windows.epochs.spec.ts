@@ -1,9 +1,12 @@
+import { ModuleKind } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { expect, test } from '../../fixtures';
 import { bytesOf, downloadOf, pdfLines, pdfPlaces } from '../../fixtures/exports';
 import { LEO, extraCell, extraWorld, gridWindows, leosPlanner, timesOf, unlockFor } from '../../fixtures/extra-windows';
+import { useSession } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
+import { createModule, offer } from '../../fixtures/warnings';
 
-// UJ-15.S61, E61 (#215, feature epochs, boards Planner, MyWeek and WeekPlanPdf; REQ-CUST-ACAD-064): an offering that overlaps no window
+// UJ-15.S61, S63, E61 (#215, feature epochs, boards Planner, MyWeek and WeekPlanPdf; REQ-CUST-ACAD-064): an offering that overlaps no window
 // of the student's grid stands in an extra window with its real time, before she chooses it; the grid of the settings stays as it is.
 
 const LEOS_WINDOWS = ['08:15–09:45', '10:15–11:45', '13:30–15:00'];
@@ -93,5 +96,71 @@ test.describe('UJ-15 extra windows', () => {
     await expect(extraCell(page, 'plan.cell', 2)).toHaveCount(0);
     await expect(timesOf(page, 'plan.cell', 2)).toContainText(LEOS_WINDOWS);
     await shot('UJ-15.E61', 'Planner', page);
+  });
+
+  test('times that follow each other share an extra window without a clash: each shows its own time, nothing is swapped or doubled @UJ-15.S63 @phone', async ({
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    const w = await extraWorld(server, mail, newPage);
+    const admin = await rawRpc(w.office.request, server.url);
+    try {
+      // After Leo's last window (13:30–15:00): two that follow each other and one over both.
+      for (const [title, teacher, ownStart, ownEnd] of [
+        ['Schach', 'Simon Hunziker', '15:15', '16:00'],
+        ['Jonglieren', 'Ruth Ammann', '16:00', '16:45'],
+        ['Zirkus', 'Miriam Hofer', '15:15', '16:45'],
+      ] as const)
+        await offer(admin, await createModule(admin, title, '', ModuleKind.MODULE_KIND_GUIDED, 10), teacher, {
+          epochId: w.epochId,
+          weekday: 2,
+          ownStart,
+          ownEnd,
+          gridId: w.ownGrid,
+        });
+    } finally {
+      admin.close();
+    }
+    const page = w.mirjam;
+    await leosPlanner(page, w);
+    const evening = extraCell(page, 'plan.cell', 2).filter({ hasText: '15:15–16:45' }).first();
+    const option = (title: string) =>
+      evening
+        .getByTestId('plan.option')
+        .filter({ has: page.getByTestId('plan.option.title').getByText(title, { exact: true }) });
+    await option('Schach').click();
+    await expect(option('Schach')).toHaveAttribute('aria-checked', 'true');
+    await option('Jonglieren').click();
+    await expect(option('Jonglieren')).toHaveAttribute('aria-checked', 'true');
+    await expect(option('Schach')).toHaveAttribute('aria-checked', 'true');
+    await expect(evening.getByTestId('plan.option.doubled')).toHaveCount(0);
+    await expect(evening.getByTestId('plan.option.chip')).toHaveCount(0);
+    // The one over both clashes with both: the sheet asks before anything is saved.
+    await option('Zirkus').click();
+    await expect(page.getByTestId('plan.sheet.warning')).toHaveText([
+      'Zeitfenster schon belegt: Schach (Di 15:15–16:00), Jonglieren (Di 16:00–16:45)',
+    ]);
+    await page.getByTestId('plan.sheet.cancel').click();
+    await shot('UJ-15.S63', 'Planner', page);
+
+    await page.goto('/');
+    await page.getByTestId('week.child').filter({ hasText: LEO.firstName }).click();
+    await page.getByTestId('week.epoch.3').click();
+    const week = extraCell(page, 'week.cell', 2);
+    await expect(week.getByTestId('week.cell.title')).toHaveText(['Schach', 'Jonglieren']);
+    await expect(week.getByTestId('week.cell.when')).toHaveText(['15:15–16:00', '16:00–16:45']);
+    await expect(week.getByTestId('week.cell.doubled')).toHaveCount(0);
+    await shot('UJ-15.S63', 'MyWeek', page);
+
+    const lukas = await newPage();
+    await useSession(lukas, 'lukas');
+    await lukas.goto(`/coachees?student=${w.leo}&epoch=${w.epochId}`);
+    const plan = extraCell(lukas, 'coach.cell', 2);
+    await expect(plan.getByTestId('coach.cell.title')).toHaveText(['Schach', 'Jonglieren']);
+    await expect(plan.getByTestId('coach.cell.when')).toHaveText(['15:15–16:00', '16:00–16:45']);
+    await expect(plan.getByTestId('coach.cell.doubled')).toHaveCount(0);
+    await shot('UJ-15.S63', 'CoachPlans', lukas);
   });
 });

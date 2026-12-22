@@ -57,6 +57,25 @@ export function holds(c: Pick<Cell, 'held' | 'waiting' | 'selfs'>): boolean {
   return c.held.length > 0 || c.waiting.length > 0 || c.selfs.length > 0;
 }
 
+/**
+ * What a choice, or a self module, of a cell clashes with there. A window of the grid holds one choice, so it is everything else in
+ * it; an extra window may span several times that follow each other, so there only an overlap of the real times counts
+ * (REQ-CUST-ACAD-064).
+ */
+export function rivals(
+  cell: Pick<Cell, 'extra' | 'held' | 'selfs'>,
+  of: { id: string; startsAt: string; endsAt: string },
+): Pick<Cell, 'held' | 'selfs'> {
+  const meets = (x: { id: string; startsAt: string; endsAt: string }) =>
+    x.id !== of.id && (!cell.extra || (x.startsAt < of.endsAt && of.startsAt < x.endsAt));
+  return { held: cell.held.filter((h) => meets(h.offering)), selfs: cell.selfs.filter(meets) };
+}
+
+/** "12:00–13:15" when the module does not fill the window it stands in; "" when the window's time says it already. */
+export function ownTimes(o: Offering, w: GridWindow): string {
+  return o.startsAt && (o.startsAt !== w.startsAt || o.endsAt !== w.endsAt) ? `${o.startsAt}–${o.endsAt}` : '';
+}
+
 /** The lines of the drawn week from the top: the CSS grid row of a window, without a gap for an extra window that is not shown. */
 export function gridLines(windows: readonly GridWindow[]): (w: GridWindow) => number {
   const rows = [...new Set(windows.map((w) => w.row))].sort((a, b) => a - b);
@@ -105,11 +124,14 @@ export class PlanModel {
         );
         // A waitlisted place is no choice of the window while another enrolment holds it.
         const placed = here.filter((a) => a.enrolment.status !== EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED);
-        const held = placed.length > 0 ? placed : here;
-        const waiting = placed.length > 0 ? here.filter((a) => !placed.includes(a)) : [];
+        const extra = extras.has(window);
+        const waiting = here.filter(
+          (a) => !placed.includes(a) && rivals({ extra, held: placed, selfs: [] }, a.offering).held.length > 0,
+        );
+        const held = here.filter((a) => !waiting.includes(a));
         return {
           window,
-          extra: extras.has(window),
+          extra,
           options: this.grid.offerings.filter((o) =>
             isOwnTime(o)
               ? o.fields?.weekday === weekday && !window.fixed && overlaps(o, window)

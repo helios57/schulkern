@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { GrpcError } from 'nggorpc';
 import { CoachingAppointment } from '../../../../gen/schulkern/epochs/v1/coaching';
 import { I18n } from '../../../core/i18n/i18n';
@@ -197,6 +207,7 @@ export class CoachingSection {
   readonly readOnly = input(false);
   /** The appointment the coach came for from her own week (UJ-16.S72): its form opens once it is listed, and once only. */
   readonly wanted = input('');
+  readonly reached = output();
 
   protected readonly open = signal(false);
   protected readonly editing = signal<CoachingAppointment | undefined>(undefined);
@@ -211,16 +222,15 @@ export class CoachingSection {
   /** The server refused the day: before the current week, or after the last day of the appointment. */
   protected readonly fromRefused = signal(false);
 
-  private opened = '';
-
   constructor() {
     effect(() => {
       const id = this.wanted();
-      const found =
-        id && id !== this.opened && !this.readOnly() ? this.appointments().find((a) => a.id === id) : undefined;
+      const found = id && !this.readOnly() ? this.appointments().find((a) => a.id === id) : undefined;
       if (!found) return;
-      this.opened = id;
-      untracked(() => this.edit(found));
+      untracked(() => {
+        this.edit(found);
+        this.reached.emit();
+      });
     });
   }
 

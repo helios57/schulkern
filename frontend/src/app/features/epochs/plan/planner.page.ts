@@ -31,6 +31,7 @@ import {
   offeringTitle,
   planConfirmed,
   restoreOf,
+  rivals,
   takesEnrolments,
   undoable,
   tenths,
@@ -446,8 +447,12 @@ export class PlannerPage {
       topic: f?.topic ? this.i18n.t('plan.topic', { topic: f.topic }) : '',
       on,
       chip: this.chipOf(held?.enrolment, !!waiting, o),
-      waitlist: on ? cell.waiting.map((w) => offeringTitle(w.offering)).join(', ') : '',
-      doubled: on ? this.othersOf(cell, o.id) : '',
+      waitlist: on
+        ? rivals({ ...cell, held: cell.waiting }, o)
+            .held.map((w) => offeringTitle(w.offering))
+            .join(', ')
+        : '',
+      doubled: on ? this.othersOf(cell, o) : '',
       entered: held?.enrolment.enteredByName
         ? this.i18n.t('plan.enteredBy', { name: held.enrolment.enteredByName })
         : '',
@@ -460,12 +465,10 @@ export class PlannerPage {
     };
   }
 
-  /** "Theater, Kurzfilm": the other choices and self modules of a window that holds more than one; "" for none. */
-  protected othersOf(cell: Cell, id: string, selfId = ''): string {
-    return [
-      ...cell.held.filter((h) => h.offering.id !== id).map((h) => offeringTitle(h.offering)),
-      ...cell.selfs.filter((m) => m.id !== selfId).map((m) => m.fields?.title ?? ''),
-    ].join(', ');
+  /** "Theater, Kurzfilm": the other choices and self modules that one of the window clashes with there; "" for none. */
+  protected othersOf(cell: Cell, of: { id: string; startsAt: string; endsAt: string }): string {
+    const { held, selfs } = rivals(cell, of);
+    return [...held.map((h) => offeringTitle(h.offering)), ...selfs.map((m) => m.fields?.title ?? '')].join(', ');
   }
 
   /** The state chip of a choice: asked, waiting for a decision, the draw's result or the waitlist. */
@@ -490,7 +493,7 @@ export class PlannerPage {
 
   /**
    * Picks the offering for the cell, or removes it when it is a chosen one. A cell with one choice swaps
-   * it; a cell that holds more than one is double-booked, so the pick replaces neither and waits in the
+   * it (in an extra window only a choice whose time overlaps); a cell that holds more than one is double-booked, so the pick replaces neither and waits in the
    * sheet with the warning (UJ-15.E14).
    */
   protected async pick(cell: Cell, o: Offering): Promise<void> {
@@ -499,13 +502,15 @@ export class PlannerPage {
     // One epoch of a whole-year series is never removed alone: the way forward is the coach or the offering's teacher (the hint is on the card).
     if (own) return this.canPick() && !own.offering.series?.wholeYear ? this.drop([own]) : undefined;
     // An approved self module holds its window too (UJ-15.S21): the pick replaces neither.
-    if (cell.held.length > 1 || cell.selfs.length > 0) {
-      this.sheet.set({ offering: o, lines: [this.clashLine(cell.held, cell.selfs)], replace: '' });
+    const { held, selfs } = rivals(cell, o);
+    if (held.length > 1 || selfs.length > 0) {
+      this.sheet.set({ offering: o, lines: [this.clashLine(held, selfs)], replace: '' });
       return;
     }
+    const replace = held[0]?.enrolment.id ?? '';
     // An own time can overlap choices of other windows the swap does not free: warn before the tap (UJ-15.E20).
     if (isOwnTime(o)) {
-      const swapped = new Set(cell.held.map((h) => h.offering.id));
+      const swapped = new Set(held.map((h) => h.offering.id));
       const clashing = new Map<string, Cell['held'][number]>();
       for (const c of this.model()?.cells(o.fields?.weekday ?? 0) ?? [])
         for (const h of c.held)
@@ -520,7 +525,7 @@ export class PlannerPage {
         this.sheet.set({
           offering: o,
           lines: [this.clashLine([...clashing.values()])],
-          replace: cell.enrolment?.id ?? '',
+          replace,
         });
         return;
       }
@@ -530,7 +535,6 @@ export class PlannerPage {
     if (this.behalfName()) {
       const info = await this.api.offeringInfo(o.id);
       // The choice the pick replaces is no clash: the save swaps it out in the same step.
-      const replace = cell.enrolment?.id ?? '';
       const left = withoutReplaced(info.warnings, info.clashWith, replace);
       const lines = warningLines(this.i18n, left.warnings, info.rules, left.clashes);
       if (lines.length > 0) {
@@ -539,7 +543,7 @@ export class PlannerPage {
       }
     }
     await this.change(async () => {
-      const answer = await this.api.enrol(crypto.randomUUID(), o.id, cell.enrolment?.id ?? '');
+      const answer = await this.api.enrol(crypto.randomUUID(), o.id, replace);
       this.removed.set(undefined);
       return answer.plan;
     });

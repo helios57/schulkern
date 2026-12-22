@@ -61,7 +61,9 @@ export class CoachingCard {
   protected readonly i18n = inject(I18n);
   readonly appointment = input.required<CoachingAppointment>();
   readonly mode = input<CardMode>('family');
+  /** The card stands in an extra window, whose time may be a longer one: it names its own time also for a window of a grid. */
+  readonly timed = input(false);
   /** Where the card leads in *Coachees* (the coach's own week, UJ-16.S72); a card without it is no link. */
   readonly link = input<Record<string, string>>();
-  protected readonly line = computed(() => cardLine(this.i18n, this.appointment(), this.mode()));
+  protected readonly line = computed(() => cardLine(this.i18n, this.appointment(), this.mode(), this.timed()));
 }

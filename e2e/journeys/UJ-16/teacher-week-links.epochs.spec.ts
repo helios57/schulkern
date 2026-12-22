@@ -88,6 +88,14 @@ test.describe('UJ-16 links of the teacher’s week', () => {
     await expect(lukas.getByTestId('coaching.form.start')).toHaveValue('13:30');
     await expect(lukas.getByTestId('coaching.form.end')).toHaveValue('14:00');
     await shot('UJ-16.S72', 'CoachPlans');
+
+    // It opens once: closed, it stays closed with another load of the page.
+    await expect(lukas).not.toHaveURL(/appointment=/);
+    await lukas.getByTestId('coaching.form.cancel').click();
+    await expect(lukas.getByTestId('coaching.form')).toHaveCount(0);
+    await lukas.reload();
+    await expect(lukas.getByTestId('coaching.item')).toHaveCount(1);
+    await expect(lukas.getByTestId('coaching.form')).toHaveCount(0);
   });
 
   test('a removed appointment leaves the week live, its old link opens the plan without a form; Petra gets no form @UJ-16.E72', async ({
@@ -97,18 +105,21 @@ test.describe('UJ-16 links of the teacher’s week', () => {
     mail,
     shot,
   }) => {
+    // Before any offering of the epoch exists Petra teaches nothing: her week says so, also without the list.
+    await server.clock.set(COACHING_DAY);
+    await server.quiesce();
+    const petra = await newPage();
+    await signIn(petra, server, mail, PETRA.email);
+    await expect(petra.getByTestId('week.none')).toBeVisible();
+    await expect(petra.getByTestId('week.nofixed')).toHaveCount(0);
+
     const w = await world(await newPage(), lukas, server);
+    await expect(petra.getByTestId('week.none')).toHaveCount(0);
     await lukas.goto('/');
     const card = lukas.getByTestId('coaching.card');
     await expect(card).toHaveCount(1);
     const link = (await card.getAttribute('href'))!;
     expect(link).toContain(w.appointment);
-    const petra = await newPage();
-    // Her notices of the set-up have gone out before she asks for a sign-in link.
-    await server.quiesce();
-    await signIn(petra, server, mail, PETRA.email);
-    await expect(petra.getByTestId('week.timetable')).toBeVisible();
-    await expect(petra.getByTestId('week.nofixed')).toHaveCount(0);
     await petra.goto(link);
     await expect(petra.getByTestId('coaching.item')).toHaveCount(1);
     await expect(petra.getByTestId('coaching.item.edit')).toHaveCount(0);

@@ -27,7 +27,7 @@ import { DAYS, artLabel, colourOf, date } from '../teacher/offering-labels';
 import { kindName } from '../teacher/labels';
 import { value } from '../../../core/people/labels';
 import { SchoolGrids } from '../plan/school-grids';
-import { PlanModel, WEEKDAYS, gridLines, holds, offeringTitle, tenths } from '../plan/plan';
+import { Cell, PlanModel, WEEKDAYS, gridLines, holds, offeringTitle, ownTimes, rivals, tenths } from '../plan/plan';
 import { NoFixedBlock, noFixedTenths } from '../plan/nofixed-block';
 import { DecideApi } from '../decide/decide.api';
 import { DecisionCard } from '../decide/decision-card';
@@ -138,7 +138,13 @@ export class CoachPage {
   /** A student named in the address (`?student=`, the link of a decision notice, *Wochenplan*) opens her plan at once. */
   private readonly studentParam = this.route.snapshot.queryParamMap.get('student') ?? '';
   /** An appointment named in the address (`?appointment=`, a card *Coaching* of the coach's own week): its form opens (UJ-16.S72). */
-  protected readonly appointmentParam = this.route.snapshot.queryParamMap.get('appointment') ?? '';
+  protected readonly appointmentParam = signal(this.route.snapshot.queryParamMap.get('appointment') ?? '');
+
+  /** The form of the appointment opened: it opens once, not again with another child, a new load or a reload. */
+  protected appointmentOpened(): void {
+    this.appointmentParam.set('');
+    this.address();
+  }
   /** The enrolments of the open plan that wait for her decision, and the ones she decided here (slice 2C.2). */
   protected readonly waitingList = new DecisionList();
 
@@ -679,16 +685,14 @@ export class CoachPage {
     return offeringTitle(o);
   }
 
-  /** "Theater": the other choices that hold the same window (a double booking, slice 2D.2). */
-  protected others(
-    held: readonly { offering: Parameters<typeof offeringTitle>[0] & { id: string } }[],
-    id: string,
-  ): string {
-    return held
-      .filter((h) => h.offering.id !== id)
-      .map((h) => offeringTitle(h.offering))
+  /** The titles of the other choices a choice of the window clashes with there (UJ-15.E14); "" for none. */
+  protected others(cell: Cell, o: Offering): string {
+    return rivals(cell, o)
+      .held.map((h) => offeringTitle(h.offering))
       .join(', ');
   }
+
+  protected readonly ownTimes = ownTimes;
 
   protected setReason(e: Event): void {
     this.reason.set((e.target as HTMLInputElement).value);

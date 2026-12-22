@@ -18,7 +18,7 @@ import { kindName } from '../teacher/labels';
 import { CoachingAppointmentsApi } from '../coaching/coaching.api';
 import { CoachingCard } from '../coaching/coaching-card';
 import { coachingFeed, overlappedOfferings, placedIn } from '../coaching/coaching';
-import { Cell, PlanModel, WEEKDAYS, offeringTitle, tenths, weekdayOf } from './plan';
+import { PlanModel, WEEKDAYS, offeringTitle, tenths, weekdayOf } from './plan';
 import { SchoolGrids } from './school-grids';
 import { MyGoalField } from './my-goal';
 import { EvaluationApi } from '../evaluation/evaluation.api';
@@ -290,14 +290,6 @@ export class MyWeekPage {
     const list = this.coaching.list();
     return weekLayout(m, (w) => placedIn(list, w.weekday, w.startsAt, w.endsAt).length > 0);
   });
-
-  /** The other choices that hold the window of the one shown: a double booking (UJ-15.E14, UJ-17.S57). */
-  protected doubled(cell: Cell): string {
-    return cell.held
-      .filter((h) => h.offering.id !== cell.chosen?.id)
-      .map((h) => offeringTitle(h.offering))
-      .join(', ');
-  }
 
   protected dayName(day: number): string {
     return this.i18n.t(LONG_DAYS[day - 1]);

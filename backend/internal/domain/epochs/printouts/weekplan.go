@@ -21,7 +21,8 @@ const (
 	planLead      = 8.2
 	planPad       = 3.0
 	planTimeSize  = 6.0
-	planFrame     = 1.5 // the frame around an offering of another grid, inside its cell
+	planBottom    = 46.0 // the footer stands below
+	planFrame     = 1.5  // the frame around an offering of another grid, inside its cell
 	// planTextTop is where the text of a block begins below the top of its row: one line under the time of the window.
 	planTextTop = planPad + planTimeSize + planLead - planBodySize
 )
@@ -309,9 +310,8 @@ func (b *planBlock) lines(width float64) []planLine {
 // WeekPlan is the week plan (*Wochenplan*) of one student for an epoch: the week grid by time window with every active enrolment,
 // the fixed blocks, the modules without a fixed time and the WS total against the target.
 func WeekPlan(c Context, e catalog.Epoch, v *epochsv1.GetCoacheePlanResponse) ([]byte, error) {
-	p := pdf.NewPage()
-	lh := c.drawWeekPlan(p, e, v)
-	return compose([]*pdf.Page{p}, lh), nil
+	pages, lh := c.drawWeekPlan(e, v)
+	return compose(pages, lh), nil
 }
 
 // weekPlanLetterhead is the letterhead of one student's week plan.
@@ -324,10 +324,21 @@ func (c Context) weekPlanLetterhead(e catalog.Epoch, v *epochsv1.GetCoacheePlanR
 	})
 }
 
-// drawWeekPlan draws one student's week plan on a page and returns the letterhead it used.
-func (c Context) drawWeekPlan(p *pdf.Page, e catalog.Epoch, v *epochsv1.GetCoacheePlanResponse) pdf.Letterhead {
+// drawWeekPlan draws one student's week plan and returns its pages and the letterhead it used: one page, and further ones for a week
+// that does not fit. A page ends between two rows, never within a block; the next one repeats the title and the weekdays.
+func (c Context) drawWeekPlan(e catalog.Epoch, v *epochsv1.GetCoacheePlanResponse) ([]*pdf.Page, pdf.Letterhead) {
 	lh := c.weekPlanLetterhead(e, v)
-	y := p.Header(c.t(i18n.PrintWeekPlanTitle, map[string]string{"name": v.GetName()}), "", lh)
+	title := c.t(i18n.PrintWeekPlanTitle, map[string]string{"name": v.GetName()})
+	p := pdf.NewPage()
+	pages := []*pdf.Page{p}
+	y := p.Header(title, "", lh)
+	next := func() {
+		p = pdf.NewPage()
+		pages = append(pages, p)
+		y = pdf.PageHeight - pdf.Margin
+		p.Text(true, 11, pdf.Margin, y-11, title)
+		y -= 22
+	}
 	pl := c.layoutPlan(v)
 	pn := v.GetPlan()
 	total := c.t(i18n.PrintTotal, map[string]string{"n": strconv.Itoa(int(pn.GetModuleCount())), "ws": c.tenths(pn.GetTotalTenths()),
@@ -380,6 +391,56 @@ func (c Context) drawWeekPlan(p *pdf.Page, e catalog.Epoch, v *epochsv1.GetCoach
 			}
 		}
 	}
+	for from := 0; from < len(pl.rows) || from == 0; {
+		to, height := from, planHeadRow
+		for to < len(pl.rows) {
+			// The next rows that belong together: a block over two rows keeps them on one page.
+			end, more := to, 0.0
+			for r := to; r <= end; r++ {
+				more += heights[r]
+				for _, b := range pl.blocks {
+					if b.from == r {
+						end = max(end, b.to)
+					}
+				}
+			}
+			if y-height-more < planBottom && (to > from || len(pages) == 1) {
+				break
+			}
+			to, height = end+1, height+more
+		}
+		if to == from && len(pl.rows) > 0 {
+			next()
+			continue
+		}
+		y = c.drawWeekRows(p, pl, lanes, heights, colW, y, from, to)
+		if from = to; from >= len(pl.rows) {
+			break
+		}
+		next()
+	}
+	y -= 14
+	if len(pl.outside) > 0 {
+		if y-14-10.5 < planBottom { // the heading never stands alone
+			next()
+		}
+		p.Text(true, 9, pdf.Margin, y-9, c.t(i18n.PrintOutside, nil))
+		y -= 14
+		for _, l := range pl.outside {
+			for _, w := range pdf.Wrap("• "+l, pdf.PageWidth-2*pdf.Margin, 8, false, 0) {
+				if y-10.5 < planBottom {
+					next()
+				}
+				p.Text(false, 8, pdf.Margin, y-8, w)
+				y -= 10.5
+			}
+		}
+	}
+	return pages, lh
+}
+
+// drawWeekRows draws the weekdays and the rows first to last (exclusive) of the week from y and returns the y below them.
+func (c Context) drawWeekRows(p *pdf.Page, pl plan, lanes [6]int, heights []float64, colW, y float64, first, last int) float64 {
 	left := pdf.Margin
 	p.Fill(pdf.RGB{R: 0.9, G: 0.9, B: 0.9}, left, y-planHeadRow, pdf.PageWidth-2*pdf.Margin, planHeadRow)
 	for wd := 1; wd <= 5; wd++ {
@@ -387,18 +448,18 @@ func (c Context) drawWeekPlan(p *pdf.Page, e catalog.Epoch, v *epochsv1.GetCoach
 	}
 	y -= planHeadRow
 	tops := make([]float64, len(pl.rows)+1)
-	for i, h := range heights {
+	for i := first; i < last; i++ {
 		tops[i] = y
-		y -= h
+		y -= heights[i]
 	}
-	tops[len(pl.rows)] = y
+	tops[last] = y
 	// Each weekday's window of a row shows its time; a weekday without a window in a row is shaded.
 	has := map[[2]int]*epochsv1.GridWindow{}
 	for _, w := range pl.windows {
 		has[[2]int{int(w.Weekday), pl.rowOf(w)}] = w
 	}
-	for i, r := range pl.rows {
-		p.Text(true, planBodySize, left+2, tops[i]-planPad-planBodySize, r.label)
+	for i := first; i < last; i++ {
+		p.Text(true, planBodySize, left+2, tops[i]-planPad-planBodySize, pl.rows[i].label)
 		for wd := 1; wd <= 5; wd++ {
 			x := left + planTimeWidth + float64(wd-1)*colW
 			if has[[2]int{wd, i}] == nil {
@@ -407,6 +468,9 @@ func (c Context) drawWeekPlan(p *pdf.Page, e catalog.Epoch, v *epochsv1.GetCoach
 		}
 	}
 	for _, b := range pl.blocks {
+		if b.from < first || b.from >= last {
+			continue
+		}
 		w := colW / float64(lanes[b.weekday])
 		x := left + planTimeWidth + float64(b.weekday-1)*colW + float64(b.lane)*w
 		top, bottom := tops[b.from], tops[b.to+1]
@@ -430,7 +494,7 @@ func (c Context) drawWeekPlan(p *pdf.Page, e catalog.Epoch, v *epochsv1.GetCoach
 	// covers it. A block that began in an earlier row keeps its text there, so the time moves to the first lane without one, and
 	// is left out without room for it (the block prints its own time).
 	p.Grey(0.35)
-	for i := range pl.rows {
+	for i := first; i < last; i++ {
 		for wd := 1; wd <= 5; wd++ {
 			w := has[[2]int{wd, i}]
 			if w == nil {
@@ -458,25 +522,14 @@ func (c Context) drawWeekPlan(p *pdf.Page, e catalog.Epoch, v *epochsv1.GetCoach
 	}
 	p.Grey(0)
 	// The grid lines.
-	for i := range pl.rows {
+	for i := first; i < last; i++ {
 		p.Line(left, tops[i], pdf.PageWidth-pdf.Margin, tops[i], 0.25)
 	}
 	p.Line(left, y, pdf.PageWidth-pdf.Margin, y, 0.25)
 	for wd := 0; wd <= 5; wd++ {
 		x := left + planTimeWidth + float64(wd)*colW
-		p.Line(x, tops[0], x, y, 0.25)
+		p.Line(x, tops[first], x, y, 0.25)
 	}
-	p.Line(left, tops[0], left, y, 0.25)
-	y -= 14
-	if len(pl.outside) > 0 {
-		p.Text(true, 9, pdf.Margin, y-9, c.t(i18n.PrintOutside, nil))
-		y -= 14
-		for _, l := range pl.outside {
-			for _, w := range pdf.Wrap("• "+l, pdf.PageWidth-2*pdf.Margin, 8, false, 0) {
-				p.Text(false, 8, pdf.Margin, y-8, w)
-				y -= 10.5
-			}
-		}
-	}
-	return lh
+	p.Line(left, tops[first], left, y, 0.25)
+	return y
 }

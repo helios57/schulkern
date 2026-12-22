@@ -183,3 +183,67 @@ func TestWeekPlan_extraWindows(t *testing.T) {
 		t.Error("the appointment beside the fixed block is missing")
 	}
 }
+
+// UJ-15.S31, UJ-16.S29: a week that does not fit one page continues on the next: no row is split, nothing stands on the footer, and what
+// has no fixed time follows the grid.
+func TestWeekPlan_twoPages(t *testing.T) {
+	e, _ := epoch2()
+	v := nora()
+	add := func(id string, weekday, first, last int32) {
+		o := &epochsv1.Offering{Id: id, ModuleTitle: "Ein sehr langer Titel eines Moduls über die Geschichte der Seefahrt und des Handels", StartsAt: "08:15", EndsAt: "09:45",
+			RoomName: "Zimmer 1 im Anbau hinter dem Schulhaus", TeacherNames: []string{"Simon Hunziker", "Petra Lang", "Ruth Ammann"}, WorkloadTenths: 10,
+			ModuleKind: epochsv1.ModuleKind_MODULE_KIND_GUIDED_TASKS, Fields: &epochsv1.OfferingFields{Weekday: weekday, FirstWindow: first, LastWindow: last}}
+		if weekday == 0 {
+			o.ModuleTitle, o.StartsAt, o.EndsAt, o.Fields.NoFixedTime = "Lesen "+id, "", "", true
+		}
+		v.Grid.Offerings = append(v.Grid.Offerings, o)
+		v.Plan.Enrolments = append(v.Plan.Enrolments, enrol(id, epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED, false))
+	}
+	// Three lanes of long texts on Friday, the last one over two windows.
+	for i, w := range []int32{1, 1, 1, 2, 2, 2, 4, 4} {
+		add(fmt.Sprintf("long%d", i), 5, w, w)
+	}
+	add("double", 5, 4, 5)
+	// Four extra windows of the evening: the grid itself goes over the page.
+	for i, w := range []*epochsv1.GridWindow{{StartsAt: "17:00", EndsAt: "17:30"}, {StartsAt: "17:30", EndsAt: "18:00"}, {StartsAt: "18:00", EndsAt: "18:30"}, {StartsAt: "18:30", EndsAt: "19:00"}} {
+		w.Weekday, w.Row = 5, int32(7+i)
+		v.Grid.ExtraWindows = append(v.Grid.ExtraWindows, w)
+		add(fmt.Sprintf("late%d", i), 5, 0, 0)
+		o := v.Grid.Offerings[len(v.Grid.Offerings)-1]
+		o.StartsAt, o.EndsAt, o.Fields.OwnStart, o.Fields.OwnEnd = w.StartsAt, w.EndsAt, w.StartsAt, w.EndsAt
+	}
+	for i := range 12 {
+		add(fmt.Sprintf("free%d", i), 0, 0, 0)
+	}
+	got, err := printouts.WeekPlan(newContext(i18n.DeCH), e, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	golden(t, "weekplan-pages", got)
+	pages := regexp.MustCompile(`(?s)stream\n(.*?)endstream`).FindAllSubmatch(got, -1)
+	if len(pages) != 2 || pageCount(got) != 2 {
+		t.Fatalf("%d pages, want 2", pageCount(got))
+	}
+	for i, page := range pages {
+		all := texts(t, page[1])
+		noOverlap(t, all)
+		for _, l := range all {
+			if l.y < 46 && l.y != 24 {
+				t.Errorf("page %d: %q stands on the footer (%.1f)", i+1, l.text, l.y)
+			}
+		}
+		lineOf(t, all, 8, fmt.Sprintf("Seite %d von 2", i+1))
+		lineOf(t, all, 8, "Mo")
+	}
+	if last := texts(t, pages[1][1]); lineOf(t, last, 6, "18:30–19:00").y < lineOf(t, last, 9, "Ohne feste Zeit").y {
+		t.Error("the list does not follow the last row")
+	}
+	if n := count(lines(got), "Ohne feste Zeit"); n != 1 {
+		t.Errorf("the heading of the list stands %d times", n)
+	}
+	for i := range 12 {
+		if !strings.Contains(strings.Join(lines(got), "\n"), fmt.Sprintf("Lesen free%d ", i)) {
+			t.Errorf("free%d is missing", i)
+		}
+	}
+}

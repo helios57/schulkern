@@ -54,6 +54,12 @@ describe('the coaching appointments of a week (slice 2F.9d)', () => {
     expect(placedIn(list, 2, '13:30', '15:45')).toHaveLength(0);
   });
 
+  it('names the time of an appointment in a window of a grid only where an extra window does not tell it', () => {
+    const inWindow = appointment({ windowId: 'w', startsAt: '12:15', endsAt: '12:45' });
+    expect(cardLine(i18n, inWindow, 'family')).not.toContain('12:15–12:45');
+    expect(cardLine(i18n, inWindow, 'family', true)).toContain('12:15–12:45');
+  });
+
   it('collects the offerings an appointment overlaps', () => {
     const list = [appointment({ overlapOfferingIds: ['o1'] }), appointment({ overlapOfferingIds: ['o2', 'o1'] })];
     expect([...overlappedOfferings(list)].sort()).toEqual(['o1', 'o2']);

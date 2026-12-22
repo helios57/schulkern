@@ -77,7 +77,7 @@ describe('my week', () => {
     const cells = weekCells(m, 2);
     expect(cells.map((c) => c.cell.window.position)).toEqual([1, 2, 3, 4]);
     expect(cells.map((c) => c.span)).toEqual([1, 1, 1, 2]);
-    expect(cells[1].state).toBe('pending');
+    expect(cells[1].slots.map((s) => s.state)).toEqual(['pending']);
     expect(dayModules(m, 2).map((o) => o.id)).toEqual(['math', 'holz']);
   });
 

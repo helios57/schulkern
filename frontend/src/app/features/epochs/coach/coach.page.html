@@ -383,7 +383,8 @@
 
           @if (d.grid?.gridId) {
             <sk-coaching-section
-              [wanted]="appointmentParam"
+              [wanted]="appointmentParam()"
+              (reached)="appointmentOpened()"
               [appointments]="coaching.list()"
               [enabled]="coaching.enabled()"
               [studentId]="d.studentId"
@@ -525,6 +526,8 @@
                             }
                             @if (readOnly()) {
                               <span class="sk-xs sk-num" data-e2e="coach.cell.meta">{{ choiceMeta(h.offering) }}</span>
+                            } @else if (ownTimes(h.offering, cell.window); as when) {
+                              <span class="sk-xs sk-num" data-e2e="coach.cell.when">{{ when }}</span>
                             }
                             @if (h.enrolment.status === en.ENROLMENT_STATUS_CONFIRMED && readOnly()) {
                               <span class="sk-xs" data-e2e="coach.cell.state">{{
@@ -636,11 +639,9 @@
                                 </button>
                               }
                             }
-                            @if ($count > 1) {
+                            @if (others(cell, h.offering); as titles) {
                               <span skChip tone="warn" class="sk-xs" data-e2e="coach.cell.doubled"
-                                ><sk-icon name="alert" />{{
-                                  i18n.t('epochs.coach.cell.doubled', { titles: others(cell.held, h.offering.id) })
-                                }}</span
+                                ><sk-icon name="alert" />{{ i18n.t('epochs.coach.cell.doubled', { titles }) }}</span
                               >
                             }
                           </div>

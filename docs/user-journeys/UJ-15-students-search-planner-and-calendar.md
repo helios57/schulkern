@@ -11,7 +11,7 @@
   5. Subject colours: the setup of these steps sets *Werken* orange and *Mathematik* blue through `SetSubjectColour` (the same values as the result of `UJ-17.S63`, which itself starts from none); every other subject has none (neutral).
   6. For `UJ-15.S5`: the setup also releases the module *Lesecafé* without a subject (*ohne Fach*; Ruth Ammann, Fri W2, 1 WS, no maximum) in Epoch 2.
   7. For the steps dated before `2026-09-15` (the year planning and the series): the accounts of the staff, of the students with a login and of the guardians already exist and are active; the setup creates them so.
-- **Phone (390 px):** S1–S5, S9, S10, S13, S16–S20, S27, S28, S29, S32, S33, S34, S35, S36, S37, S38, S39, S40, S41, S42, S44, S45, S46, S47, S48, S49, S57, S58, S61, S62, S68, E2 and E21 also run in the phone project (boards `Planner`, `Browse`, `OfferingInfo`, `MyWeek`, `Completions`, `Reports`, `SelfModule`, `SelfReflection`, `CoachPlans`); on the phone the planner shows one day at a time with the day tabs.
+- **Phone (390 px):** S1–S5, S9, S10, S13, S16–S20, S27, S28, S29, S32, S33, S34, S35, S36, S37, S38, S39, S40, S41, S42, S44, S45, S46, S47, S48, S49, S57, S58, S61, S62, S63, S68, E2 and E21 also run in the phone project (boards `Planner`, `Browse`, `OfferingInfo`, `MyWeek`, `Completions`, `Reports`, `SelfModule`, `SelfReflection`, `CoachPlans`); on the phone the planner shows one day at a time with the day tabs.
 
 "Live" means within 2 s without reload (AGENTS.md §6). A step without `(screens: …)` is a Go integration test on the real binary; a clause marked *(Go)* is asserted by a Go test with the same step tag ([matrix](00-TRACEABILITY-MATRIX.md)).
 
@@ -239,6 +239,10 @@
 ### `UJ-15.S62` — Offerings of Another Grid Carry a Frame and the Name of Their Grid
 1. **Action:** With the setup of `UJ-15.S61` and two more released Epoch 3 offerings, *Fotografie* (grid *Oberstufe Spielhausen*, no fixed time) and *Werken* (Leo's own grid, Tue W1), `UP-01` looks at Tuesday in Leo's planner, enrols him in *Kochen* and *Fotografie*, then opens the search list, the page of *Kochen* and *Meine Woche* of Epoch 3 (screens: `Planner`, `Browse`, `OfferingInfo`, `MyWeek`).
 2. **Expected:** In all four *Kochen* has the coloured frame and the small line *Oberstufe Spielhausen*, also once it is chosen; *Fotografie* has both in the search list and in the block *Ohne feste Zeit*. *Werken* has neither, and every offering keeps the colour of its *Art* or subject.
+
+### `UJ-15.S63` — Modules That Follow Each Other Share an Extra Window
+1. **Action:** With the setup of `UJ-15.S61` three more Epoch 3 offerings of Leo's own grid are released with their own time after his last window: *Schach* (Tue `15:15–16:00`), *Jonglieren* (Tue `16:00–16:45`) and *Zirkus* (Tue `15:15–16:45`). `UP-01` picks *Schach*, then *Jonglieren*, then taps *Zirkus* and cancels; she opens *Meine Woche* of Epoch 3, and `UP-04` Leo's plan under *Coachees* (screens: `Planner`, `MyWeek`, `CoachPlans`).
+2. **Expected:** The three share the extra window *15:15–16:45*. *Jonglieren* does not replace *Schach*: both are chosen, without a warning and without *Zeitfenster doppelt belegt*. *Zirkus* overlaps both: *"Zeitfenster schon belegt: Schach (Di 15:15–16:00), Jonglieren (Di 16:00–16:45)"* before anything is saved. *Meine Woche* and the coach's plan show both modules in the window, each with its own time (*15:15–16:00*, *16:00–16:45*).
 
 | Case ID | Trigger | Expected |
 | :--- | :--- | :--- |

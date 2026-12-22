@@ -31,8 +31,8 @@ func (c Context) standing(x *epochsv1.Coachee) string {
 	return s
 }
 
-// WeekOverview is the week overview (*Wochenübersicht*) of a coach for an epoch: a summary page with one row per coachee, then one
-// page with the week plan of each coachee, in the order of the summary. views holds the plan of each coachee in the same order.
+// WeekOverview is the week overview (*Wochenübersicht*) of a coach for an epoch: a summary page with one row per coachee, then the
+// week plan of each coachee on a page of its own (a very full week continues on another), in the order of the summary. views holds the plan of each coachee in the same order.
 func WeekOverview(c Context, e catalog.Epoch, coach string, coachees []*epochsv1.Coachee, views []*epochsv1.GetCoacheePlanResponse) ([]byte, error) {
 	rows := make([][]string, len(coachees))
 	for i, x := range coachees {
@@ -56,9 +56,8 @@ func WeekOverview(c Context, e catalog.Epoch, coach string, coachees []*epochsv1
 		return nil, err
 	}
 	for _, v := range views {
-		p := pdf.NewPage()
-		c.drawWeekPlan(p, e, v)
-		pages = append(pages, p)
+		plan, _ := c.drawWeekPlan(e, v)
+		pages = append(pages, plan...)
 	}
 	return compose(pages, lh), nil
 }

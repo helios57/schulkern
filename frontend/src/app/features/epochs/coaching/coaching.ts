@@ -69,7 +69,7 @@ export type CardMode = 'family' | 'coach' | 'start';
  * above does not tell). Coach: "Coaching · Lukas Meier · Mi 13:30–14:00 · Zimmer 4". Start: "Coaching · Mael · 13:30–14:00 · ab 21.10.".
  * A repetition other than weekly is added: "alle zwei Wochen", "einmal am 21.10.".
  */
-export function cardLine(i18n: I18n, a: CoachingAppointment, mode: CardMode): string {
+export function cardLine(i18n: I18n, a: CoachingAppointment, mode: CardMode, timed = false): string {
   const time = `${a.startsAt}–${a.endsAt}`;
   const parts: string[] = [i18n.t('plan.coaching.card')];
   if (mode === 'start') {
@@ -78,7 +78,7 @@ export function cardLine(i18n: I18n, a: CoachingAppointment, mode: CardMode): st
     parts.push(a.coachName, `${i18n.t(DAYS[a.weekday - 1])} ${time}`);
   } else {
     parts.push(a.coachName);
-    if (!a.windowId) parts.push(time);
+    if (!a.windowId || timed) parts.push(time);
   }
   if (a.repeat === CoachingRepeat.COACHING_REPEAT_ONCE) {
     parts.push(i18n.t('plan.coaching.repeat.once', { day: shortDay(a.firstDay) }));

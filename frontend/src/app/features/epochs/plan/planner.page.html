@@ -212,9 +212,9 @@
                   m.typeLabel || i18n.t('plan.self.tag')
                 }}</span>
               }
-              @if (x.cell.held.length + $count > 1) {
+              @if (othersOf(x.cell, m); as titles) {
                 <span skChip tone="warn" class="sk-pl-chip" data-e2e="plan.self.doubled"
-                  ><sk-icon name="alert" />{{ i18n.t('plan.doubled', { titles: othersOf(x.cell, '', m.id) }) }}</span
+                  ><sk-icon name="alert" />{{ i18n.t('plan.doubled', { titles }) }}</span
                 >
               }
             </span>
@@ -345,7 +345,7 @@
           </div>
         }
         @for (a of coachingIn(x.weekday, x.cell); track a.id) {
-          <sk-coaching-card [appointment]="a" />
+          <sk-coaching-card [appointment]="a" [timed]="x.cell.extra" />
         }
       </div>
     }
