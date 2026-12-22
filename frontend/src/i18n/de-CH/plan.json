@@ -359,6 +359,7 @@
   "series.enrolWhole": "Für das ganze Jahr einschreiben",
   "series.wholeEnrol": "Abmelden geht nur über den Coach oder die Lehrperson.",
   "series.wholeStop": "Sprich mit deinem Coach oder der Lehrperson, wenn du aufhören möchtest.",
+  "series.kept": "Bleibt gewählt, weil es für alle Epochen gilt: {titles}. Sprich mit deinem Coach oder der Lehrperson, wenn du aufhören möchtest.",
   "target.own": "Ziel {min}–{max} (eigene Vorgabe) · {n} Module",
   "cp.title.own": "Meine Abschlüsse",
   "cp.title.child": "Modulabschlüsse von {first}",

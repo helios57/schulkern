@@ -67,6 +67,7 @@ func colourOf(o *epochsv1.Offering) (pdf.RGB, bool) {
 type planLine struct {
 	bold bool
 	text string
+	size float64
 }
 
 // planBlock is one module, self module or fixed block placed in the grid: the rows it covers on its weekday.
@@ -294,17 +295,32 @@ func (p plan) rowOf(w *epochsv1.GridWindow) int {
 func (b *planBlock) lines(width float64) []planLine {
 	var out []planLine
 	for _, l := range pdf.Wrap(b.lead, width, planBodySize, true, 5) {
-		out = append(out, planLine{true, l})
+		out = append(out, planLine{true, l, planBodySize})
 	}
 	if b.when != "" {
-		out = append(out, planLine{false, b.when})
+		out = append(out, whenLines(b.when, width)...)
 	}
 	for _, t := range b.info {
 		for _, l := range pdf.Wrap(t, width, planBodySize, false, 4) {
-			out = append(out, planLine{false, l})
+			out = append(out, planLine{false, l, planBodySize})
 		}
 	}
 	return out
+}
+
+// whenLines sets a time so that it is never cut: on one line, in a narrow lane with the end on a second one, and in a very narrow one
+// smaller.
+func whenLines(when string, width float64) []planLine {
+	fits := func(s string, size float64) bool { return pdf.Measure(s, size, false) <= width }
+	if fits(when, planBodySize) {
+		return []planLine{{false, when, planBodySize}}
+	}
+	start, end, _ := strings.Cut(when, "–")
+	size := planBodySize
+	for size > 3 && !(fits(start+"–", size) && fits(end, size)) {
+		size -= 0.25
+	}
+	return []planLine{{false, start + "–", size}, {false, end, size}}
 }
 
 // WeekPlan is the week plan (*Wochenplan*) of one student for an epoch: the week grid by time window with every active enrolment,
@@ -379,45 +395,28 @@ func (c Context) drawWeekPlan(e catalog.Epoch, v *epochsv1.GetCoacheePlanRespons
 	for i := range heights {
 		heights[i] = planMinRow
 	}
+	need := func(b *planBlock) float64 {
+		return float64(len(b.lines(colW/float64(lanes[b.weekday])-2*planPad)))*planLead + planTextTop + planPad
+	}
 	for _, b := range pl.blocks {
-		need := float64(len(b.lines(colW/float64(lanes[b.weekday])-2*planPad)))*planLead + planTextTop + planPad
 		have := 0.0
 		for r := b.from; r <= b.to; r++ {
 			have += heights[r]
 		}
-		if need > have {
+		if need(b) > have {
 			for r := b.from; r <= b.to; r++ {
-				heights[r] += (need - have) / float64(b.to-b.from+1)
+				heights[r] += (need(b) - have) / float64(b.to-b.from+1)
 			}
 		}
 	}
-	for from := 0; from < len(pl.rows) || from == 0; {
-		to, height := from, planHeadRow
-		for to < len(pl.rows) {
-			// The next rows that belong together: a block over two rows keeps them on one page.
-			end, more := to, 0.0
-			for r := to; r <= end; r++ {
-				more += heights[r]
-				for _, b := range pl.blocks {
-					if b.from == r {
-						end = max(end, b.to)
-					}
-				}
-			}
-			if y-height-more < planBottom && (to > from || len(pages) == 1) {
-				break
-			}
-			to, height = end+1, height+more
-		}
-		if to == from && len(pl.rows) > 0 {
+	for i, g := range c.rowGroups(pl, heights, need) {
+		if i == 0 && y-planHeadRow-g.height < planBottom || i > 0 && y-g.height < planBottom {
 			next()
-			continue
+			y = c.drawWeekHead(p, colW, y)
+		} else if i == 0 {
+			y = c.drawWeekHead(p, colW, y)
 		}
-		y = c.drawWeekRows(p, pl, lanes, heights, colW, y, from, to)
-		if from = to; from >= len(pl.rows) {
-			break
-		}
-		next()
+		y = c.drawWeekRows(p, pl, lanes, heights, colW, y, g.first, g.last)
 	}
 	y -= 14
 	if len(pl.outside) > 0 {
@@ -439,14 +438,56 @@ func (c Context) drawWeekPlan(e catalog.Epoch, v *epochsv1.GetCoacheePlanRespons
 	return pages, lh
 }
 
-// drawWeekRows draws the weekdays and the rows first to last (exclusive) of the week from y and returns the y below them.
+// rowGroup is a run of rows, first to last (exclusive), that a page keeps together.
+type rowGroup struct {
+	first, last int
+	height      float64
+}
+
+// rowGroups cuts the week where a page may end: a block over several rows keeps them together. A run higher than a whole page is cut
+// between its rows after all; its blocks then have their text in their first row, and only their frame continues.
+func (c Context) rowGroups(pl plan, heights []float64, need func(*planBlock) float64) []rowGroup {
+	const page = pdf.PageHeight - pdf.Margin - 22 - planHeadRow - planBottom
+	var out []rowGroup
+	for first := 0; first < len(pl.rows); {
+		g := rowGroup{first: first, last: first + 1}
+		for r := first; r < g.last; r++ {
+			g.height += heights[r]
+			for _, b := range pl.blocks {
+				if b.from == r {
+					g.last = max(g.last, b.to+1)
+				}
+			}
+		}
+		if g.height > page {
+			for _, b := range pl.blocks {
+				if g.first <= b.from && b.from < g.last {
+					heights[b.from] = max(heights[b.from], need(b))
+				}
+			}
+			for r := g.first; r < g.last; r++ {
+				out = append(out, rowGroup{r, r + 1, heights[r]})
+			}
+		} else {
+			out = append(out, g)
+		}
+		first = g.last
+	}
+	return out
+}
+
+// drawWeekHead draws the names of the weekdays at y and returns the y below them.
+func (c Context) drawWeekHead(p *pdf.Page, colW, y float64) float64 {
+	p.Fill(pdf.RGB{R: 0.9, G: 0.9, B: 0.9}, pdf.Margin, y-planHeadRow, pdf.PageWidth-2*pdf.Margin, planHeadRow)
+	for wd := 1; wd <= 5; wd++ {
+		p.TextCentre(true, 8, pdf.Margin+planTimeWidth+float64(wd-1)*colW, y-planHeadRow+4, colW, c.weekday(wd))
+	}
+	return y - planHeadRow
+}
+
+// drawWeekRows draws the rows first to last (exclusive) of the week from y and returns the y below them.
 func (c Context) drawWeekRows(p *pdf.Page, pl plan, lanes [6]int, heights []float64, colW, y float64, first, last int) float64 {
 	left := pdf.Margin
-	p.Fill(pdf.RGB{R: 0.9, G: 0.9, B: 0.9}, left, y-planHeadRow, pdf.PageWidth-2*pdf.Margin, planHeadRow)
-	for wd := 1; wd <= 5; wd++ {
-		p.TextCentre(true, 8, left+planTimeWidth+float64(wd-1)*colW, y-planHeadRow+4, colW, c.weekday(wd))
-	}
-	y -= planHeadRow
 	tops := make([]float64, len(pl.rows)+1)
 	for i := first; i < last; i++ {
 		tops[i] = y
@@ -468,12 +509,12 @@ func (c Context) drawWeekRows(p *pdf.Page, pl plan, lanes [6]int, heights []floa
 		}
 	}
 	for _, b := range pl.blocks {
-		if b.from < first || b.from >= last {
+		if b.to < first || b.from >= last {
 			continue
 		}
 		w := colW / float64(lanes[b.weekday])
 		x := left + planTimeWidth + float64(b.weekday-1)*colW + float64(b.lane)*w
-		top, bottom := tops[b.from], tops[b.to+1]
+		top, bottom := tops[max(b.from, first)], tops[min(b.to+1, last)]
 		switch {
 		case b.fixed:
 			p.Fill(pdf.RGB{R: 0.85, G: 0.85, B: 0.85}, x, bottom, w, top-bottom)
@@ -484,9 +525,12 @@ func (c Context) drawWeekRows(p *pdf.Page, pl plan, lanes [6]int, heights []floa
 		if b.other {
 			p.Frame(OtherGrid(c.ThemeCSS), x+planFrame/2+0.25, bottom+planFrame/2+0.25, w-planFrame-0.5, top-bottom-planFrame-0.5, planFrame)
 		}
+		if b.from < first {
+			continue // its text stands on the page it begins on
+		}
 		ty := top - planTextTop - planBodySize
 		for _, l := range b.lines(w - 2*planPad) {
-			p.TextIn(l.bold, planBodySize, x+planPad, ty, w-2*planPad, l.text)
+			p.TextIn(l.bold, l.size, x+planPad, ty, w-2*planPad, l.text)
 			ty -= planLead
 		}
 	}

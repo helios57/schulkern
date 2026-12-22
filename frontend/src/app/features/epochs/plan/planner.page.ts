@@ -121,7 +121,14 @@ export class PlannerPage {
   /** A pick into a window another choice holds waits in the sheet *Trotzdem einschreiben*. */
   protected readonly sheet = signal<{ offering: Offering; lines: string[]; replace: string } | undefined>(undefined);
   /** The choice just removed, which the toast offers to bring back (UJ-15.S25). */
-  protected readonly removed = signal<({ id: string; title: string } & Restore) | undefined>(undefined);
+  protected readonly removed = signal<readonly ({ id: string; title: string } & Restore)[]>([]);
+  protected readonly removedTitle = computed(() =>
+    this.removed()
+      .map((r) => r.title)
+      .join(', '),
+  );
+  /** The whole-year series that *Frei lassen* or a tap on the chosen one left in place: the page says why. */
+  protected readonly kept = signal('');
   /** The weekday the phone shows: today's, else Monday. */
   protected readonly day = signal(this.today());
 
@@ -305,7 +312,7 @@ export class PlannerPage {
     // The toast of a removal goes for good once the plan is bound or the window closed: a plan sent back or a
     // window opened again later shows no old *Rückgängig* (slice 2D.8).
     effect(() => {
-      if (!this.canPick()) untracked(() => this.removed.set(undefined));
+      if (!this.canPick()) untracked(() => this.removed.set([]));
     });
     effect(() => {
       this.api.changes();
@@ -332,7 +339,7 @@ export class PlannerPage {
   /** The epoch choice (slice 2D.21): the plan and the grid of another epoch of the school year. */
   protected async chooseEpoch(id: string): Promise<void> {
     if (id === this.epoch()?.id) return;
-    this.removed.set(undefined);
+    this.removed.set([]);
     await this.load(id);
   }
 
@@ -366,7 +373,7 @@ export class PlannerPage {
     if (studentId === this.api.child()) return;
     this.api.child.set(studentId);
     this.model.set(undefined);
-    this.removed.set(undefined);
+    this.removed.set([]);
     void this.load();
   }
 
@@ -378,7 +385,7 @@ export class PlannerPage {
     try {
       const answer = await this.api.submit(crypto.randomUUID(), m.grid.epoch?.id ?? '');
       if (answer.plan) this.model.set(new PlanModel(m.grid, answer.plan));
-      this.removed.set(undefined);
+      this.removed.set([]);
       this.error.set(false);
     } catch {
       this.error.set(true);
@@ -500,10 +507,14 @@ export class PlannerPage {
     if (!(this.canPick() || this.lateStaff()) || this.busy()) return;
     const own = cell.held.find((h) => h.offering.id === o.id);
     // One epoch of a whole-year series is never removed alone: the way forward is the coach or the offering's teacher (the hint is on the card).
-    if (own) return this.canPick() && !own.offering.series?.wholeYear ? this.drop([own]) : undefined;
+    if (own) {
+      if (own.offering.series?.wholeYear) return this.kept.set(offeringTitle(own.offering));
+      return this.canPick() ? this.drop([own]) : undefined;
+    }
     // An approved self module holds its window too (UJ-15.S21): the pick replaces neither.
     const { held, selfs } = rivals(cell, o);
-    if (held.length > 1 || selfs.length > 0) {
+    // Neither is one epoch of a whole-year series: a pick never ends it.
+    if (held.length > 1 || selfs.length > 0 || held[0]?.offering.series?.wholeYear) {
       this.sheet.set({ offering: o, lines: [this.clashLine(held, selfs)], replace: '' });
       return;
     }
@@ -544,7 +555,7 @@ export class PlannerPage {
     }
     await this.change(async () => {
       const answer = await this.api.enrol(crypto.randomUUID(), o.id, replace);
-      this.removed.set(undefined);
+      this.removed.set([]);
       return answer.plan;
     });
   }
@@ -578,7 +589,7 @@ export class PlannerPage {
     if (!pending || this.busy()) return;
     await this.change(async () => {
       const answer = await this.api.enrol(crypto.randomUUID(), pending.offering.id, pending.replace, note);
-      this.removed.set(undefined);
+      this.removed.set([]);
       return answer.plan;
     });
     this.sheet.set(undefined);
@@ -602,11 +613,13 @@ export class PlannerPage {
   protected readonly canPropose = computed(() => this.canAct() && !this.behalfName() && !this.binding());
   protected readonly proposeParams = computed(() => (this.api.child() ? { student: this.api.child() } : null));
 
-  /** *Frei lassen*: removes the choices of the cell. */
+  /** *Frei lassen*: removes every choice of the cell, but never one epoch of a whole-year series. */
   protected async free(cell: Cell): Promise<void> {
-    if (!this.canPick() || this.busy() || cell.held.length === 0 || cell.held.some((h) => h.offering.series?.wholeYear))
-      return;
-    await this.drop(cell.held);
+    if (!this.canPick() || this.busy() || cell.held.length === 0) return;
+    const stay = cell.held.filter((h) => h.offering.series?.wholeYear);
+    const go = cell.held.filter((h) => !stay.includes(h));
+    if (go.length > 0) await this.drop(go);
+    this.kept.set(stay.map((h) => offeringTitle(h.offering)).join(', '));
   }
 
   /** *Entfernen* on a choice without a fixed time: the same withdrawal and *Rückgängig* as *Frei lassen*. */
@@ -618,36 +631,34 @@ export class PlannerPage {
   private async drop(held: Cell['held']): Promise<void> {
     await this.change(async () => {
       let plan: import('../../../../gen/schulkern/epochs/v1/plans').Plan | undefined;
-      let closed = false;
+      this.removed.set([]);
       for (const h of held) {
         const got = await this.api.withdraw(crypto.randomUUID(), h.enrolment.id);
         plan = got.plan;
-        closed ||= got.warnings.length > 0;
+        if (got.warnings.length > 0) {
+          // The window closed meanwhile: nothing of this one, nor of the next, was removed.
+          this.closedNow.set(true);
+          break;
+        }
+        // Each one counts once it is gone: when a later one fails, the toast still brings back the earlier ones.
+        const r = restoreOf(h.enrolment);
+        if (undoable(this.api.behalf(), r))
+          this.removed.update((list) => [...list, { id: h.offering.id, title: offeringTitle(h.offering), ...r }]);
       }
-      this.closedNow.set(closed);
-      if (closed) {
-        this.removed.set(undefined);
-        return plan;
-      }
-      const last = held[held.length - 1];
-      const r = restoreOf(last.enrolment);
-      this.removed.set(
-        undoable(this.api.behalf(), r)
-          ? { id: last.offering.id, title: offeringTitle(last.offering), ...r }
-          : undefined,
-      );
       return plan;
     });
   }
 
-  /** *Rückgängig*: picks the removed offering again. */
+  /** *Rückgängig*: picks every removed offering again; what one failure leaves out stays in the toast. */
   protected async undo(): Promise<void> {
-    const gone = this.removed();
-    if (!gone || !this.canPick() || this.busy()) return;
+    if (this.removed().length === 0 || !this.canPick() || this.busy()) return;
     await this.change(async () => {
-      const answer = await this.api.restore(crypto.randomUUID(), gone.id, gone);
-      this.removed.set(undefined);
-      return answer.plan;
+      let plan: import('../../../../gen/schulkern/epochs/v1/plans').Plan | undefined;
+      for (const gone of this.removed()) {
+        plan = (await this.api.restore(crypto.randomUUID(), gone.id, gone)).plan;
+        this.removed.update((list) => list.filter((r) => r.id !== gone.id));
+      }
+      return plan;
     });
   }
 
@@ -658,6 +669,7 @@ export class PlannerPage {
     if (!m) return;
     this.busy.set(true);
     this.closedNow.set(false);
+    this.kept.set('');
     try {
       const plan = await call();
       if (plan) this.model.set(new PlanModel(m.grid, plan));

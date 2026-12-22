@@ -91,11 +91,7 @@
           </select>
         </sk-field>
         <sk-field [label]="i18n.t('modules.offer.teacher')" [help]="i18n.t('modules.offer.teacher.help')">
-          <select
-            skInput
-            (change)="teacherId.set(value($event)); second.set(second() === teacherId() ? '' : second()); changed()"
-            data-e2e="offeringEdit.teacher"
-          >
+          <select skInput (change)="chooseTeacher(value($event))" data-e2e="offeringEdit.teacher">
             <option value="" [selected]="teacherId() === ''">{{ i18n.t('modules.offer.teacher.self') }}</option>
             @for (t of teachers(); track t.userId) {
               <option [value]="t.userId" [selected]="teacherId() === t.userId">{{ t.name }}</option>

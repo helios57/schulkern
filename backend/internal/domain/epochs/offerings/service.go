@@ -394,7 +394,7 @@ func (s *Service) ListMyOfferings(ctx context.Context, _ *epochsv1.ListMyOfferin
 			out.Epochs = append(out.Epochs, catalog.EpochProto(e, now))
 		}
 	}
-	if out.StudentsGridId, err = studentsGrid(ctx, s.pool, p.UserID, catalog.Day(now)); err != nil {
+	if err := s.startGrids(ctx, p, catalog.Day(now), out); err != nil {
 		return nil, s.done("finding the grid of the students", err)
 	}
 	return out, nil

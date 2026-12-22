@@ -359,6 +359,7 @@
   "series.enrolWhole": "Iscriviti per tutto l’anno",
   "series.wholeEnrol": "Solo il coach o il docente possono disiscriverti.",
   "series.wholeStop": "Parla con il tuo coach o con il docente se vuoi smettere.",
+  "series.kept": "Resta scelto perché vale per tutte le epoche: {titles}. Parla con il tuo coach o l’insegnante se vuoi smettere.",
   "target.own": "Obiettivo {min}–{max} (individuale) · {n} moduli",
   "cp.title.own": "I miei risultati dei moduli",
   "cp.title.child": "Risultati dei moduli di {first}",

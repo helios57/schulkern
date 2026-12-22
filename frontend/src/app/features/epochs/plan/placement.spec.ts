@@ -4,10 +4,10 @@ import { EnrolmentStatus, GetWeekGridResponse, GridWindow, Plan } from '../../..
 import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { placedIn } from '../coaching/coaching';
 import file from './placement.cases.json';
-import { PlanModel, WEEKDAYS, ownTimes, rivals } from './plan';
+import { PlanModel, WEEKDAYS, inOrder, ownTimes, rivals } from './plan';
 import { dayModules, weekCells } from './week';
 
-// The placement rule on the cases that the server and the PDF read too, and what an extra window makes of several times (#215).
+// The placement rule on the cases that the server and the PDF read too, and what an extra window makes of several times (REQ-CUST-ACAD-064).
 
 type Case = (typeof file.cases)[number];
 
@@ -109,6 +109,18 @@ describe('an extra window that several times share (UJ-15.S63)', () => {
       ['b', '16:00–16:45', ''],
     ]);
     expect(dayModules(model, 2).map((o) => o.id)).toEqual(['a', 'b']);
+  });
+
+  it('puts its modules in the order of the day, whichever was picked first', () => {
+    const { model } = planOf(shared, (id) => id === 'a' || id === 'b');
+    model.plan.enrolments.reverse();
+    model.grid.offerings.reverse();
+    const cell = model.cells(2).find((c) => c.extra)!;
+    expect(cell.held.map((h) => h.offering.id)).toEqual(['a', 'b']);
+    expect(cell.options.map((o) => o.id)).toEqual(['c', 'a', 'b']);
+    const cards = [{ startsAt: '16:00' }, { startsAt: '15:15' }];
+    expect(inOrder(true, cards).map((c) => c.startsAt)).toEqual(['15:15', '16:00']);
+    expect(inOrder(false, cards)).toEqual(cards);
   });
 
   it('keeps a waitlisted choice that overlaps nothing as a choice of its own', () => {

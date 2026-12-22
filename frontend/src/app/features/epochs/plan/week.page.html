@@ -159,55 +159,55 @@
                 {{ i18n.t('plan.week.free') }}
               </div>
             }
-            @for (m of c.slots; track m.offering.id) {
-              @let o = m.offering;
-              <div
-                class="sk-slot sk-pl-slot"
-                [class.sk-slot--pending]="!!m.state && m.state !== 'trial'"
-                [class.sk-pl-other]="o.otherGrid"
-                [attr.data-colour]="colourOf(o) || null"
-                data-e2e="week.cell.slot"
-              >
-                <span class="sk-xs sk-num" data-e2e="week.cell.code">{{ o.moduleCode }}</span>
-                <span class="sk-strong" lang="de" data-e2e="week.cell.title">{{ title0(o) }}</span>
-                @if (m.when) {
-                  <span class="sk-xs sk-strong sk-num" data-e2e="week.cell.when">{{ m.when }}</span>
-                }
-                @if (o.otherGrid) {
-                  <span class="sk-xs sk-strong" data-e2e="week.cell.grid">{{ o.gridName }}</span>
-                }
-                @if (o.typeLabel || o.typeColour) {
-                  <span class="sk-xs sk-strong" data-e2e="week.cell.art">{{ o.typeLabel || kindText(o) }}</span>
-                }
-                <span class="sk-xs sk-pl-light" data-e2e="week.cell.meta">{{ meta(o) }}</span>
-                @if (m.state) {
-                  <span class="sk-xs sk-strong" data-e2e="week.cell.state">{{ stateText(m.state) }}</span>
-                }
-                @if (overlapped().has(o.id)) {
-                  <span skChip tone="warn" class="sk-xs" data-e2e="week.cell.overlap"
-                    ><sk-icon name="alert" />{{ i18n.t('plan.coaching.mark.overlap') }}</span
+            @for (card of c.cards; track card.key) {
+              @if (card.module; as m) {
+                @let o = m.offering;
+                <div
+                  class="sk-slot sk-pl-slot"
+                  [class.sk-slot--pending]="!!m.state && m.state !== 'trial'"
+                  [class.sk-pl-other]="o.otherGrid"
+                  [attr.data-colour]="colourOf(o) || null"
+                  data-e2e="week.cell.slot"
+                >
+                  <span class="sk-xs sk-num" data-e2e="week.cell.code">{{ o.moduleCode }}</span>
+                  <span class="sk-strong" lang="de" data-e2e="week.cell.title">{{ title0(o) }}</span>
+                  @if (m.when) {
+                    <span class="sk-xs sk-strong sk-num" data-e2e="week.cell.when">{{ m.when }}</span>
+                  }
+                  @if (o.otherGrid) {
+                    <span class="sk-xs sk-strong" data-e2e="week.cell.grid">{{ o.gridName }}</span>
+                  }
+                  @if (o.typeLabel || o.typeColour) {
+                    <span class="sk-xs sk-strong" data-e2e="week.cell.art">{{ o.typeLabel || kindText(o) }}</span>
+                  }
+                  <span class="sk-xs sk-pl-light" data-e2e="week.cell.meta">{{ meta(o) }}</span>
+                  @if (m.state) {
+                    <span class="sk-xs sk-strong" data-e2e="week.cell.state">{{ stateText(m.state) }}</span>
+                  }
+                  @if (overlapped().has(o.id)) {
+                    <span skChip tone="warn" class="sk-xs" data-e2e="week.cell.overlap"
+                      ><sk-icon name="alert" />{{ i18n.t('plan.coaching.mark.overlap') }}</span
+                    >
+                  }
+                </div>
+                @if (m.doubled; as titles) {
+                  <span skChip tone="warn" class="sk-pl-chip" data-e2e="week.cell.doubled"
+                    ><sk-icon name="alert" />{{ i18n.t('plan.doubled', { titles }) }}</span
                   >
                 }
-              </div>
-              @if (m.doubled; as titles) {
-                <span skChip tone="warn" class="sk-pl-chip" data-e2e="week.cell.doubled"
-                  ><sk-icon name="alert" />{{ i18n.t('plan.doubled', { titles }) }}</span
+              } @else if (card.self; as s) {
+                <div
+                  class="sk-slot sk-pl-slot sk-pl-self"
+                  [attr.data-colour]="s.typeColour || null"
+                  data-e2e="week.cell.self"
                 >
+                  <span class="sk-xs sk-num">{{ i18n.t('plan.self.tag') }}</span>
+                  <span class="sk-strong" lang="de" data-e2e="week.cell.self.title">{{ s.fields?.title }}</span>
+                  <span class="sk-xs sk-pl-light" data-e2e="week.cell.self.meta">{{ selfMeta(s) }}</span>
+                </div>
+              } @else if (card.talk; as a) {
+                <sk-coaching-card [appointment]="a" [timed]="c.cell.extra" />
               }
-            }
-            @for (s of c.cell.selfs; track s.id) {
-              <div
-                class="sk-slot sk-pl-slot sk-pl-self"
-                [attr.data-colour]="s.typeColour || null"
-                data-e2e="week.cell.self"
-              >
-                <span class="sk-xs sk-num">{{ i18n.t('plan.self.tag') }}</span>
-                <span class="sk-strong" lang="de" data-e2e="week.cell.self.title">{{ s.fields?.title }}</span>
-                <span class="sk-xs sk-pl-light" data-e2e="week.cell.self.meta">{{ selfMeta(s) }}</span>
-              </div>
-            }
-            @for (a of coachingIn(day, c); track a.id) {
-              <sk-coaching-card [appointment]="a" [timed]="c.cell.extra" />
             }
           </div>
         }

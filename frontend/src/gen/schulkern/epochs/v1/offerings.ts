@@ -322,6 +322,21 @@ export interface TeacherOption {
   userId: string;
   /** "Simon Hunziker". */
   name: string;
+  /**
+   * The time grid most of this teacher's students use, as students_grid_id of ListMyOfferings; only for the school admin, who offers for
+   * her (REQ-CUST-ACAD-038); empty for anyone else and without such a student.
+   */
+  studentsGridId: string;
+  /** The time grid this teacher used last for each module; only for the school admin. */
+  lastGrids: ModuleGrid[];
+}
+
+/** The time grid of the latest offering of a module. */
+export interface ModuleGrid {
+  /** The id of the module (UUID). */
+  moduleId: string;
+  /** The id of the time grid (UUID). */
+  gridId: string;
 }
 
 /**
@@ -1885,7 +1900,7 @@ export const OfferingType: MessageFns<OfferingType> = {
 };
 
 function createBaseTeacherOption(): TeacherOption {
-  return { userId: "", name: "" };
+  return { userId: "", name: "", studentsGridId: "", lastGrids: [] };
 }
 
 export const TeacherOption: MessageFns<TeacherOption> = {
@@ -1895,6 +1910,12 @@ export const TeacherOption: MessageFns<TeacherOption> = {
     }
     if (message.name !== "") {
       writer.uint32(18).string(message.name);
+    }
+    if (message.studentsGridId !== "") {
+      writer.uint32(26).string(message.studentsGridId);
+    }
+    for (const v of message.lastGrids) {
+      ModuleGrid.encode(v!, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -1928,6 +1949,22 @@ export const TeacherOption: MessageFns<TeacherOption> = {
             message.name = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.studentsGridId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.lastGrids.push(ModuleGrid.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1948,6 +1985,16 @@ export const TeacherOption: MessageFns<TeacherOption> = {
         ? globalThis.String(object.user_id)
         : "",
       name: isSet(object.name) ? globalThis.String(object.name) : "",
+      studentsGridId: isSet(object.studentsGridId)
+        ? globalThis.String(object.studentsGridId)
+        : isSet(object.students_grid_id)
+        ? globalThis.String(object.students_grid_id)
+        : "",
+      lastGrids: globalThis.Array.isArray(object?.lastGrids)
+        ? object.lastGrids.map((e: any) => ModuleGrid.fromJSON(e))
+        : globalThis.Array.isArray(object?.last_grids)
+        ? object.last_grids.map((e: any) => ModuleGrid.fromJSON(e))
+        : [],
     };
   },
 
@@ -1959,6 +2006,12 @@ export const TeacherOption: MessageFns<TeacherOption> = {
     if (message.name !== "") {
       obj.name = message.name;
     }
+    if (message.studentsGridId !== "") {
+      obj.studentsGridId = message.studentsGridId;
+    }
+    if (message.lastGrids?.length) {
+      obj.lastGrids = message.lastGrids.map((e) => ModuleGrid.toJSON(e));
+    }
     return obj;
   },
 
@@ -1969,6 +2022,101 @@ export const TeacherOption: MessageFns<TeacherOption> = {
     const message = createBaseTeacherOption();
     message.userId = object.userId ?? "";
     message.name = object.name ?? "";
+    message.studentsGridId = object.studentsGridId ?? "";
+    message.lastGrids = object.lastGrids?.map((e) => ModuleGrid.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseModuleGrid(): ModuleGrid {
+  return { moduleId: "", gridId: "" };
+}
+
+export const ModuleGrid: MessageFns<ModuleGrid> = {
+  encode(message: ModuleGrid, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.moduleId !== "") {
+      writer.uint32(10).string(message.moduleId);
+    }
+    if (message.gridId !== "") {
+      writer.uint32(18).string(message.gridId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ModuleGrid {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseModuleGrid();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.moduleId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.gridId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ModuleGrid {
+    return {
+      moduleId: isSet(object.moduleId)
+        ? globalThis.String(object.moduleId)
+        : isSet(object.module_id)
+        ? globalThis.String(object.module_id)
+        : "",
+      gridId: isSet(object.gridId)
+        ? globalThis.String(object.gridId)
+        : isSet(object.grid_id)
+        ? globalThis.String(object.grid_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ModuleGrid): unknown {
+    const obj: any = {};
+    if (message.moduleId !== "") {
+      obj.moduleId = message.moduleId;
+    }
+    if (message.gridId !== "") {
+      obj.gridId = message.gridId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ModuleGrid>): ModuleGrid {
+    return ModuleGrid.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ModuleGrid>): ModuleGrid {
+    const message = createBaseModuleGrid();
+    message.moduleId = object.moduleId ?? "";
+    message.gridId = object.gridId ?? "";
     return message;
   },
 };

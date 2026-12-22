@@ -10521,6 +10521,20 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.ModuleGrid": {
+        "description": "The time grid of the latest offering of a module.",
+        "properties": {
+          "gridId": {
+            "description": "The id of the time grid (UUID).",
+            "type": "string"
+          },
+          "moduleId": {
+            "description": "The id of the module (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.ModuleRule": {
         "description": "A rule of a module; every rule only warns.",
         "properties": {
@@ -14189,8 +14203,19 @@
       "schulkern.epochs.v1.TeacherOption": {
         "description": "A teacher one can name as the second teacher of an offering.",
         "properties": {
+          "lastGrids": {
+            "description": "The time grid this teacher used last for each module; only for the school admin.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.ModuleGrid"
+            },
+            "type": "array"
+          },
           "name": {
             "description": "\"Simon Hunziker\".",
+            "type": "string"
+          },
+          "studentsGridId": {
+            "description": "The time grid most of this teacher's students use, as students_grid_id of ListMyOfferings; only for the school admin, who offers for her; empty for anyone else and without such a student.",
             "type": "string"
           },
           "userId": {

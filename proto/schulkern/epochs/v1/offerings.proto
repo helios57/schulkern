@@ -221,6 +221,19 @@ message TeacherOption {
   string user_id = 1;
   // "Simon Hunziker".
   string name = 2;
+  // The time grid most of this teacher's students use, as students_grid_id of ListMyOfferings; only for the school admin, who offers for
+  // her (REQ-CUST-ACAD-038); empty for anyone else and without such a student.
+  string students_grid_id = 3;
+  // The time grid this teacher used last for each module; only for the school admin.
+  repeated ModuleGrid last_grids = 4;
+}
+
+// The time grid of the latest offering of a module.
+message ModuleGrid {
+  // The id of the module (UUID).
+  string module_id = 1;
+  // The id of the time grid (UUID).
+  string grid_id = 2;
 }
 
 // Another released offering a teacher of the offering already teaches at the same time (the soft rule

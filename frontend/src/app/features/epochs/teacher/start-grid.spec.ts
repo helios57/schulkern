@@ -1,26 +1,40 @@
 import { TimeGrid } from '../../../../gen/schulkern/core/v1/settings';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
-import { startGrid, unusedGrid } from './start-grid';
+import { Start, startGrid, unusedGrid } from './start-grid';
 
 const grid = (id: string, classes: string[], isDefault = false) => TimeGrid.fromPartial({ id, classes, isDefault });
 const offered = (moduleId: string, gridId: string) => Offering.fromPartial({ moduleId, fields: { gridId } });
+
+const mine = (offerings: Offering[], studentsGridId = '', teachers: Start['teachers'] = []): Start => ({
+  offerings,
+  studentsGridId,
+  teachers,
+});
 
 describe('the grid a new offering starts with (UJ-14.S40)', () => {
   const grids = [grid('def', [], true), grid('a', ['1']), grid('b', ['2', '3'])];
 
   it('is the one used last for the module, before anything else', () => {
-    const mine = [offered('m', 'a'), offered('m', 'def'), offered('other', 'b')];
-    expect(startGrid(grids, mine, 'm', 'b')).toBe('def');
-    expect(startGrid(grids, [...mine, offered('m', 'removed')], 'm', 'b')).toBe('def');
+    const own = [offered('m', 'a'), offered('m', 'def'), offered('other', 'b')];
+    expect(startGrid(grids, mine(own, 'b'), 'm')).toBe('def');
+    expect(startGrid(grids, mine([...own, offered('m', 'removed')], 'b'), 'm')).toBe('def');
   });
 
   it('is else the one of her students, else one a class uses, else the default grid', () => {
-    expect(startGrid(grids, [offered('other', 'def')], 'm', 'a')).toBe('a');
-    expect(startGrid(grids, [], 'm', '')).toBe('b');
-    expect(startGrid(grids, [], '', 'removed')).toBe('b');
-    expect(startGrid([grid('def', ['4'], true), grid('b', ['2', '3'])], [], 'm', '')).toBe('def');
-    expect(startGrid([grid('a', []), grid('def', [], true)], [], 'm', '')).toBe('def');
-    expect(startGrid([], [], 'm', '')).toBe('');
+    expect(startGrid(grids, mine([offered('other', 'def')], 'a'), 'm')).toBe('a');
+    expect(startGrid(grids, mine([]), 'm')).toBe('b');
+    expect(startGrid(grids, mine([], 'removed'), '')).toBe('b');
+    expect(startGrid([grid('def', ['4'], true), grid('b', ['2', '3'])], mine([]), 'm')).toBe('def');
+    expect(startGrid([grid('a', []), grid('def', [], true)], mine([]), 'm')).toBe('def');
+    expect(startGrid([], mine([]), 'm')).toBe('');
+  });
+
+  it('follows the teacher the school admin offers for, never her own offerings and students', () => {
+    const teacher = { userId: 't', name: 'T', studentsGridId: 'a', lastGrids: [{ moduleId: 'm', gridId: 'def' }] };
+    const admin = mine([offered('m', 'b'), offered('x', 'b')], 'b', [teacher]);
+    expect(startGrid(grids, admin, 'm', 't')).toBe('def');
+    expect(startGrid(grids, admin, 'x', 't')).toBe('a');
+    expect(startGrid(grids, admin, 'x')).toBe('b');
   });
 
   it('warns of a grid no class uses, only when the classes are known', () => {

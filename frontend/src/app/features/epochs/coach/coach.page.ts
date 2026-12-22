@@ -27,7 +27,19 @@ import { DAYS, artLabel, colourOf, date } from '../teacher/offering-labels';
 import { kindName } from '../teacher/labels';
 import { value } from '../../../core/people/labels';
 import { SchoolGrids } from '../plan/school-grids';
-import { Cell, PlanModel, WEEKDAYS, gridLines, holds, offeringTitle, ownTimes, rivals, tenths } from '../plan/plan';
+import {
+  Cell,
+  PlanModel,
+  WEEKDAYS,
+  WindowCard,
+  gridLines,
+  holds,
+  inOrder,
+  offeringTitle,
+  ownTimes,
+  rivals,
+  tenths,
+} from '../plan/plan';
 import { NoFixedBlock, noFixedTenths } from '../plan/nofixed-block';
 import { DecideApi } from '../decide/decide.api';
 import { DecisionCard } from '../decide/decision-card';
@@ -235,7 +247,17 @@ export class CoachPage {
       m.cells(day).filter((c) => !c.extra || holds(c) || this.coachingIn(day, c.window).length > 0),
     );
     const line = gridLines([...m.grid.windows, ...days.flat().map((c) => c.window)]);
-    return days.map((cells) => cells.map((c) => ({ ...c, line: line(c.window) })));
+    return days.map((cells) =>
+      cells.map((c) => ({
+        ...c,
+        line: line(c.window),
+        cards: inOrder<WindowCard<Cell['held'][number]>>(c.extra, [
+          ...c.selfs.map((s) => ({ key: s.id, startsAt: s.startsAt, self: s })),
+          ...c.held.map((h) => ({ key: h.enrolment.id, startsAt: h.offering.startsAt, module: h })),
+          ...this.coachingIn(c.window.weekday, c.window).map((a) => ({ key: a.id, startsAt: a.startsAt, talk: a })),
+        ]),
+      })),
+    );
   });
   protected cells(day: number) {
     return this.week()[day - 1] ?? [];

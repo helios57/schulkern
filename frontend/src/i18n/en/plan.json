@@ -359,6 +359,7 @@
   "series.enrolWhole": "Enrol for the whole year",
   "series.wholeEnrol": "Only the coach or the teacher can remove you.",
   "series.wholeStop": "Talk to your coach or the teacher if you want to stop.",
+  "series.kept": "Stays chosen because it holds for all epochs: {titles}. Talk to your coach or the teacher if you want to stop.",
   "target.own": "Target {min}–{max} (individual) · {n} modules",
   "cp.title.own": "My completions",
   "cp.title.child": "{first}’s module completions",

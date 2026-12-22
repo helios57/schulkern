@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -64,6 +65,40 @@ func TestListMyOfferings_gridOfHerStudents(t *testing.T) {
 	exec(`INSERT INTO enrolments (plan_id, offering_id, status, created_at, updated_at) VALUES ($1::uuid, $2::uuid, 'CONFIRMED', $3, $3)`, plan, offering, s.clk.Now())
 	if got := ask(loner); got != spielhausen {
 		t.Errorf("her one participant: %q", got)
+	}
+	// The school admin offers for others: she reads each teacher's grid and last grid per module, a teacher only her own.
+	admin, err := s.svc.ListMyOfferings(s.as(s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND roles & $2 = 0 ORDER BY user_id LIMIT 1`,
+		int32(authz.RoleSchoolAdmin), int32(authz.RoleTeacher))), &epochsv1.ListMyOfferingsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	module := s.id(`SELECT module_id::text FROM modules WHERE title = 'Zeichnen'`)
+	seen := 0
+	for _, o := range admin.Teachers {
+		switch o.UserId {
+		case lukas:
+			seen++
+			if o.StudentsGridId != lernwil || len(o.LastGrids) != 0 {
+				t.Errorf("Lukas for the school admin: %v", o)
+			}
+		case loner:
+			seen++
+			if o.StudentsGridId != spielhausen || len(o.LastGrids) != 1 || o.LastGrids[0].ModuleId != module || o.LastGrids[0].GridId != spielhausen {
+				t.Errorf("Ruth for the school admin: %v", o)
+			}
+		}
+	}
+	if seen != 2 || admin.StudentsGridId != "" {
+		t.Errorf("%d teachers, her own %q", seen, admin.StudentsGridId)
+	}
+	own, err := s.svc.ListMyOfferings(s.as(lukas), &epochsv1.ListMyOfferingsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, o := range own.Teachers {
+		if o.StudentsGridId != "" || len(o.LastGrids) > 0 {
+			t.Errorf("a teacher reads the grid of %s", o.Name)
+		}
 	}
 	// The epoch is over: Leo is no student of hers any more.
 	s.clk.Set(time.Date(2026, 12, 18, 10, 0, 0, 0, clock.Zurich))

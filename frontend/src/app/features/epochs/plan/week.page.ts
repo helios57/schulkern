@@ -18,7 +18,7 @@ import { kindName } from '../teacher/labels';
 import { CoachingAppointmentsApi } from '../coaching/coaching.api';
 import { CoachingCard } from '../coaching/coaching-card';
 import { coachingFeed, overlappedOfferings, placedIn } from '../coaching/coaching';
-import { PlanModel, WEEKDAYS, offeringTitle, tenths, weekdayOf } from './plan';
+import { PlanModel, WEEKDAYS, WindowCard, inOrder, offeringTitle, tenths, weekdayOf } from './plan';
 import { SchoolGrids } from './school-grids';
 import { MyGoalField } from './my-goal';
 import { EvaluationApi } from '../evaluation/evaluation.api';
@@ -28,6 +28,7 @@ import { stateKey } from './self-module';
 import {
   WEEK_STATE_KEY,
   WeekCell,
+  WeekSlot,
   WeekState,
   dayModules,
   defaultEpoch,
@@ -288,7 +289,16 @@ export class MyWeekPage {
     const m = this.model();
     if (!m) return [];
     const list = this.coaching.list();
-    return weekLayout(m, (w) => placedIn(list, w.weekday, w.startsAt, w.endsAt).length > 0);
+    return weekLayout(m, (w) => placedIn(list, w.weekday, w.startsAt, w.endsAt).length > 0).map((cells, i) =>
+      cells.map((c) => ({
+        ...c,
+        cards: inOrder<WindowCard<WeekSlot>>(c.cell.extra, [
+          ...c.slots.map((s) => ({ key: s.offering.id, startsAt: s.offering.startsAt, module: s })),
+          ...c.cell.selfs.map((s) => ({ key: s.id, startsAt: s.startsAt, self: s })),
+          ...this.coachingIn(i + 1, c).map((a) => ({ key: a.id, startsAt: a.startsAt, talk: a })),
+        ]),
+      })),
+    );
   });
 
   protected dayName(day: number): string {

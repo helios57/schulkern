@@ -55,4 +55,12 @@ test('a school whose classes all have a grid of their site: Lukas starts on his 
   // The next offering of the module starts with the grid he used last.
   await page.goto(`/modules/${moduleId}/offer`);
   await expect(grid.locator('option:checked')).toHaveText(`Raster ${lernwil}`);
+
+  // The school admin offers for a teacher: the grid follows the teacher, not herself.
+  await office.goto('/modules/offer');
+  await office.getByTestId('offeringEdit.module').selectOption({ label: 'Werken' });
+  const forTeacher = office.getByTestId('offeringEdit.timeGrid').locator('option:checked');
+  await expect(forTeacher).toHaveText(`Raster ${lernwil}`);
+  await office.getByTestId('offeringEdit.teacher').selectOption({ label: 'Miriam Hofer' });
+  await expect(forTeacher).toHaveText(`Raster ${spielhausen}`);
 });

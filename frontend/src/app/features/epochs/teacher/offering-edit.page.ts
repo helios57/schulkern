@@ -39,7 +39,7 @@ import {
   weekDates,
   windowText,
 } from './offering-labels';
-import { startGrid, unusedGrid } from './start-grid';
+import { Start, startGrid, unusedGrid } from './start-grid';
 
 /** A cell of the week grid's pick variant, placed by weekday (column) and window position (row). */
 interface Cell {
@@ -129,8 +129,8 @@ export class OfferingEditPage {
   protected readonly manyGrids = computed(() => this.grids().length > 1);
   /** The grid of the form: the offering's own, else the default grid; empty with one grid. */
   protected readonly gridId = signal('');
-  /** The grid most of the teacher's students use, and whether she chose one herself: then no other module changes it. */
-  private studentsGrid = '';
+  /** What the grid of a new offering follows from, and whether one was chosen by hand: then no other module or teacher changes it. */
+  private start: Start = { offerings: [], teachers: [], studentsGridId: '' };
   private gridPicked = false;
   /** The hint under *Zeitraster* when no class uses the chosen grid (UJ-14.S40). */
   protected readonly gridHint = computed(() =>
@@ -563,8 +563,8 @@ export class OfferingEditPage {
       this.grids.set(settings?.timeGrids ?? []);
       this.types.set(types ?? []);
       this.typesLoaded.set(types !== null);
-      this.studentsGrid = mine.studentsGridId;
-      this.gridId.set(startGrid(this.grids(), mine.offerings, this.module()?.id ?? '', this.studentsGrid));
+      this.start = mine;
+      this.gridId.set(startGrid(this.grids(), mine, this.module()?.id ?? '', this.teacherId()));
       if (offering) {
         this.take(offering);
         await this.loadWeeks(offering.id);
@@ -572,6 +572,7 @@ export class OfferingEditPage {
         // *Mit anderer Zeit anbieten*: the values of the earlier offering, for the next epoch, without its topic.
         if (from) {
           this.values(from);
+          this.gridPicked = true;
           this.topic.set('');
           if (module) {
             this.typeId.set(copiedArt(from, module.kind));
@@ -611,9 +612,21 @@ export class OfferingEditPage {
     const owner = this.teachers().some((t) => t.userId === m.ownerUserId) ? m.ownerUserId : '';
     this.teacherId.set(owner);
     if (this.second() === owner) this.second.set('');
-    if (!this.gridPicked && !this.offering() && this.grids().length > 0)
-      this.useGrid(startGrid(this.grids(), this.own(), id, this.studentsGrid));
+    this.proposeGrid();
     this.changed();
+  }
+
+  /** The office picks the teacher the offering is for: her students' grid. */
+  protected chooseTeacher(id: string): void {
+    this.teacherId.set(id);
+    if (this.second() === id) this.second.set('');
+    this.proposeGrid();
+    this.changed();
+  }
+
+  private proposeGrid(): void {
+    if (this.gridPicked || this.offering() || this.grids().length === 0) return;
+    this.useGrid(startGrid(this.grids(), this.start, this.module()?.id ?? '', this.teacherId()));
   }
 
   private take(o: Offering): void {

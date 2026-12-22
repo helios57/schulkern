@@ -8,6 +8,7 @@ import {
 } from '../../../../gen/schulkern/epochs/v1/plans';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { CoachingAppointment } from '../../../../gen/schulkern/epochs/v1/coaching';
 import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import type { I18n } from '../../../core/i18n/i18n';
@@ -71,6 +72,20 @@ export function rivals(
   return { held: cell.held.filter((h) => meets(h.offering)), selfs: cell.selfs.filter(meets) };
 }
 
+/** One card of a window: a module, a self module or a coaching appointment. */
+export interface WindowCard<M> {
+  key: string;
+  startsAt: string;
+  module?: M;
+  self?: SelfModule;
+  talk?: CoachingAppointment;
+}
+
+/** The cards of an extra window in the order of the day, whatever their kind and whenever they were picked; else as given. */
+export function inOrder<C extends { startsAt: string }>(extra: boolean, cards: readonly C[]): C[] {
+  return extra ? [...cards].sort((a, b) => a.startsAt.localeCompare(b.startsAt)) : [...cards];
+}
+
 /** "12:00–13:15" when the module does not fill the window it stands in; "" when the window's time says it already. */
 export function ownTimes(o: Offering, w: GridWindow): string {
   return o.startsAt && (o.startsAt !== w.startsAt || o.endsAt !== w.endsAt) ? `${o.startsAt}–${o.endsAt}` : '';
@@ -128,14 +143,20 @@ export class PlanModel {
         const waiting = here.filter(
           (a) => !placed.includes(a) && rivals({ extra, held: placed, selfs: [] }, a.offering).held.length > 0,
         );
-        const held = here.filter((a) => !waiting.includes(a));
+        const held = inOrder(
+          extra,
+          here.filter((a) => !waiting.includes(a)).map((a) => ({ ...a, startsAt: a.offering.startsAt })),
+        );
         return {
           window,
           extra,
-          options: this.grid.offerings.filter((o) =>
-            isOwnTime(o)
-              ? o.fields?.weekday === weekday && !window.fixed && overlaps(o, window)
-              : o.fields?.weekday === weekday && o.fields.firstWindow === window.position,
+          options: inOrder(
+            extra,
+            this.grid.offerings.filter((o) =>
+              isOwnTime(o)
+                ? o.fields?.weekday === weekday && !window.fixed && overlaps(o, window)
+                : o.fields?.weekday === weekday && o.fields.firstWindow === window.position,
+            ),
           ),
           chosen: held[0]?.offering,
           enrolment: held[0]?.enrolment,

@@ -4,9 +4,11 @@ import { bytesOf, downloadOf, pdfLines, pdfPlaces } from '../../fixtures/exports
 import { LEO, extraCell, extraWorld, gridWindows, leosPlanner, timesOf, unlockFor } from '../../fixtures/extra-windows';
 import { useSession } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
-import { createModule, offer } from '../../fixtures/warnings';
+import { linkSeries } from '../../fixtures/series';
+import { createModule, epochIdOf, offer } from '../../fixtures/warnings';
+import { enrolFor } from '../../fixtures/week';
 
-// UJ-15.S61, S63, E61 (#215, feature epochs, boards Planner, MyWeek and WeekPlanPdf; REQ-CUST-ACAD-064): an offering that overlaps no window
+// UJ-15.S61, S63, E61, E63 (#215, feature epochs, boards Planner, MyWeek and WeekPlanPdf; REQ-CUST-ACAD-064): an offering that overlaps no window
 // of the student's grid stands in an extra window with its real time, before she chooses it; the grid of the settings stays as it is.
 
 const LEOS_WINDOWS = ['08:15–09:45', '10:15–11:45', '13:30–15:00'];
@@ -145,6 +147,30 @@ test.describe('UJ-15 extra windows', () => {
     await page.getByTestId('plan.sheet.cancel').click();
     await shot('UJ-15.S63', 'Planner', page);
 
+    // Frei lassen removes both and says so; Rückgängig brings both back.
+    await evening.getByTestId('plan.free').click();
+    await expect(page.getByTestId('plan.undo.text')).toHaveText('Schach, Jonglieren entfernt');
+    await expect(evening.getByTestId('plan.free')).toHaveAttribute('aria-checked', 'true');
+    await page.getByTestId('plan.undo.act').click();
+    await expect(page.getByTestId('plan.undo')).toHaveCount(0);
+    await expect(option('Schach')).toHaveAttribute('aria-checked', 'true');
+    await expect(option('Jonglieren')).toHaveAttribute('aria-checked', 'true');
+
+    // A tap on one removes it alone; the one left is what Zirkus replaces in one step, and back again.
+    await option('Schach').click();
+    await expect(page.getByTestId('plan.undo.text')).toHaveText('Schach entfernt');
+    await expect(option('Jonglieren')).toHaveAttribute('aria-checked', 'true');
+    await option('Zirkus').click();
+    await expect(option('Zirkus')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('plan.sheet.warning')).toHaveCount(0);
+    await expect(option('Jonglieren')).toHaveAttribute('aria-checked', 'false');
+    // Picked in the other order now: the later one first.
+    await option('Jonglieren').click();
+    await expect(option('Zirkus')).toHaveAttribute('aria-checked', 'false');
+    await option('Schach').click();
+    await expect(option('Schach')).toHaveAttribute('aria-checked', 'true');
+    await expect(option('Jonglieren')).toHaveAttribute('aria-checked', 'true');
+
     await page.goto('/');
     await page.getByTestId('week.child').filter({ hasText: LEO.firstName }).click();
     await page.getByTestId('week.epoch.3').click();
@@ -162,5 +188,69 @@ test.describe('UJ-15 extra windows', () => {
     await expect(plan.getByTestId('coach.cell.when')).toHaveText(['15:15–16:00', '16:00–16:45']);
     await expect(plan.getByTestId('coach.cell.doubled')).toHaveCount(0);
     await shot('UJ-15.S63', 'CoachPlans', lukas);
+  });
+
+  test('a whole-year series in a shared extra window stays with Frei lassen and with a pick over it, and the planner says why @UJ-15.E63', async ({
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    const w = await extraWorld(server, mail, newPage);
+    const admin = await rawRpc(w.office.request, server.url);
+    try {
+      const epoch4 = await epochIdOf(w.office, server, 4);
+      const drums = await createModule(admin, 'Trommeln', '', ModuleKind.MODULE_KIND_GUIDED, 10);
+      const at = (epochId: string, ownStart: string, ownEnd: string) => ({
+        epochId,
+        weekday: 2,
+        ownStart,
+        ownEnd,
+        gridId: w.ownGrid,
+      });
+      const first = await offer(admin, drums, 'Daniel Ryser', at(w.epochId, '15:15', '16:00'));
+      await linkSeries(admin, first, [await offer(admin, drums, 'Daniel Ryser', at(epoch4, '15:15', '16:00'))], true);
+      const juggling = await createModule(admin, 'Jonglieren', '', ModuleKind.MODULE_KIND_GUIDED, 10);
+      const later = await offer(admin, juggling, 'Ruth Ammann', at(w.epochId, '16:00', '16:45'));
+      const circus = await createModule(admin, 'Zirkus', '', ModuleKind.MODULE_KIND_GUIDED, 10);
+      await offer(admin, circus, 'Miriam Hofer', at(w.epochId, '15:15', '16:45'));
+      for (const id of [first, later]) await enrolFor(admin, w.leo, id);
+    } finally {
+      admin.close();
+    }
+    const page = w.mirjam;
+    await leosPlanner(page, w);
+    const evening = extraCell(page, 'plan.cell', 2).filter({ hasText: '15:15–16:45' });
+    const option = (title: string) =>
+      evening
+        .getByTestId('plan.option')
+        .filter({ has: page.getByTestId('plan.option.title').getByText(title, { exact: true }) });
+    await expect(option('Trommeln')).toHaveAttribute('aria-checked', 'true');
+    await evening.getByTestId('plan.free').click();
+    await expect(option('Jonglieren')).toHaveAttribute('aria-checked', 'false');
+    await expect(option('Trommeln')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('plan.kept')).toContainText(
+      'Bleibt gewählt, weil es für alle Epochen gilt: Trommeln.',
+    );
+    await expect(page.getByTestId('plan.undo.text')).toHaveText('Jonglieren entfernt');
+    await shot('UJ-15.E63', 'Planner', page);
+    await page.getByTestId('plan.undo.act').click();
+    await expect(option('Jonglieren')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('plan.kept')).toHaveCount(0);
+
+    // A tap on the series itself says the same; a pick over it never ends it.
+    await option('Trommeln').click();
+    await expect(page.getByTestId('plan.kept')).toContainText('Trommeln');
+    await option('Jonglieren').click();
+    await expect(option('Jonglieren')).toHaveAttribute('aria-checked', 'false');
+    await option('Zirkus').click();
+    await expect(page.getByTestId('plan.sheet.warning')).toHaveText([
+      'Zeitfenster schon belegt: Trommeln (Di 15:15–16:00)',
+    ]);
+    await page.getByTestId('plan.sheet.confirm').click();
+    await expect(option('Zirkus')).toHaveAttribute('aria-checked', 'true');
+    await expect(option('Zirkus').getByTestId('plan.option.chip')).toHaveText('Wartet auf Entscheid');
+    await expect(option('Trommeln')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('plan.error')).toHaveCount(0);
   });
 });

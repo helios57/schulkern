@@ -490,16 +490,16 @@
                         <div class="sk-slot sk-slot--free sk-pl-slot" data-e2e="coach.cell.free">
                           {{ i18n.t('epochs.coach.cell.free') }}
                         </div>
-                      } @else {
-                        @for (sm of cell.selfs; track sm.id) {
+                      }
+                      @for (card of cell.cards; track card.key) {
+                        @if (card.self; as sm) {
                           <div class="sk-slot sk-pl-slot" data-e2e="coach.cell.self">
                             <span class="sk-strong" lang="de" data-e2e="coach.cell.title">{{ sm.fields?.title }}</span>
                             <span class="sk-xs sk-num" data-e2e="coach.cell.meta"
                               >{{ i18n.t('epochs.coach.cell.self') }} · {{ sm.startsAt }}–{{ sm.endsAt }}</span
                             >
                           </div>
-                        }
-                        @for (h of cell.held; track h.enrolment.id) {
+                        } @else if (card.module; as h) {
                           <div
                             class="sk-slot sk-pl-slot"
                             [class.sk-pl-other]="h.offering.otherGrid"
@@ -646,9 +646,9 @@
                             }
                           </div>
                         }
-                      }
-                      @for (a of coachingIn(day, cell.window); track a.id) {
-                        <sk-coaching-card [appointment]="a" mode="coach" />
+                        @if (card.talk; as a) {
+                          <sk-coaching-card [appointment]="a" mode="coach" />
+                        }
                       }
                     </div>
                   }

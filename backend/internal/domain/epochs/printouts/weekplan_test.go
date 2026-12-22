@@ -247,3 +247,159 @@ func TestWeekPlan_twoPages(t *testing.T) {
 		}
 	}
 }
+
+// fullWeek is a plan of rows windows a day; each block is a long module on Friday from the first to the last window, inclusive.
+func fullWeek(rows int, blocks ...[2]int32) *epochsv1.GetCoacheePlanResponse {
+	v := &epochsv1.GetCoacheePlanResponse{Name: "Nora Keller", Grid: &epochsv1.GetWeekGridResponse{}, Plan: &epochsv1.Plan{}}
+	clock := func(row int32) string { return fmt.Sprintf("%02d:00", 6+row) }
+	for day := int32(1); day <= 5; day++ {
+		for r := int32(1); r <= int32(rows); r++ {
+			v.Grid.Windows = append(v.Grid.Windows, &epochsv1.GridWindow{Weekday: day, Position: r, Row: r, StartsAt: clock(r), EndsAt: clock(r + 1)})
+		}
+	}
+	for i, b := range blocks {
+		id := fmt.Sprintf("b%d", i)
+		v.Grid.Offerings = append(v.Grid.Offerings, &epochsv1.Offering{Id: id, ModuleTitle: fmt.Sprintf("Modul %d über die Geschichte der Seefahrt und des Handels", i),
+			StartsAt: clock(b[0]), EndsAt: clock(b[1] + 1), RoomName: "Zimmer 1 im Anbau", TeacherNames: []string{"Simon Hunziker", "Petra Lang", "Ruth Ammann"},
+			ModuleKind: epochsv1.ModuleKind_MODULE_KIND_GUIDED_TASKS, SubjectColour: 7, Fields: &epochsv1.OfferingFields{Weekday: 5, FirstWindow: b[0], LastWindow: b[1]}})
+		v.Plan.Enrolments = append(v.Plan.Enrolments, enrol(id, epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED, false))
+	}
+	return v
+}
+
+// planPages draws the plan and returns the lines of each page; no line stands on another, on the footer or is a cut time.
+func planPages(t *testing.T, v *epochsv1.GetCoacheePlanResponse) [][]placedText {
+	t.Helper()
+	e, _ := epoch2()
+	got, err := printouts.WeekPlan(newContext(i18n.DeCH), e, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out [][]placedText
+	for i, page := range regexp.MustCompile(`(?s)stream\n(.*?)endstream`).FindAllSubmatch(got, -1) {
+		all := texts(t, page[1])
+		noOverlap(t, all)
+		for _, l := range all {
+			if l.y < 46 && l.y != 24 {
+				t.Errorf("page %d: %q stands on the footer (%.1f)", i+1, l.text, l.y)
+			}
+		}
+		out = append(out, all)
+	}
+	return out
+}
+
+// pageWith is the page (from 0) that holds a text, once in the document.
+func pageWith(t *testing.T, pages [][]placedText, text string) int {
+	t.Helper()
+	found := -1
+	for i, page := range pages {
+		for _, l := range page {
+			if l.text == text {
+				if found >= 0 {
+					t.Errorf("%q stands twice", text)
+				}
+				found = i
+			}
+		}
+	}
+	if found < 0 {
+		t.Fatalf("%q is missing", text)
+	}
+	return found
+}
+
+// UJ-15.S31: where a page ends.
+func TestWeekPlan_pageBreaks(t *testing.T) {
+	t.Run("three pages", func(t *testing.T) {
+		var blocks [][2]int32
+		for r := int32(1); r <= 14; r++ {
+			blocks = append(blocks, [2]int32{r, r}, [2]int32{r, r})
+		}
+		pages := planPages(t, fullWeek(14, blocks...))
+		if len(pages) != 3 {
+			t.Fatalf("%d pages, want 3", len(pages))
+		}
+		last := 0
+		for r := 1; r <= 14; r++ {
+			at := pageWith(t, pages, fmt.Sprintf("W%d", r))
+			if at < last {
+				t.Errorf("W%d stands on page %d before W%d", r, at+1, r-1)
+			}
+			last = at
+		}
+		for i, page := range pages {
+			lineOf(t, page, 8, "Fr")
+			lineOf(t, page, 8, fmt.Sprintf("Seite %d von 3", i+1))
+		}
+	})
+	t.Run("a block over two rows moves to the next page as a whole", func(t *testing.T) {
+		// Lanes of long texts fill the page up to W4; W5 alone would still fit, W5 and W6 of one module do not.
+		blocks := [][2]int32{{1, 1}, {1, 1}, {1, 1}, {2, 2}, {2, 2}, {2, 2}, {3, 3}, {3, 3}, {3, 3}, {5, 6}, {6, 6}, {6, 6}}
+		pages := planPages(t, fullWeek(6, blocks...))
+		if len(pages) != 2 || pageWith(t, pages, "W4") != 0 || pageWith(t, pages, "W5") != 1 || pageWith(t, pages, "W6") != 1 {
+			t.Errorf("%d pages, W4 on %d, W5 on %d, W6 on %d", len(pages), pageWith(t, pages, "W4"), pageWith(t, pages, "W5"), pageWith(t, pages, "W6"))
+		}
+		// The same text in W5 alone fits the first page: it was the second row that took it along.
+		blocks[9] = [2]int32{5, 5}
+		if pages := planPages(t, fullWeek(6, blocks...)); pageWith(t, pages, "W5") != 0 || pageWith(t, pages, "W6") != 1 {
+			t.Errorf("without the long module: W5 on %d, W6 on %d", pageWith(t, pages, "W5"), pageWith(t, pages, "W6"))
+		}
+	})
+	chain := func(rows int32) (blocks [][2]int32) {
+		for r := int32(1); r < rows; r++ {
+			blocks = append(blocks, [2]int32{r, r + 1})
+		}
+		return blocks
+	}
+	t.Run("a first run of rows that does not fit under the head begins on the next page", func(t *testing.T) {
+		// The first length that the page with the head cannot hold; a page without it still can.
+		for n := int32(8); n < 20; n++ {
+			pages := planPages(t, fullWeek(int(n), chain(n)...))
+			if len(pages) == 1 {
+				continue
+			}
+			if last := fmt.Sprintf("W%d", n); len(pages) != 2 || pageWith(t, pages, "W1") != 1 || pageWith(t, pages, last) != 1 {
+				t.Errorf("%s: %d pages, W1 on %d, the last on %d", last, len(pages), pageWith(t, pages, "W1"), pageWith(t, pages, last))
+			}
+			return
+		}
+		t.Error("no run was too long for the first page")
+	})
+	t.Run("a run higher than a page is cut between its rows", func(t *testing.T) {
+		pages := planPages(t, fullWeek(16, chain(16)...))
+		if len(pages) < 2 || pageWith(t, pages, "W1") != 0 {
+			t.Fatalf("%d pages, W1 on %d", len(pages), pageWith(t, pages, "W1"))
+		}
+		for r := 2; r <= 16; r++ {
+			pageWith(t, pages, fmt.Sprintf("W%d", r))
+		}
+	})
+}
+
+// Four modules side by side: the time of each is readable in full, on two lines or smaller, never cut.
+func TestWeekPlan_fourLanes(t *testing.T) {
+	v := fullWeek(3, [2]int32{2, 2}, [2]int32{2, 2}, [2]int32{2, 2}, [2]int32{2, 3})
+	e, _ := epoch2()
+	got, err := printouts.WeekPlan(newContext(i18n.DeCH), e, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	golden(t, "weekplan-lanes", got)
+	all := planPages(t, v)[0]
+	starts, ends := 0, 0
+	for _, l := range all {
+		if strings.HasPrefix(l.text, "08:") && l.size != 6 || strings.HasPrefix(l.text, "08:00–") && l.size < 7 && len([]rune(l.text)) == 6 {
+			starts++
+			if l.text != "08:00–" || l.size < 5.5 {
+				t.Errorf("the start reads %q at %.2f", l.text, l.size)
+			}
+		}
+		if l.text == "09:00" || l.text == "10:00" {
+			ends++
+		}
+	}
+	if starts != 4 || ends != 4 {
+		t.Errorf("%d starts and %d ends of four times", starts, ends)
+	}
+}
