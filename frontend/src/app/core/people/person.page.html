@@ -589,7 +589,8 @@
       </button>
     </section>
   }
-  @if (admin() && p.account?.hasAccount && p.roles.length > 0) {
+  <!-- A former staff member without any role opens again with a role, not here; roles are of staff alone. -->
+  @if (admin() && p.account?.hasAccount && (!staff() || p.roles.length > 0)) {
     <section class="sk-pd-lock" [attr.aria-label]="i18n.t(locked() ? 'people.person.unlock' : 'people.person.lock')">
       <div class="sk-sm sk-muted sk-pd-lock-text">
         {{ i18n.t(locked() ? 'people.person.unlockText' : 'people.person.lockText') }}
