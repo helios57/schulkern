@@ -1,7 +1,7 @@
 import { expect, test } from '../../fixtures';
 import { saveCoaching } from '../../fixtures/coaching';
 import { PETRA } from '../../fixtures/deputy';
-import { bytesOf, downloadOf, pdfLines } from '../../fixtures/exports';
+import { bytesOf, downloadOf, pdfLines, pdfText } from '../../fixtures/exports';
 import { LATE_GRID, LEO, extraCell, extraWorld, framed } from '../../fixtures/extra-windows';
 import { signIn, useSession } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
@@ -101,7 +101,7 @@ test.describe('UJ-16 extra windows', () => {
 
     // The PDF: one frame in a colour, the name of the grid on Kochen and with Fotografie under the grid.
     const file = await bytesOf(await downloadOf(lukas, () => lukas.getByTestId('coach.week.pdf').click()));
-    const frames = file.toString('latin1').match(/[\d.]+ [\d.]+ [\d.]+ RG 1\.5 w/g);
+    const frames = pdfText(file).match(/[\d.]+ [\d.]+ [\d.]+ RG 1\.5 w/g);
     expect(frames).toHaveLength(1);
     const lines = pdfLines(file);
     expect(lines.filter((l) => l === LATE_GRID.name)).toHaveLength(1);

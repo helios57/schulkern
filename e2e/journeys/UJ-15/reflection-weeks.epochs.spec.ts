@@ -129,6 +129,10 @@ test.describe('UJ-15 the weekly reflection', () => {
     expect(seen.canEdit).toBe(false);
     expect(seen.weeks[2]!.statements.slice(0, 9)).toEqual([1, 0, 0, 0, 0, 0, 0, 0, 2]);
 
+    // Nobody was told of the entries: Lukas's list is what it was.
+    await server.quiesce();
+    expect(await noticeTexts(w.lukas)).toEqual(noticesBefore);
+
     // Monday 2027-01-04: Epoch 3 runs; Epoch 2 shows the week and it is read-only for her.
     await server.clock.set('2027-01-04T09:00:00+01:00');
     await server.quiesce();
@@ -141,7 +145,9 @@ test.describe('UJ-15 the weekly reflection', () => {
     await expect(nora.getByTestId('rw.answer.shown').nth(8)).toHaveText('Meistens');
     await expect(nora.getByTestId('nt.week.card').getByRole('button')).toHaveCount(0);
 
-    // Nobody got a notice: Lukas's list is what it was.
-    expect(await noticeTexts(w.lukas)).toEqual(noticesBefore);
+    // The end of the epoch brought the notices of its completions (UJ-16.S52, S55), and none of the reflection.
+    const later = await noticeTexts(w.lukas);
+    expect(later.slice(-noticesBefore.length)).toEqual(noticesBefore);
+    expect(later.slice(0, -noticesBefore.length).filter((text) => !/Abschl[uü]ss/.test(text))).toEqual([]);
   });
 });

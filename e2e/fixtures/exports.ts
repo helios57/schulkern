@@ -246,7 +246,7 @@ export function pdfPlaces(file: Buffer): PdfPlace[] {
   const out: PdfPlace[] = [];
   const op =
     /([\d.]+ [\d.]+ [\d.]+) rg ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) re f|BT \/F[12] ([\d.]+) Tf ([\d.]+) ([\d.]+) Td \(((?:\\.|[^\\)])*)\) Tj/g;
-  for (const m of file.toString('latin1').matchAll(op)) {
+  for (const m of pdfText(file).matchAll(op)) {
     if (m[1]) {
       fills.push({ colour: m[1], x: Number(m[2]), y: Number(m[3]), w: Number(m[4]), h: Number(m[5]) });
       continue;

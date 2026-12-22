@@ -135,14 +135,19 @@ test.describe('UJ-14 the Modulform Angebot and the Art of a module', () => {
     await page.getByTestId('moduleEdit.save').click();
     await expect(page.getByTestId('moduleEdit.status')).toHaveText('Gespeichert.');
 
-    // The offering form has Kochen filled in on Mittelstufe Spielhausen; the Standardraster has no Art of that name.
+    // The offering form starts on the grid that has Kochen, with Kochen filled in; the Standardraster has no Art of that name.
     await page.getByTestId('moduleEdit.offer').click();
     const art = page.getByTestId('offeringEdit.type');
     const missing = page.getByTestId('offeringEdit.type.missing');
+    const grid = page.getByTestId('offeringEdit.timeGrid');
+    await expect(grid.locator('option:checked')).toHaveText(spielhausen.name);
+    await expect(art.locator('option:checked')).toHaveText('Kochen');
+    await expect(missing).toHaveCount(0);
+    await grid.selectOption({ label: seed.grids.defaultName });
     await expect(missing).toHaveText('Art «Kochen» gibt es in diesem Raster nicht.');
     await expect(art.locator('option:checked')).toHaveText('Angebot');
     await shot('UJ-14.S34', 'OfferingEdit');
-    await page.getByTestId('offeringEdit.timeGrid').selectOption({ label: spielhausen.name });
+    await grid.selectOption({ label: spielhausen.name });
     await expect(missing).toHaveCount(0);
     await expect(art.locator('option')).toHaveText(['Angebot', 'draussen', 'Kochen']);
     await expect(art.locator('option:checked')).toHaveText('Kochen');
@@ -151,7 +156,7 @@ test.describe('UJ-14 the Modulform Angebot and the Art of a module', () => {
     await expect(page).toHaveURL(/[?&]offering=/);
     const form = page.url();
     // The saved draft has Kochen; on the Standardraster, which has no Art of that name, the field says what families would see there.
-    await page.getByTestId('offeringEdit.timeGrid').selectOption({ label: seed.grids.defaultName });
+    await grid.selectOption({ label: seed.grids.defaultName });
     await expect(missing).toHaveText('Art «Kochen» gibt es in diesem Raster nicht.');
     await expect(art.locator('option')).toHaveText(['Angebot']);
 
