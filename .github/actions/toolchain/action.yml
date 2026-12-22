@@ -9,6 +9,13 @@ inputs:
   go-cache:
     description: "The name of the Go cache this job restores (one per kind of build: static, go-test-i, journeys); empty for none"
     default: ""
+outputs:
+  cache-key:
+    description: The key a push to main saves the Go cache under (the step "Save the Go caches" of the job)
+    value: ${{ steps.go-cache.outputs.cache-primary-key }}
+  cache-hit:
+    description: Whether the cache of today exists already, so there is nothing to save
+    value: ${{ steps.go-cache.outputs.cache-hit }}
 runs:
   using: composite
   steps:
@@ -56,8 +63,10 @@ runs:
     # restores, so the race and coverage builds start warm instead of compiling every package
     # cold. The volumes are bound to them before ci/compose.sh would create them empty. Only a
     # push to main saves (the step "Save the Go caches" of the job), so pull requests read main's
-    # caches and never fill the repository's cache store. A stale or missing cache only costs time:
-    # Go keys every entry by its inputs.
+    # caches and never fill the repository's cache store. The key names the day, so the first push of a
+    # day saves and the later ones do not: a cache per commit was about 3 GB per push, which pushed the
+    # toolchain layers and each other out of the repository's 10 GB. A stale or missing cache only costs
+    # time: Go keys every entry by its inputs.
     - name: Bind the cache volumes to runner directories
       if: inputs.go-cache != ''
       shell: bash
@@ -65,12 +74,18 @@ runs:
         mkdir -p "$RUNNER_TEMP/schulkern-cache/build" "$RUNNER_TEMP/schulkern-cache/mod"
         docker volume create --driver local --opt type=none --opt o=bind --opt "device=$RUNNER_TEMP/schulkern-cache/build" schulkern_cache > /dev/null
         docker volume create --driver local --opt type=none --opt o=bind --opt "device=$RUNNER_TEMP/schulkern-cache/mod" schulkern_go_mod > /dev/null
+    - name: Name the day of the cache key
+      if: inputs.go-cache != ''
+      id: day
+      shell: bash
+      run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
     - name: Restore the Go caches
       if: inputs.go-cache != ''
+      id: go-cache
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.temp }}/schulkern-cache
-        key: go-${{ inputs.go-cache }}-${{ hashFiles('backend/go.sum', 'tools/go.sum', 'package-lock.json', 'ci/toolchain/Dockerfile') }}-${{ github.sha }}
+        key: go-${{ inputs.go-cache }}-${{ hashFiles('backend/go.sum', 'tools/go.sum', 'package-lock.json', 'ci/toolchain/Dockerfile') }}-${{ steps.day.outputs.day }}
         restore-keys: |
           go-${{ inputs.go-cache }}-${{ hashFiles('backend/go.sum', 'tools/go.sum', 'package-lock.json', 'ci/toolchain/Dockerfile') }}-
           go-${{ inputs.go-cache }}-

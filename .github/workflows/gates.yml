@@ -23,7 +23,8 @@ env:
   # The number of journey parts; the job "shards" derives the matrix of the job "journeys" (1 … JOURNEY_SHARDS) from it.
   JOURNEY_SHARDS: "12"
   # The number of Go test parts; the matrix of the job "go-test" is 1 … GO_SHARDS (job "shards").
-  GO_SHARDS: "3"
+  # Two: a third part cost its set-up of about two and a half minutes and ended no run sooner, the longest journey part does.
+  GO_SHARDS: "2"
   # Two journey workers per job: with four, the race-enabled servers and browsers overload the 4-core runner.
   SCHULKERN_E2E_WORKERS: "2"
   # The base the step gate compares PLAN's Finished slices with (it may only grow): the commit
@@ -41,6 +42,7 @@ jobs:
         with:
           fetch-depth: 0 # the secret scan reads the history
       - uses: ./.github/actions/toolchain
+        id: toolchain
         with:
           save-cache: "true"
           go-cache: static
@@ -52,11 +54,11 @@ jobs:
           # gate fails here (CI=true); the checker never prints a match or a pattern.
           SCHULKERN_PRIVACY_DENYLIST: ${{ secrets.SCHULKERN_PRIVACY_DENYLIST }}
       - name: Save the Go caches
-        if: success() && github.event_name == 'push'
+        if: success() && github.event_name == 'push' && steps.toolchain.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/schulkern-cache
-          key: go-static-${{ hashFiles('backend/go.sum', 'tools/go.sum', 'package-lock.json', 'ci/toolchain/Dockerfile') }}-${{ github.sha }}
+          key: ${{ steps.toolchain.outputs.cache-key }}
 
   # The Go tests in GO_SHARDS parts; like the journey parts, the job "gates" merges their reports and fails when one is missing.
   go-test:
@@ -72,6 +74,7 @@ jobs:
         with:
           fetch-depth: 0 # the upgrade tests build the newest rolled-out tag
       - uses: ./.github/actions/toolchain
+        id: toolchain
         with:
           go-cache: go-test-${{ matrix.part }}
       - name: Go tests with the race detector and coverage, part ${{ matrix.part }} of ${{ env.GO_SHARDS }}
@@ -80,11 +83,11 @@ jobs:
         env:
           SCHULKERN_GO_SHARD: ${{ matrix.part }}/${{ env.GO_SHARDS }}
       - name: Save the Go caches
-        if: success() && github.event_name == 'push'
+        if: success() && github.event_name == 'push' && steps.toolchain.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/schulkern-cache
-          key: go-go-test-${{ matrix.part }}-${{ hashFiles('backend/go.sum', 'tools/go.sum', 'package-lock.json', 'ci/toolchain/Dockerfile') }}-${{ github.sha }}
+          key: ${{ steps.toolchain.outputs.cache-key }}
       - name: Keep the go test report of this part
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -122,17 +125,18 @@ jobs:
         with:
           fetch-depth: 0 # the step gate reads the history of PLAN Status
       - uses: ./.github/actions/toolchain
+        id: toolchain
         with:
           go-cache: journeys
       - name: Journeys, part ${{ matrix.shard }} of ${{ env.JOURNEY_SHARDS }}
         run: sh ci/gates.sh --only "install frontend-build journeys log-scan" --shard "${{ matrix.shard }}/$JOURNEY_SHARDS"
       # One part saves the cache of the journey build (the race build of schulkern-e2e and the tools); every part restores it.
       - name: Save the Go caches
-        if: success() && github.event_name == 'push' && matrix.shard == 1
+        if: success() && github.event_name == 'push' && matrix.shard == 1 && steps.toolchain.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/schulkern-cache
-          key: go-journeys-${{ hashFiles('backend/go.sum', 'tools/go.sum', 'package-lock.json', 'ci/toolchain/Dockerfile') }}-${{ github.sha }}
+          key: ${{ steps.toolchain.outputs.cache-key }}
       - name: Keep the blob report of this part
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
