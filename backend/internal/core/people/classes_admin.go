@@ -269,7 +269,7 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 		}
 		out.Coaches = nonEmpty(was.TeacherID, in.TeacherID)
 		out.Facts = nonEmpty(append(out.Facts, out.Coaches...)...)
-		if err := tellCoachChange(ctx, db, now, today, actor, batch, orphans, was.teacher, was.teacherName, teacherName, &out); err != nil {
+		if err := tellCoachChange(ctx, db, now, today, actor, batch, orphans, was.TeacherID, was.teacherName, teacherName, &out); err != nil {
 			return ClassSaved{}, err
 		}
 	}

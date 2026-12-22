@@ -4334,6 +4334,12 @@
       "json": "confirmNoCoach",
       "type": "bool",
       "description": "The school admin saw which students would be left without a coach and accepted it; needed to clear the class teacher of a class whose students have no own coach."
+     },
+     {
+      "name": "opened",
+      "json": "opened",
+      "type": "SchoolClass",
+      "description": "The class as the form was opened with it (name, site and class teacher). When one of the three is another by now, nothing is saved: ABORTED \"stale\". Unset: not compared (a new class)."
      }
     ]
    },
@@ -4362,9 +4368,21 @@
     "name": "\u003cname\u003e",
     "siteId": "\u003cid from a List... answer\u003e",
     "classTeacherId": "\u003cid from a List... answer\u003e",
-    "confirmNoCoach": "\u003ctrue or false: ask the person\u003e"
+    "confirmNoCoach": "\u003ctrue or false: ask the person\u003e",
+    "opened": {
+     "id": "\u003cid from a List... answer\u003e",
+     "name": "\u003cname\u003e",
+     "classTeacherId": "\u003cid from a List... answer\u003e",
+     "classTeacherName": "\u003cclass teacher name\u003e",
+     "siteId": "\u003cid from a List... answer\u003e",
+     "importName": "\u003cimport name\u003e",
+     "students": "\u003cnumber\u003e",
+     "levels": [
+      "\u003clevels\u003e"
+     ]
+    }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"classId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"classTeacherId\":\"\u003cid from a List... answer\u003e\",\"confirmNoCoach\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SaveClass"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"classId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"classTeacherId\":\"\u003cid from a List... answer\u003e\",\"confirmNoCoach\":\"\u003ctrue or false: ask the person\u003e\",\"opened\":{\"id\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"classTeacherId\":\"\u003cid from a List... answer\u003e\",\"classTeacherName\":\"\u003cclass teacher name\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"importName\":\"\u003cimport name\u003e\",\"students\":\"\u003cnumber\u003e\",\"levels\":[\"\u003clevels\u003e\"]}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/SaveClass"
   },
   {
    "service": "MasterDataService",
@@ -7630,6 +7648,12 @@
       "json": "settings",
       "type": "CoachingSettings",
       "description": "The settings to store; grid_id names the grid."
+     },
+     {
+      "name": "opened",
+      "json": "opened",
+      "type": "CoachingSettings",
+      "description": "The settings the form was opened with. When the stored ones are others by now, nothing is saved: ABORTED \"stale\". Unset: not compared."
      }
     ]
    },
@@ -7662,9 +7686,18 @@
      ],
      "maxPerWeek": "\u003cnumber\u003e",
      "notifyGuardians": "\u003ctrue or false: ask the person\u003e"
+    },
+    "opened": {
+     "gridId": "\u003cid from a List... answer\u003e",
+     "enabled": "\u003ctrue or false: ask the person\u003e",
+     "windowIds": [
+      "\u003cid from a List... answer\u003e"
+     ],
+     "maxPerWeek": "\u003cnumber\u003e",
+     "notifyGuardians": "\u003ctrue or false: ask the person\u003e"
     }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"settings\":{\"gridId\":\"\u003cid from a List... answer\u003e\",\"enabled\":\"\u003ctrue or false: ask the person\u003e\",\"windowIds\":[\"\u003cid from a List... answer\u003e\"],\"maxPerWeek\":\"\u003cnumber\u003e\",\"notifyGuardians\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveCoachingSettings"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"settings\":{\"gridId\":\"\u003cid from a List... answer\u003e\",\"enabled\":\"\u003ctrue or false: ask the person\u003e\",\"windowIds\":[\"\u003cid from a List... answer\u003e\"],\"maxPerWeek\":\"\u003cnumber\u003e\",\"notifyGuardians\":\"\u003ctrue or false: ask the person\u003e\"},\"opened\":{\"gridId\":\"\u003cid from a List... answer\u003e\",\"enabled\":\"\u003ctrue or false: ask the person\u003e\",\"windowIds\":[\"\u003cid from a List... answer\u003e\"],\"maxPerWeek\":\"\u003cnumber\u003e\",\"notifyGuardians\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveCoachingSettings"
   },
   {
    "service": "CatalogService",
@@ -7889,6 +7922,12 @@
       "json": "rules",
       "type": "GridGradeRule[]",
       "description": "The whole list: grade and site only."
+     },
+     {
+      "name": "opened",
+      "json": "opened",
+      "type": "OpenedGridGradeRules",
+      "description": "The list the form was opened with. When the stored list is another one by now, nothing is saved: ABORTED \"stale\". Unset: not compared."
      }
     ]
    },
@@ -7913,9 +7952,22 @@
    },
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
-    "gridId": "\u003cid from a List... answer\u003e"
+    "gridId": "\u003cid from a List... answer\u003e",
+    "opened": {
+     "rules": [
+      {
+       "grade": "\u003cnumber\u003e",
+       "siteId": "\u003cid from a List... answer\u003e",
+       "siteName": "\u003csite name\u003e",
+       "studentCount": "\u003cnumber\u003e",
+       "students": [
+        "\u003cstudents\u003e"
+       ]
+      }
+     ]
+    }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"gridId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveGridGradeRules"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"gridId\":\"\u003cid from a List... answer\u003e\",\"opened\":{\"rules\":[{\"grade\":\"\u003cnumber\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"siteName\":\"\u003csite name\u003e\",\"studentCount\":\"\u003cnumber\u003e\",\"students\":[\"\u003cstudents\u003e\"]}]}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveGridGradeRules"
   },
   {
    "service": "CatalogService",
@@ -7975,6 +8027,12 @@
       "json": "bands",
       "type": "LevelBand[]",
       "description": "The bands in order, none to three; none returns the level to the defaults."
+     },
+     {
+      "name": "opened",
+      "json": "opened",
+      "type": "LevelBands",
+      "description": "The level as the form was opened with it (bands and own). When it has other bands by now, nothing is saved: ABORTED \"stale\". Unset: not compared."
      }
     ]
    },
@@ -8005,9 +8063,20 @@
       "fromTenths": "\u003cnumber\u003e",
       "toTenths": "\u003cnumber\u003e"
      }
-    ]
+    ],
+    "opened": {
+     "levelId": "\u003cid from a List... answer\u003e",
+     "name": "\u003cname\u003e",
+     "bands": [
+      {
+       "fromTenths": "\u003cnumber\u003e",
+       "toTenths": "\u003cnumber\u003e"
+      }
+     ],
+     "own": "\u003ctrue or false: ask the person\u003e"
+    }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"levelId\":\"\u003cid from a List... answer\u003e\",\"bands\":[{\"fromTenths\":\"\u003cnumber\u003e\",\"toTenths\":\"\u003cnumber\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveLevelWorkloadBands"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"levelId\":\"\u003cid from a List... answer\u003e\",\"bands\":[{\"fromTenths\":\"\u003cnumber\u003e\",\"toTenths\":\"\u003cnumber\u003e\"}],\"opened\":{\"levelId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"bands\":[{\"fromTenths\":\"\u003cnumber\u003e\",\"toTenths\":\"\u003cnumber\u003e\"}],\"own\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveLevelWorkloadBands"
   },
   {
    "service": "CatalogService",
@@ -8163,6 +8232,12 @@
       "json": "types",
       "type": "OfferingType[]",
       "description": "The Arten to save: with an id it changes label and colour, without one it is added."
+     },
+     {
+      "name": "opened",
+      "json": "opened",
+      "type": "OfferingType[]",
+      "description": "The Arten in types as the form was opened with them. With an id: its label and colour; when one of them has another label or colour by now, or is gone, nothing is saved: ABORTED \"stale\". Without an id: the built-in row of a kind that had no Art; when the kind has one by now, the same. An Art or a kind that is not listed here is not compared."
      }
     ]
    },
@@ -8197,9 +8272,19 @@
       "colour": "\u003cnumber\u003e",
       "uses": "\u003cnumber\u003e"
      }
+    ],
+    "opened": [
+     {
+      "id": "\u003cid from a List... answer\u003e",
+      "gridId": "\u003cid from a List... answer\u003e",
+      "label": "\u003clabel\u003e",
+      "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e",
+      "colour": "\u003cnumber\u003e",
+      "uses": "\u003cnumber\u003e"
+     }
     ]
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"gridId\":\"\u003cid from a List... answer\u003e\",\"types\":[{\"id\":\"\u003cid from a List... answer\u003e\",\"gridId\":\"\u003cid from a List... answer\u003e\",\"label\":\"\u003clabel\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\",\"colour\":\"\u003cnumber\u003e\",\"uses\":\"\u003cnumber\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveOfferingTypes"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"gridId\":\"\u003cid from a List... answer\u003e\",\"types\":[{\"id\":\"\u003cid from a List... answer\u003e\",\"gridId\":\"\u003cid from a List... answer\u003e\",\"label\":\"\u003clabel\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\",\"colour\":\"\u003cnumber\u003e\",\"uses\":\"\u003cnumber\u003e\"}],\"opened\":[{\"id\":\"\u003cid from a List... answer\u003e\",\"gridId\":\"\u003cid from a List... answer\u003e\",\"label\":\"\u003clabel\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\",\"colour\":\"\u003cnumber\u003e\",\"uses\":\"\u003cnumber\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/SaveOfferingTypes"
   },
   {
    "service": "CatalogService",

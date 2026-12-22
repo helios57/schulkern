@@ -208,6 +208,7 @@ test.describe('UJ-17 a school without class teachers', () => {
           siteId: '',
           classTeacherId: listed.teachers.find((t) => t.name === 'Lukas Meier')!.id,
           confirmNoCoach: false,
+          opened: undefined,
         }),
       );
       await setUpSites(rpc);

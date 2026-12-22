@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: two admins on one settings card (issue 364)
+
+When two admins change the same class, site, *Art*, grade rule, coaching setting or range of weekly hours, the second is told, keeps what she typed and can load the new state; nobody's change is overwritten. *Neuen Stand laden* puts the cursor into the form.
+
 ## 2026-12-22: *Modulform*, the *Modulform Angebot*, the catalog and the timetable of an epoch (issues 184, 354, 357, 356)
 
 The kind of a module is called *Modulform* everywhere; *Art* is the school's own label of a time grid. A sixth *Modulform Angebot* always has a fixed time and counts no weekly hours, but is a module with a completion sheet. The *Art* is chosen at the module and its offerings take it over, with a hint when their grid has none of that name. An ended epoch keeps the *Modulform*, hours and *Art* it was held with; a change that takes weekly hours from confirmed plans needs a reason and is told (migration 0159). *Angebote der Epoche* is the main button of *Module*, with a search field and *Bearbeiten* on every offering one may change. *Alle Module der Schule* has one row per module with who offers it and opens on the running epoch. The new *Stundenplan* shows all offerings of an epoch on one time grid, for staff with number and names of the participants, for students and guardians without any, and as a PDF to hang up; the school decides whether families see it (`REQ-CUST-ACAD-059`, on by default; migration 0160). The demo school offers four *Angebote* in every epoch.

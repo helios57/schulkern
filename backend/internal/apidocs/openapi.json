@@ -21333,7 +21333,7 @@
                     "id": "\u003cid from a List... answer\u003e",
                     "gridId": "\u003cid from a List... answer\u003e",
                     "label": "\u003clabel\u003e",
-                    "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME\u003e",
+                    "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e",
                     "colour": "\u003cnumber\u003e",
                     "uses": "\u003cnumber\u003e"
                   }

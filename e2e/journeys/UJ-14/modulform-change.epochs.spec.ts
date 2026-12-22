@@ -120,6 +120,7 @@ test.describe('UJ-14 a changed Modulform and a renamed Art', () => {
         admin.transport.request(catalog, catalog.methods.saveOfferingTypes, {
           idempotencyKey: crypto.randomUUID(),
           gridId: world.grid,
+          opened: [],
           types: ANGEBOTE.map((t) => ({
             id: world.arten[t.label]!,
             gridId: world.grid,
