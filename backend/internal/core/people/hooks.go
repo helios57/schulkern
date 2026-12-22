@@ -22,8 +22,8 @@ type PlanFacts interface {
 	Plan(ctx context.Context, db Querier, now time.Time, studentID string) (*corev1.PlanStanding, error)
 	// CoachChanged runs in the transaction of every change of a student's coach in effect (a move, another class teacher, the
 	// roster sync): the plans of the moved students follow their new coach, so the lists of the old and the new coach reload
-	// (cross-feature effect, AGENTS.md §5). The caller holds the students' rows (LockStudents) before their enrolments.
-	CoachChanged(ctx context.Context, tx Querier, now time.Time, students, coaches []string) error
+	// (cross-feature effect, AGENTS.md §5). actor made the change (what follows is audited as hers). The caller holds the students' rows (LockStudents) before their enrolments.
+	CoachChanged(ctx context.Context, tx Querier, now time.Time, actor Actor, students, coaches []string) error
 	// LevelChanged runs in the transaction of a level set by hand or reset (slice 2D.15): the student's plan views, and
 	// those of her family (the accounts in circle), draw her new grid.
 	LevelChanged(ctx context.Context, tx Querier, now time.Time, studentID string, circle []string) error
@@ -100,12 +100,12 @@ func (h *Hooks) ownGridEnrolments(ctx context.Context, tx Querier, now time.Time
 }
 
 // coachChanged lets every registered feature follow a coach move.
-func (h *Hooks) coachChanged(ctx context.Context, tx Querier, now time.Time, students, coaches []string) error {
+func (h *Hooks) coachChanged(ctx context.Context, tx Querier, now time.Time, actor Actor, students, coaches []string) error {
 	if h == nil {
 		return nil
 	}
 	for _, x := range h.plans {
-		if err := x.CoachChanged(ctx, tx, now, students, coaches); err != nil {
+		if err := x.CoachChanged(ctx, tx, now, actor, students, coaches); err != nil {
 			return err
 		}
 	}
@@ -132,7 +132,7 @@ func CoachesOf(ctx context.Context, db Querier, day time.Time) (map[string]strin
 
 // CoachesChanged lets every registered feature follow the students whose coach in effect is another one than before (CoachesOf, read
 // before the writes of the same transaction). Students that are new since then have no coach they leave.
-func (h *Hooks) CoachesChanged(ctx context.Context, tx Querier, now, today time.Time, before map[string]string) error {
+func (h *Hooks) CoachesChanged(ctx context.Context, tx Querier, now, today time.Time, actor Actor, before map[string]string) error {
 	if !h.Plans() {
 		return nil
 	}
@@ -140,12 +140,12 @@ func (h *Hooks) CoachesChanged(ctx context.Context, tx Querier, now, today time.
 	if err != nil {
 		return err
 	}
-	return h.coachesMoved(ctx, tx, now, before, after)
+	return h.coachesMoved(ctx, tx, now, actor, before, after)
 }
 
 // coachesMoved is coachChanged for students with different old or new coaches (by student; "" for none): one call per old and new
 // coach, in one order, so a student is never taken from a coach she did not leave.
-func (h *Hooks) coachesMoved(ctx context.Context, tx Querier, now time.Time, before, after map[string]string) error {
+func (h *Hooks) coachesMoved(ctx context.Context, tx Querier, now time.Time, actor Actor, before, after map[string]string) error {
 	moved := map[[2]string][]string{}
 	for student, old := range before {
 		if coach := after[student]; coach != old {
@@ -160,7 +160,7 @@ func (h *Hooks) coachesMoved(ctx context.Context, tx Querier, now time.Time, bef
 	slices.SortFunc(pairs, func(a, b [2]string) int { return slices.Compare(a[:], b[:]) })
 	for _, pair := range pairs {
 		slices.Sort(moved[pair])
-		if err := h.coachChanged(ctx, tx, now, moved[pair], nonEmpty(pair[0], pair[1])); err != nil {
+		if err := h.coachChanged(ctx, tx, now, actor, moved[pair], nonEmpty(pair[0], pair[1])); err != nil {
 			return err
 		}
 	}

@@ -16,6 +16,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -23,7 +24,7 @@ import (
 )
 
 // leaveOldCoaches takes each student out of the appointments of a coach who is no longer hers, from today on.
-func leaveOldCoaches(ctx context.Context, tx people.Querier, now time.Time, students, coaches []string) error {
+func leaveOldCoaches(ctx context.Context, tx people.Querier, now time.Time, actor people.Actor, students, coaches []string) error {
 	db, ok := tx.(execQuerier)
 	if !ok {
 		return errors.New("plans: a coach move runs in a transaction")
@@ -50,7 +51,7 @@ func leaveOldCoaches(ctx context.Context, tx people.Querier, now time.Time, stud
 			return err
 		}
 		for _, a := range list {
-			if err := leave(ctx, db, now, a, s); err != nil {
+			if err := leave(ctx, db, now, actor, a, s); err != nil {
 				return err
 			}
 		}
@@ -59,15 +60,16 @@ func leaveOldCoaches(ctx context.Context, tx people.Querier, now time.Time, stud
 }
 
 // leave takes one student out of an appointment from today on: one that has not begun loses the student's row (the last row takes
-// the appointment with it), one that has begun ends the day before and goes on from today with the other students.
-func leave(ctx context.Context, tx execQuerier, now time.Time, a *appt, student string) error {
+// the appointment with it), one that has begun ends the day before and goes on from today with the other students. Her audit row says what
+// she leaves from her first day without it on, as a removal does.
+func leave(ctx context.Context, tx execQuerier, now time.Time, actor people.Actor, a *appt, student string) error {
 	today := catalog.Day(now)
 	rest := slices.DeleteFunc(slices.Clone(a.students), func(x string) bool { return x == student })
 	if !a.first.Before(today) {
 		if _, err := tx.Exec(ctx, `DELETE FROM coaching_appointment_students WHERE appointment_id = $1::uuid AND student_id = $2::uuid`, a.id, student); err != nil {
 			return err
 		}
-		return appointmentMoved(ctx, tx, now, a, student)
+		return left(ctx, tx, now, actor, a, a, student)
 	}
 	view := a.from(today)
 	if view.first.After(a.last) {
@@ -78,13 +80,22 @@ func leave(ctx context.Context, tx execQuerier, now time.Time, a *appt, student 
 		if err := endAppointment(ctx, tx, now, a, view.first); err != nil {
 			return err
 		}
-		return appointmentMoved(ctx, tx, now, a, student)
+		return left(ctx, tx, now, actor, a, view, student)
 	}
 	// The others keep the appointment as it is; she gets a copy that ends the day before.
 	if err := splitOff(ctx, tx, now, a, []string{student}, view.first); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM coaching_appointment_students WHERE appointment_id = $1::uuid AND student_id = $2::uuid`, a.id, student); err != nil {
+		return err
+	}
+	return left(ctx, tx, now, actor, a, view, student)
+}
+
+// left audits that the student left the appointment (view: as it would have gone on for her) and sends the live event.
+func left(ctx context.Context, tx execQuerier, now time.Time, actor people.Actor, a, view *appt, student string) error {
+	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.CoachingChanged,
+		SubjectKind: audit.KindStudent, SubjectID: student, RelatedID: a.id, Field: CoachingAuditField, Before: view.text()}); err != nil {
 		return err
 	}
 	return appointmentMoved(ctx, tx, now, a, student)

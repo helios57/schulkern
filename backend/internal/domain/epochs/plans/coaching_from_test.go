@@ -9,6 +9,7 @@ import (
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -203,7 +204,7 @@ func TestCoaching_coachMoveLeavesTheAppointments(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = tx.Rollback(context.Background()) }()
-	if err := (plans.Facts{}).CoachChanged(context.Background(), tx, c.clock.Now(), []string{c.nora}, []string{c.lukasID, petra}); err != nil {
+	if err := (plans.Facts{}).CoachChanged(context.Background(), tx, c.clock.Now(), people.Actor{}, []string{c.nora}, []string{c.lukasID, petra}); err != nil {
 		t.Fatal(err)
 	}
 	if err := tx.Commit(context.Background()); err != nil {
@@ -292,7 +293,7 @@ func TestCoaching_coachMoveKeepsAThirdCoach(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = tx.Rollback(context.Background()) }()
-	if err := (plans.Facts{}).CoachChanged(context.Background(), tx, c.clock.Now(), []string{c.nora}, []string{c.lukasID, petra}); err != nil {
+	if err := (plans.Facts{}).CoachChanged(context.Background(), tx, c.clock.Now(), people.Actor{}, []string{c.nora}, []string{c.lukasID, petra}); err != nil {
 		t.Fatal(err)
 	}
 	if err := tx.Commit(context.Background()); err != nil {

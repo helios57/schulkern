@@ -128,7 +128,7 @@ func (Facts) Plan(ctx context.Context, db people.Querier, now time.Time, student
 
 // CoachChanged lets the lists of the old and the new coach and the office reload: the plans, their open
 // decisions and requests follow the students, because every coach view reads the coach of the day (PROFILES §3).
-func (Facts) CoachChanged(ctx context.Context, tx people.Querier, now time.Time, students, coaches []string) error {
+func (Facts) CoachChanged(ctx context.Context, tx people.Querier, now time.Time, actor people.Actor, students, coaches []string) error {
 	scopes := []string{events.ScopeOffice, events.ScopeTeachers}
 	for _, c := range coaches {
 		scopes = append(scopes, events.UserScope(c))
@@ -144,7 +144,7 @@ func (Facts) CoachChanged(ctx context.Context, tx people.Querier, now time.Time,
 		}
 	}
 	// The moved students leave the old coach's coaching appointments from today on (slice 2F.9e, REQ-CUST-ACAD-054).
-	return leaveOldCoaches(ctx, tx, now, students, coaches)
+	return leaveOldCoaches(ctx, tx, now, actor, students, coaches)
 }
 
 // LevelChanged lets the plan views of the student and her family draw the grid of her new level (slice 2D.15): the

@@ -580,6 +580,7 @@
   "coaching.form.from": "Dal",
   "coaching.form.from.help": "Le settimane precedenti restano come erano.",
   "coaching.error.from": "Indicare una data.",
+  "coaching.error.window": "Questa finestra non esiste più nell'orario. Scegli un orario.",
   "coaching.error.fromDay": "La data non può precedere il lunedì di questa settimana né seguire l'ultimo appuntamento.",
   "coaching.error.firstDay": "L'appuntamento deve cadere nel giorno della settimana scelto e non può precedere la data indicata in «Dal».",
   "coaching.form.many": "{n} coachee",

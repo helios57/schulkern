@@ -161,7 +161,7 @@ export function emptyDraft(): CoachingDraft {
   };
 }
 
-/** The form of a stored appointment. */
+/** The form of a stored appointment (a one-off has no last day of its own: turned into a weekly one it is open). */
 export function draftOf(a: CoachingAppointment): CoachingDraft {
   return {
     id: a.id,
@@ -171,10 +171,26 @@ export function draftOf(a: CoachingAppointment): CoachingDraft {
     end: a.windowId ? '' : a.endsAt,
     repeat: a.repeat,
     first: isoDay(a.firstDay),
-    last: isoDay(a.lastDay),
+    last: a.repeat === CoachingRepeat.COACHING_REPEAT_ONCE ? '' : isoDay(a.lastDay),
     note: a.note,
     from: '',
   };
+}
+
+/**
+ * The form with a window its time grid has: a child who uses another grid since keeps the ID of a window of the old one. The window of
+ * the new grid at the same time stands in, else the time as an own one.
+ */
+export function withKnownWindow(
+  d: CoachingDraft,
+  stored: CoachingAppointment,
+  windows: readonly { id: string; weekday: number; startsAt: string; endsAt: string }[],
+): CoachingDraft {
+  if (!d.windowId || d.windowId !== stored.windowId || windows.some((w) => w.id === d.windowId)) return d;
+  const same = windows.find(
+    (w) => w.weekday === d.weekday && w.startsAt === stored.startsAt && w.endsAt === stored.endsAt,
+  );
+  return same ? { ...d, windowId: same.id } : { ...d, windowId: '', start: stored.startsAt, end: stored.endsAt };
 }
 
 /**
@@ -199,7 +215,7 @@ export function firstAfterChange(stored: CoachingAppointment, d: CoachingDraft):
 }
 
 /** The field a form refuses, or undefined when it can be sent. */
-export type DraftError = 'weekday' | 'time' | 'first' | 'last' | 'note' | 'from';
+export type DraftError = 'weekday' | 'window' | 'time' | 'first' | 'last' | 'note' | 'from';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -254,6 +270,7 @@ export function appointmentOf(d: CoachingDraft, studentIds: readonly string[]): 
 /** The error key of a field. */
 export const DRAFT_ERROR_KEY: Readonly<Record<DraftError, I18nKey>> = {
   weekday: 'plan.coaching.error.weekday',
+  window: 'plan.coaching.error.window',
   time: 'plan.coaching.error.time',
   first: 'plan.coaching.error.first',
   last: 'plan.coaching.error.last',
@@ -263,6 +280,7 @@ export const DRAFT_ERROR_KEY: Readonly<Record<DraftError, I18nKey>> = {
 
 /** The refusals of the server that name a field of the form (INVALID_ARGUMENT): the field they stand next to and their text. */
 export const FIELD_REFUSALS: Readonly<Record<string, { field: DraftError; key: I18nKey }>> = {
+  window_id: { field: 'window', key: 'plan.coaching.error.window' },
   from_day: { field: 'from', key: 'plan.coaching.error.fromDay' },
   first_day: { field: 'first', key: 'plan.coaching.error.firstDay' },
   last_day: { field: 'last', key: 'plan.coaching.error.last' },

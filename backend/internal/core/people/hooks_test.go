@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
 
@@ -25,6 +26,7 @@ type facts struct {
 	coach    []string
 	called   int
 	calls    []call
+	actor    string
 	levelFor string
 	circle   []string
 }
@@ -37,9 +39,10 @@ func (f *facts) Plan(context.Context, people.Querier, time.Time, string) (*corev
 	return f.plan, f.err
 }
 
-func (f *facts) CoachChanged(_ context.Context, _ people.Querier, _ time.Time, students, coaches []string) error {
+func (f *facts) CoachChanged(_ context.Context, _ people.Querier, _ time.Time, actor people.Actor, students, coaches []string) error {
 	f.called++
 	f.moved, f.coach = students, coaches
+	f.actor = actor.UserID
 	f.calls = append(f.calls, call{students, coaches})
 	return f.err
 }
@@ -125,6 +128,9 @@ func TestHooks_aMoveNamesTheOldCoachOfEach(t *testing.T) {
 	if _, err := s.svc.MoveCoachees(s.as("UP-09"), &corev1.MoveCoacheesRequest{IdempotencyKey: key(62), StudentIds: []string{lara, sofia}, CoachUserId: petra}); err != nil {
 		t.Fatal(err)
 	}
+	if karin, _ := session.PrincipalFrom(s.as("UP-09")); f.actor != karin.UserID {
+		t.Errorf("the actor of the move: %q", f.actor)
+	}
 	want := map[string][]string{lara: {lukas, petra}, sofia: {simon, petra}}
 	if len(f.calls) != 2 {
 		t.Fatalf("%d calls: %v", len(f.calls), f.calls)
@@ -152,7 +158,7 @@ func TestHooks_coachesChanged(t *testing.T) {
 	f := &facts{}
 	hooks := &people.Hooks{}
 	hooks.AddPlans(f)
-	if err := hooks.CoachesChanged(bg, s.pool, now, today, before); err != nil || len(f.calls) != 0 {
+	if err := hooks.CoachesChanged(bg, s.pool, now, today, people.Actor{UserID: petra}, before); err != nil || len(f.calls) != 0 {
 		t.Fatalf("nothing changed: %v %v", f.calls, err)
 	}
 	if _, err := s.pool.Exec(bg, `UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id = $1::uuid`, lara, petra); err != nil {
@@ -160,10 +166,10 @@ func TestHooks_coachesChanged(t *testing.T) {
 	}
 	// Sofia is new since the first read.
 	delete(before, sofia)
-	if err := (&people.Hooks{}).CoachesChanged(bg, s.pool, now, today, before); err != nil {
+	if err := (&people.Hooks{}).CoachesChanged(bg, s.pool, now, today, people.Actor{UserID: petra}, before); err != nil {
 		t.Fatalf("no feature: %v", err)
 	}
-	if err := hooks.CoachesChanged(bg, s.pool, now, today, before); err != nil || !reflect.DeepEqual(f.calls, []call{{[]string{lara}, []string{lukas, petra}}}) {
+	if err := hooks.CoachesChanged(bg, s.pool, now, today, people.Actor{UserID: petra}, before); err != nil || !reflect.DeepEqual(f.calls, []call{{[]string{lara}, []string{lukas, petra}}}) {
 		t.Fatalf("Lara's change: %v %v", f.calls, err)
 	}
 	// Another class teacher, or none, changes the coach of who has no own one.
@@ -178,11 +184,11 @@ func TestHooks_coachesChanged(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.calls = nil
-	if err := hooks.CoachesChanged(bg, s.pool, now, today, before); err != nil || !reflect.DeepEqual(f.calls, []call{{[]string{sofia}, []string{before[sofia]}}}) {
+	if err := hooks.CoachesChanged(bg, s.pool, now, today, people.Actor{UserID: petra}, before); err != nil || !reflect.DeepEqual(f.calls, []call{{[]string{sofia}, []string{before[sofia]}}}) {
 		t.Fatalf("no class teacher: %v %v", f.calls, err)
 	}
 	f.err = errors.New("boom")
-	if err := hooks.CoachesChanged(bg, s.pool, now, today, before); err == nil {
+	if err := hooks.CoachesChanged(bg, s.pool, now, today, people.Actor{UserID: petra}, before); err == nil {
 		t.Error("a failing feature is swallowed")
 	}
 	f.err = nil
@@ -194,6 +200,6 @@ func TestHooks_coachesChanged(t *testing.T) {
 		if err := people.LockStudents(bg, tx, []string{lara, sofia}); err != nil {
 			return err
 		}
-		return hooks.CoachesChanged(bg, tx, now, today, old)
+		return hooks.CoachesChanged(bg, tx, now, today, people.Actor{UserID: petra}, old)
 	})
 }

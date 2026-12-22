@@ -23,20 +23,20 @@ import (
 // CoachingUsage reports the appointments as uses of the grids and of their windows.
 type CoachingUsage struct{}
 
-// running names the appointments that still take place: their last day (the end of the school year when none is stored) is not
-// before the day $1.
-const running = `coalesce(a.last_day, (SELECT upper(y.period) - 1 FROM academic_years y WHERE y.period @> a.first_day), a.first_day) >= $1::date`
+// running names the appointments that still take place: their next day in their rhythm on or after the day $1 is not after their last
+// day (the end of the school year when none is stored).
+const running = `coalesce(a.last_day, (SELECT upper(y.period) - 1 FROM academic_years y WHERE y.period @> a.first_day), a.first_day)
+	>= a.first_day + (greatest(0, ceil(($1::date - a.first_day)::numeric / CASE a.repeat WHEN 'BIWEEKLY' THEN 14 ELSE 7 END))
+	                  * CASE a.repeat WHEN 'BIWEEKLY' THEN 14 ELSE 7 END)::integer`
 
-// ListUses counts the appointments of each grid and, for those that lie in a window, of each window (integrity: every one; the
-// banner and the notice: those that still take place).
+// ListUses counts the appointments of each grid (integrity: every one) and, for those that lie in a window and still take place, of
+// each window: an ended one does not hold its window, it keeps the time as its own when the window goes (migration 0220).
 func (CoachingUsage) ListUses(ctx context.Context, db settings.Querier, now time.Time) (settings.Uses, error) {
 	out := settings.Uses{Rooms: map[string]int{}, Subjects: map[string]int{}, Windows: map[string]int{}, Grids: map[string]int{}, WindowOpen: map[string]int{}, WindowEnrolments: map[string]int{}}
 	rows, err := db.Query(ctx, `
 		SELECT 'grid', a.grid_id::text, count(*)::integer FROM coaching_appointments a GROUP BY a.grid_id
 		UNION ALL
-		SELECT 'window', a.window_id::text, count(*)::integer FROM coaching_appointments a WHERE a.window_id IS NOT NULL GROUP BY a.window_id
-		UNION ALL
-		SELECT 'open', a.window_id::text, count(*)::integer FROM coaching_appointments a WHERE a.window_id IS NOT NULL AND `+running+` GROUP BY a.window_id
+		SELECT 'window', a.window_id::text, count(*)::integer FROM coaching_appointments a WHERE a.window_id IS NOT NULL AND `+running+` GROUP BY a.window_id
 		UNION ALL
 		SELECT 'students', a.window_id::text, count(DISTINCT s.student_id)::integer FROM coaching_appointments a
 		JOIN coaching_appointment_students s ON s.appointment_id = a.appointment_id WHERE a.window_id IS NOT NULL AND `+running+` GROUP BY a.window_id`,
@@ -52,7 +52,6 @@ func (CoachingUsage) ListUses(ctx context.Context, db settings.Querier, now time
 			out.Grids[id] += n
 		case "window":
 			out.Windows[id] += n
-		case "open":
 			out.WindowOpen[id] += n
 		default:
 			out.WindowEnrolments[id] += n

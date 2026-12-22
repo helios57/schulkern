@@ -647,7 +647,11 @@ func (c *CoachingService) audited(ctx context.Context, tx pgx.Tx, now time.Time,
 			if slices.Contains(a.students, s) && a.sameTime(prev) && a.note == prev.note {
 				continue
 			}
-			before = prev.text()
+			view := *prev
+			if !prev.leaves.IsZero() && !slices.Contains(a.students, s) {
+				view.first = prev.leaves // taken out of a group: from the day she leaves on, like a removal
+			}
+			before = view.text()
 		}
 		if slices.Contains(a.students, s) {
 			after = a.text()

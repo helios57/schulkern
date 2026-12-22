@@ -23,6 +23,7 @@ import {
   shortDay,
   warningLine,
   weekdayOfDate,
+  withKnownWindow,
 } from './coaching';
 import { CoachingAppointmentsApi } from './coaching.api';
 
@@ -96,6 +97,9 @@ const REFUSALS: Readonly<Record<string, I18nKey>> = {
             </select>
             @if (markedText()) {
               <div class="sk-help" data-e2e="coaching.form.marked">{{ markedText() }}</div>
+            }
+            @if (error() === 'window') {
+              <div class="sk-error" role="alert" data-e2e="coaching.form.error">{{ errorText() }}</div>
             }
           </div>
           @if (!draft().windowId) {
@@ -364,7 +368,10 @@ export class CoachingForm implements OnInit {
     const a = this.appointment();
     if (a) this.draft.set({ ...draftOf(a), from: isoDay(this.session.me()?.today) });
     this.api.windows(this.gridId()).then(
-      (list) => this.windows.set(list),
+      (list) => {
+        this.windows.set(list);
+        if (a) this.draft.update((d) => withKnownWindow(d, a, list));
+      },
       (error: unknown) => console.warn('the time windows did not load', error),
     );
     // The marked windows are those of the students' grid: one of them tells.

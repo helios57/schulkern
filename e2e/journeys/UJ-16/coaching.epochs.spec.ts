@@ -420,6 +420,23 @@ test.describe('UJ-16 coaching appointments of the coach', () => {
     // On 2026-11-02 Jonas leaves the group from 03.11. on and gets Thu W3 weekly from 05.11.
     await server.clock.set('2026-11-02T09:00:00+01:00');
     await server.quiesce();
+    // Before that Nora's Thursday becomes a weekly one, with Ändern: the old one ends, the new one begins on the day the form named.
+    await openPlan(lukas, NORA.name, 2);
+    await lukas
+      .getByTestId('coaching.item')
+      .filter({ hasText: 'Do 11:00–12:00' })
+      .getByTestId('coaching.item.edit')
+      .click();
+    await expect(lukas.getByTestId('coaching.form.from')).toHaveValue('2026-11-02');
+    await lukas.getByTestId('coaching.form.repeat').selectOption({ label: 'wöchentlich' });
+    await expect(lukas.getByTestId('coaching.form.next')).toHaveText('Erster Termin: Donnerstag, 05.11.2026.');
+    await lukas.getByTestId('coaching.form.save').click();
+    await expect(lukas.getByTestId('coaching.form')).toHaveCount(0);
+    await expect(lukas.getByTestId('coaching.item.text')).toHaveText([
+      'Coaching · Lukas Meier · Di 11:00–12:00',
+      'Coaching · Lukas Meier · Do 11:00–12:00 · alle zwei Wochen · bis 04.11.',
+      'Coaching · Lukas Meier · Do 11:00–12:00 · ab 05.11.',
+    ]);
     await openPlan(lukas, JONAS.name, 2);
     await lukas.getByTestId('coaching.item.delete').click();
     await expect(lukas.getByTestId('coaching.delete.group')).toBeVisible();

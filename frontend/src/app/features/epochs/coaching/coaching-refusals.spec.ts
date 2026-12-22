@@ -91,6 +91,16 @@ describe('a refused day of a coaching appointment (slice 2F.9e)', () => {
   beforeEach(() => vi.spyOn(console, 'warn').mockImplementation(() => undefined));
   afterEach(() => vi.restoreAllMocks());
 
+  async function openForm(appointment: CoachingAppointment) {
+    const f = TestBed.createComponent(CoachingForm);
+    f.componentRef.setInput('studentIds', ['s1']);
+    f.componentRef.setInput('studentNames', ['Nora Keller']);
+    f.componentRef.setInput('gridId', 'g1');
+    f.componentRef.setInput('appointment', appointment);
+    await settle(f);
+    return f;
+  }
+
   async function form(save: () => Promise<unknown>) {
     await setup({ save });
     const f = TestBed.createComponent(CoachingForm);
@@ -220,5 +230,69 @@ describe('a refused day of a coaching appointment (slice 2F.9e)', () => {
     expect(at(f, 'coaching.form.next')!.textContent.trim()).toBe('Erster Termin: Mittwoch, 04.11.2026.');
     await type(f, 'coaching.form.from', '2026-11-05');
     expect(at(f, 'coaching.form.next')!.textContent.trim()).toBe('Erster Termin: Mittwoch, 11.11.2026.');
+  });
+
+  const windows = (...list: [string, number, string, string][]) => ({
+    windows: () =>
+      Promise.resolve(
+        list.map(([id, weekday, startsAt, endsAt], i) => ({ id, weekday, startsAt, endsAt, position: i + 1 })),
+      ),
+  });
+  const inWindow: CoachingAppointment = {
+    ...ONCE,
+    repeat: CoachingRepeat.COACHING_REPEAT_WEEKLY,
+    windowId: 'old',
+    startsAt: '11:00',
+    endsAt: '12:00',
+    lastDay: { year: 2027, month: 7, day: 2 },
+  };
+
+  it.each([
+    ['the window at the same time', [['new', 5, '11:00', '12:00']], { windowId: 'new', startsAt: '', endsAt: '' }],
+    ['its own time', [['new', 5, '10:30', '11:30']], { windowId: '', startsAt: '11:00', endsAt: '12:00' }],
+    ['the window it has', [['old', 5, '11:00', '12:00']], { windowId: 'old', startsAt: '', endsAt: '' }],
+  ] as [string, [string, number, string, string][], object][])(
+    'after a change of the time grid Ändern takes %s',
+    async (_what, list, sent) => {
+      const saved: CoachingAppointment[] = [];
+      await setup({
+        ...windows(...list),
+        save: (_key: string, a: CoachingAppointment) => {
+          saved.push(a);
+          return Promise.resolve({ warnings: [] });
+        },
+      });
+      const f = await openForm(inWindow);
+      await press(f, 'coaching.form.save');
+      expect(saved.at(-1)).toMatchObject(sent);
+    },
+  );
+
+  it('a refused window stands next to the time', async () => {
+    await setup({ ...windows(['old', 5, '11:00', '12:00']), save: () => refuse('window_id') });
+    const f = await openForm(inWindow);
+    await press(f, 'coaching.form.save');
+    expect(errorOf(f, 'coaching.form.window')).toBe(
+      'Dieses Zeitfenster gibt es im Zeitraster nicht mehr. Bitte eine Zeit wählen.',
+    );
+    expect(at(f, 'coaching.form.failed')).toBeNull();
+  });
+
+  it('a one-off turned into a weekly one has no last day', async () => {
+    const saved: CoachingAppointment[] = [];
+    await setup({
+      save: (_key: string, a: CoachingAppointment) => {
+        saved.push(a);
+        return Promise.resolve({ warnings: [] });
+      },
+    });
+    const f = await openForm(ONCE);
+    const repeat = at(f, 'coaching.form.repeat') as HTMLSelectElement;
+    repeat.value = String(CoachingRepeat.COACHING_REPEAT_WEEKLY);
+    repeat.dispatchEvent(new Event('change'));
+    await settle(f);
+    expect((at(f, 'coaching.form.last') as HTMLInputElement).value).toBe('');
+    await press(f, 'coaching.form.save');
+    expect(saved.at(-1)).toMatchObject({ repeat: CoachingRepeat.COACHING_REPEAT_WEEKLY, lastDay: undefined });
   });
 });

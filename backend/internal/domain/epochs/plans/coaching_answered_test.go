@@ -86,6 +86,10 @@ func TestCoachingAnswered_takeOneOut(t *testing.T) {
 		if c.rows(c.nora, true)+c.rows(c.nora, false) != 0 || c.count(`SELECT count(*)::integer FROM notifications WHERE subject_id = $1::uuid`, c.nora) != 0 {
 			t.Error("Nora has a trace of it")
 		}
+		// Mael's row names the appointment from the day he leaves on, like a removal.
+		if got := c.coachSite.id(`SELECT before_value || '|' || coalesce(after_value, '') FROM admin_audit_log WHERE action = 'COACHING_CHANGED' AND subject_id = $1 AND at >= '2026-11-03'`, c.mael); got != "2 11:00-12:00 WEEKLY 2026-11-10.. Zimmer 4|" {
+			t.Errorf("Mael's row: %s", got)
+		}
 		if c.rows(c.mael, false) != 1 || c.rows(c.mael, true) != 0 || c.count(`SELECT count(*)::integer FROM notifications WHERE subject_id = $1::uuid AND kind = $2`, c.mael, plans.KindCoachingRemoved) == 0 {
 			t.Error("Mael's row and notice")
 		}

@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -134,11 +135,11 @@ func TestFacts_coachChanged(t *testing.T) {
 	}
 	before := events()
 	if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		return plans.Facts{}.CoachChanged(ctx, tx, s.clock.Now(), []string{leo}, []string{old, other})
+		return plans.Facts{}.CoachChanged(ctx, tx, s.clock.Now(), people.Actor{}, []string{leo}, []string{old, other})
 	}); err != nil || events() != before+1 {
 		t.Fatalf("the lists reload: %v", err)
 	}
-	if err := (plans.Facts{}).CoachChanged(ctx, noExec{}, s.clock.Now(), []string{leo}, nil); err == nil {
+	if err := (plans.Facts{}).CoachChanged(ctx, noExec{}, s.clock.Now(), people.Actor{}, []string{leo}, nil); err == nil {
 		t.Fatal("outside a transaction")
 	}
 }
@@ -247,7 +248,7 @@ func TestFacts_failures(t *testing.T) {
 	undo := s.plant("domain_events", "INSERT")
 	defer undo()
 	if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		return plans.Facts{}.CoachChanged(ctx, tx, s.clock.Now(), []string{leo}, nil)
+		return plans.Facts{}.CoachChanged(ctx, tx, s.clock.Now(), people.Actor{}, []string{leo}, nil)
 	}); err == nil {
 		t.Fatal("a failing event")
 	}

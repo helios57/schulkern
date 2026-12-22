@@ -318,7 +318,7 @@ func applyRun(ctx context.Context, tx pgx.Tx, id string, actor Actor, domain not
 		return nil, err
 	}
 	// A new class or class teacher may change a student's coach: the features follow, as after a move.
-	if err := hooks.CoachesChanged(ctx, tx, now, today, coaches); err != nil {
+	if err := hooks.CoachesChanged(ctx, tx, now, today, people.Actor(actor), coaches); err != nil {
 		return nil, err
 	}
 	// The office's pages and the families' start pages follow live; nobody is told personally.

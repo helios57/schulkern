@@ -114,6 +114,15 @@ func TestCoaching_rosterImportMovesTheCoach(t *testing.T) {
 	if c.has(petraID, ronja) != 0 || c.has(petraID, lena) != 1 {
 		t.Fatalf("after another class teacher: Ronja %d, Lena %d", c.has(petraID, ronja), c.has(petraID, lena))
 	}
+	// One audit row each, by the person who ran the import, from the day the student leaves on; none for Lena.
+	admin := c.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 ORDER BY user_id LIMIT 1`, int32(authz.RoleSchoolAdmin))
+	left := func(student string) int {
+		return c.count(`SELECT count(*)::integer FROM admin_audit_log WHERE action = 'COACHING_CHANGED' AND subject_id = $1 AND actor_user_id = $2::uuid
+			AND before_value LIKE '2 13:30-14:00 WEEKLY 2026-11-03..%' AND after_value IS NULL`, student, admin)
+	}
+	if left(noah) != 1 || left(ronja) != 1 || left(lena) != 0 {
+		t.Errorf("audit rows: Noah %d, Ronja %d, Lena %d", left(noah), left(ronja), left(lena))
+	}
 	// Nobody is told by an import.
 	if n := c.count(`SELECT count(*)::integer FROM notifications WHERE kind = $1`, plans.KindCoachingRemoved); n != 0 {
 		t.Errorf("%d notices", n)
@@ -185,7 +194,7 @@ func TestCoaching_moveAgainstASave(t *testing.T) {
 			saved <- err
 		}()
 		c.waiting("the save waits for the move", 1, none)
-		if err := (plans.Facts{}).CoachChanged(bg, tx, now, m.Moved, m.Coaches); err != nil {
+		if err := (plans.Facts{}).CoachChanged(bg, tx, now, people.Actor{}, m.Moved, m.Coaches); err != nil {
 			t.Fatalf("the move: %v", err)
 		}
 		if err := tx.Commit(bg); err != nil {
