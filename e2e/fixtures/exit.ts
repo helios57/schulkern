@@ -1,11 +1,12 @@
 import { type Page, expect } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
-import { MasterDataServiceDefinition } from '../../frontend/src/gen/schulkern/core/v1/people';
+import { MasterDataServiceDefinition, PersonKind, PersonStatus } from '../../frontend/src/gen/schulkern/core/v1/people';
+import { StaffServiceDefinition } from '../../frontend/src/gen/schulkern/core/v1/staff';
 import type { Server } from './harness';
-import { rawRpc } from './rpc';
+import { type RawRpc, rawRpc } from './rpc';
 import { seed } from './seed';
 
-/** What the journeys about a staff member's exit and her two roles share (UJ-11.S4, S5, S41, E4, E40). */
+/** What the journeys about a staff member's exit and her two roles share (UJ-11.S4, S5, S41, S49, E4, E40, E49). */
 const people = MasterDataServiceDefinition;
 
 export const PETRA = seed.roster.staff.find((s) => s.name === 'Petra Lang')!;
@@ -52,4 +53,39 @@ export async function fillExit(page: Page, day: string, successor: string): Prom
   await page.getByTestId('people.exit.lastDay').fill(day);
   const option = page.getByTestId('people.exit.successor').locator('option').filter({ hasText: successor });
   await page.getByTestId('people.exit.successor').selectOption((await option.getAttribute('value'))!);
+}
+
+/** Plans somebody's exit with a successor over the raw RPC of a school admin; the answer finds staff members by name. */
+export async function planExit(
+  rpc: RawRpc,
+  leaver: string,
+  successor: string,
+  lastDay: { year: number; month: number; day: number },
+): Promise<{ id: (name: string) => string }> {
+  const { rows } = await firstValueFrom(
+    rpc.transport.request(people, people.methods.listPeople, {
+      kind: PersonKind.PERSON_KIND_STAFF,
+      query: '',
+      classId: '',
+      status: PersonStatus.PERSON_STATUS_UNSPECIFIED,
+      limit: 500,
+      siteId: '',
+    }),
+  );
+  const id = (name: string) => rows.find((r) => `${r.firstName} ${r.lastName}` === name)!.id;
+  const { exit, warnings } = await firstValueFrom(
+    rpc.transport.request(StaffServiceDefinition, StaffServiceDefinition.methods.planStaffExit, {
+      idempotencyKey: crypto.randomUUID(),
+      userId: id(leaver),
+      successorUserId: id(successor),
+      lastDay,
+      message: '',
+      overrideReason: '',
+      version: 0n,
+      replacementUserId: '',
+    }),
+  );
+  expect(warnings).toEqual([]);
+  expect(exit?.successorName).toBe(successor);
+  return { id };
 }

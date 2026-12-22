@@ -22,7 +22,15 @@ type Querier interface {
 
 // staffOrLeft is whether the account of the users row u is a staff member's ($2 is staffMask), or was one until her exit
 // was carried out: her page stays, and a role can be given back there.
-const staffOrLeft = `(u.roles & $2 <> 0 OR EXISTS (SELECT 1 FROM staff_exits x WHERE x.user_id = u.user_id AND x.state = 'DONE'))`
+const staffOrLeft = `(u.roles & $2 <> 0 OR ` + hasLeft + `)`
+
+const hasLeft = `EXISTS (SELECT 1 FROM staff_exits x WHERE x.user_id = u.user_id AND x.state IN ('ENDED', 'DONE'))`
+
+// LeftSQL is whether the account of the users row u was a staff member's and is none now: her exit was carried out.
+var LeftSQL = fmt.Sprintf(`(u.roles & %d = 0 AND `+hasLeft+`)`, staffMask)
+
+// StatusLeft in a Filter lists the former staff, and is the status of their rows.
+const StatusLeft Status = "LEFT"
 
 // staffMask selects the accounts of the staff list: every staff role (authz).
 const staffMask = authz.RoleTeacher | authz.RoleSecretary | authz.RoleKitchenStaff | authz.RoleCareStaff |
@@ -254,13 +262,18 @@ var staffColumns = `u.roles,
 	          WHERE c.class_teacher_user_id = u.user_id AND c.archived_at IS NULL AND y.period @> $1::date), '{}'),
 	` + auth.HasFactorSQL
 
+// listStaff lists the staff, or with StatusLeft those who left.
 func listStaff(ctx context.Context, db Querier, today time.Time, f Filter) ([]Row, int, error) {
+	who, state := `u.roles & $2 <> 0`, accountStatus
+	if f.Status == StatusLeft {
+		who, state = `$2::integer IS NOT NULL AND `+LeftSQL, `'LEFT'`
+	}
 	rows, err := db.Query(ctx, `
 		WITH r AS (
-			SELECT u.user_id::text AS id, u.first_name, u.last_name, `+accountStatus+` AS status, u.external_id IS NOT NULL AS imported,
+			SELECT u.user_id::text AS id, u.first_name, u.last_name, `+state+` AS status, u.external_id IS NOT NULL AS imported,
 			       u.email::text AS email, `+staffColumns+`
 			FROM users u
-			WHERE u.roles & $2 <> 0
+			WHERE `+who+`
 		)
 		SELECT r.*, count(*) OVER ()
 		FROM r

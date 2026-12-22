@@ -50,6 +50,7 @@ export const STATUS: Readonly<Record<number, StatusLook>> = {
   [PersonStatus.PERSON_STATUS_NO_LOGIN]: { key: 'people.status.noLogin', tone: 'neutral', icon: 'minus' },
   [PersonStatus.PERSON_STATUS_LOCKED]: { key: 'people.status.locked', tone: 'danger', icon: 'lock' },
   [PersonStatus.PERSON_STATUS_UNDELIVERABLE]: { key: 'people.status.undeliverable', tone: 'warn', icon: 'alert' },
+  [PersonStatus.PERSON_STATUS_LEFT]: { key: 'people.status.left', tone: 'neutral', icon: 'close' },
 };
 
 /** The filter values of the status select, in the order of the board. */

@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/encoding/protowire"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
@@ -36,8 +37,10 @@ type RoleChange struct {
 	UserID string
 	// Sessions are the sessions that ended (their sockets are closed after the commit).
 	Sessions []string
-	// Before and After are the person's roles.
+	// Before and After are the person's roles; Before is 0 for somebody who had left.
 	Before, After authz.Role
+	// Coaches are the others whose facts changed: a person who is no teacher any more has and is no deputy.
+	Coaches []string
 }
 
 // ErrNotAdmin: the actor is no longer an active school admin (another admin changed or locked her
@@ -108,6 +111,9 @@ func keepAnAdmin(ctx context.Context, db TxDB, targetID string) error {
 
 // SetRoles gives a staff member the office roles want (a mask of ManagedRoles, not empty); her
 // other roles stay. Nothing changes, and the change is nil, when she holds exactly these already.
+// Somebody who had left is hired again: an account the exit locked opens as it was before, and a
+// handover still open ends, because she keeps what she holds. Without the role as a teacher she
+// stands in for nobody any more, and nobody for her.
 func SetRoles(ctx context.Context, db TxDB, now time.Time, actor Actor, id string, want authz.Role) (*RoleChange, error) {
 	if want == 0 || want&^ManagedRoles != 0 {
 		return nil, invalid("roles")
@@ -135,8 +141,23 @@ func SetRoles(ctx context.Context, db TxDB, now time.Time, actor Actor, id strin
 			return nil, err
 		}
 	}
-	if _, err := db.Exec(ctx, `UPDATE users SET roles = $2, updated_at = $3 WHERE user_id = $1::uuid`, userID, int32(after), now); err != nil {
+	if _, err := db.Exec(ctx, `
+		UPDATE users SET roles = $2, updated_at = $3, status = CASE WHEN roles = 0 THEN coalesce(status_before_lock, 'ACTIVE') ELSE status END,
+		       status_before_lock = CASE WHEN roles = 0 THEN NULL ELSE status_before_lock END
+		WHERE user_id = $1::uuid`, userID, int32(after), now); err != nil {
 		return nil, fmt.Errorf("people: changing roles: %w", err)
+	}
+	if !before.Staff() {
+		if _, err := db.Exec(ctx, `UPDATE staff_exits SET state = 'DONE', row_version = row_version + 1 WHERE user_id = $1::uuid AND state = 'ENDED'`, userID); err != nil {
+			return nil, fmt.Errorf("people: ending an open handover: %w", err)
+		}
+	}
+	var coaches []string
+	if before.Has(authz.RoleTeacher) && !after.Has(authz.RoleTeacher) {
+		day := now.In(clock.Zurich)
+		if coaches, err = endDeputies(ctx, db, now, time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, time.UTC), actor, userID); err != nil {
+			return nil, err
+		}
 	}
 	// Every session ends; its WebSocket tickets are deleted with it (ON DELETE CASCADE).
 	rows, err := db.Query(ctx, `DELETE FROM auth_sessions WHERE user_id = $1::uuid RETURNING session_id::text`, userID)
@@ -162,7 +183,7 @@ func SetRoles(ctx context.Context, db TxDB, now time.Time, actor Actor, id strin
 	if err := jobs.Enqueue(ctx, db, now, jobs.New{Feature: jobs.FeatureCore, Kind: JobRolesNotice, Payload: payload}); err != nil {
 		return nil, err
 	}
-	return &RoleChange{UserID: userID, Sessions: sessions, Before: before, After: after}, nil
+	return &RoleChange{UserID: userID, Sessions: sessions, Before: before, After: after, Coaches: coaches}, nil
 }
 
 // The payload of JobRolesNotice in Protobuf wire format:
@@ -219,7 +240,7 @@ func decodeRolesNotice(payload []byte) (rolesNotice, error) {
 			payload = payload[size:]
 		}
 	}
-	if !isUUID(n.userID) || !n.before.Valid() || !n.after.Valid() {
+	if !isUUID(n.userID) || (n.before != 0 && !n.before.Valid()) || !n.after.Valid() {
 		return n, errors.New("people: the job names no account or no roles")
 	}
 	return n, nil
@@ -227,6 +248,9 @@ func decodeRolesNotice(payload []byte) (rolesNotice, error) {
 
 // roleNames are the names of roles in a language, joined by ", ".
 func roleNames(l i18n.Locale, r authz.Role) string {
+	if r == 0 {
+		return i18n.T(l, i18n.RoleNone, nil)
+	}
 	names := make([]string, 0, 3)
 	for _, single := range r.Each() {
 		names = append(names, i18n.T(l, i18n.RoleKey(single.String()), nil))

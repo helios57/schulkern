@@ -194,7 +194,7 @@ func TestRolesNotice_unreadableAndGone(t *testing.T) {
 		p = append(p, 0x10, before, 0x18, after, 0x22, byte(len(actor)))
 		return append(append(p, actor...), 0x2a, 0x00) // a field a later version added
 	}
-	for i, payload := range [][]byte{{0xff}, {0x0a, 0x03, 'a', 'b', 'c'}, {0x10, 0x04}, job(lukas, gone, 0, 4), {0x0a, 0x05, 'a'}, {0x10}, {0x22, 0x05},
+	for i, payload := range [][]byte{{0xff}, {0x0a, 0x03, 'a', 'b', 'c'}, {0x10, 0x04}, job(lukas, gone, 4, 0), {0x0a, 0x05, 'a'}, {0x10}, {0x22, 0x05},
 		job(gone, lukas, 4, 12), job(lukas, gone, 4, 12)} {
 		if err := jobs.Enqueue(bg, s.pool, clk.Now(), jobs.New{Feature: jobs.FeatureCore, Kind: people.JobRolesNotice, Payload: payload,
 			IdempotencyKey: key(i)}); err != nil {

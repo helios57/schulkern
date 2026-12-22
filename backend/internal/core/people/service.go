@@ -64,6 +64,14 @@ type Service struct {
 	requests func(ctx context.Context, db Querier, now time.Time) (int, *corev1.OldestRequest, error)
 	// recoveries reads the open recoveries of staff members the school admin can approve (WithRecoveries).
 	recoveries func(ctx context.Context, db Querier, adminID string) ([]*corev1.StaffRecovery, error)
+	// handovers reads the handovers of staff members who left that are still open (WithHandovers).
+	handovers func(ctx context.Context, db Querier) ([]*corev1.StaffHandover, error)
+}
+
+// WithHandovers sets the reader of the open handovers every school admin sees on her dashboard (slice 5C.3, UJ-11.S4).
+func (s *Service) WithHandovers(f func(ctx context.Context, db Querier) ([]*corev1.StaffHandover, error)) *Service {
+	s.handovers = f
+	return s
 }
 
 // WithRecoveries sets the reader of the recoveries the school admin can approve (slice 5C.2, UJ-11.S3).
@@ -172,6 +180,11 @@ func (s *Service) GetDashboard(ctx context.Context, _ *corev1.GetDashboardReques
 	if s.recoveries != nil && p.Roles.Has(authz.RoleSchoolAdmin) {
 		if out.Recoveries, err = s.recoveries(ctx, s.pool, p.UserID); err != nil {
 			return nil, s.internal("the open recoveries")
+		}
+	}
+	if s.handovers != nil && p.Roles.Has(authz.RoleSchoolAdmin) {
+		if out.Handovers, err = s.handovers(ctx, s.pool); err != nil {
+			return nil, s.internal("the open handovers")
 		}
 	}
 	if !authz.Allow(subject(p), authz.ActionAuditRead) {
@@ -380,10 +393,8 @@ func (s *Service) CreateStudent(ctx context.Context, req *corev1.CreateStudentRe
 			return err
 		}
 		if coach := req.GetCoachUserId(); coach != "" {
-			var teacher bool
-			if !isUUID(coach) || tx.QueryRow(ctx, `SELECT roles & $2 <> 0 FROM users WHERE user_id = $1::uuid`, coach,
-				int32(authz.RoleTeacher)).Scan(&teacher) != nil || !teacher {
-				return invalid("coach_user_id")
+			if _, err := heldTeacher(ctx, tx, coach, "coach_user_id"); err != nil {
+				return err
 			}
 		}
 		today := s.today()
@@ -594,6 +605,7 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 func (s *Service) commandError(err error, what string) error {
 	var inUse *ClassInUseError
 	var noCoach *NoCoachError
+	var left *LeftError
 	switch {
 	case errors.As(err, &inUse):
 		return status.Error(codes.FailedPrecondition, fmt.Sprintf("class_in_use:%d", inUse.Students))
@@ -606,6 +618,9 @@ func (s *Service) commandError(err error, what string) error {
 		return status.Error(codes.FailedPrecondition, "no_coach:"+strings.Join(names, "|"))
 	case errors.Is(err, ErrInvalid):
 		return status.Error(codes.InvalidArgument, strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "))
+	case errors.As(err, &left):
+		// The form leads to her page, where she is hired again.
+		return status.Error(codes.AlreadyExists, "email_left:"+left.UserID)
 	case errors.Is(err, ErrEmailTaken):
 		return status.Error(codes.AlreadyExists, "email")
 	case errors.Is(err, settings.ErrStale):

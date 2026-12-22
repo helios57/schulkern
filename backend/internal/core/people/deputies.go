@@ -47,6 +47,8 @@ type Deputy struct {
 type DeputyInput struct {
 	ID, CoachUserID, DeputyUserID string
 	First, Last                   time.Time
+	// untold are accounts that get no notice of the change: they read a larger one (HandOver).
+	untold []string
 }
 
 // DeputyChange is the outcome of a change: the accounts whose facts changed (the deputies before and after and the
@@ -87,6 +89,23 @@ func SetCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Ac
 	if in.ID != "" && !isUUID(in.ID) {
 		return DeputyChange{}, ErrNotFound
 	}
+	if in.ID != "" {
+		// The coach of a period never changes: her account can be locked before the period's row.
+		err := db.QueryRow(ctx, `SELECT coach_user_id::text FROM coach_deputies WHERE deputy_id = $1::uuid`, in.ID).Scan(&in.CoachUserID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return DeputyChange{}, ErrNotFound
+		}
+		if err != nil {
+			return DeputyChange{}, fmt.Errorf("people: reading the deputy: %w", err)
+		}
+	}
+	if !isUUID(in.CoachUserID) {
+		return DeputyChange{}, invalid("coach")
+	}
+	// The two accounts before the period: neither of them loses the role or leaves while she is appointed.
+	if err := holdAccounts(ctx, db, in.CoachUserID, in.DeputyUserID); err != nil {
+		return DeputyChange{}, err
+	}
 	var old *Deputy
 	if in.ID != "" {
 		d, err := lockDeputy(ctx, db, today, in.ID)
@@ -94,10 +113,6 @@ func SetCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Ac
 			return DeputyChange{}, err
 		}
 		old = &d
-		in.CoachUserID = d.CoachUserID
-	}
-	if !isUUID(in.CoachUserID) {
-		return DeputyChange{}, invalid("coach")
 	}
 	var coachName string
 	err := db.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0`,
@@ -216,14 +231,14 @@ func SetCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Ac
 			}
 		}
 		if !unchanged {
-			if err := tellDeputy(ctx, db, today, batch, d.CoachUserID, []string{old.UserID}, false, ended); err != nil {
+			if err := tellDeputy(ctx, db, today, batch, d.CoachUserID, without([]string{old.UserID}, in.untold...), false, ended); err != nil {
 				return DeputyChange{}, err
 			}
 		}
 	} else if old != nil {
 		params.Before = periodText(old.First, old.Last)
 	}
-	if err := tellDeputy(ctx, db, coacheesDay(today, d.First), batch, d.CoachUserID, staff, true, params); err != nil {
+	if err := tellDeputy(ctx, db, coacheesDay(today, d.First), batch, d.CoachUserID, without(staff, in.untold...), true, params); err != nil {
 		return DeputyChange{}, err
 	}
 	users := []string{d.UserID, d.CoachUserID}
@@ -236,6 +251,11 @@ func SetCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Ac
 // RemoveCoachDeputy removes a deputy whose period has not ended (one that has started ends yesterday); ErrNotFound for an
 // unknown or ended one.
 func RemoveCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Actor, id string, batch *notify.Batch) (DeputyChange, error) {
+	return removeDeputy(ctx, db, now, today, actor, id, batch)
+}
+
+// removeDeputy is RemoveCoachDeputy without a notice for the accounts of not.
+func removeDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Actor, id string, batch *notify.Batch, not ...string) (DeputyChange, error) {
 	if !isUUID(id) {
 		return DeputyChange{}, ErrNotFound
 	}
@@ -260,11 +280,36 @@ func RemoveCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor
 		Before: d.Name + " · " + periodText(d.First, d.Last)}); err != nil {
 		return DeputyChange{}, err
 	}
-	if err := tellDeputy(ctx, db, coacheesDay(today, d.First), batch, d.CoachUserID, []string{d.UserID, d.CoachUserID}, true,
+	if err := tellDeputy(ctx, db, coacheesDay(today, d.First), batch, d.CoachUserID, without([]string{d.UserID, d.CoachUserID}, not...), true,
 		notify.Params{Subject: d.Name, Message: coachName}); err != nil {
 		return DeputyChange{}, err
 	}
 	return DeputyChange{Deputy: d, Users: []string{d.UserID, d.CoachUserID}}, nil
+}
+
+// endDeputies ends every period of a person who is no teacher any more, as the coach and as the deputy, from today on: one
+// that stays would let nobody act, or somebody who may not. The other one of each two and the coachees' families are told.
+func endDeputies(ctx context.Context, db TxDB, now, today time.Time, actor Actor, userID string) ([]string, error) {
+	rows, err := db.Query(ctx, `
+		SELECT deputy_id::text FROM coach_deputies WHERE $1::uuid IN (coach_user_id, deputy_user_id) AND upper(period) > $2::date ORDER BY deputy_id`,
+		userID, today.Format(time.DateOnly))
+	if err != nil {
+		return nil, fmt.Errorf("people: reading the deputies: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("people: reading the deputies: %w", err)
+	}
+	var users []string
+	batch := notify.NewBatch(actor.UserID, now)
+	for _, id := range ids {
+		c, err := removeDeputy(ctx, db, now, today, actor, id, batch, userID)
+		if err != nil {
+			return nil, err
+		}
+		users = append(users, c.Users...)
+	}
+	return users, batch.Close(ctx, db)
 }
 
 // deputyToday is the account of the deputy of a coach today, "" without one (a coach has at most one on a day).

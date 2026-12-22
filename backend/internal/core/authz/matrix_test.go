@@ -101,6 +101,7 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.StaffService/PreviewStaffExit":      schoolAdmin,
 	"/schulkern.core.v1.StaffService/PlanStaffExit":         schoolAdmin,
 	"/schulkern.core.v1.StaffService/LiftStaffExit":         schoolAdmin,
+	"/schulkern.core.v1.StaffService/CompleteStaffHandover": schoolAdmin,
 	"/schulkern.core.v1.StaffService/WithdrawStaffRecovery": office,
 	"/schulkern.core.v1.StaffService/ApproveStaffRecovery":  schoolAdmin,
 	"/schulkern.core.v1.StaffService/DeclineStaffRecovery":  schoolAdmin,

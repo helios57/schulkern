@@ -394,6 +394,12 @@
                       <span data-e2e="people.import.change.classText">{{
                         i18n.t('people.import.classRestored', { name: c.personName })
                       }}</span>
+                    } @else if (c.field === 'left') {
+                      <span data-e2e="people.import.change.left">{{ i18n.t('people.import.left') }}</span>
+                    } @else if (c.field === 'class_teacher_unavailable') {
+                      <span data-e2e="people.import.change.classText">{{
+                        i18n.t('people.import.classTeacherUnavailable', { name: c.after })
+                      }}</span>
                     } @else if (c.field === 'class_restored_teacher') {
                       <span data-e2e="people.import.change.classText">{{
                         i18n.t('people.import.classRestoredTeacher', { name: c.personName })

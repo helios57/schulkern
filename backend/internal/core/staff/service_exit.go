@@ -23,6 +23,14 @@ func exitProto(x *Exit) *corev1.StaffExit {
 		OverrideReason: x.OverrideNote, Version: x.Version, State: corev1.StaffExitState(corev1.StaffExitState_value["STAFF_EXIT_STATE_"+x.State])}
 }
 
+func itemsProto(items []people.HandoverItem) []*corev1.HandoverItem {
+	var out []*corev1.HandoverItem
+	for _, i := range items {
+		out = append(out, &corev1.HandoverItem{Kind: i.Kind, Count: int32(i.Count), Names: i.Names})
+	}
+	return out
+}
+
 func dayProto(d time.Time) *commonv1.LocalDate {
 	return &commonv1.LocalDate{Year: int32(d.Year()), Month: int32(d.Month()), Day: int32(d.Day())}
 }
@@ -57,14 +65,11 @@ func (s *Service) PreviewStaffExit(ctx context.Context, req *corev1.PreviewStaff
 	if err != nil {
 		return fail(err)
 	}
-	items, err := s.people.Holds(ctx, s.pool, req.GetUserId(), day.AddDate(0, 0, 1))
+	items, err := s.people.Holds(ctx, s.pool, req.GetUserId(), day)
 	if err != nil {
 		return fail(err)
 	}
-	out := &corev1.PreviewStaffExitResponse{}
-	for _, i := range items {
-		out.Items = append(out.Items, &corev1.HandoverItem{Kind: i.Kind, Count: int32(i.Count), Names: i.Names})
-	}
+	out := &corev1.PreviewStaffExitResponse{Items: itemsProto(items)}
 	for _, r := range authz.Role(roles).Each() {
 		if r.Staff() {
 			out.EndingRoles = append(out.EndingRoles, corev1.Role(corev1.Role_value["ROLE_"+r.Names()[0]]))
@@ -90,10 +95,16 @@ func (s *Service) PlanStaffExit(ctx context.Context, req *corev1.PlanStaffExitRe
 		return nil, err
 	}
 	in := ExitPlan{UserID: req.GetUserId(), SuccessorID: req.GetSuccessorUserId(), LastDay: dayOf(req.GetLastDay()), Message: req.GetMessage(),
-		OverrideNote: req.GetOverrideReason(), Version: req.GetVersion()}
+		OverrideNote: req.GetOverrideReason(), Version: req.GetVersion(), ReplacementID: req.GetReplacementUserId()}
 	out := &corev1.PlanStaffExitResponse{}
-	var warnings []string
+	var warnings Warnings
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "PlanStaffExit", out, func(tx pgx.Tx, now time.Time, batch *notify.Batch) error {
+		// A visitor of the demo sends no mail to a person who is no persona of it.
+		for _, id := range []string{in.UserID, in.SuccessorID, in.ReplacementID} {
+			if err := checkDemo(ctx, tx, s.domain, p.SessionID, id); err != nil {
+				return err
+			}
+		}
 		x, warned, err := PlanExit(ctx, tx, now, actor, p.SessionID, in, batch)
 		if err != nil {
 			warnings = warned
@@ -102,9 +113,9 @@ func (s *Service) PlanStaffExit(ctx context.Context, req *corev1.PlanStaffExitRe
 		out.Exit = exitProto(x)
 		return people.Announce(ctx, tx, now, x.UserID)
 	})
-	if len(warnings) > 0 {
-		// Nothing is stored: the same command with a reason goes through.
-		return &corev1.PlanStaffExitResponse{Warnings: warnings}, nil
+	if len(warnings.Codes) > 0 {
+		// Nothing is stored: the same command with what the warnings ask for goes through.
+		return &corev1.PlanStaffExitResponse{Warnings: warnings.Codes, SuccessorFor: warnings.For}, nil
 	}
 	return out, err
 }
@@ -117,10 +128,48 @@ func (s *Service) LiftStaffExit(ctx context.Context, req *corev1.LiftStaffExitRe
 	}
 	out := &corev1.LiftStaffExitResponse{}
 	return out, s.command(ctx, p, req.GetIdempotencyKey(), "LiftStaffExit", out, func(tx pgx.Tx, now time.Time, batch *notify.Batch) error {
+		if err := checkDemo(ctx, tx, s.domain, p.SessionID, req.GetUserId()); err != nil {
+			return err
+		}
 		x, err := LiftExit(ctx, tx, now, actor, p.SessionID, req.GetUserId(), req.GetVersion(), batch)
 		if err != nil {
 			return err
 		}
 		return people.Announce(ctx, tx, now, x.UserID)
 	})
+}
+
+// CompleteStaffHandover hands over what stayed open. See the contract in staff.proto.
+func (s *Service) CompleteStaffHandover(ctx context.Context, req *corev1.CompleteStaffHandoverRequest) (*corev1.CompleteStaffHandoverResponse, error) {
+	p, actor, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var handed people.HandedOver
+	out := &corev1.CompleteStaffHandoverResponse{}
+	if err := s.command(ctx, p, req.GetIdempotencyKey(), "CompleteStaffHandover", out, func(tx pgx.Tx, now time.Time, batch *notify.Batch) error {
+		for _, id := range []string{req.GetUserId(), req.GetSuccessorUserId()} {
+			if err := checkDemo(ctx, tx, s.domain, p.SessionID, id); err != nil {
+				return err
+			}
+		}
+		x, h, err := s.CompleteHandover(ctx, tx, now, actor, req.GetUserId(), req.GetSuccessorUserId(), req.GetVersion(), batch)
+		if err != nil {
+			return err
+		}
+		handed = h
+		out.Exit = exitProto(x)
+		if len(h.Open) > 0 {
+			items, err := s.people.Open(ctx, tx, x.UserID, x.LastDay)
+			out.Exit.Open = itemsProto(items)
+			return err
+		}
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	if len(handed.Facts) > 0 {
+		s.people.Told(ctx, handed.Facts...)
+	}
+	return out, nil
 }

@@ -124,6 +124,8 @@ func (s *student) name() string { return s.values["first_name"] + " " + s.values
 type staffMember struct {
 	id, externalID, first, last string
 	missing                     bool
+	// left: her exit was carried out and she has no staff role now; teaches: she may be given a class.
+	left, teaches bool
 }
 
 // account is an account an address of the files belongs to; planned accounts are those the run
@@ -132,6 +134,8 @@ type account struct {
 	id, name string
 	roles    authz.Role
 	planned  bool
+	// left: she was of the staff.
+	left bool
 }
 
 func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock bool) (*snapshot, error) {
@@ -302,13 +306,13 @@ func (s *snapshot) readAliases(ctx context.Context, db people.TxDB, lock string)
 // readStaff reads the staff of the roster into the snapshot.
 func (s *snapshot) readStaff(ctx context.Context, db people.TxDB) error {
 	rows, err := db.Query(ctx, `
-		SELECT user_id::text, external_id, first_name, last_name, missing_since IS NOT NULL FROM users
-		WHERE external_source = $1 ORDER BY user_id`, people.SourceRoster)
+		SELECT user_id::text, external_id, first_name, last_name, missing_since IS NOT NULL, `+people.LeftSQL+`, roles & $2 <> 0 AND status <> 'LOCKED'
+		FROM users u WHERE external_source = $1 ORDER BY user_id`, people.SourceRoster, int32(authz.RoleTeacher))
 	if err != nil {
 		return fmt.Errorf("adapters: reading staff: %w", err)
 	}
 	var m staffMember
-	if _, err := pgx.ForEachRow(rows, []any{&m.id, &m.externalID, &m.first, &m.last, &m.missing}, func() error {
+	if _, err := pgx.ForEachRow(rows, []any{&m.id, &m.externalID, &m.first, &m.last, &m.missing, &m.left, &m.teaches}, func() error {
 		copied := m
 		s.staff[copied.externalID] = &copied
 		return nil
@@ -357,14 +361,14 @@ func (s *snapshot) readAccounts(ctx context.Context, db people.TxDB, emails []st
 	if len(emails) == 0 {
 		return nil
 	}
-	rows, err := db.Query(ctx, `SELECT lower(email::text), user_id::text, first_name || ' ' || last_name, roles FROM users WHERE email = ANY($1::citext[])`, emails)
+	rows, err := db.Query(ctx, `SELECT lower(email::text), user_id::text, first_name || ' ' || last_name, roles, `+people.LeftSQL+` FROM users u WHERE email = ANY($1::citext[])`, emails)
 	if err != nil {
 		return fmt.Errorf("adapters: reading accounts: %w", err)
 	}
 	var email string
 	var a account
 	var roles int32
-	_, err = pgx.ForEachRow(rows, []any{&email, &a.id, &a.name, &roles}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&email, &a.id, &a.name, &roles, &a.left}, func() error {
 		copied := a
 		copied.roles = authz.Role(roles)
 		s.accounts[email] = &copied
@@ -1066,7 +1070,11 @@ func (r *rosterRun) staffRows(t table) error {
 		} else if e, ok := r.checkEmail(f, row.line, "email", ext, raw); ok {
 			email = e
 			if a := r.snap.accounts[e]; known == nil && a != nil {
-				r.problem(f, row.line, "email", "email_taken", ext)
+				code := "email_taken"
+				if a.left {
+					code = "email_left"
+				}
+				r.problem(f, row.line, "email", code, ext)
 			}
 		}
 		// The roles count only for a new staff member: a known account's roles are the school
@@ -1098,8 +1106,18 @@ func (r *rosterRun) staffRows(t table) error {
 			continue
 		}
 		name := first + " " + last
+		if known != nil && known.left {
+			// She left the school's staff: a file does not bring her back, the school admin hires her again on her page.
+			r.change(known.first+" "+known.last, ext, "left", "", "", corev1.RosterResult_ROSTER_RESULT_NOTE, "")
+			r.report.UnchangedCount++
+			continue
+		}
 		var id string
 		changed := false
+		teaches := roles.Has(authz.RoleTeacher)
+		if known != nil {
+			teaches = known.teaches
+		}
 		if known == nil {
 			r.report.NewCount++
 			r.change(name, ext, "person", "", strings.Join(roles.Names(), ","), corev1.RosterResult_ROSTER_RESULT_NEW, "")
@@ -1175,6 +1193,9 @@ func (r *rosterRun) staffRows(t table) error {
 						}
 					}
 				}
+			case c.teacherID != id && !teaches:
+				// No class goes to somebody without the role as a teacher or with a locked account.
+				r.change(name, ext, "class_teacher_unavailable", "", r.shownClass(className), corev1.RosterResult_ROSTER_RESULT_NOTE, "")
 			case known == nil || c.teacherID != id:
 				if known != nil {
 					changed = true
@@ -1214,7 +1235,7 @@ func (r *rosterRun) missingStaff() error {
 	sort.Strings(ids)
 	for _, ext := range ids {
 		m := r.snap.staff[ext]
-		if r.seenStaff[ext] || m.id == "" {
+		if r.seenStaff[ext] || m.id == "" || m.left {
 			continue
 		}
 		r.report.Missing = append(r.report.Missing, &corev1.RosterMissing{PersonId: m.id, Name: m.first + " " + m.last, ExternalId: ext,

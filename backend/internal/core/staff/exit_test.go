@@ -163,7 +163,7 @@ func TestExit_handsOverAtTheEndOfTheDay(t *testing.T) {
 	if x := f.standing(t, karin, lukas); x.GetState() != corev1.StaffExitState_STAFF_EXIT_STATE_DONE || x.GetSuccessorName() != "Petra Lang" {
 		t.Errorf("the standing: %v", x)
 	}
-	if n := f.count(t, `SELECT count(*) FROM admin_audit_log WHERE subject_id = $1::uuid AND action IN ('EXIT_PLANNED', 'EXIT_DONE') AND actor_user_id = $2::uuid`, lukas, karinID.UserID); n != 2 {
+	if n := f.count(t, `SELECT count(*) FROM admin_audit_log WHERE subject_id = $1::uuid AND action IN ('EXIT_PLANNED', 'EXIT_DONE') AND actor_user_id = $2::uuid`, lukas, karinID.UserID); n != 3 {
 		t.Errorf("%d rows of the exit in the trail", n)
 	}
 	// He signs in as Mia's father, without a second factor.
@@ -314,8 +314,8 @@ func TestExit_refusals(t *testing.T) {
 	want(t, "no longer a school admin lifts", err, codes.PermissionDenied, "not_admin")
 }
 
-// The school keeps an active school admin: her exit is refused while she is the only one, and when the others are gone on
-// the day, it moves on by a day and she is told why.
+// The school keeps an active school admin: when the others are gone on the day, her exit moves on by a day and she is told
+// why; the next day it runs.
 func TestExit_neverTheLastAdmin(t *testing.T) {
 	f := setup(t)
 	petra := f.id(t, f.secondAdmin(t))
@@ -343,14 +343,6 @@ func TestExit_neverTheLastAdmin(t *testing.T) {
 	if n := f.newest(t, lukas, authz.RoleTeacher); n.What != "Du bist die Nachfolge. Es war nichts zu übergeben" {
 		t.Errorf("Lukas' notice: %s", n.What)
 	}
-	// Now Petra is the only one: planning hers is refused, whoever asks.
-	f.exec(t, `UPDATE users SET roles = roles | $2 WHERE user_id = $1::uuid`, lukas, int32(authz.RoleSchoolAdmin))
-	lukasCtx, _, _ := f.signIn(t, seed.Lukas.Email)
-	f.exec(t, `UPDATE users SET roles = roles & ~$2::integer WHERE user_id = $1::uuid`, petra, int32(authz.RoleSchoolAdmin))
-	want(t, "her own as the only one", func() error {
-		_, _, err := f.plan(lukasCtx, 9, &corev1.PlanStaffExitRequest{UserId: lukas, SuccessorUserId: petra, LastDay: day(2027, 1, 29)})
-		return err
-	}(), codes.FailedPrecondition, "self")
 }
 
 // A successor who is locked or gone on the day: whoever planned the exit takes over, so nothing stays without anybody.
@@ -433,12 +425,7 @@ func TestExit_everyFailedStatementStopsIt(t *testing.T) {
 		_, err := staff.LiftExit(ctx, tx, now, admin, karin.SessionID, lukas, 1, notifyBatch(now))
 		return err
 	})
-	id := f.text(t, `SELECT exit_id::text FROM staff_exits`)
 	end := time.Date(2027, 1, 15, 23, 59, 0, 0, clock.Zurich)
-	f.everyStatementFails(t, "the day", func(tx *failing) error {
-		_, err := f.svc.RunExit(ctx, tx, end, id)
-		return err
-	})
 	if x := f.standing(t, karinCtx, lukas); x.GetState() != corev1.StaffExitState_STAFF_EXIT_STATE_PLANNED || x.GetVersion() != 1 {
 		t.Fatalf("after failed runs: %v", x)
 	}

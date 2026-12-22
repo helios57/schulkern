@@ -372,6 +372,9 @@ enum PersonStatus {
   PERSON_STATUS_LOCKED = 5;
   // Invited, and the mail server refused the address (slice 1A.7, UJ-17.S16).
   PERSON_STATUS_UNDELIVERABLE = 6;
+  // Was of the staff and left (slice 5C.3; UJ-11.S49): in the list of the staff only with this status as the filter. The
+  // school admin hires her again with SetRoles.
+  PERSON_STATUS_LEFT = 7;
 }
 
 // The rights of a guardian for one child (AGENTS.md §5).
@@ -418,6 +421,9 @@ message GetDashboardResponse {
   // The recoveries of staff members the caller can approve or decline (slice 5C.2; UJ-11.S3), the oldest first; for
   // the school admin only, never one she opened herself.
   repeated StaffRecovery recoveries = 9;
+  // The handovers of staff members who left that are still open (slice 5C.3; UJ-11.E49), the oldest first; for the school
+  // admin only.
+  repeated StaffHandover handovers = 10;
 }
 
 // The request that has waited longest: since when, and who owns the rule.

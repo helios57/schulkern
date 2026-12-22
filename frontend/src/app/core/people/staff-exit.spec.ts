@@ -8,7 +8,8 @@ import { I18n } from '../i18n/i18n';
 import { peopleDictionary } from './people.i18n';
 import { PeopleApi } from './people.api';
 import { StaffApi } from './staff.api';
-import { StaffExitPanel, itemText } from './staff-exit';
+import { itemText } from './exit-items';
+import { StaffExitPanel } from './staff-exit';
 
 /** The exit of a staff member on her page (UJ-11.S4, S41, E40): what the form sends, and what stays when it is refused. */
 describe('StaffExitPanel', () => {
@@ -21,6 +22,7 @@ describe('StaffExitPanel', () => {
     message: 'Danke',
     overrideReason: '',
     version,
+    open: [],
   });
   const row = (id: string, firstName: string, lastName: string, role: Role) => ({
     id,
@@ -91,6 +93,7 @@ describe('StaffExitPanel', () => {
     expect(item('classes', 1, ['3./4. Klasse'])).toBe('Klassenleitung 3./4. Klasse');
     expect(item('coachees', 1)).toBe('1 Coachee');
     expect(item('offerings', 6)).toBe('6 Angebote');
+    expect(item('sheets', 2, ['Töpfern', 'Holz'])).toBe('2 offene Abschlussbögen (Töpfern, Holz)');
     expect(item('threads', 2)).toBe('');
   });
 
@@ -102,7 +105,7 @@ describe('StaffExitPanel', () => {
           endingRoles: [Role.ROLE_TEACHER],
           children: ['Mia Meier'],
         }),
-      PlanStaffExit: () => of({ exit: exit(1n), warnings: [] }),
+      PlanStaffExit: () => of({ exit: exit(1n), warnings: [], successorFor: [] }),
     });
     await open();
     // She cannot be her own successor.
@@ -124,7 +127,9 @@ describe('StaffExitPanel', () => {
   });
 
   it('wants a reason for a successor without the teacher role', async () => {
-    const { at, type, save, open, sent } = await render({ PlanStaffExit: () => of({ exit: exit(1n), warnings: [] }) });
+    const { at, type, save, open, sent } = await render({
+      PlanStaffExit: () => of({ exit: exit(1n), warnings: [], successorFor: [] }),
+    });
     await open();
     await type('lastDay', '15.01.2027');
     await type('successor', 'andrea', 'change');
@@ -160,5 +165,67 @@ describe('StaffExitPanel', () => {
     await settle();
     expect(at<HTMLInputElement>('lastDay')!.value).toBe('22.01.2027');
     expect(at<HTMLInputElement>('message')!.value).toBe('Danke');
+  });
+
+  it('keeps everything typed when the server asks for a reason or a replacement the page did not know of', async () => {
+    const answers = [
+      { warnings: ['IS_SUCCESSOR'], successorFor: ['Simon Hunziker'] },
+      { warnings: ['SUCCESSOR_NO_TEACHER'], successorFor: [] },
+      { exit: exit(1n), warnings: [], successorFor: [] },
+    ];
+    const { at, type, save, open, sent } = await render({ PlanStaffExit: () => of(answers.shift()) });
+    await open();
+    await type('lastDay', '15.01.2027');
+    await type('successor', 'petra', 'change');
+    await type('message', 'Bis bald');
+    await save();
+    expect(at('isSuccessor')!.textContent).toContain('selbst als Nachfolge geplant für: Simon Hunziker.');
+    const typed = () => [at<HTMLInputElement>('lastDay')!.value, at<HTMLSelectElement>('successor')!.value];
+    expect(typed()).toEqual(['15.01.2027', 'petra']);
+    expect(at<HTMLInputElement>('message')!.value).toBe('Bis bald');
+    const plans = () => sent.filter(([name]) => name === 'PlanStaffExit');
+    await save();
+    expect(plans()).toHaveLength(1);
+    await type('replacement', 'andrea', 'change');
+    await save();
+    expect(plans().at(-1)![1]).toMatchObject({ replacementUserId: 'andrea', successorUserId: 'petra' });
+    // Andrea is no teacher: the reason is asked for, and nothing is lost.
+    expect(at('warning')!.textContent).toContain('Andrea Brunner hat die Rolle Lehrperson nicht.');
+    expect(typed()).toEqual(['15.01.2027', 'petra']);
+    await type('reason', 'Übernimmt ab Februar als Lehrperson');
+    await save();
+    expect(plans().at(-1)![1]).toMatchObject({
+      message: 'Bis bald',
+      replacementUserId: 'andrea',
+      overrideReason: 'Übernimmt ab Februar als Lehrperson',
+    });
+    expect(at('planned.text')).not.toBeNull();
+  });
+
+  it('shows a school admin what nobody took over, and hands it to the one she names', async () => {
+    const open = (version: bigint, state: StaffExitState, count: number) => ({
+      ...exit(version),
+      state,
+      open: count > 0 ? [{ kind: 'coachees', count, names: [] }] : [],
+    });
+    const { api, at, type, sent, settle } = await render({
+      GetStaffStanding: () => of({ exit: open(4n, StaffExitState.STAFF_EXIT_STATE_ENDED, 3) }),
+      CompleteStaffHandover: () => of({ exit: open(5n, StaffExitState.STAFF_EXIT_STATE_DONE, 0) }),
+    });
+    await api.load('lukas');
+    await settle();
+    expect(at('openHandover.items')!.textContent!.trim()).toBe('3 Coachees');
+    at('openHandover.save')!.click();
+    await settle();
+    expect(at('openHandover')!.querySelector('.sk-error')!.textContent).toContain('Bitte wählen, wer übernimmt.');
+    await type('openHandover.successor', 'petra', 'change');
+    at('openHandover.save')!.click();
+    await settle();
+    expect(sent.at(-1)).toMatchObject([
+      'CompleteStaffHandover',
+      { userId: 'lukas', successorUserId: 'petra', version: 4n },
+    ]);
+    expect(at('openHandover')).toBeNull();
+    expect(at('done')).not.toBeNull();
   });
 });

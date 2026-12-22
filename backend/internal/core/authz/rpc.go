@@ -41,6 +41,7 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.StaffService/PreviewStaffExit":      ActionStaffAndLinks,
 	"/schulkern.core.v1.StaffService/PlanStaffExit":         ActionStaffAndLinks,
 	"/schulkern.core.v1.StaffService/LiftStaffExit":         ActionStaffAndLinks,
+	"/schulkern.core.v1.StaffService/CompleteStaffHandover": ActionStaffAndLinks,
 	"/schulkern.core.v1.StaffService/WithdrawStaffRecovery": ActionStaffRecovery,
 	"/schulkern.core.v1.StaffService/OpenStaffRecovery":     ActionStaffRecovery,
 	"/schulkern.core.v1.StaffService/ApproveStaffRecovery":  ActionStaffAndLinks,

@@ -13,7 +13,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
-	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 )
@@ -164,12 +163,6 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 	if in.Opened != nil && *in.Opened != was.ClassFields {
 		return ClassSaved{}, settings.ErrStale
 	}
-	// The class teacher is checked only when she changes: a class whose teacher was locked meanwhile can still be renamed or moved.
-	if in.TeacherID == was.TeacherID {
-		teacherName = was.teacherName
-	} else if teacherName, err = classTeacherName(ctx, db, in.TeacherID); err != nil {
-		return ClassSaved{}, err
-	}
 	ov, err := overrides(ctx, db, "CLASS", in.ID)
 	if err != nil {
 		return ClassSaved{}, err
@@ -194,6 +187,13 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 			}
 			return ClassSaved{}, &NoCoachError{Names: names}
 		}
+	}
+	// The class teacher is checked only when she changes: a class whose teacher was locked meanwhile can still be renamed or
+	// moved. Her account comes after the students (the lock order).
+	if !teacherChanged {
+		teacherName = was.teacherName
+	} else if teacherName, err = classTeacherName(ctx, db, in.TeacherID); err != nil {
+		return ClassSaved{}, err
 	}
 	entry := func(field, before, after string) error {
 		return audit.Append(ctx, db, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.SettingsChanged,
@@ -532,20 +532,10 @@ func teacherJSON(class, teacher string) string {
 	return string(b)
 }
 
-// classTeacherName returns the name of an account that may be class teacher: a teacher who is not locked ("" for none).
+// classTeacherName holds and names an account that may be class teacher: a teacher who is not locked ("" for none).
 func classTeacherName(ctx context.Context, db Querier, id string) (string, error) {
 	if id == "" {
 		return "", nil
 	}
-	var name string
-	err := db.QueryRow(ctx, `
-		SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0 AND status <> 'LOCKED'`,
-		id, int32(authz.RoleTeacher)).Scan(&name)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", invalid("class_teacher")
-	}
-	if err != nil {
-		return "", fmt.Errorf("people: reading the class teacher: %w", err)
-	}
-	return name, nil
+	return heldTeacher(ctx, db, id, "class_teacher")
 }

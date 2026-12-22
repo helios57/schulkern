@@ -124,6 +124,7 @@ const PROBLEMS: Readonly<Record<string, readonly [I18nKey, I18nKey]>> = {
   roles_invalid: ['people.import.problem.roles_invalid', 'people.import.todo.roles_invalid'],
   duplicate_id: ['people.import.problem.duplicate_id', 'people.import.todo.duplicate_id'],
   email_taken: ['people.import.problem.email_taken', 'people.import.todo.email_taken'],
+  email_left: ['people.import.problem.email_left', 'people.import.todo.email_left'],
   class_unknown_year: ['people.import.problem.class_unknown_year', 'people.import.todo.class_unknown_year'],
   class_name_taken: ['people.import.problem.class_name_taken', 'people.import.todo.class_name_taken'],
   mail_domain: ['people.import.problem.mail_domain', 'people.import.todo.mail_domain'],

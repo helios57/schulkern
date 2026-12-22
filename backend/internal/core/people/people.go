@@ -300,7 +300,11 @@ func LinkGuardian(ctx context.Context, db DB, now time.Time, today time.Time, st
 			return "", false, false, fmt.Errorf("people: %w", err)
 		}
 	}
-	if _, err := db.Exec(ctx, `UPDATE users SET roles = roles | $2 WHERE user_id = $1::uuid`, userID, int32(authz.RoleGuardian)); err != nil {
+	// Somebody who left the school's staff and becomes a guardian: the account opens again as it was.
+	if _, err := db.Exec(ctx, `
+		UPDATE users SET roles = roles | $2, status = CASE WHEN roles = 0 THEN coalesce(status_before_lock, 'ACTIVE') ELSE status END,
+		       status_before_lock = CASE WHEN roles = 0 THEN NULL ELSE status_before_lock END
+		WHERE user_id = $1::uuid`, userID, int32(authz.RoleGuardian)); err != nil {
 		return "", false, false, fmt.Errorf("people: %w", err)
 	}
 	err = db.QueryRow(ctx, `SELECT guardian_id::text FROM guardians WHERE user_id = $1::uuid`, userID).Scan(&guardianID)
@@ -338,7 +342,12 @@ func LinkGuardian(ctx context.Context, db DB, now time.Time, today time.Time, st
 	return guardianID, created, true, nil
 }
 
-// AddStaff stores a staff member's account and returns the user ID.
+// LeftError: the address belongs to somebody who was of the staff and left; she is hired again on her page (SetRoles).
+type LeftError struct{ UserID string }
+
+func (e *LeftError) Error() string { return "people: the person was of the staff and left" }
+
+// AddStaff stores a staff member's account and returns the user ID; *LeftError for somebody who was of the staff before.
 func AddStaff(ctx context.Context, db DB, now time.Time, s NewStaff) (string, error) {
 	if !s.Roles.Valid() || !s.Roles.Staff() || s.Roles.Has(authz.RoleGuardian) || s.Roles.Has(authz.RoleStudentOS) {
 		return "", invalid("roles")
@@ -354,6 +363,13 @@ func AddStaff(ctx context.Context, db DB, now time.Time, s NewStaff) (string, er
 	}
 	if s.Locale != "" && i18n.Parse(string(s.Locale)) != s.Locale {
 		return "", invalid("locale")
+	}
+	var former string
+	switch err := db.QueryRow(ctx, `SELECT u.user_id::text FROM users u WHERE u.email = $1::citext AND `+LeftSQL, strings.TrimSpace(s.Email)).Scan(&former); {
+	case err == nil:
+		return "", &LeftError{UserID: former}
+	case !errors.Is(err, pgx.ErrNoRows):
+		return "", fmt.Errorf("people: reading an account: %w", err)
 	}
 	status := s.Status
 	if status == "" {

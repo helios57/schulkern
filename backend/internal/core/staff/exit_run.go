@@ -2,6 +2,7 @@ package staff
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"time"
@@ -15,10 +16,19 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
+
+// The end of the last day. The access ends first, in a transaction of its own (EndExit): it never waits for the handover,
+// and no failure of the handover leaves an account open. Then what the person holds goes over (HandOverExit). What nobody
+// can take, or a handover that fails as a whole, leaves the exit ENDED: a to-do of every school admin on the dashboard and
+// on the person's page, where one of them names who takes over (CompleteHandover).
 
 // JobExit carries out the exit planned for a person. Its payload names the exit alone: what it finds then decides.
 const JobExit = "staff.exit"
+
+// ErrNoHandover: no handover of the person is open.
+var ErrNoHandover = errors.New("staff: no handover is open")
 
 func enqueueExit(ctx context.Context, tx pgx.Tx, now time.Time, x *Exit) error {
 	return jobs.Enqueue(ctx, tx, now, jobs.New{Feature: jobs.FeatureCore, Kind: JobExit, RunAt: exitAt(x.LastDay),
@@ -26,7 +36,8 @@ func enqueueExit(ctx context.Context, tx pgx.Tx, now time.Time, x *Exit) error {
 }
 
 // runExit is the handler of JobExit. A second run of the same day finds the exit done; one queued for an earlier plan
-// finds a later day and leaves it to the job of that plan.
+// finds a later day and leaves it to the job of that plan. A handover that failed is tried again by the job runner; until
+// one succeeds, the to-do stands.
 func (s *Service) runExit(ctx context.Context, job jobs.Job) error {
 	id, err := decodeRecord(job.Payload)
 	if err != nil {
@@ -35,125 +46,303 @@ func (s *Service) runExit(ctx context.Context, job jobs.Job) error {
 		return nil
 	}
 	now := s.clock.Now()
-	var out ranExit
+	var ended EndedAccess
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		out, err = s.RunExit(ctx, tx, now, id)
+		ended, err = EndExit(ctx, tx, now, id)
 		return err
 	})
 	if err != nil {
 		return jobs.Classify("database", err)
 	}
-	if len(out.sessions) > 0 {
-		s.endSessions(out.sessions)
+	if len(ended.Sessions) > 0 {
+		s.endSessions(ended.Sessions)
 	}
-	if out.done {
-		s.people.Told(ctx, out.handed)
+	if ended.UserID != "" {
+		s.people.Told(ctx, ended.UserID)
+	}
+	s.wake()
+
+	var out people.HandedOver
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) {
+		out, err = s.HandOverExit(ctx, tx, now, id)
+		return err
+	})
+	if err != nil {
+		if told := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return s.tellOpen(ctx, tx, now, id) }); told != nil {
+			s.log.Error("staff: the open handover was not told", "class", "database")
+		}
+		s.wake()
+		return jobs.Classify("database", err)
+	}
+	if len(out.Facts) > 0 {
+		s.people.Told(ctx, out.Facts...)
 	}
 	s.wake()
 	return nil
 }
 
-type ranExit struct {
-	done     bool
-	sessions []string
-	handed   people.HandedOver
+// EndedAccess is what EndExit ended; the zero value when there was nothing to end.
+type EndedAccess struct {
+	UserID   string
+	Sessions []string
 }
 
-// RunExit carries an exit out in tx when it is still planned and its last day is over: what the person holds goes to the
-// successor, her staff roles end with everything signed in with them, and the successor reads what she took over. The
-// only active school admin does not leave: she is told, and the day moves on by one.
-func (s *Service) RunExit(ctx context.Context, tx pgx.Tx, now time.Time, id string) (ranExit, error) {
+// EndExit ends the access of a person whose planned last day is over: her staff roles and everything signed in with them.
+// It holds the accounts of the school admins, so that none of them leaves or is locked beside it. The only school admin
+// who can act does not leave: the day moves on by one, and the school admins are told.
+func EndExit(ctx context.Context, tx pgx.Tx, now time.Time, id string) (EndedAccess, error) {
 	x, err := scanExit(tx.QueryRow(ctx, exitQuery+`WHERE x.exit_id = $1::uuid AND x.state = 'PLANNED'`, id))
 	if err != nil || x == nil || exitAt(x.LastDay).After(now) {
-		return ranExit{}, err
+		return EndedAccess{}, err
 	}
-	// Every school admin's account is held, so that none of them leaves or is locked beside this exit.
-	ids, err := otherAdmins(ctx, tx, x.UserID)
+	others, err := otherAdmins(ctx, tx, x.UserID)
 	if err != nil {
-		return ranExit{}, err
+		return EndedAccess{}, err
 	}
-	named := append(slices.Clone(ids), x.UserID)
-	if x.SuccessorID != "" {
-		named = append(named, x.SuccessorID)
-	}
-	// The students first, then the accounts (the lock order): the handover takes them again.
-	after := x.LastDay.AddDate(0, 0, 1)
-	if err := s.people.LockHandover(ctx, tx, x.UserID, after); err != nil {
-		return ranExit{}, err
-	}
-	accounts, err := lockAccounts(ctx, tx, named...)
+	accounts, err := lockAccounts(ctx, tx, append(slices.Clone(others), x.UserID)...)
 	if err != nil {
-		return ranExit{}, err
+		return EndedAccess{}, err
 	}
 	if x, err = lockPlanned(ctx, tx, x.UserID); err != nil || x == nil || x.ID != id || exitAt(x.LastDay).After(now) {
-		return ranExit{}, err // changed, lifted or done meanwhile
+		return EndedAccess{}, err // changed, lifted or done meanwhile
 	}
-	batch := notify.NewBatch(x.PlannedBy, now)
-	others := slices.DeleteFunc(slices.Clone(ids), func(a string) bool {
-		return !accounts[a].admin()
-	})
 	leaver := accounts[x.UserID]
-	if leaver.status == string(auth.StatusActive) && leaver.roles.Has(authz.RoleSchoolAdmin) && len(others) == 0 {
-		return ranExit{}, s.postpone(ctx, tx, now, x, true)
-	}
-	successor := accounts[x.SuccessorID]
-	if !successor.roles.Staff() || successor.status == "LOCKED" {
-		// The successor is not there any more: the one who planned it takes over, or another school admin.
-		x.SuccessorID = x.PlannedBy
-		if !slices.Contains(others, x.SuccessorID) {
-			if len(others) == 0 {
-				// Nobody can act for the school just now (the only school admin is being recovered): the next day again.
-				return ranExit{}, s.postpone(ctx, tx, now, x, false)
-			}
-			x.SuccessorID = others[0]
-		}
-		successor = accounts[x.SuccessorID]
-		x.SuccessorName = successor.name
-	}
-	actor := people.Actor{UserID: x.PlannedBy, Roles: accounts[x.PlannedBy].roles}
-	handed, err := s.people.HandOver(ctx, tx, now, people.Handover{From: x.UserID, FromName: x.Name, To: x.SuccessorID, ToName: x.SuccessorName,
-		ToTeaches: successor.roles.Has(authz.RoleTeacher), After: after, Actor: actor}, batch)
-	if err != nil {
-		return ranExit{}, err
+	if leaver.status == string(auth.StatusActive) && leaver.roles.Has(authz.RoleSchoolAdmin) &&
+		!slices.ContainsFunc(others, func(id string) bool { return accounts[id].admin() }) {
+		return EndedAccess{}, postpone(ctx, tx, now, x)
 	}
 	sessions, err := people.EndStaffAccess(ctx, tx, now, x.PlannedBy, x.UserID)
 	if err != nil {
-		return ranExit{}, err
+		return EndedAccess{}, err
 	}
-	if _, err := tx.Exec(ctx, `
-		UPDATE staff_exits SET state = 'DONE', successor_id = $2::uuid, ended_at = $3, row_version = row_version + 1 WHERE exit_id = $1::uuid`,
-		x.ID, x.SuccessorID, now); err != nil {
-		return ranExit{}, fmt.Errorf("staff: ending an exit: %w", err)
+	if _, err := tx.Exec(ctx, `UPDATE staff_exits SET state = 'ENDED', ended_at = $2, row_version = row_version + 1 WHERE exit_id = $1::uuid`, x.ID, now); err != nil {
+		return EndedAccess{}, fmt.Errorf("staff: ending an exit: %w", err)
 	}
-	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.ExitDone,
-		SubjectKind: audit.KindStaff, SubjectID: x.UserID, RelatedID: x.SuccessorID, Field: "handover", Before: x.SuccessorName,
-		After: itemsText(handed.Items)}); err != nil {
-		return ranExit{}, err
+	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: x.PlannedBy, ActorRoles: accounts[x.PlannedBy].roles, Action: audit.ExitDone,
+		SubjectKind: audit.KindStaff, SubjectID: x.UserID, Field: "access"}); err != nil {
+		return EndedAccess{}, err
 	}
-	// The successor reads what she took over, also when it was she who planned the exit.
-	own := notify.NewBatch("", now)
-	if x.SuccessorID != x.PlannedBy {
-		own = batch
-	}
-	if _, err := own.Add(ctx, tx, notify.Notice{Kind: notify.KindStaffHandover, SubjectKind: notify.SubjectAccount, SubjectID: x.SuccessorID,
-		RelatedID: x.UserID, Params: notify.Params{Subject: x.Name, After: itemsText(handed.Items), Message: x.Message}}, x.SuccessorID); err != nil {
-		return ranExit{}, err
-	}
-	for _, b := range []*notify.Batch{batch, own} {
-		if err := b.Close(ctx, tx); err != nil {
-			return ranExit{}, err
-		}
-	}
-	for _, id := range []string{x.UserID, x.SuccessorID} {
-		if err := people.Announce(ctx, tx, now, id); err != nil {
-			return ranExit{}, err
-		}
-	}
-	return ranExit{done: true, sessions: sessions, handed: handed}, nil
+	return EndedAccess{UserID: x.UserID, Sessions: sessions}, people.Announce(ctx, tx, now, x.UserID)
 }
 
-// postpone moves an exit that cannot be carried out by a day; the only active school admin is told why hers does.
-func (s *Service) postpone(ctx context.Context, tx pgx.Tx, now time.Time, x *Exit, onlyAdmin bool) error {
+// HandOverExit hands over what a person whose access has ended holds: to her successor, and what she cannot take to the
+// one who planned the exit, else to another school admin who stays. Nothing happens when the handover is not open.
+func (s *Service) HandOverExit(ctx context.Context, tx pgx.Tx, now time.Time, id string) (people.HandedOver, error) {
+	x, err := scanExit(tx.QueryRow(ctx, exitQuery+`WHERE x.exit_id = $1::uuid AND x.state = 'ENDED'`, id))
+	if err != nil || x == nil {
+		return people.HandedOver{}, err
+	}
+	admins, err := stayingAdmins(ctx, tx, x)
+	if err != nil {
+		return people.HandedOver{}, err
+	}
+	x, accounts, err := s.lockHandover(ctx, tx, x, append(slices.Clone(admins), x.PlannedBy, x.SuccessorID)...)
+	if err != nil || x == nil {
+		return people.HandedOver{}, err
+	}
+	reason, successor, fallback := notify.HandoverFailed, x.SuccessorID, ""
+	switch a := accounts[x.SuccessorID]; {
+	case !a.roles.Staff():
+		reason, successor = notify.HandoverGone, ""
+	case a.status == "LOCKED":
+		reason, successor = notify.HandoverLocked, ""
+	}
+	for _, id := range append([]string{x.PlannedBy}, admins...) {
+		if fallback == "" && slices.Contains(admins, id) && accounts[id].admin() && id != successor {
+			fallback = id
+		}
+	}
+	batch := notify.NewBatch(x.PlannedBy, now).TellActor()
+	out, err := s.handOver(ctx, tx, now, x, accounts, handingOver{successor: successor, fallback: fallback, reason: reason,
+		actor: people.Actor{UserID: x.PlannedBy, Roles: accounts[x.PlannedBy].roles}}, batch)
+	if err != nil {
+		return people.HandedOver{}, err
+	}
+	return out, batch.Close(ctx, tx)
+}
+
+// CompleteHandover hands what is still open to the successor a school admin names; what she cannot take stays open.
+// planned is the version of the exit the admin's page shows.
+func (s *Service) CompleteHandover(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor, userID, successorID string, planned int64,
+	batch *notify.Batch) (*Exit, people.HandedOver, error) {
+	if !isUUID(userID) {
+		return nil, people.HandedOver{}, ErrNotFound
+	}
+	x, err := scanExit(tx.QueryRow(ctx, exitQuery+`WHERE x.user_id = $1::uuid AND x.state = 'ENDED'`, userID))
+	if err != nil {
+		return nil, people.HandedOver{}, err
+	}
+	if x == nil {
+		return nil, people.HandedOver{}, ErrNoHandover
+	}
+	if !isUUID(successorID) {
+		successorID = ""
+	}
+	x, accounts, err := s.lockHandover(ctx, tx, x, actor.UserID, successorID)
+	successor := accounts[successorID]
+	switch {
+	case err != nil:
+		return nil, people.HandedOver{}, err
+	case x == nil:
+		return nil, people.HandedOver{}, ErrNoHandover
+	case !accounts[actor.UserID].admin():
+		return nil, people.HandedOver{}, ErrNotAdmin
+	case x.Version != planned:
+		return nil, people.HandedOver{}, ErrStale
+	case !successor.roles.Staff() || successor.status == "LOCKED":
+		return nil, people.HandedOver{}, ErrSuccessor
+	}
+	out, err := s.handOver(ctx, tx, now, x, accounts, handingOver{successor: successorID, actor: actor}, batch)
+	if err != nil {
+		return nil, people.HandedOver{}, err
+	}
+	x, err = CurrentExit(ctx, tx, userID)
+	return x, out, err
+}
+
+// lockHandover takes the locks of a handover, the classes and students before the accounts, and reads the exit again under
+// them; nil when the handover is not open any more.
+func (s *Service) lockHandover(ctx context.Context, tx pgx.Tx, x *Exit, ids ...string) (*Exit, map[string]account, error) {
+	if err := s.people.LockHandover(ctx, tx, x.UserID, x.LastDay); err != nil {
+		return nil, nil, err
+	}
+	accounts, err := lockAccounts(ctx, tx, slices.DeleteFunc(append(ids, x.UserID), func(id string) bool { return id == "" })...)
+	if err != nil {
+		return nil, nil, err
+	}
+	x, err = scanExit(tx.QueryRow(ctx, exitQuery+`WHERE x.exit_id = $1::uuid AND x.state = 'ENDED' FOR UPDATE OF x`, x.ID))
+	return x, accounts, err
+}
+
+// handingOver is who takes over ("" for nobody) and why the fallback does.
+type handingOver struct {
+	successor, fallback, reason string
+	actor                       people.Actor
+}
+
+// handOver runs the handover under the locks, writes the trail, and tells whoever took something, and every school admin
+// when something stays open.
+func (s *Service) handOver(ctx context.Context, tx pgx.Tx, now time.Time, x *Exit, accounts map[string]account, to handingOver, batch *notify.Batch) (people.HandedOver, error) {
+	taker := func(id string) people.Taker {
+		if id == "" {
+			return people.Taker{}
+		}
+		return people.Taker{ID: id, Name: accounts[id].name}
+	}
+	plan := people.HandoverPlan{From: x.UserID, FromName: x.Name, Successor: taker(to.successor), Fallback: taker(to.fallback), LastDay: x.LastDay, Actor: to.actor}
+	out, err := s.people.HandOver(ctx, tx, now, plan, batch)
+	if err != nil {
+		return people.HandedOver{}, err
+	}
+	state, took := Done, plan.Successor.ID
+	if len(out.Open) > 0 {
+		state = Ended
+	}
+	if took == "" && len(out.Fallback) > 0 {
+		took = plan.Fallback.ID
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE staff_exits SET state = $2, successor_id = coalesce(NULLIF($3, '')::uuid, successor_id), row_version = row_version + 1 WHERE exit_id = $1::uuid`,
+		x.ID, state, took); err != nil {
+		return people.HandedOver{}, fmt.Errorf("staff: ending a handover: %w", err)
+	}
+	for _, t := range []struct {
+		people.Taker
+		items  []people.HandoverItem
+		notice notify.Params
+		told   bool
+	}{
+		// The successor reads also that there was nothing to hand over.
+		{plan.Successor, out.Successor, notify.Params{Message: x.Message}, len(out.Successor) > 0 || len(out.Fallback)+len(out.Open) == 0},
+		{plan.Fallback, out.Fallback, notify.Params{Before: to.reason, From: x.SuccessorName}, len(out.Fallback) > 0},
+	} {
+		if t.ID == "" || !t.told {
+			continue
+		}
+		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: to.actor.UserID, ActorRoles: to.actor.Roles, Action: audit.ExitDone,
+			SubjectKind: audit.KindStaff, SubjectID: x.UserID, RelatedID: t.ID, Field: "handover", Before: t.Name, After: itemsText(t.items)}); err != nil {
+			return people.HandedOver{}, err
+		}
+		t.notice.Subject, t.notice.After = x.Name, itemsText(t.items)
+		if _, err := batch.Add(ctx, tx, notify.Notice{Kind: notify.KindStaffHandover, SubjectKind: notify.SubjectAccount, SubjectID: t.ID, RelatedID: x.UserID,
+			Params: t.notice}, t.ID); err != nil {
+			return people.HandedOver{}, err
+		}
+		if err := people.Announce(ctx, tx, now, t.ID); err != nil {
+			return people.HandedOver{}, err
+		}
+	}
+	if err := people.Announce(ctx, tx, now, x.UserID); err != nil {
+		return people.HandedOver{}, err
+	}
+	if len(out.Open) > 0 {
+		return out, s.tellOpen(ctx, tx, now, x.ID)
+	}
+	return out, nil
+}
+
+// tellOpen tells every school admin, once, that the handover of an exit is open.
+func (s *Service) tellOpen(ctx context.Context, tx pgx.Tx, now time.Time, id string) error {
+	x, err := scanExit(tx.QueryRow(ctx, exitQuery+`WHERE x.exit_id = $1::uuid AND x.state = 'ENDED' AND x.told_open_at IS NULL FOR UPDATE OF x`, id))
+	if err != nil || x == nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE staff_exits SET told_open_at = $2 WHERE exit_id = $1::uuid`, id, now); err != nil {
+		return fmt.Errorf("staff: telling an open handover: %w", err)
+	}
+	items, err := s.people.Open(ctx, tx, x.UserID, x.LastDay)
+	if err != nil {
+		return err
+	}
+	if err := tellAdmins(ctx, tx, now, notify.Notice{Kind: notify.KindStaffHandover, RelatedID: x.UserID,
+		Params: notify.Params{Subject: x.Name, Before: notify.HandoverOpen, After: itemsText(items)}}); err != nil {
+		return err
+	}
+	return people.Announce(ctx, tx, now, x.UserID)
+}
+
+// tellAdmins gives every active school admin a notice of the school.
+func tellAdmins(ctx context.Context, tx pgx.Tx, now time.Time, n notify.Notice) error {
+	rows, err := tx.Query(ctx, `SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND status = 'ACTIVE' ORDER BY user_id`, int32(authz.RoleSchoolAdmin))
+	if err != nil {
+		return fmt.Errorf("staff: reading the school admins: %w", err)
+	}
+	admins, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return fmt.Errorf("staff: reading the school admins: %w", err)
+	}
+	batch := notify.NewBatch("", now)
+	n.SubjectKind = notify.SubjectAccount
+	for _, id := range admins {
+		n.SubjectID = id
+		if _, err := batch.Add(ctx, tx, n, id); err != nil {
+			return err
+		}
+	}
+	return batch.Close(ctx, tx)
+}
+
+// stayingAdmins are the other school admins who can act and do not leave on the same day or before.
+func stayingAdmins(ctx context.Context, tx pgx.Tx, x *Exit) ([]string, error) {
+	ids, err := otherAdmins(ctx, tx, x.UserID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, `SELECT user_id::text FROM staff_exits WHERE user_id = ANY($1::uuid[]) AND state = 'PLANNED' AND last_day <= $2::date`,
+		append([]string{}, ids...), dayText(x.LastDay))
+	if err != nil {
+		return nil, fmt.Errorf("staff: reading the exits of the school admins: %w", err)
+	}
+	leaving, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("staff: reading the exits of the school admins: %w", err)
+	}
+	return slices.DeleteFunc(ids, func(id string) bool { return slices.Contains(leaving, id) }), nil
+}
+
+// postpone moves the exit of the only school admin who can act by a day. She is told why, and so is every other school
+// admin whose account is active but cannot act just now (a recovery).
+func postpone(ctx context.Context, tx pgx.Tx, now time.Time, x *Exit) error {
 	next := *x
 	next.LastDay = x.LastDay.AddDate(0, 0, 1)
 	for !exitAt(next.LastDay).After(now) {
@@ -166,20 +355,34 @@ func (s *Service) postpone(ctx context.Context, tx pgx.Tx, now time.Time, x *Exi
 		Field: "exit", Before: exitText(x), After: exitText(&next)}); err != nil {
 		return err
 	}
-	batch := notify.NewBatch("", now)
-	told := x.UserID
-	if !onlyAdmin {
-		told = ""
-	}
-	if _, err := batch.Add(ctx, tx, notify.Notice{Kind: notify.KindStaffExit, SubjectKind: notify.SubjectAccount, SubjectID: x.UserID, RelatedID: x.UserID,
-		Params: notify.Params{Before: dayText(x.LastDay), After: dayText(next.LastDay), Subject: notify.ExitOnlyAdmin, From: x.SuccessorName}}, told); err != nil {
-		return err
-	}
-	if err := batch.Close(ctx, tx); err != nil {
+	if err := tellAdmins(ctx, tx, now, notify.Notice{Kind: notify.KindStaffExit, RelatedID: x.UserID,
+		Params: notify.Params{Before: dayText(x.LastDay), After: dayText(next.LastDay), Subject: x.Name, From: notify.ExitOnlyAdmin}}); err != nil {
 		return err
 	}
 	if err := enqueueExit(ctx, tx, now, &next); err != nil {
 		return err
 	}
 	return people.Announce(ctx, tx, now, x.UserID)
+}
+
+// OpenHandovers are the handovers still open, the oldest first, for the dashboard of the school admins
+// (people.Service.WithHandovers).
+func (s *Service) OpenHandovers(ctx context.Context, db people.Querier) ([]*corev1.StaffHandover, error) {
+	rows, err := db.Query(ctx, exitQuery+`WHERE x.state = 'ENDED' ORDER BY x.ended_at, x.exit_id`)
+	if err != nil {
+		return nil, fmt.Errorf("staff: reading the open handovers: %w", err)
+	}
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*Exit, error) { return scanExit(r) })
+	if err != nil {
+		return nil, fmt.Errorf("staff: reading the open handovers: %w", err)
+	}
+	var out []*corev1.StaffHandover
+	for _, x := range list {
+		items, err := s.people.Open(ctx, db, x.UserID, x.LastDay)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, &corev1.StaffHandover{UserId: x.UserID, Name: x.Name, Open: itemsProto(items)})
+	}
+	return out, nil
 }

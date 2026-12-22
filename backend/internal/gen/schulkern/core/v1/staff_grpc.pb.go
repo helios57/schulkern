@@ -31,6 +31,7 @@ const (
 	StaffService_PreviewStaffExit_FullMethodName      = "/schulkern.core.v1.StaffService/PreviewStaffExit"
 	StaffService_PlanStaffExit_FullMethodName         = "/schulkern.core.v1.StaffService/PlanStaffExit"
 	StaffService_LiftStaffExit_FullMethodName         = "/schulkern.core.v1.StaffService/LiftStaffExit"
+	StaffService_CompleteStaffHandover_FullMethodName = "/schulkern.core.v1.StaffService/CompleteStaffHandover"
 )
 
 // StaffServiceClient is the client API for StaffService service.
@@ -40,7 +41,7 @@ const (
 // Authorization (PROFILES §3, *Roles, staff lifecycle, guardian links and flags, account locks*): the secretary and the
 // school admin read what is under way and open a recovery; the school admin alone approves or declines one. Everyone
 // else gets PERMISSION_DENIED.
-// An exit is planned, changed and lifted by the school admin alone.
+// An exit is planned, changed and lifted, and an open handover completed, by the school admin alone.
 type StaffServiceClient interface {
 	// What is under way for a staff member, as her page shows it: her open recovery, or one decided within the last 7
 	// days, and her planned exit, or the one carried out while she has no staff role since. NOT_FOUND "not found" for an account without a staff role or an ID that is no UUID.
@@ -82,22 +83,32 @@ type StaffServiceClient interface {
 	// calendar).
 	PreviewStaffExit(ctx context.Context, in *PreviewStaffExitRequest, opts ...grpc.CallOption) (*PreviewStaffExitResponse, error)
 	// Plans a staff member's exit on a last day with a successor, or changes the planned one (UJ-11.S4, S41, E40). Nothing
-	// else changes until 23:59 of that day; then, in one transaction, the classes she leads, her coachees, what every feature
-	// keeps in her name (offerings, modules) and her periods as a deputy go to the successor, her staff roles, sessions and
-	// API keys end, and everyone concerned is told once. An account with another role (a guardian) stays with it, any other
-	// is locked. She and the successor get a notice of each change with the message. SUCCESSOR_NO_TEACHER in the warnings
-	// (the successor of a teacher has no teacher role) holds the plan back until override_reason is given (audited).
+	// else changes until 23:59 of that day; then her staff roles, sessions, sign-in links and API keys end, and after that,
+	// independently of it, the classes she leads, her coachees, what every feature keeps in her name (offerings, open
+	// completion sheets, modules) and her periods as a deputy go to the successor, and everyone concerned is told once. What
+	// the successor cannot take goes to the school admin who planned it, and what nobody can take stays open
+	// (CompleteStaffHandover). An account with another role (a guardian) stays with it, any other is locked. The day of the
+	// only school admin who can act moves on by one. She and the successor get a notice of each change with the message.
+	// Two warnings hold the plan back: SUCCESSOR_NO_TEACHER (the successor of a teacher has no teacher role) until
+	// override_reason is given (audited), and IS_SUCCESSOR (she is the successor of somebody who leaves on that day or
+	// later, successor_for) until replacement_user_id names who takes her place there.
 	// INVALID_ARGUMENT "last_day" (none, over, or more than two years ahead), "successor" (none, the person herself, no
 	// staff member, a locked account, or one who leaves by then), "message" (longer than 200 characters or more than one
 	// line), "reason" (longer than 500 characters), "idempotency_key" (not a UUID, or already used for another command).
-	// FAILED_PRECONDITION "self" for the own account, "last_admin" when no active school admin would be left,
-	// "STEP_UP_REQUIRED" with a second factor older than 10 minutes. ABORTED "stale" when the exit was planned, changed or
+	// FAILED_PRECONDITION "self" for the own account, "STEP_UP_REQUIRED" with a second factor older than 10 minutes, "demo"
+	// for the account of a tester from a demo session. ABORTED "stale" when the exit was planned, changed or
 	// lifted since version was read. NOT_FOUND "not found".
 	PlanStaffExit(ctx context.Context, in *PlanStaffExitRequest, opts ...grpc.CallOption) (*PlanStaffExitResponse, error)
 	// Lifts the planned exit (UJ-11.S41): on the day nothing happens; she and the successor are told. FAILED_PRECONDITION
-	// "no_exit" when none is planned, "self" and "STEP_UP_REQUIRED" as for PlanStaffExit. ABORTED "stale" as there.
+	// "no_exit" when none is planned, "self", "STEP_UP_REQUIRED" and "demo" as for PlanStaffExit. ABORTED "stale" as there.
 	// NOT_FOUND "not found". INVALID_ARGUMENT "idempotency_key" (not a UUID, or already used for another command).
 	LiftStaffExit(ctx context.Context, in *LiftStaffExitRequest, opts ...grpc.CallOption) (*LiftStaffExitResponse, error)
+	// Hands over what is still open after somebody left (UJ-11.E49): everything the named successor can take goes to her, and
+	// everyone concerned is told; the answer shows what is open now. INVALID_ARGUMENT "successor" (none, no staff member or a
+	// locked account), "idempotency_key" (not a UUID, or already used for another command). FAILED_PRECONDITION "no_handover"
+	// when none is open, "demo" as for PlanStaffExit. ABORTED "stale" when the exit changed since version was read. NOT_FOUND
+	// "not found".
+	CompleteStaffHandover(ctx context.Context, in *CompleteStaffHandoverRequest, opts ...grpc.CallOption) (*CompleteStaffHandoverResponse, error)
 }
 
 type staffServiceClient struct {
@@ -188,6 +199,16 @@ func (c *staffServiceClient) LiftStaffExit(ctx context.Context, in *LiftStaffExi
 	return out, nil
 }
 
+func (c *staffServiceClient) CompleteStaffHandover(ctx context.Context, in *CompleteStaffHandoverRequest, opts ...grpc.CallOption) (*CompleteStaffHandoverResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CompleteStaffHandoverResponse)
+	err := c.cc.Invoke(ctx, StaffService_CompleteStaffHandover_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // StaffServiceServer is the server API for StaffService service.
 // All implementations must embed UnimplementedStaffServiceServer
 // for forward compatibility.
@@ -195,7 +216,7 @@ func (c *staffServiceClient) LiftStaffExit(ctx context.Context, in *LiftStaffExi
 // Authorization (PROFILES §3, *Roles, staff lifecycle, guardian links and flags, account locks*): the secretary and the
 // school admin read what is under way and open a recovery; the school admin alone approves or declines one. Everyone
 // else gets PERMISSION_DENIED.
-// An exit is planned, changed and lifted by the school admin alone.
+// An exit is planned, changed and lifted, and an open handover completed, by the school admin alone.
 type StaffServiceServer interface {
 	// What is under way for a staff member, as her page shows it: her open recovery, or one decided within the last 7
 	// days, and her planned exit, or the one carried out while she has no staff role since. NOT_FOUND "not found" for an account without a staff role or an ID that is no UUID.
@@ -237,22 +258,32 @@ type StaffServiceServer interface {
 	// calendar).
 	PreviewStaffExit(context.Context, *PreviewStaffExitRequest) (*PreviewStaffExitResponse, error)
 	// Plans a staff member's exit on a last day with a successor, or changes the planned one (UJ-11.S4, S41, E40). Nothing
-	// else changes until 23:59 of that day; then, in one transaction, the classes she leads, her coachees, what every feature
-	// keeps in her name (offerings, modules) and her periods as a deputy go to the successor, her staff roles, sessions and
-	// API keys end, and everyone concerned is told once. An account with another role (a guardian) stays with it, any other
-	// is locked. She and the successor get a notice of each change with the message. SUCCESSOR_NO_TEACHER in the warnings
-	// (the successor of a teacher has no teacher role) holds the plan back until override_reason is given (audited).
+	// else changes until 23:59 of that day; then her staff roles, sessions, sign-in links and API keys end, and after that,
+	// independently of it, the classes she leads, her coachees, what every feature keeps in her name (offerings, open
+	// completion sheets, modules) and her periods as a deputy go to the successor, and everyone concerned is told once. What
+	// the successor cannot take goes to the school admin who planned it, and what nobody can take stays open
+	// (CompleteStaffHandover). An account with another role (a guardian) stays with it, any other is locked. The day of the
+	// only school admin who can act moves on by one. She and the successor get a notice of each change with the message.
+	// Two warnings hold the plan back: SUCCESSOR_NO_TEACHER (the successor of a teacher has no teacher role) until
+	// override_reason is given (audited), and IS_SUCCESSOR (she is the successor of somebody who leaves on that day or
+	// later, successor_for) until replacement_user_id names who takes her place there.
 	// INVALID_ARGUMENT "last_day" (none, over, or more than two years ahead), "successor" (none, the person herself, no
 	// staff member, a locked account, or one who leaves by then), "message" (longer than 200 characters or more than one
 	// line), "reason" (longer than 500 characters), "idempotency_key" (not a UUID, or already used for another command).
-	// FAILED_PRECONDITION "self" for the own account, "last_admin" when no active school admin would be left,
-	// "STEP_UP_REQUIRED" with a second factor older than 10 minutes. ABORTED "stale" when the exit was planned, changed or
+	// FAILED_PRECONDITION "self" for the own account, "STEP_UP_REQUIRED" with a second factor older than 10 minutes, "demo"
+	// for the account of a tester from a demo session. ABORTED "stale" when the exit was planned, changed or
 	// lifted since version was read. NOT_FOUND "not found".
 	PlanStaffExit(context.Context, *PlanStaffExitRequest) (*PlanStaffExitResponse, error)
 	// Lifts the planned exit (UJ-11.S41): on the day nothing happens; she and the successor are told. FAILED_PRECONDITION
-	// "no_exit" when none is planned, "self" and "STEP_UP_REQUIRED" as for PlanStaffExit. ABORTED "stale" as there.
+	// "no_exit" when none is planned, "self", "STEP_UP_REQUIRED" and "demo" as for PlanStaffExit. ABORTED "stale" as there.
 	// NOT_FOUND "not found". INVALID_ARGUMENT "idempotency_key" (not a UUID, or already used for another command).
 	LiftStaffExit(context.Context, *LiftStaffExitRequest) (*LiftStaffExitResponse, error)
+	// Hands over what is still open after somebody left (UJ-11.E49): everything the named successor can take goes to her, and
+	// everyone concerned is told; the answer shows what is open now. INVALID_ARGUMENT "successor" (none, no staff member or a
+	// locked account), "idempotency_key" (not a UUID, or already used for another command). FAILED_PRECONDITION "no_handover"
+	// when none is open, "demo" as for PlanStaffExit. ABORTED "stale" when the exit changed since version was read. NOT_FOUND
+	// "not found".
+	CompleteStaffHandover(context.Context, *CompleteStaffHandoverRequest) (*CompleteStaffHandoverResponse, error)
 	mustEmbedUnimplementedStaffServiceServer()
 }
 
@@ -286,6 +317,9 @@ func (UnimplementedStaffServiceServer) PlanStaffExit(context.Context, *PlanStaff
 }
 func (UnimplementedStaffServiceServer) LiftStaffExit(context.Context, *LiftStaffExitRequest) (*LiftStaffExitResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method LiftStaffExit not implemented")
+}
+func (UnimplementedStaffServiceServer) CompleteStaffHandover(context.Context, *CompleteStaffHandoverRequest) (*CompleteStaffHandoverResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CompleteStaffHandover not implemented")
 }
 func (UnimplementedStaffServiceServer) mustEmbedUnimplementedStaffServiceServer() {}
 func (UnimplementedStaffServiceServer) testEmbeddedByValue()                      {}
@@ -452,6 +486,24 @@ func _StaffService_LiftStaffExit_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _StaffService_CompleteStaffHandover_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CompleteStaffHandoverRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(StaffServiceServer).CompleteStaffHandover(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: StaffService_CompleteStaffHandover_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(StaffServiceServer).CompleteStaffHandover(ctx, req.(*CompleteStaffHandoverRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // StaffService_ServiceDesc is the grpc.ServiceDesc for StaffService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -490,6 +542,10 @@ var StaffService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "LiftStaffExit",
 			Handler:    _StaffService_LiftStaffExit_Handler,
+		},
+		{
+			MethodName: "CompleteStaffHandover",
+			Handler:    _StaffService_CompleteStaffHandover_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

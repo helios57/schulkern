@@ -10,7 +10,7 @@ import { Timestamp } from "../../../google/protobuf/timestamp";
 import { LocalDate, StudentLevel } from "../../common/v1/types";
 import { OwnerRole, ownerRoleFromJSON, ownerRoleToJSON } from "./override";
 import { Role, roleFromJSON, roleToJSON } from "./session";
-import { StaffRecovery } from "./staff";
+import { StaffHandover, StaffRecovery } from "./staff";
 
 export const protobufPackage = "schulkern.core.v1";
 
@@ -138,6 +138,11 @@ export enum PersonStatus {
   PERSON_STATUS_LOCKED = 5,
   /** PERSON_STATUS_UNDELIVERABLE - Invited, and the mail server refused the address (slice 1A.7, UJ-17.S16). */
   PERSON_STATUS_UNDELIVERABLE = 6,
+  /**
+   * PERSON_STATUS_LEFT - Was of the staff and left (slice 5C.3; UJ-11.S49): in the list of the staff only with this status as the filter. The
+   * school admin hires her again with SetRoles.
+   */
+  PERSON_STATUS_LEFT = 7,
   UNRECOGNIZED = -1,
 }
 
@@ -164,6 +169,9 @@ export function personStatusFromJSON(object: any): PersonStatus {
     case 6:
     case "PERSON_STATUS_UNDELIVERABLE":
       return PersonStatus.PERSON_STATUS_UNDELIVERABLE;
+    case 7:
+    case "PERSON_STATUS_LEFT":
+      return PersonStatus.PERSON_STATUS_LEFT;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -187,6 +195,8 @@ export function personStatusToJSON(object: PersonStatus): string {
       return "PERSON_STATUS_LOCKED";
     case PersonStatus.PERSON_STATUS_UNDELIVERABLE:
       return "PERSON_STATUS_UNDELIVERABLE";
+    case PersonStatus.PERSON_STATUS_LEFT:
+      return "PERSON_STATUS_LEFT";
     case PersonStatus.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -508,6 +518,11 @@ export interface GetDashboardResponse {
    * the school admin only, never one she opened herself.
    */
   recoveries: StaffRecovery[];
+  /**
+   * The handovers of staff members who left that are still open (slice 5C.3; UJ-11.E49), the oldest first; for the school
+   * admin only.
+   */
+  handovers: StaffHandover[];
 }
 
 /** The request that has waited longest: since when, and who owns the rule. */
@@ -3072,6 +3087,7 @@ function createBaseGetDashboardResponse(): GetDashboardResponse {
     openRequests: 0,
     oldestRequest: undefined,
     recoveries: [],
+    handovers: [],
   };
 }
 
@@ -3103,6 +3119,9 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
     }
     for (const v of message.recoveries) {
       StaffRecovery.encode(v!, writer.uint32(74).fork()).join();
+    }
+    for (const v of message.handovers) {
+      StaffHandover.encode(v!, writer.uint32(82).fork()).join();
     }
     return writer;
   },
@@ -3192,6 +3211,14 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
             message.recoveries.push(StaffRecovery.decode(reader, reader.uint32()));
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.handovers.push(StaffHandover.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3241,6 +3268,9 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
       recoveries: globalThis.Array.isArray(object?.recoveries)
         ? object.recoveries.map((e: any) => StaffRecovery.fromJSON(e))
         : [],
+      handovers: globalThis.Array.isArray(object?.handovers)
+        ? object.handovers.map((e: any) => StaffHandover.fromJSON(e))
+        : [],
     };
   },
 
@@ -3273,6 +3303,9 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
     if (message.recoveries?.length) {
       obj.recoveries = message.recoveries.map((e) => StaffRecovery.toJSON(e));
     }
+    if (message.handovers?.length) {
+      obj.handovers = message.handovers.map((e) => StaffHandover.toJSON(e));
+    }
     return obj;
   },
 
@@ -3294,6 +3327,7 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
       ? OldestRequest.fromPartial(object.oldestRequest)
       : undefined;
     message.recoveries = object.recoveries?.map((e) => StaffRecovery.fromPartial(e)) || [];
+    message.handovers = object.handovers?.map((e) => StaffHandover.fromPartial(e)) || [];
     return message;
   },
 };

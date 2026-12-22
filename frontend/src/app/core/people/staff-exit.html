@@ -33,7 +33,7 @@
         [label]="i18n.t('people.exit.successor')"
         [error]="missing() === 'successor' ? i18n.t('people.exit.error.successor') : undefined"
       >
-        <select skInput name="successor" (change)="successor.set(text($event))" data-e2e="people.exit.successor">
+        <select skInput name="successor" (change)="choose($event)" data-e2e="people.exit.successor">
           <option value="" [selected]="successor() === ''">{{ i18n.t('people.exit.successor.choose') }}</option>
           @for (row of staff(); track row.id) {
             <option [value]="row.id" [selected]="row.id === successor()">
@@ -43,12 +43,30 @@
         </select>
       </sk-field>
     </div>
-    @if (noTeacher() && chosen(); as row) {
+    @if (successorFor().length > 0) {
+      <div class="sk-banner sk-vstack" role="alert" data-e2e="people.exit.isSuccessor">
+        <p class="sk-sm sk-m0">
+          {{ i18n.t('people.exit.isSuccessor', { name: name(), names: successorFor().join(', ') }) }}
+        </p>
+        <sk-field
+          [label]="i18n.t('people.exit.replacement', { names: successorFor().join(', ') })"
+          [error]="missing() === 'replacement' ? i18n.t('people.exit.replacement.missing') : undefined"
+        >
+          <select skInput name="replacement" (change)="replace($event)" data-e2e="people.exit.replacement">
+            <option value="" [selected]="replacement() === ''">{{ i18n.t('people.exit.successor.choose') }}</option>
+            @for (row of staff(); track row.id) {
+              <option [value]="row.id" [selected]="row.id === replacement()">
+                {{ row.firstName }} {{ row.lastName }} · {{ roles(row) }}
+              </option>
+            }
+          </select>
+        </sk-field>
+      </div>
+    }
+    @if (noTeacher()) {
       <div class="sk-banner sk-vstack" role="alert" data-e2e="people.exit.warning">
         <p class="sk-sm sk-m0">
-          <span class="sk-strong">{{
-            i18n.t('people.exit.noTeacher', { name: `${row.firstName} ${row.lastName}` })
-          }}</span>
+          <span class="sk-strong">{{ i18n.t('people.exit.noTeacher', { name: withoutRole() }) }}</span>
           {{ i18n.t('people.exit.noTeacher.text') }}
         </p>
         <sk-field
@@ -155,6 +173,47 @@
           </button>
           <button skButton type="button" [disabled]="busy()" (click)="lift(x)" data-e2e="people.exit.lift">
             {{ i18n.t('people.exit.lift') }}
+          </button>
+        </div>
+      }
+      @if (problem(); as key) {
+        <p class="sk-error sk-m0" role="alert" data-e2e="people.exit.problem">{{ i18n.t(key) }}</p>
+      }
+    </section>
+  } @else if (x.state === states.STAFF_EXIT_STATE_ENDED) {
+    <section class="sk-sheet sk-vstack" aria-labelledby="pd-xo" data-e2e="people.exit.openHandover">
+      <h2 class="sk-h2 sk-m0" id="pd-xo">{{ i18n.t('people.exit.open') }}</h2>
+      <p class="sk-sm sk-m0">
+        {{ i18n.t('people.exit.open.text', { name: name(), day: dayText(x.lastDay) }) }}
+        <span class="sk-strong" data-e2e="people.exit.openHandover.items">{{
+          open() || i18n.t('people.exit.nothing')
+        }}</span>
+      </p>
+      @if (admin()) {
+        <sk-field
+          [label]="i18n.t('people.exit.open.successor')"
+          [error]="missing() === 'successor' ? i18n.t('people.exit.error.taker') : undefined"
+        >
+          <select skInput name="taker" (change)="choose($event)" data-e2e="people.exit.openHandover.successor">
+            <option value="" [selected]="successor() === ''">{{ i18n.t('people.exit.successor.choose') }}</option>
+            @for (row of staff(); track row.id) {
+              <option [value]="row.id" [selected]="row.id === successor()">
+                {{ row.firstName }} {{ row.lastName }} · {{ roles(row) }}
+              </option>
+            }
+          </select>
+        </sk-field>
+        <div class="sk-actions">
+          <button
+            skButton
+            variant="primary"
+            type="button"
+            [disabled]="busy()"
+            [attr.aria-busy]="busy() ? 'true' : null"
+            (click)="complete(x)"
+            data-e2e="people.exit.openHandover.save"
+          >
+            {{ i18n.t('people.exit.open.save') }}
           </button>
         </div>
       }

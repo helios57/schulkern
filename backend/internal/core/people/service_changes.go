@@ -416,7 +416,7 @@ func (s *Service) SetRoles(ctx context.Context, req *corev1.SetRolesRequest) (*c
 	}
 	if change != nil {
 		s.endSessions(change.Sessions)
-		s.facts(change.UserID)
+		s.facts(append(change.Coaches, change.UserID)...)
 		s.wake()
 	}
 	return out, nil

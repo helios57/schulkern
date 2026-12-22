@@ -125,7 +125,7 @@ var refusals = []struct {
 	{ErrLastDay, codes.InvalidArgument, "last_day"},
 	{ErrSuccessor, codes.InvalidArgument, "successor"},
 	{ErrMessage, codes.InvalidArgument, "message"},
-	{ErrLastAdmin, codes.FailedPrecondition, "last_admin"},
+	{ErrNoHandover, codes.FailedPrecondition, "no_handover"},
 	{ErrNoExit, codes.FailedPrecondition, "no_exit"},
 	{ErrStale, codes.Aborted, "stale"},
 	{ErrNotAdmin, codes.PermissionDenied, "not_admin"},
@@ -171,7 +171,7 @@ func (s *Service) GetStaffStanding(ctx context.Context, req *corev1.GetStaffStan
 		return nil, s.fail(ErrNotFound, "GetStaffStanding")
 	}
 	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users u WHERE u.user_id = $1::uuid AND (u.roles & $2 <> 0 OR EXISTS (
-		SELECT 1 FROM staff_exits x WHERE x.user_id = u.user_id AND x.state = 'DONE')))`,
+		SELECT 1 FROM staff_exits x WHERE x.user_id = u.user_id AND x.state IN ('ENDED', 'DONE'))))`,
 		req.GetUserId(), int32(authz.StaffRoles)).Scan(&staff); err != nil {
 		return nil, s.fail(err, "GetStaffStanding")
 	}
@@ -191,6 +191,13 @@ func (s *Service) GetStaffStanding(ctx context.Context, req *corev1.GetStaffStan
 		return nil, s.fail(err, "GetStaffStanding")
 	}
 	out.Exit = exitProto(x)
+	if x != nil && x.State == Ended {
+		items, err := s.people.Open(ctx, s.pool, x.UserID, x.LastDay)
+		if err != nil {
+			return nil, s.fail(err, "GetStaffStanding")
+		}
+		out.Exit.Open = itemsProto(items)
+	}
 	return out, nil
 }
 

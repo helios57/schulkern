@@ -351,9 +351,13 @@ func renderGuardian(key i18n.Key) func(l i18n.Locale, v View) Text {
 
 // renderRoles: a staff member's own roles before and after.
 func renderRoles(l i18n.Locale, v View) Text {
+	before := names(l, v.Params.Before, i18n.RoleKey)
+	if before == "" {
+		before = i18n.T(l, i18n.RoleNone, nil) // hired again
+	}
 	return Text{Topic: i18n.T(l, i18n.NoticeTopicRoles, nil), Link: "/",
 		What: i18n.T(l, i18n.NoticeRoles, map[string]string{
-			"before": names(l, v.Params.Before, i18n.RoleKey), "after": names(l, v.Params.After, i18n.RoleKey),
+			"before": before, "after": names(l, v.Params.After, i18n.RoleKey),
 		})}
 }
 

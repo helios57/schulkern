@@ -14,12 +14,7 @@ import {
 } from '@angular/core';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { PersonKind, PersonRow, PersonStatus } from '../../../gen/schulkern/core/v1/people';
-import {
-  HandoverItem,
-  PreviewStaffExitResponse,
-  StaffExit,
-  StaffExitState,
-} from '../../../gen/schulkern/core/v1/staff';
+import { PreviewStaffExitResponse, StaffExit, StaffExitState } from '../../../gen/schulkern/core/v1/staff';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
 import { DateDots } from '../../ui/date-input';
@@ -29,6 +24,7 @@ import { Icon } from '../../ui/icon';
 import { StepUpCancelled } from '../auth/step-up';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { ROLE_KEYS } from '../shell/shell';
+import { itemText } from './exit-items';
 import { numericDate, parseDate } from './labels';
 import { PeopleApi } from './people.api';
 import { StaffApi } from './staff.api';
@@ -36,36 +32,22 @@ import { StaffApi } from './staff.api';
 /** The longest message, in characters (people.MaxMessage on the server). */
 const MESSAGE_MAX = 200;
 
-/** The text of what goes over, for one and for more; a kind without one is left out. */
-const ITEM_KEYS: Readonly<Record<string, [I18nKey, I18nKey]>> = {
-  coachees: ['people.exit.item.coachee', 'people.exit.item.coachees'],
-  offerings: ['people.exit.item.offering', 'people.exit.item.offerings'],
-  modules: ['people.exit.item.module', 'people.exit.item.modules'],
-  deputies: ['people.exit.item.deputy', 'people.exit.item.deputies'],
-};
-
 /** The refusals the server names, each with the way forward. */
 const REFUSALS: Readonly<Record<string, I18nKey>> = {
   last_day: 'people.exit.error.lastDay',
   successor: 'people.exit.error.successor',
   message: 'people.exit.error.message',
-  last_admin: 'people.exit.error.lastAdmin',
   no_exit: 'people.exit.error.stale',
   stale: 'people.exit.error.stale',
   self: 'people.exit.error.self',
+  no_handover: 'people.exit.error.stale',
+  demo: 'people.exit.error.demo',
 };
-
-/** "Klassenleitung 3./4. Klasse", "10 Coachees": what goes to the successor, in the server's order. */
-export function itemText(i18n: Pick<I18n, 't'>, item: HandoverItem): string {
-  if (item.kind === 'classes') return i18n.t('people.exit.item.classes', { names: item.names.join(', ') });
-  const keys = ITEM_KEYS[item.kind];
-  return keys ? i18n.t(keys[item.count === 1 ? 0 : 1], { n: item.count }) : '';
-}
 
 /**
  * The exit of a staff member on her page (board PersonDetail, *vorgang*; slice 5C.3; UJ-11.S4, S41, E40): the form with
  * the last day, the successor and what the day will do, the planned exit with *Ändern* and *Austritt aufheben*, and what
- * became of it. The form keeps the version it was opened with: when somebody else changed the exit meanwhile, what was
+ * became of it. After the day, what nobody took over is listed until a school admin names who does (UJ-11.E49). The form keeps the version it was opened with: when somebody else changed the exit meanwhile, what was
  * typed stays and the page offers the new state.
  */
 @Component({
@@ -97,7 +79,12 @@ export class StaffExitPanel {
   protected readonly reason = signal('');
   protected readonly staff = signal<readonly PersonRow[]>([]);
   protected readonly preview = signal<PreviewStaffExitResponse | null>(null);
-  protected readonly missing = signal<'day' | 'successor' | 'reason' | null>(null);
+  protected readonly missing = signal<'day' | 'successor' | 'reason' | 'replacement' | null>(null);
+  /** Those whose successor she is herself, as the server named them, and who takes her place there. */
+  protected readonly successorFor = signal<readonly string[]>([]);
+  protected readonly replacement = signal('');
+  /** The server asked for a reason: a successor has no teacher role. */
+  private readonly reasonAsked = signal(false);
   protected readonly problem = signal<I18nKey | null>(null);
   protected readonly busy = signal(false);
   /** The version of the exit when the form was opened, 0 for a new one. */
@@ -107,7 +94,20 @@ export class StaffExitPanel {
   protected readonly stale = computed(() => this.problem() === 'people.exit.error.stale');
   protected readonly chosen = computed(() => this.staff().find((r) => r.id === this.successor()));
   protected readonly noTeacher = computed(
-    () => this.teacher() && !!this.chosen() && !this.chosen()!.roles.includes(Role.ROLE_TEACHER),
+    () =>
+      !!this.chosen() && (this.reasonAsked() || (this.teacher() && !this.chosen()!.roles.includes(Role.ROLE_TEACHER))),
+  );
+  /** Whom the warning names: the successor without the role, else the one who takes her place. */
+  protected readonly withoutRole = computed(() => {
+    const other = this.staff().find((r) => r.id === this.replacement());
+    const row = this.chosen()?.roles.includes(Role.ROLE_TEACHER) && other ? other : this.chosen();
+    return row ? `${row.firstName} ${row.lastName}` : '';
+  });
+  protected readonly open = computed(() =>
+    (this.api.exit()?.open ?? [])
+      .map((item) => itemText(this.i18n, item))
+      .filter((text) => text !== '')
+      .join(' · '),
   );
   protected readonly items = computed(() =>
     (this.preview()?.items ?? []).map((item) => itemText(this.i18n, item)).filter((text) => text !== ''),
@@ -129,6 +129,12 @@ export class StaffExitPanel {
         },
         { injector },
       );
+    });
+    // Something is still open after the day: who can take over is read for the select.
+    effect(() => {
+      if (this.admin() && this.api.exit()?.state === StaffExitState.STAFF_EXIT_STATE_ENDED) {
+        untracked(() => void this.loadStaff());
+      }
     });
     // What the day will do, as soon as the day is one; the answer of an older question never replaces a newer one's.
     effect(() => {
@@ -166,8 +172,16 @@ export class StaffExitPanel {
     this.successor.set(planned?.successorUserId ?? '');
     this.message.set(planned?.message ?? '');
     this.reason.set(planned?.overrideReason ?? '');
+    this.replacement.set('');
+    this.successorFor.set([]);
+    this.reasonAsked.set(false);
     this.missing.set(null);
     this.problem.set(null);
+    await this.loadStaff();
+  }
+
+  /** Reads who can take over; what is typed in the form stays. */
+  private async loadStaff(): Promise<void> {
     try {
       const list = await this.people.list({
         kind: PersonKind.PERSON_KIND_STAFF,
@@ -201,21 +215,47 @@ export class StaffExitPanel {
     const lastDay = parseDate(this.day());
     if (!lastDay) return this.missing.set('day');
     if (!this.chosen()) return this.missing.set('successor');
+    if (this.successorFor().length > 0 && !this.replacement()) return this.missing.set('replacement');
     if (this.noTeacher() && this.reason().trim() === '') return this.missing.set('reason');
     await this.act(async () => {
-      const warnings = await this.api.planExit({
+      const answer = await this.api.planExit({
         userId: this.userId(),
         lastDay,
         successorUserId: this.successor(),
         message: this.message().trim(),
         overrideReason: this.noTeacher() ? this.reason().trim() : '',
         version: this.version,
+        replacementUserId: this.replacement(),
       });
-      // The successor lost the role since the list was read: the page shows the warning now.
-      if (warnings.length > 0) {
-        await this.start();
-        this.missing.set('reason');
-      }
+      // A warning the page did not know of: it asks for what is missing, and everything typed stays.
+      if (answer.warnings.length === 0) return;
+      this.successorFor.set(answer.successorFor);
+      if (answer.warnings.includes('SUCCESSOR_NO_TEACHER')) this.reasonAsked.set(true);
+      this.missing.set(answer.warnings.includes('IS_SUCCESSOR') ? 'replacement' : 'reason');
+      await this.loadStaff();
+    });
+  }
+
+  /** Another successor: what the server said about the one before does not hold for her. */
+  protected choose(event: Event): void {
+    this.successor.set(this.text(event));
+    this.reasonAsked.set(false);
+  }
+
+  protected replace(event: Event): void {
+    this.replacement.set(this.text(event));
+    this.reasonAsked.set(false);
+  }
+
+  /** Übergeben: what is still open after the last day. */
+  protected complete(exit: StaffExit): Promise<void> {
+    if (!this.chosen()) {
+      this.missing.set('successor');
+      return Promise.resolve();
+    }
+    return this.act(async () => {
+      await this.api.completeHandover(this.userId(), this.successor(), exit.version);
+      this.successor.set('');
     });
   }
 

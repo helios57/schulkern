@@ -14,7 +14,7 @@ option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulker
 // Authorization (PROFILES §3, *Roles, staff lifecycle, guardian links and flags, account locks*): the secretary and the
 // school admin read what is under way and open a recovery; the school admin alone approves or declines one. Everyone
 // else gets PERMISSION_DENIED.
-// An exit is planned, changed and lifted by the school admin alone.
+// An exit is planned, changed and lifted, and an open handover completed, by the school admin alone.
 service StaffService {
   // What is under way for a staff member, as her page shows it: her open recovery, or one decided within the last 7
   // days, and her planned exit, or the one carried out while she has no staff role since. NOT_FOUND "not found" for an account without a staff role or an ID that is no UUID.
@@ -56,22 +56,32 @@ service StaffService {
   // calendar).
   rpc PreviewStaffExit(PreviewStaffExitRequest) returns (PreviewStaffExitResponse);
   // Plans a staff member's exit on a last day with a successor, or changes the planned one (UJ-11.S4, S41, E40). Nothing
-  // else changes until 23:59 of that day; then, in one transaction, the classes she leads, her coachees, what every feature
-  // keeps in her name (offerings, modules) and her periods as a deputy go to the successor, her staff roles, sessions and
-  // API keys end, and everyone concerned is told once. An account with another role (a guardian) stays with it, any other
-  // is locked. She and the successor get a notice of each change with the message. SUCCESSOR_NO_TEACHER in the warnings
-  // (the successor of a teacher has no teacher role) holds the plan back until override_reason is given (audited).
+  // else changes until 23:59 of that day; then her staff roles, sessions, sign-in links and API keys end, and after that,
+  // independently of it, the classes she leads, her coachees, what every feature keeps in her name (offerings, open
+  // completion sheets, modules) and her periods as a deputy go to the successor, and everyone concerned is told once. What
+  // the successor cannot take goes to the school admin who planned it, and what nobody can take stays open
+  // (CompleteStaffHandover). An account with another role (a guardian) stays with it, any other is locked. The day of the
+  // only school admin who can act moves on by one. She and the successor get a notice of each change with the message.
+  // Two warnings hold the plan back: SUCCESSOR_NO_TEACHER (the successor of a teacher has no teacher role) until
+  // override_reason is given (audited), and IS_SUCCESSOR (she is the successor of somebody who leaves on that day or
+  // later, successor_for) until replacement_user_id names who takes her place there.
   // INVALID_ARGUMENT "last_day" (none, over, or more than two years ahead), "successor" (none, the person herself, no
   // staff member, a locked account, or one who leaves by then), "message" (longer than 200 characters or more than one
   // line), "reason" (longer than 500 characters), "idempotency_key" (not a UUID, or already used for another command).
-  // FAILED_PRECONDITION "self" for the own account, "last_admin" when no active school admin would be left,
-  // "STEP_UP_REQUIRED" with a second factor older than 10 minutes. ABORTED "stale" when the exit was planned, changed or
+  // FAILED_PRECONDITION "self" for the own account, "STEP_UP_REQUIRED" with a second factor older than 10 minutes, "demo"
+  // for the account of a tester from a demo session. ABORTED "stale" when the exit was planned, changed or
   // lifted since version was read. NOT_FOUND "not found".
   rpc PlanStaffExit(PlanStaffExitRequest) returns (PlanStaffExitResponse);
   // Lifts the planned exit (UJ-11.S41): on the day nothing happens; she and the successor are told. FAILED_PRECONDITION
-  // "no_exit" when none is planned, "self" and "STEP_UP_REQUIRED" as for PlanStaffExit. ABORTED "stale" as there.
+  // "no_exit" when none is planned, "self", "STEP_UP_REQUIRED" and "demo" as for PlanStaffExit. ABORTED "stale" as there.
   // NOT_FOUND "not found". INVALID_ARGUMENT "idempotency_key" (not a UUID, or already used for another command).
   rpc LiftStaffExit(LiftStaffExitRequest) returns (LiftStaffExitResponse);
+  // Hands over what is still open after somebody left (UJ-11.E49): everything the named successor can take goes to her, and
+  // everyone concerned is told; the answer shows what is open now. INVALID_ARGUMENT "successor" (none, no staff member or a
+  // locked account), "idempotency_key" (not a UUID, or already used for another command). FAILED_PRECONDITION "no_handover"
+  // when none is open, "demo" as for PlanStaffExit. ABORTED "stale" when the exit changed since version was read. NOT_FOUND
+  // "not found".
+  rpc CompleteStaffHandover(CompleteStaffHandoverRequest) returns (CompleteStaffHandoverResponse);
 }
 
 // Where a recovery stands.
@@ -197,6 +207,8 @@ enum StaffExitState {
   STAFF_EXIT_STATE_PLANNED = 1;
   // Carried out at the end of the last day.
   STAFF_EXIT_STATE_DONE = 2;
+  // Her access has ended, and a part of what she held has not been taken over yet.
+  STAFF_EXIT_STATE_ENDED = 3;
 }
 
 // A staff member's exit.
@@ -215,16 +227,28 @@ message StaffExit {
   string override_reason = 6;
   // The version of the plan, for the next change.
   int64 version = 7;
+  // What is still open; empty unless the state is ENDED.
+  repeated HandoverItem open = 8;
+}
+
+// The handover of somebody who left that is still open, for the dashboard.
+message StaffHandover {
+  // The account of the person who left (UUID).
+  string user_id = 1;
+  // Her name.
+  string name = 2;
+  // What is still open.
+  repeated HandoverItem open = 3;
 }
 
 // One kind of what goes to the successor.
 message HandoverItem {
   // What: "classes", "coachees", "deputies" (periods in which she stands in for a coach), or a feature's own kind
-  // ("offerings", "modules").
+  // ("offerings", "sheets" for offerings of an ended epoch whose completion sheet is still open, "modules").
   string kind = 1;
   // How many.
   int32 count = 2;
-  // Their names, for the classes.
+  // Their names, for the classes and the open completion sheets.
   repeated string names = 3;
 }
 
@@ -262,14 +286,18 @@ message PlanStaffExitRequest {
   string override_reason = 6;
   // The version of the exit the page shows; 0 when it shows none.
   int64 version = 7;
+  // Who becomes the successor of those whose successor she is (UUID); needed for the warning IS_SUCCESSOR, else empty.
+  string replacement_user_id = 8;
 }
 
 // The planned exit, or the warnings that hold it back.
 message PlanStaffExitResponse {
   // The exit; unset while a warning holds it back.
   StaffExit exit = 1;
-  // SUCCESSOR_NO_TEACHER: nothing is stored until the request comes with a reason.
+  // SUCCESSOR_NO_TEACHER or IS_SUCCESSOR: nothing is stored until the request comes with a reason or a replacement.
   repeated string warnings = 2;
+  // The names of those whose successor she is, with IS_SUCCESSOR.
+  repeated string successor_for = 3;
 }
 
 // Asks to lift an exit.
@@ -284,3 +312,21 @@ message LiftStaffExitRequest {
 
 // The exit is lifted.
 message LiftStaffExitResponse {}
+
+// Asks to hand over what is still open.
+message CompleteStaffHandoverRequest {
+  // A UUID per click: a repeat hands nothing over twice.
+  string idempotency_key = 1;
+  // The account of the person who left (UUID).
+  string user_id = 2;
+  // The account of who takes over (UUID).
+  string successor_user_id = 3;
+  // The version of the exit the page shows.
+  int64 version = 4;
+}
+
+// The handover after the attempt.
+message CompleteStaffHandoverResponse {
+  // The exit: DONE, or ENDED with what is still open.
+  StaffExit exit = 1;
+}

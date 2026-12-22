@@ -205,19 +205,6 @@ func MoveCoachees(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 	if utf8.RuneCountInString(message) > MaxMessage || strings.ContainsAny(message, "\r\n") {
 		return Move{}, invalid("message")
 	}
-	if !isUUID(target) {
-		return Move{}, invalid("coach")
-	}
-	var targetName string
-	err := db.QueryRow(ctx, `
-		SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0 AND status <> 'LOCKED'`,
-		target, int32(authz.RoleTeacher)).Scan(&targetName)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return Move{}, invalid("coach")
-	}
-	if err != nil {
-		return Move{}, fmt.Errorf("people: reading the coach: %w", err)
-	}
 	day := today.Format(time.DateOnly)
 	if err := LockStudents(ctx, db, ids); err != nil {
 		return Move{}, err
@@ -236,6 +223,11 @@ func MoveCoachees(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 	locked, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
 		return Move{}, fmt.Errorf("people: locking the coachees: %w", err)
+	}
+	// The target's account after the students (the lock order).
+	targetName, err := heldTeacher(ctx, db, target, "coach")
+	if err != nil {
+		return Move{}, err
 	}
 	if len(locked) != len(ids) {
 		return Move{}, ErrNotFound

@@ -200,6 +200,8 @@ type Batch struct {
 	mailed []mailTo
 	// daily are the people whose notices wait for the summary of 18:00 (their choice of the notice's topic, slice 2E.3).
 	daily []string
+	// tellActor: the actor is told like anybody else (TellActor).
+	tellActor bool
 }
 
 type mailTo struct{ userID, kind string }
@@ -210,8 +212,22 @@ func NewBatch(actorUserID string, now time.Time) *Batch {
 	return &Batch{actor: actorUserID, now: now}
 }
 
+// TellActor tells the actor like anybody else: the change is made in her name, but not by her hand (a job she planned days
+// before).
+func (b *Batch) TellActor() *Batch {
+	b.tellActor = true
+	return b
+}
+
+// Mark remembers which emails are due; the returned function forgets those added since. A change that runs in a savepoint
+// calls it when the savepoint, and with it the rows of its notices, is undone.
+func (b *Batch) Mark() func() {
+	mailed, daily := slices.Clone(b.mailed), slices.Clone(b.daily)
+	return func() { b.mailed, b.daily = mailed, daily }
+}
+
 // Add writes the notice for each recipient (an account's user ID) in the change's transaction: once
-// per person, never for the actor or an account not yet invited. It returns the accounts that got it. The entry in the portal
+// per person, never for the actor (but TellActor) or an account not yet invited. It returns the accounts that got it. The entry in the portal
 // is always written; the email follows the person's choice for the topic of the notice (CategoryOf): at once, in the summary
 // of 18:00 or not at all. A notice of core's topic CategoryPeople and a quiet one are never held back.
 func (b *Batch) Add(ctx context.Context, db DB, n Notice, recipients ...string) ([]string, error) {
@@ -236,10 +252,10 @@ func (b *Batch) Add(ctx context.Context, db DB, n Notice, recipients ...string) 
 		SELECT u.user_id, $2, $3, $4, $5, $6::uuid, NULLIF($7, '')::uuid, NULLIF($8, '')::uuid, $9,
 		       CASE WHEN $10::boolean THEN 'IMMEDIATE' ELSE coalesce(p.choice, 'IMMEDIATE') END
 		FROM users u LEFT JOIN notification_preferences p ON p.user_id = u.user_id AND p.category = $3
-		WHERE u.user_id = ANY($1::uuid[]) AND u.status <> 'NOT_INVITED' AND u.user_id IS DISTINCT FROM NULLIF($8, '')::uuid
+		WHERE u.user_id = ANY($1::uuid[]) AND u.status <> 'NOT_INVITED' AND ($11::boolean OR u.user_id IS DISTINCT FROM NULLIF($8, '')::uuid)
 		ORDER BY u.user_id
 		RETURNING user_id::text, mail_state`,
-		ids, b.now, category, n.Kind, n.SubjectKind, n.SubjectID, n.RelatedID, b.actor, n.Params.Marshal(), category == CategoryPeople || n.Quiet)
+		ids, b.now, category, n.Kind, n.SubjectKind, n.SubjectID, n.RelatedID, b.actor, n.Params.Marshal(), category == CategoryPeople || n.Quiet, b.tellActor)
 	if err != nil {
 		return nil, fmt.Errorf("notify: writing notices: %w", err)
 	}

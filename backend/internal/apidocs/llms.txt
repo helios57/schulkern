@@ -200,6 +200,7 @@
 ### StaffService
 
 - /api/v1/schulkern.core.v1.StaffService/ApproveStaffRecovery  [browser only]: Approves a recovery: in one transaction her password, passkeys, authenticator app, recovery codes, connected accounts, API keys and sessions end, her sockets close with 1008 and a single-use link of 15 minutes goes to...
+- /api/v1/schulkern.core.v1.StaffService/CompleteStaffHandover  [step-up; roles SCHOOL_ADMIN]: Hands over what is still open after somebody left: everything the named successor can take goes to her, and everyone concerned is told; the answer shows what is open now.
 - /api/v1/schulkern.core.v1.StaffService/DeclineStaffRecovery  [browser only]: Declines a recovery with a reason, which the opener gets as a notice; nothing changes for the staff member, who hears that it ended, without the reason.
 - /api/v1/schulkern.core.v1.StaffService/GetStaffStanding  [read only; roles SECRETARY,SCHOOL_ADMIN]: What is under way for a staff member, as her page shows it: her open recovery, or one decided within the last 7 days, and her planned exit, or the one carried out while she has no staff role since.
 - /api/v1/schulkern.core.v1.StaffService/LiftStaffExit  [step-up; roles SCHOOL_ADMIN]: Lifts the planned exit: on the day nothing happens; she and the successor are told.

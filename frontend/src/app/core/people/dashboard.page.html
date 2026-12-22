@@ -58,6 +58,23 @@
               </a>
             </li>
           }
+          @for (h of data()!.handovers; track h.userId) {
+            <li>
+              <a class="sk-row sk-db-row" [routerLink]="['/people', h.userId]" data-e2e="people.dashboard.handover">
+                <sk-icon name="alert" class="sk-db-warn" />
+                <span class="sk-grow sk-min0">
+                  <span class="sk-strong sk-block" data-e2e="people.dashboard.handover.title">{{
+                    i18n.t('people.dashboard.handover', { name: h.name })
+                  }}</span>
+                  <span class="sk-xs sk-muted sk-block" data-e2e="people.dashboard.handover.hint">{{
+                    i18n.t('people.dashboard.handover.hint', { items: handoverItems(h) })
+                  }}</span>
+                </span>
+                <span class="sk-live" role="img" [attr.aria-label]="i18n.t('people.live')"></span>
+                <sk-icon name="chevron" />
+              </a>
+            </li>
+          }
           @if (requests(); as row) {
             <li>
               <a class="sk-row sk-db-row" routerLink="/requests" data-e2e="people.dashboard.requests">
@@ -124,6 +141,7 @@
           @if (
             !plans() &&
             data()!.recoveries.length === 0 &&
+            data()!.handovers.length === 0 &&
             !requests() &&
             !invitations() &&
             !importIssue() &&

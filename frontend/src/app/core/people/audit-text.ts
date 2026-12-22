@@ -904,7 +904,9 @@ export class AuditText {
       case 'EXIT_LIFTED':
         return this.i18n.t('people.trail.change.exitLifted', { before: exitText(entry.before) });
       case 'EXIT_DONE':
-        return this.i18n.t('people.trail.change.exitDone', { successor: entry.before });
+        return entry.field === 'access'
+          ? this.i18n.t('people.trail.change.exitAccess')
+          : this.i18n.t('people.trail.change.exitDone', { successor: entry.before });
       case 'RECOVERY_ENDED':
         return this.i18n.t(
           entry.after === 'EXPIRED' ? 'people.trail.change.recoveryExpired' : 'people.trail.change.recoveryClosed',

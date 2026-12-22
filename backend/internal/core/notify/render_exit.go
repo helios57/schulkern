@@ -14,10 +14,17 @@ const (
 	// a new plan, After for a lifted one), Subject the leaver's name, From the successor's, Message the planner's.
 	KindStaffExit = "core.staff_exit"
 	// KindStaffHandover: on the day the successor reads what she took over: Params.After "coachees=10;offerings=6",
-	// Subject the leaver's name, Message the planner's.
+	// Subject the leaver's name, Message the planner's. With Params.Before one of the Handover reasons the reader took over
+	// what the successor, Params.From, could not; with HandoverOpen a school admin reads what nobody took over.
 	KindStaffHandover = "core.staff_handover"
-	// ExitOnlyAdmin as Params.Subject: the exit of the only school admin was moved on by a day.
+	// ExitOnlyAdmin as Params.From: the exit of the only school admin who can act was moved on by a day.
 	ExitOnlyAdmin = "\x1fonly_admin"
+	// Why something did not go to the successor: she has no working account, she is not of the staff any more, or it could
+	// not be given to her.
+	HandoverLocked = "LOCKED"
+	HandoverGone   = "GONE"
+	HandoverFailed = "FAILED"
+	HandoverOpen   = "OPEN"
 	// ExitReplaced as Params.After: the reader was the successor and is none any more; From names the new one.
 	ExitReplaced = "REPLACED"
 	// CoachLeaves as Params.Subject of KindCoachChanged: the coach before leaves the school.
@@ -40,14 +47,17 @@ func renderExit(l i18n.Locale, v View) Text {
 	if own {
 		t := Text{Topic: i18n.T(l, i18n.NoticeTopicExitOwn, nil), Link: "/account"}
 		key := pick(i18n.NoticeExitOwnPlanned, i18n.NoticeExitOwnChanged, i18n.NoticeExitOwnLifted)
-		if p.Subject == ExitOnlyAdmin {
+		if p.From == ExitOnlyAdmin {
 			key = i18n.NoticeExitOnlyAdmin
 		}
 		t.What = i18n.T(l, key, params)
 		return t
 	}
 	key := pick(i18n.NoticeExitPlanned, i18n.NoticeExitChanged, i18n.NoticeExitLifted)
-	if p.After == ExitReplaced {
+	switch {
+	case p.From == ExitOnlyAdmin:
+		return Text{Topic: i18n.T(l, i18n.NoticeTopicExit, params), Link: "/people/" + v.RelatedID, What: i18n.T(l, i18n.NoticeExitOnlyAdminOther, params)}
+	case p.After == ExitReplaced:
 		key = i18n.NoticeExitReplaced
 	}
 	return Text{Topic: i18n.T(l, i18n.NoticeTopicExit, params), Link: "/", What: i18n.T(l, key, params)}
@@ -70,6 +80,7 @@ var parts = []struct {
 	{"classes", i18n.NoticePartClass, i18n.NoticePartClasses},
 	{"coachees", i18n.NoticePartCoachee, i18n.NoticePartCoachees},
 	{"offerings", i18n.NoticePartOffering, i18n.NoticePartOfferings},
+	{"sheets", i18n.NoticePartSheet, i18n.NoticePartSheets},
 	{"modules", i18n.NoticePartModule, i18n.NoticePartModules},
 	{"deputies", i18n.NoticePartDeputy, i18n.NoticePartDeputies},
 }
@@ -94,7 +105,15 @@ func renderHandover(l i18n.Locale, v View) Text {
 		items = append(items, i18n.T(l, key, map[string]string{"n": n}))
 	}
 	t := Text{Topic: i18n.T(l, i18n.NoticeTopicHandover, map[string]string{"name": v.Params.Subject}), Link: "/"}
+	open := v.Params.Before == HandoverOpen
+	if open {
+		t.Link = "/people/" + v.RelatedID
+	}
 	if len(items) == 0 {
+		if open {
+			t.What = i18n.T(l, i18n.NoticeHandoverOpenAll, nil)
+			return t
+		}
 		t.What = i18n.T(l, i18n.NoticeHandoverNothing, nil)
 		return t
 	}
@@ -102,6 +121,17 @@ func renderHandover(l i18n.Locale, v View) Text {
 	if len(items) > 1 {
 		list = strings.Join(items[:len(items)-1], ", ") + i18n.T(l, i18n.NoticeHandoverAnd, nil) + list
 	}
-	t.What = i18n.T(l, i18n.NoticeHandover, map[string]string{"items": list})
+	key := i18n.NoticeHandover
+	switch v.Params.Before {
+	case HandoverOpen:
+		key = i18n.NoticeHandoverOpen
+	case HandoverLocked:
+		key = i18n.NoticeHandoverLocked
+	case HandoverGone:
+		key = i18n.NoticeHandoverGone
+	case HandoverFailed:
+		key = i18n.NoticeHandoverFailed
+	}
+	t.What = i18n.T(l, key, map[string]string{"items": list, "successor": v.Params.From})
 	return t
 }

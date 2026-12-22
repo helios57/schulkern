@@ -13,11 +13,14 @@ import (
 func TestRenderExit(t *testing.T) {
 	reader := func(id string) authz.Subject { return authz.Subject{UserID: id} }
 	exit := func(who string, p Params) Text {
-		p.Subject, p.From = first(p.Subject, "Lukas Meier"), "Petra Lang"
+		p.Subject, p.From = "Lukas Meier", first(p.From, "Petra Lang")
 		return renderExit(i18n.DeCH, View{Kind: KindStaffExit, RelatedID: "lukas", Reader: reader(who), Params: p})
 	}
 	handover := func(after string) string {
 		return renderHandover(i18n.DeCH, View{Kind: KindStaffHandover, Params: Params{Subject: "Lukas Meier", After: after}}).What
+	}
+	fallback := func(reason, after string) string {
+		return renderHandover(i18n.DeCH, View{Kind: KindStaffHandover, RelatedID: "lukas", Params: Params{Subject: "Lukas Meier", After: after, Before: reason, From: "Petra Lang"}}).What
 	}
 	recovery := func(after string) string {
 		return renderRecovery(i18n.DeCH, View{Kind: KindRecoveryDecided, Params: Params{Subject: "Lukas Meier", After: after}}).What
@@ -30,8 +33,10 @@ func TestRenderExit(t *testing.T) {
 		{exit("lukas", Params{After: old}).What, "Geplant auf 15.01.2027, 23:59. Petra Lang übernimmt deine Aufgaben"},
 		{exit("lukas", Params{Before: old, After: new}).What, "Geplant auf 15.01.2027 → 29.01.2027, 23:59. Petra Lang übernimmt deine Aufgaben"},
 		{exit("lukas", Params{Before: old}).What, "Geplant auf 15.01.2027 → aufgehoben"},
-		{exit("lukas", Params{Before: old, After: "2027-01-16", Subject: ExitOnlyAdmin}).What,
+		{exit("lukas", Params{Before: old, After: "2027-01-16", From: ExitOnlyAdmin}).What,
 			"Verschoben auf 16.01.2027: Du bist die einzige Person mit der Rolle Schuladministration. Gib die Rolle zuerst jemand anderem"},
+		{exit("karin", Params{Before: old, After: "2027-01-16", From: ExitOnlyAdmin}).What,
+			"Verschoben auf 16.01.2027: Lukas Meier ist die einzige Person mit der Rolle Schuladministration, die im Moment handeln kann"},
 		{exit("petra", Params{After: old}).What, "Geplant auf 15.01.2027. Du bist die Nachfolge"},
 		{exit("petra", Params{Before: old, After: old}).What, "Geplant auf 15.01.2027. Du bist die Nachfolge"},
 		{exit("petra", Params{Before: old, After: new}).What, "Geplant auf 15.01.2027 → 29.01.2027. Du bist die Nachfolge"},
@@ -40,6 +45,12 @@ func TestRenderExit(t *testing.T) {
 		{handover("classes=1;coachees=10;offerings=6"), "Du übernimmst 1 Klassenleitung, 10 Coachees und 6 Angebote"},
 		{handover("coachees=1"), "Du übernimmst 1 Coachee"},
 		{handover("modules=1;deputies=2;offerings=1"), "Du übernimmst 1 Angebot, 1 Modul und 2 Stellvertretungen"},
+		{handover("sheets=1"), "Du übernimmst 1 offener Abschlussbogen"},
+		{fallback(HandoverLocked, "coachees=2"), "Du übernimmst 2 Coachees, weil Petra Lang kein aktives Konto hat"},
+		{fallback(HandoverGone, "coachees=2"), "Du übernimmst 2 Coachees, weil Petra Lang nicht mehr zum Team gehört"},
+		{fallback(HandoverFailed, "coachees=2"), "Du übernimmst 2 Coachees, weil es nicht an Petra Lang übergeben werden konnte"},
+		{fallback(HandoverOpen, "coachees=2;modules=1"), "Noch offen: 2 Coachees und 1 Modul. Bestimme auf der Personenseite, wer übernimmt"},
+		{fallback(HandoverOpen, ""), "Noch offen. Bestimme auf der Personenseite, wer übernimmt"},
 		{handover(""), "Du bist die Nachfolge. Es war nichts zu übergeben"},
 		{recovery(""), "Für Lukas Meier eröffnet, wartet auf deine Bewilligung"},
 		{recovery("APPROVED"), "Für Lukas Meier: offen → bewilligt, der Link ist unterwegs"},

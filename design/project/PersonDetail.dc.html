@@ -364,6 +364,10 @@ a{color:inherit}
             <div class="sk-banner"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Andrea Brunner hat die Rolle Lehrperson nicht.</span> Coachees und Angebote brauchen eine Lehrperson. Du kannst trotzdem planen und die Rolle später geben.</div>
               <div class="sk-field"><label class="sk-label" for="pd-xr">Begründung</label><input class="sk-input" id="pd-xr" type="text" autocomplete="off" value="Übernimmt ab August als Lehrperson"></div></div></div>
           </sc-if>
+          <sc-if value="{{xSelf}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-banner"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div>Lukas Meier ist an diesem Tag oder später selbst als Nachfolge geplant für: Petra Lang.</div>
+              <div class="sk-field"><label class="sk-label" for="pd-xn">Neue Nachfolge für Petra Lang</label><select class="sk-input" id="pd-xn"><option>Bitte wählen</option><option selected>Sarah Kunz · Lehrperson</option></select></div></div></div>
+          </sc-if>
           <div><h3 class="sk-h3" style="margin-bottom: 4px">Am 31.07.2027 um 23:59</h3>
             <dl class="sk-kv"><dt>Geht an {{succ}}</dt><dd>Klassenleitung 3./4. Klasse · 10 Coachees · 6 Angebote · 3 Gesprächstermine · offene Nachrichten</dd><dt>Endet</dt><dd>alle Sitzungen und Geräte von Lukas Meier, seine Rolle Lehrperson</dd><dt>Bleibt</dt><dd>frühere Einträge unter seinem Namen; seine Rolle als Elternteil von Mia Meier</dd></dl></div>
           <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Lukas Meier und {{succ}} werden jetzt informiert. Am 31.07.2027 werden auch die Familien der Coachees und die Eingeschriebenen seiner Angebote mit Eltern und Coaches informiert.</span></div>
@@ -375,6 +379,16 @@ a{color:inherit}
         <section class="sk-card" aria-labelledby="pd-t-xp" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; max-width: 720px">
           <div style="flex: 1 1 260px; min-width: 0"><h2 class="sk-h3" id="pd-t-xp">Austritt geplant</h2><p class="sk-sm" style="margin: 4px 0 0"><span class="sk-num">31.07.2027, 23:59</span> · Nachfolge Sarah Kunz. Bis dahin arbeitet Lukas Meier wie bisher.</p></div>
           <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{xChange}}">Ändern</button><button type="button" class="sk-btn" onClick="{{cancel}}">Austritt aufheben</button></div>
+        </section>
+      </sc-if>
+      <sc-if value="{{xOpen}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-sheet" aria-labelledby="pd-t-xo" style="display: flex; flex-direction: column; gap: 14px; max-width: 720px">
+          <h2 class="sk-h2" id="pd-t-xo">Übergabe offen</h2>
+          <p class="sk-sm" style="margin: 0">Der Zugang von Lukas Meier ist seit dem 31.07.2027 beendet. Noch bei niemandem: <span class="sk-strong">Klassenleitung 3./4. Klasse · 10 Coachees · 6 Angebote</span></p>
+          <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-field"><label class="sk-label" for="pd-xo">Wer übernimmt?</label><select class="sk-input" id="pd-xo"><option>Bitte wählen</option><option>Sarah Kunz · Lehrperson</option><option>Petra Lang · Lehrperson</option></select></div>
+            <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn sk-btn--primary">Übergeben</button></div>
+          </sc-if>
         </section>
       </sc-if>
       <sc-if value="{{xDone}}" hint-placeholder-val="{{ false }}"><div style="max-width: 720px"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Ausgetreten am 31.07.2027. Alle Sitzungen sind beendet. Coachees, Angebote, Termine und Nachrichten sind bei Sarah Kunz. Frühere Einträge bleiben unter Lukas Meier.</span></div></div></sc-if>
@@ -430,6 +444,14 @@ a{color:inherit}
         </aside>
       </div>
 
+      <sc-if value="{{xGone}}" hint-placeholder-val="{{ false }}">
+      <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
+      <section aria-label="Wieder einstellen" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--sk-border)">
+        <div class="sk-sm sk-muted" style="flex: 1 1 240px; min-width: 0">Diese Person ist ausgetreten. Gib ihr eine Rolle, und das Konto öffnet sich wieder.</div>
+        <button type="button" class="sk-btn sk-btn--primary">Wieder einstellen</button>
+      </section>
+      </sc-if>
+      </sc-if>
       <sc-if value="{{idle}}" hint-placeholder-val="{{ false }}">
       <section aria-label="Zugang wiederherstellen" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--sk-border)">
         <div class="sk-sm sk-muted" style="flex: 1 1 240px; min-width: 0">Alle zweiten Faktoren und Codes verloren? Eine Person eröffnet die Wiederherstellung nach einer persönlichen Prüfung, eine andere bewilligt sie.</div>
@@ -448,7 +470,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"module":{"editor":"enum","default":"mit Modulen","options":["mit Modulen","ohne Module"],"section":"Board state"},"beispiel":{"editor":"enum","default":"Schülerin","options":["Schülerin","Lehrperson","Sekretariat","Lehrperson liest Schülerin","Abholverbot","Klassenstufe wechseln","Klassenstufe gewechselt"],"section":"Board state"},"vorgang":{"editor":"enum","default":"Keiner","options":["Keiner","Wiederherstellung eröffnen","Wiederherstellung offen","Wiederherstellung bewilligen","Selbst eröffnet","Wiederherstellung bewilligt","Wiederherstellung abgelehnt","Austritt planen","Nachfolge ohne Lehrrolle","Austritt geplant","Ausgetreten"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Nur Kern und Module","options":["Nur Kern und Module","Mit Berichten und Notfallkarte"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1420}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"module":{"editor":"enum","default":"mit Modulen","options":["mit Modulen","ohne Module"],"section":"Board state"},"beispiel":{"editor":"enum","default":"Schülerin","options":["Schülerin","Lehrperson","Sekretariat","Lehrperson liest Schülerin","Abholverbot","Klassenstufe wechseln","Klassenstufe gewechselt"],"section":"Board state"},"vorgang":{"editor":"enum","default":"Keiner","options":["Keiner","Wiederherstellung eröffnen","Wiederherstellung offen","Wiederherstellung bewilligen","Selbst eröffnet","Wiederherstellung bewilligt","Wiederherstellung abgelehnt","Austritt planen","Nachfolge ohne Lehrrolle","Selbst Nachfolge","Austritt geplant","Übergabe offen","Ausgetreten"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Nur Kern und Module","options":["Nur Kern und Module","Mit Berichten und Notfallkarte"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1420}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -523,16 +545,16 @@ class Component extends DCLogic {
       areas: this.props.bereiche === 'Mit Berichten und Notfallkarte', idle: st.flow === 'Keiner' || at('Wiederherstellung abgelehnt'),
       rForm: at('Wiederherstellung eröffnen'), rPending: at('Wiederherstellung offen'), rApprove: at('Wiederherstellung bewilligen', 'Selbst eröffnet'), rSelf: at('Selbst eröffnet'), rOther: at('Wiederherstellung bewilligen'), rGranted: at('Wiederherstellung bewilligt'), rDeclined: at('Wiederherstellung abgelehnt'),
       rWaiting: at('Wiederherstellung offen', 'Wiederherstellung bewilligen', 'Selbst eröffnet'), opener: at('Selbst eröffnet') ? 'Karin Tobler' : 'Andrea Brunner',
-      xForm: at('Austritt planen', 'Nachfolge ohne Lehrrolle'), xWarn: st.succ === 'Andrea Brunner', xPlanned: at('Austritt geplant'), xDone: at('Ausgetreten'), xLabel: st.succ === 'Andrea Brunner' ? 'Trotzdem planen' : 'Austritt planen',
+      xForm: at('Austritt planen', 'Nachfolge ohne Lehrrolle', 'Selbst Nachfolge'), xWarn: st.succ === 'Andrea Brunner', xSelf: at('Selbst Nachfolge'), xPlanned: at('Austritt geplant'), xOpen: at('Übergabe offen'), xDone: at('Ausgetreten'), xGone: at('Ausgetreten', 'Übergabe offen'), xLabel: st.succ === 'Andrea Brunner' ? 'Trotzdem planen' : 'Austritt planen',
       succ: st.succ, setSucc: (e) => this.setState({ succ: e.target.value }), checked: !!st.checked, setChecked: () => this.setState({ checked: !st.checked, checkErr: false }), checkErr: !!st.checkErr, declineErr: !!st.declineErr,
       cancel: to('Keiner'), rStart: to('Wiederherstellung eröffnen'), rOpen: () => (st.checked ? this.setState({ flow: 'Wiederherstellung offen' }) : this.setState({ checkErr: true })), rGrant: to('Wiederherstellung bewilligt'), rDecline: () => this.setState({ declineErr: true }),
       xStart: to('Austritt planen'), xSave: to('Austritt geplant'), xChange: to('Austritt planen'),
       variants: Object.keys(labels).map((k) => ({ label: labels[k], on: st.who === k, pick: () => this.setState({ who: k, reinvited: false }) })),
       name: p.name, kind: p.kind, withEpochs: (this.props.module ?? 'mit Modulen') === 'mit Modulen',
       isStudent: st.who === 'student', isRead: st.who === 'read', canEdit: st.who !== 'read', isStaff: isStaff, isTeacher: st.who === 'teacher',
-      isActive: p.status === 'active' && !at('Ausgetreten'), isInvited: p.status === 'invited',
+      isActive: p.status === 'active' && !at('Ausgetreten', 'Übergabe offen'), isInvited: p.status === 'invited',
       isImport: p.source === 'import', isManual: p.source === 'manual',
-      roles: at('Ausgetreten') ? (p.roles || []).map((r) => role(r.label, r.sub, false)) : p.roles || [], staffKv: p.staffKv || [], accountKv: p.accountKv || [],
+      roles: at('Ausgetreten', 'Übergabe offen') ? (p.roles || []).map((r) => role(r.label, r.sub, false)) : p.roles || [], staffKv: p.staffKv || [], accountKv: p.accountKv || [],
       mfaOk: !!p.mfaOk && !at('Wiederherstellung bewilligt'), mfaMissing: isStaff && (!p.mfaOk || at('Wiederherstellung bewilligt')), mfaNote: at('Wiederherstellung bewilligt') ? 'Widerrufen am 26.10.2026 · richtet Lukas Meier über den Link neu ein' : (p.mfaNote || ''),
       reinvited: st.reinvited,
       reinvite: () => this.setState({ reinvited: true })

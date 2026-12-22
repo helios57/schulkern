@@ -2,6 +2,7 @@ package offerings_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -16,7 +17,8 @@ import (
 
 // UJ-11.S4 (Go), the part of the epochs feature: a teacher who leaves hands her offerings of the epochs that are not over
 // and her modules to her successor; the enrolled families, their coaches and a second teacher are told of the new teacher
-// once, the two themselves of nothing; an epoch that is over and a cancelled offering stay as they were.
+// once, the two themselves of nothing. Of an epoch that is over only an offering whose completion sheet is open goes, and
+// tells nobody; the others and a cancelled offering stay as they were.
 func TestHandover_offeringsAndModules(t *testing.T) {
 	s := newSite(t)
 	bg := context.Background()
@@ -39,29 +41,63 @@ func TestHandover_offeringsAndModules(t *testing.T) {
 		}
 		return made.Offering.Id
 	}
+	filled := add(leaver, "", 1, true)
 	leads, seconds, both, draft, past, gone := add(leaver, third, 2, true), add(third, leaver, 2, true), add(leaver, next, 2, true),
 		add(leaver, "", 3, false), add(leaver, "", 1, true), add(leaver, "", 2, false)
 	s.exec(`UPDATE module_offerings SET status = 'CANCELLED', released_at = '2026-10-01T10:00:00Z' WHERE offering_id = $1::uuid`, gone)
 	student := s.students(1)[0]
 	s.enrol(student, epoch(2), leads, "CONFIRMED")
+	s.enrol(s.students(2)[1], epoch(1), filled, "CONFIRMED")
+	s.exec(`INSERT INTO module_completions (enrolment_id, status, recorded_at) SELECT enrolment_id, 'COMPLETED', '2026-10-09T10:00:00Z' FROM enrolments WHERE offering_id = $1::uuid`, filled)
 	s.exec(`DELETE FROM notifications`)
-	// The day after the last day of the first epoch: that one is over.
-	after, err := time.Parse(time.DateOnly, s.id(`SELECT upper(active_period)::text FROM epochs WHERE number = 1`))
+	// The first day after the first epoch: that one is over.
+	last, err := time.Parse(time.DateOnly, s.id(`SELECT upper(active_period)::text FROM epochs WHERE number = 1`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := people.Handover{From: leaver, FromName: "Alt", To: next, ToName: "Neu", ToTeaches: true, After: after, Actor: people.Actor{UserID: karinID, Roles: authz.RoleSchoolAdmin}}
+	h := people.Handover{From: leaver, FromName: "Alt", To: people.Taker{ID: next, Name: "Neu"}, LastDay: last, Actor: people.Actor{UserID: karinID, Roles: authz.RoleSchoolAdmin}}
 	var x offerings.Handover
-	items, err := x.Holds(bg, s.pool, leaver, after)
-	modules := s.count(`SELECT count(*) FROM modules WHERE owner_user_id = $1::uuid`, leaver)
-	if err != nil || len(items) != 2 || items[0].Kind != "offerings" || items[0].Count != 4 || items[1].Count != modules {
-		t.Fatalf("she holds %+v, %v; %d modules", items, err, modules)
+	holds := func(day time.Time) []people.HandoverItem {
+		t.Helper()
+		units, err := x.Units(bg, s.pool, leaver, day)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return people.HandoverItems(units)
 	}
+	modules := s.count(`SELECT count(*) FROM modules WHERE owner_user_id = $1::uuid`, leaver)
+	if items := holds(last); len(items) != 2 || items[0].Kind != "offerings" || items[0].Count != 4 || items[1].Count != modules {
+		t.Fatalf("she holds %+v; %d modules", items, modules)
+	}
+	// On the last day of the first epoch its offering is still hers to hand over.
+	if items := holds(last.AddDate(0, 0, -1)); items[0].Kind != "offerings" || items[0].Count != 6 {
+		t.Fatalf("on the last day of an epoch she holds %+v", items)
+	}
+	// An open completion sheet of the epoch that is over goes over by its name; a filled one, a trial and one of an earlier
+	// school year stay.
+	s.enrol(student, epoch(1), past, "CONFIRMED")
+	if items := holds(last); len(items) != 3 || items[1].Kind != "sheets" || items[1].Count != 1 || items[1].Names[0] != "Töpfern" {
+		t.Fatalf("with an open sheet she holds %+v", items)
+	}
+	if items := holds(last.AddDate(1, 0, 0)); slices.ContainsFunc(items, func(i people.HandoverItem) bool { return i.Kind == "sheets" }) && s.count(`SELECT count(*) FROM academic_years`) > 1 {
+		t.Fatalf("a year later she holds %+v", items)
+	}
+	s.exec(`UPDATE enrolments SET trial = true WHERE offering_id = $1::uuid`, past)
+	if items := holds(last); len(items) != 2 {
+		t.Fatalf("with a trial she holds %+v", items)
+	}
+	s.exec(`UPDATE enrolments SET trial = false WHERE offering_id = $1::uuid`, past)
 	run := func(h people.Handover) error {
 		return pgx.BeginFunc(bg, s.pool, func(tx pgx.Tx) error {
 			batch := notify.NewBatch(h.Actor.UserID, s.clk.Now())
-			if err := x.HandOver(bg, tx, s.clk.Now(), h, batch); err != nil {
+			units, err := x.Units(bg, tx, h.From, h.LastDay)
+			if err != nil {
 				return err
+			}
+			for _, u := range units {
+				if err := x.HandOver(bg, tx, s.clk.Now(), h, u, batch); err != nil {
+					return err
+				}
 			}
 			return batch.Close(bg, tx)
 		})
@@ -82,7 +118,7 @@ func TestHandover_offeringsAndModules(t *testing.T) {
 			FROM module_offering_teachers WHERE offering_id = $1::uuid`, id, leaver, next)
 	}
 	for name, c := range map[string]struct{ id, want string }{"she led": {leads, "new* third"}, "she was the second": {seconds, "third* new"}, "both taught": {both, "new*"},
-		"a draft": {draft, "new*"}, "an epoch that is over": {past, "old*"}, "a cancelled one": {gone, "old*"}} {
+		"a draft": {draft, "new*"}, "an open sheet": {past, "new*"}, "an epoch that is over": {filled, "old*"}, "a cancelled one": {gone, "old*"}} {
 		if got := teachers(c.id); got != c.want {
 			t.Errorf("%s: %q, want %q", name, got, c.want)
 		}
@@ -101,18 +137,18 @@ func TestHandover_offeringsAndModules(t *testing.T) {
 	if circle == 0 || s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id <> $2::uuid`, offerings.KindOfferingChanged, third) != circle {
 		t.Errorf("the circle of the enrolled student: %d people", circle)
 	}
-	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'OFFERING_CHANGED' AND actor_user_id = $1::uuid`, karinID); n != 3 {
+	if n := s.count(`SELECT count(*) FROM admin_audit_log WHERE action = 'OFFERING_CHANGED' AND actor_user_id = $1::uuid`, karinID); n != 4 {
 		t.Errorf("%d released offerings in the trail", n)
 	}
 	// Nothing is left; and without a planner (her account is gone) the successor's name stands for the reading.
-	if items, err := x.Holds(bg, s.pool, leaver, after); err != nil || len(items) != 0 {
-		t.Errorf("she still holds %+v, %v", items, err)
+	if items := holds(last); len(items) != 0 {
+		t.Errorf("she still holds %+v", items)
 	}
-	if err := run(people.Handover{From: next, To: third, After: after}); err != nil {
+	if err := run(people.Handover{From: next, To: people.Taker{ID: third}, LastDay: last}); err != nil {
 		t.Fatalf("without a planner: %v", err)
 	}
 	s.pool.Close()
-	if _, err := x.Holds(bg, s.pool, leaver, after); err == nil {
+	if _, err := x.Units(bg, s.pool, leaver, last); err == nil {
 		t.Error("a closed pool")
 	}
 }

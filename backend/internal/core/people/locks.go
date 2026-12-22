@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -58,6 +59,38 @@ func accountOf(ctx context.Context, db DB, id string) (string, audit.Kind, error
 		return "", "", ErrNoAccount
 	}
 	return *userID, audit.Kind(kind), nil
+}
+
+// holdAccounts holds accounts, in the order of their IDs, until the end of the transaction: none of them is locked, loses a
+// role or leaves meanwhile. Every command that gives somebody a task calls it before it checks her account, so that it never
+// goes to a person whose exit has just been carried out. An ID that is none is left out.
+func holdAccounts(ctx context.Context, db Querier, ids ...string) error {
+	ids = slices.DeleteFunc(slices.Clone(ids), func(id string) bool { return !isUUID(id) })
+	if err := lockRows(ctx, db, `SELECT 1 FROM users WHERE user_id = ANY($1::uuid[]) ORDER BY user_id FOR SHARE`, ids); err != nil {
+		return fmt.Errorf("people: holding accounts: %w", err)
+	}
+	return nil
+}
+
+// heldTeacher holds an account and returns its name; ErrInvalid field when it is no teacher's or locked.
+func heldTeacher(ctx context.Context, db Querier, id, field string) (string, error) {
+	if !isUUID(id) {
+		return "", invalid(field)
+	}
+	if err := holdAccounts(ctx, db, id); err != nil {
+		return "", err
+	}
+	var name string
+	err := db.QueryRow(ctx, `
+		SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid AND roles & $2 <> 0 AND status <> 'LOCKED'`,
+		id, int32(authz.RoleTeacher)).Scan(&name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", invalid(field)
+	}
+	if err != nil {
+		return "", fmt.Errorf("people: reading a teacher: %w", err)
+	}
+	return name, nil
 }
 
 // Lock locks the person's account, ends its sessions and queues the neutral email. It returns the

@@ -57,6 +57,7 @@ const STATUS_PARAMS: Readonly<Record<string, PersonStatus>> = {
   noLogin: PersonStatus.PERSON_STATUS_NO_LOGIN,
   locked: PersonStatus.PERSON_STATUS_LOCKED,
   undeliverable: PersonStatus.PERSON_STATUS_UNDELIVERABLE,
+  left: PersonStatus.PERSON_STATUS_LEFT,
 };
 
 /**
@@ -78,7 +79,12 @@ export class PeoplePage {
   private readonly document = inject(DOCUMENT);
 
   protected readonly groups = GROUPS;
-  protected readonly statuses = STATUS_FILTER;
+  /** The statuses of the filter; *Ausgetreten* lists the former staff (UJ-11.S49). */
+  protected readonly statuses = computed(() =>
+    this.group().kind === PersonKind.PERSON_KIND_STAFF
+      ? [...STATUS_FILTER, PersonStatus.PERSON_STATUS_LEFT]
+      : STATUS_FILTER,
+  );
   protected readonly status = STATUS;
   protected readonly value = value;
 

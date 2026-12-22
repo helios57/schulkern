@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { SyncRun } from '../../../gen/schulkern/core/v1/adapters';
 import { AuditEntry, EnrolmentStanding, GetDashboardResponse, PersonKind } from '../../../gen/schulkern/core/v1/people';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { StaffHandover } from '../../../gen/schulkern/core/v1/staff';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
@@ -19,6 +20,7 @@ import { OfficeTodos } from './office-todos';
 import { PeopleApi } from './people.api';
 import { ownerText } from '../requests/request';
 import { RosterApi, problemKey } from './roster.api';
+import { itemText } from './exit-items';
 
 /**
  * The office's dashboard (board Dashboard, UJ-17.S1): what needs attention (open invitations, people
@@ -48,6 +50,16 @@ export class DashboardPage {
   protected readonly failed = signal(false);
   /** The newest committed roster sync. */
   protected readonly sync = signal<SyncRun | null>(null);
+  /** What nobody took over of somebody who left, for its row. */
+  protected handoverItems(h: StaffHandover): string {
+    return (
+      h.open
+        .map((item) => itemText(this.i18n, item))
+        .filter((text) => text !== '')
+        .join(' · ') || this.i18n.t('people.exit.nothing')
+    );
+  }
+
   /** When a recovery was opened, for its row. */
   protected readonly openedAt = zurichDateTime;
 

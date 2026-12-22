@@ -8,169 +8,290 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 )
 
-// What a staff member who leaves hands to her successor (slice 5C.3; REQ-CUST-GOV-013; UJ-11.S4): the classes she leads,
-// her coachees and the coaches she stands in for, and what each enabled feature keeps in her name (Lifecycle). Only what
-// goes on after her last day moves: the past stays under her name.
+// What a staff member who leaves hands to her successor (slice 5C.3; REQ-CUST-GOV-013; UJ-11.S4): the classes she leads
+// with their students, her other coachees, the coaches she stands in for, and what each enabled feature keeps in her name
+// (Lifecycle). It goes over one unit at a time, each in a savepoint of its own: what the successor cannot take goes to the
+// fallback, and what nobody can take stays open for the school admins. What she holds on her last day goes over; what ended
+// before stays under her name.
 
-// The kinds of a HandoverItem of core; a feature adds its own ("offerings", "modules").
+// The kinds of a unit of core; a feature adds its own ("offerings", "sheets", "modules").
 const (
 	HandoverClasses  = "classes"
 	HandoverCoachees = "coachees"
 	HandoverDeputies = "deputies"
+	// ownDeputies: the periods in which somebody stands in for the leaver. They end; nobody takes them over.
+	ownDeputies = "own_deputies"
 )
 
-// HandoverItem is one kind of what goes to the successor, with how many there are and, for classes, their names.
+// HandoverUnit is one thing that goes over as a whole.
+type HandoverUnit struct {
+	Kind, ID string
+	// Name is what the preview calls it; "" where only the number counts.
+	Name string
+	// Students are the coachees that go over with it.
+	Students []string
+}
+
+// HandoverItem is one kind of what goes over, with how many there are and, for some kinds, their names.
 type HandoverItem struct {
 	Kind  string
 	Count int
 	Names []string
 }
 
-// Handover is an exit on its day.
+// HandoverItems counts units by kind, in the order of their first one; the coachees are the students of every unit, each
+// once.
+func HandoverItems(units []HandoverUnit) []HandoverItem {
+	var out []HandoverItem
+	at := func(kind string) *HandoverItem {
+		i := slices.IndexFunc(out, func(x HandoverItem) bool { return x.Kind == kind })
+		if i < 0 {
+			i = len(out)
+			out = append(out, HandoverItem{Kind: kind})
+		}
+		return &out[i]
+	}
+	students := map[string]bool{}
+	for _, u := range units {
+		if u.Kind != ownDeputies && u.Kind != HandoverCoachees {
+			item := at(u.Kind)
+			item.Count++
+			if u.Name != "" {
+				item.Names = append(item.Names, u.Name)
+			}
+		}
+		for _, id := range u.Students {
+			if !students[id] {
+				students[id] = true
+				at(HandoverCoachees).Count++
+			}
+		}
+	}
+	return out
+}
+
+// Taker is somebody things go to; no ID is nobody.
+type Taker struct{ ID, Name string }
+
+// Handover is what one taker gets of a leaver.
 type Handover struct {
 	From, FromName string
-	To, ToName     string
-	// ToTeaches is whether the successor has the teacher role; without it she cannot stand in for a coach.
-	ToTeaches bool
-	// After is the first day after the last one, as a date at midnight UTC.
-	After time.Time
+	To             Taker
+	// LastDay is the leaver's last day, as a date at midnight UTC.
+	LastDay time.Time
 	// Actor is who planned the exit: the changes are made in her name.
 	Actor Actor
 }
 
+// After is the day after the last one.
+func (h Handover) After() time.Time { return h.LastDay.AddDate(0, 0, 1) }
+
 // Lifecycle is what a feature that keeps something in a staff member's name does when she leaves (ADR-24): core declares
 // it and the owning feature implements it.
 type Lifecycle interface {
-	// Holds lists what would go to a successor after the last day.
-	Holds(ctx context.Context, db Querier, userID string, after time.Time) ([]HandoverItem, error)
-	// HandOver gives it to the successor in the transaction of the exit and writes the notices of everyone concerned but
-	// the two into batch: they get one of their own.
-	HandOver(ctx context.Context, tx pgx.Tx, now time.Time, h Handover, batch *notify.Batch) error
+	// Units lists what she holds on her last day and after it.
+	Units(ctx context.Context, db Querier, userID string, lastDay time.Time) ([]HandoverUnit, error)
+	// HandOver gives one of these units to h.To in a savepoint of the exit's transaction and writes the notices of everyone
+	// concerned but the two into batch: they get one of their own. An error leaves the unit as it was.
+	HandOver(ctx context.Context, tx pgx.Tx, now time.Time, h Handover, u HandoverUnit, batch *notify.Batch) error
 }
 
 // AddLifecycle registers a feature's Lifecycle.
 func (h *Hooks) AddLifecycle(x Lifecycle) { h.lifecycles = append(h.lifecycles, x) }
 
-// goesOn is whether an enrolment e holds on the day $2 or later.
-const goesOn = `e.active_period && daterange($2::date, NULL)`
+// goesOn is whether an enrolment e holds on the last day $2 or later.
+const goesOn = `upper(e.active_period) > $2::date`
 
-// ledClasses are the classes the person leads that go on after her last day.
-const ledClasses = `
-	SELECT c.class_id::text, c.name, c.from_import FROM classes c JOIN academic_years y USING (academic_year_id)
+// ledClasses are the classes c the person leads on her last day or after it.
+const ledClasses = `classes c JOIN academic_years y USING (academic_year_id)
 	WHERE c.class_teacher_user_id = $1::uuid AND c.archived_at IS NULL AND upper(y.period) > $2::date`
 
-// Holds lists what goes to a successor of the person after her last day, of core and of every enabled feature; nothing of
-// a kind she has none of.
-func (h *Hooks) Holds(ctx context.Context, db Querier, userID string, after time.Time) ([]HandoverItem, error) {
-	day := after.Format(time.DateOnly)
-	var classes []string
-	var coachees, deputies int
-	err := db.QueryRow(ctx, `
-		SELECT coalesce((SELECT array_agg(x.name ORDER BY x.name COLLATE "und-x-icu") FROM (`+ledClasses+`) x(class_id, name, from_import)), '{}'),
-		       (SELECT count(DISTINCT e.student_id) FROM student_enrollments e JOIN classes c ON c.class_id = e.class_id
-		        WHERE `+goesOn+` AND coalesce(e.coach_user_id, c.class_teacher_user_id) = $1::uuid),
-		       (SELECT count(*) FROM coach_deputies WHERE deputy_user_id = $1::uuid AND upper(period) > $2::date)`, userID, day).
-		Scan(&classes, &coachees, &deputies)
+// Units lists what goes over after the person's last day, of core and of every enabled feature.
+func (h *Hooks) Units(ctx context.Context, db Querier, userID string, lastDay time.Time) ([]HandoverUnit, error) {
+	rows, err := db.Query(ctx, `
+		SELECT kind, id, name, students FROM (
+			SELECT 1 AS n, 'classes' AS kind, c.class_id::text AS id, c.name, ARRAY(SELECT e.student_id::text FROM student_enrollments e
+			       WHERE e.class_id = c.class_id AND e.coach_user_id IS NULL AND `+goesOn+` ORDER BY 1) AS students
+			FROM `+ledClasses+`
+			UNION ALL SELECT DISTINCT 2, 'coachees', e.student_id::text, '', ARRAY[e.student_id::text]
+			FROM student_enrollments e WHERE e.coach_user_id = $1::uuid AND `+goesOn+`
+			UNION ALL SELECT CASE WHEN deputy_user_id = $1::uuid THEN 3 ELSE 4 END, CASE WHEN deputy_user_id = $1::uuid THEN 'deputies' ELSE 'own_deputies' END,
+			       deputy_id::text, '', '{}'
+			FROM coach_deputies WHERE $1::uuid IN (deputy_user_id, coach_user_id) AND upper(period) > $2::date + 1) x
+		ORDER BY n, name COLLATE "und-x-icu", id`, userID, lastDay.Format(time.DateOnly))
 	if err != nil {
 		return nil, fmt.Errorf("people: reading what a staff member holds: %w", err)
 	}
-	var out []HandoverItem
-	for _, item := range []HandoverItem{{HandoverClasses, len(classes), classes}, {HandoverCoachees, coachees, nil}, {HandoverDeputies, deputies, nil}} {
-		if item.Count > 0 {
-			out = append(out, item)
-		}
+	out, err := pgx.CollectRows(rows, pgx.RowToStructByPos[HandoverUnit])
+	if err != nil {
+		return nil, fmt.Errorf("people: reading what a staff member holds: %w", err)
 	}
 	if h == nil {
 		return out, nil
 	}
 	for _, x := range h.lifecycles {
-		items, err := x.Holds(ctx, db, userID, after)
+		units, err := x.Units(ctx, db, userID, lastDay)
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, items...)
+		out = append(out, units...)
 	}
 	return out, nil
 }
 
-// HandedOver is the outcome of HandOver: what moved, and whose live facts changed.
+// Holds lists what would go to a successor of the person after her last day.
+func (s *Service) Holds(ctx context.Context, db Querier, userID string, lastDay time.Time) ([]HandoverItem, error) {
+	units, err := s.hooks.Units(ctx, db, userID, lastDay)
+	return HandoverItems(units), err
+}
+
+// Open lists what a person whose access has ended still holds. A period of her own deputy that did not end counts with the
+// others.
+func (s *Service) Open(ctx context.Context, db Querier, userID string, lastDay time.Time) ([]HandoverItem, error) {
+	units, err := s.hooks.Units(ctx, db, userID, lastDay)
+	for i := range units {
+		if units[i].Kind == ownDeputies {
+			units[i].Kind = HandoverDeputies
+		}
+	}
+	return HandoverItems(units), err
+}
+
+// HandoverPlan is a handover with who takes over, and who takes what she cannot (no ID for nobody).
+type HandoverPlan struct {
+	From, FromName      string
+	Successor, Fallback Taker
+	LastDay             time.Time
+	Actor               Actor
+}
+
+// HandedOver is the outcome of HandOver: what each of the two took over, what is still open, and whose live facts changed.
 type HandedOver struct {
-	Items []HandoverItem
+	Successor, Fallback []HandoverItem
+	// Open are the units nobody could take: they stay with the leaver until a school admin names somebody.
+	Open  []HandoverUnit
 	Facts []string
 }
 
-// HandOver gives what the leaver holds to her successor, in the exit's transaction at the end of her last day. The
-// coachees' families, the coaches she stood in for and those concerned by a feature's data are told in batch; the leaver
-// and the successor get no notice of the single changes.
-func (s *Service) HandOver(ctx context.Context, tx pgx.Tx, now time.Time, h Handover, batch *notify.Batch) (HandedOver, error) {
-	items, err := s.hooks.Holds(ctx, tx, h.From, h.After)
+// HandOver gives what the leaver holds to her successor, one unit at a time, and what she cannot take to the fallback. The
+// families of the coachees, the coaches she stood in for, her own deputies and those concerned by a feature's data are told
+// in batch; the leaver and whoever takes a unit get no notice of the single changes. The caller holds the locks of
+// LockHandover and of the accounts.
+func (s *Service) HandOver(ctx context.Context, tx pgx.Tx, now time.Time, p HandoverPlan, batch *notify.Batch) (HandedOver, error) {
+	units, err := s.hooks.Units(ctx, tx, p.From, p.LastDay)
 	if err != nil {
 		return HandedOver{}, err
 	}
-	out := HandedOver{Items: items, Facts: []string{h.From, h.To}}
-	deputy, err := deputyToday(ctx, tx, h.After.AddDate(0, 0, -1), h.From)
-	if err != nil {
-		return HandedOver{}, err
-	}
-	out.Facts = append(out.Facts, nonEmpty(deputy)...)
-	moved, err := handClasses(ctx, tx, now, h)
-	if err != nil {
-		return HandedOver{}, err
-	}
-	for _, st := range moved {
-		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: h.Actor.UserID, ActorRoles: h.Actor.Roles, Action: audit.CoachChanged,
-			SubjectKind: audit.KindStudent, SubjectID: st.id, Field: "coach", Before: h.FromName, After: h.ToName}); err != nil {
-			return HandedOver{}, err
-		}
-		family, guardians, err := familyOf(ctx, tx, h.After.AddDate(0, 0, -1), st.id)
-		if err != nil {
-			return HandedOver{}, err
-		}
-		recipients := without(append([]string{st.userID, deputy}, family...), h.From, h.To)
-		if _, err := batch.Add(ctx, tx, notify.Notice{Kind: notify.KindCoachChanged, SubjectKind: notify.SubjectStudent, SubjectID: st.id,
-			Params: notify.Params{Before: h.FromName, After: h.ToName, Subject: notify.CoachLeaves}}, recipients...); err != nil {
-			return HandedOver{}, err
-		}
-		out.Facts = append(out.Facts, guardians...)
-		if err := s.studentChanged(ctx, tx, now, st.id); err != nil {
-			return HandedOver{}, err
-		}
-	}
-	others, err := handDeputies(ctx, tx, now, h, batch)
-	if err != nil {
-		return HandedOver{}, err
-	}
-	out.Facts = append(out.Facts, others...)
-	if s.hooks != nil {
-		from, to := map[string]string{}, map[string]string{}
-		for _, st := range moved {
-			from[st.id], to[st.id] = h.From, h.To
-		}
-		if err := s.hooks.coachesMoved(ctx, tx, now, from, to); err != nil {
-			return HandedOver{}, err
-		}
-		for _, x := range s.hooks.lifecycles {
-			if err := x.HandOver(ctx, tx, now, h, batch); err != nil {
+	out := HandedOver{Facts: nonEmpty(p.From, p.Successor.ID, p.Fallback.ID)}
+	var first, second []HandoverUnit
+	for _, u := range units {
+		h := Handover{From: p.From, FromName: p.FromName, LastDay: p.LastDay, Actor: p.Actor}
+		done := false
+		for i, to := range []Taker{p.Successor, p.Fallback} {
+			if to.ID == "" || u.Kind == ownDeputies {
+				continue
+			}
+			h.To = to
+			facts, ok, err := s.attempt(ctx, tx, batch, func(tx pgx.Tx) ([]string, error) { return s.handUnit(ctx, tx, now, h, u, batch) })
+			if err != nil {
 				return HandedOver{}, err
 			}
+			if ok {
+				done = true
+				out.Facts = append(out.Facts, facts...)
+				if i == 0 {
+					first = append(first, u)
+				} else {
+					second = append(second, u)
+				}
+				break
+			}
+		}
+		if !done && (u.Kind == HandoverDeputies || u.Kind == ownDeputies) {
+			// Nobody can stand in: the period ends with the leaver, and the other one of the two is told.
+			facts, ok, err := s.attempt(ctx, tx, batch, func(tx pgx.Tx) ([]string, error) {
+				c, err := removeDeputy(ctx, tx, now, h.After(), h.Actor, u.ID, batch, h.From)
+				return c.Users, err
+			})
+			if err != nil {
+				return HandedOver{}, err
+			}
+			out.Facts = append(out.Facts, facts...)
+			done = ok
+		}
+		if !done {
+			out.Open = append(out.Open, u)
 		}
 	}
+	out.Successor, out.Fallback = HandoverItems(first), HandoverItems(second)
 	slices.Sort(out.Facts)
 	out.Facts = slices.Compact(out.Facts)
 	return out, nil
 }
 
+// attempt runs do in a savepoint; when it fails, the savepoint is undone with its notices, and ok is false. Only what the
+// whole transaction cannot survive is an error: a broken connection, or a deadlock, after which the job runs again.
+func (s *Service) attempt(ctx context.Context, tx pgx.Tx, batch *notify.Batch, do func(pgx.Tx) ([]string, error)) (facts []string, ok bool, err error) {
+	undo := batch.Mark()
+	began := false
+	err = pgx.BeginFunc(ctx, tx, func(tx pgx.Tx) (err error) {
+		began = true
+		facts, err = do(tx)
+		return err
+	})
+	if err == nil {
+		return facts, true, nil
+	}
+	undo()
+	var pgErr *pgconn.PgError
+	if !began || ctx.Err() != nil || (errors.As(err, &pgErr) && pgErr.Code[:2] == "40") {
+		return nil, false, err
+	}
+	s.log.Warn("people: a unit of a handover was not taken", "class", "handover")
+	return nil, false, nil
+}
+
+// handUnit gives one unit to h.To and returns the accounts whose facts changed.
+func (s *Service) handUnit(ctx context.Context, tx pgx.Tx, now time.Time, h Handover, u HandoverUnit, batch *notify.Batch) ([]string, error) {
+	switch u.Kind {
+	case HandoverClasses, HandoverCoachees:
+		return s.handStudents(ctx, tx, now, h, u, batch)
+	case HandoverDeputies:
+		d, err := lockDeputy(ctx, tx, h.After(), u.ID)
+		if err != nil {
+			return nil, err
+		}
+		if d.First.Before(h.After()) {
+			d.First = h.After()
+		}
+		c, err := SetCoachDeputy(ctx, tx, now, h.After(), h.Actor, DeputyInput{ID: d.ID, DeputyUserID: h.To.ID, First: d.First, Last: d.Last,
+			untold: []string{h.From, h.To.ID}}, batch)
+		return c.Users, err
+	}
+	for _, x := range s.hooks.lifecycles {
+		units, err := x.Units(ctx, tx, h.From, h.LastDay)
+		if err != nil {
+			return nil, err
+		}
+		if slices.ContainsFunc(units, func(o HandoverUnit) bool { return o.Kind == u.Kind && o.ID == u.ID }) {
+			return nil, x.HandOver(ctx, tx, now, h, u, batch)
+		}
+	}
+	return nil, nil // it went with another unit
+}
+
 // LockHandover takes the locks of a handover that come before the accounts (the lock order of SaveClass): the led classes,
 // then the coachees' rows.
-func (s *Service) LockHandover(ctx context.Context, tx pgx.Tx, userID string, after time.Time) error {
-	day := after.Format(time.DateOnly)
-	if err := lockRows(ctx, tx, `SELECT 1 FROM (`+ledClasses+` ORDER BY c.class_id FOR UPDATE OF c) x`, userID, day); err != nil {
+func (s *Service) LockHandover(ctx context.Context, tx pgx.Tx, userID string, lastDay time.Time) error {
+	day := lastDay.Format(time.DateOnly)
+	if err := lockRows(ctx, tx, `SELECT 1 FROM `+ledClasses+` ORDER BY c.class_id FOR UPDATE OF c`, userID, day); err != nil {
 		return fmt.Errorf("people: locking the led classes: %w", err)
 	}
 	if err := lockRows(ctx, tx, `
@@ -183,109 +304,86 @@ func (s *Service) LockHandover(ctx context.Context, tx pgx.Tx, userID string, af
 	return nil
 }
 
-// handClasses makes the successor the class teacher of the led classes and the coach of the coachees, and returns the
-// students whose coach she becomes. The caller holds the classes and the students (LockHandover).
-func handClasses(ctx context.Context, tx pgx.Tx, now time.Time, h Handover) ([]coachee, error) {
-	day := h.After.Format(time.DateOnly)
-	rows, err := tx.Query(ctx, ledClasses+` ORDER BY c.class_id`, h.From, day)
-	if err != nil {
-		return nil, fmt.Errorf("people: reading the led classes: %w", err)
-	}
-	type class struct {
-		ID, Name string
-		Imported bool
-	}
-	classes, err := pgx.CollectRows(rows, pgx.RowToStructByPos[class])
-	if err != nil {
-		return nil, fmt.Errorf("people: reading the led classes: %w", err)
-	}
-	rows, err = tx.Query(ctx, `
-		SELECT DISTINCT s.student_id::text, s.first_name || ' ' || s.last_name, coalesce(s.user_id::text, '')
-		FROM student_enrollments e JOIN classes c ON c.class_id = e.class_id JOIN students s ON s.student_id = e.student_id
-		WHERE `+goesOn+` AND coalesce(e.coach_user_id, c.class_teacher_user_id) = $1::uuid ORDER BY 1`, h.From, day)
-	if err != nil {
-		return nil, fmt.Errorf("people: reading the coachees: %w", err)
-	}
-	students, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (coachee, error) {
-		var c coachee
-		return c, r.Scan(&c.id, &c.name, &c.userID)
-	})
-	if err != nil {
-		return nil, fmt.Errorf("people: reading the coachees: %w", err)
-	}
-	for _, c := range classes {
-		if _, err := tx.Exec(ctx, `UPDATE classes SET class_teacher_user_id = $2::uuid WHERE class_id = $1::uuid`, c.ID, h.To); err != nil {
-			return nil, fmt.Errorf("people: handing a class over: %w", err)
-		}
-		if c.Imported {
-			// The next import still names the leaver: the school's own choice stays (as in SaveClass).
-			if _, err := tx.Exec(ctx, `
-				INSERT INTO field_overrides (entity, entity_id, field, source_value, reason, created_by, created_at)
-				VALUES ('CLASS', $1::uuid, 'class_teacher', $2, $3, NULLIF($4, '')::uuid, $5)
-				ON CONFLICT DO NOTHING`, c.ID, h.From, reasonClassTeacher, h.Actor.UserID, now); err != nil {
-				return nil, fmt.Errorf("people: keeping the class teacher: %w", err)
-			}
-		}
-		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: h.Actor.UserID, ActorRoles: h.Actor.Roles, Action: audit.SettingsChanged,
-			SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID, Field: "class_teacher",
-			Before: teacherJSON(c.Name, h.FromName), After: teacherJSON(c.Name, h.ToName)}); err != nil {
-			return nil, err
-		}
-	}
-	// An assignment of her own: the successor's, or none where she is the class teacher anyway.
-	if _, err := tx.Exec(ctx, `
-		UPDATE student_enrollments e SET coach_user_id = CASE WHEN c.class_teacher_user_id = $3::uuid THEN NULL ELSE $3::uuid END
-		FROM classes c WHERE c.class_id = e.class_id AND e.coach_user_id = $1::uuid AND `+goesOn, h.From, day, h.To); err != nil {
-		return nil, fmt.Errorf("people: handing the coachees over: %w", err)
-	}
-	return students, nil
-}
-
-// handDeputies ends the deputies of the leaver as a coach, and gives her own periods as a deputy to the successor; where
-// the successor cannot stand in (she is that coach, or no teacher), the period ends with the leaver. It returns the
-// coaches concerned.
-func handDeputies(ctx context.Context, tx pgx.Tx, now time.Time, h Handover, batch *notify.Batch) ([]string, error) {
-	day := h.After.Format(time.DateOnly)
-	for _, sql := range []string{
-		`DELETE FROM coach_deputies WHERE coach_user_id = $1::uuid AND lower(period) >= $2::date`,
-		`UPDATE coach_deputies SET period = daterange(lower(period), $2::date, '[)') WHERE coach_user_id = $1::uuid AND upper(period) > $2::date`,
-	} {
-		if _, err := tx.Exec(ctx, sql, h.From, day); err != nil {
-			return nil, fmt.Errorf("people: ending the deputies of the leaver: %w", err)
-		}
+// handStudents makes h.To the class teacher of a class, or the coach of a student with an assignment of her own. The
+// families are told when the coach changes who counts for them: the one of the enrolment that runs on the last day, or of
+// the next one when none runs. A change of a later school year alone tells nobody.
+func (s *Service) handStudents(ctx context.Context, tx pgx.Tx, now time.Time, h Handover, u HandoverUnit, batch *notify.Batch) ([]string, error) {
+	day := h.LastDay.Format(time.DateOnly)
+	class := ""
+	if u.Kind == HandoverClasses {
+		class = u.ID
 	}
 	rows, err := tx.Query(ctx, `
-		SELECT deputy_id::text, coach_user_id::text, greatest(lower(period), $2::date), upper(period) - 1 FROM coach_deputies
-		WHERE deputy_user_id = $1::uuid AND upper(period) > $2::date ORDER BY deputy_id`, h.From, day)
+		SELECT s.student_id::text, s.first_name || ' ' || s.last_name, coalesce(s.user_id::text, '') FROM students s
+		CROSS JOIN LATERAL (SELECT e.class_id, e.coach_user_id FROM student_enrollments e WHERE e.student_id = s.student_id AND `+goesOn+`
+		                    ORDER BY lower(e.active_period) LIMIT 1) e
+		WHERE s.student_id = ANY($1::uuid[]) AND CASE WHEN $4 = '' THEN e.coach_user_id = $3::uuid ELSE e.class_id::text = $4 AND e.coach_user_id IS NULL END
+		ORDER BY s.student_id`, u.Students, day, h.From, class)
 	if err != nil {
-		return nil, fmt.Errorf("people: reading the deputies: %w", err)
+		return nil, fmt.Errorf("people: reading the coachees: %w", err)
 	}
-	type standIn struct {
-		ID, Coach   string
-		First, Last time.Time
-	}
-	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[standIn])
+	running, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (c coachee, err error) { return c, r.Scan(&c.id, &c.name, &c.userID) })
 	if err != nil {
-		return nil, fmt.Errorf("people: reading the deputies: %w", err)
+		return nil, fmt.Errorf("people: reading the coachees: %w", err)
 	}
-	var coaches []string
-	for _, d := range list {
-		coaches = append(coaches, d.Coach)
-		if h.ToTeaches && d.Coach != h.To {
-			_, err := SetCoachDeputy(ctx, tx, now, h.After, h.Actor, DeputyInput{ID: d.ID, DeputyUserID: h.To, First: d.First, Last: d.Last}, batch)
-			var taken *DeputyOverlapError
-			if err == nil {
-				continue
-			}
-			if !errors.As(err, &taken) && !errors.Is(err, ErrTeacherLocked) {
-				return nil, err
-			}
+	if class != "" {
+		err = handClass(ctx, tx, now, h, u)
+	} else if _, err = tx.Exec(ctx, `
+		UPDATE student_enrollments e SET coach_user_id = CASE WHEN c.class_teacher_user_id = $3::uuid THEN NULL ELSE $3::uuid END
+		FROM classes c WHERE c.class_id = e.class_id AND e.coach_user_id = $1::uuid AND e.student_id = $4::uuid AND `+goesOn, h.From, day, h.To.ID, u.ID); err != nil {
+		err = fmt.Errorf("people: handing a coachee over: %w", err)
+	}
+	if err != nil {
+		return nil, err
+	}
+	var facts []string
+	from, to := map[string]string{}, map[string]string{}
+	for _, st := range running {
+		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: h.Actor.UserID, ActorRoles: h.Actor.Roles, Action: audit.CoachChanged,
+			SubjectKind: audit.KindStudent, SubjectID: st.id, Field: "coach", Before: h.FromName, After: h.To.Name}); err != nil {
+			return nil, err
 		}
-		if _, err := RemoveCoachDeputy(ctx, tx, now, h.After, h.Actor, d.ID, batch); err != nil {
+		family, guardians, err := familyOf(ctx, tx, h.LastDay, st.id)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := batch.Add(ctx, tx, notify.Notice{Kind: notify.KindCoachChanged, SubjectKind: notify.SubjectStudent, SubjectID: st.id,
+			Params: notify.Params{Before: h.FromName, After: h.To.Name, Subject: notify.CoachLeaves}},
+			without(append([]string{st.userID}, family...), h.From, h.To.ID)...); err != nil {
+			return nil, err
+		}
+		facts = append(facts, guardians...)
+		from[st.id], to[st.id] = h.From, h.To.ID
+	}
+	for _, id := range u.Students {
+		if err := s.studentChanged(ctx, tx, now, id); err != nil {
 			return nil, err
 		}
 	}
-	return coaches, nil
+	if s.hooks == nil {
+		return facts, nil
+	}
+	return facts, s.hooks.coachesMoved(ctx, tx, now, from, to)
+}
+
+// handClass gives the class its new class teacher; an imported class keeps her over the next import, which still names the
+// leaver.
+func handClass(ctx context.Context, tx pgx.Tx, now time.Time, h Handover, u HandoverUnit) error {
+	var imported bool
+	if err := tx.QueryRow(ctx, `UPDATE classes SET class_teacher_user_id = $2::uuid WHERE class_id = $1::uuid RETURNING from_import`, u.ID, h.To.ID).
+		Scan(&imported); err != nil {
+		return fmt.Errorf("people: handing a class over: %w", err)
+	}
+	if imported {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO field_overrides (entity, entity_id, field, source_value, reason, created_by, created_at)
+			VALUES ('CLASS', $1::uuid, 'class_teacher', $2, $3, NULLIF($4, '')::uuid, $5)
+			ON CONFLICT DO NOTHING`, u.ID, h.From, reasonClassTeacher, h.Actor.UserID, now); err != nil {
+			return fmt.Errorf("people: keeping the class teacher: %w", err)
+		}
+	}
+	return audit.Append(ctx, tx, now, audit.Entry{ActorUserID: h.Actor.UserID, ActorRoles: h.Actor.Roles, Action: audit.SettingsChanged,
+		SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID, Field: "class_teacher", Before: teacherJSON(u.Name, h.FromName), After: teacherJSON(u.Name, h.To.Name)})
 }
 
 func without(ids []string, not ...string) []string {
@@ -293,8 +391,8 @@ func without(ids []string, not ...string) []string {
 }
 
 // EndStaffAccess takes the staff roles of an account away and ends everything signed in with them, in tx: the sessions,
-// the API keys and the calendar of the teacher. An account without another role (a guardian's) is locked. It returns the
-// ended sessions; the caller holds the account's row.
+// the open sign-in links, the API keys and the calendar of the teacher. An account without another role (a guardian's) is
+// locked. It returns the ended sessions; the caller holds the account's row.
 func EndStaffAccess(ctx context.Context, tx pgx.Tx, now time.Time, actorUserID, userID string) ([]string, error) {
 	if _, err := tx.Exec(ctx, `
 		UPDATE users SET roles = roles & ~$2::integer, updated_at = $3,
@@ -306,6 +404,7 @@ func EndStaffAccess(ctx context.Context, tx pgx.Tx, now time.Time, actorUserID, 
 	for _, sql := range []string{
 		`DELETE FROM invitations WHERE user_id = $1::uuid AND EXISTS (SELECT 1 FROM users u WHERE u.user_id = $1::uuid AND u.status = 'LOCKED')`,
 		`DELETE FROM ical_feeds WHERE user_id = $1::uuid AND kind = 'TEACHER'`,
+		`DELETE FROM auth_email_tokens WHERE user_id = $1::uuid`,
 	} {
 		if _, err := tx.Exec(ctx, sql, userID); err != nil {
 			return nil, fmt.Errorf("people: ending the staff access: %w", err)
@@ -328,10 +427,8 @@ func EndStaffAccess(ctx context.Context, tx pgx.Tx, now time.Time, actorUserID, 
 	return sessions, nil
 }
 
-// Told makes the live effects of a committed handover: the streams of the people concerned revise their facts.
-func (s *Service) Told(ctx context.Context, h HandedOver) { s.facts(s.withDeputies(ctx, h.Facts)...) }
-
-// Holds lists what would go to a successor of the person after her last day (Hooks.Holds).
-func (s *Service) Holds(ctx context.Context, db Querier, userID string, after time.Time) ([]HandoverItem, error) {
-	return s.hooks.Holds(ctx, db, userID, after)
+// Told makes the live effects of a committed handover or the end of an access: the streams of the people concerned revise
+// their facts.
+func (s *Service) Told(ctx context.Context, userIDs ...string) {
+	s.facts(s.withDeputies(ctx, userIDs)...)
 }

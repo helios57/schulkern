@@ -141,7 +141,9 @@
                   {{ i18n.t('people.error.roles') }}
                 </p>
               }
-              <sk-effect-line data-e2e="people.roles.effect">{{ i18n.t('people.roles.effect') }}</sk-effect-line>
+              <sk-effect-line data-e2e="people.roles.effect">{{
+                i18n.t(left() ? 'people.rehire.effect' : 'people.roles.effect')
+              }}</sk-effect-line>
               <div class="sk-actions">
                 <button skButton type="button" (click)="editing.set(null)" data-e2e="people.roles.cancel">
                   {{ i18n.t('people.new.cancel') }}
@@ -570,6 +572,14 @@
       <div class="sk-sm sk-muted sk-pd-lock-text">{{ i18n.t('people.exit.hint') }}</div>
       <button skButton variant="danger" (click)="staffApi.form.set('exit')" data-e2e="people.exit.open">
         {{ i18n.t('people.exit.save') }}
+      </button>
+    </section>
+  }
+  @if (admin() && left() && !own() && editing() === null) {
+    <section class="sk-pd-lock" [attr.aria-label]="i18n.t('people.rehire')">
+      <div class="sk-sm sk-muted sk-pd-lock-text">{{ i18n.t('people.rehire.text') }}</div>
+      <button skButton variant="primary" (click)="editRoles(p)" data-e2e="people.rehire">
+        {{ i18n.t('people.rehire') }}
       </button>
     </section>
   }

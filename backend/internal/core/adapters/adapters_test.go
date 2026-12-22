@@ -1241,6 +1241,69 @@ func TestRoster_archivedClassComesBackOnlyThroughStudents(t *testing.T) {
 	}
 }
 
+// UJ-11.S49 (Go): the file still names somebody who left: nothing of her changes, she gets no class and is not reported as
+// missing without a row; her address on a new row leads to her page. No class goes to a teacher whose account is locked.
+func TestRoster_somebodyWhoLeft(t *testing.T) {
+	s := newSite(t)
+	ctx, bg := s.as("UP-09"), context.Background()
+	students, staff := seed.RosterFiles()
+	s.apply(ctx, s.dryRun(ctx, students, staff).GetId())
+	ruth := s.str(`SELECT user_id::text FROM users WHERE email = 'ruth.ammann@example.ch'`)
+	s.saveClass(people.ClassSave{Name: "Werkgruppe"})
+	with := func(row string) []byte {
+		out := strings.Replace(string(staff), "P-102;Ruth;Ammann;ruth.ammann@example.ch;teacher;", row, 1)
+		if out == string(staff) {
+			t.Fatal("the staff file has no row of Ruth Ammann without a class")
+		}
+		return []byte(out)
+	}
+	if _, err := s.pool.Exec(bg, `UPDATE users SET status = 'LOCKED', status_before_lock = 'ACTIVE' WHERE user_id = $1::uuid`, ruth); err != nil {
+		t.Fatal(err)
+	}
+	// code is the problem of the staff file; the student file of the fixture has one of its own.
+	code := func(r *corev1.SyncRun) string {
+		for _, i := range r.GetIssues() {
+			if i.GetFile() == "staff.csv" {
+				return i.GetCode()
+			}
+		}
+		return ""
+	}
+	named := with("P-102;Ruth;Ammann;ruth.ammann@example.ch;teacher;Werkgruppe")
+	dry := s.dryRun(ctx, students, named)
+	if change(dry, "Ruth Ammann", "class_teacher_unavailable") == nil {
+		t.Fatalf("a locked teacher: %v", dry.GetChanges())
+	}
+	sameNumbers(t, dry, s.apply(ctx, dry.GetId()))
+	if n := s.num(`SELECT count(*) FROM classes WHERE class_teacher_user_id = $1::uuid`, ruth); n != 0 {
+		t.Fatal("a class went to a locked account")
+	}
+
+	if _, err := s.pool.Exec(bg, `UPDATE users SET roles = 0 WHERE user_id = $1::uuid`, ruth); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(bg, `INSERT INTO staff_exits (user_id, last_day, state, planned_at, ended_at, row_version) VALUES ($1::uuid, '2027-01-08', 'DONE', $2, $2, 1)`, ruth, s.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	dry = s.dryRun(ctx, students, with("P-102;Ruth;Anders;ruth.ammann@example.ch;teacher;Werkgruppe"))
+	if c := change(dry, "Ruth Ammann", "left"); c == nil || code(dry) != "" {
+		t.Fatalf("somebody who left: %v, %v", dry.GetChanges(), dry.GetIssues())
+	}
+	sameNumbers(t, dry, s.apply(ctx, dry.GetId()))
+	if got := s.str(`SELECT last_name || ':' || roles || ':' || status FROM users WHERE user_id = $1::uuid`, ruth); got != "Ammann:0:LOCKED" {
+		t.Fatalf("the file changed her: %s", got)
+	}
+	dry = s.dryRun(ctx, students, with("P-999;Ruth;Ammann;ruth.ammann@example.ch;teacher;"))
+	if code(dry) != "email_left" {
+		t.Fatalf("her address on a new row: %v", dry.GetIssues())
+	}
+	for _, m := range dry.GetMissing() {
+		if m.GetPersonId() == ruth {
+			t.Error("somebody who left is reported as missing")
+		}
+	}
+}
+
 // sameNumbers: the dry run and its commit report the same counts and the same changes.
 func sameNumbers(t *testing.T, dry, done *corev1.SyncRun) {
 	t.Helper()

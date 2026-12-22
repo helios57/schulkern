@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import {
   PlanStaffExitRequest,
+  PlanStaffExitResponse,
   PreviewStaffExitResponse,
   StaffExit,
   StaffExitState,
@@ -98,17 +99,27 @@ export class StaffApi {
     );
   }
 
-  /** Plans or changes the exit, with the step-up; the warnings hold it back until there is a reason. */
-  async planExit(plan: Omit<PlanStaffExitRequest, 'idempotencyKey'>): Promise<string[]> {
+  /** Plans or changes the exit, with the step-up; an answer with warnings has stored nothing. */
+  async planExit(plan: Omit<PlanStaffExitRequest, 'idempotencyKey'>): Promise<PlanStaffExitResponse> {
     const request = { ...plan, idempotencyKey: crypto.randomUUID() };
     const answer = await this.stepUp.run(
       () => firstValueFrom(this.transport.request(this.service, this.service.methods.planStaffExit, request)),
       'shell.stepUp.action.exit',
     );
-    if (answer.warnings.length > 0) return answer.warnings;
+    if (answer.warnings.length === 0) {
+      this.exit.set(answer.exit ?? null);
+      this.form.set(null);
+    }
+    return answer;
+  }
+
+  /** Übergeben: what is still open goes to the one named; what she cannot take stays open. */
+  async completeHandover(userId: string, successorUserId: string, version: bigint): Promise<void> {
+    const request = { idempotencyKey: crypto.randomUUID(), userId, successorUserId, version };
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.completeStaffHandover, request),
+    );
     this.exit.set(answer.exit ?? null);
-    this.form.set(null);
-    return [];
   }
 
   /** Austritt aufheben, with the step-up. */

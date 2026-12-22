@@ -146,7 +146,8 @@ const (
 	ExitPlanned Action = "EXIT_PLANNED"
 	// ExitLifted: a planned exit was lifted (field "exit", before as above).
 	ExitLifted Action = "EXIT_LIFTED"
-	// ExitDone: it was carried out (field "handover", before the successor's name, after "coachees=10;offerings=6").
+	// ExitDone: the access ended (field "access"), and what she held went to somebody (field "handover", related and before
+	// who took it over, after "coachees=10;offerings=6").
 	ExitDone Action = "EXIT_DONE"
 
 	// The actions of slice 2A.6.

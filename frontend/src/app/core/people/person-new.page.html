@@ -267,6 +267,11 @@
     <div class="sk-sm sk-pe-status" role="status" data-e2e="people.new.status">
       @if (serverError(); as failed) {
         <span class="sk-pe-bad">{{ i18n.t(failed.key, failed.params) }}</span>
+        @if (failed.personId) {
+          <a [routerLink]="['/people', failed.personId]" data-e2e="people.new.left">{{
+            i18n.t('people.error.emailLeft.open')
+          }}</a>
+        }
       } @else if (tried() && problems().length > 0) {
         <span class="sk-pe-bad">{{ i18n.t('people.new.problems', { fields: problems().join(', ') }) }}</span>
       }

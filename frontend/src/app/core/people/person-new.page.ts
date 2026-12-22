@@ -242,11 +242,18 @@ export class PersonNewPage {
 interface ServerError {
   key: I18nKey;
   params?: Readonly<Record<string, string>>;
+  /** The person whose page is the way forward. */
+  personId?: string;
 }
 
 /** The demo's mail domain refusal names its domain (FAILED_PRECONDITION "mail_domain:<domain>"). */
 function serverErrorOf(error: unknown): ServerError {
-  if (error instanceof GrpcError && error.code === GrpcStatus.ALREADY_EXISTS) return { key: 'people.error.emailTaken' };
+  if (error instanceof GrpcError && error.code === GrpcStatus.ALREADY_EXISTS) {
+    // Somebody who was of the staff and left: she is hired again on her page.
+    return error.message.startsWith('email_left:')
+      ? { key: 'people.error.emailLeft', personId: error.message.slice('email_left:'.length) }
+      : { key: 'people.error.emailTaken' };
+  }
   if (
     error instanceof GrpcError &&
     error.code === GrpcStatus.FAILED_PRECONDITION &&
