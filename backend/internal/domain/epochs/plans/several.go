@@ -50,6 +50,7 @@ const (
 	// The reasons a student is left out (StudentEnrolResult.skipped).
 	SkipEnrolled    = "enrolled"
 	SkipOtherGrid   = "other_grid"
+	SkipLockedGrid  = "locked_grid"
 	SkipNotEnrolled = "not_enrolled"
 )
 
@@ -133,23 +134,26 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 	rows, err := tx.Query(ctx, `
 		SELECT DISTINCT ON (st.student_id) st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, ''),
 		       student_sees_offering(st.student_id, $2::uuid, $3::date)
-		       AND (o.personal_for_student_id IS NULL OR o.personal_for_student_id = st.student_id)
+		       AND (o.personal_for_student_id IS NULL OR o.personal_for_student_id = st.student_id),
+		       -- Whether SetGridUnlock could show her the grid: the way forward of the panel (UJ-17.E101).
+		       NOT g.is_default AND student_site_id(st.student_id, $3::date) IS NOT NULL
+		       AND (g.site_id IS NULL OR g.site_id = student_site_id(st.student_id, $3::date))
 		FROM students st JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $3::date
-		LEFT JOIN classes c ON c.class_id = se.class_id, module_offerings o
+		LEFT JOIN classes c ON c.class_id = se.class_id, module_offerings o JOIN time_grids g ON g.time_grid_id = o.grid_id
 		WHERE st.student_id = ANY($1::uuid[]) AND o.offering_id = $2::uuid
 		ORDER BY st.student_id`, ids, offeringID, today)
 	if err != nil {
 		return err
 	}
 	type info struct {
-		name, class string
-		sees        bool
+		name, class      string
+		sees, unlockable bool
 	}
 	known := map[string]info{}
 	for rows.Next() {
 		var id string
 		var i info
-		if err := rows.Scan(&id, &i.name, &i.class, &i.sees); err != nil {
+		if err := rows.Scan(&id, &i.name, &i.class, &i.sees, &i.unlockable); err != nil {
 			rows.Close()
 			return err
 		}
@@ -167,8 +171,10 @@ func (a *AdminService) enrolRun(ctx context.Context, tx pgx.Tx, p session.Princi
 		switch {
 		case !ok:
 			r.Skipped = SkipNotEnrolled
-		case !i.sees:
+		case !i.sees && i.unlockable:
 			r.Skipped = SkipOtherGrid
+		case !i.sees:
+			r.Skipped = SkipLockedGrid
 		default:
 			eligible = append(eligible, id)
 		}

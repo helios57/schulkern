@@ -238,8 +238,19 @@ func TestEnrolStudents(t *testing.T) {
 	s.exec(`INSERT INTO time_windows (grid_id, weekday, position, starts_at, ends_at, kind) VALUES ($1::uuid, 2, 4, '13:30', '15:45', 'MODULE')`, other)
 	s.exec(`UPDATE module_offerings SET grid_id = $2::uuid WHERE offering_id = $1::uuid`, busy, other)
 	hidden, err := s.run(admin, busy, ids[:1], "r", true)
-	if err != nil || hidden.Results[0].Skipped != plans.SkipOtherGrid {
-		t.Fatalf("another grid: %v %v", hidden, err)
+	if err != nil || hidden.Results[0].Skipped != plans.SkipLockedGrid {
+		t.Fatalf("a grid of another site cannot be unlocked: %v %v", hidden, err)
+	}
+	// A grid of all sites with another level can be unlocked for her, the default grid never.
+	s.exec(`UPDATE time_grids SET site_id = NULL, level_id = (SELECT level_id FROM school_levels WHERE grade_from = 0) WHERE time_grid_id = $1::uuid`, other)
+	if hidden, err = s.run(admin, busy, ids[:1], "r", true); err != nil || hidden.Results[0].Skipped != plans.SkipOtherGrid {
+		t.Fatalf("a grid of another level: %v %v", hidden, err)
+	}
+	s.exec(`UPDATE time_grids SET level_id = (SELECT l.level_id FROM school_levels l JOIN student_enrollments se ON se.grade BETWEEN l.grade_from AND l.grade_to
+		WHERE se.student_id = $2::uuid) WHERE time_grid_id = $1::uuid`, other, ids[0])
+	s.exec(`UPDATE module_offerings SET grid_id = default_time_grid_id() WHERE offering_id = $1::uuid`, busy)
+	if hidden, err = s.run(admin, busy, ids[:1], "r", true); err != nil || hidden.Results[0].Skipped != plans.SkipLockedGrid {
+		t.Fatalf("the default grid cannot be unlocked: %v %v", hidden, err)
 	}
 }
 

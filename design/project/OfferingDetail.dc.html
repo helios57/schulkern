@@ -344,6 +344,18 @@ a{color:inherit}
                     </sc-if>
                   </div>
                   <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Familien und Coaches der Eingeschriebenen und die Lehrpersonen werden informiert (Portal und neutrale E-Mail).</span></div>
+                  <!-- Ist niemand der Angekreuzten einschreibbar, steht hier jede Person mit dem Grund und dem Weg weiter; der Knopf heisst dann «Einschreiben», ohne Zahl, und ist aus. Ist niemand angekreuzt: «Zuerst Personen ankreuzen.» (#360) -->
+                  <div class="sk-banner" role="status">
+                    <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5m0 3.5v.01M10.4 3.9 2.6 17.5a1.8 1.8 0 0 0 1.6 2.7h15.6a1.8 1.8 0 0 0 1.6-2.7L13.6 3.9a1.8 1.8 0 0 0-3.2 0z"/></svg>
+                    <div>
+                      <p class="sk-strong" style="margin: 0">Niemand ist einschreibbar:</p>
+                      <ul style="list-style: none; margin: 0; padding: 0">
+                        <li>Nora Keller: Angebot eines anderen Rasters. Zuerst das Raster freischalten (Plan &gt; Andere Stufe freischalten; das können der Coach, das Sekretariat und die Schuladministration).</li>
+                        <li>Leo Keller: Angebot eines anderen Rasters, das sich nicht freischalten lässt (Standardraster oder anderer Standort). Das Modul zuerst im eigenen Raster anbieten.</li>
+                      </ul>
+                    </div>
+                  </div>
+                  <button type="button" class="sk-btn sk-btn--primary sk-btn--block" disabled="disabled">Einschreiben</button>
                   <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{saveSeveral}}">Trotzdem einschreiben (3)</button>
                   <button type="button" class="sk-btn sk-btn--block" onClick="{{closeSeveral}}">Schliessen</button>
                 </div>

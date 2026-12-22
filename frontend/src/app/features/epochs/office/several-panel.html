@@ -136,6 +136,23 @@
             <sk-icon name="alert" />{{ i18n.t('epochs.od.failed.action') }}
           </p>
         }
+        <div role="status" [attr.data-e2e]="`${id()}.nobody`">
+          @if (firstStep(); as text) {
+            <p class="sk-sm sk-m0">{{ text }}</p>
+          } @else if (nobody().length > 0) {
+            <div class="sk-banner">
+              <sk-icon name="alert" />
+              <div>
+                <p class="sk-strong sk-m0">{{ i18n.t('epochs.several.none.lead') }}</p>
+                <ul class="sk-list-plain">
+                  @for (line of nobody(); track line) {
+                    <li [attr.data-e2e]="`${id()}.nobody.line`">{{ line }}</li>
+                  }
+                </ul>
+              </div>
+            </div>
+          }
+        </div>
         <div class="sk-actions">
           <button
             skButton

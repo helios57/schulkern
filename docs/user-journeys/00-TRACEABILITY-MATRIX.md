@@ -58,7 +58,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-024` | MUST | Weekly and epoch reflection | `UP-03`, `UP-04`, `UP-01` | `UJ-15.S32`, `UJ-15.E17`, `UJ-15.E24`, `UJ-15.S47`, `UJ-15.E33`, `UJ-15.E34` |
 | `REQ-CUST-ACAD-025` | MUST | Time log for self modules (*Zeiterfassung*) | `UP-03`, `UP-04` | `UJ-15.S33`, `UJ-15.E18`, `UJ-15.E25` |
 | `REQ-CUST-ACAD-026` | MUST | School statistics and a teacher's students of the year | `UP-09`, `UP-04` | `UJ-17.S56`, `UJ-16.S27`, `UJ-16.E14`, `UJ-17.S109` |
-| `REQ-CUST-ACAD-027` | MUST | Enrol several students at once | `UP-09`, `UP-12`, `UP-04`, `UP-03` | `UJ-17.S57`, `UJ-17.E29`, `UJ-17.S66`, `UJ-17.E37`, `UJ-16.S36`, `UJ-16.S37`, `UJ-16.E30`, `UJ-16.S42`, `UJ-16.E34`, `UJ-16.S45`, `UJ-16.E37` |
+| `REQ-CUST-ACAD-027` | MUST | Enrol several students at once | `UP-09`, `UP-12`, `UP-04`, `UP-03` | `UJ-17.S57`, `UJ-17.E29`, `UJ-17.S66`, `UJ-17.E37`, `UJ-16.S36`, `UJ-16.S37`, `UJ-16.E30`, `UJ-16.S42`, `UJ-16.E34`, `UJ-16.S45`, `UJ-16.E37`, `UJ-17.E101` |
 | `REQ-CUST-ACAD-028` | SHOULD | Module not counted in the evaluation | `UP-04`, `UP-03` | `UJ-14.S22`, `UJ-14.E15`, `UJ-17.S108` |
 | `REQ-CUST-ACAD-029` | SHOULD | Delete or archive a module | `UP-04`, `UP-09` | `UJ-14.S23`, `UJ-14.E14` |
 | `REQ-CUST-ACAD-030` | MUST | Week programme of an offering (*Wochenprogramm*) | `UP-04`, `UP-03` | `UJ-14.S24`, `UJ-14.E16`, `UJ-14.E19`, `UJ-14.E20` |
@@ -73,7 +73,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-039` | MUST | Kinds per grid (*Art*) and their colours | `UP-09`, `UP-04`, `UP-03`, `UP-01`, `UP-12` | `UJ-17.S70`, `UJ-17.E45`, `UJ-14.S27`, `UJ-15.S39`, `UJ-13.S18`, `UJ-13.S19` |
 | `REQ-CUST-ACAD-040` | MUST | The coach sees the plans of every epoch | `UP-04` | `UJ-16.S30`, `UJ-16.E21` |
 | `REQ-CUST-ACAD-041` | MUST | Every teacher sees a student's plan, read-only | `UP-04`, `UP-03`, `UP-01` | `UJ-16.S31`, `UJ-16.E22`, `UJ-16.S32`, `UJ-16.E23` |
-| `REQ-CUST-ACAD-042` | MUST | Offerings of another level for one student | `UP-04`, `UP-12`, `UP-01`, `UP-03` | `UJ-15.E28`, `UJ-16.S33`, `UJ-17.S75`, `UJ-16.E24`, `UJ-16.E25`, `UJ-16.E26` |
+| `REQ-CUST-ACAD-042` | MUST | Offerings of another level for one student | `UP-04`, `UP-12`, `UP-01`, `UP-03` | `UJ-15.E28`, `UJ-16.S33`, `UJ-17.S75`, `UJ-16.E24`, `UJ-16.E25`, `UJ-16.E26`, `UJ-17.E101` |
 | `REQ-CUST-ACAD-043` | MUST | Offerings of another grid by grade, a rule of the school | `UP-09`, `UP-12`, `UP-04`, `UP-02` | `UJ-17.S79`, `UJ-16.E27`, `UJ-17.E57`, `UJ-17.E58`, `UJ-17.E62`, `UJ-13.S18`, `UJ-13.S19` |
 | `REQ-CUST-ACAD-044` | MUST | Unlock another level for a class or several students in one step | `UP-04`, `UP-12`, `UP-01`, `UP-02` | `UJ-16.S34`, `UJ-17.S80`, `UJ-16.E28` |
 | `REQ-CUST-ACAD-045` | MUST | Enrol in every epoch of the school year | `UP-09`, `UP-12`, `UP-03`, `UP-04` | `UJ-17.S82`, `UJ-15.S40`, `UJ-15.E29`, `UJ-17.E63` |

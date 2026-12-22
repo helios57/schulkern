@@ -11,7 +11,7 @@ import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { EnrolmentsApi } from './enrolments.api';
-import { classesOf, holdsPlace, listed, skippedLine, warningLine } from './several';
+import { classesOf, holdsPlace, listed, nobodyLines, skippedLine, warningLine } from './several';
 
 /**
  * *Schülerinnen und Schüler hinzufügen* and *Ganze Klasse hinzufügen* of the school admin (board OfferingDetail and
@@ -85,11 +85,27 @@ export class SeveralPanel {
   protected readonly anyWarning = computed(() =>
     this.savable().some((id) => (this.results().get(id)?.warnings.length ?? 0) > 0),
   );
-  protected readonly submitText = computed(() =>
-    this.i18n.t(this.anyWarning() ? 'epochs.several.submit.warned' : 'epochs.several.submit', {
-      n: this.savable().length,
-    }),
-  );
+  /** The number stands on the button only when somebody is enrolled. */
+  protected readonly submitText = computed(() => {
+    const n = this.savable().length;
+    if (n === 0) return this.i18n.t('epochs.several.submit.none');
+    return this.i18n.t(this.anyWarning() ? 'epochs.several.submit.warned' : 'epochs.several.submit', { n });
+  });
+  /** What to do first while nobody is ticked, else empty. */
+  protected readonly firstStep = computed(() => {
+    if (this.picked().length > 0) return '';
+    return this.i18n.t(
+      this.mode() === 'class' && this.klass() === '' ? 'epochs.several.none.class' : 'epochs.several.none.pick',
+    );
+  });
+  /** Why none of the ticked students can be enrolled, and the way forward (issue 360). */
+  protected readonly nobody = computed(() => {
+    if (this.previewing() || this.savable().length > 0) return [];
+    return nobodyLines(
+      this.i18n,
+      this.picked().flatMap((id) => this.results().get(id) ?? []),
+    );
+  });
   protected readonly title = computed(() =>
     this.i18n.t(this.mode() === 'class' ? 'epochs.several.class.open' : 'epochs.several.students.open'),
   );

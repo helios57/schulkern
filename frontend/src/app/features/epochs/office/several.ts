@@ -2,7 +2,7 @@ import { Candidate, OverlapInfo, StudentEnrolResult } from '../../../../gen/schu
 import { RuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
-import type { I18n } from '../../../core/i18n/i18n';
+import type { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { ruleText } from '../teacher/rules';
 import { DAYS } from '../teacher/offering-labels';
 
@@ -70,8 +70,28 @@ export function skippedLine(i18n: I18n, why: string): string {
     case 'enrolled':
       return i18n.t('epochs.several.enrolled');
     case 'other_grid':
+    case 'locked_grid':
       return i18n.t('epochs.several.otherGrid');
     default:
       return i18n.t('epochs.several.notEnrolled');
   }
+}
+
+/** Why each left-out student cannot be enrolled and what to do about it, by the reason of the preview. */
+const WAYS = {
+  enrolled: 'epochs.several.none.enrolled',
+  other_grid: 'epochs.several.none.otherGrid',
+  locked_grid: 'epochs.several.none.lockedGrid',
+  not_enrolled: 'epochs.several.none.notEnrolled',
+} as const satisfies Record<string, I18nKey>;
+
+/**
+ * What stands above the button when the run would enrol nobody (issue 360, UJ-17.E101): one line per reason with the
+ * names it is about, so a whole class of another grid is one line.
+ */
+export function nobodyLines(i18n: Pick<I18n, 't'>, results: readonly StudentEnrolResult[]): string[] {
+  return (Object.keys(WAYS) as (keyof typeof WAYS)[]).flatMap((why) => {
+    const names = results.filter((r) => r.skipped === why).map((r) => r.name);
+    return names.length > 0 ? [i18n.t(WAYS[why], { names: names.join(', ') })] : [];
+  });
 }

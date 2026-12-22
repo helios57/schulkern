@@ -3,7 +3,7 @@ import { RuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
 import type { I18n } from '../../../core/i18n/i18n';
-import { classesOf, holdsPlace, listed, overlapSlot, skippedLine, warningLine } from './several';
+import { classesOf, holdsPlace, listed, nobodyLines, overlapSlot, skippedLine, warningLine } from './several';
 
 const i18n = {
   t: (key: string, params?: Record<string, string | number>) =>
@@ -60,6 +60,26 @@ describe('several students at once', () => {
   it('names why a student is left out', () => {
     expect(skippedLine(i18n, 'enrolled')).toBe('epochs.several.enrolled');
     expect(skippedLine(i18n, 'other_grid')).toBe('epochs.several.otherGrid');
+    expect(skippedLine(i18n, 'locked_grid')).toBe('epochs.several.otherGrid');
     expect(skippedLine(i18n, 'not_enrolled')).toBe('epochs.several.notEnrolled');
+  });
+
+  // Issue 360, UJ-17.E101: nobody can be enrolled.
+  it('names everyone who is left out once, by reason, with the way forward', () => {
+    const left = (name: string, skipped: string) => StudentEnrolResult.fromPartial({ name, skipped });
+    const lines = nobodyLines(i18n, [
+      left('Nora Keller', 'other_grid'),
+      left('Mia Roth', 'enrolled'),
+      left('Tim Aebi', 'other_grid'),
+      left('Leo Keller', 'locked_grid'),
+      left('Lara Wenger', 'not_enrolled'),
+    ]);
+    expect(lines).toEqual([
+      'epochs.several.none.enrolled(Mia Roth)',
+      'epochs.several.none.otherGrid(Nora Keller, Tim Aebi)',
+      'epochs.several.none.lockedGrid(Leo Keller)',
+      'epochs.several.none.notEnrolled(Lara Wenger)',
+    ]);
+    expect(nobodyLines(i18n, [])).toEqual([]);
   });
 });
