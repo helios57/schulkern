@@ -14,6 +14,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/feedback"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 )
 
 // The demo seed of a test instance (slice K10, REQ-TECH-QA-011, REQ-TECH-QA-012): the school and one
@@ -272,6 +273,11 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		}
 		if err := writeDemoYear(ctx, tx, now, accounts); err != nil {
 			return fmt.Errorf("school year: %w", err)
+		}
+		// The epochs are new ones: the reminders of open completions and the notice after each (slice 2F.10). The backfill of the
+		// feature ran once, for the epochs before the reset.
+		if err := catalog.ScheduleCompletionJobs(ctx, tx, now, ""); err != nil {
+			return err
 		}
 		// The anonymous demo visitors' feedback goes after a week; the testers' stays.
 		if _, images, err = feedback.DeleteOldDemoItems(ctx, tx, now.Add(-feedback.DemoRetention)); err != nil {
