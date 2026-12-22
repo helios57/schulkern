@@ -239,6 +239,19 @@ type decider struct {
 	kids               map[string]kid
 }
 
+// holdGuardian locks the row of the guardian who decides before her right is read, as PeopleChanged does: a right that ends at this moment is seen, or
+// the decision is seen there. It comes before the lock of a form.
+func holdGuardian(ctx context.Context, tx pgx.Tx, p session.Principal, guardian string) error {
+	if guardian == "" {
+		guardian = p.UserID
+	}
+	if !isUUID(guardian) {
+		return invalid("guardian_user_id")
+	}
+	_, err := tx.Exec(ctx, `SELECT 1 FROM guardians WHERE user_id = $1::uuid FOR NO KEY UPDATE`, guardian)
+	return err
+}
+
 // decides checks who decides for a child: a guardian who may consent for herself, or the office for such a guardian with a note. It
 // serialises the decisions for the child.
 func decides(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, guardian, note string) (d decider, err error) {
@@ -257,8 +270,6 @@ func decides(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time,
 		d.user, d.note = p.UserID, ""
 	case !isOffice(p) || guardian == p.UserID:
 		return d, denied("guardian_user_id")
-	case !isUUID(guardian):
-		return d, invalid("guardian_user_id")
 	case d.note == "" || tooLong(d.note, maxConsent):
 		return d, invalid("note")
 	default:
@@ -314,6 +325,9 @@ func (s ConsentService) SetPhotoConsent(ctx context.Context, req *commv1.SetPhot
 	out := &commv1.SetPhotoConsentResponse{}
 	student := req.GetStudentId()
 	return out, s.command(ctx, req.GetIdempotencyKey(), "SetPhotoConsent", out, func(tx pgx.Tx, p session.Principal, now time.Time) error {
+		if err := holdGuardian(ctx, tx, p, req.GetGuardianUserId()); err != nil {
+			return err
+		}
 		d, err := decides(ctx, tx, p, now, student, req.GetGuardianUserId(), req.GetNote())
 		if err != nil {
 			return err
@@ -468,6 +482,9 @@ func (s ConsentService) AnswerConsent(ctx context.Context, req *commv1.AnswerCon
 	out := &commv1.AnswerConsentResponse{}
 	student := req.GetStudentId()
 	return out, s.command(ctx, req.GetIdempotencyKey(), "AnswerConsent", out, func(tx pgx.Tx, p session.Principal, now time.Time) error {
+		if err := holdGuardian(ctx, tx, p, req.GetGuardianUserId()); err != nil {
+			return err
+		}
 		r, err := s.readerOf(ctx, tx, p, now)
 		if err != nil {
 			return err

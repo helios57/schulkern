@@ -117,24 +117,33 @@ CREATE FUNCTION school_day(today date) RETURNS date LANGUAGE sql STABLE AS $$
 $$;
 
 -- How far a photo of a child goes in an announcement, from who can read it now: it stays in her class while every child it reached was in one
--- class with her at some time since it was published, and goes to the school as soon as one was not, also one who joined later.
+-- class with her at some time since it was published, and goes to the school as soon as one was not, also one who joined later. What was
+-- published in the holidays counts from the last day of the year before, whatever year is entered since.
 CREATE FUNCTION photo_reach(announcement uuid, student uuid, today date) RETURNS text LANGUAGE sql STABLE AS $$
     SELECT CASE WHEN a.audience_kind = 'SCHOOL' OR EXISTS (
         SELECT 1 FROM announcement_students r WHERE r.announcement_id = a.announcement_id AND NOT EXISTS (
             SELECT 1 FROM student_enrollments x JOIN student_enrollments y USING (class_id)
             WHERE x.student_id = student AND y.student_id = r.student_id
-              AND x.active_period * y.active_period && daterange(school_day((a.published_at AT TIME ZONE 'Europe/Zurich')::date), school_day(today), '[]')))
+              AND x.active_period * y.active_period && daterange(p.first, school_day(today), '[]')))
         THEN 'SCHOOL' ELSE 'CLASS' END
-    FROM announcements a WHERE a.announcement_id = announcement
+    FROM announcements a CROSS JOIN LATERAL (SELECT (a.published_at AT TIME ZONE 'Europe/Zurich')::date AS day) d
+    CROSS JOIN LATERAL (SELECT coalesce(max(least(upper(period) - 1, d.day)), d.day) AS first FROM academic_years WHERE lower(period) <= d.day) p
+    WHERE a.announcement_id = announcement
+$$;
+
+-- The children on a photo, each with how far it goes for her and what her consent for that comes to.
+CREATE FUNCTION photo_children(attachment uuid, today date) RETURNS TABLE (student uuid, reach text, consent boolean) LANGUAGE sql STABLE AS $$
+    WITH tag AS MATERIALIZED (
+        SELECT t.student_id, photo_reach(f.announcement_id, t.student_id, today) AS reach
+        FROM photo_tags t JOIN announcement_attachments f USING (attachment_id) WHERE t.attachment_id = attachment)
+    SELECT student_id, tag.reach, photo_consent(student_id, tag.reach, today) FROM tag
 $$;
 
 -- A photo is shown while every child on it has the consent for its reach: a revoked one hides it at once, everywhere, and a child who was
 -- deleted hides it for good.
 CREATE FUNCTION photo_hidden(attachment uuid, today date) RETURNS boolean LANGUAGE sql STABLE AS $$
-    SELECT EXISTS (
-        SELECT 1 FROM photo_tags t JOIN announcement_attachments f USING (attachment_id) JOIN announcements a USING (announcement_id)
-        WHERE t.attachment_id = attachment AND a.state <> 'DRAFT'
-          AND (t.student_id IS NULL OR photo_consent(t.student_id, photo_reach(a.announcement_id, t.student_id, today), today) IS NOT TRUE))
+    SELECT EXISTS (SELECT 1 FROM photo_children(attachment, today) c WHERE c.consent IS NOT TRUE) AND EXISTS (
+        SELECT 1 FROM announcement_attachments f JOIN announcements a USING (announcement_id) WHERE f.attachment_id = attachment AND a.state <> 'DRAFT')
 $$;
 
 -- What the answers of the guardians of a child to a consent form come to on the day: true, false or NULL.

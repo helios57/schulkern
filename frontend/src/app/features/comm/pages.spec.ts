@@ -73,7 +73,7 @@ async function setUp(
       { provide: ActivatedRoute, useValue: route },
       { provide: SessionStore, useValue: { view, me: signal({}) } },
       { provide: CommApi, useValue: { changes: signal(0), ...api } },
-      { provide: Files, useValue: {} },
+      { provide: Files, useValue: { blob: () => Promise.resolve(new Blob(['x'])) } },
       { provide: PhoneApi, useValue: { changes: signal(0), share: () => Promise.resolve({ offered: true }) } },
       { provide: ConferencesApi, useValue: conferences },
     ],
@@ -519,6 +519,7 @@ describe('the page of an announcement with hidden photos', () => {
           { attachmentId: 'p1', hidden: true, hiddenSince: since, studentNames: ['Leo Keller'] },
           { attachmentId: 'p2', hidden: true, hiddenWider: true, studentNames: ['Mael Wyss'] },
           { attachmentId: 'p3', hidden: true, studentNames: ['Leo Keller'] },
+          { attachmentId: 'p4' },
         ],
       },
     });
@@ -531,5 +532,7 @@ describe('the page of an announcement with hidden photos', () => {
       'Foto 3 ist ausgeblendet: Eine Foto-Einwilligung gilt nicht mehr.',
     ]);
     expect(words(f.nativeElement as HTMLElement)).not.toContain('Keller');
+    // The one that is shown keeps its number.
+    expect(all(f, 'comm.photo.image').map((e) => e.getAttribute('alt'))).toEqual(['Foto 4']);
   });
 });

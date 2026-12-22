@@ -65,7 +65,10 @@ export class AnnouncementPage {
 
   protected readonly event = computed(() => this.item()?.content?.event);
   protected readonly consent = computed(() => this.item()?.content?.consent);
-  protected readonly photos = computed(() => (this.item()?.content?.photos ?? []).filter((p) => !p.hidden));
+  /** The photos one sees, each with its number among all of them, as the notes about the hidden ones count. */
+  protected readonly photos = computed(() =>
+    (this.item()?.content?.photos ?? []).map((p, i) => ({ ...p, n: i + 1 })).filter((p) => !p.hidden),
+  );
   /** Which of her photos are hidden and why, without a word because of whom. */
   protected readonly hidden = computed(() =>
     (this.item()?.content?.photos ?? []).flatMap((p, i) => {

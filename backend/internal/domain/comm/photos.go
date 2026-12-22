@@ -117,10 +117,10 @@ func checkPhotos(ctx context.Context, tx pgx.Tx, now time.Time, id string, befor
 	}
 	rows, err := tx.Query(ctx, `
 		SELECT f.attachment_id::text, (SELECT count(*) FROM announcement_attachments x WHERE x.announcement_id = f.announcement_id AND x.photo AND x.position <= f.position), s.first_name || ' ' || s.last_name, p.name
-		FROM announcements a JOIN announcement_attachments f USING (announcement_id) JOIN photo_tags t USING (attachment_id) JOIN students s USING (student_id)
-		JOIN photo_audiences p ON p.reach = photo_reach(a.announcement_id, t.student_id, $2::date)
-		WHERE a.announcement_id = $1::uuid AND photo_consent(t.student_id, p.reach, $2::date) IS NOT TRUE
-		  AND NOT EXISTS (SELECT 1 FROM unnest($3::uuid[], $4::uuid[]) k(photo, student) WHERE k.photo = t.attachment_id AND k.student = t.student_id)
+		FROM announcements a JOIN announcement_attachments f USING (announcement_id) CROSS JOIN LATERAL photo_children(f.attachment_id, $2::date) t JOIN students s ON s.student_id = t.student
+		JOIN photo_audiences p ON p.reach = t.reach
+		WHERE a.announcement_id = $1::uuid AND t.consent IS NOT TRUE
+		  AND NOT EXISTS (SELECT 1 FROM unnest($3::uuid[], $4::uuid[]) k(photo, student) WHERE k.photo = f.attachment_id AND k.student = t.student)
 		ORDER BY f.position, s.last_name, s.first_name`, id, iso(dayOf(now)), known, whom)
 	if err != nil {
 		return nil, err
@@ -135,13 +135,13 @@ func checkPhotos(ctx context.Context, tx pgx.Tx, now time.Time, id string, befor
 // which are hidden and why (since when a consent is revoked, or that somebody of another class reads them now), never because of whom.
 func photosOf(ctx context.Context, tx pgx.Tx, today time.Time, id string, manages bool) ([]*commv1.Photo, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT f.attachment_id::text, photo_hidden(f.attachment_id, $2::date), x.since, coalesce(x.wider, false), coalesce(x.ids, '{}'), coalesce(x.names, '{}'), f.nobody
-		FROM announcement_attachments f LEFT JOIN LATERAL (
-			SELECT array_agg(s.student_id::text ORDER BY s.last_name, s.first_name) AS ids, array_agg(s.first_name || ' ' || s.last_name ORDER BY s.last_name, s.first_name) AS names,
-			       bool_or(t.reach = 'SCHOOL' AND photo_consent(t.student_id, 'SCHOOL', $2::date) IS NULL AND photo_consent(t.student_id, 'CLASS', $2::date)) AS wider,
-			       max((SELECT max(c.decided_at) FROM photo_consents c WHERE c.student_id = t.student_id AND c.reach = t.reach AND NOT c.granted)) AS since
-			FROM (SELECT student_id, photo_reach(f.announcement_id, student_id, $2::date) AS reach FROM photo_tags WHERE attachment_id = f.attachment_id) t
-			JOIN students s USING (student_id)) x ON true
+		SELECT f.attachment_id::text, a.state <> 'DRAFT' AND coalesce(x.hidden, false), x.since, coalesce(x.wider, false), coalesce(x.ids, '{}'), coalesce(x.names, '{}'), f.nobody
+		FROM announcement_attachments f JOIN announcements a USING (announcement_id) CROSS JOIN LATERAL (
+			SELECT bool_or(c.consent IS NOT TRUE) AS hidden, bool_or(c.reach = 'SCHOOL' AND c.consent IS NULL AND photo_consent(c.student, 'CLASS', $2::date)) AS wider,
+			       max((SELECT max(d.decided_at) FROM photo_consents d WHERE d.student_id = c.student AND d.reach = c.reach AND NOT d.granted)) AS since,
+			       array_agg(s.student_id::text ORDER BY s.last_name, s.first_name) FILTER (WHERE s.student_id IS NOT NULL) AS ids,
+			       array_agg(s.first_name || ' ' || s.last_name ORDER BY s.last_name, s.first_name) FILTER (WHERE s.student_id IS NOT NULL) AS names
+			FROM photo_children(f.attachment_id, $2::date) c LEFT JOIN students s ON s.student_id = c.student) x
 		WHERE f.announcement_id = $1::uuid AND f.photo ORDER BY f.position, f.attachment_id`, id, iso(today))
 	if err != nil {
 		return nil, err

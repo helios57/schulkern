@@ -219,6 +219,9 @@ func (s *Service) LinkGuardian(ctx context.Context, req *corev1.LinkGuardianRequ
 		if err := childrenChanged(ctx, tx, now, req.GetStudentId(), userID); err != nil {
 			return err
 		}
+		if err := s.hooks.PeopleChanged(ctx, tx, now, req.GetStudentId(), guardianID); err != nil {
+			return err
+		}
 		return changed(ctx, tx, now, req.GetStudentId())
 	})
 	if err != nil {

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/encoding/prototext"
 	"google.golang.org/protobuf/proto"
 
@@ -338,7 +339,8 @@ func TestPhotos_aChildOfAnotherClassJoins(t *testing.T) {
 	}
 }
 
-// A new school year takes no photo away from the families who had it: they were in one class when it was published.
+// A new school year takes no photo away from the families who had it: they were in one class when it was published, also when that was in the
+// holidays, before the office entered the new year.
 func TestPhotos_theNextYear(t *testing.T) {
 	s := newSite(t)
 	s.authority()
@@ -347,6 +349,10 @@ func TestPhotos_theNextYear(t *testing.T) {
 	c := letter("Fotos", groupOf(leo, mael))
 	c.Photos = []*commv1.Photo{s.taken(lukas, leo)}
 	s.try(lukas, "", 0, c)
+	s.clock.Set(time.Date(2027, 7, 10, 9, 0, 0, 0, clock.Zurich))
+	summer := letter("Fotos vom Schulschluss", groupOf(leo, mael))
+	summer.Photos = []*commv1.Photo{s.taken(lukas, leo)}
+	s.try(lukas, "", 0, summer)
 	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
 	for student, class := range map[string]string{leo: "5. Klasse", mael: "6. Klasse"} {
 		next := get[string](s, `INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, $1 FROM academic_years WHERE name = '2027/28' RETURNING class_id::text`, class)
@@ -354,8 +360,10 @@ func TestPhotos_theNextYear(t *testing.T) {
 	}
 	for _, at := range []time.Time{time.Date(2027, 7, 20, 9, 0, 0, 0, clock.Zurich), time.Date(2027, 9, 1, 9, 0, 0, 0, clock.Zurich)} {
 		s.clock.Set(at)
-		if s.fetch(sandra, c.Photos[0].AttachmentId) != http.StatusOK {
-			t.Errorf("hidden on %s", at.Format(time.DateOnly))
+		for _, x := range []*commv1.AnnouncementContent{c, summer} {
+			if s.fetch(sandra, x.Photos[0].AttachmentId) != http.StatusOK {
+				t.Errorf("%s hidden on %s", x.Title, at.Format(time.DateOnly))
+			}
 		}
 	}
 }
@@ -1096,6 +1104,82 @@ func TestConsentForm_twoChildrenAtOnce(t *testing.T) {
 			t.Fatalf("round %d: %d children stand with an answer they did not get", round, wrong)
 		}
 	}
+}
+
+// Reto says no, is unlinked and linked again: his no goes and comes back with his link, and with it what follows for the office and the author.
+func TestConsents_linkedAgain(t *testing.T) {
+	s := newSite(t)
+	s.authority()
+	mael := s.student("Mael", "Wyss")
+	a := s.publish(karin, s.theatreFor("3./4. Klasse"))
+	s.mustAnswer(sandra, a.Id, mael, true)
+	s.mustAnswer(reto, a.Id, mael, false)
+	s.mustConsent(reto, mael, forPublic, false)
+	s.mustConsent(sandra, mael, forPublic, true)
+	s.clock.Set(time.Date(2026, 10, 1, 9, 0, 0, 0, clock.Zurich))
+	if _, err := s.people.UnlinkGuardian(s.as(karin), &corev1.UnlinkGuardianRequest{IdempotencyKey: key(), StudentId: mael, GuardianId: s.guardian(reto)}); err != nil {
+		t.Fatal(err)
+	}
+	s.eq("without him", s.given(sandra, ""), "Öffentlich REGISTERED Sandra Wyss yes* | Theaterbesuch in Thun REGISTERED Sandra Wyss yes*")
+	if _, err := s.people.LinkGuardian(s.as(karin), &corev1.LinkGuardianRequest{IdempotencyKey: key(), StudentId: mael, FirstName: "Reto", LastName: "Wyss", Email: reto,
+		Flags: &corev1.GuardianFlags{Custody: true, AcademicView: true, ConsentAuthority: true}}); err != nil {
+		t.Fatal(err)
+	}
+	s.eq("linked again", s.given(sandra, ""), "Öffentlich NOT_COMING Reto Wyss no Sandra Wyss yes* | Theaterbesuch in Thun NOT_COMING Reto Wyss no Sandra Wyss yes*")
+	if coming := get[bool](s, `SELECT coming FROM announcement_responses WHERE student_id = $1::uuid`, mael); coming {
+		t.Error("the author's list still says yes")
+	}
+	public := "Mael Wyss: «Öffentlich» widerrufen. Bitte prüfe Website, Flyer und Zeitung."
+	s.wantTold(karin, "Mael Wyss: Die Einwilligung zu «Theaterbesuch in Thun» gilt nach der Frist nicht mehr.", public)
+	s.wantTold(andrea, public)
+}
+
+// The right to consent ends at the moment a guardian decides: the decision is refused, or it is seen and ended with the right; never does a list or
+// the task of the office keep a yes of somebody who may not give it.
+func TestConsents_theRightEndsMeanwhile(t *testing.T) {
+	s := newSite(t)
+	s.authority()
+	mael := s.student("Mael", "Wyss")
+	a := s.publish(karin, s.theatreFor("3./4. Klasse"))
+	admin, mother, link := s.as(karin), s.as(sandra), s.guardian(sandra)
+	flags := func(consent bool) error {
+		_, err := s.people.SetGuardianFlags(admin, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(), StudentId: mael, GuardianId: link,
+			Flags: &corev1.GuardianFlags{Custody: true, AcademicView: true, ConsentAuthority: consent}})
+		return err
+	}
+	for round := range 30 {
+		if err := flags(true); err != nil {
+			t.Fatal(err)
+		}
+		s.exec(`DELETE FROM consent_answers`)
+		s.exec(`DELETE FROM announcement_responses`)
+		s.exec(`DELETE FROM photo_consents`)
+		s.exec(`DELETE FROM photo_takedowns`)
+		photo := s.photoRequest(mael, forPublic, true)
+		done := make(chan error, 3)
+		go func() { done <- flags(false) }()
+		go func() { _, err := s.consents.SetPhotoConsent(mother, photo); done <- allowed(err) }()
+		go func() {
+			_, err := s.consents.AnswerConsent(mother, &commv1.AnswerConsentRequest{IdempotencyKey: key(), AnnouncementId: a.Id, StudentId: mael, Agrees: true, Version: 1})
+			done <- allowed(err)
+		}()
+		for range 3 {
+			if err := <-done; err != nil {
+				t.Fatal(err)
+			}
+		}
+		if n := get[int](s, `SELECT (SELECT count(*) FROM announcement_responses) + (SELECT count(*) FROM photo_takedowns WHERE asked_at IS NULL)`); n != 0 {
+			t.Fatalf("round %d: %d places keep a yes without the right", round, n)
+		}
+	}
+}
+
+// allowed lets the refusal of a guardian without the right pass.
+func allowed(err error) error {
+	if status.Code(err) == codes.PermissionDenied {
+		return nil
+	}
+	return err
 }
 
 // Two guardians decide at the same moment, one yes and one no: whatever the order, no holds.

@@ -66,7 +66,7 @@
         <ul class="sk-cm-photos" [attr.aria-label]="i18n.t('comm.photos')" data-e2e="comm.item.photos">
           @for (p of photos(); track p.attachmentId) {
             <li>
-              <sk-comm-photo [file]="p.attachmentId" [label]="i18n.t('comm.photo.n', { n: $index + 1 })" />
+              <sk-comm-photo [file]="p.attachmentId" [label]="i18n.t('comm.photo.n', { n: p.n })" />
             </li>
           }
         </ul>

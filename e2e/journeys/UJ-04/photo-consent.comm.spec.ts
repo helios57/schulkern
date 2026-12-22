@@ -1,6 +1,21 @@
 import type { Page } from '@playwright/test';
 import { AnnouncementServiceDefinition } from '../../../frontend/src/gen/schulkern/comm/v1/announcements';
-import { FULL, LEO, MAEL, RETO, SANDRA, at, auditOf, call, rights } from '../../fixtures/comm';
+import { MasterDataServiceDefinition, PersonKind } from '../../../frontend/src/gen/schulkern/core/v1/people';
+import {
+  EXCURSION,
+  FULL,
+  LEO,
+  MAEL,
+  RETO,
+  SANDRA,
+  at,
+  auditOf,
+  call,
+  guardianOf,
+  key,
+  personId,
+  rights,
+} from '../../fixtures/comm';
 import { expect, test } from '../../fixtures';
 import type { Server } from '../../fixtures/harness';
 import { signInByLink, useSession } from '../../fixtures/login';
@@ -8,10 +23,12 @@ import { seed } from '../../fixtures/seed';
 import { noticeList } from '../../fixtures/unlock';
 import { guardianAccepts } from '../../fixtures/week';
 
-// UJ-04.S5, S55, E10 and E54 (slice 8A.8): photos appear only while every child on them has the consent for the audience, and one guardian's
+// UJ-04.S5, S55, S56, E10 and E54 (slice 8A.8): photos appear only while every child on them has the consent for the audience, and one guardian's
 // no is enough. Boards Consents, AnnouncementEdit and AnnouncementDetail.
 
-const { mirjam, andrea } = seed.people;
+const { mirjam, andrea, lukas } = seed.people;
+/** A child of another class and another coach. */
+const BEN = seed.roster.students.find((s) => s.name === 'Ben Aeschlimann')!;
 /** A child of the class whose family never consented. */
 const THIRD = seed.roster.students.find((s) => s.class === LEO.class && s.name !== LEO.name && s.name !== MAEL.name)!;
 const TITLE = 'Fotos vom Klassenfest';
@@ -180,6 +197,85 @@ test.describe('UJ-04 photo consent', () => {
     const admin = await newPage();
     await useSession(admin, 'karin');
     expect(await auditOf(admin, server, 'CONSENT_CHANGED')).toHaveLength(3);
+  });
+
+  test('a child of another class joins, and the photo needs the wider consent @UJ-04.S56', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    await at(server, '2026-09-21T10:12:00+02:00');
+    const admin = await newPage();
+    await mayConsent(admin, server);
+    const move = async (names: readonly string[], coach: string) =>
+      call(admin, server, MasterDataServiceDefinition, 'moveCoachees', {
+        idempotencyKey: key(),
+        studentIds: await Promise.all(
+          names.map((name) => personId(admin, server, PersonKind.PERSON_KIND_STUDENT, name)),
+        ),
+        coachUserId: await personId(admin, server, PersonKind.PERSON_KIND_STAFF, coach),
+      });
+    // Lukas coaches Leo and Mael of his class alone; Leo's family agrees for the class, Mael's for the school too.
+    const others = seed.roster.students.filter((s) => s.coach === lukas.name && s.class !== LEO.class);
+    await move(
+      others.map((s) => s.name),
+      BEN.coach,
+    );
+    const mother = await newPage();
+    await signInByLink(mother, server, mail, mirjam.email);
+    await agree(mother, LEO.firstName);
+    const sandra = await newPage();
+    await signInByLink(sandra, server, mail, SANDRA.email);
+    await agree(sandra);
+    await audience(sandra, 'Schule').getByTestId('consents.photo.yes').click();
+    await expect(audience(sandra, 'Schule').getByTestId('consents.photo.state')).toHaveText('Eingewilligt');
+
+    await useSession(page, 'lukas');
+    await page.goto('/post/announcements/new');
+    await page.getByTestId('comm.edit.event').click();
+    await page.getByTestId('comm.edit.name').fill(EXCURSION);
+    await page.getByTestId('comm.edit.day').fill('06.10.2026');
+    await page.getByTestId('comm.edit.from').fill('08:30');
+    await page.getByTestId('comm.edit.to').fill('15:30');
+    await page.getByTestId('comm.edit.until').fill('02.10.2026');
+    await page.getByTestId('comm.edit.audience').selectOption({ label: 'Meine Coachees' });
+    await expect(page.getByTestId('comm.edit.reach')).toContainText('2 Kinder');
+    await addPhotos(page, [[LEO.name], [MAEL.name]]);
+    await page.getByTestId('comm.edit.publish').click();
+    await expect(page.getByTestId('comm.item.title')).toHaveText(EXCURSION);
+    await expect(page.getByTestId('comm.photo.image')).toHaveCount(2);
+    const event = page.url();
+    await sandra.goto(event);
+    await expect(sandra.getByTestId('comm.photo.image')).toHaveCount(2);
+
+    // Ben of another class gets Lukas as his coach, and with him the event the next morning.
+    await move([BEN.name], lukas.name);
+    await at(server, '2026-09-22T05:00:00+02:00');
+
+    // The author reads which photo is hidden and why, not because of whom; the families have one photo less and no word about it.
+    await page.goto(event);
+    await expect(page.getByTestId('comm.item.hidden')).toHaveText(
+      'Foto 1 ist ausgeblendet: Die Mitteilung geht jetzt auch an eine Familie aus einer anderen Klasse, und dafür fehlt eine Foto-Einwilligung.',
+    );
+    await expect(page.getByTestId('comm.photo.image')).toHaveCount(1);
+    await expect(page.getByRole('img', { name: 'Foto 2' })).toBeVisible();
+    await shot('UJ-04.S56', 'AnnouncementDetail');
+    const father = await newPage();
+    await signInByLink(father, server, mail, guardianOf(BEN.name).email);
+    for (const family of [father, sandra]) {
+      await family.goto(event);
+      await expect(family.getByTestId('comm.item.title')).toHaveText(EXCURSION);
+      await expect(family.getByTestId('comm.photo.image')).toHaveCount(1);
+      await expect(family.getByTestId('comm.item.hidden')).toHaveCount(0);
+    }
+    await shot('UJ-04.S56', 'AnnouncementDetail', father);
+
+    // With the consent for the school Leo's photo is back, live.
+    await consentsOf(mother, LEO.firstName);
+    await audience(mother, 'Schule').getByTestId('consents.photo.yes').click();
+    await expect(father.getByTestId('comm.photo.image')).toHaveCount(2);
   });
 
   test('one guardian says no, and no holds until he changes it @UJ-04.E54', async ({

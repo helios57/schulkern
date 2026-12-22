@@ -304,6 +304,9 @@ func TestHooks_people(t *testing.T) {
 		},
 	}
 	calls = append(calls, func() error {
+		_, err := s.svc.LinkGuardian(ctx, &corev1.LinkGuardianRequest{IdempotencyKey: key(102), StudentId: leo, FirstName: "Mirjam", LastName: "Keller", Email: "mirjam@example.ch", Flags: &corev1.GuardianFlags{Custody: true}})
+		return err
+	}, func() error {
 		req := norahUpdate(100, "Nora", map[string]string{"first_name": "Schreibweise"})
 		req.Id = nora
 		_, err := s.svc.UpdateStudent(ctx, req)
@@ -312,7 +315,7 @@ func TestHooks_people(t *testing.T) {
 		_, err := s.svc.RemoveCorrection(ctx, &corev1.RemoveCorrectionRequest{IdempotencyKey: key(101), Id: nora, Field: "first_name"})
 		return err
 	})
-	want := [][]string{{leo, mirjam}, {mirjam}, {mirjam}, {leo, mirjam}, {nora}, {nora}}
+	want := [][]string{{leo, mirjam}, {mirjam}, {mirjam}, {leo, mirjam}, {leo, mirjam}, {nora}, {nora}}
 	for i, do := range calls {
 		o.err = errors.New("down")
 		if do() == nil {
