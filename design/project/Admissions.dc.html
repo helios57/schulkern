@@ -92,6 +92,9 @@ a{color:inherit}
         <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn">Auf die Warteliste setzen</button><button type="button" class="sk-btn sk-btn--primary">Trotzdem aufnehmen</button></div>
       </section>
     </sc-if>
+    <sc-if value="{{on_done}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card" aria-labelledby="ad-done" style="max-width: 720px; display: flex; flex-direction: column; gap: 14px"><div class="sk-cluster"><h2 class="sk-h2 sk-grow" id="ad-done">Émile ist aufgenommen</h2><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Vertrag angenommen</span></div><p class="sk-num" style="margin: 0">Haushalt, Eltern, Eintritt am 16.08.2027 und Vertrag sind angelegt. Die Einladungen gehen mit der nächsten Welle hinaus.</p><h3 class="sk-h3">Noch von Hand</h3><label class="sk-check"><input type="checkbox"><span>Wohngemeinde über den Eintritt informieren</span></label><label class="sk-check"><input type="checkbox" checked><span>Bestätigung für die Gemeinde an die Eltern geben <span class="sk-xs sk-muted">· Andrea Brunner, 05.03.2027</span></span></label><p class="sk-help" style="margin: 0">Die Punkte stehen in den Einstellungen unter Aufnahme.</p></section>
+</sc-if>
     <sc-if value="{{on_decline}}" hint-placeholder-val="{{ false }}">
       <section class="sk-sheet" aria-labelledby="ad-dec" style="max-width: 720px; display: flex; flex-direction: column; gap: 14px">
         <h2 class="sk-h2" id="ad-dec">Bewerbung ablehnen?</h2>
@@ -109,7 +112,7 @@ a{color:inherit}
         <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0"><legend class="sk-label" style="padding: 0 0 4px">Halbtage</legend>
           <table style="border-collapse: collapse"><thead><tr><td></td><sc-for list="{{parts}}" as="d" hint-placeholder-count="3"><th scope="col" class="sk-xs sk-muted" style="padding: 2px 10px; text-align: center">{{d}}</th></sc-for></tr></thead><tbody><sc-for list="{{halfdays}}" as="h" hint-placeholder-count="3"><tr><th scope="row" class="sk-sm" style="padding-right: 12px; text-align: left; font-weight: 650">{{h.name}}</th><sc-for list="{{h.cells}}" as="c" hint-placeholder-count="3"><td style="padding: 0"><label class="sk-check" style="justify-content: center"><input type="checkbox" checked="{{c.on}}" aria-label="{{c.label}}"></label></td></sc-for></tr></sc-for></tbody></table>
         </fieldset>
-        <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ad-om">Schulgeld pro Monat in CHF</label><input class="sk-input" id="ad-om" type="text" autocomplete="off" value="900.00" inputmode="decimal"><div class="sk-help">Aus dem Tarif Kindergarten, 5 Halbtage</div></div><div class="sk-field"><label class="sk-label" for="ad-on">Kündigungsfrist</label><input class="sk-input" id="ad-on" type="text" autocomplete="off" value="3 Monate auf Ende eines Semesters"></div></div>
+        <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ad-om">Schulgeld pro Monat in CHF</label><input class="sk-input" id="ad-om" type="text" autocomplete="off" value="900.00" inputmode="decimal"><div class="sk-help">Aus dem Tarif Kindergarten, 5 Halbtage</div></div><div class="sk-field"><span class="sk-label">Kündigungsfrist</span><div style="min-height: 44px; display: flex; align-items: center">3 Monate auf Ende eines Monats</div><div class="sk-help">Aus den Einstellungen, Karte Austritt</div></div></div>
         <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ad-og">Aufnahmegebühr in CHF</label><input class="sk-input" id="ad-og" type="text" autocomplete="off" value="300.00" inputmode="decimal"></div><div class="sk-field"><label class="sk-label" for="ad-od">Depot in CHF</label><input class="sk-input" id="ad-od" type="text" autocomplete="off" value="1000.00" inputmode="decimal"></div></div>
         <a href="ContractPdf.dc.html" class="sk-btn" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>Vertrag ansehen (PDF, Französisch)</a>
         <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Sophie und Julien Dubois werden auf Französisch per E-Mail informiert, je mit eigenem Link.</span></div>
@@ -203,7 +206,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Sekretariat: Übersicht","options":["Sekretariat: Übersicht","Sekretariat: noch keine Anfrage","Sekretariat: Bewerbung","Sekretariat: mit Rückmeldung","Schulleitung: entscheiden","Sekretariat: Termine","Sekretariat: Termin ändern","Sekretariat: über die Plätze","Warteliste","Schulleitung: Angebot","Schulleitung: Angebot verlängern","Schulleitung: Kindergarten voll","Schulleitung: ablehnen","Schulleitung: Löschbericht"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1200}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Sekretariat: Übersicht","options":["Sekretariat: Übersicht","Sekretariat: noch keine Anfrage","Sekretariat: Bewerbung","Sekretariat: mit Rückmeldung","Schulleitung: entscheiden","Sekretariat: Termine","Sekretariat: Termin ändern","Sekretariat: über die Plätze","Warteliste","Schulleitung: Angebot","Schulleitung: Angebot verlängern","Schulleitung: Kindergarten voll","Sekretariat: aufgenommen","Schulleitung: ablehnen","Schulleitung: Löschbericht"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1200}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -226,6 +229,7 @@ class Component extends DCLogic {
       'Schulleitung: Angebot': ['offer', 'karin'],
       'Schulleitung: Angebot verlängern': ['late', 'karin'],
       'Schulleitung: Kindergarten voll': ['over', 'karin'],
+      'Sekretariat: aufgenommen': ['done', 'andrea'],
       'Schulleitung: ablehnen': ['decline', 'karin'],
       'Schulleitung: Löschbericht': ['report', 'karin']
     };
@@ -256,7 +260,7 @@ class Component extends DCLogic {
       stage('Angebot', []),
       stage('Abgeschlossen', [app('2 aufgenommen', 'dieses Schuljahr'), app('1 zurückgezogen', 'wird nach dem 01.09.2027 gelöscht')])
     ];
-    const state = { one: 'Schnuppertag geplant', trialdone: 'Schnuppertag gemacht', decide: 'Schnuppertag gemacht', late: 'Angebot abgelaufen', over: 'Angebot', offer: 'Warteliste, Platz 1', decline: 'Schnuppertag gemacht' }[view] || '';
+    const state = { one: 'Schnuppertag geplant', trialdone: 'Schnuppertag gemacht', decide: 'Schnuppertag gemacht', late: 'Angebot abgelaufen', over: 'Angebot', offer: 'Warteliste, Platz 1', decline: 'Schnuppertag gemacht', done: 'Aufgenommen' }[view] || '';
     const stateId = view === 'one' ? 'TRIAL_SCHEDULED' : 'TRIAL_COMPLETED';
     const parts = ['Vormittag', 'Nachmittag'];
     const halfdays = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'].map((d) => ({ name: d, cells: parts.map((n, i) => ({ on: i === 0, label: d + ' ' + n })) }));
@@ -276,10 +280,10 @@ class Component extends DCLogic {
       on_board_empty_queue: on('board', 'empty', 'queue'),
       on_board: on('board'),
       on_empty: on('empty'),
-      on_one_trialdone_decide_late_over_offer_decline: on('one', 'trialdone', 'decide', 'late', 'over', 'offer', 'decline'),
+      on_one_trialdone_decide_late_over_offer_decline: on('one', 'trialdone', 'decide', 'late', 'over', 'offer', 'decline', 'done'),
       on_over: on('over'),
       on_late: on('late'),
-      on_decline: on('decline'),
+      on_decline: on('decline'), on_done: on('done'),
       on_offer: on('offer'),
       on_one_trialdone_decide: on('one', 'trialdone', 'decide'),
       on_decide: on('decide'),

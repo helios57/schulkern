@@ -205,7 +205,7 @@ a{color:inherit}
           </sc-if>
           <sc-if value="{{xEdit}}" hint-placeholder-val="{{ false }}">
             <div class="sk-form">
-              <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ss-x1">Kündigungsfrist in Monaten</label><input class="sk-input" id="ss-x1" type="text" autocomplete="off" value="3" inputmode="numeric"><div class="sk-help">auf Monatsende</div></div><div class="sk-field"><label class="sk-label" for="ss-x2">Dokumente danach, Monate</label><input class="sk-input" id="ss-x2" type="text" autocomplete="off" value="12" inputmode="numeric"></div></div>
+              <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ss-x1">Kündigungsfrist in Monaten</label><input class="sk-input" id="ss-x1" type="text" autocomplete="off" value="3" inputmode="numeric"></div><div class="sk-field"><label class="sk-label" for="ss-x5">Kündigung auf</label><select class="sk-input" id="ss-x5"><option selected>Ende eines Monats</option><option>Ende eines Semesters</option><option>Ende des Schuljahrs</option></select><div class="sk-help">Steht so in neuen Angeboten und Verträgen.</div></div><div class="sk-field"><label class="sk-label" for="ss-x2">Dokumente danach, Monate</label><input class="sk-input" id="ss-x2" type="text" autocomplete="off" value="12" inputmode="numeric"></div></div>
               <div class="sk-field"><label class="sk-label" for="ss-x3">Teilmonate verrechnen</label><select class="sk-input" id="ss-x3"><option selected>nach Kalendertagen</option><option>nach Schultagen</option><option>als ganzen Monat</option></select></div>
               <div class="sk-field"><label class="sk-label" for="ss-x4">Checkliste von Hand, ein Punkt pro Zeile</label><textarea class="sk-input" id="ss-x4" style="min-height: 72px">Wohngemeinde über den Austritt informieren
 Schlüssel und Material zurück</textarea></div>
@@ -514,24 +514,27 @@ Schule
             <dl class="sk-kv">
               <dt>Plätze 2027/28</dt><dd class="sk-num">Kindergarten 12 · Spielgruppe 10 · Primarschule 24 · Orientierungsschule 24</dd>
               <dt>Angebot gültig</dt><dd class="sk-num">14 Tage</dd>
-              <dt>Bewerbungslink gültig</dt><dd class="sk-num">14 Tage nach der letzten E-Mail</dd>
+              <dt>Bewerbungslink gültig</dt><dd class="sk-num">14 Tage nach der letzten E-Mail, mit Angebot bis 30 Tage nach dessen Ende</dd>
               <dt>Warteliste</dt><dd class="sk-num">Geschwister zuerst, dann Datum der Anfrage</dd>
               <dt>Aufnahmegebühr und Depot</dt><dd class="sk-num">CHF 300.00 · CHF 1’000.00</dd>
               <dt>Rückmeldung zum Schnuppertag</dt><dd class="sk-num">Soziale Integration · Sprache · Notizen</dd>
               <dt>Bewerbungen löschen</dt><dd class="sk-num">6 Monate nach dem Entscheid</dd>
+              <dt>Checkliste von Hand</dt><dd>Wohngemeinde über den Eintritt informieren, Bestätigung für die Gemeinde an die Eltern geben</dd>
             </dl>
             <p class="sk-help" style="margin: 0">Gilt für neue Angebote. Gemachte Angebote bleiben, wie sie sind.</p>
           </sc-if>
           <sc-if value="{{editAdm}}" hint-placeholder-val="{{ false }}">
             <div class="sk-form">
               <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0"><legend class="sk-label" style="padding: 0 0 6px">Plätze für den Eintritt 2027/28</legend><div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ss-c1">Kindergarten</label><input class="sk-input" id="ss-c1" type="text" autocomplete="off" value="12" inputmode="numeric"></div><div class="sk-field"><label class="sk-label" for="ss-c2">Spielgruppe</label><input class="sk-input" id="ss-c2" type="text" autocomplete="off" value="10" inputmode="numeric"></div></div><div class="sk-fieldrow" style="margin-top: 10px"><div class="sk-field"><label class="sk-label" for="ss-c3">Primarschule</label><input class="sk-input" id="ss-c3" type="text" autocomplete="off" value="24" inputmode="numeric"></div><div class="sk-field"><label class="sk-label" for="ss-c4">Orientierungsschule</label><input class="sk-input" id="ss-c4" type="text" autocomplete="off" value="24" inputmode="numeric"></div></div></fieldset>
-              <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ss-od">Angebot gültig, Tage</label><input class="sk-input" id="ss-od" type="text" autocomplete="off" value="14" inputmode="numeric"></div><div class="sk-field"><label class="sk-label" for="ss-ld">Bewerbungslink gültig, Tage</label><input class="sk-input" id="ss-ld" type="text" autocomplete="off" value="14" inputmode="numeric"><div class="sk-help">Ab der letzten E-Mail. Mit einem Angebot gilt er länger.</div></div></div>
+              <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ss-od">Angebot gültig, Tage</label><input class="sk-input" id="ss-od" type="text" autocomplete="off" value="14" inputmode="numeric"></div><div class="sk-field"><label class="sk-label" for="ss-ld">Bewerbungslink gültig, Tage</label><input class="sk-input" id="ss-ld" type="text" autocomplete="off" value="14" inputmode="numeric"><div class="sk-help">Ab der letzten E-Mail</div></div><div class="sk-field"><label class="sk-label" for="ss-lo">Nach Ablauf eines Angebots, Tage</label><input class="sk-input" id="ss-lo" type="text" autocomplete="off" value="30" inputmode="numeric"><div class="sk-help">So lange kann die Familie noch nachfragen.</div></div></div>
               <div class="sk-field"><label class="sk-label" for="ss-ord">Reihenfolge der Warteliste</label><select class="sk-input" id="ss-ord"><option selected>Geschwister zuerst, dann Datum der Anfrage</option><option>Nur Datum der Anfrage</option></select></div>
               <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ss-fee">Aufnahmegebühr in CHF</label><input class="sk-input" id="ss-fee" type="text" autocomplete="off" value="300.00" inputmode="decimal"></div><div class="sk-field"><label class="sk-label" for="ss-dep">Depot in CHF</label><input class="sk-input" id="ss-dep" type="text" autocomplete="off" value="1000.00" inputmode="decimal"></div></div>
               <div class="sk-field"><label class="sk-label" for="ss-fb">Felder der Rückmeldung zum Schnuppertag</label><textarea class="sk-input" id="ss-fb" rows="3">Soziale Integration
 Sprache
 Notizen</textarea><div class="sk-help">Eine Zeile pro Feld.</div></div>
               <div class="sk-field"><label class="sk-label" for="ss-ret">Bewerbungen löschen, Monate nach dem Entscheid</label><input class="sk-input" id="ss-ret" type="text" autocomplete="off" value="6" inputmode="numeric"></div>
+              <div class="sk-field"><label class="sk-label" for="ss-acl">Checkliste von Hand, ein Punkt pro Zeile</label><textarea class="sk-input" id="ss-acl" style="min-height: 72px">Wohngemeinde über den Eintritt informieren
+Bestätigung für die Gemeinde an die Eltern geben</textarea></div>
               <div class="sk-actions">
                 <button type="button" class="sk-btn" onClick="{{closeExtra}}">Abbrechen</button>
                 <button type="button" class="sk-btn sk-btn--primary" onClick="{{saveAdm}}">Speichern</button>

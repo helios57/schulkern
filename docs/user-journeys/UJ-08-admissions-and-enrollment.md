@@ -18,11 +18,11 @@
 
 ### `UJ-08.S3` — Waitlist, then Offer
 1. **Action:** The last place goes to a priority sibling, so Émile is `WAITLISTED` (position 1, ahead of a later application). A family withdraws in March; `UP-09` offers Émile the place, valid 14 days (screens: `Admissions`, `Applicant`, `ContractPdf`).
-2. **Expected:** Order: siblings first, then application date. Sophie's page says *Auf der Warteliste* and how the order works, never her position. The offer form is filled from the settings and the tariff (without `finance` the monthly amount and the notice period are typed). Sophie gets the offer email in French and sees the contract PDF (tariff, half-days, notice periods) via her link.
+2. **Expected:** Order: siblings first, then application date. Sophie's page says *Auf der Warteliste* and how the order works, never her position. The offer form is filled from the settings and the tariff (without `finance` the monthly amount is typed); the notice period is the one of the withdrawal settings, the same in the offer, on Sophie's page and in the contract. Sophie gets the offer email in French and sees the contract PDF (tariff, half-days, notice periods) via her link.
 
 ### `UJ-08.S4` — Contract Acceptance & Atomic Conversion
 1. **Action:** Sophie opens the offer through her own email link, enters Émile's date of birth and the address, and clicks *Accept contract*; Julien does the same through his own link (screens: `Applicant`, `ContractPdf`).
-2. **Expected:** After Sophie's click nothing is created yet: her page names Julien as missing. Julien's click converts in one transaction: acceptance record (contract `sha256`, times, emails); household (Type S), 2 guardians (`INVITED`, `fr-CH`), Émile, enrollment `[2027-08-16, 2028-07-31)`, schedule, services, contract; fee and deposit as separate QR-bills (`REQ-CUST-FIN-011`); invitations queued. Trial feedback is not copied.
+2. **Expected:** After Sophie's click nothing is created yet: her page names Julien as missing. Julien's click converts in one transaction: acceptance record (contract `sha256`, times, emails); household (Type S), 2 guardians (`INVITED`, `fr-CH`), Émile, enrollment `[2027-08-16, 2028-08-01)`, schedule, services, contract; fee and deposit as separate QR-bills (`REQ-CUST-FIN-011`); invitations queued. Trial feedback is not copied. `UP-12` reads on the application the points by hand, among them *Wohngemeinde über den Eintritt informieren*, and ticks them (screens: `Admissions`).
 
 ### `UJ-08.S5` — Sibling Application
 1. **Action:** `UP-01` clicks *Geschwister anmelden* on her start page and applies for a third child, Mila; `UP-09` makes an offer, and `UP-01` accepts it in the portal (screens: `Home`, `Applicant`).
@@ -45,7 +45,7 @@
 2. **Expected:** Both are `DECLINED`. The place of the first returns to the pipeline live and `UP-12` gets a notice. The second family gets an email in its language that names only the topic, and reads the reason on its page. Both pages name the day of the deletion and offer next year's waitlist.
 
 ### `UJ-08.S32` — Admission Settings
-1. **Action:** `UP-09` opens the card *Aufnahme* of the school settings and sets the places per level for 2027/28 (Kindergarten 12), the validity of offers and applicant links, the order of the waitlist, fee and deposit, the fields of the trial feedback and the months until deletion (screens: `SettingsSchool`).
+1. **Action:** `UP-09` opens the card *Aufnahme* of the school settings and sets the places per level for 2027/28 (Kindergarten 12), the validity of offers and applicant links, the order of the waitlist, fee and deposit, how long the link lives after an offer (30 days), the fields of the trial feedback, the months until deletion and the checklist by hand (screens: `SettingsSchool`).
 2. **Expected:** The capacity on `UP-12`'s board and the values of the next offer follow live; an offer already made keeps its values. The change is audited and nobody is told. `UP-12` gets `PERMISSION_DENIED`.
 
 ## Edge Cases

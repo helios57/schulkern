@@ -26,7 +26,7 @@ a{color:inherit}
   <p style="margin: 6px 0 0">{{t.valid}}</p>
 
   <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 18px; margin-top: 16px; padding: 8px 0; border-top: 1px solid #000; border-bottom: 1px solid #000">
-    <div><div style="font-size: 9pt">{{t.school}}</div><strong>Spiel-Schule</strong><br>Schulweg 1<br>3600 Thun</div>
+    <div><div style="font-size: 9pt">{{t.school}}</div><strong>Spiel-Schule</strong><br>Schulweg 1<br>3000 Spielhausen</div>
     <div><div style="font-size: 9pt">{{t.parents}}</div><strong>Sophie Dubois</strong><br><strong>Julien Dubois</strong></div>
     <div><div style="font-size: 9pt">{{t.child}}</div><strong>Émile Dubois</strong><br>{{t.born}}</div>
   </div>
@@ -68,10 +68,10 @@ class Component extends DCLogic {
         accept: 'Annahme', acceptOpen: 'Beide Eltern nehmen den Vertrag online an, je über den eigenen Link aus der E-Mail. Eine Unterschrift ist nicht nötig.',
         acceptDone: 'Online angenommen über den persönlichen Link. Der Prüfwert (SHA-256) des angenommenen Vertrags ist bei der Schule gespeichert.', foot: 'Erstellt am 02.03.2027 · Seite 1 von 1',
         s: [
-          ['Eintritt und Halbtage', [['Stufe', 'Kindergarten'], ['Dauer', '16.08.2027 bis 30.07.2028'], ['Halbtage', 'Montag bis Freitag, Vormittag (5 Halbtage)']]],
+          ['Eintritt und Halbtage', [['Stufe', 'Kindergarten'], ['Dauer', '16.08.2027 bis 31.07.2028'], ['Halbtage', 'Montag bis Freitag, Vormittag (5 Halbtage)']]],
           ['Schulgeld', [['Pro Monat', 'CHF 900.00, 11 Monate (August bis Juni)'], ['Zahlbar', 'im Voraus, bis zum 1. des Monats']]],
           ['Einmalige Beträge', [['Aufnahmegebühr', 'CHF 300.00, wird nicht zurückbezahlt'], ['Depot', "CHF 1'000.00, wird beim Austritt verrechnet oder zurückbezahlt"]]],
-          ['Kündigung', 'Der Vertrag kann von beiden Seiten schriftlich gekündigt werden, mit einer Frist von 3 Monaten auf Ende eines Semesters (31. Januar oder 31. Juli). Ohne Kündigung gilt er für das nächste Schuljahr weiter.'],
+          ['Kündigung', 'Der Vertrag kann von beiden Seiten schriftlich gekündigt werden, mit einer Frist von 3 Monaten auf das Ende eines Monats. Ohne Kündigung gilt er für das nächste Schuljahr weiter.'],
           ['Halbtage ändern', 'Eine Änderung der Halbtage beantragen die Eltern im Portal. Das Schulgeld passt sich ab dem nächsten Monat an.'],
           ['Datenschutz', 'Die Schule verwendet die Angaben nur für den Schulbetrieb. Es gilt die Datenschutzerklärung der Schule.']
         ]
@@ -81,10 +81,10 @@ class Component extends DCLogic {
         accept: 'Acceptation', acceptOpen: 'Les deux parents acceptent le contrat en ligne, chacun avec son propre lien reçu par e-mail. Une signature n’est pas nécessaire.',
         acceptDone: 'Accepté en ligne avec le lien personnel. L’empreinte (SHA-256) du contrat accepté est enregistrée par l’école.', foot: 'Établi le 02.03.2027 · page 1 sur 1',
         s: [
-          ['Entrée et demi-journées', [['Degré', 'École enfantine'], ['Durée', 'du 16.08.2027 au 30.07.2028'], ['Demi-journées', 'du lundi au vendredi, le matin (5 demi-journées)']]],
+          ['Entrée et demi-journées', [['Degré', 'École enfantine'], ['Durée', 'du 16.08.2027 au 31.07.2028'], ['Demi-journées', 'du lundi au vendredi, le matin (5 demi-journées)']]],
           ['Écolage', [['Par mois', 'CHF 900.00, 11 mois (août à juin)'], ['Payable', 'd’avance, jusqu’au 1er du mois']]],
           ['Montants uniques', [['Taxe d’inscription', 'CHF 300.00, non remboursable'], ['Dépôt', "CHF 1'000.00, déduit ou remboursé au départ"]]],
-          ['Résiliation', 'Chaque partie peut résilier le contrat par écrit, avec un délai de 3 mois pour la fin d’un semestre (31 janvier ou 31 juillet). Sans résiliation, il se prolonge pour l’année scolaire suivante.'],
+          ['Résiliation', 'Chaque partie peut résilier le contrat par écrit, avec un délai de 3 mois pour la fin d’un mois. Sans résiliation, il se prolonge pour l’année scolaire suivante.'],
           ['Changer les demi-journées', 'Les parents demandent un changement de demi-journées sur le portail. L’écolage s’adapte dès le mois suivant.'],
           ['Protection des données', 'L’école utilise les données uniquement pour la vie scolaire. La déclaration de protection des données de l’école s’applique.']
         ]
