@@ -12,7 +12,7 @@ func TestRender_contactRoleAndCalendar(t *testing.T) {
 	leo := func(s authz.StudentSight) *Student { return &Student{ID: "leo", FirstName: "Leo", Sight: s} }
 	mother := View{Student: leo(authz.StudentSight{Guardian: true}), Params: Params{Before: "Grossmutter"}}
 	role := renderContactRole(i18n.DeCH, mother)
-	if role.Topic != "Notfallkontakte" || role.What != "Bei einem Notfallkontakt von Leo steht keine Rolle mehr: Das Schulbüro hat «Grossmutter» entfernt. Bitte wähle eine andere." {
+	if role.Topic != "Notfallkontakte" || role.What != "Bei einem Notfallkontakt von Leo steht keine Rolle mehr: Das Schulbüro hat «Grossmutter» entfernt. Bitte wähle eine andere." || role.Link != "/" {
 		t.Errorf("%+v", role)
 	}
 	if got := renderContactRole(i18n.DeCH, View{}); got.What != "" || got.Topic != role.Topic {
