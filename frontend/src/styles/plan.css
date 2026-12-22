@@ -878,3 +878,34 @@ sk-half-days-hint:empty,
 sk-survey-todo:empty {
   display: none;
 }
+
+/* The student's own text in a module of her week plan (issue 426, boards MyWeek, Planner and CoachPlans). */
+.sk-ot-text {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.sk-ot-edit {
+  align-self: flex-start;
+  color: inherit;
+  padding-inline: 0;
+}
+
+.sk-ot-form,
+.sk-ot-act {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sk-ot-week {
+  display: grid;
+  gap: 4px;
+  max-width: 240px;
+}
+
+.sk-ot-line {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}

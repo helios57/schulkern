@@ -1,3 +1,6 @@
+import { Role } from '../../../../gen/schulkern/core/v1/session';
+import { SessionStore } from '../../../core/rpc/session.store';
+import { weekLabel } from '../plan/plan-texts';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -91,6 +94,7 @@ export class TeacherOfferingPage {
   protected readonly st = EnrolmentStatus;
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
 
+  private readonly session = inject(SessionStore);
   protected readonly offering = computed(() => this.data()?.offering);
   protected readonly title = computed(() => {
     const o = this.offering();
@@ -131,11 +135,21 @@ export class TeacherOfferingPage {
     (this.data()?.participants ?? []).filter((p) => p.status !== EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED),
   );
 
+  /** What the participants wrote into their plans for the week of today, by student (issue #426): only for the teachers of the offering. */
+  protected readonly written = signal<ReadonlyMap<string, string>>(new Map());
+  protected readonly textWeek = signal('');
+
   constructor() {
     effect(() => {
       this.api.changes();
       this.id();
       void untracked(() => this.load());
+    });
+    effect(() => {
+      this.api.changes();
+      const id = this.id();
+      const teaches = !!this.offering()?.ownText && !this.data()?.readOnly && this.session.view() === Role.ROLE_TEACHER;
+      untracked(() => void this.loadTexts(teaches ? id : ''));
     });
     const texts = this.evaluation.follow({ offering: (id) => id === this.id() }, inject(DestroyRef));
     effect(() => {
@@ -145,6 +159,21 @@ export class TeacherOfferingPage {
       const id = this.id();
       untracked(() => void this.loadFeedback(id));
     });
+  }
+
+  private async loadTexts(id: string): Promise<void> {
+    if (!id) {
+      this.written.set(new Map());
+      return this.textWeek.set('');
+    }
+    try {
+      const answer = await this.api.offeringTexts(id);
+      if (id !== this.id()) return;
+      this.written.set(new Map(answer.texts.map((t) => [t.studentId, t.text])));
+      this.textWeek.set(answer.week && answer.texts.length > 0 ? weekLabel(answer.week) : '');
+    } catch (e) {
+      console.warn('the texts of the participants did not load', e);
+    }
   }
 
   private async loadFeedback(id: string): Promise<void> {

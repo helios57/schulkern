@@ -365,6 +365,9 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.TimetableService/SaveTimetableSettings":     schoolAdmin,
 	"/schulkern.epochs.v1.EnrolmentRuleService/ListEnrolmentRules":    schoolAdmin,
 	"/schulkern.epochs.v1.EnrolmentRuleService/SaveEnrolmentRule":     schoolAdmin,
+	"/schulkern.epochs.v1.PlanTextService/ListPlanTexts":              planBuilders,
+	"/schulkern.epochs.v1.PlanTextService/SavePlanText":               planBuilders,
+	"/schulkern.epochs.v1.PlanTextService/ListOfferingTexts":          moduleReaders,
 	"/schulkern.epochs.v1.CoachService/GetWeekOverviewPdf":            planReaders,
 	// The day sheet and the marks *nicht da* (slice 2E.6): every teacher (UP-04), the secretary (UP-12) and the school admin (UP-09).
 	"/schulkern.epochs.v1.DaySheetService/GetDaySheet":    moduleReaders,

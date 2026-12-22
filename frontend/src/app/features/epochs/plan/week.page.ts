@@ -1,3 +1,6 @@
+import { OwnText } from './own-text';
+import { PlanTexts } from './plan-texts';
+import { TextWeek } from './text-week';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
@@ -63,10 +66,12 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
     PrintButton,
     RouterLink,
     SurveyTodo,
+    OwnText,
+    TextWeek,
   ],
   templateUrl: './week.page.html',
   host: { class: 'sk-page' },
-  providers: [EvaluationApi],
+  providers: [EvaluationApi, PlanTexts],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MyWeekPage {
@@ -79,7 +84,9 @@ export class MyWeekPage {
   protected readonly i18n = inject(I18n);
   protected readonly api = inject(PlanApi);
   /** *Wochenplan als PDF* of the epoch on the screen (slice 2E.5; UJ-15.S31). */
-  protected readonly makeWeekPlan = () => this.api.weekPlanPdf(this.epoch()?.id ?? '');
+  protected readonly makeWeekPlan = () => this.api.weekPlanPdf(this.epoch()?.id ?? '', this.texts.weekDate());
+  /** What the student wrote into her plan, of the week that is shown (issue #426). */
+  private readonly texts = inject(PlanTexts);
   private readonly session = inject(SessionStore);
   /** The child's half-days have their own page while the feature schedules is on (milestone 5B; UJ-02.S38). */
   protected readonly halfDays = computed(
@@ -257,6 +264,13 @@ export class MyWeekPage {
     const student = query.get('student') ?? '';
     if (student) this.api.child.set(student);
     this.wanted = Number(query.get('epoch') ?? 0);
+    this.texts.follow(
+      () => {
+        const epochId = this.model()?.grid.epoch?.id;
+        return epochId ? { studentId: this.api.child(), epochId } : null;
+      },
+      () => this.api.changes(),
+    );
     effect(() => {
       this.api.changes();
       // An appointment may need, or leave, an extra window of the week.

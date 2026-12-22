@@ -1,3 +1,4 @@
+import { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
@@ -72,9 +73,9 @@ export class CoachApi {
   }
 
   /** The week plan of one coachee as an A4 PDF (slice 2E.5). */
-  async weekPlanPdf(studentId: string, epochId: string): Promise<ExportFile> {
+  async weekPlanPdf(studentId: string, epochId: string, week?: LocalDate): Promise<ExportFile> {
     const answer = await firstValueFrom(
-      this.transport.request(this.plans, this.plans.methods.getWeekPlanPdf, { studentId, epochId }),
+      this.transport.request(this.plans, this.plans.methods.getWeekPlanPdf, { studentId, epochId, week }),
     );
     return answer.file!;
   }

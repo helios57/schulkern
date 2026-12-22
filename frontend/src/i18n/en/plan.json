@@ -643,5 +643,16 @@
   "coaching.form.marked": "Coaching windows: {list}",
   "coaching.until": "until {day}",
   "excluded": "Does not count",
+  "text.label": "Own text: {title}",
+  "text.placeholder": "What are you working on?",
+  "text.single": "Only for the week {week}",
+  "text.save": "Save",
+  "text.cancel": "Cancel",
+  "text.failed": "Not saved. Please try again.",
+  "text.write": "Write a text: {title}",
+  "text.write.short": "Write a text",
+  "text.change": "Change the text: {title}",
+  "text.change.short": "Change",
+  "text.week": "Week",
   "excluded.long": "Does not count in the evaluation"
 }

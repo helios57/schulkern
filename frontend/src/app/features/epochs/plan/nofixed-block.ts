@@ -1,3 +1,4 @@
+import { OwnText } from './own-text';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
@@ -52,7 +53,7 @@ export function noFixedTenths(m: PlanModel): number {
  */
 @Component({
   selector: 'sk-nofixed-block',
-  imports: [Chip, Icon, RouterLink],
+  imports: [Chip, Icon, OwnText, RouterLink],
   templateUrl: './nofixed-block.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

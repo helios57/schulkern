@@ -82,7 +82,7 @@ test.describe('UJ-15 my goal', () => {
     try {
       const epoch = await epoch2(w.office, server);
       const pdf = await firstValueFrom(
-        rpc.transport.request(plans, plans.methods.getWeekPlanPdf, { studentId: '', epochId: epoch }),
+        rpc.transport.request(plans, plans.methods.getWeekPlanPdf, { studentId: '', epochId: epoch, week: undefined }),
       );
       const lines = pdfLines(Buffer.from(pdf.file!.data));
       expect(lines.join('|')).not.toContain('Werkstück');

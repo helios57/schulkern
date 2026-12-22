@@ -80,8 +80,18 @@ func audited(t *epochsv1.OfferingType) string {
 		Label  string `json:"label"`
 		Kind   string `json:"kind"`
 		Colour int32  `json:"colour"`
-	}{t.Label, modules.Kinds[t.Kind], t.Colour})
+		// Whether its offerings have a text of the student (REQ-CUST-ACAD-086).
+		OwnText bool `json:"own_text"`
+	}{t.Label, modules.Kinds[t.Kind], t.Colour, hasText(t)})
 	return string(b)
+}
+
+// hasText is whether the offerings of an Art have a text of the student; one that does not say has the default of its kind.
+func hasText(t *epochsv1.OfferingType) bool {
+	if t.OwnText == nil {
+		return t.GetKind() == epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME
+	}
+	return t.GetOwnText()
 }
 
 // command runs do once per idempotency key in one transaction and stores the answer.
@@ -144,10 +154,11 @@ func told(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, gr
 	})
 }
 
-// sameArt reports whether two Arten show the same: label and colour, all a save can change of a stored one. What a save
-// changes and what a form was opened with are both judged here.
+// sameArt reports whether a stored Art and another form of it are the same: label, colour and the text, all a save can change of a stored
+// one; a form that does not name the text leaves it. What a save changes and what a form was opened with are both judged here.
 func sameArt(a, b *epochsv1.OfferingType) bool {
-	return a.GetLabel() == strings.TrimSpace(b.GetLabel()) && a.GetColour() == b.GetColour()
+	return a.GetLabel() == strings.TrimSpace(b.GetLabel()) && a.GetColour() == b.GetColour() &&
+		(b.OwnText == nil || hasText(a) == b.GetOwnText())
 }
 
 // movedOn reports whether somebody else changed an Art since the form was opened with it: it is gone, or shows something else
@@ -243,6 +254,7 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 			colour         int32
 			kind           string
 			position       int32
+			ownText        bool
 			add            bool
 		}
 		var writes []write
@@ -254,9 +266,9 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 			}
 			if t.GetId() == "" {
 				final[low] = "new:" + low
-				writes = append(writes, write{label: label, colour: t.GetColour(), kind: modules.Kinds[t.GetKind()], position: next, add: true})
+				writes = append(writes, write{label: label, colour: t.GetColour(), kind: modules.Kinds[t.GetKind()], position: next, ownText: hasText(t), add: true})
 				next++
-				changes = append(changes, audit.Entry{After: audited(&epochsv1.OfferingType{Label: label, Kind: t.GetKind(), Colour: t.GetColour()})})
+				changes = append(changes, audit.Entry{After: audited(&epochsv1.OfferingType{Label: label, Kind: t.GetKind(), Colour: t.GetColour(), OwnText: t.OwnText})})
 				continue
 			}
 			old := byID[t.GetId()]
@@ -272,9 +284,13 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 			if sameArt(old, t) {
 				continue
 			}
-			writes = append(writes, write{id: old.Id, label: label, was: old.Label, colour: t.GetColour(), kind: modules.Kinds[old.Kind]})
+			text := old.OwnText
+			if t.OwnText != nil {
+				text = t.OwnText
+			}
+			writes = append(writes, write{id: old.Id, label: label, was: old.Label, colour: t.GetColour(), kind: modules.Kinds[old.Kind], ownText: *text})
 			changes = append(changes, audit.Entry{
-				Before: audited(old), After: audited(&epochsv1.OfferingType{Label: label, Kind: old.Kind, Colour: t.GetColour()}),
+				Before: audited(old), After: audited(&epochsv1.OfferingType{Label: label, Kind: old.Kind, Colour: t.GetColour(), OwnText: text}),
 			})
 		}
 		if _, err := tx.Exec(ctx, `SET CONSTRAINTS offering_types_label_key DEFERRED`); err != nil {
@@ -287,10 +303,10 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 				renames.old, renames.new = append(renames.old, w.was), append(renames.new, w.label)
 			}
 			if w.add {
-				_, err = tx.Exec(ctx, `INSERT INTO offering_types (grid_id, label, kind, colour, position) VALUES ($1::uuid, nullif($2, ''), $3, nullif($4, 0), $5)`,
-					grid, w.label, w.kind, w.colour, w.position)
+				_, err = tx.Exec(ctx, `INSERT INTO offering_types (grid_id, label, kind, colour, position, own_text) VALUES ($1::uuid, nullif($2, ''), $3, nullif($4, 0), $5, $6)`,
+					grid, w.label, w.kind, w.colour, w.position, w.ownText)
 			} else {
-				_, err = tx.Exec(ctx, `UPDATE offering_types SET label = nullif($2, ''), colour = nullif($3, 0) WHERE type_id = $1::uuid`, w.id, w.label, w.colour)
+				_, err = tx.Exec(ctx, `UPDATE offering_types SET label = nullif($2, ''), colour = nullif($3, 0), own_text = $4 WHERE type_id = $1::uuid`, w.id, w.label, w.colour, w.ownText)
 			}
 			if err != nil {
 				return err

@@ -1107,6 +1107,8 @@
   "audit.offeringType.added": "Tipo «{name}» aggiunto ({colour})",
   "audit.offeringType.removed": "Tipo «{name}» rimosso",
   "audit.offeringType.changed": "Tipo «{before}» → «{after}» ({colour})",
+  "audit.offeringType.text.on": "con un testo personale del bambino",
+  "audit.offeringType.text.off": "senza testo personale del bambino",
   "audit.timetable.on": "Orario di tutte le offerte: mostrato a bambini e genitori",
   "audit.timetable.off": "Orario di tutte le offerte: nascosto a bambini e genitori",
   "audit.enrol.student.on": "{level}: il bambino si iscrive da sé",

@@ -1,3 +1,4 @@
+import { ListOfferingTextsResponse, PlanTextServiceDefinition } from '../../../../gen/schulkern/epochs/v1/plan_texts';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
@@ -94,5 +95,11 @@ export class TeacherApi {
         overrideReason: '',
       }),
     );
+  }
+
+  /** What the participants of an offering wrote into their plans for the week of today (issue #426). */
+  offeringTexts(offeringId: string): Promise<ListOfferingTextsResponse> {
+    const texts = PlanTextServiceDefinition;
+    return firstValueFrom(this.transport.request(texts, texts.methods.listOfferingTexts, { offeringId }));
   }
 }

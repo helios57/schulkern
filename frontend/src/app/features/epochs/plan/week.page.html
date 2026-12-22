@@ -174,6 +174,7 @@
     </section>
   }
 
+  <sk-text-week />
   <sk-nofixed-block [model]="m" />
 
   <section class="sk-vstack" [attr.aria-label]="i18n.t('plan.week')" data-e2e="week.grid">
@@ -214,6 +215,7 @@
                 >
                   <span class="sk-xs sk-num" data-e2e="week.cell.code">{{ o.moduleCode }}</span>
                   <span class="sk-strong" lang="de" data-e2e="week.cell.title">{{ title0(o) }}</span>
+                  <sk-own-text [enrolment]="m.enrolment" [title]="title0(o)" />
                   @if (m.when) {
                     <span class="sk-xs sk-strong sk-num" data-e2e="week.cell.when">{{ m.when }}</span>
                   }

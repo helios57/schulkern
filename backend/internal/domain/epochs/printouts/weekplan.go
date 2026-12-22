@@ -240,6 +240,10 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 		if status != "" {
 			info = append(info, status)
 		}
+		// What the student wrote stands under the title, above everything else.
+		if text := c.Texts[en.Id]; text != "" {
+			info = append([]string{text}, info...)
+		}
 		if o.GetExcludedFromEvaluation() {
 			info = append(info, c.t(i18n.ReportExcluded, nil))
 		}
@@ -335,12 +339,20 @@ func WeekPlan(c Context, e catalog.Epoch, v *epochsv1.GetCoacheePlanResponse) ([
 
 // weekPlanLetterhead is the letterhead of one student's week plan.
 func (c Context) weekPlanLetterhead(e catalog.Epoch, v *epochsv1.GetCoacheePlanResponse) pdf.Letterhead {
-	return c.letterhead([]pdf.Fact{
+	facts := []pdf.Fact{
 		{Label: c.t(i18n.PrintFactStudent, nil), Value: v.GetName()},
 		{Label: c.t(i18n.ExportColClass, nil), Value: v.GetClassName()},
 		{Label: c.t(i18n.ExportColCoach, nil), Value: v.GetCoachName()},
 		{Label: c.t(i18n.ExportFactEpoch, nil), Value: c.t(i18n.ExportEpoch, map[string]string{"n": strconv.Itoa(e.Number), "first": Day(e.First), "last": Day(e.Last)})},
-	})
+	}
+	// A plan with a text field is one of a week.
+	for _, en := range v.GetPlan().GetEnrolments() {
+		if _, ok := c.Texts[en.Id]; ok {
+			facts = append(facts, pdf.Fact{Label: c.t(i18n.PrintFactWeek, nil), Value: c.Week.Format("02.01.") + "–" + Day(c.Week.AddDate(0, 0, 4))})
+			break
+		}
+	}
+	return c.letterhead(facts)
 }
 
 // drawWeekPlan draws one student's week plan and returns its pages and the letterhead it used: one page, and further ones for a week

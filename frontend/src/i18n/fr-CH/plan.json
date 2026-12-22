@@ -643,5 +643,16 @@
   "coaching.form.marked": "Fenêtres de coaching : {list}",
   "coaching.until": "jusqu’au {day}",
   "excluded": "Ne compte pas",
+  "text.label": "Texte personnel : {title}",
+  "text.placeholder": "Sur quoi travailles-tu ?",
+  "text.single": "Seulement pour la semaine {week}",
+  "text.save": "Enregistrer",
+  "text.cancel": "Annuler",
+  "text.failed": "Pas enregistré. Veuillez réessayer.",
+  "text.write": "Écrire un texte : {title}",
+  "text.write.short": "Écrire un texte",
+  "text.change": "Modifier le texte : {title}",
+  "text.change.short": "Modifier",
+  "text.week": "Semaine",
   "excluded.long": "Ne compte pas dans le bilan"
 }

@@ -146,6 +146,8 @@ var reads = map[string]bool{
 	"/schulkern.epochs.v1.TimetableService/ListTimetableParticipants":           true,
 	"/schulkern.epochs.v1.TimetableService/GetTimetableSettings":                true,
 	"/schulkern.epochs.v1.EnrolmentRuleService/ListEnrolmentRules":              true,
+	"/schulkern.epochs.v1.PlanTextService/ListPlanTexts":                        true,
+	"/schulkern.epochs.v1.PlanTextService/ListOfferingTexts":                    true,
 	"/schulkern.epochs.v1.CoachService/GetWeekOverviewPdf":                      true,
 	"/schulkern.epochs.v1.DaySheetService/GetDaySheet":                          true,
 	"/schulkern.epochs.v1.DaySheetService/ListNotThere":                         true,

@@ -1,3 +1,5 @@
+import { OwnText } from './own-text';
+import { PlanTexts } from './plan-texts';
 import { EnrolledBy } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
 import { WhoEnrols } from './who-enrols';
 import { CoachingAppointmentsApi } from '../coaching/coaching.api';
@@ -104,7 +106,9 @@ interface Option {
     RouterLink,
     UndoToast,
     WhoEnrols,
+    OwnText,
   ],
+  providers: [PlanTexts],
   templateUrl: './planner.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -337,6 +341,14 @@ export class PlannerPage {
 
   constructor() {
     this.api.actFor(this.studentParam);
+    inject(PlanTexts).follow(
+      () => {
+        const epochId = this.model()?.grid.epoch?.id;
+        return epochId ? { studentId: this.api.child(), epochId } : null;
+      },
+      // A pick or a removal of her own adds or takes a field before the live event comes.
+      () => [this.api.changes(), this.model()?.plan],
+    );
     // The toast of a removal goes for good once the plan is bound or the window closed: a plan sent back or a
     // window opened again later shows no old *Rückgängig* (slice 2D.8).
     effect(() => {

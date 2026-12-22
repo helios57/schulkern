@@ -1,0 +1,56 @@
+@if (field()) {
+  @if (editing()) {
+    <form
+      class="sk-ot-form"
+      novalidate
+      (submit)="$event.preventDefault(); save()"
+      (keydown.escape)="editing.set(false)"
+      data-e2e="ownText.form"
+    >
+      <input
+        class="sk-input"
+        type="text"
+        autocomplete="off"
+        [attr.maxlength]="max"
+        [attr.aria-label]="i18n.t('plan.text.label', { title: title() })"
+        [placeholder]="i18n.t('plan.text.placeholder')"
+        [value]="draft()"
+        (input)="draft.set(value($event))"
+        data-e2e="ownText.input"
+      />
+      @if (weekly()) {
+        <label class="sk-check sk-xs"
+          ><input type="checkbox" [checked]="single()" (change)="single.set(!single())" data-e2e="ownText.single" />{{
+            i18n.t('plan.text.single', { week: weekLabel() })
+          }}</label
+        >
+      }
+      @if (failed()) {
+        <p class="sk-error sk-m0" role="alert" data-e2e="ownText.failed">{{ i18n.t('plan.text.failed') }}</p>
+      }
+      <div class="sk-ot-act">
+        <button type="submit" class="sk-btn sk-btn--primary" [disabled]="busy()" data-e2e="ownText.save">
+          {{ i18n.t('plan.text.save') }}
+        </button>
+        <button type="button" class="sk-btn" (click)="editing.set(false)" data-e2e="ownText.cancel">
+          {{ i18n.t('plan.text.cancel') }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    @if (text()) {
+      <span class="sk-ot-text" lang="de" data-e2e="ownText.text">{{ text() }}</span>
+    }
+    @if (canWrite()) {
+      <button
+        type="button"
+        class="sk-btn sk-btn--ghost sk-ot-edit"
+        [attr.aria-label]="i18n.t(text() ? 'plan.text.change' : 'plan.text.write', { title: title() })"
+        (click)="open()"
+        data-e2e="ownText.edit"
+      >
+        <sk-icon name="edit" />{{ i18n.t(text() ? 'plan.text.change.short' : 'plan.text.write.short') }}
+      </button>
+    }
+  }
+}

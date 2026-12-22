@@ -401,6 +401,9 @@ message GetWeekPlanPdfRequest {
   string epoch_id = 2;
   // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
   optional schulkern.core.v1.Role view = 3;
+  // The Monday of the week whose own texts are printed (PlanTextService); unset for the week shown first. INVALID_ARGUMENT "week" for
+  // another day.
+  schulkern.common.v1.LocalDate week = 4;
 }
 
 // The week plan as a file.

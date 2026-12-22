@@ -1,0 +1,117 @@
+// The messages of PlanTextService (PROTO-CONTRACTS §3, epochs.v1): the student's own text in a module of her week plan, for example what
+// she works on in the study time (issue #426; REQ-CUST-ACAD-086; UJ-02.S104 to S106, E104; boards MyWeek, Planner, CoachPlans,
+// TeacherModule, TimeWindows and WeekPlanPdf).
+syntax = "proto3";
+
+package schulkern.epochs.v1;
+
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/session.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
+
+// The texts a student writes into her week plan. Whether an offering has one is a setting of its Art (OfferingType.own_text, on for study
+// time). The student and her coach (and the coach's deputy) write them, her guardians and the teachers of the offering read them; nobody
+// else gets one. A text is no enrolment: it stays open in a confirmed plan, returns no plan to a draft and tells nobody. A call without a
+// session is UNAUTHENTICATED "no session".
+service PlanTextService {
+  // The texts of a student's plan of an epoch that the caller may read, one entry for each active enrolment with such a text field: all of
+  // them for the student, her guardians and her coach; those of her own offerings for another teacher; none for anyone else who reads the
+  // plan. Errors: INVALID_ARGUMENT "student_id" or "epoch_id"; NOT_FOUND "epoch"; PERMISSION_DENIED "student" for who may not read the plan.
+  rpc ListPlanTexts(ListPlanTextsRequest) returns (ListPlanTextsResponse);
+  // Saves the text of an enrolment for every week of the epoch, or for one week, which then goes before it (once per idempotency key); an
+  // empty text removes it, so a week shows the text of the epoch again. The plan keeps its state and nobody is told; open pages follow
+  // live. Errors: INVALID_ARGUMENT "idempotency_key", "student_id", "text" (more than 80 characters after trimming spaces) or "week" (not
+  // the Monday of a week of the epoch); NOT_FOUND "enrolment" (none of the student's, or no longer active); PERMISSION_DENIED "student" for
+  // everyone but the student and her coach; FAILED_PRECONDITION "no_text" when the Art of the offering has no such text and "epoch_over"
+  // once the epoch has ended.
+  rpc SavePlanText(SavePlanTextRequest) returns (SavePlanTextResponse);
+  // What the participants of an offering wrote for the week of today (the first week before the epoch, the last one after it), for the
+  // teachers of the offering; empty while its Art has no such text. Errors: INVALID_ARGUMENT "offering_id"; NOT_FOUND "offering";
+  // PERMISSION_DENIED "offering" for everyone else.
+  rpc ListOfferingTexts(ListOfferingTextsRequest) returns (ListOfferingTextsResponse);
+}
+
+// The text of one week.
+message PlanWeekText {
+  // The Monday of the week.
+  schulkern.common.v1.LocalDate week = 1;
+  // The text, at most 80 characters.
+  string text = 2;
+}
+
+// The text field of one enrolment.
+message PlanText {
+  // The ID of the enrolment.
+  string enrolment_id = 1;
+  // The text of every week of the epoch; empty for none.
+  string text = 2;
+  // The weeks with a text of their own, in order.
+  repeated PlanWeekText weeks = 3;
+}
+
+// Asks for the texts of a plan.
+message ListPlanTextsRequest {
+  // The student (UUID); empty for the caller's own plan.
+  string student_id = 1;
+  // The epoch (UUID); empty for the epoch being planned.
+  string epoch_id = 2;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 3;
+}
+
+// The texts of a plan.
+message ListPlanTextsResponse {
+  // One entry for each enrolment with a text field that the caller may read, also an empty one.
+  repeated PlanText texts = 1;
+  // The Mondays of the school weeks of the epoch, in order.
+  repeated schulkern.common.v1.LocalDate weeks = 2;
+  // The Monday of the week to show first: the one of today, before the epoch its first and after it its last.
+  schulkern.common.v1.LocalDate week = 3;
+  // The caller may write the texts: the student or her coach, until the epoch has ended.
+  bool can_write = 4;
+}
+
+// Asks to save one text.
+message SavePlanTextRequest {
+  // UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.
+  string idempotency_key = 1;
+  // The student (UUID); empty for the caller's own plan.
+  string student_id = 2;
+  // The enrolment (UUID).
+  string enrolment_id = 3;
+  // The Monday of the one week the text is for; unset for every week of the epoch.
+  schulkern.common.v1.LocalDate week = 4;
+  // The text, at most 80 characters after trimming spaces; empty removes it.
+  string text = 5;
+  // The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
+  optional schulkern.core.v1.Role view = 6;
+}
+
+// The text field after the call.
+message SavePlanTextResponse {
+  // The texts of the enrolment.
+  PlanText text = 1;
+}
+
+// Asks for the texts of the participants of an offering.
+message ListOfferingTextsRequest {
+  // The offering (UUID).
+  string offering_id = 1;
+}
+
+// What one participant wrote.
+message ParticipantText {
+  // The student (UUID).
+  string student_id = 1;
+  // Her text for the week.
+  string text = 2;
+}
+
+// The texts of the participants of an offering.
+message ListOfferingTextsResponse {
+  // The participants who wrote something.
+  repeated ParticipantText texts = 1;
+  // The Monday of the week the texts are for; unset while the offering has no text field.
+  schulkern.common.v1.LocalDate week = 2;
+}

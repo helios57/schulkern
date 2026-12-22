@@ -388,7 +388,14 @@ export interface GetWeekPlanPdfRequest {
   /** The epoch; empty for the epoch being planned. */
   epochId: string;
   /** The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles. */
-  view?: Role | undefined;
+  view?:
+    | Role
+    | undefined;
+  /**
+   * The Monday of the week whose own texts are printed (PlanTextService); unset for the week shown first. INVALID_ARGUMENT "week" for
+   * another day.
+   */
+  week: LocalDate | undefined;
 }
 
 /** The week plan as a file. */
@@ -2608,7 +2615,7 @@ export const RestoreEnrolmentsResponse: MessageFns<RestoreEnrolmentsResponse> = 
 };
 
 function createBaseGetWeekPlanPdfRequest(): GetWeekPlanPdfRequest {
-  return { studentId: "", epochId: "", view: undefined };
+  return { studentId: "", epochId: "", view: undefined, week: undefined };
 }
 
 export const GetWeekPlanPdfRequest: MessageFns<GetWeekPlanPdfRequest> = {
@@ -2621,6 +2628,9 @@ export const GetWeekPlanPdfRequest: MessageFns<GetWeekPlanPdfRequest> = {
     }
     if (message.view !== undefined) {
       writer.uint32(24).int32(message.view);
+    }
+    if (message.week !== undefined) {
+      LocalDate.encode(message.week, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -2662,6 +2672,14 @@ export const GetWeekPlanPdfRequest: MessageFns<GetWeekPlanPdfRequest> = {
             message.view = reader.int32() as any;
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.week = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2687,6 +2705,7 @@ export const GetWeekPlanPdfRequest: MessageFns<GetWeekPlanPdfRequest> = {
         ? globalThis.String(object.epoch_id)
         : "",
       view: isSet(object.view) ? roleFromJSON(object.view) : undefined,
+      week: isSet(object.week) ? LocalDate.fromJSON(object.week) : undefined,
     };
   },
 
@@ -2701,6 +2720,9 @@ export const GetWeekPlanPdfRequest: MessageFns<GetWeekPlanPdfRequest> = {
     if (message.view !== undefined) {
       obj.view = roleToJSON(message.view);
     }
+    if (message.week !== undefined) {
+      obj.week = LocalDate.toJSON(message.week);
+    }
     return obj;
   },
 
@@ -2712,6 +2734,7 @@ export const GetWeekPlanPdfRequest: MessageFns<GetWeekPlanPdfRequest> = {
     message.studentId = object.studentId ?? "";
     message.epochId = object.epochId ?? "";
     message.view = object.view ?? undefined;
+    message.week = (object.week !== undefined && object.week !== null) ? LocalDate.fromPartial(object.week) : undefined;
     return message;
   },
 };

@@ -1,3 +1,5 @@
+import { NG_GO_RPC_CLIENT } from 'nggorpc';
+import { NEVER } from 'rxjs';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -52,6 +54,8 @@ async function open(list: ListCoacheesResponse) {
     providers: [
       provideRouter([]),
       { provide: SessionStore, useValue: { me: signal({ today: { year: 2026, month: 11, day: 2 } }) } },
+      // The texts of the plan (issue #426) are not asked for here.
+      { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => ({ request: () => NEVER }) } },
       { provide: CoachApi, useValue: { changes, list: () => Promise.resolve(current.list) } },
       { provide: CoachingAppointmentsApi, useValue: coaching },
       { provide: DecideApi, useValue: {} },

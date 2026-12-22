@@ -109,6 +109,9 @@
   } @else {
     <section class="sk-card sk-vstack" aria-labelledby="tm-people" data-e2e="tm.participants">
       <h2 class="sk-h3" id="tm-people">{{ i18n.t('epochs.tm.participants') }}</h2>
+      @if (textWeek(); as week) {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="tm.texts">{{ i18n.t('epochs.tm.texts', { week }) }}</p>
+      }
       @if (decideFailed()) {
         <p class="sk-error" role="alert" data-e2e="tm.trial.failed">
           <sk-icon name="alert" />{{ i18n.t('epochs.status.failed') }}
@@ -120,6 +123,9 @@
             <span class="sk-strong" data-e2e="tm.participant.name">{{ p.name }}</span>
             <span class="sk-sm" data-e2e="tm.participant.class">{{ p.className }}</span>
             <span class="sk-sm" data-e2e="tm.participant.coach">{{ p.coachName }}</span>
+            @if (written().get(p.studentId); as text) {
+              <span class="sk-sm sk-ot-line" lang="de" data-e2e="tm.participant.text">{{ text }}</span>
+            }
             @if (p.trial) {
               <span skChip data-e2e="tm.participant.trial">{{ i18n.t('epochs.decide.trial') }}</span>
               @if (p.canDecideTrial) {

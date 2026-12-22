@@ -113,6 +113,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-077` | MUST | Fields by subject, self modules and extra fields | `UP-04` | `UJ-02.S17`, `UJ-02.S97`, `UJ-02.E96` |
 | `REQ-CUST-ACAD-078` | MUST | Module overview enclosed with the year report | `UP-04`, `UP-01` | `UJ-02.S98` |
 | `REQ-CUST-ACAD-085` | MUST | Who enrols, set for each level | `UP-09`, `UP-04`, `UP-01`, `UP-03` | `UJ-02.S101`, `UJ-02.S102`, `UJ-02.S103`, `UJ-02.E101` |
+| `REQ-CUST-ACAD-086` | MUST | The student's own text in the study time | `UP-03`, `UP-04`, `UP-01`, `UP-09` | `UJ-02.S104`, `UJ-02.S105`, `UJ-02.S106`, `UJ-02.E104` |
 | `REQ-CUST-OPS-012` | MUST | Substitution (*Stellvertretung*) | `UP-09`, `UP-04`, `UP-11` | `UJ-07.S2`, `UJ-07.E2`, `UJ-07.E4` |
 | `REQ-CUST-OPS-013` | SHOULD | Menu & allergens | `UP-05`, `UP-01` | `UJ-03.S5` |
 | `REQ-CUST-OPS-014` | SHOULD | Staff & guest meals | `UP-05`, `UP-04`, `UP-08`, `UP-12` | `UJ-03.S9`, `UJ-05.S19`, `UJ-05.E20`, `UJ-03.E11`, `UJ-03.E17`, `UJ-05.S41`, `UJ-03.S40`, `UJ-03.E40` |

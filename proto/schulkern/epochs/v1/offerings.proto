@@ -177,6 +177,8 @@ message Offering {
   bool excluded_from_evaluation = 35;
   // No lead teacher: a copy whose teacher does not teach any more, until the school admin names one.
   bool no_lead = 36;
+  // The student writes a text of her own into her week plan here, by the Art the offering shows (OfferingType.own_text).
+  bool own_text = 37;
 }
 
 // The series (*Reihe*) of the offerings of one module in several epochs of one school year (slice 2D.22; REQ-CUST-ACAD-046;
@@ -217,6 +219,9 @@ message OfferingType {
   int32 colour = 5;
   // The offerings that name it or take it over from their module (read-only; the school admin's list only).
   int32 uses = 6;
+  // The student writes a text of her own into her week plan in the offerings of this Art (issue #426; REQ-CUST-ACAD-086). Always set in an
+  // answer; unset in a save leaves it, and a new Art then has the default of its kind: on for study time, off for every other.
+  optional bool own_text = 7;
 }
 
 // A teacher one can name as the second teacher of an offering.

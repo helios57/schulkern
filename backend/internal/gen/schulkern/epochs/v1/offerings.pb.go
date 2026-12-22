@@ -397,7 +397,9 @@ type Offering struct {
 	// Its module does not count in the evaluation: it keeps its place in the plan and is in no sum.
 	ExcludedFromEvaluation bool `protobuf:"varint,35,opt,name=excluded_from_evaluation,json=excludedFromEvaluation,proto3" json:"excluded_from_evaluation,omitempty"`
 	// No lead teacher: a copy whose teacher does not teach any more, until the school admin names one.
-	NoLead        bool `protobuf:"varint,36,opt,name=no_lead,json=noLead,proto3" json:"no_lead,omitempty"`
+	NoLead bool `protobuf:"varint,36,opt,name=no_lead,json=noLead,proto3" json:"no_lead,omitempty"`
+	// The student writes a text of her own into her week plan here, by the Art the offering shows (OfferingType.own_text).
+	OwnText       bool `protobuf:"varint,37,opt,name=own_text,json=ownText,proto3" json:"own_text,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -684,6 +686,13 @@ func (x *Offering) GetNoLead() bool {
 	return false
 }
 
+func (x *Offering) GetOwnText() bool {
+	if x != nil {
+		return x.OwnText
+	}
+	return false
+}
+
 // The series (*Reihe*) of the offerings of one module in several epochs of one school year (slice 2D.22; REQ-CUST-ACAD-046;
 // DATA-MODEL §4, offering_series). Every offering of it reads "Reihe: Epoche first_epoch – last_epoch".
 type OfferingSeries struct {
@@ -804,7 +813,10 @@ type OfferingType struct {
 	// 1-12 of the palette, 0 for none; anything else is INVALID_ARGUMENT "colour".
 	Colour int32 `protobuf:"varint,5,opt,name=colour,proto3" json:"colour,omitempty"`
 	// The offerings that name it or take it over from their module (read-only; the school admin's list only).
-	Uses          int32 `protobuf:"varint,6,opt,name=uses,proto3" json:"uses,omitempty"`
+	Uses int32 `protobuf:"varint,6,opt,name=uses,proto3" json:"uses,omitempty"`
+	// The student writes a text of her own into her week plan in the offerings of this Art (issue #426; REQ-CUST-ACAD-086). Always set in an
+	// answer; unset in a save leaves it, and a new Art then has the default of its kind: on for study time, off for every other.
+	OwnText       *bool `protobuf:"varint,7,opt,name=own_text,json=ownText,proto3,oneof" json:"own_text,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -879,6 +891,13 @@ func (x *OfferingType) GetUses() int32 {
 		return x.Uses
 	}
 	return 0
+}
+
+func (x *OfferingType) GetOwnText() bool {
+	if x != nil && x.OwnText != nil {
+		return *x.OwnText
+	}
+	return false
 }
 
 // A teacher one can name as the second teacher of an offering.
@@ -1405,7 +1424,7 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\aown_end\x18\x0f \x01(\tR\x06ownEnd\x125\n" +
 	"\x17personal_for_student_id\x18\x10 \x01(\tR\x14personalForStudentId\x12\x17\n" +
 	"\agrid_id\x18\x11 \x01(\tR\x06gridId\x12\x17\n" +
-	"\atype_id\x18\x12 \x01(\tR\x06typeId\"\x9d\n" +
+	"\atype_id\x18\x12 \x01(\tR\x06typeId\"\xb8\n" +
 	"\n" +
 	"\bOffering\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
@@ -1456,7 +1475,8 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\n" +
 	"other_grid\x18\" \x01(\bR\totherGrid\x128\n" +
 	"\x18excluded_from_evaluation\x18# \x01(\bR\x16excludedFromEvaluation\x12\x17\n" +
-	"\ano_lead\x18$ \x01(\bR\x06noLead\"\xe7\x01\n" +
+	"\ano_lead\x18$ \x01(\bR\x06noLead\x12\x19\n" +
+	"\bown_text\x18% \x01(\bR\aownText\"\xe7\x01\n" +
 	"\x0eOfferingSeries\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\vfirst_epoch\x18\x02 \x01(\x05R\n" +
@@ -1467,14 +1487,16 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"whole_year\x18\x04 \x01(\bR\twholeYear\x12\x16\n" +
 	"\x06epochs\x18\x05 \x03(\x05R\x06epochs\x12!\n" +
 	"\foffering_ids\x18\x06 \x03(\tR\vofferingIds\x12+\n" +
-	"\x11enrolled_students\x18\a \x01(\x05R\x10enrolledStudents\"\xae\x01\n" +
+	"\x11enrolled_students\x18\a \x01(\x05R\x10enrolledStudents\"\xdb\x01\n" +
 	"\fOfferingType\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\agrid_id\x18\x02 \x01(\tR\x06gridId\x12\x14\n" +
 	"\x05label\x18\x03 \x01(\tR\x05label\x123\n" +
 	"\x04kind\x18\x04 \x01(\x0e2\x1f.schulkern.epochs.v1.ModuleKindR\x04kind\x12\x16\n" +
 	"\x06colour\x18\x05 \x01(\x05R\x06colour\x12\x12\n" +
-	"\x04uses\x18\x06 \x01(\x05R\x04uses\"\xa6\x01\n" +
+	"\x04uses\x18\x06 \x01(\x05R\x04uses\x12\x1e\n" +
+	"\bown_text\x18\a \x01(\bH\x00R\aownText\x88\x01\x01B\v\n" +
+	"\t_own_text\"\xa6\x01\n" +
 	"\rTeacherOption\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12(\n" +
@@ -1569,6 +1591,7 @@ func file_schulkern_epochs_v1_offerings_proto_init() {
 		return
 	}
 	file_schulkern_epochs_v1_modules_proto_init()
+	file_schulkern_epochs_v1_offerings_proto_msgTypes[3].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

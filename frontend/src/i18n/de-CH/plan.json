@@ -643,5 +643,16 @@
   "coaching.form.marked": "Coaching-Fenster: {list}",
   "coaching.until": "bis {day}",
   "excluded": "Zählt nicht",
+  "text.label": "Eigener Text: {title}",
+  "text.placeholder": "Woran arbeitest du?",
+  "text.single": "Nur für die Woche {week}",
+  "text.save": "Speichern",
+  "text.cancel": "Abbrechen",
+  "text.failed": "Nicht gespeichert. Bitte noch einmal versuchen.",
+  "text.write": "Text schreiben: {title}",
+  "text.write.short": "Text schreiben",
+  "text.change": "Text ändern: {title}",
+  "text.change.short": "Ändern",
+  "text.week": "Woche",
   "excluded.long": "Zählt nicht in der Auswertung"
 }

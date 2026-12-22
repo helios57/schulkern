@@ -24,7 +24,7 @@ import (
 const EventType = "schulkern.epochs.v1.OfferingTypesChanged"
 
 // AuditField is the field of the audit row of one Art (action SETTINGS_CHANGED, subject the school, related the grid):
-// {"label":…,"kind":…,"colour":n} before and after; an empty before is an added Art, an empty after a removed one.
+// {"label":…,"kind":…,"colour":n,"own_text":b} before and after; an empty before is an added Art, an empty after a removed one.
 const AuditField = "offering_type"
 
 // MaxLabel is the longest label of an Art.
@@ -38,6 +38,17 @@ type Querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
+// ownText is whether the offerings of the Art t have a text of the student (REQ-CUST-ACAD-086): what the school set, else the default of the
+// kind, on for study time.
+const ownText = `coalesce(t.own_text, t.kind = 'STUDY_TIME')`
+
+// OwnText is the SQL condition that the offering o of the module m has a text of the student: by the Art it shows (Fill), else by its kind.
+const OwnText = `coalesce((SELECT ` + ownText + ` FROM offering_types t WHERE t.grid_id = o.grid_id AND t.kind = ` + modules.LivedKind + `
+	ORDER BY ` + shownFirst + ` LIMIT 1), ` + modules.LivedKind + ` = 'STUDY_TIME')`
+
+// shownFirst orders the Arten t of the grid and kind of the offering o by which it shows: the chosen one, the one of its module, the first.
+const shownFirst = `coalesce(t.type_id = o.type_id, false) DESC, ` + modules.TakesOver + ` DESC, t.position, t.type_id`
+
 // List reads the stored Arten of a grid by position (an empty gridID lists those of every grid, by grid). With withUses each
 // one counts the offerings that name it or take it over from their module (the school admin's list), else uses is 0.
 func List(ctx context.Context, db Querier, gridID string, withUses bool) ([]*epochsv1.OfferingType, error) {
@@ -45,7 +56,7 @@ func List(ctx context.Context, db Querier, gridID string, withUses bool) ([]*epo
 		SELECT t.type_id::text, t.grid_id::text, coalesce(t.label, ''), t.kind, coalesce(t.colour, 0),
 		       CASE WHEN $2 THEN (SELECT count(*) FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
 		            WHERE o.type_id = t.type_id OR (o.type_id IS NULL AND o.status <> 'CANCELLED' AND o.grid_id = t.grid_id
-		              AND `+modules.LivedKind+` = t.kind AND `+modules.TakesOver+`))::integer ELSE 0 END
+		              AND `+modules.LivedKind+` = t.kind AND `+modules.TakesOver+`))::integer ELSE 0 END, `+ownText+`
 		FROM offering_types t WHERE $1 = '' OR t.grid_id::text = $1
 		ORDER BY t.grid_id, t.position, t.type_id`, gridID, withUses)
 	if err != nil {
@@ -54,7 +65,7 @@ func List(ctx context.Context, db Querier, gridID string, withUses bool) ([]*epo
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.OfferingType, error) {
 		var t epochsv1.OfferingType
 		var kind string
-		if err := r.Scan(&t.Id, &t.GridId, &t.Label, &kind, &t.Colour, &t.Uses); err != nil {
+		if err := r.Scan(&t.Id, &t.GridId, &t.Label, &kind, &t.Colour, &t.Uses, &t.OwnText); err != nil {
 			return nil, err
 		}
 		t.Kind = modules.KindOf(kind)
@@ -81,19 +92,20 @@ func Fill(ctx context.Context, db Querier, offerings ...*epochsv1.Offering) erro
 		return nil
 	}
 	rows, err := db.Query(ctx, `
-		SELECT o.offering_id::text, CASE WHEN t.type_id = o.type_id THEN t.type_id::text ELSE '' END, coalesce(t.type_id::text, ''), coalesce(t.label, ''), coalesce(t.colour, 0)
+		SELECT o.offering_id::text, CASE WHEN t.type_id = o.type_id THEN t.type_id::text ELSE '' END, coalesce(t.type_id::text, ''), coalesce(t.label, ''), coalesce(t.colour, 0),
+		       coalesce(t.own_text, `+modules.LivedKind+` = 'STUDY_TIME')
 		FROM module_offerings o
 		JOIN modules m ON m.module_id = o.module_id
 		LEFT JOIN LATERAL (
-		    SELECT t.type_id, t.label, t.colour FROM offering_types t
+		    SELECT t.type_id, t.label, t.colour, t.own_text FROM offering_types t
 		    WHERE t.grid_id = o.grid_id AND t.kind = `+modules.LivedKind+`
-		    ORDER BY coalesce(t.type_id = o.type_id, false) DESC, `+modules.TakesOver+` DESC, t.position, t.type_id LIMIT 1) t ON true
+		    ORDER BY `+shownFirst+` LIMIT 1) t ON true
 		WHERE o.offering_id = ANY($1::uuid[])`, ids)
 	if err != nil {
 		return err
 	}
 	got, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (s shown, err error) {
-		err = r.Scan(&s.offering, &s.chosen, &s.id, &s.label, &s.colour)
+		err = r.Scan(&s.offering, &s.chosen, &s.id, &s.label, &s.colour, &s.ownText)
 		return s, err
 	})
 	if err != nil {
@@ -101,7 +113,7 @@ func Fill(ctx context.Context, db Querier, offerings ...*epochsv1.Offering) erro
 	}
 	for _, s := range got {
 		for _, o := range byID[s.offering] {
-			o.TypeId, o.TypeLabel, o.TypeColour = s.id, s.label, s.colour
+			o.TypeId, o.TypeLabel, o.TypeColour, o.OwnText = s.id, s.label, s.colour, s.ownText
 			if o.Fields != nil {
 				o.Fields.TypeId = s.chosen
 			}
@@ -117,6 +129,7 @@ func Fill(ctx context.Context, db Querier, offerings ...*epochsv1.Offering) erro
 type shown struct {
 	offering, chosen, id, label string
 	colour                      int32
+	ownText                     bool
 }
 
 // Check refuses an Art that is not one of the grid for the kind (INVALID_ARGUMENT "type"). An empty typeID is none: then the Art the

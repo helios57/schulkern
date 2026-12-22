@@ -25,7 +25,7 @@ export class KindsApi {
   async save(
     idempotencyKey: string,
     gridId: string,
-    types: Pick<OfferingType, 'id' | 'label' | 'kind' | 'colour'>[],
+    types: Pick<OfferingType, 'id' | 'label' | 'kind' | 'colour' | 'ownText'>[],
     opened: OfferingType[],
   ): Promise<{ types: OfferingType[]; savedAt: Date | undefined }> {
     const answer = await firstValueFrom(

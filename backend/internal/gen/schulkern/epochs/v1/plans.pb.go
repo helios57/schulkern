@@ -984,7 +984,10 @@ type GetWeekPlanPdfRequest struct {
 	// The epoch; empty for the epoch being planned.
 	EpochId string `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	// The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.
-	View          *v1.Role `protobuf:"varint,3,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
+	View *v1.Role `protobuf:"varint,3,opt,name=view,proto3,enum=schulkern.core.v1.Role,oneof" json:"view,omitempty"`
+	// The Monday of the week whose own texts are printed (PlanTextService); unset for the week shown first. INVALID_ARGUMENT "week" for
+	// another day.
+	Week          *v11.LocalDate `protobuf:"bytes,4,opt,name=week,proto3" json:"week,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1038,6 +1041,13 @@ func (x *GetWeekPlanPdfRequest) GetView() v1.Role {
 		return *x.View
 	}
 	return v1.Role(0)
+}
+
+func (x *GetWeekPlanPdfRequest) GetWeek() *v11.LocalDate {
+	if x != nil {
+		return x.Week
+	}
+	return nil
 }
 
 // The week plan as a file.
@@ -5084,12 +5094,13 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\x14alternative_returned\x18\x0e \x01(\tR\x13alternativeReturned\"\x89\x01\n" +
 	"\x19RestoreEnrolmentsResponse\x12-\n" +
 	"\x04plan\x18\x01 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\x12=\n" +
-	"\amodules\x18\x02 \x03(\v2#.schulkern.epochs.v1.RestoredModuleR\amodules\"\x8c\x01\n" +
+	"\amodules\x18\x02 \x03(\v2#.schulkern.epochs.v1.RestoredModuleR\amodules\"\xc0\x01\n" +
 	"\x15GetWeekPlanPdfRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +
 	"\bepoch_id\x18\x02 \x01(\tR\aepochId\x120\n" +
-	"\x04view\x18\x03 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
+	"\x04view\x18\x03 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01\x122\n" +
+	"\x04week\x18\x04 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04weekB\a\n" +
 	"\x05_view\"M\n" +
 	"\x16GetWeekPlanPdfResponse\x123\n" +
 	"\x04file\x18\x01 \x01(\v2\x1f.schulkern.epochs.v1.ExportFileR\x04file\"\x8d\x01\n" +
@@ -5573,8 +5584,8 @@ var file_schulkern_epochs_v1_plans_proto_goTypes = []any{
 	(v1.Role)(0),                          // 58: schulkern.core.v1.Role
 	(*Epoch)(nil),                         // 59: schulkern.epochs.v1.Epoch
 	(*Offering)(nil),                      // 60: schulkern.epochs.v1.Offering
-	(*ExportFile)(nil),                    // 61: schulkern.epochs.v1.ExportFile
-	(*v11.LocalDate)(nil),                 // 62: schulkern.common.v1.LocalDate
+	(*v11.LocalDate)(nil),                 // 61: schulkern.common.v1.LocalDate
+	(*ExportFile)(nil),                    // 62: schulkern.epochs.v1.ExportFile
 	(*SelfModule)(nil),                    // 63: schulkern.epochs.v1.SelfModule
 	(*v11.StudentLevel)(nil),              // 64: schulkern.common.v1.StudentLevel
 	(EnrolledBy)(0),                       // 65: schulkern.epochs.v1.EnrolledBy
@@ -5599,118 +5610,119 @@ var file_schulkern_epochs_v1_plans_proto_depIdxs = []int32{
 	16,  // 12: schulkern.epochs.v1.RestoreEnrolmentsResponse.plan:type_name -> schulkern.epochs.v1.Plan
 	9,   // 13: schulkern.epochs.v1.RestoreEnrolmentsResponse.modules:type_name -> schulkern.epochs.v1.RestoredModule
 	58,  // 14: schulkern.epochs.v1.GetWeekPlanPdfRequest.view:type_name -> schulkern.core.v1.Role
-	61,  // 15: schulkern.epochs.v1.GetWeekPlanPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	58,  // 16: schulkern.epochs.v1.GetCataloguePdfRequest.view:type_name -> schulkern.core.v1.Role
-	61,  // 17: schulkern.epochs.v1.GetCataloguePdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	2,   // 18: schulkern.epochs.v1.Enrolment.status:type_name -> schulkern.epochs.v1.EnrolmentStatus
-	1,   // 19: schulkern.epochs.v1.Plan.state:type_name -> schulkern.epochs.v1.PlanState
-	15,  // 20: schulkern.epochs.v1.Plan.enrolments:type_name -> schulkern.epochs.v1.Enrolment
-	62,  // 21: schulkern.epochs.v1.Plan.submitted_on:type_name -> schulkern.common.v1.LocalDate
-	15,  // 22: schulkern.epochs.v1.Plan.rejected:type_name -> schulkern.epochs.v1.Enrolment
-	63,  // 23: schulkern.epochs.v1.Plan.self_modules:type_name -> schulkern.epochs.v1.SelfModule
-	17,  // 24: schulkern.epochs.v1.Plan.outside_half_days:type_name -> schulkern.epochs.v1.OutsideHalfDay
-	58,  // 25: schulkern.epochs.v1.GetPlanRequest.view:type_name -> schulkern.core.v1.Role
-	16,  // 26: schulkern.epochs.v1.GetPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	64,  // 27: schulkern.epochs.v1.GetPlanResponse.level:type_name -> schulkern.common.v1.StudentLevel
-	21,  // 28: schulkern.epochs.v1.GetPlanResponse.grid_unlocks:type_name -> schulkern.epochs.v1.GridUnlocks
-	62,  // 29: schulkern.epochs.v1.GetPlanResponse.year_planning_from:type_name -> schulkern.common.v1.LocalDate
-	65,  // 30: schulkern.epochs.v1.GetPlanResponse.enrolled_by:type_name -> schulkern.epochs.v1.EnrolledBy
-	20,  // 31: schulkern.epochs.v1.GridUnlocks.unlocked:type_name -> schulkern.epochs.v1.GridOption
-	20,  // 32: schulkern.epochs.v1.GridUnlocks.unlockable:type_name -> schulkern.epochs.v1.GridOption
-	20,  // 33: schulkern.epochs.v1.GridUnlocks.by_rule:type_name -> schulkern.epochs.v1.GridOption
-	21,  // 34: schulkern.epochs.v1.SetGridUnlockResponse.grid_unlocks:type_name -> schulkern.epochs.v1.GridUnlocks
-	25,  // 35: schulkern.epochs.v1.UnlockGridForStudentsResponse.results:type_name -> schulkern.epochs.v1.GridUnlockResult
-	20,  // 36: schulkern.epochs.v1.UnlockGridForStudentsResponse.choices:type_name -> schulkern.epochs.v1.GridOption
-	58,  // 37: schulkern.epochs.v1.SubmitPlanRequest.view:type_name -> schulkern.core.v1.Role
-	16,  // 38: schulkern.epochs.v1.SubmitPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	58,  // 39: schulkern.epochs.v1.EnrolRequest.view:type_name -> schulkern.core.v1.Role
-	58,  // 40: schulkern.epochs.v1.EnrolSeriesRequest.view:type_name -> schulkern.core.v1.Role
-	15,  // 41: schulkern.epochs.v1.EnrolSeriesResponse.enrolments:type_name -> schulkern.epochs.v1.Enrolment
-	15,  // 42: schulkern.epochs.v1.EnrolResponse.enrolment:type_name -> schulkern.epochs.v1.Enrolment
-	16,  // 43: schulkern.epochs.v1.EnrolResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	58,  // 44: schulkern.epochs.v1.SetAlternativeRequest.view:type_name -> schulkern.core.v1.Role
-	16,  // 45: schulkern.epochs.v1.SetAlternativeResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	58,  // 46: schulkern.epochs.v1.ConvertTrialRequest.view:type_name -> schulkern.core.v1.Role
-	15,  // 47: schulkern.epochs.v1.ConvertTrialResponse.enrolment:type_name -> schulkern.epochs.v1.Enrolment
-	16,  // 48: schulkern.epochs.v1.ConvertTrialResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	58,  // 49: schulkern.epochs.v1.WithdrawRequest.view:type_name -> schulkern.core.v1.Role
-	16,  // 50: schulkern.epochs.v1.WithdrawResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	66,  // 51: schulkern.epochs.v1.SearchOfferingsRequest.kind:type_name -> schulkern.epochs.v1.ModuleKind
-	58,  // 52: schulkern.epochs.v1.SearchOfferingsRequest.view:type_name -> schulkern.core.v1.Role
-	60,  // 53: schulkern.epochs.v1.SearchHit.offering:type_name -> schulkern.epochs.v1.Offering
-	41,  // 54: schulkern.epochs.v1.SearchHit.clash_with:type_name -> schulkern.epochs.v1.Clash
-	45,  // 55: schulkern.epochs.v1.SearchHit.rules:type_name -> schulkern.epochs.v1.RuleCheck
-	59,  // 56: schulkern.epochs.v1.SearchOfferingsResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
-	42,  // 57: schulkern.epochs.v1.SearchOfferingsResponse.hits:type_name -> schulkern.epochs.v1.SearchHit
-	16,  // 58: schulkern.epochs.v1.SearchOfferingsResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	67,  // 59: schulkern.epochs.v1.SearchOfferingsResponse.types:type_name -> schulkern.epochs.v1.OfferingType
-	59,  // 60: schulkern.epochs.v1.SearchOfferingsResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
-	65,  // 61: schulkern.epochs.v1.SearchOfferingsResponse.enrolled_by:type_name -> schulkern.epochs.v1.EnrolledBy
-	58,  // 62: schulkern.epochs.v1.GetOfferingInfoRequest.view:type_name -> schulkern.core.v1.Role
-	68,  // 63: schulkern.epochs.v1.RuleCheck.rule:type_name -> schulkern.epochs.v1.ModuleRule
-	59,  // 64: schulkern.epochs.v1.GetOfferingInfoResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
-	60,  // 65: schulkern.epochs.v1.GetOfferingInfoResponse.offering:type_name -> schulkern.epochs.v1.Offering
-	69,  // 66: schulkern.epochs.v1.GetOfferingInfoResponse.weeks:type_name -> schulkern.epochs.v1.ProgrammeWeek
-	45,  // 67: schulkern.epochs.v1.GetOfferingInfoResponse.rules:type_name -> schulkern.epochs.v1.RuleCheck
-	15,  // 68: schulkern.epochs.v1.GetOfferingInfoResponse.enrolment:type_name -> schulkern.epochs.v1.Enrolment
-	41,  // 69: schulkern.epochs.v1.GetOfferingInfoResponse.clash_with:type_name -> schulkern.epochs.v1.Clash
-	16,  // 70: schulkern.epochs.v1.GetOfferingInfoResponse.plan:type_name -> schulkern.epochs.v1.Plan
-	46,  // 71: schulkern.epochs.v1.GetOfferingInfoResponse.alternatives:type_name -> schulkern.epochs.v1.Alternative
-	15,  // 72: schulkern.epochs.v1.GetOfferingInfoResponse.rejected:type_name -> schulkern.epochs.v1.Enrolment
-	65,  // 73: schulkern.epochs.v1.GetOfferingInfoResponse.enrolled_by:type_name -> schulkern.epochs.v1.EnrolledBy
-	45,  // 74: schulkern.epochs.v1.PendingEnrolment.rules:type_name -> schulkern.epochs.v1.RuleCheck
-	2,   // 75: schulkern.epochs.v1.PendingEnrolment.status:type_name -> schulkern.epochs.v1.EnrolmentStatus
-	62,  // 76: schulkern.epochs.v1.PendingEnrolment.waiting_since:type_name -> schulkern.common.v1.LocalDate
-	62,  // 77: schulkern.epochs.v1.PendingEnrolment.decided_on:type_name -> schulkern.common.v1.LocalDate
-	48,  // 78: schulkern.epochs.v1.ListPendingEnrolmentsResponse.items:type_name -> schulkern.epochs.v1.PendingEnrolment
-	48,  // 79: schulkern.epochs.v1.DecideEnrolmentResponse.decided:type_name -> schulkern.epochs.v1.PendingEnrolment
-	2,   // 80: schulkern.epochs.v1.SeriesEnrolment.status:type_name -> schulkern.epochs.v1.EnrolmentStatus
-	56,  // 81: schulkern.epochs.v1.GetSeriesEnrolmentsResponse.enrolments:type_name -> schulkern.epochs.v1.SeriesEnrolment
-	4,   // 82: schulkern.epochs.v1.PlanService.GetWeekGrid:input_type -> schulkern.epochs.v1.GetWeekGridRequest
-	18,  // 83: schulkern.epochs.v1.PlanService.GetPlan:input_type -> schulkern.epochs.v1.GetPlanRequest
-	30,  // 84: schulkern.epochs.v1.PlanService.Enrol:input_type -> schulkern.epochs.v1.EnrolRequest
-	31,  // 85: schulkern.epochs.v1.PlanService.EnrolSeries:input_type -> schulkern.epochs.v1.EnrolSeriesRequest
-	38,  // 86: schulkern.epochs.v1.PlanService.Withdraw:input_type -> schulkern.epochs.v1.WithdrawRequest
-	6,   // 87: schulkern.epochs.v1.PlanService.RemoveEnrolments:input_type -> schulkern.epochs.v1.RemoveEnrolmentsRequest
-	8,   // 88: schulkern.epochs.v1.PlanService.RestoreEnrolments:input_type -> schulkern.epochs.v1.RestoreEnrolmentsRequest
-	53,  // 89: schulkern.epochs.v1.PlanService.RemoveFromSeries:input_type -> schulkern.epochs.v1.RemoveFromSeriesRequest
-	55,  // 90: schulkern.epochs.v1.PlanService.GetSeriesEnrolments:input_type -> schulkern.epochs.v1.GetSeriesEnrolmentsRequest
-	40,  // 91: schulkern.epochs.v1.PlanService.SearchOfferings:input_type -> schulkern.epochs.v1.SearchOfferingsRequest
-	44,  // 92: schulkern.epochs.v1.PlanService.GetOfferingInfo:input_type -> schulkern.epochs.v1.GetOfferingInfoRequest
-	11,  // 93: schulkern.epochs.v1.PlanService.GetWeekPlanPdf:input_type -> schulkern.epochs.v1.GetWeekPlanPdfRequest
-	13,  // 94: schulkern.epochs.v1.PlanService.GetCataloguePdf:input_type -> schulkern.epochs.v1.GetCataloguePdfRequest
-	34,  // 95: schulkern.epochs.v1.PlanService.SetAlternative:input_type -> schulkern.epochs.v1.SetAlternativeRequest
-	36,  // 96: schulkern.epochs.v1.PlanService.ConvertTrial:input_type -> schulkern.epochs.v1.ConvertTrialRequest
-	28,  // 97: schulkern.epochs.v1.PlanService.SubmitPlan:input_type -> schulkern.epochs.v1.SubmitPlanRequest
-	49,  // 98: schulkern.epochs.v1.PlanService.ListPendingEnrolments:input_type -> schulkern.epochs.v1.ListPendingEnrolmentsRequest
-	51,  // 99: schulkern.epochs.v1.PlanService.DecideEnrolment:input_type -> schulkern.epochs.v1.DecideEnrolmentRequest
-	22,  // 100: schulkern.epochs.v1.PlanService.SetGridUnlock:input_type -> schulkern.epochs.v1.SetGridUnlockRequest
-	24,  // 101: schulkern.epochs.v1.PlanService.UnlockGridForStudents:input_type -> schulkern.epochs.v1.UnlockGridForStudentsRequest
-	5,   // 102: schulkern.epochs.v1.PlanService.GetWeekGrid:output_type -> schulkern.epochs.v1.GetWeekGridResponse
-	19,  // 103: schulkern.epochs.v1.PlanService.GetPlan:output_type -> schulkern.epochs.v1.GetPlanResponse
-	33,  // 104: schulkern.epochs.v1.PlanService.Enrol:output_type -> schulkern.epochs.v1.EnrolResponse
-	32,  // 105: schulkern.epochs.v1.PlanService.EnrolSeries:output_type -> schulkern.epochs.v1.EnrolSeriesResponse
-	39,  // 106: schulkern.epochs.v1.PlanService.Withdraw:output_type -> schulkern.epochs.v1.WithdrawResponse
-	7,   // 107: schulkern.epochs.v1.PlanService.RemoveEnrolments:output_type -> schulkern.epochs.v1.RemoveEnrolmentsResponse
-	10,  // 108: schulkern.epochs.v1.PlanService.RestoreEnrolments:output_type -> schulkern.epochs.v1.RestoreEnrolmentsResponse
-	54,  // 109: schulkern.epochs.v1.PlanService.RemoveFromSeries:output_type -> schulkern.epochs.v1.RemoveFromSeriesResponse
-	57,  // 110: schulkern.epochs.v1.PlanService.GetSeriesEnrolments:output_type -> schulkern.epochs.v1.GetSeriesEnrolmentsResponse
-	43,  // 111: schulkern.epochs.v1.PlanService.SearchOfferings:output_type -> schulkern.epochs.v1.SearchOfferingsResponse
-	47,  // 112: schulkern.epochs.v1.PlanService.GetOfferingInfo:output_type -> schulkern.epochs.v1.GetOfferingInfoResponse
-	12,  // 113: schulkern.epochs.v1.PlanService.GetWeekPlanPdf:output_type -> schulkern.epochs.v1.GetWeekPlanPdfResponse
-	14,  // 114: schulkern.epochs.v1.PlanService.GetCataloguePdf:output_type -> schulkern.epochs.v1.GetCataloguePdfResponse
-	35,  // 115: schulkern.epochs.v1.PlanService.SetAlternative:output_type -> schulkern.epochs.v1.SetAlternativeResponse
-	37,  // 116: schulkern.epochs.v1.PlanService.ConvertTrial:output_type -> schulkern.epochs.v1.ConvertTrialResponse
-	29,  // 117: schulkern.epochs.v1.PlanService.SubmitPlan:output_type -> schulkern.epochs.v1.SubmitPlanResponse
-	50,  // 118: schulkern.epochs.v1.PlanService.ListPendingEnrolments:output_type -> schulkern.epochs.v1.ListPendingEnrolmentsResponse
-	52,  // 119: schulkern.epochs.v1.PlanService.DecideEnrolment:output_type -> schulkern.epochs.v1.DecideEnrolmentResponse
-	23,  // 120: schulkern.epochs.v1.PlanService.SetGridUnlock:output_type -> schulkern.epochs.v1.SetGridUnlockResponse
-	26,  // 121: schulkern.epochs.v1.PlanService.UnlockGridForStudents:output_type -> schulkern.epochs.v1.UnlockGridForStudentsResponse
-	102, // [102:122] is the sub-list for method output_type
-	82,  // [82:102] is the sub-list for method input_type
-	82,  // [82:82] is the sub-list for extension type_name
-	82,  // [82:82] is the sub-list for extension extendee
-	0,   // [0:82] is the sub-list for field type_name
+	61,  // 15: schulkern.epochs.v1.GetWeekPlanPdfRequest.week:type_name -> schulkern.common.v1.LocalDate
+	62,  // 16: schulkern.epochs.v1.GetWeekPlanPdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	58,  // 17: schulkern.epochs.v1.GetCataloguePdfRequest.view:type_name -> schulkern.core.v1.Role
+	62,  // 18: schulkern.epochs.v1.GetCataloguePdfResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	2,   // 19: schulkern.epochs.v1.Enrolment.status:type_name -> schulkern.epochs.v1.EnrolmentStatus
+	1,   // 20: schulkern.epochs.v1.Plan.state:type_name -> schulkern.epochs.v1.PlanState
+	15,  // 21: schulkern.epochs.v1.Plan.enrolments:type_name -> schulkern.epochs.v1.Enrolment
+	61,  // 22: schulkern.epochs.v1.Plan.submitted_on:type_name -> schulkern.common.v1.LocalDate
+	15,  // 23: schulkern.epochs.v1.Plan.rejected:type_name -> schulkern.epochs.v1.Enrolment
+	63,  // 24: schulkern.epochs.v1.Plan.self_modules:type_name -> schulkern.epochs.v1.SelfModule
+	17,  // 25: schulkern.epochs.v1.Plan.outside_half_days:type_name -> schulkern.epochs.v1.OutsideHalfDay
+	58,  // 26: schulkern.epochs.v1.GetPlanRequest.view:type_name -> schulkern.core.v1.Role
+	16,  // 27: schulkern.epochs.v1.GetPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	64,  // 28: schulkern.epochs.v1.GetPlanResponse.level:type_name -> schulkern.common.v1.StudentLevel
+	21,  // 29: schulkern.epochs.v1.GetPlanResponse.grid_unlocks:type_name -> schulkern.epochs.v1.GridUnlocks
+	61,  // 30: schulkern.epochs.v1.GetPlanResponse.year_planning_from:type_name -> schulkern.common.v1.LocalDate
+	65,  // 31: schulkern.epochs.v1.GetPlanResponse.enrolled_by:type_name -> schulkern.epochs.v1.EnrolledBy
+	20,  // 32: schulkern.epochs.v1.GridUnlocks.unlocked:type_name -> schulkern.epochs.v1.GridOption
+	20,  // 33: schulkern.epochs.v1.GridUnlocks.unlockable:type_name -> schulkern.epochs.v1.GridOption
+	20,  // 34: schulkern.epochs.v1.GridUnlocks.by_rule:type_name -> schulkern.epochs.v1.GridOption
+	21,  // 35: schulkern.epochs.v1.SetGridUnlockResponse.grid_unlocks:type_name -> schulkern.epochs.v1.GridUnlocks
+	25,  // 36: schulkern.epochs.v1.UnlockGridForStudentsResponse.results:type_name -> schulkern.epochs.v1.GridUnlockResult
+	20,  // 37: schulkern.epochs.v1.UnlockGridForStudentsResponse.choices:type_name -> schulkern.epochs.v1.GridOption
+	58,  // 38: schulkern.epochs.v1.SubmitPlanRequest.view:type_name -> schulkern.core.v1.Role
+	16,  // 39: schulkern.epochs.v1.SubmitPlanResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	58,  // 40: schulkern.epochs.v1.EnrolRequest.view:type_name -> schulkern.core.v1.Role
+	58,  // 41: schulkern.epochs.v1.EnrolSeriesRequest.view:type_name -> schulkern.core.v1.Role
+	15,  // 42: schulkern.epochs.v1.EnrolSeriesResponse.enrolments:type_name -> schulkern.epochs.v1.Enrolment
+	15,  // 43: schulkern.epochs.v1.EnrolResponse.enrolment:type_name -> schulkern.epochs.v1.Enrolment
+	16,  // 44: schulkern.epochs.v1.EnrolResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	58,  // 45: schulkern.epochs.v1.SetAlternativeRequest.view:type_name -> schulkern.core.v1.Role
+	16,  // 46: schulkern.epochs.v1.SetAlternativeResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	58,  // 47: schulkern.epochs.v1.ConvertTrialRequest.view:type_name -> schulkern.core.v1.Role
+	15,  // 48: schulkern.epochs.v1.ConvertTrialResponse.enrolment:type_name -> schulkern.epochs.v1.Enrolment
+	16,  // 49: schulkern.epochs.v1.ConvertTrialResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	58,  // 50: schulkern.epochs.v1.WithdrawRequest.view:type_name -> schulkern.core.v1.Role
+	16,  // 51: schulkern.epochs.v1.WithdrawResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	66,  // 52: schulkern.epochs.v1.SearchOfferingsRequest.kind:type_name -> schulkern.epochs.v1.ModuleKind
+	58,  // 53: schulkern.epochs.v1.SearchOfferingsRequest.view:type_name -> schulkern.core.v1.Role
+	60,  // 54: schulkern.epochs.v1.SearchHit.offering:type_name -> schulkern.epochs.v1.Offering
+	41,  // 55: schulkern.epochs.v1.SearchHit.clash_with:type_name -> schulkern.epochs.v1.Clash
+	45,  // 56: schulkern.epochs.v1.SearchHit.rules:type_name -> schulkern.epochs.v1.RuleCheck
+	59,  // 57: schulkern.epochs.v1.SearchOfferingsResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	42,  // 58: schulkern.epochs.v1.SearchOfferingsResponse.hits:type_name -> schulkern.epochs.v1.SearchHit
+	16,  // 59: schulkern.epochs.v1.SearchOfferingsResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	67,  // 60: schulkern.epochs.v1.SearchOfferingsResponse.types:type_name -> schulkern.epochs.v1.OfferingType
+	59,  // 61: schulkern.epochs.v1.SearchOfferingsResponse.epochs:type_name -> schulkern.epochs.v1.Epoch
+	65,  // 62: schulkern.epochs.v1.SearchOfferingsResponse.enrolled_by:type_name -> schulkern.epochs.v1.EnrolledBy
+	58,  // 63: schulkern.epochs.v1.GetOfferingInfoRequest.view:type_name -> schulkern.core.v1.Role
+	68,  // 64: schulkern.epochs.v1.RuleCheck.rule:type_name -> schulkern.epochs.v1.ModuleRule
+	59,  // 65: schulkern.epochs.v1.GetOfferingInfoResponse.epoch:type_name -> schulkern.epochs.v1.Epoch
+	60,  // 66: schulkern.epochs.v1.GetOfferingInfoResponse.offering:type_name -> schulkern.epochs.v1.Offering
+	69,  // 67: schulkern.epochs.v1.GetOfferingInfoResponse.weeks:type_name -> schulkern.epochs.v1.ProgrammeWeek
+	45,  // 68: schulkern.epochs.v1.GetOfferingInfoResponse.rules:type_name -> schulkern.epochs.v1.RuleCheck
+	15,  // 69: schulkern.epochs.v1.GetOfferingInfoResponse.enrolment:type_name -> schulkern.epochs.v1.Enrolment
+	41,  // 70: schulkern.epochs.v1.GetOfferingInfoResponse.clash_with:type_name -> schulkern.epochs.v1.Clash
+	16,  // 71: schulkern.epochs.v1.GetOfferingInfoResponse.plan:type_name -> schulkern.epochs.v1.Plan
+	46,  // 72: schulkern.epochs.v1.GetOfferingInfoResponse.alternatives:type_name -> schulkern.epochs.v1.Alternative
+	15,  // 73: schulkern.epochs.v1.GetOfferingInfoResponse.rejected:type_name -> schulkern.epochs.v1.Enrolment
+	65,  // 74: schulkern.epochs.v1.GetOfferingInfoResponse.enrolled_by:type_name -> schulkern.epochs.v1.EnrolledBy
+	45,  // 75: schulkern.epochs.v1.PendingEnrolment.rules:type_name -> schulkern.epochs.v1.RuleCheck
+	2,   // 76: schulkern.epochs.v1.PendingEnrolment.status:type_name -> schulkern.epochs.v1.EnrolmentStatus
+	61,  // 77: schulkern.epochs.v1.PendingEnrolment.waiting_since:type_name -> schulkern.common.v1.LocalDate
+	61,  // 78: schulkern.epochs.v1.PendingEnrolment.decided_on:type_name -> schulkern.common.v1.LocalDate
+	48,  // 79: schulkern.epochs.v1.ListPendingEnrolmentsResponse.items:type_name -> schulkern.epochs.v1.PendingEnrolment
+	48,  // 80: schulkern.epochs.v1.DecideEnrolmentResponse.decided:type_name -> schulkern.epochs.v1.PendingEnrolment
+	2,   // 81: schulkern.epochs.v1.SeriesEnrolment.status:type_name -> schulkern.epochs.v1.EnrolmentStatus
+	56,  // 82: schulkern.epochs.v1.GetSeriesEnrolmentsResponse.enrolments:type_name -> schulkern.epochs.v1.SeriesEnrolment
+	4,   // 83: schulkern.epochs.v1.PlanService.GetWeekGrid:input_type -> schulkern.epochs.v1.GetWeekGridRequest
+	18,  // 84: schulkern.epochs.v1.PlanService.GetPlan:input_type -> schulkern.epochs.v1.GetPlanRequest
+	30,  // 85: schulkern.epochs.v1.PlanService.Enrol:input_type -> schulkern.epochs.v1.EnrolRequest
+	31,  // 86: schulkern.epochs.v1.PlanService.EnrolSeries:input_type -> schulkern.epochs.v1.EnrolSeriesRequest
+	38,  // 87: schulkern.epochs.v1.PlanService.Withdraw:input_type -> schulkern.epochs.v1.WithdrawRequest
+	6,   // 88: schulkern.epochs.v1.PlanService.RemoveEnrolments:input_type -> schulkern.epochs.v1.RemoveEnrolmentsRequest
+	8,   // 89: schulkern.epochs.v1.PlanService.RestoreEnrolments:input_type -> schulkern.epochs.v1.RestoreEnrolmentsRequest
+	53,  // 90: schulkern.epochs.v1.PlanService.RemoveFromSeries:input_type -> schulkern.epochs.v1.RemoveFromSeriesRequest
+	55,  // 91: schulkern.epochs.v1.PlanService.GetSeriesEnrolments:input_type -> schulkern.epochs.v1.GetSeriesEnrolmentsRequest
+	40,  // 92: schulkern.epochs.v1.PlanService.SearchOfferings:input_type -> schulkern.epochs.v1.SearchOfferingsRequest
+	44,  // 93: schulkern.epochs.v1.PlanService.GetOfferingInfo:input_type -> schulkern.epochs.v1.GetOfferingInfoRequest
+	11,  // 94: schulkern.epochs.v1.PlanService.GetWeekPlanPdf:input_type -> schulkern.epochs.v1.GetWeekPlanPdfRequest
+	13,  // 95: schulkern.epochs.v1.PlanService.GetCataloguePdf:input_type -> schulkern.epochs.v1.GetCataloguePdfRequest
+	34,  // 96: schulkern.epochs.v1.PlanService.SetAlternative:input_type -> schulkern.epochs.v1.SetAlternativeRequest
+	36,  // 97: schulkern.epochs.v1.PlanService.ConvertTrial:input_type -> schulkern.epochs.v1.ConvertTrialRequest
+	28,  // 98: schulkern.epochs.v1.PlanService.SubmitPlan:input_type -> schulkern.epochs.v1.SubmitPlanRequest
+	49,  // 99: schulkern.epochs.v1.PlanService.ListPendingEnrolments:input_type -> schulkern.epochs.v1.ListPendingEnrolmentsRequest
+	51,  // 100: schulkern.epochs.v1.PlanService.DecideEnrolment:input_type -> schulkern.epochs.v1.DecideEnrolmentRequest
+	22,  // 101: schulkern.epochs.v1.PlanService.SetGridUnlock:input_type -> schulkern.epochs.v1.SetGridUnlockRequest
+	24,  // 102: schulkern.epochs.v1.PlanService.UnlockGridForStudents:input_type -> schulkern.epochs.v1.UnlockGridForStudentsRequest
+	5,   // 103: schulkern.epochs.v1.PlanService.GetWeekGrid:output_type -> schulkern.epochs.v1.GetWeekGridResponse
+	19,  // 104: schulkern.epochs.v1.PlanService.GetPlan:output_type -> schulkern.epochs.v1.GetPlanResponse
+	33,  // 105: schulkern.epochs.v1.PlanService.Enrol:output_type -> schulkern.epochs.v1.EnrolResponse
+	32,  // 106: schulkern.epochs.v1.PlanService.EnrolSeries:output_type -> schulkern.epochs.v1.EnrolSeriesResponse
+	39,  // 107: schulkern.epochs.v1.PlanService.Withdraw:output_type -> schulkern.epochs.v1.WithdrawResponse
+	7,   // 108: schulkern.epochs.v1.PlanService.RemoveEnrolments:output_type -> schulkern.epochs.v1.RemoveEnrolmentsResponse
+	10,  // 109: schulkern.epochs.v1.PlanService.RestoreEnrolments:output_type -> schulkern.epochs.v1.RestoreEnrolmentsResponse
+	54,  // 110: schulkern.epochs.v1.PlanService.RemoveFromSeries:output_type -> schulkern.epochs.v1.RemoveFromSeriesResponse
+	57,  // 111: schulkern.epochs.v1.PlanService.GetSeriesEnrolments:output_type -> schulkern.epochs.v1.GetSeriesEnrolmentsResponse
+	43,  // 112: schulkern.epochs.v1.PlanService.SearchOfferings:output_type -> schulkern.epochs.v1.SearchOfferingsResponse
+	47,  // 113: schulkern.epochs.v1.PlanService.GetOfferingInfo:output_type -> schulkern.epochs.v1.GetOfferingInfoResponse
+	12,  // 114: schulkern.epochs.v1.PlanService.GetWeekPlanPdf:output_type -> schulkern.epochs.v1.GetWeekPlanPdfResponse
+	14,  // 115: schulkern.epochs.v1.PlanService.GetCataloguePdf:output_type -> schulkern.epochs.v1.GetCataloguePdfResponse
+	35,  // 116: schulkern.epochs.v1.PlanService.SetAlternative:output_type -> schulkern.epochs.v1.SetAlternativeResponse
+	37,  // 117: schulkern.epochs.v1.PlanService.ConvertTrial:output_type -> schulkern.epochs.v1.ConvertTrialResponse
+	29,  // 118: schulkern.epochs.v1.PlanService.SubmitPlan:output_type -> schulkern.epochs.v1.SubmitPlanResponse
+	50,  // 119: schulkern.epochs.v1.PlanService.ListPendingEnrolments:output_type -> schulkern.epochs.v1.ListPendingEnrolmentsResponse
+	52,  // 120: schulkern.epochs.v1.PlanService.DecideEnrolment:output_type -> schulkern.epochs.v1.DecideEnrolmentResponse
+	23,  // 121: schulkern.epochs.v1.PlanService.SetGridUnlock:output_type -> schulkern.epochs.v1.SetGridUnlockResponse
+	26,  // 122: schulkern.epochs.v1.PlanService.UnlockGridForStudents:output_type -> schulkern.epochs.v1.UnlockGridForStudentsResponse
+	103, // [103:123] is the sub-list for method output_type
+	83,  // [83:103] is the sub-list for method input_type
+	83,  // [83:83] is the sub-list for extension type_name
+	83,  // [83:83] is the sub-list for extension extendee
+	0,   // [0:83] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_plans_proto_init() }

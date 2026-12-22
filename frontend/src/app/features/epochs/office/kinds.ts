@@ -16,6 +16,8 @@ export interface KindRow {
   label: string;
   /** 1–12, 0 for none. */
   colour: number;
+  /** The student writes a text of her own into her plan there (issue #426). */
+  ownText: boolean;
   /** The offerings that name it. */
   uses: number;
   /** A row the admin added and has not saved yet (its kind is chosen before and fixed once saved). */
@@ -33,6 +35,9 @@ export const KIND_ORDER: readonly ModuleKind[] = [
   ModuleKind.MODULE_KIND_STUDY_TIME,
   ModuleKind.MODULE_KIND_OFFER,
 ];
+
+/** Whether the offerings of a kind have a text of the student while the school set nothing: those of the study time. */
+export const textByKind = (kind: ModuleKind): boolean => kind === ModuleKind.MODULE_KIND_STUDY_TIME;
 
 let counter = 0;
 const nextKey = () => ++counter;
@@ -52,6 +57,7 @@ export function rowsOf(types: readonly OfferingType[], builtin: (kind: ModuleKin
     kind: t.kind,
     label: t.label || builtin(t.kind),
     colour: t.colour,
+    ownText: t.ownText ?? textByKind(t.kind),
     uses: t.uses,
     added: false,
   }));
@@ -62,6 +68,7 @@ export function rowsOf(types: readonly OfferingType[], builtin: (kind: ModuleKin
     kind,
     label: builtin(kind),
     colour: 0,
+    ownText: textByKind(kind),
     uses: 0,
     added: false,
   }));
@@ -147,27 +154,32 @@ export class GridDrafts {
 
 /** A new row at the bottom of the list, where the button is (issue 359); once saved it stands with its kind. */
 export function withAdded(rows: readonly KindRow[], kind: ModuleKind): KindRow[] {
-  return [...rows, { key: nextKey(), id: '', kind, label: '', colour: 0, uses: 0, added: true }];
+  return [
+    ...rows,
+    { key: nextKey(), id: '', kind, label: '', colour: 0, ownText: textByKind(kind), uses: 0, added: true },
+  ];
 }
 
 /** Whether a row differs from the list it was typed on. */
 function isEdited(r: KindRow, saved: readonly OfferingType[], builtin: (kind: ModuleKind) => string): boolean {
   const was = saved.find((t) => t.id === r.id && r.id !== '');
   return was
-    ? (was.label || builtin(was.kind)) !== r.label.trim() || was.colour !== r.colour
-    : r.added || r.label.trim() !== builtin(r.kind) || r.colour !== 0;
+    ? (was.label || builtin(was.kind)) !== r.label.trim() ||
+        was.colour !== r.colour ||
+        (was.ownText ?? textByKind(was.kind)) !== r.ownText
+    : r.added || r.label.trim() !== builtin(r.kind) || r.colour !== 0 || r.ownText !== textByKind(r.kind);
 }
 
 /**
- * What a save sends: a stored row whose label or colour changed, a built-in row that got another label or a colour, and a
+ * What a save sends: a stored row whose label, colour or text changed, a built-in row that got another one of them, and a
  * new row. Everything else stays as it is on the server.
  */
 export function toSave(
   rows: readonly KindRow[],
   saved: readonly OfferingType[],
   builtin: (kind: ModuleKind) => string,
-): Pick<OfferingType, 'id' | 'label' | 'kind' | 'colour'>[] {
-  const out: Pick<OfferingType, 'id' | 'label' | 'kind' | 'colour'>[] = [];
+): Pick<OfferingType, 'id' | 'label' | 'kind' | 'colour' | 'ownText'>[] {
+  const out: ReturnType<typeof toSave> = [];
   // The kinds that have a stored Art, or that this save gives one: a new row of any other kind brings the built-in
   // label of its kind along, so the offerings that show the kind keep their label.
   const stored = new Set(saved.map((t) => t.kind));
@@ -175,9 +187,10 @@ export function toSave(
     if (isEdited(r, saved, builtin)) {
       // The built-in label, also typed out in full, is stored as no label at all.
       const label = r.label.trim() === builtin(r.kind) ? '' : r.label.trim();
-      if (r.added && !stored.has(r.kind) && label !== '') out.push({ id: '', label: '', kind: r.kind, colour: 0 });
+      if (r.added && !stored.has(r.kind) && label !== '')
+        out.push({ id: '', label: '', kind: r.kind, colour: 0, ownText: textByKind(r.kind) });
       stored.add(r.kind);
-      out.push({ id: r.id, label, kind: r.kind, colour: r.colour });
+      out.push({ id: r.id, label, kind: r.kind, colour: r.colour, ownText: r.ownText });
     }
   }
   return out;

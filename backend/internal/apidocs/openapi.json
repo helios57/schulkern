@@ -16003,6 +16003,10 @@
               "ROLE_DPO_AUDITOR"
             ],
             "type": "string"
+          },
+          "week": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The Monday of the week whose own texts are printed (PlanTextService); unset for the week shown first. INVALID_ARGUMENT \"week\" for another day."
           }
         },
         "type": "object"
@@ -16851,6 +16855,33 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.ListOfferingTextsRequest": {
+        "description": "Asks for the texts of the participants of an offering.",
+        "properties": {
+          "offeringId": {
+            "description": "The offering (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListOfferingTextsResponse": {
+        "description": "The texts of the participants of an offering.",
+        "properties": {
+          "texts": {
+            "description": "The participants who wrote something.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.ParticipantText"
+            },
+            "type": "array"
+          },
+          "week": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The Monday of the week the texts are for; unset while the offering has no text field."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.ListOfferingTypesRequest": {
         "description": "Asks for the stored kinds (*Arten*) of a time grid.",
         "properties": {
@@ -16899,6 +16930,65 @@
             "description": "The enrolments waiting for a decision, longest waiting first.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.PendingEnrolment"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListPlanTextsRequest": {
+        "description": "Asks for the texts of a plan.",
+        "properties": {
+          "epochId": {
+            "description": "The epoch (UUID); empty for the epoch being planned.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student (UUID); empty for the caller's own plan.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListPlanTextsResponse": {
+        "description": "The texts of a plan.",
+        "properties": {
+          "canWrite": {
+            "description": "The caller may write the texts: the student or her coach, until the epoch has ended.",
+            "type": "boolean"
+          },
+          "texts": {
+            "description": "One entry for each enrolment with a text field that the caller may read, also an empty one.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.PlanText"
+            },
+            "type": "array"
+          },
+          "week": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The Monday of the week to show first: the one of today, before the epoch its first and after it its last."
+          },
+          "weeks": {
+            "description": "The Mondays of the school weeks of the epoch, in order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.common.v1.LocalDate"
             },
             "type": "array"
           }
@@ -17762,6 +17852,10 @@
             "description": "The Ausnahme chip: released over TEACHER_BUSY or ROOM_BUSY with a reason, or a maximum lowered below the confirmed students with a reason while they are more than it (CAPACITY).",
             "type": "boolean"
           },
+          "ownText": {
+            "description": "The student writes a text of her own into her week plan here, by the Art the offering shows (OfferingType.own_text).",
+            "type": "boolean"
+          },
           "personalStudentId": {
             "description": "The student of a personal offering and her name, for the *persönlich* mark; empty for an offering for everyone. Only those who may see the offering get it.",
             "type": "string"
@@ -18259,6 +18353,10 @@
             "description": "Trimmed, at most 30 characters (longer is INVALID_ARGUMENT \"label\"); may be empty, which keeps the kind's built-in label and only sets the colour. A non-empty label is unique in its grid, compared without regard to case (else INVALID_ARGUMENT \"label_taken:\u003clabel\u003e\").",
             "type": "string"
           },
+          "ownText": {
+            "description": "The student writes a text of her own into her week plan in the offerings of this Art (issue #426). Always set in an answer; unset in a save leaves it, and a new Art then has the default of its kind: on for study time, off for every other.",
+            "type": "boolean"
+          },
           "uses": {
             "description": "The offerings that name it or take it over from their module (read-only; the school admin's list only).",
             "format": "int32",
@@ -18389,6 +18487,20 @@
             "description": "The place on the waitlist, 1 for the first; 0 unless WAITLISTED.",
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ParticipantText": {
+        "description": "What one participant wrote.",
+        "properties": {
+          "studentId": {
+            "description": "The student (UUID).",
+            "type": "string"
+          },
+          "text": {
+            "description": "Her text for the week.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -18769,6 +18881,27 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.PlanText": {
+        "description": "The text field of one enrolment.",
+        "properties": {
+          "enrolmentId": {
+            "description": "The ID of the enrolment.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text of every week of the epoch; empty for none.",
+            "type": "string"
+          },
+          "weeks": {
+            "description": "The weeks with a text of their own, in order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.PlanWeekText"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.PlanToConfirm": {
         "description": "A plan waiting for the coach's confirmation.",
         "properties": {
@@ -18783,6 +18916,20 @@
           "studentId": {
             "description": "The id of the student (UUID).",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.PlanWeekText": {
+        "description": "The text of one week.",
+        "properties": {
+          "text": {
+            "description": "The text, at most 80 characters.",
+            "type": "string"
+          },
+          "week": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The Monday of the week."
           }
         },
         "type": "object"
@@ -20373,6 +20520,59 @@
           "reflections": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.PlanReflections",
             "description": "The reflections as saved."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SavePlanTextRequest": {
+        "description": "Asks to save one text.",
+        "properties": {
+          "enrolmentId": {
+            "description": "The enrolment (UUID).",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student (UUID); empty for the caller's own plan.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text, at most 80 characters after trimming spaces; empty removes it.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view she calls in (a role she has), when she has several: as a guardian or as staff. Unset: all her roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          },
+          "week": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The Monday of the one week the text is for; unset for every week of the epoch."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SavePlanTextResponse": {
+        "description": "The text field after the call.",
+        "properties": {
+          "text": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.PlanText",
+            "description": "The texts of the enrolment."
           }
         },
         "type": "object"
@@ -43561,7 +43761,8 @@
                     "label": "\u003clabel\u003e",
                     "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e",
                     "colour": "\u003cnumber\u003e",
-                    "uses": "\u003cnumber\u003e"
+                    "uses": "\u003cnumber\u003e",
+                    "ownText": "\u003ctrue or false: ask the person\u003e"
                   }
                 ],
                 "opened": [
@@ -43571,7 +43772,8 @@
                     "label": "\u003clabel\u003e",
                     "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e",
                     "colour": "\u003cnumber\u003e",
-                    "uses": "\u003cnumber\u003e"
+                    "uses": "\u003cnumber\u003e",
+                    "ownText": "\u003ctrue or false: ask the person\u003e"
                   }
                 ]
               },
@@ -50517,7 +50719,12 @@
               "example": {
                 "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
                 "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-                "view": "ROLE_GUARDIAN"
+                "view": "ROLE_GUARDIAN",
+                "week": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                }
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.GetWeekPlanPdfRequest"
@@ -51536,6 +51743,260 @@
           "WINDOW_CLOSED",
           "WORKLOAD_LOW"
         ]
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.PlanTextService/ListOfferingTexts": {
+      "post": {
+        "description": "What the participants of an offering wrote for the week of today (the first week before the epoch, the last one after it), for the teachers of the offering; empty while its Art has no such text. Errors: INVALID_ARGUMENT \"offering_id\"; NOT_FOUND \"offering\"; PERMISSION_DENIED \"offering\" for everyone else.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Participant lists\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "PlanTextService_ListOfferingTexts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ListOfferingTextsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ListOfferingTextsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "What the participants of an offering wrote for the week of today (the first week before the epoch, the last one after it), for the teachers of the offering; empty while its Art has no such text.",
+        "tags": [
+          "PlanTextService"
+        ],
+        "x-schulkern-action": "epochs.exports.participants",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Participant lists",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "offering_id",
+          "offering"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.PlanTextService/ListPlanTexts": {
+      "post": {
+        "description": "The texts of a student's plan of an epoch that the caller may read, one entry for each active enrolment with such a text field: all of them for the student, her guardians and her coach; those of her own offerings for another teacher; none for anyone else who reads the plan. Errors: INVALID_ARGUMENT \"student_id\" or \"epoch_id\"; NOT_FOUND \"epoch\"; PERMISSION_DENIED \"student\" for who may not read the plan.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "PlanTextService_ListPlanTexts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ListPlanTextsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ListPlanTextsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The texts of a student's plan of an epoch that the caller may read, one entry for each active enrolment with such a text field: all of them for the student, her guardians and her coach; those of her own offerings for another teacher; none for anyone else who reads the plan.",
+        "tags": [
+          "PlanTextService"
+        ],
+        "x-schulkern-action": "epochs.plan.build",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epoch plan: build and submit",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student_id",
+          "epoch_id",
+          "epoch",
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.PlanTextService/SavePlanText": {
+      "post": {
+        "description": "Saves the text of an enrolment for every week of the epoch, or for one week, which then goes before it (once per idempotency key); an empty text removes it, so a week shows the text of the epoch again. The plan keeps its state and nobody is told; open pages follow live. Errors: INVALID_ARGUMENT \"idempotency_key\", \"student_id\", \"text\" (more than 80 characters after trimming spaces) or \"week\" (not the Monday of a week of the epoch); NOT_FOUND \"enrolment\" (none of the student's, or no longer active); PERMISSION_DENIED \"student\" for everyone but the student and her coach; FAILED_PRECONDITION \"no_text\" when the Art of the offering has no such text and \"epoch_over\" once the epoch has ended.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "PlanTextService_SavePlanText",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "enrolmentId": "\u003cid from a List... answer\u003e",
+                "week": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "text": "\u003ctext\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SavePlanTextRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SavePlanTextResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the text of an enrolment for every week of the epoch, or for one week, which then goes before it (once per idempotency key); an empty text removes it, so a week shows the text of the epoch again.",
+        "tags": [
+          "PlanTextService"
+        ],
+        "x-schulkern-action": "epochs.plan.build",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epoch plan: build and submit",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "student_id",
+          "text",
+          "week",
+          "enrolment",
+          "student",
+          "no_text",
+          "epoch_over"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
       }
     },
     "/api/v1/schulkern.epochs.v1.ReflectionCatalogService/GetReflectionCatalog": {
@@ -61159,6 +61620,10 @@
     {
       "description": "The RPCs of schulkern.epochs.v1.PlanService.",
       "name": "PlanService"
+    },
+    {
+      "description": "The RPCs of schulkern.epochs.v1.PlanTextService.",
+      "name": "PlanTextService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.ReflectionCatalogService.",

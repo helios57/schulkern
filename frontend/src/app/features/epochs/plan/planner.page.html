@@ -362,6 +362,9 @@
             }
           </div>
         }
+        @for (h of x.cell.held; track h.enrolment.id) {
+          <sk-own-text [enrolment]="h.enrolment.id" [title]="h.offering.moduleTitle" [weekly]="false" />
+        }
         @for (a of coachingIn(x.weekday, x.cell); track a.id) {
           <sk-coaching-card [appointment]="a" [timed]="x.cell.extra" />
         }

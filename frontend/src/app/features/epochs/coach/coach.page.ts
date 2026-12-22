@@ -1,3 +1,6 @@
+import { OwnText } from '../plan/own-text';
+import { PlanTexts } from '../plan/plan-texts';
+import { TextWeek } from '../plan/text-week';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -91,6 +94,8 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
 @Component({
   selector: 'sk-coach-page',
   imports: [
+    OwnText,
+    TextWeek,
     CompletionProgressCard,
     StudentFeedbackCard,
     Button,
@@ -117,6 +122,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
   ],
   templateUrl: './coach.page.html',
   host: { class: 'sk-page' },
+  providers: [PlanTexts],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CoachPage {
@@ -131,7 +137,9 @@ export class CoachPage {
   /** *Wochenübersicht als PDF* of the epoch on the screen and *Wochenplan als PDF* of the coachee on the screen (slice 2E.5). */
   protected readonly makeOverview = () => this.api.weekOverviewPdf(this.list()?.epoch?.id ?? this.epochId());
   protected readonly makeWeekPlan = () =>
-    this.api.weekPlanPdf(this.selected(), this.list()?.epoch?.id ?? this.epochId());
+    this.api.weekPlanPdf(this.selected(), this.list()?.epoch?.id ?? this.epochId(), this.texts.weekDate());
+  /** What the coachee wrote into her plan, of the week that is shown (issue #426). */
+  private readonly texts = inject(PlanTexts);
   private readonly api = inject(CoachApi);
   /** The coaching appointments of the selected child (slice 2F.9d): the cards of the week and the list below the notes. */
   private readonly coachingApi = inject(CoachingAppointmentsApi);
@@ -441,6 +449,14 @@ export class CoachPage {
   });
 
   constructor() {
+    this.texts.follow(
+      () => {
+        const d = this.detail();
+        const epochId = d?.grid?.epoch?.id;
+        return d && epochId ? { studentId: d.studentId, epochId } : null;
+      },
+      () => this.api.changes(),
+    );
     // Another coachee or epoch: the form of the individual target closes.
     effect(() => {
       this.selected();

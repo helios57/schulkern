@@ -196,6 +196,11 @@ export class KindsPanel {
     this.clear(key);
   }
 
+  protected setText(key: number, ownText: boolean): void {
+    this.rows.update((rows) => rows.map((r) => (r.key === key ? { ...r, ownText } : r)));
+    this.clear(key);
+  }
+
   private clear(key: number): void {
     this.note.set('');
     this.errors.update((all) => Object.fromEntries(Object.entries(all).filter(([k]) => Number(k) !== key)));

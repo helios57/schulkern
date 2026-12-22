@@ -14,6 +14,9 @@
           } @else {
             <span class="sk-strong" lang="de" data-e2e="nofixed.title">{{ c.title }}</span>
           }
+          @if (c.held; as h) {
+            <sk-own-text [enrolment]="h.enrolment.id" [title]="c.title" [weekly]="!editable()" />
+          }
           @if (c.grid) {
             <span class="sk-xs sk-strong" data-e2e="nofixed.grid">{{ c.grid }}</span>
           }

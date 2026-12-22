@@ -53,9 +53,9 @@ describe('the kinds of a grid', () => {
     );
     rows = withAdded(rows, guided).map((r) => (r.added ? { ...r, label: 'Werkstatt' } : r));
     expect(toSave(rows, saved, builtin)).toEqual([
-      { id: 'a', label: 'Input', kind: guided, colour: 2 },
-      { id: '', label: 'Werkstatt', kind: guided, colour: 0 },
-      { id: '', label: 'Blockzeit', kind: ModuleKind.MODULE_KIND_STUDY_TIME, colour: 5 },
+      { id: 'a', label: 'Input', kind: guided, colour: 2, ownText: false },
+      { id: '', label: 'Werkstatt', kind: guided, colour: 0, ownText: false },
+      { id: '', label: 'Blockzeit', kind: ModuleKind.MODULE_KIND_STUDY_TIME, colour: 5, ownText: true },
     ]);
     expect(isDirty(rows, saved, builtin)).toBe(true);
   });
@@ -65,8 +65,8 @@ describe('the kinds of a grid', () => {
       r.added ? { ...r, label: 'Werkstatt', colour: 5 } : r,
     );
     expect(toSave(rows, [], builtin)).toEqual([
-      { id: '', label: '', kind: guided, colour: 0 },
-      { id: '', label: 'Werkstatt', kind: guided, colour: 5 },
+      { id: '', label: '', kind: guided, colour: 0, ownText: false },
+      { id: '', label: 'Werkstatt', kind: guided, colour: 5, ownText: false },
     ]);
     // A renamed built-in row is the first Art of its kind already: nothing is added before it.
     const renamed = rows.map((r) => (!r.added && r.kind === guided ? { ...r, label: 'Input' } : r));
@@ -77,11 +77,25 @@ describe('the kinds of a grid', () => {
     const rows = rowsOf([], builtin).map((r) =>
       r.kind === guided ? { ...r, label: ` built-in ${guided} `, colour: 4 } : r,
     );
-    expect(toSave(rows, [], builtin)).toEqual([{ id: '', label: '', kind: guided, colour: 4 }]);
+    expect(toSave(rows, [], builtin)).toEqual([{ id: '', label: '', kind: guided, colour: 4, ownText: false }]);
     const added = withAdded(rowsOf([], builtin), guided).map((r) =>
       r.added ? { ...r, label: `built-in ${guided}` } : r,
     );
-    expect(toSave(added, [], builtin)).toEqual([{ id: '', label: '', kind: guided, colour: 0 }]);
+    expect(toSave(added, [], builtin)).toEqual([{ id: '', label: '', kind: guided, colour: 0, ownText: false }]);
+  });
+
+  // Issue #426: whether the offerings of an Art have a text of the student.
+  it('has a text for the study time while nothing is set, and sends what is switched', () => {
+    const study = ModuleKind.MODULE_KIND_STUDY_TIME;
+    const saved = [{ ...stored('a', 'Input', guided), ownText: true }];
+    const rows = rowsOf(saved, builtin);
+    expect(rows.filter((r) => r.ownText).map((r) => r.kind)).toEqual([guided, study]);
+    expect(isDirty(rows, saved, builtin)).toBe(false);
+    const switched = rows.map((r) => (r.kind === guided || r.kind === study ? { ...r, ownText: false } : r));
+    expect(toSave(switched, saved, builtin)).toEqual([
+      { id: 'a', label: 'Input', kind: guided, colour: 0, ownText: false },
+      { id: '', label: '', kind: study, colour: 0, ownText: false },
+    ]);
   });
 
   it('puts a new row at the bottom, and shows it with its kind once it is stored', () => {

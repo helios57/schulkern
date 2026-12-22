@@ -57,6 +57,8 @@ export function runsOn(
 /** A module as a cell shows it. */
 export interface WeekSlot {
   offering: Offering;
+  /** The ID of the enrolment. */
+  enrolment: string;
   state: WeekState;
   /** Its own time when it is not the window's ("12:00–13:15"). */
   when: string;
@@ -90,6 +92,7 @@ export function weekCells(
       span: cell.chosen?.fields ? Math.max(1, cell.chosen.fields.lastWindow - cell.chosen.fields.firstWindow + 1) : 1,
       slots: cell.held.map(({ offering, enrolment }) => ({
         offering,
+        enrolment: enrolment.id,
         state: weekState(enrolment),
         when: ownTimes(offering, cell.window),
         doubled: rivals(cell, offering)

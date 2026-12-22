@@ -57,6 +57,14 @@
             }
           </div>
           <p class="sk-xs sk-muted sk-m0" data-e2e="kinds.row.colourName">{{ paletteName(r.colour) }}</p>
+          <label class="sk-check"
+            ><input
+              type="checkbox"
+              [checked]="r.ownText"
+              (change)="setText(r.key, !r.ownText)"
+              data-e2e="kinds.row.ownText"
+            />{{ i18n.t('epochs.kinds.ownText') }}</label
+          >
           @if (removable(r)) {
             <button
               skButton

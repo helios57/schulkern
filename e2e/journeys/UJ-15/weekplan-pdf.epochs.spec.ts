@@ -104,7 +104,11 @@ test.describe('UJ-15 week plan as PDF', () => {
     const rpc = await rawRpc(later.request, server.url);
     try {
       const answer = await firstValueFrom(
-        rpc.transport.request(plans, plans.methods.getWeekPlanPdf, { studentId: '', epochId: world.epoch }),
+        rpc.transport.request(plans, plans.methods.getWeekPlanPdf, {
+          studentId: '',
+          epochId: world.epoch,
+          week: undefined,
+        }),
       );
       const lines = pdfLines(Buffer.from(answer.file!.data));
       expect(lines).toContain('Wochenplan Norah Keller');

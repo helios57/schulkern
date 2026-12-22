@@ -643,5 +643,16 @@
   "coaching.form.marked": "Finestre di coaching: {list}",
   "coaching.until": "fino al {day}",
   "excluded": "Non conta",
+  "text.label": "Testo personale: {title}",
+  "text.placeholder": "A cosa lavori?",
+  "text.single": "Solo per la settimana {week}",
+  "text.save": "Salvare",
+  "text.cancel": "Annullare",
+  "text.failed": "Non salvato. Riprova.",
+  "text.write": "Scrivere un testo: {title}",
+  "text.write.short": "Scrivere un testo",
+  "text.change": "Modificare il testo: {title}",
+  "text.change.short": "Modificare",
+  "text.week": "Settimana",
   "excluded.long": "Non conta nella valutazione"
 }

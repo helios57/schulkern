@@ -1107,6 +1107,8 @@
   "audit.offeringType.added": "Art «{name}» hinzugefügt ({colour})",
   "audit.offeringType.removed": "Art «{name}» entfernt",
   "audit.offeringType.changed": "Art «{before}» → «{after}» ({colour})",
+  "audit.offeringType.text.on": "mit eigenem Text des Kindes",
+  "audit.offeringType.text.off": "ohne eigenen Text des Kindes",
   "audit.timetable.on": "Stundenplan aller Angebote: für Kinder und Eltern eingeschaltet",
   "audit.timetable.off": "Stundenplan aller Angebote: für Kinder und Eltern ausgeschaltet",
   "audit.enrol.student.on": "{level}: Das Kind schreibt sich selbst ein",

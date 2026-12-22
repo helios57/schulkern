@@ -407,6 +407,7 @@
 
           @if (model(); as m) {
             @if (d.hasPlan) {
+              <sk-text-week />
               <sk-nofixed-block [model]="m" />
               @for (h of reportedNoFixed(); track h.enrolment.id) {
                 <div class="sk-sm-other" data-e2e="coach.nofixed.asked">
@@ -517,6 +518,7 @@
                             data-e2e="coach.cell.slot"
                           >
                             <span class="sk-strong" lang="de" data-e2e="coach.cell.title">{{ title(h.offering) }}</span>
+                            <sk-own-text [enrolment]="h.enrolment.id" [title]="title(h.offering)" />
                             @if (h.offering.otherGrid) {
                               <span class="sk-xs sk-strong" data-e2e="coach.cell.grid">{{ h.offering.gridName }}</span>
                             }

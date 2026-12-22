@@ -79,6 +79,9 @@ func (s *Service) GetWeekPlanPdf(ctx context.Context, req *epochsv1.GetWeekPlanP
 		return nil, s.done("reading the completions", err)
 	}
 	pc.Coaching = map[string][]*epochsv1.CoachingAppointment{student: coaching}
+	if pc.Texts, pc.Week, err = s.printedTexts(ctx, p, now, e, req.GetWeek(), student); err != nil {
+		return nil, s.done("reading the texts", err)
+	}
 	data, err := printouts.WeekPlan(pc, e, view)
 	if err != nil {
 		return nil, s.done("writing the PDF", err)
@@ -251,6 +254,9 @@ func (c *CoachService) GetWeekOverviewPdf(ctx context.Context, req *epochsv1.Get
 		return nil, s.done("reading the completions", err)
 	}
 	pc.Coaching = coaching
+	if pc.Texts, pc.Week, err = s.printedTexts(ctx, p, now, e, nil, ids...); err != nil {
+		return nil, s.done("reading the texts", err)
+	}
 	data, err := printouts.WeekOverview(pc, e, name, coachees, views)
 	if err != nil {
 		return nil, s.done("writing the PDF", err)

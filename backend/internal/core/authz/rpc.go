@@ -285,7 +285,11 @@ var rpcRules = map[string]Action{
 	// Who enrols the students of each level (issue #423, "School settings").
 	"/schulkern.epochs.v1.EnrolmentRuleService/ListEnrolmentRules": ActionSettings,
 	"/schulkern.epochs.v1.EnrolmentRuleService/SaveEnrolmentRule":  ActionSettings,
-	"/schulkern.epochs.v1.CoachService/GetWeekOverviewPdf":         ActionStudentPlansRead,
+	// The student's own text in her week plan (issue #426): the service decides on whose plan and which texts.
+	"/schulkern.epochs.v1.PlanTextService/ListPlanTexts":     ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanTextService/SavePlanText":      ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanTextService/ListOfferingTexts": ActionParticipantLists,
+	"/schulkern.epochs.v1.CoachService/GetWeekOverviewPdf":   ActionStudentPlansRead,
 	// The day sheet and the marks *nicht da* (slice 2E.6): every teacher and the office read; marking is the office for every student and
 	// a teacher for her own participants and coachees (the service decides with authz.MarksNotThere).
 	"/schulkern.epochs.v1.DaySheetService/GetDaySheet":    ActionDaySheet,

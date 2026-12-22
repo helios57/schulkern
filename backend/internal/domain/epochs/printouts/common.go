@@ -36,6 +36,10 @@ type Context struct {
 	Completions map[string]string
 	// Coaching holds the coaching appointments a week plan prints, by student (slice 2F.9d; REQ-CUST-ACAD-054): a card without WS.
 	Coaching map[string][]*epochsv1.CoachingAppointment
+	// Texts holds what the students wrote into their plans, by enrolment ID, for the week that begins on Week (issue #426;
+	// REQ-CUST-ACAD-086). An enrolment with a text field is in it also without a text.
+	Texts map[string]string
+	Week  time.Time
 }
 
 func (c Context) t(key i18n.Key, params map[string]string) string {

@@ -313,10 +313,15 @@ function coloured(value: string): { name: string; colour: number } {
 }
 
 /** An Art of a time grid as the audit trail stores it: {"label":"Input","kind":"GUIDED","colour":8} (slice 2D.11). */
-function typed(value: string): { label: string; kind: string; colour: number } | null {
+function typed(value: string): { label: string; kind: string; colour: number; ownText: boolean } | null {
   try {
-    const parsed = JSON.parse(value) as { label?: unknown; kind?: unknown; colour?: unknown };
-    return { label: String(parsed.label ?? ''), kind: String(parsed.kind ?? ''), colour: Number(parsed.colour ?? 0) };
+    const parsed = JSON.parse(value) as { label?: unknown; kind?: unknown; colour?: unknown; own_text?: unknown };
+    return {
+      label: String(parsed.label ?? ''),
+      kind: String(parsed.kind ?? ''),
+      colour: Number(parsed.colour ?? 0),
+      ownText: parsed.own_text === true,
+    };
   } catch {
     return null;
   }
@@ -809,11 +814,14 @@ export class AuditText {
         return this.i18n.t('people.audit.offeringType.removed', {
           name: was.label || this.i18n.t('people.audit.offeringType.builtin'),
         });
-      return this.i18n.t('people.audit.offeringType.changed', {
+      const changed = this.i18n.t('people.audit.offeringType.changed', {
         before: was?.label || this.i18n.t('people.audit.offeringType.builtin'),
         after: is?.label || this.i18n.t('people.audit.offeringType.builtin'),
         colour: colour(is?.colour ?? 0),
       });
+      if (was?.ownText === is?.ownText) return changed;
+      // Issue #426: whether its offerings have a text of the student.
+      return `${changed} · ${this.i18n.t(is?.ownText ? 'people.audit.offeringType.text.on' : 'people.audit.offeringType.text.off')}`;
     }
     // Slice 2D.17: the grades that also see a time grid.
     if (entry.field === 'grid_grade_rules') {

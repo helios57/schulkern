@@ -276,6 +276,8 @@ export interface Offering {
   excludedFromEvaluation: boolean;
   /** No lead teacher: a copy whose teacher does not teach any more, until the school admin names one. */
   noLead: boolean;
+  /** The student writes a text of her own into her week plan here, by the Art the offering shows (OfferingType.own_text). */
+  ownText: boolean;
 }
 
 /**
@@ -324,6 +326,11 @@ export interface OfferingType {
   colour: number;
   /** The offerings that name it or take it over from their module (read-only; the school admin's list only). */
   uses: number;
+  /**
+   * The student writes a text of her own into her week plan in the offerings of this Art (issue #426; REQ-CUST-ACAD-086). Always set in an
+   * answer; unset in a save leaves it, and a new Art then has the default of its kind: on for study time, off for every other.
+   */
+  ownText?: boolean | undefined;
 }
 
 /** A teacher one can name as the second teacher of an offering. */
@@ -881,6 +888,7 @@ function createBaseOffering(): Offering {
     otherGrid: false,
     excludedFromEvaluation: false,
     noLead: false,
+    ownText: false,
   };
 }
 
@@ -996,6 +1004,9 @@ export const Offering: MessageFns<Offering> = {
     }
     if (message.noLead !== false) {
       writer.uint32(288).bool(message.noLead);
+    }
+    if (message.ownText !== false) {
+      writer.uint32(296).bool(message.ownText);
     }
     return writer;
   },
@@ -1301,6 +1312,14 @@ export const Offering: MessageFns<Offering> = {
             message.noLead = reader.bool();
             continue;
           }
+          case 37: {
+            if (tag !== 296) {
+              break;
+            }
+
+            message.ownText = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1451,6 +1470,11 @@ export const Offering: MessageFns<Offering> = {
         : isSet(object.no_lead)
         ? globalThis.Boolean(object.no_lead)
         : false,
+      ownText: isSet(object.ownText)
+        ? globalThis.Boolean(object.ownText)
+        : isSet(object.own_text)
+        ? globalThis.Boolean(object.own_text)
+        : false,
     };
   },
 
@@ -1564,6 +1588,9 @@ export const Offering: MessageFns<Offering> = {
     if (message.noLead !== false) {
       obj.noLead = message.noLead;
     }
+    if (message.ownText !== false) {
+      obj.ownText = message.ownText;
+    }
     return obj;
   },
 
@@ -1614,6 +1641,7 @@ export const Offering: MessageFns<Offering> = {
     message.otherGrid = object.otherGrid ?? false;
     message.excludedFromEvaluation = object.excludedFromEvaluation ?? false;
     message.noLead = object.noLead ?? false;
+    message.ownText = object.ownText ?? false;
     return message;
   },
 };
@@ -1820,7 +1848,7 @@ export const OfferingSeries: MessageFns<OfferingSeries> = {
 };
 
 function createBaseOfferingType(): OfferingType {
-  return { id: "", gridId: "", label: "", kind: 0, colour: 0, uses: 0 };
+  return { id: "", gridId: "", label: "", kind: 0, colour: 0, uses: 0, ownText: undefined };
 }
 
 export const OfferingType: MessageFns<OfferingType> = {
@@ -1842,6 +1870,9 @@ export const OfferingType: MessageFns<OfferingType> = {
     }
     if (message.uses !== 0) {
       writer.uint32(48).int32(message.uses);
+    }
+    if (message.ownText !== undefined) {
+      writer.uint32(56).bool(message.ownText);
     }
     return writer;
   },
@@ -1907,6 +1938,14 @@ export const OfferingType: MessageFns<OfferingType> = {
             message.uses = reader.int32();
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.ownText = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1931,6 +1970,11 @@ export const OfferingType: MessageFns<OfferingType> = {
       kind: isSet(object.kind) ? moduleKindFromJSON(object.kind) : 0,
       colour: isSet(object.colour) ? globalThis.Number(object.colour) : 0,
       uses: isSet(object.uses) ? globalThis.Number(object.uses) : 0,
+      ownText: isSet(object.ownText)
+        ? globalThis.Boolean(object.ownText)
+        : isSet(object.own_text)
+        ? globalThis.Boolean(object.own_text)
+        : undefined,
     };
   },
 
@@ -1954,6 +1998,9 @@ export const OfferingType: MessageFns<OfferingType> = {
     if (message.uses !== 0) {
       obj.uses = Math.round(message.uses);
     }
+    if (message.ownText !== undefined) {
+      obj.ownText = message.ownText;
+    }
     return obj;
   },
 
@@ -1968,6 +2015,7 @@ export const OfferingType: MessageFns<OfferingType> = {
     message.kind = object.kind ?? 0;
     message.colour = object.colour ?? 0;
     message.uses = object.uses ?? 0;
+    message.ownText = object.ownText ?? undefined;
     return message;
   },
 };
