@@ -192,6 +192,31 @@ describe('Shell', () => {
     }
   });
 
+  it('marks the one entry whose page is open, in every view with every feature on (issue #431)', async () => {
+    const { el, fixture, store } = await render([Role.ROLE_GUARDIAN]);
+    const router = TestBed.inject(Router);
+    router.resetConfig([{ path: '**', children: [] }]);
+    const marked = async (url: string) => {
+      await router.navigateByUrl(url);
+      await fixture.whenStable();
+      return [...el.querySelectorAll('nav a[aria-current="page"]')].map((a) => a.getAttribute('data-e2e'));
+    };
+    const features = [...new Set(Object.values(featureCatalog).map((entry) => entry.feature))];
+    for (const role of Object.values(Role).filter((r): r is Role => typeof r === 'number' && r > 0)) {
+      store.me.set({ ...mirjam, roles: [role], features });
+      await fixture.whenStable();
+      for (const a of [...el.querySelectorAll('nav a')]) {
+        expect(await marked(a.getAttribute('href')!), Role[role]).toEqual([a.getAttribute('data-e2e')]);
+      }
+    }
+    store.me.set({ ...mirjam, roles: [Role.ROLE_TEACHER], features });
+    await fixture.whenStable();
+    expect(await marked('/modules/catalog?view=timetable')).toEqual(['shell.nav.modules']);
+    expect(await marked('/modules/enrolments/history')).toEqual(['shell.nav.enrolments']);
+    expect(await marked('/lists/classes')).toEqual(['shell.nav.lists']);
+    expect(await marked('/account')).toEqual([]);
+  });
+
   it('marks Mehr as current while one of its pages is open', async () => {
     const { at, fixture, store } = await render([Role.ROLE_SCHOOL_ADMIN]);
     store.me.set({ ...mirjam, roles: [Role.ROLE_SCHOOL_ADMIN], features: ['epochs', 'meals'] });

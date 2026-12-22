@@ -345,11 +345,24 @@ export class Shell {
   protected readonly more = signal(false);
   protected readonly moreCurrent = computed(() => this.entries().more.some((e) => this.here(e)));
 
-  /** Whether the open page belongs to an entry: its own address or a page below it, or below its second area. */
+  /**
+   * The one entry the open page belongs to: the one whose address, or whose second area, is the closest above it. *Einschreibungen*
+   * (`/modules/enrolments`) lies below *Module* and marks only itself (issue #431).
+   */
+  private readonly current = computed(() => {
+    const page = this.address();
+    let best: { id: string; length: number } | undefined;
+    for (const e of this.menuEntries()) {
+      for (const area of [e.link, e.also ?? e.link]) {
+        const at = page === area || (!e.exact && page.startsWith(area + '/'));
+        if (at && area.length > (best?.length ?? 0)) best = { id: e.id, length: area.length };
+      }
+    }
+    return best?.id;
+  });
+
   protected here(entry: NavEntry): boolean {
-    const at = (area: string) => this.address() === area || this.address().startsWith(area + '/');
-    if (entry.exact) return this.address() === entry.link;
-    return at(entry.link) || (entry.also !== undefined && at(entry.also));
+    return entry.id === this.current();
   }
 
   /**
