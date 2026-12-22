@@ -147,6 +147,10 @@
   flex-wrap: nowrap;
 }
 
+.sk-yr-lines a:not(.sk-btn) {
+  color: var(--sk-primary-text);
+}
+
 .sk-yr-lines > li > .sk-grow {
   flex: 1 1 200px;
 }
@@ -289,4 +293,22 @@
   position: sticky;
   top: 0;
   z-index: 4;
+}
+
+/* The finished report, its print and the documents of a family (slice 6B.3). */
+.sk-yr-sum {
+  overflow-wrap: anywhere;
+}
+
+.sk-yr-ready {
+  flex-wrap: wrap;
+  padding: 10px 12px;
+}
+
+.sk-yr-doc {
+  flex-wrap: wrap;
+}
+
+.sk-yr-doc > .sk-list-main {
+  flex-basis: 170px;
 }

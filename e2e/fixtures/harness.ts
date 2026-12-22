@@ -1,6 +1,6 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -196,6 +196,8 @@ export interface Server {
    * of the mail fixture itself; a journey lets the app send its mail.
    */
   sendMail(message: { to: string[]; subject: string; text: string; from?: string }): Promise<void>;
+  /** The disk loses every stored file: what needs one from now on fails (UJ-02.E97). */
+  loseFiles(): void;
   /**
    * The local Google and Microsoft of this server (slice 1C.4, internal/testfx/oidctest): who signs in
    * there from now on. Microsoft has the school's tenant tid-school and a foreign one, tid-other.
@@ -224,6 +226,8 @@ interface Ready {
   /** RFC 3339: the instant the server's clock stands at. */
   start: string;
   feedback_token: string;
+  /** The directory of the stored files. */
+  blobs: string;
 }
 
 /** How long a server may take to exit after POST /shutdown before it is killed. */
@@ -354,6 +358,9 @@ export async function launchServer(
     feedbackToken: ready.feedback_token,
     sendMail: async (message) =>
       void (await control('POST', '/mail', { from: 'schule@demo.schulkern.test', ...message })),
+    loseFiles: () => {
+      for (const name of readdirSync(ready.blobs)) rmSync(join(ready.blobs, name), { recursive: true });
+    },
     oauth: {
       identity: async (provider, who) => void (await control('POST', '/oauth/identity', { provider, ...who })),
     },

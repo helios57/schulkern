@@ -14,10 +14,12 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/learning/yearreport"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	learningv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -49,17 +51,25 @@ type DemoReport struct {
 	Child, By string // By is the last name of the teacher who writes
 	Sentences map[string]int
 	Texts     map[string]string
+	// Finished on the day of the reset: its family reads it.
+	Finished bool
 }
 
-// DemoReports are begun, not finished: whoever tries the demo goes on writing.
+// DemoReports are begun, so whoever tries the demo goes on writing; the one of Leo is finished, and his mother reads it.
 var DemoReports = []DemoReport{
-	{Child: "Leo Keller", By: "Meier", Sentences: map[string]int{"Interesse": 1, "Ziele": 2},
-		Texts: map[string]string{"Persönlicher Schlusssatz": "Leo hat in diesem Jahr viele gute Ideen eingebracht. Wir freuen uns auf das nächste Schuljahr mit ihm."}},
+	{Child: "Leo Keller", By: "Meier", Sentences: map[string]int{"Interesse": 1, "Ziele": 2, "Verstehen": 1, "Üben": 2, "Planen": 1}, Finished: true,
+		Texts: map[string]string{
+			"Gruppencoaching":                   "Leo hörte den anderen gut zu und brachte im Gruppencoaching eigene Vorschläge ein.",
+			"Beobachtungen aus dem Schulalltag": "In den Pausen spielte Leo gerne mit Kindern aus allen Klassen und half, wenn jemand etwas brauchte.",
+			"Persönlicher Schlusssatz":          "Leo hat in diesem Jahr viele gute Ideen eingebracht. Wir freuen uns auf das nächste Schuljahr mit ihm.",
+		}},
+	{Child: "Mael Wyss", By: "Meier", Sentences: map[string]int{"Interesse": 1, "Ziele": 1},
+		Texts: map[string]string{"Persönlicher Schlusssatz": "Mael ist gut in der Klasse angekommen."}},
 	{Child: "Julia Widmer", By: "Ryser", Sentences: map[string]int{"Interesse": 2, "Ziele": 2, "Üben": 1}},
 }
 
 // writeDemoReports writes the template and the begun reports; accounts maps the personas to their accounts.
-func writeDemoReports(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[string]string) error {
+func writeDemoReports(ctx context.Context, tx pgx.Tx, blobs *blob.Store, now time.Time, accounts map[string]string) error {
 	y := &year{ctx: ctx, tx: tx, now: now, log: slog.Default(), teachers: map[string]string{},
 		admin: session.Principal{UserID: accounts[Karin.Persona], SessionID: "demo-seed", Roles: authz.RoleSchoolAdmin}}
 	var err error
@@ -70,7 +80,7 @@ func writeDemoReports(ctx context.Context, tx pgx.Tx, now time.Time, accounts ma
 	if err != nil {
 		return err
 	}
-	deps := yearreport.Deps{Pool: tx, Clock: y.at(now), Log: y.log}
+	deps := yearreport.Deps{Pool: tx, Clock: y.at(now), Log: y.log, Blobs: blobs}
 	if err := y.reportTemplate(yearreport.NewTemplates(deps)); err != nil {
 		return fmt.Errorf("the template: %w", err)
 	}
@@ -78,6 +88,11 @@ func writeDemoReports(ctx context.Context, tx pgx.Tx, now time.Time, accounts ma
 	for _, r := range DemoReports {
 		if err := y.report(svc, r, students[r.Child]); err != nil {
 			return fmt.Errorf("the report of %s: %w", r.Child, err)
+		}
+		if r.Finished {
+			if err := y.finishReport(svc, r, students[r.Child]); err != nil {
+				return fmt.Errorf("finishing the report of %s: %w", r.Child, err)
+			}
 		}
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM domain_events WHERE type LIKE 'schulkern.learning.%' AND created_at = ANY($1::timestamptz[])`, y.instants); err != nil {
@@ -151,6 +166,63 @@ func (y *year) reportTemplate(svc *yearreport.Templates) error {
 	_, err = svc.SaveYearReportTeam(admin, &learningv1.SaveYearReportTeamRequest{IdempotencyKey: y.key(), TemplateId: made.GetTemplateId(),
 		RowVersion: got.GetTemplate().GetRowVersion(), Teachers: true, UserIds: team})
 	return err
+}
+
+// finishReport finishes a report as its coach. Its family has been told and reads it; nothing of that is left in the lists of
+// notices and jobs, which begin empty.
+func (y *year) finishReport(svc *yearreport.Reports, r DemoReport, studentID string) error {
+	ctx := y.as(session.Principal{UserID: y.teachers[r.By], SessionID: "demo-seed", Roles: authz.RoleTeacher})
+	seen, err := svc.PreviewYearReport(ctx, &learningv1.PreviewYearReportRequest{StudentId: studentID})
+	if err != nil {
+		return err
+	}
+	// Read first on a day ahead: so nobody is told by the seed.
+	tomorrow := catalog.Day(y.now).AddDate(0, 0, 1)
+	ahead := tomorrow.Format(time.DateOnly)
+	if _, err := y.tx.Exec(y.ctx, `UPDATE year_report_templates SET visible_from = $1::date`, ahead); err != nil {
+		return err
+	}
+	if _, err := svc.FinishYearReport(ctx, &learningv1.FinishYearReportRequest{IdempotencyKey: y.key(), StudentId: studentID, ContentSha256: seen.GetContentSha256(),
+		VisibleFrom: &commonv1.LocalDate{Year: int32(tomorrow.Year()), Month: int32(tomorrow.Month()), Day: int32(tomorrow.Day())}}); err != nil {
+		return err
+	}
+	for sql, arg := range map[string]any{
+		`UPDATE year_report_versions SET visible_from = $1::date, told_at = $1::date WHERE told_at IS NULL`: catalog.Day(y.now).Format(time.DateOnly),
+		`UPDATE year_report_templates SET visible_from = NULL WHERE visible_from = $1::date`:                ahead,
+		`DELETE FROM background_jobs WHERE kind = $1`:                                                       yearreport.JobVisible,
+	} {
+		if _, err := y.tx.Exec(y.ctx, sql, arg); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// clearReports deletes the reports, the prints and the templates of a demo, and notes their files as unused.
+func clearReports(ctx context.Context, tx pgx.Tx, now time.Time) error {
+	rows, err := tx.Query(ctx, `
+		SELECT pdf_sha256 FROM year_report_versions UNION SELECT logo_sha256 FROM year_report_versions WHERE logo_sha256 IS NOT NULL
+		UNION SELECT pdf_sha256 FROM year_report_prints WHERE pdf_sha256 IS NOT NULL`)
+	if err != nil {
+		return err
+	}
+	files, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	if err := blob.MarkUnused(ctx, tx, now, files); err != nil {
+		return err
+	}
+	// Finished reports are never deleted but by what says so first (migration 0278).
+	if _, err := tx.Exec(ctx, `SELECT set_config('schulkern.retention', 'on', true)`); err != nil {
+		return err
+	}
+	for _, table := range []string{"year_report_prints", "year_reports"} {
+		if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // report writes in the report of a child as the teacher of the entry.

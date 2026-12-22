@@ -1,0 +1,105 @@
+<section class="sk-card sk-vstack" aria-labelledby="yr-t-done" data-e2e="yr.finish">
+  <h2 class="sk-h3 sk-m0" id="yr-t-done">{{ i18n.t('learning.finish') }}</h2>
+  <p class="sk-sm sk-m0">{{ i18n.t('learning.finish.text') }}</p>
+  @if (asking() === '') {
+    <ng-container [ngTemplateOutlet]="problem" />
+  }
+  <div class="sk-actions">
+    <button skButton [disabled]="busy()" (click)="preview()" data-e2e="yr.finish.preview">
+      <sk-icon name="file" />{{ i18n.t('learning.finish.preview') }}
+    </button>
+    <button skButton variant="primary" [disabled]="busy()" (click)="ask()" data-e2e="yr.finish.open">
+      {{ i18n.t('learning.finish') }}
+    </button>
+  </div>
+</section>
+
+@if (asking() === 'finish' && plan()) {
+  @let p = plan()!;
+  <section class="sk-sheet sk-vstack" role="dialog" aria-labelledby="yr-t-ask" data-e2e="yr.finish.ask">
+    <h2 class="sk-h2 sk-m0" id="yr-t-ask" tabindex="-1" data-e2e="yr.finish.title">
+      {{ i18n.t('learning.finish.ask') }}
+    </h2>
+    @if (p.gaps.length === 0) {
+      <p class="sk-m0" data-e2e="yr.finish.complete">{{ i18n.t('learning.finish.complete') }}</p>
+    } @else {
+      <div class="sk-banner" role="status">
+        <sk-icon name="alert" />
+        <div class="sk-grow sk-min0">
+          <p class="sk-strong sk-m0">{{ i18n.t('learning.finish.gaps') }}</p>
+          <ul class="sk-sm sk-yr-read" data-e2e="yr.finish.gaps">
+            @for (g of p.gaps; track $index) {
+              <li>{{ i18n.t('learning.finish.empty', { name: gap(g) }) }}</li>
+            }
+          </ul>
+        </div>
+      </div>
+      <p class="sk-sm sk-m0">{{ i18n.t('learning.finish.emptyHelp') }}</p>
+      <div class="sk-field">
+        <label class="sk-label" for="yr-why">{{ i18n.t('learning.finish.reason') }}</label>
+        <textarea
+          class="sk-input sk-yr-area"
+          id="yr-why"
+          rows="3"
+          [value]="reason()"
+          (input)="reason.set(value($event)); noReason.set(false)"
+          [attr.aria-invalid]="noReason() || tooLong() ? 'true' : null"
+          aria-describedby="yr-why-h"
+          data-e2e="yr.finish.reason"
+        ></textarea>
+        <span id="yr-why-h">
+          @if (noReason() || tooLong()) {
+            <span class="sk-error" role="alert" data-e2e="yr.finish.reason.error"
+              ><sk-icon name="alert" />{{
+                noReason() ? i18n.t('learning.finish.reason.missing') : i18n.t('learning.draft.tooLong', { n: max })
+              }}</span
+            >
+          } @else {
+            <span class="sk-help">{{ i18n.t('learning.finish.reason.help') }}</span>
+          }
+        </span>
+      </div>
+    }
+    <div class="sk-notice-line" role="note" data-e2e="yr.finish.readers">
+      <sk-icon name="bell" /><span>{{ readers() }}</span>
+    </div>
+    <!-- What went wrong stands beside the button she clicked. -->
+    <ng-container [ngTemplateOutlet]="problem" />
+    <div class="sk-actions">
+      <button skButton (click)="cancel()" data-e2e="yr.finish.cancel">{{ i18n.t('learning.cancel') }}</button>
+      <button skButton variant="primary" [disabled]="busy()" (click)="finish()" data-e2e="yr.finish.go">
+        {{ i18n.t(p.gaps.length === 0 ? 'learning.finish.go' : 'learning.finish.anyway') }}
+      </button>
+    </div>
+  </section>
+}
+
+@if (asking() === 'stale') {
+  <section class="sk-sheet sk-vstack" role="dialog" aria-labelledby="yr-t-stale" data-e2e="yr.finish.stale">
+    <h2 class="sk-h2 sk-m0" id="yr-t-stale" tabindex="-1" data-e2e="yr.finish.title">
+      {{ i18n.t('learning.finish.ask') }}
+    </h2>
+    <div class="sk-banner" role="alert">
+      <sk-icon name="alert" />
+      <p class="sk-grow sk-min0 sk-m0">
+        <span class="sk-strong">{{ i18n.t('learning.finish.not') }}</span>
+        {{ changed() }} {{ i18n.t('learning.finish.look') }}
+      </p>
+    </div>
+    <ng-container [ngTemplateOutlet]="problem" />
+    <div class="sk-actions">
+      <button skButton (click)="cancel()" data-e2e="yr.finish.cancel">{{ i18n.t('learning.cancel') }}</button>
+      <button skButton variant="primary" [disabled]="busy()" (click)="preview()" data-e2e="yr.finish.again">
+        {{ i18n.t('learning.finish.again') }}
+      </button>
+    </div>
+  </section>
+}
+
+<ng-template #problem>
+  @if (error(); as e) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="yr.finish.error">
+      <sk-icon name="alert" />{{ i18n.t(failed[e]) }}
+    </p>
+  }
+</ng-template>

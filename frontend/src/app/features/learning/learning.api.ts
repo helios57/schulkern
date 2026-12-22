@@ -13,12 +13,19 @@ import {
   YearReportTemplateServiceDefinition,
 } from '../../../gen/schulkern/learning/v1/year_report_template';
 import {
+  FinishYearReportRequest,
+  GetFinishedYearReportResponse,
+  ListMyYearReportsResponse,
   ListYearReportsResponse,
+  PreviewYearReportResponse,
+  RequestYearReportPrintRequest,
   SaveYearReportFieldRequest,
   YearReport,
   YearReportChanged,
+  YearReportFilePart,
   YearReportServiceDefinition,
 } from '../../../gen/schulkern/learning/v1/year_report';
+import { FamilyServiceDefinition } from '../../../gen/schulkern/core/v1/family';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Attempt, contentOf } from '../../core/rpc/attempt';
 import { injectConnects } from '../../core/rpc/connects';
@@ -28,6 +35,7 @@ import { SETTINGS_CHANGED } from '../../core/rpc/session.store';
 /** The live events of the feature: IDs only, the pages load again. */
 const REPORT = 'schulkern.learning.v1.YearReportChanged';
 const TEMPLATE = 'schulkern.learning.v1.YearReportTemplateChanged';
+const PRINT = 'schulkern.learning.v1.YearReportPrintChanged';
 
 /** What the server answered instead of doing what was asked. */
 export interface Refusal {
@@ -52,6 +60,34 @@ const savedOf = (a: { rowVersion: bigint; savedAt: Date | undefined }): Saved =>
 
 /** What a request without its key looks like: `Keys` adds it. */
 type Unkeyed<T> = Omit<T, 'idempotencyKey'>;
+
+/** A child whose reports the caller reads. */
+export interface ReaderOf {
+  readonly id: string;
+  readonly name: string;
+  readonly infoOnly: boolean;
+}
+
+/** A PDF from the server. */
+export interface PdfFile {
+  readonly data: Uint8Array;
+  readonly fileName: string;
+  readonly contentType: string;
+}
+
+/** Reads a file in its parts: one answer holds at most 256 KiB. */
+async function whole(read: (offset: number) => Promise<{ part: YearReportFilePart | undefined }>): Promise<PdfFile> {
+  const first = (await read(0)).part!;
+  const data = new Uint8Array(first.size);
+  data.set(first.data);
+  for (let at = first.data.length; at < first.size;) {
+    const next = (await read(at)).part!;
+    if (next.data.length === 0 || next.sha256 !== first.sha256) throw new Error('the file is another one');
+    data.set(next.data, at);
+    at += next.data.length;
+  }
+  return { data, fileName: first.fileName, contentType: 'application/pdf' };
+}
 
 /** The answer of a command, unless it is taken back first: then the client sends it no more. */
 function until<A>(call: Observable<A>, stop: AbortSignal): Promise<A> {
@@ -103,6 +139,8 @@ export class LearningApi {
       this.events?.of(SETTINGS_CHANGED).subscribe(bump),
       this.events?.snapshots.subscribe(bump),
       this.events?.of(REPORT).subscribe(() => this.reports.update((n) => n + 1)),
+      // The last print is part of the list.
+      this.events?.of(PRINT).subscribe(() => this.reports.update((n) => n + 1)),
     ];
     const view = inject(DOCUMENT).defaultView;
     const look = () => this.online.set(view?.navigator.onLine !== false);
@@ -143,13 +181,14 @@ export class LearningApi {
     request: object,
     send: (idempotencyKey: string) => Observable<A>,
     stop?: AbortSignal,
+    state = '',
   ): Promise<A> {
     if (!this.connected()) throw new Error('no connection');
     const session = this.session.signal;
     const attempt = this.attempts.get(command) ?? new Attempt();
     this.attempts.set(command, attempt);
     const answer = await until(
-      send(attempt.keyFor(command, contentOf(request))),
+      send(attempt.keyFor(command, contentOf({ request, state }))),
       stop ? AbortSignal.any([session, stop]) : session,
     );
     attempt.done();
@@ -180,8 +219,12 @@ export class LearningApi {
     return answer.templateId;
   }
 
-  saveTemplate(request: Unkeyed<SaveYearReportTemplateRequest>, stop?: AbortSignal): Promise<Saved> {
+  saveTemplate(
+    change: Omit<Unkeyed<SaveYearReportTemplateRequest>, 'tellFamilies'> & { tellFamilies?: boolean },
+    stop?: AbortSignal,
+  ): Promise<Saved> {
     const method = this.templatesOf.methods.saveYearReportTemplate;
+    const request = { tellFamilies: false, ...change };
     return this.once(
       'template',
       request,
@@ -252,16 +295,24 @@ export class LearningApi {
   async archive(templateId: string, part: YearReportPart, id: string): Promise<void> {
     const method = this.templatesOf.methods.archiveYearReportPart;
     const request = { templateId, part, id };
-    await this.once('archive', request, (idempotencyKey) =>
-      this.transport.request(this.templatesOf, method, { idempotencyKey, ...request }),
+    await this.once(
+      `part ${id}`,
+      request,
+      (idempotencyKey) => this.transport.request(this.templatesOf, method, { idempotencyKey, ...request }),
+      undefined,
+      'out',
     );
   }
 
   async restore(templateId: string, part: YearReportPart, id: string): Promise<void> {
     const method = this.templatesOf.methods.restoreYearReportPart;
     const request = { templateId, part, id };
-    await this.once('restore', request, (idempotencyKey) =>
-      this.transport.request(this.templatesOf, method, { idempotencyKey, ...request }),
+    await this.once(
+      `part ${id}`,
+      request,
+      (idempotencyKey) => this.transport.request(this.templatesOf, method, { idempotencyKey, ...request }),
+      undefined,
+      'back',
     );
   }
 
@@ -332,6 +383,80 @@ export class LearningApi {
     ).then(savedOf);
   }
 
+  /** The report as it would be finished now: the PDF with *Entwurf*, what is empty, who will read it. */
+  preview(studentId: string, academicYearId: string): Promise<PreviewYearReportResponse> {
+    const method = this.reportsOf.methods.previewYearReport;
+    return firstValueFrom(this.transport.request(this.reportsOf, method, { studentId, academicYearId }));
+  }
+
+  /** Finishes a report. ABORTED "stale" when it is not the one of the preview any more, FAILED_PRECONDITION "gaps" without a reason. */
+  async finish(request: Unkeyed<FinishYearReportRequest>): Promise<void> {
+    const method = this.reportsOf.methods.finishYearReport;
+    await this.once(`finish ${request.studentId}`, request, (idempotencyKey) =>
+      this.transport.request(this.reportsOf, method, { idempotencyKey, ...request }),
+    );
+  }
+
+  /** Begins a correction of a version. */
+  async correct(studentId: string, academicYearId: string, version: number): Promise<void> {
+    const method = this.reportsOf.methods.correctYearReport;
+    const request = { studentId, academicYearId };
+    await this.once(
+      `correct ${studentId}`,
+      request,
+      (idempotencyKey) => this.transport.request(this.reportsOf, method, { idempotencyKey, ...request }),
+      undefined,
+      `${version}`,
+    );
+  }
+
+  /** The PDF of a finished version, in the view that asks. */
+  reportFile(studentId: string, academicYearId: string, version: number, view: Role): Promise<PdfFile> {
+    const method = this.reportsOf.methods.getYearReportFile;
+    return whole((offset) =>
+      firstValueFrom(
+        this.transport.request(this.reportsOf, method, { studentId, academicYearId, version, offset, view }),
+      ),
+    );
+  }
+
+  /** The children whose reports she reads, also those without one: her links with custody, academic view or for information. */
+  async children(): Promise<ReaderOf[]> {
+    const family = FamilyServiceDefinition;
+    const answer = await firstValueFrom(this.transport.request(family, family.methods.listMyChildren, {}));
+    return answer.children
+      .filter((c) => c.seesTimetable)
+      .map((c) => ({ id: c.studentId, name: c.firstName, infoOnly: c.infoOnly }));
+  }
+
+  /** The finished reports of the family. */
+  mine(): Promise<ListMyYearReportsResponse> {
+    return firstValueFrom(this.transport.request(this.reportsOf, this.reportsOf.methods.listMyYearReports, {}));
+  }
+
+  /** A finished report as the family reads it; version 0 is the last one. */
+  finished(studentId: string, academicYearId: string, version: number): Promise<GetFinishedYearReportResponse> {
+    const method = this.reportsOf.methods.getFinishedYearReport;
+    return firstValueFrom(this.transport.request(this.reportsOf, method, { studentId, academicYearId, version }));
+  }
+
+  /** Asks for a print; `last` is the one she had: the same asked again after it is another action. */
+  async requestPrint(request: Unkeyed<RequestYearReportPrintRequest>, last: string): Promise<void> {
+    const method = this.reportsOf.methods.requestYearReportPrint;
+    await this.once(
+      'print',
+      request,
+      (idempotencyKey) => this.transport.request(this.reportsOf, method, { idempotencyKey, ...request }),
+      undefined,
+      last,
+    );
+  }
+
+  printFile(printId: string): Promise<PdfFile> {
+    const method = this.reportsOf.methods.getYearReportPrintFile;
+    return whole((offset) => firstValueFrom(this.transport.request(this.reportsOf, method, { printId, offset })));
+  }
+
   async setFirstNameForm(studentId: string, firstName: boolean): Promise<void> {
     const method = this.reportsOf.methods.setFirstNameForm;
     const request = { studentId, firstName };
@@ -340,11 +465,16 @@ export class LearningApi {
     );
   }
 
-  async seeFacts(studentId: string, academicYearId: string): Promise<void> {
+  /** Clicks the note about a changed name away; `state` tells one note from the next. */
+  async seeFacts(studentId: string, academicYearId: string, state: string): Promise<void> {
     const method = this.reportsOf.methods.seeYearReportFacts;
     const request = { studentId, academicYearId };
-    await this.once('facts', request, (idempotencyKey) =>
-      this.transport.request(this.reportsOf, method, { idempotencyKey, ...request }),
+    await this.once(
+      'facts',
+      request,
+      (idempotencyKey) => this.transport.request(this.reportsOf, method, { idempotencyKey, ...request }),
+      undefined,
+      state,
     );
   }
 }

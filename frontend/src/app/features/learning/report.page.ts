@@ -3,11 +3,14 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -24,6 +27,8 @@ import { Icon } from '../../ui/icon';
 import { isOpen, sameKey, untick } from './labels';
 import { LearningApi, refusalOf } from './learning.api';
 import { Held } from './held';
+import { FinishPanel } from './finish-panel';
+import { FinishedReport } from './finished-report';
 import { LeaveAsk } from './leave';
 import { ReportField } from './report-field';
 import { queryParam, routeParam } from './params';
@@ -35,7 +40,7 @@ import { queryParam, routeParam } from './params';
  */
 @Component({
   selector: 'sk-yr-report-page',
-  imports: [Button, Chip, Icon, LeaveAsk, ReportField, RouterLink],
+  imports: [Button, Chip, FinishPanel, FinishedReport, Icon, LeaveAsk, ReportField, RouterLink],
   templateUrl: './report.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +50,7 @@ export class YearReportPage {
   private readonly api = inject(LearningApi);
   private readonly session = inject(SessionStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   /** One section at a time on a phone (FRONTEND-AND-UX, *Year report screens*). */
   protected readonly phone = inject(DOCUMENT).defaultView?.matchMedia?.('(max-width: 699.98px)').matches === true;
 
@@ -58,6 +64,16 @@ export class YearReportPage {
   protected readonly report = this.held.value;
   protected readonly failed = signal<'' | 'load' | 'denied' | 'closed'>('');
   protected readonly guide = signal(false);
+  /** There is nothing to write: the finished text stands there, also for whoever may not write in an open correction. */
+  protected readonly reading = computed(() => {
+    const r = this.report();
+    return r?.version !== undefined && r.sections.length === 0;
+  });
+  /** She finishes the report just now: the focus follows to the finished one. */
+  protected readonly finishing = signal(false);
+  private readonly panel = viewChild(FinishPanel);
+  /** The question before finishing stands there: the fields rest. */
+  protected readonly locked = computed(() => this.panel()?.locks() === true);
   protected readonly error = signal('');
   /** The section that is open first on a phone: the first one with something to do. */
   private first = '';
@@ -87,6 +103,7 @@ export class YearReportPage {
         this.held.reset();
         this.first = '';
         this.guide.set(false);
+        this.finishing.set(false);
         this.error.set('');
       });
     });
@@ -118,6 +135,14 @@ export class YearReportPage {
       this.failed.set(why);
     }
   }
+
+  /** The fields are back: the focus goes to what says so. */
+  protected readonly corrected = (): void => {
+    this.finishing.set(false);
+    afterNextRender(() => this.host.querySelector<HTMLElement>('[data-e2e="yr.correction"]')?.focus(), {
+      injector: this.injector,
+    });
+  };
 
   /** Closing the guide gives the focus back to its button. */
   protected closeGuide(): void {
@@ -165,7 +190,7 @@ export class YearReportPage {
 
   protected async seen(): Promise<void> {
     try {
-      await this.held.act((r) => this.api.seeFacts(r.studentId, r.academicYearId));
+      await this.held.act((r) => this.api.seeFacts(r.studentId, r.academicYearId, JSON.stringify(r.form)));
     } catch (error) {
       console.warn('the note stays', error);
     }

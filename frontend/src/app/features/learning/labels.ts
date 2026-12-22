@@ -1,4 +1,5 @@
 import { I18n, I18nKey } from '../../core/i18n/i18n';
+import { numericDate } from '../../core/people/labels';
 import {
   YearReportBegin,
   YearReportBlock,
@@ -8,7 +9,12 @@ import {
   YearReportStart,
   YearReportTemplate,
 } from '../../../gen/schulkern/learning/v1/year_report_template';
-import { YearReportField, YearReportFieldState } from '../../../gen/schulkern/learning/v1/year_report';
+import {
+  FamilyYearReport,
+  YearReportField,
+  YearReportFieldState,
+  YearReportVersion,
+} from '../../../gen/schulkern/learning/v1/year_report';
 import type { Refusal } from './learning.api';
 
 /** The languages of a template by their own names. */
@@ -159,4 +165,28 @@ export function paragraphs(parts: readonly Part[]): Paragraph[] {
 /** A tick, a choice or a number the server refused goes back to what is saved: the page's own value did not change, so nothing else sets it. */
 export function untick(event: Event, saved: boolean): void {
   (event.target as HTMLInputElement).checked = saved;
+}
+
+/** "Nicole Kaufmann und Peter Kaufmann". */
+export function namesText(i18n: I18n, names: readonly string[]): string {
+  return new Intl.ListFormat(i18n.locale(), { type: 'conjunction' }).format(names);
+}
+
+/** Two names and how many more: "Marco Bieri, Laura Dubach und 4 weitere"; three names stand in full. */
+export function andMore(i18n: I18n, names: readonly string[]): string {
+  if (names.length <= 3) return namesText(i18n, names);
+  return namesText(i18n, [...names.slice(0, 2), i18n.t('learning.more', { n: names.length - 2 })]);
+}
+
+/** "Jahresbericht 2026/27": a finished report in the list of a family. */
+export function reportName(r: FamilyYearReport): string {
+  return `${r.title} ${r.yearName}`;
+}
+
+/** "Fertig am 25.06.2027", or "Version 2, berichtigt am 01.07.2027". */
+export function versionText(i18n: I18n, v: YearReportVersion): string {
+  const date = numericDate(v.finishedOn);
+  return v.version > 1
+    ? i18n.t('learning.docs.corrected', { n: v.version, date })
+    : i18n.t('learning.docs.finished', { date });
 }

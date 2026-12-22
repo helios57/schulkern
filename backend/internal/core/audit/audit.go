@@ -306,6 +306,12 @@ const (
 	// student, field "meals", before and after the percentage, "0" for none; reason the required reason; override).
 	MealReductionSet Action = "MEAL_REDUCTION_SET"
 
+	// YearReportFinished: the year report of a student was finished as a version that nothing changes any more (slice 6B.3, REQ-CUST-ACAD-075;
+	// subject the student, related the school year, field "year_report", after the year and the number "2026/27=1"; reason and override when
+	// something was empty). YearReportCorrection: a correction of that version was begun.
+	YearReportFinished   Action = "YEAR_REPORT_FINISHED"
+	YearReportCorrection Action = "YEAR_REPORT_CORRECTION"
+
 	// APICall: a command made with a personal API key whose service wrote no row of its own (slice 1D.20,
 	// REQ-TECH-SEC-014; subject the school, field the method, after the result code such as "OK" or
 	// "INVALID_ARGUMENT"; never a body, a name or a reason). The row's via_api_key names the key.

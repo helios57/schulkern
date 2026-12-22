@@ -36,11 +36,12 @@ import { queryParam, routeParam } from './params';
 import { PeoplePanel } from './people-panel';
 import { TemplateRead } from './template-read';
 import { TextDraft } from './text-draft';
+import { TimelinePanel } from './timeline-panel';
 
 /** The most characters of the title of the report, a section and the guide (DATA-MODEL *Year Report*). */
 const MAX = { title: 60, section: 120, guide: 4000 };
 
-const TABS = ['structure', 'people', 'guide'] as const;
+const TABS = ['structure', 'people', 'timeline', 'guide'] as const;
 type Tab = (typeof TABS)[number];
 
 /** The three forms a report can speak in: the example shows each. */
@@ -64,6 +65,7 @@ const FORMS: readonly I18nKey[] = ['learning.form.she', 'learning.form.he', 'lea
     RouterLink,
     TemplateRead,
     TextDraft,
+    TimelinePanel,
     YearReportArticle,
   ],
   templateUrl: './template.page.html',
@@ -87,6 +89,7 @@ export class YearReportTemplatePage {
   protected readonly tabs: readonly { id: Tab; key: I18nKey }[] = [
     { id: 'structure', key: 'learning.tab.structure' },
     { id: 'people', key: 'learning.tab.people' },
+    { id: 'timeline', key: 'learning.tab.timeline' },
     { id: 'guide', key: 'learning.tab.guide' },
   ];
 
@@ -208,7 +211,11 @@ export class YearReportTemplatePage {
   ) {
     const templateId = this.templateId();
     return this.held.save(
-      () => this.api.saveTemplate({ templateId, rowVersion, ...change, enclosesOverview: undefined }, stop),
+      () =>
+        this.api.saveTemplate(
+          { templateId, rowVersion, ...change, enclosesOverview: undefined, visibleFrom: undefined },
+          stop,
+        ),
       stop,
     );
   }

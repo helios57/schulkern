@@ -53,6 +53,7 @@
   "start.health": "Gesundheit und Notfall",
   "start.noChildren": "Im Moment ist kein Kind mit deinem Konto verknüpft.",
   "start.halfDays": "Stundenplan",
+  "start.documents": "Dokumente",
   "nav.more": "Mehr",
   "nav.audit": "Protokoll",
   "nav.emergency": "Notfallkarten",
@@ -116,6 +117,7 @@
   "stepUp.action.handover": "Übergabe abschliessen",
   "stepUp.action.factor": "Zweiten Faktor einrichten",
   "nav.reports": "Berichte",
+  "nav.documents": "Dokumente",
   "otherAccount": "In diesem Browser ist jetzt {name} angemeldet. Was auf der Seite davor noch nicht gespeichert war, wurde verworfen.",
   "otherAccount.close": "Verstanden"
 }

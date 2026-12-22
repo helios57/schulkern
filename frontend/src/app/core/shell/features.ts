@@ -76,6 +76,11 @@ export const featureCatalog: Readonly<Record<string, FeatureEntry>> = {
     feature: 'comm',
     loadChildren: () => import('../../features/comm/comm.routes').then((m) => m.commRoutes),
   },
+  // *Dokumente* of a family (slice 6B.3): the finished year reports. Its notices open it in the view as a guardian.
+  documents: {
+    feature: 'learning',
+    loadChildren: () => import('../../features/learning/family.routes').then((m) => m.documentsRoutes),
+  },
   // The lunch of the meals feature (slice 3A.1): a guardian's children, or every child for finance and the office.
   meals: {
     feature: 'meals',

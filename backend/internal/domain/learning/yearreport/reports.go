@@ -32,8 +32,10 @@ type view struct {
 	child    *child
 	rights   rights
 	// tick: the caller sees and sets how the texts speak of the child.
-	tick     bool
-	chapters []*chapter
+	tick bool
+	// final: the report is finished, there is no draft; readsFinished: she reads finished reports of this template.
+	final, readsFinished bool
+	chapters             []*chapter
 }
 
 // open loads the report of a child for a caller and decides what she may see of it. A child without a template, or one that is unknown,
@@ -72,11 +74,17 @@ func (s *Reports) open(ctx context.Context, db pgx.Tx, p session.Principal, now 
 		return nil, err
 	}
 	v.rights = who.rightsOn(v.template, v.child)
+	v.final = v.child.report.finished()
+	v.readsFinished = who.readsFinished(v.template)
 	switch {
+	case who.opens(v.template, v.child, v.rights):
 	case v.rights.early:
 		return nil, errNotOpen
-	case v.rights.none():
+	default:
 		return nil, errDenied
+	}
+	if v.final {
+		return v, nil
 	}
 	if v.tick = who.admin; !v.tick && v.rights.coach {
 		if v.tick, err = who.isCoachToday(ctx, db, studentID); err != nil {
@@ -110,6 +118,10 @@ func (k fieldKey) proto() *learningv1.YearReportFieldKey {
 func (v *view) fieldProto(f *field, school, callerID string) *learningv1.YearReportField {
 	out := &learningv1.YearReportField{Key: f.key.proto(), Kind: kindProto[f.block.kind], Name: f.block.name, Heading: f.block.heading, State: stateProto[f.state],
 		Adapted: f.adapted, Optional: f.block.optional, MaxLength: int32(f.block.limit()), SentenceId: f.saved.sentence, UpdatedByName: f.saved.by, RowVersion: f.saved.version}
+	if f.block.kind == kindFrozen {
+		// A text of a correction stands for itself: it is no list to choose from, and nobody has to write it.
+		out.Kind, out.Optional = learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_FREE_TEXT, false
+	}
 	for _, s := range f.spans {
 		out.Spans = append(out.Spans, &learningv1.YearReportSpan{Text: s.text, Filled: s.filled})
 	}
@@ -178,6 +190,9 @@ func (s *Reports) GetYearReport(ctx context.Context, req *learningv1.GetYearRepo
 		if err != nil {
 			return err
 		}
+		if v.rights.none() && !v.final && !v.readsFinished {
+			return errDenied
+		}
 		school, err := settings.ReadSchool(ctx, tx)
 		if err != nil {
 			return err
@@ -200,9 +215,22 @@ func (s *Reports) GetYearReport(ctx context.Context, req *learningv1.GetYearRepo
 			done, total := progress(v.chapters)
 			r.Done, r.Total, r.CoachName, r.LevelName, r.SiteName = int32(done), int32(total), c.coach.name, t.level, t.site
 		}
-		if v.rights.coach {
-			r.Form = v.form()
+		if v.rights.coach && !v.final {
+			if r.Form = v.form(); v.child.report.correcting() {
+				r.Form.FirstName = nil // it changes no text of a correction any more, so it is not offered
+			}
 		}
+		if last, ok := c.report.last(); ok {
+			r.Version, r.Correcting = versionProto(last, c.report.versions, true), c.report.correcting()
+			r.FamilyReads = int32(familyReads(c.report.versions, dayOf(now)))
+			r.Title, r.Language = last.content.GetTemplateTitle(), last.content.GetLanguage()
+			// Who may not write in the correction reads the finished version, also while the correction is open.
+			if v.final || v.rights.none() {
+				r.Text, r.Guide = readText(last.content), ""
+				r.TextTitle, r.YearLine = last.content.GetTitle(), yearLine(last.content)
+			}
+		}
+		r.CanFinish = v.rights.coach
 		out.Report = r
 		return nil
 	})
@@ -281,6 +309,12 @@ func (s *Reports) SaveYearReportField(ctx context.Context, req *learningv1.SaveY
 			return err
 		}
 		k := fieldKey{block: req.GetKey().GetBlockId()}
+		if v.rights.none() {
+			return errDenied
+		}
+		if v.final {
+			return errFinished
+		}
 		if f := v.find(k); f == nil {
 			// None of the report, or its template went while it was read.
 			var there bool
@@ -303,6 +337,9 @@ func (s *Reports) SaveYearReportField(ctx context.Context, req *learningv1.SaveY
 		}
 		if v, err = s.open(ctx, tx, p, now, v.child.id, v.year.id); err != nil {
 			return err
+		}
+		if v.final {
+			return errFinished
 		}
 		f := v.find(k)
 		if f == nil {
@@ -395,6 +432,9 @@ func (s *Reports) SeeYearReportFacts(ctx context.Context, req *learningv1.SeeYea
 		if !v.rights.coach {
 			return errDenied
 		}
+		if v.final {
+			return errFinished
+		}
 		if v.child.report == nil {
 			return nil
 		}
@@ -410,9 +450,10 @@ func (s *Reports) SeeYearReportFacts(ctx context.Context, req *learningv1.SeeYea
 }
 
 // FactsChanged follows a change of the students' master data (people.ReportFollower): after another name or form the coach of a begun
-// report is asked to check what was written by hand, and every open page of these children loads again.
+// report is asked to check what was written by hand, in a finished one once it is corrected, and every open page of these children loads again.
 func FactsChanged(ctx context.Context, tx pgx.Tx, now time.Time, form, days []string) error {
-	if _, err := tx.Exec(ctx, `UPDATE year_reports SET facts_changed_at = $2, row_version = row_version + 1 WHERE student_id = ANY($1::uuid[]) AND state <> 'FINISHED'`, form, now); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE year_reports SET facts_changed_at = $2, row_version = row_version + CASE state WHEN 'FINISHED' THEN 0 ELSE 1 END
+		WHERE student_id = ANY($1::uuid[])`, form, now); err != nil {
 		return err
 	}
 	ids := slices.Concat(form, days)
@@ -477,7 +518,19 @@ func (s *Reports) ListYearReports(ctx context.Context, req *learningv1.ListYearR
 		if err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `
+		// Also while the new school year has no template: the reports of the earlier ones stay findable.
+		rows, err := tx.Query(ctx, `SELECT y.academic_year_id::text, y.name FROM academic_years y WHERE EXISTS (SELECT 1 FROM year_reports r WHERE r.academic_year_id = y.academic_year_id)
+			OR EXISTS (SELECT 1 FROM year_report_templates t WHERE t.academic_year_id = y.academic_year_id) ORDER BY y.period DESC`)
+		if err != nil {
+			return err
+		}
+		if out.Years, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*learningv1.YearReportOption, error) {
+			var o learningv1.YearReportOption
+			return &o, r.Scan(&o.Id, &o.Name)
+		}); err != nil {
+			return err
+		}
+		rows, err = tx.Query(ctx, `
 			SELECT t.template_id::text FROM year_report_templates t LEFT JOIN school_levels l ON l.level_id = t.level_id LEFT JOIN sites s ON s.site_id = t.site_id
 			WHERE t.academic_year_id = $1::uuid ORDER BY l.grade_from NULLS LAST, s.name COLLATE "und-x-icu" NULLS LAST`, y.id)
 		if err != nil {
@@ -516,7 +569,8 @@ func (s *Reports) ListYearReports(ctx context.Context, req *learningv1.ListYearR
 				continue
 			}
 			r := who.rightsOn(t, c)
-			if !who.office && r.none() && !r.early {
+			opens := who.opens(t, c, r)
+			if !who.office && !opens && !r.early {
 				continue
 			}
 			if scopes[t.id] == nil {
@@ -537,8 +591,8 @@ func (s *Reports) ListYearReports(ctx context.Context, req *learningv1.ListYearR
 			}
 			done, total := progress(mine)
 			row := &learningv1.YearReportRow{StudentId: c.id, Name: c.name(), Grade: int32(c.grade), ClassName: c.class, ClassId: c.classID, SiteId: c.siteID, TemplateId: t.id,
-				Done: int32(done), Total: int32(total), CanOpen: !r.none()}
-			if who.office || r.whole {
+				Done: int32(done), Total: int32(total), CanOpen: opens}
+			if who.office || r.whole || c.report.finished() {
 				row.CoachName = c.coach.name
 			}
 			if today.Before(t.opensOn) {
@@ -546,6 +600,10 @@ func (s *Reports) ListYearReports(ctx context.Context, req *learningv1.ListYearR
 			}
 			if r.early {
 				row.Done, row.Total = 0, 0
+			}
+			if last, ok := c.report.last(); ok {
+				row.Finished, row.Exception, row.Correcting = c.report.finished(), last.exception, c.report.correcting()
+				row.Done, row.Total, row.OpensOn = 0, 0, nil
 			}
 			if c.leftOn != nil {
 				row.LeftOn = dateProto(*c.leftOn)
@@ -555,7 +613,7 @@ func (s *Reports) ListYearReports(ctx context.Context, req *learningv1.ListYearR
 			if c.siteID != "" {
 				sites[c.siteID] = siteNames[c.siteID]
 			}
-			if m := waitsFor(chapters); who.office && c.leftOn == nil && (c.sex == "" || m.entered) {
+			if m := waitsFor(chapters); !c.report.finished() && who.office && c.leftOn == nil && (c.sex == "" || m.entered) {
 				out.Missing = append(out.Missing, &learningv1.YearReportMissingFact{StudentId: c.id, Name: c.name(), Sex: c.sex == "", EnteredOn: m.entered})
 			}
 		}
@@ -565,7 +623,10 @@ func (s *Reports) ListYearReports(ctx context.Context, req *learningv1.ListYearR
 			}
 		}
 		out.Sites, out.Classes = choices(sites), choices(classes)
-		return nil
+		if who.office {
+			out.Print, err = lastPrint(ctx, tx, now, p.UserID, y.id)
+		}
+		return err
 	})
 	if err != nil {
 		return nil, s.done("listing the reports", err)

@@ -87,31 +87,17 @@ func (c Context) target(lo, hi int32) string {
 
 // Initials are the first letters of the first two words of the school's short name: the mark until the school has a logo.
 func Initials(s settings.School) string {
-	var out []rune
-	for _, w := range strings.Fields(s.ShortName) {
-		if r := []rune(w); len(out) < 2 {
-			out = append(out, r[0])
-		}
-	}
-	return strings.ToUpper(string(out))
+	return settings.Initials(s)
 }
 
 var (
-	hueRe    = regexp.MustCompile(`--sk-h:\s*([0-9.]+)`)
-	chromaRe = regexp.MustCompile(`--sk-c:\s*([0-9.]+)`)
 	accentRe = regexp.MustCompile(`--sk-ah:\s*([0-9.]+)`)
 )
 
 // Accent is the theme's primary colour (OKLCH lightness .5, the theme's chroma and hue) as sRGB.
 func Accent(css string) pdf.RGB {
-	h, c := 220.0, 0.11
-	if m := hueRe.FindStringSubmatch(css); m != nil {
-		h, _ = strconv.ParseFloat(m[1], 64)
-	}
-	if m := chromaRe.FindStringSubmatch(css); m != nil {
-		c, _ = strconv.ParseFloat(m[1], 64)
-	}
-	return oklch(0.5, c, h)
+	r, g, b := settings.PrimaryRGB(css)
+	return pdf.RGB{R: r, G: g, B: b}
 }
 
 // OtherGrid is the colour of the frame around an offering of another time grid (REQ-CUST-ACAD-065): the dark accent colour of the

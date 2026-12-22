@@ -187,6 +187,8 @@ export class Shell {
   );
   /** The feature health is on: a teacher's menu has *Notfallkarten*, the DPO's *Zugriffe* (slice 6A.1). */
   protected readonly health = computed(() => this.session.features().includes('health'));
+  /** The feature learning is on: a family's view has *Dokumente*, the finished reports (slice 6B.3). */
+  protected readonly documents = computed(() => this.planner() && this.session.features().includes('learning'));
   /** A student's or a guardian's view has *Module*: the week planner (slice 2B.1). */
   protected readonly planner = computed(
     () => this.session.view() === Role.ROLE_STUDENT_OS || this.session.view() === Role.ROLE_GUARDIAN,
@@ -267,6 +269,7 @@ export class Shell {
         },
       this.reports() && { id: 'reports', link: '/year-reports', icon: 'edit', label: 'shell.nav.reports' },
       this.planner() && this.modules() && { id: 'plan', link: '/plan', icon: 'calendar', label: 'shell.nav.modules' },
+      this.documents() && { id: 'documents', link: '/documents', icon: 'file', label: 'shell.nav.documents' },
       this.post() && { id: 'post', link: '/post', icon: 'mail', label: 'shell.nav.post' },
       this.admin() && {
         id: 'settings',

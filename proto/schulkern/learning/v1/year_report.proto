@@ -25,6 +25,27 @@ service YearReportService {
   // Reads the report of one child as it stands: automatic texts are filled in now. PERMISSION_DENIED "year_report" and
   // FAILED_PRECONDITION "not_open" as above.
   rpc GetYearReport(GetYearReportRequest) returns (GetYearReportResponse);
+  // Reads what finishing the report would make of it: the PDF as a draft, the checksum FinishYearReport asks for, what is still empty and who
+  // will read it from when. The child's coach (and deputy) and the school admin; PERMISSION_DENIED "year_report" for everyone else,
+  // FAILED_PRECONDITION "finished" for a finished report.
+  rpc PreviewYearReport(PreviewYearReportRequest) returns (PreviewYearReportResponse);
+  // Finishes a report as a version that nothing changes any more. ABORTED "stale" when the report is not the one of the preview any more,
+  // FAILED_PRECONDITION "gaps" when something is empty and no reason is given, "finished" when it is finished already.
+  rpc FinishYearReport(FinishYearReportRequest) returns (FinishYearReportResponse);
+  // Begins a correction with every text of the last version. FAILED_PRECONDITION "not_finished" when no finished version stands.
+  rpc CorrectYearReport(CorrectYearReportRequest) returns (CorrectYearReportResponse);
+  // Reads a part of the PDF of a finished report. The staff that read finished reports, and the family from its day on. PERMISSION_DENIED
+  // "year_report", also for a version the caller may not read yet.
+  rpc GetYearReportFile(GetYearReportFileRequest) returns (GetYearReportFileResponse);
+  // Lists the finished reports of the caller's children, or her own, that she may read today. PERMISSION_DENIED for other roles.
+  rpc ListMyYearReports(ListMyYearReportsRequest) returns (ListMyYearReportsResponse);
+  // Reads a finished report as the family may read it. PERMISSION_DENIED "year_report" before its day and for another family.
+  rpc GetFinishedYearReport(GetFinishedYearReportRequest) returns (GetFinishedYearReportResponse);
+  // Asks for all finished reports of a site, class or template in one PDF, which a job makes. The office. While such a print of the caller is
+  // being made it is answered again. FAILED_PRECONDITION "none_finished" when there is none.
+  rpc RequestYearReportPrint(RequestYearReportPrintRequest) returns (RequestYearReportPrintResponse);
+  // Reads a part of a print that is ready. Only for who asked for it: NOT_FOUND "print" for everyone else and once it is deleted.
+  rpc GetYearReportPrintFile(GetYearReportPrintFileRequest) returns (GetYearReportPrintFileResponse);
   // Saves one field. INVALID_ARGUMENT "field" (none of the report), "sentence" or "too_long:<characters>:<most>"; ABORTED "stale" when
   // somebody else saved it since: nothing is overwritten.
   rpc SaveYearReportField(SaveYearReportFieldRequest) returns (SaveYearReportFieldResponse);
@@ -180,6 +201,55 @@ message YearReport {
   string level_name = 17;
   // The site of the template; empty for all sites.
   string site_name = 18;
+  // The last finished version; absent while there is none. While `sections` has fields a correction of it is open.
+  YearReportVersion version = 19;
+  // The finished report as it is read, instead of the fields.
+  repeated YearReportTextSection text = 20;
+  // The caller may finish the report, or begin a correction.
+  bool can_finish = 21;
+  // With `text`: its title with the name of the child as it was then, "Jahresbericht Julia Widmer".
+  string text_title = 22;
+  // With `text`: "Schuljahr 2026/27" in the language of the report.
+  string year_line = 23;
+  // A correction of the version is open. Whoever does not write in it reads the version meanwhile.
+  bool correcting = 24;
+  // The version the family reads today, as it counts them; 0 while it can read none.
+  int32 family_reads = 25;
+}
+
+// A paragraph of a finished report.
+message YearReportParagraph {
+  // The subheading above it; empty for none.
+  string heading = 1;
+  // The text.
+  string text = 2;
+}
+
+// A section of a finished report as it is read.
+message YearReportTextSection {
+  // Its title; empty for none.
+  string title = 1;
+  // Its paragraphs.
+  repeated YearReportParagraph paragraphs = 2;
+}
+
+// A finished version of a report.
+message YearReportVersion {
+  // 1 for the first one.
+  int32 version = 1;
+  // The day it was finished.
+  schulkern.common.v1.LocalDate finished_on = 2;
+  // Who finished it; empty for the family and when the account is gone.
+  string finished_by_name = 3;
+  // It was finished with a reason although something was empty; never set for the family.
+  bool exception = 4;
+  // The first day the family reads it; absent for a version it never reads.
+  schulkern.common.v1.LocalDate visible_from = 5;
+  // The SHA-256 of its PDF; empty for the family.
+  string pdf_sha256 = 6;
+  // For the staff: which version it is for the family, as its page and the PDF count them; a version that was taken back before its day is
+  // in no count of theirs. 0 for one the family never reads.
+  int32 family_version = 7;
 }
 
 // Asks for the reports of the school year.
@@ -216,6 +286,12 @@ message YearReportRow {
   bool can_open = 11;
   // The day she left the school; absent while she attends it.
   schulkern.common.v1.LocalDate left_on = 12;
+  // The report is finished; a report under correction is not.
+  bool finished = 13;
+  // It was finished with a reason although something was empty.
+  bool exception = 14;
+  // A correction of a finished version is open.
+  bool correcting = 16;
   // The first day writers can open it, while that day lies ahead.
   schulkern.common.v1.LocalDate opens_on = 15;
 }
@@ -264,6 +340,10 @@ message ListYearReportsResponse {
   repeated YearReportRow reports = 7;
   // The office only: the children whose sex or day of entry is missing.
   repeated YearReportMissingFact missing = 8;
+  // The office only: the last print the caller asked for, until it is deleted.
+  YearReportPrint print = 9;
+  // The school years with reports, the last one first.
+  repeated YearReportOption years = 10;
 }
 
 // Asks for the report of one child.
@@ -345,4 +425,295 @@ message YearReportChanged {
   string student_id = 1;
   // UUID of the school year; empty when it changed for every year (her name or form).
   string academic_year_id = 2;
+}
+
+// Asks for the preview of a report.
+message PreviewYearReportRequest {
+  // UUID of the child.
+  string student_id = 1;
+  // The school year; empty for the current one.
+  string academic_year_id = 2;
+}
+
+// Something that is still empty in a report.
+message YearReportGap {
+  // The name of the field.
+  string name = 1;
+  // Who has to write it.
+  repeated string responsible = 2;
+}
+
+// What finishing a report would make of it.
+message PreviewYearReportResponse {
+  // The report as a PDF with *Entwurf* across every page.
+  bytes pdf = 1;
+  // The checksum of the content, for FinishYearReport.
+  string content_sha256 = 2;
+  // What is still empty.
+  repeated YearReportGap gaps = 3;
+  // The first names and last names of those who will be told and read it.
+  repeated string readers = 4;
+  // The first day they read it, while that day lies ahead; absent: at once.
+  schulkern.common.v1.LocalDate visible_from = 5;
+}
+
+// Finishes a report.
+message FinishYearReportRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the child.
+  string student_id = 2;
+  // The school year of the report.
+  string academic_year_id = 3;
+  // The checksum of the preview the caller read.
+  string content_sha256 = 4;
+  // Why it is finished although something is empty (at most 500 characters); stored and audited.
+  string override_reason = 5;
+  // The first day the family reads it as the preview said; absent for at once. ABORTED "stale" when it is another one by now.
+  schulkern.common.v1.LocalDate visible_from = 6;
+}
+
+// The finished version.
+message FinishYearReportResponse {
+  // Its number.
+  int32 version = 1;
+}
+
+// Begins a correction.
+message CorrectYearReportRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the child.
+  string student_id = 2;
+  // The school year of the report.
+  string academic_year_id = 3;
+}
+
+// Empty answer: the correction is open.
+message CorrectYearReportResponse {}
+
+// Asks for a part of the PDF of a finished report.
+message GetYearReportFileRequest {
+  // UUID of the child.
+  string student_id = 1;
+  // The school year of the report.
+  string academic_year_id = 2;
+  // The version; 0 for the last one the caller may read.
+  int32 version = 3;
+  // The first byte wanted; 0 begins the file.
+  int32 offset = 4;
+  // The view of a person with several roles: in the view of the family she reads what the family reads, from its day on.
+  schulkern.core.v1.Role view = 5;
+}
+
+// A part of a file. The client asks for the next part until it has all bytes.
+message YearReportFilePart {
+  // The suggested name of the file.
+  string file_name = 1;
+  // The bytes from the offset on.
+  bytes data = 2;
+  // The size of the whole file.
+  int32 size = 3;
+  // The SHA-256 of the whole file.
+  string sha256 = 4;
+}
+
+// A part of the PDF.
+message GetYearReportFileResponse {
+  // The part.
+  YearReportFilePart part = 1;
+}
+
+// Asks for the finished reports of the caller's family.
+message ListMyYearReportsRequest {}
+
+// A finished report the family may read.
+message FamilyYearReport {
+  // UUID of the child.
+  string student_id = 1;
+  // Her first name.
+  string first_name = 2;
+  // UUID of the school year.
+  string academic_year_id = 3;
+  // The name of the school year.
+  string year_name = 4;
+  // The title of the report.
+  string title = 5;
+  // The version; `earlier` ones follow the last one. The family counts only what it could read: its first one is number 1, also when the
+  // school had taken one back before.
+  YearReportVersion version = 6;
+  // A later version replaces this one.
+  bool earlier = 7;
+  // The family has read access for less than two weeks.
+  bool fresh = 8;
+  // The caller is entered for information only.
+  bool info_only = 9;
+}
+
+// The finished reports, the newest school year first.
+message ListMyYearReportsResponse {
+  // The reports.
+  repeated FamilyYearReport reports = 1;
+}
+
+// Asks for a finished report.
+message GetFinishedYearReportRequest {
+  // UUID of the child.
+  string student_id = 1;
+  // The school year of the report.
+  string academic_year_id = 2;
+  // The version; 0 for the last one.
+  int32 version = 3;
+}
+
+// A finished report as the family reads it.
+message GetFinishedYearReportResponse {
+  // The title with the name of the child as it was then.
+  string title = 1;
+  // The school year.
+  string year_name = 2;
+  // The name of the school.
+  string school_name = 3;
+  // The language of the texts.
+  string language = 4;
+  // The sections.
+  repeated YearReportTextSection sections = 5;
+  // This version, and the other reports of the child the caller may read.
+  FamilyYearReport report = 6;
+  // Them.
+  repeated FamilyYearReport others = 7;
+  // "Schuljahr 2026/27" in the language of the report.
+  string year_line = 8;
+}
+
+// The state of a print.
+enum YearReportPrintState {
+  // Never sent.
+  YEAR_REPORT_PRINT_STATE_UNSPECIFIED = 0;
+  // A job makes it.
+  YEAR_REPORT_PRINT_STATE_QUEUED = 1;
+  // The PDF is there.
+  YEAR_REPORT_PRINT_STATE_READY = 2;
+  // It could not be made.
+  YEAR_REPORT_PRINT_STATE_FAILED = 3;
+}
+
+// A print of finished reports.
+message YearReportPrint {
+  // UUID of the print.
+  string print_id = 1;
+  // Its state.
+  YearReportPrintState state = 2;
+  // How many reports it holds, once it is ready.
+  int32 reports = 3;
+  // What was asked for: "2026/27 · Lernwil · Mittelstufe".
+  string label = 4;
+  // The filter it was asked with; empty for all.
+  string site_id = 5;
+  // The class.
+  string class_id = 6;
+  // The template.
+  string template_id = 7;
+}
+
+// Asks for a print; the filters combine, an empty one takes all.
+message RequestYearReportPrintRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // The school year.
+  string academic_year_id = 2;
+  // The site.
+  string site_id = 3;
+  // The class.
+  string class_id = 4;
+  // The template.
+  string template_id = 5;
+}
+
+// The print.
+message RequestYearReportPrintResponse {
+  // UUID of the print.
+  string print_id = 1;
+}
+
+// Asks for a part of a print.
+message GetYearReportPrintFileRequest {
+  // UUID of the print.
+  string print_id = 1;
+  // The first byte wanted; 0 begins the file.
+  int32 offset = 2;
+}
+
+// A part of the print.
+message GetYearReportPrintFileResponse {
+  // The part.
+  YearReportFilePart part = 1;
+}
+
+// The live event of a print that is ready or failed; it goes to who asked for it.
+message YearReportPrintChanged {
+  // UUID of the print.
+  string print_id = 1;
+}
+
+// A field of a finished report, as a correction begins with it. Stored, never sent.
+message StoredYearReportField {
+  // UUID of the block of the template it came from.
+  string block_id = 1;
+  // Its name for who writes.
+  string name = 2;
+  // The subheading in the report; empty for none.
+  string heading = 3;
+  // The text as it was read; empty when there was none.
+  string text = 4;
+  // It follows the field before it in the same paragraph.
+  bool runs_on = 5;
+  // It was left out.
+  bool omitted = 6;
+  // The most characters a correction may write.
+  int32 max_length = 7;
+  // It might stay empty.
+  bool optional = 8;
+  // It was empty when the report was finished with a reason: a correction asks for it again.
+  bool open = 9;
+  // UUID of the module or subject of a field that a block has several of; empty for the only one.
+  string item_id = 10;
+  // Which part of it: TEXT, OPENING, GENERAL or PERSONAL.
+  string part = 11;
+}
+
+// A section of a finished report. Stored, never sent.
+message StoredYearReportSection {
+  // UUID of the section of the template it came from.
+  string section_id = 1;
+  // Its title; empty for none.
+  string title = 2;
+  // Its fields.
+  repeated StoredYearReportField fields = 3;
+}
+
+// Everything a finished report says, with every name as it was. Stored in year_report_versions, never sent.
+message StoredYearReport {
+  // "Jahresbericht Julia Widmer".
+  string title = 1;
+  // The title of the template.
+  string template_title = 2;
+  // The name of the school year.
+  string year_name = 3;
+  // The language of the texts.
+  string language = 4;
+  // The name of the school.
+  string school_name = 5;
+  // The name of the class.
+  string class_name = 6;
+  // The name of the coach; empty for none.
+  string coach_name = 7;
+  // The letters that stand for a school without a logo.
+  string mark = 8;
+  // The colour of the letterhead as 0xRRGGBB.
+  uint32 accent = 9;
+  // The SHA-256 of the logo in the blob store; empty for none.
+  string logo_sha256 = 10;
+  // The sections.
+  repeated StoredYearReportSection sections = 11;
 }

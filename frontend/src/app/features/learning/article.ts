@@ -18,7 +18,7 @@ export interface ArticleSection {
   template: `
     <article class="sk-card sk-yr-article" [attr.lang]="language()" data-e2e="yr.article">
       <header>
-        <p class="sk-strong sk-m0">{{ school.name() }}</p>
+        <p class="sk-strong sk-m0">{{ school() || own.name() }}</p>
         <h2 class="sk-h2 sk-m0" data-e2e="yr.article.title">{{ title() }}</h2>
         <p class="sk-xs sk-muted sk-m0">{{ yearLine() }}</p>
       </header>
@@ -41,11 +41,13 @@ export interface ArticleSection {
 })
 export class YearReportArticle {
   protected readonly i18n = inject(I18n);
-  protected readonly school = inject(School);
+  protected readonly own = inject(School);
   /** "Jahresbericht Julia Widmer". */
   readonly title = input.required<string>();
   /** "Schuljahr 2026/27" in the language of the report. */
   readonly yearLine = input.required<string>();
   readonly language = input.required<string>();
+  /** The name of the school as it was then; without one the name it has now. */
+  readonly school = input('');
   readonly sections = input.required<readonly ArticleSection[]>();
 }

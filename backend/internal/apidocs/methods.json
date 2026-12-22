@@ -27754,6 +27754,296 @@
   {
    "service": "YearReportService",
    "package": "schulkern.learning.v1",
+   "name": "CorrectYearReport",
+   "path": "/api/v1/schulkern.learning.v1.YearReportService/CorrectYearReport",
+   "feature": "learning",
+   "summary": "Begins a correction with every text of the last version.",
+   "description": "Begins a correction with every text of the last version. FAILED_PRECONDITION \"not_finished\" when no finished version stands.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "learning.year_report.finish",
+    "row": "Year report: hand on for reading, finish, correct as a new version",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "not_finished"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "CorrectYearReportRequest",
+    "fullName": "schulkern.learning.v1.CorrectYearReportRequest",
+    "description": "Begins a correction.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated request gets the first answer."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "UUID of the child."
+     },
+     {
+      "name": "academic_year_id",
+      "json": "academicYearId",
+      "type": "string",
+      "description": "The school year of the report."
+     }
+    ]
+   },
+   "response": {
+    "name": "CorrectYearReportResponse",
+    "fullName": "schulkern.learning.v1.CorrectYearReportResponse",
+    "description": "Empty answer: the correction is open.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "academicYearId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"academicYearId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/CorrectYearReport"
+  },
+  {
+   "service": "YearReportService",
+   "package": "schulkern.learning.v1",
+   "name": "FinishYearReport",
+   "path": "/api/v1/schulkern.learning.v1.YearReportService/FinishYearReport",
+   "feature": "learning",
+   "summary": "Finishes a report as a version that nothing changes any more.",
+   "description": "Finishes a report as a version that nothing changes any more. ABORTED \"stale\" when the report is not the one of the preview any more, FAILED_PRECONDITION \"gaps\" when something is empty and no reason is given, \"finished\" when it is finished already.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": true,
+   "warnings": false,
+   "rights": {
+    "action": "learning.year_report.finish",
+    "row": "Year report: hand on for reading, finish, correct as a new version",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "ABORTED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "stale",
+    "gaps",
+    "finished"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "FinishYearReportRequest",
+    "fullName": "schulkern.learning.v1.FinishYearReportRequest",
+    "description": "Finishes a report.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated request gets the first answer."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "UUID of the child."
+     },
+     {
+      "name": "academic_year_id",
+      "json": "academicYearId",
+      "type": "string",
+      "description": "The school year of the report."
+     },
+     {
+      "name": "content_sha256",
+      "json": "contentSha256",
+      "type": "string",
+      "description": "The checksum of the preview the caller read."
+     },
+     {
+      "name": "override_reason",
+      "json": "overrideReason",
+      "type": "string",
+      "description": "Why it is finished although something is empty (at most 500 characters); stored and audited."
+     },
+     {
+      "name": "visible_from",
+      "json": "visibleFrom",
+      "type": "LocalDate",
+      "description": "The first day the family reads it as the preview said; absent for at once. ABORTED \"stale\" when it is another one by now."
+     }
+    ]
+   },
+   "response": {
+    "name": "FinishYearReportResponse",
+    "fullName": "schulkern.learning.v1.FinishYearReportResponse",
+    "description": "The finished version.",
+    "fields": [
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int32",
+      "description": "Its number."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "academicYearId": "\u003cid from a List... answer\u003e",
+    "contentSha256": "\u003ccontent sha256\u003e",
+    "visibleFrom": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"academicYearId\":\"\u003cid from a List... answer\u003e\",\"contentSha256\":\"\u003ccontent sha256\u003e\",\"visibleFrom\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/FinishYearReport"
+  },
+  {
+   "service": "YearReportService",
+   "package": "schulkern.learning.v1",
+   "name": "GetFinishedYearReport",
+   "path": "/api/v1/schulkern.learning.v1.YearReportService/GetFinishedYearReport",
+   "feature": "learning",
+   "summary": "Reads a finished report as the family may read it.",
+   "description": "Reads a finished report as the family may read it. PERMISSION_DENIED \"year_report\" before its day and for another family.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "learning.year_report.family",
+    "row": "Year report, finished",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "year_report"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetFinishedYearReportRequest",
+    "fullName": "schulkern.learning.v1.GetFinishedYearReportRequest",
+    "description": "Asks for a finished report.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "UUID of the child."
+     },
+     {
+      "name": "academic_year_id",
+      "json": "academicYearId",
+      "type": "string",
+      "description": "The school year of the report."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int32",
+      "description": "The version; 0 for the last one."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetFinishedYearReportResponse",
+    "fullName": "schulkern.learning.v1.GetFinishedYearReportResponse",
+    "description": "A finished report as the family reads it.",
+    "fields": [
+     {
+      "name": "title",
+      "json": "title",
+      "type": "string",
+      "description": "The title with the name of the child as it was then."
+     },
+     {
+      "name": "year_name",
+      "json": "yearName",
+      "type": "string",
+      "description": "The school year."
+     },
+     {
+      "name": "school_name",
+      "json": "schoolName",
+      "type": "string",
+      "description": "The name of the school."
+     },
+     {
+      "name": "language",
+      "json": "language",
+      "type": "string",
+      "description": "The language of the texts."
+     },
+     {
+      "name": "sections",
+      "json": "sections",
+      "type": "YearReportTextSection[]",
+      "description": "The sections."
+     },
+     {
+      "name": "report",
+      "json": "report",
+      "type": "FamilyYearReport",
+      "description": "This version, and the other reports of the child the caller may read."
+     },
+     {
+      "name": "others",
+      "json": "others",
+      "type": "FamilyYearReport[]",
+      "description": "Them."
+     },
+     {
+      "name": "year_line",
+      "json": "yearLine",
+      "type": "string",
+      "description": "\"Schuljahr 2026/27\" in the language of the report."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "academicYearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "version": 1
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"academicYearId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"version\":1}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/GetFinishedYearReport"
+  },
+  {
+   "service": "YearReportService",
+   "package": "schulkern.learning.v1",
    "name": "GetYearReport",
    "path": "/api/v1/schulkern.learning.v1.YearReportService/GetYearReport",
    "feature": "learning",
@@ -27765,10 +28055,11 @@
    "overridable": false,
    "warnings": false,
    "rights": {
-    "action": "learning.year_report.write",
+    "action": "learning.year_report.list",
     "row": "Year report, a draft",
     "roles": [
      "TEACHER",
+     "SECRETARY",
      "CARE_STAFF",
      "SCHOOL_ADMIN"
     ],
@@ -27822,6 +28113,231 @@
     "academicYearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"academicYearId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/GetYearReport"
+  },
+  {
+   "service": "YearReportService",
+   "package": "schulkern.learning.v1",
+   "name": "GetYearReportFile",
+   "path": "/api/v1/schulkern.learning.v1.YearReportService/GetYearReportFile",
+   "feature": "learning",
+   "summary": "Reads a part of the PDF of a finished report.",
+   "description": "Reads a part of the PDF of a finished report. The staff that read finished reports, and the family from its day on. PERMISSION_DENIED \"year_report\", also for a version the caller may not read yet.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "learning.year_report.read",
+    "row": "Year report, finished",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SECRETARY",
+     "CARE_STAFF",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "year_report"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetYearReportFileRequest",
+    "fullName": "schulkern.learning.v1.GetYearReportFileRequest",
+    "description": "Asks for a part of the PDF of a finished report.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "UUID of the child."
+     },
+     {
+      "name": "academic_year_id",
+      "json": "academicYearId",
+      "type": "string",
+      "description": "The school year of the report."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int32",
+      "description": "The version; 0 for the last one the caller may read."
+     },
+     {
+      "name": "offset",
+      "json": "offset",
+      "type": "int32",
+      "description": "The first byte wanted; 0 begins the file."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The view of a person with several roles: in the view of the family she reads what the family reads, from its day on.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "GetYearReportFileResponse",
+    "fullName": "schulkern.learning.v1.GetYearReportFileResponse",
+    "description": "A part of the PDF.",
+    "fields": [
+     {
+      "name": "part",
+      "json": "part",
+      "type": "YearReportFilePart",
+      "description": "The part."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "academicYearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "version": 1,
+    "view": "ROLE_GUARDIAN"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"academicYearId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"version\":1,\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/GetYearReportFile"
+  },
+  {
+   "service": "YearReportService",
+   "package": "schulkern.learning.v1",
+   "name": "GetYearReportPrintFile",
+   "path": "/api/v1/schulkern.learning.v1.YearReportService/GetYearReportPrintFile",
+   "feature": "learning",
+   "summary": "Reads a part of a print that is ready.",
+   "description": "Reads a part of a print that is ready. Only for who asked for it: NOT_FOUND \"print\" for everyone else and once it is deleted.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "learning.year_report.print",
+    "row": "Year report, finished",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "print"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetYearReportPrintFileRequest",
+    "fullName": "schulkern.learning.v1.GetYearReportPrintFileRequest",
+    "description": "Asks for a part of a print.",
+    "fields": [
+     {
+      "name": "print_id",
+      "json": "printId",
+      "type": "string",
+      "description": "UUID of the print."
+     },
+     {
+      "name": "offset",
+      "json": "offset",
+      "type": "int32",
+      "description": "The first byte wanted; 0 begins the file."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetYearReportPrintFileResponse",
+    "fullName": "schulkern.learning.v1.GetYearReportPrintFileResponse",
+    "description": "A part of the print.",
+    "fields": [
+     {
+      "name": "part",
+      "json": "part",
+      "type": "YearReportFilePart",
+      "description": "The part."
+     }
+    ]
+   },
+   "example": {
+    "printId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"printId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/GetYearReportPrintFile"
+  },
+  {
+   "service": "YearReportService",
+   "package": "schulkern.learning.v1",
+   "name": "ListMyYearReports",
+   "path": "/api/v1/schulkern.learning.v1.YearReportService/ListMyYearReports",
+   "feature": "learning",
+   "summary": "Lists the finished reports of the caller's children, or her own, that she may read today.",
+   "description": "Lists the finished reports of the caller's children, or her own, that she may read today. PERMISSION_DENIED for other roles.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "learning.year_report.family",
+    "row": "Year report, finished",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListMyYearReportsRequest",
+    "fullName": "schulkern.learning.v1.ListMyYearReportsRequest",
+    "description": "Asks for the finished reports of the caller's family.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListMyYearReportsResponse",
+    "fullName": "schulkern.learning.v1.ListMyYearReportsResponse",
+    "description": "The finished reports, the newest school year first.",
+    "fields": [
+     {
+      "name": "reports",
+      "json": "reports",
+      "type": "FamilyYearReport[]",
+      "description": "The reports."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/ListMyYearReports"
   },
   {
    "service": "YearReportService",
@@ -27940,6 +28456,18 @@
       "json": "missing",
       "type": "YearReportMissingFact[]",
       "description": "The office only: the children whose sex or day of entry is missing."
+     },
+     {
+      "name": "print",
+      "json": "print",
+      "type": "YearReportPrint",
+      "description": "The office only: the last print the caller asked for, until it is deleted."
+     },
+     {
+      "name": "years",
+      "json": "years",
+      "type": "YearReportOption[]",
+      "description": "The school years with reports, the last one first."
      }
     ]
    },
@@ -27948,6 +28476,191 @@
     "view": "ROLE_GUARDIAN"
    },
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"academicYearId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/ListYearReports"
+  },
+  {
+   "service": "YearReportService",
+   "package": "schulkern.learning.v1",
+   "name": "PreviewYearReport",
+   "path": "/api/v1/schulkern.learning.v1.YearReportService/PreviewYearReport",
+   "feature": "learning",
+   "summary": "Reads what finishing the report would make of it: the PDF as a draft, the checksum FinishYearReport asks for, what is still empty and who will read it from when.",
+   "description": "Reads what finishing the report would make of it: the PDF as a draft, the checksum FinishYearReport asks for, what is still empty and who will read it from when. The child's coach (and deputy) and the school admin; PERMISSION_DENIED \"year_report\" for everyone else, FAILED_PRECONDITION \"finished\" for a finished report.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "learning.year_report.finish",
+    "row": "Year report: hand on for reading, finish, correct as a new version",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "year_report",
+    "finished"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "PreviewYearReportRequest",
+    "fullName": "schulkern.learning.v1.PreviewYearReportRequest",
+    "description": "Asks for the preview of a report.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "UUID of the child."
+     },
+     {
+      "name": "academic_year_id",
+      "json": "academicYearId",
+      "type": "string",
+      "description": "The school year; empty for the current one."
+     }
+    ]
+   },
+   "response": {
+    "name": "PreviewYearReportResponse",
+    "fullName": "schulkern.learning.v1.PreviewYearReportResponse",
+    "description": "What finishing a report would make of it.",
+    "fields": [
+     {
+      "name": "pdf",
+      "json": "pdf",
+      "type": "bytes (base64)",
+      "description": "The report as a PDF with *Entwurf* across every page."
+     },
+     {
+      "name": "content_sha256",
+      "json": "contentSha256",
+      "type": "string",
+      "description": "The checksum of the content, for FinishYearReport."
+     },
+     {
+      "name": "gaps",
+      "json": "gaps",
+      "type": "YearReportGap[]",
+      "description": "What is still empty."
+     },
+     {
+      "name": "readers",
+      "json": "readers",
+      "type": "string[]",
+      "description": "The first names and last names of those who will be told and read it."
+     },
+     {
+      "name": "visible_from",
+      "json": "visibleFrom",
+      "type": "LocalDate",
+      "description": "The first day they read it, while that day lies ahead; absent: at once."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "academicYearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"academicYearId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/PreviewYearReport"
+  },
+  {
+   "service": "YearReportService",
+   "package": "schulkern.learning.v1",
+   "name": "RequestYearReportPrint",
+   "path": "/api/v1/schulkern.learning.v1.YearReportService/RequestYearReportPrint",
+   "feature": "learning",
+   "summary": "Asks for all finished reports of a site, class or template in one PDF, which a job makes.",
+   "description": "Asks for all finished reports of a site, class or template in one PDF, which a job makes. The office. While such a print of the caller is being made it is answered again. FAILED_PRECONDITION \"none_finished\" when there is none.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "learning.year_report.print",
+    "row": "Year report, finished",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "none_finished"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RequestYearReportPrintRequest",
+    "fullName": "schulkern.learning.v1.RequestYearReportPrintRequest",
+    "description": "Asks for a print; the filters combine, an empty one takes all.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated request gets the first answer."
+     },
+     {
+      "name": "academic_year_id",
+      "json": "academicYearId",
+      "type": "string",
+      "description": "The school year."
+     },
+     {
+      "name": "site_id",
+      "json": "siteId",
+      "type": "string",
+      "description": "The site."
+     },
+     {
+      "name": "class_id",
+      "json": "classId",
+      "type": "string",
+      "description": "The class."
+     },
+     {
+      "name": "template_id",
+      "json": "templateId",
+      "type": "string",
+      "description": "The template."
+     }
+    ]
+   },
+   "response": {
+    "name": "RequestYearReportPrintResponse",
+    "fullName": "schulkern.learning.v1.RequestYearReportPrintResponse",
+    "description": "The print.",
+    "fields": [
+     {
+      "name": "print_id",
+      "json": "printId",
+      "type": "string",
+      "description": "UUID of the print."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "academicYearId": "\u003cid from a List... answer\u003e",
+    "siteId": "\u003cid from a List... answer\u003e",
+    "classId": "\u003cid from a List... answer\u003e",
+    "templateId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"academicYearId\":\"\u003cid from a List... answer\u003e\",\"siteId\":\"\u003cid from a List... answer\u003e\",\"classId\":\"\u003cid from a List... answer\u003e\",\"templateId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportService/RequestYearReportPrint"
   },
   {
    "service": "YearReportService",
@@ -29559,6 +30272,18 @@
       "json": "enclosesOverview",
       "type": "bool",
       "description": "Whether the overview of the modules is enclosed."
+     },
+     {
+      "name": "visible_from",
+      "json": "visibleFrom",
+      "type": "YearReportDay",
+      "description": "The first day families read the finished reports, or none. A finished report they were not told about follows it."
+     },
+     {
+      "name": "tell_families",
+      "json": "tellFamilies",
+      "type": "bool",
+      "description": "With visible_from: the caller was asked and wants the families of the finished reports told at once. Without it a day that has come, or none, answers FAILED_PRECONDITION \"tells:\u003creports\u003e:\u003cfamilies\u003e\" while such reports wait, and nothing is saved."
      }
     ]
    },
@@ -29587,9 +30312,17 @@
     "rowVersion": "\u003cnumber\u003e",
     "title": "\u003ctitle\u003e",
     "guide": "\u003cguide\u003e",
-    "enclosesOverview": "\u003ctrue or false: ask the person\u003e"
+    "enclosesOverview": "\u003ctrue or false: ask the person\u003e",
+    "visibleFrom": {
+     "day": {
+      "year": "\u003cnumber\u003e",
+      "month": "\u003cnumber\u003e",
+      "day": "\u003cnumber\u003e"
+     }
+    },
+    "tellFamilies": "\u003ctrue or false: ask the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"templateId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"title\":\"\u003ctitle\u003e\",\"guide\":\"\u003cguide\u003e\",\"enclosesOverview\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTemplate"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"templateId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"title\":\"\u003ctitle\u003e\",\"guide\":\"\u003cguide\u003e\",\"enclosesOverview\":\"\u003ctrue or false: ask the person\u003e\",\"visibleFrom\":{\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"}},\"tellFamilies\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTemplate"
   },
   {
    "service": "MealBillingService",

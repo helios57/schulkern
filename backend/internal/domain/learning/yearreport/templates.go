@@ -191,7 +191,7 @@ func templateProto(t *template, school string, past bool, used map[string]int32,
 	l, mia := languages[t.language], example(t, school)
 	out := &learningv1.YearReportTemplate{TemplateId: t.id, AcademicYearId: t.year, YearName: t.yearName, LevelName: t.level, SiteName: t.site, Title: t.title,
 		Language: string(t.language), Guide: t.guide, EnclosesOverview: t.encloses, OpensOn: dateProto(t.opensOn), TeamTeachers: t.teamTeachers, TeamCare: t.teamCare,
-		Past: past, Reports: begun, ThreeForms: l.three, RowVersion: t.version, OrderVersion: t.order, UpdatedByName: t.by,
+		VisibleFrom: dateProtoOrNil(t.visibleFrom), Past: past, Reports: begun, ThreeForms: l.three, RowVersion: t.version, OrderVersion: t.order, UpdatedByName: t.by,
 		YearLine: l.schoolYear + " " + t.yearName, ExampleTitle: t.title + " " + mia.first + " " + mia.last}
 	for _, n := range l.names {
 		out.Placeholders = append(out.Placeholders, "{"+n+"}")
@@ -500,6 +500,7 @@ func (s *Templates) SaveYearReportTemplate(ctx context.Context, req *learningv1.
 		if t.version != req.GetRowVersion() {
 			return errStale
 		}
+		today, moved := dayOf(now), false
 		type change struct{ part, before, after string }
 		var changes []change
 		if req.Title != nil && title != t.title {
@@ -511,14 +512,39 @@ func (s *Templates) SaveYearReportTemplate(ctx context.Context, req *learningv1.
 		if req.EnclosesOverview != nil && req.GetEnclosesOverview() != t.encloses {
 			changes, t.encloses = append(changes, change{"enclosure", strconv.FormatBool(t.encloses), strconv.FormatBool(!t.encloses)}), !t.encloses
 		}
+		if d := req.GetVisibleFrom(); d != nil {
+			day, ok := dayFrom(d.GetDay())
+			if !ok {
+				return bad("visible_from")
+			}
+			if words := dayWords(day); words != dayWords(t.visibleFrom) {
+				changes, t.visibleFrom, moved = append(changes, change{"visible_from", dayWords(t.visibleFrom), words}), day, true
+			}
+		}
 		out.RowVersion, out.SavedAt = t.version, stamp(now)
 		if len(changes) == 0 {
 			return nil
 		}
+		// Told is told: a day that has come, or none, tells the families of the finished reports now, so it asks first. What day it is the
+		// server knows, not the page.
+		if moved && !req.GetTellFamilies() && (t.visibleFrom == nil || !t.visibleFrom.After(today)) {
+			reports, families, err := waiting(ctx, tx, today, t.id)
+			if err != nil {
+				return err
+			}
+			if reports > 0 {
+				return status.Error(codes.FailedPrecondition, "tells:"+strconv.Itoa(reports)+":"+strconv.Itoa(families))
+			}
+		}
 		out.RowVersion++
-		if _, err := tx.Exec(ctx, `UPDATE year_report_templates SET title = $2, guide = $3, encloses_overview = $4, updated_by = $5::uuid, updated_at = $6, row_version = row_version + 1
-			WHERE template_id = $1::uuid`, t.id, t.title, t.guide, t.encloses, p.UserID, now); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE year_report_templates SET title = $2, guide = $3, encloses_overview = $4, visible_from = $7::date, updated_by = $5::uuid, updated_at = $6, row_version = row_version + 1
+			WHERE template_id = $1::uuid`, t.id, t.title, t.guide, t.encloses, p.UserID, now, dateOrNil(t.visibleFrom)); err != nil {
 			return err
+		}
+		if moved {
+			if err := followDay(ctx, tx, now, p.UserID, t, today); err != nil {
+				return err
+			}
 		}
 		for _, c := range changes {
 			if err := s.changed(ctx, tx, now, p, t.id, c.part, c.before, c.after); err != nil {

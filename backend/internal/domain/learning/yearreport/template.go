@@ -72,10 +72,12 @@ type block struct {
 	id, section, kind, name, heading string
 	begins, text, responsible, by    string
 	checkText, optional, archived    bool
-	maxLength                        int
-	version                          int64
-	people                           []person
-	sentences                        []sentence
+	// runsOn: a field of a correction that follows the one before it in the same paragraph.
+	runsOn    bool
+	maxLength int
+	version   int64
+	people    []person
+	sentences []sentence
 }
 
 // sentence is one of the list, also an archived one.
@@ -110,8 +112,10 @@ type template struct {
 	teamTeachers, teamCare, encloses                 bool
 	opensOn, yearFirst, yearLast                     time.Time
 	version, order                                   int64
-	sections                                         []*section
-	team                                             []person
+	// visibleFrom is the first day families read the finished reports; nil: at once.
+	visibleFrom *time.Time
+	sections    []*section
+	team        []person
 }
 
 // scope is the name of a template as the audit trail and the pages show it: "Mittelstufe · Lernwil".
@@ -167,7 +171,7 @@ func loadTemplates(ctx context.Context, db Querier, ids []string) (map[string]*t
 	rows, err := db.Query(ctx, `
 		SELECT t.template_id::text, t.academic_year_id::text, y.name, lower(y.period), upper(y.period) - 1, coalesce(t.level_id::text, ''), coalesce(l.name, ''),
 		       coalesce(t.site_id::text, ''), coalesce(si.name, ''), t.title, t.language, t.guide, t.team_teachers, t.team_care, t.encloses_overview,
-		       t.opens_on, t.row_version, t.order_version, coalesce(u.first_name || ' ' || u.last_name, '')
+		       t.opens_on, t.visible_from, t.row_version, t.order_version, coalesce(u.first_name || ' ' || u.last_name, '')
 		FROM year_report_templates t JOIN academic_years y USING (academic_year_id) LEFT JOIN users u ON u.user_id = t.updated_by
 		LEFT JOIN school_levels l ON l.level_id = t.level_id LEFT JOIN sites si ON si.site_id = t.site_id
 		WHERE t.template_id = ANY($1::uuid[])`, ids)
@@ -177,7 +181,7 @@ func loadTemplates(ctx context.Context, db Querier, ids []string) (map[string]*t
 	for rows.Next() {
 		t := &template{}
 		if err := rows.Scan(&t.id, &t.year, &t.yearName, &t.yearFirst, &t.yearLast, &t.levelID, &t.level, &t.siteID, &t.site, &t.title, &t.language, &t.guide,
-			&t.teamTeachers, &t.teamCare, &t.encloses, &t.opensOn, &t.version, &t.order, &t.by); err != nil {
+			&t.teamTeachers, &t.teamCare, &t.encloses, &t.opensOn, &t.visibleFrom, &t.version, &t.order, &t.by); err != nil {
 			rows.Close()
 			return nil, err
 		}

@@ -307,6 +307,8 @@ message YearReportTemplate {
   string year_line = 21;
   // The title of the report of the made-up child of the examples: "Jahresbericht Mia Muster".
   string example_title = 22;
+  // The first day families read its finished reports; absent: at once.
+  schulkern.common.v1.LocalDate visible_from = 23;
   // How many reports were begun with it; it can be deleted while there are none.
   int32 reports = 24;
 }
@@ -357,6 +359,17 @@ message SaveYearReportTemplateRequest {
   optional string guide = 5;
   // Whether the overview of the modules is enclosed.
   optional bool encloses_overview = 6;
+  // The first day families read the finished reports, or none. A finished report they were not told about follows it.
+  YearReportDay visible_from = 7;
+  // With visible_from: the caller was asked and wants the families of the finished reports told at once. Without it a day that has come, or
+  // none, answers FAILED_PRECONDITION "tells:<reports>:<families>" while such reports wait, and nothing is saved.
+  bool tell_families = 8;
+}
+
+// A day of the timeline of a template that may be empty.
+message YearReportDay {
+  // Absent: none.
+  schulkern.common.v1.LocalDate day = 1;
 }
 
 // What was saved.

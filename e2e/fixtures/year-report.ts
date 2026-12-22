@@ -11,6 +11,7 @@ import {
 import {
   SaveYearReportFieldRequest,
   YearReport,
+  YearReportFieldState,
   YearReportServiceDefinition,
 } from '../../frontend/src/gen/schulkern/learning/v1/year_report';
 import { withRpc } from './catalog';
@@ -43,6 +44,10 @@ export const ANDREA = seed.people.andrea.email;
 /** The day the school puts the template together, and the one on which the reports are written. */
 export const TEMPLATE_DAY = '2027-04-12T09:12:00+02:00';
 export const WRITING_DAY = '2027-06-07T14:02:00+02:00';
+
+/** The day the coaches finish, and the first one on which the families read (*Sichtbar für Familien ab*). */
+export const FINISH_DAY = '2027-06-25T14:05:00+02:00';
+export const FAMILY_DAY = '2027-06-30T07:00:00+02:00';
 
 export async function onDay(server: Server, instant: string): Promise<void> {
   await server.clock.set(instant);
@@ -202,6 +207,76 @@ export async function saveField(
       key: f.key,
       rowVersion: f.rowVersion,
       change: typeof change === 'number' ? { $case: 'sentenceId', sentenceId: f.choices[change]!.sentenceId } : change,
+    }),
+  );
+}
+
+/** The first day the families read the reports of a template. */
+export async function setVisible(rpc: RawRpc, templateId: string, day: LocalDate): Promise<void> {
+  const { rowVersion } = await getTemplate(rpc, templateId);
+  await firstValueFrom(
+    rpc.transport.request(templates, templates.methods.saveYearReportTemplate, {
+      idempotencyKey: key(),
+      templateId,
+      rowVersion,
+      title: undefined,
+      guide: undefined,
+      enclosesOverview: undefined,
+      visibleFrom: { day },
+      tellFamilies: false,
+    }),
+  );
+}
+
+/** Changes a standard text and a sentence of a template. */
+export async function changeTemplate(rpc: RawRpc, templateId: string): Promise<void> {
+  const blocks = (await getTemplate(rpc, templateId)).sections.flatMap((s) => s.blocks);
+  const weeks = blocks.find((b) => b.text.includes('Projektwoche'))!;
+  await firstValueFrom(
+    rpc.transport.request(templates, templates.methods.saveYearReportBlock, {
+      idempotencyKey: key(),
+      blockId: weeks.blockId,
+      sectionId: '',
+      kind: 0,
+      rowVersion: weeks.rowVersion,
+      people: undefined,
+      text: 'Im Juni war {Vorname} im Lager.',
+    }),
+  );
+  const s = blocks.find((b) => b.name === 'Interesse')!.sentences[0]!;
+  await firstValueFrom(
+    rpc.transport.request(templates, templates.methods.saveYearReportSentence, {
+      idempotencyKey: key(),
+      sentenceId: s.sentenceId,
+      rowVersion: s.rowVersion,
+      text: 'war neugierig.',
+    }),
+  );
+}
+
+/** Writes every field of a report that is still open: the first sentence of a list, or a text with the name of the field. */
+export async function writeAll(rpc: RawRpc, studentId: string): Promise<void> {
+  for (const f of (await getReport(rpc, studentId)).sections.flatMap((s) => s.fields)) {
+    if (f.state !== YearReportFieldState.YEAR_REPORT_FIELD_STATE_OPEN) continue;
+    await saveField(rpc, studentId, f.name, f.choices.length > 0 ? 0 : { $case: 'text', text: `Text zu ${f.name}.` });
+  }
+}
+
+/** Writes and finishes a report, as the person of the client. */
+export async function finishReport(rpc: RawRpc, studentId: string): Promise<void> {
+  await writeAll(rpc, studentId);
+  const { academicYearId } = await getReport(rpc, studentId);
+  const seen = await firstValueFrom(
+    rpc.transport.request(reports, reports.methods.previewYearReport, { studentId, academicYearId }),
+  );
+  await firstValueFrom(
+    rpc.transport.request(reports, reports.methods.finishYearReport, {
+      idempotencyKey: key(),
+      studentId,
+      academicYearId,
+      contentSha256: seen.contentSha256,
+      visibleFrom: seen.visibleFrom,
+      overrideReason: '',
     }),
   );
 }

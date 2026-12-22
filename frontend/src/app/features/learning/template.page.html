@@ -314,6 +314,9 @@
           @case ('people') {
             <sk-yr-people [held]="held" [template]="t" />
           }
+          @case ('timeline') {
+            <sk-yr-timeline [held]="held" [template]="t" />
+          }
           @case ('guide') {
             <section class="sk-card sk-vstack sk-yr-narrow" aria-labelledby="yt-t-guide">
               <h2 class="sk-h3 sk-m0" id="yt-t-guide">{{ i18n.t('learning.guide.title') }}</h2>

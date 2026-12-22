@@ -1,0 +1,94 @@
+<header class="sk-pagehead">
+  <div>
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/" data-e2e="docs.back"
+      ><sk-icon name="back" />{{ i18n.t('learning.docs.start') }}</a
+    >
+    <h1 class="sk-h1" data-e2e="docs.title">{{ i18n.t('learning.docs') }}</h1>
+    @if (child(); as c) {
+      @if (!own()) {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="docs.child">{{ c.name }}</p>
+      }
+    }
+  </div>
+  @if (children().length > 1) {
+    <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('learning.docs.whose')">
+      @for (c of children(); track c.id) {
+        <button
+          type="button"
+          [attr.aria-pressed]="c.id === child()?.id"
+          (click)="choose(c.id)"
+          data-e2e="docs.child.choose"
+        >
+          {{ c.name }}
+        </button>
+      }
+    </div>
+  }
+</header>
+
+@if (failed(); as why) {
+  <p class="sk-error" role="alert" data-e2e="docs.failed">
+    <sk-icon name="alert" />{{ i18n.t(why === 'load' ? 'learning.failed.load' : 'learning.failed.file') }}
+  </p>
+}
+
+@if (all()) {
+  @if (reports().length > 0) {
+    <section class="sk-vstack sk-yr-narrow" aria-labelledby="do-t-rep">
+      <h2 class="sk-h3 sk-m0" id="do-t-rep">{{ i18n.t('learning.docs.reports') }}</h2>
+      <ul class="sk-list">
+        @for (r of reports(); track r.academicYearId + r.version?.version) {
+          <li class="sk-yr-doc" data-e2e="docs.row">
+            <sk-icon name="file" />
+            <span class="sk-list-main">
+              <span class="sk-list-title" data-e2e="docs.row.name">{{ name(r) }}</span>
+              <span class="sk-list-meta sk-num" data-e2e="docs.row.meta">{{ meta(r) }}</span>
+            </span>
+            @if (r.fresh) {
+              <span skChip tone="primary" data-e2e="docs.row.new"
+                ><sk-icon name="check" />{{ i18n.t('learning.docs.new') }}</span
+              >
+            }
+            @if (r.earlier) {
+              <span skChip data-e2e="docs.row.earlier"
+                ><sk-icon name="back" />{{ i18n.t('learning.docs.earlier') }}</span
+              >
+            }
+            <span class="sk-actions">
+              <a
+                skButton
+                [variant]="r.earlier ? 'default' : 'primary'"
+                [routerLink]="['/documents/year-reports', r.studentId, r.academicYearId]"
+                [queryParams]="r.earlier ? { version: r.version!.version } : {}"
+                [attr.aria-label]="i18n.t('learning.docs.read.of', { name: name(r), version: r.version!.version })"
+                data-e2e="docs.row.read"
+                >{{ i18n.t('learning.docs.read') }}</a
+              >
+              <button
+                skButton
+                [attr.aria-label]="i18n.t('learning.docs.pdf.of', { name: name(r), version: r.version!.version })"
+                [disabled]="busy() !== ''"
+                [attr.aria-busy]="busy() === idOf(r)"
+                (click)="pdf(r)"
+                data-e2e="docs.row.pdf"
+              >
+                <sk-icon name="download" />{{ i18n.t('learning.docs.pdf') }}
+              </button>
+            </span>
+          </li>
+        }
+      </ul>
+      <p class="sk-xs sk-muted sk-m0">{{ i18n.t('learning.docs.help') }}</p>
+      @if (child()?.infoOnly) {
+        <div class="sk-row sk-row--info" role="note" data-e2e="docs.infoOnly">
+          <sk-icon name="info" /><span>{{ i18n.t('learning.docs.infoOnly', { name: child()!.name }) }}</span>
+        </div>
+      }
+    </section>
+  } @else {
+    <div class="sk-card sk-empty sk-yr-narrow" data-e2e="docs.none">
+      <span class="sk-strong">{{ i18n.t('learning.docs.none') }}</span>
+      <span>{{ i18n.t(child()?.infoOnly ? 'learning.docs.none.infoOnly' : 'learning.docs.none.more') }}</span>
+    </div>
+  }
+}

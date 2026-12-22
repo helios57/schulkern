@@ -31,6 +31,8 @@ export class MyChildren {
   protected readonly halfDays = computed(() => this.session?.features().includes('schedules') ?? false);
   /** The feature health is on: a child in her custody leads to *Gesundheit und Notfall* (UJ-06.E61). */
   protected readonly health = computed(() => this.session?.features().includes('health') ?? false);
+  /** Her documents, the finished reports, while the feature learning is on (slice 6B.3; UJ-02.S94). */
+  protected readonly documents = computed(() => this.session?.features().includes('learning') ?? false);
   protected readonly children = signal<readonly MyChild[] | null>(null);
   private latest = 0;
 

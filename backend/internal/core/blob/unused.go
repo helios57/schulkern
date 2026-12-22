@@ -32,6 +32,13 @@ func LockWrite(ctx context.Context, tx pgx.Tx) error {
 	return err
 }
 
+// LockRemove keeps the writers away until the transaction ends: for whoever deletes a file at once (Remove) after she looked that no record
+// names it.
+func LockRemove(ctx context.Context, tx pgx.Tx) error {
+	_, err := tx.Exec(ctx, lockRemove)
+	return err
+}
+
 // Beginner starts a transaction: a *pgx.Conn or a *pgxpool.Pool.
 type Beginner interface {
 	Begin(ctx context.Context) (pgx.Tx, error)

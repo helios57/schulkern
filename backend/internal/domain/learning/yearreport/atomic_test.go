@@ -3,10 +3,13 @@ package yearreport_test
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	learningv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
 )
 
@@ -112,4 +115,66 @@ func TestCommands_allOrNothing(t *testing.T) {
 	if state() != before {
 		t.Error("a command that failed left something behind")
 	}
+}
+
+// The same for finishing, correcting, moving the day and printing: a family is never told about a version that is not there.
+func TestFinish_allOrNothing(t *testing.T) {
+	s := newSite(t)
+	id := s.template()
+	s.exec(`UPDATE year_report_templates SET visible_from = '2027-06-30'`)
+	for _, x := range []string{s.julia, s.levin, s.emma} {
+		s.writeAll(admin, x)
+	}
+	for _, x := range []string{s.levin, s.emma} {
+		want(t, s.finish(admin, x, ""), codes.OK, "")
+	}
+	s.exec(`UPDATE year_report_templates SET visible_from = NULL`)
+	sum, version := s.preview(coach, s.julia).ContentSha256, s.get(id).RowVersion
+	const done, trail, live = "processed_commands", "admin_audit_log", "domain_events"
+	day := func(d *learningv1.YearReportDay) func() error {
+		return func() error {
+			return second(s.templates.SaveYearReportTemplate(s.as(admin), &learningv1.SaveYearReportTemplateRequest{IdempotencyKey: key(), TemplateId: id, RowVersion: version, VisibleFrom: d, TellFamilies: true}))
+		}
+	}
+	state := func() string {
+		all := ""
+		for _, table := range []string{"year_report_templates", "year_reports", "year_report_fields", "year_report_versions", "year_report_prints", "notifications", "background_jobs", done, trail, live} {
+			all += s.text(`SELECT coalesce(md5(string_agg(x::text, '|' ORDER BY x::text)), '') FROM ` + table + ` x`)
+		}
+		return all
+	}
+	s.exec(`CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'a secret of the table %', TG_TABLE_NAME; END $$`)
+	before := state()
+	for _, c := range []struct {
+		name   string
+		tables []string
+		run    func() error
+	}{
+		{"finish", []string{done, trail, live, "year_reports", "year_report_versions", "notifications"}, func() error { return s.finishAs(coach, s.julia, sum, "") }},
+		{"correct", []string{done, trail, live, "year_reports", "year_report_versions", "year_report_fields"}, func() error { return s.correct(admin, s.levin) }},
+		{"another day", []string{done, trail, live, "year_report_versions", "background_jobs"}, day(&learningv1.YearReportDay{Day: &commonv1.LocalDate{Year: 2027, Month: 7, Day: 2}})},
+		{"today", []string{done, trail, live, "year_report_versions", "notifications"}, day(&learningv1.YearReportDay{Day: &commonv1.LocalDate{Year: 2027, Month: 6, Day: 7}})},
+		{"print", []string{done, "year_report_prints", "background_jobs"}, func() error { return second(s.askPrint(admin, &learningv1.RequestYearReportPrintRequest{})) }},
+	} {
+		for _, table := range c.tables {
+			s.exec(`CREATE TRIGGER a_refuse BEFORE INSERT OR UPDATE OR DELETE ON ` + table + ` FOR EACH ROW EXECUTE FUNCTION refuse()`)
+			if err := c.run(); status.Code(err) != codes.Internal || strings.Contains(err.Error(), "secret") {
+				t.Errorf("%s without %s: %v", c.name, table, err)
+			}
+			s.exec(`DROP TRIGGER a_refuse ON ` + table)
+		}
+	}
+	if state() != before {
+		t.Error("a command that failed left something behind")
+	}
+	// The job of the day: nobody is told by half, and it runs again.
+	s.clock.Set(at(2027, time.June, 30))
+	s.exec(`CREATE TRIGGER a_refuse BEFORE UPDATE ON year_report_versions FOR EACH ROW EXECUTE FUNCTION refuse()`)
+	if err := s.reports.RunVisible(bg, jobs.Job{}); jobs.Class(err) != "database" {
+		t.Errorf("the job: %v", err)
+	}
+	equal(t, "after the job failed", s.notices("Nicole Kaufmann"))
+	s.exec(`DROP TRIGGER a_refuse ON year_report_versions`)
+	s.runVisible()
+	equal(t, "after it ran again", s.notices("Nicole Kaufmann"), "ready")
 }

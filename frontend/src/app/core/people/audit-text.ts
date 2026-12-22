@@ -53,6 +53,7 @@ const YEAR_REPORT_PARTS: Readonly<Record<string, I18nKey>> = {
   sentence: 'people.audit.yearReport.sentence',
   order: 'people.audit.yearReport.order',
   team: 'people.audit.yearReport.team',
+  visible_from: 'people.audit.yearReport.visibleFrom',
 };
 
 /** The lists of the settings (slice 1B.2): an entry added, renamed or removed. */
@@ -127,6 +128,9 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   CALENDAR_LINK_CREATED: 'people.trail.action.CALENDAR_LINK_CREATED',
   CALENDAR_LINK_RENEWED: 'people.trail.action.CALENDAR_LINK_RENEWED',
   REPORT_EXPORTED: 'people.trail.action.REPORT_EXPORTED',
+  // Slice 6B.3: the year report of a student as a version, and a correction of it.
+  YEAR_REPORT_FINISHED: 'people.trail.action.YEAR_REPORT_FINISHED',
+  YEAR_REPORT_CORRECTION: 'people.trail.action.YEAR_REPORT_CORRECTION',
   OFFERING_RELEASED: 'people.trail.action.OFFERING_RELEASED',
   OFFERING_CANCELLED: 'people.trail.action.OFFERING_CANCELLED',
   OFFERING_CHANGED: 'people.trail.action.OFFERING_CHANGED',
@@ -539,6 +543,8 @@ export class AuditText {
     if (what === 'school-epoch') return this.i18n.t('people.trail.change.reportExported.school', { epoch: value });
     if (what === 'school-year')
       return this.i18n.t('people.trail.change.reportExported.schoolYear', { year: value.replace('-', '/') });
+    if (what === 'year-report')
+      return this.i18n.t('people.trail.change.reportExported.yearReport', { year: value.replace('-', '/') });
     if (what === 'group-epoch') return this.i18n.t('people.trail.change.reportExported.group', { epoch: value });
     if (what === 'group-year')
       return this.i18n.t('people.trail.change.reportExported.groupYear', { year: value.replace('-', '/') });
@@ -673,10 +679,13 @@ export class AuditText {
     if (entry.field === 'epoch_timetable_families')
       return this.i18n.t(entry.after === 'true' ? 'people.audit.timetable.on' : 'people.audit.timetable.off');
     // Slice 6B.2: a part of a template of the year report ("year_report:<part>:<level · site>"), the school's own words before and after.
-    const report = /^year_report:([a-z]+):(.*)$/.exec(entry.field);
+    const report = /^year_report:([a-z_]+):(.*)$/.exec(entry.field);
     if (report) {
       const part = YEAR_REPORT_PARTS[report[1] ?? ''];
-      const shown = (text: string) => text || this.i18n.t('people.none');
+      const shown = (text: string) => {
+        const [year, month, day] = report[1] === 'visible_from' ? text.split('-').map(Number) : [];
+        return year && month && day ? numericDate({ year, month, day }) : text || this.i18n.t('people.none');
+      };
       return this.i18n.t('people.audit.yearReport', {
         scope: report[2] || this.i18n.t('people.audit.yearReport.all'),
         part: part ? this.i18n.t(part) : (report[1] ?? ''),
@@ -981,6 +990,11 @@ export class AuditText {
         return this.i18n.t('people.trail.change.calendarRenewed');
       case 'ENROLMENTS_EXPORTED':
         return this.i18n.t('people.trail.change.enrolmentsExported', this.enrolmentsExport(entry.after));
+      case 'YEAR_REPORT_FINISHED':
+      case 'YEAR_REPORT_CORRECTION': {
+        const [year = '', version = ''] = entry.after.split('=');
+        return this.i18n.t('people.trail.change.yearReport', { year, version });
+      }
       case 'REPORT_EXPORTED':
         return this.reportExport(entry.after);
       case 'OFFERING_RELEASED':

@@ -28,6 +28,21 @@
 }
 
 @if (data(); as d) {
+  @if (d.years.length > 1 || (d.years.length === 1 && d.years[0].id !== d.academicYearId)) {
+    <div class="sk-yr-filters">
+      <div class="sk-field">
+        <label class="sk-label" for="yv-y">{{ i18n.t('learning.schoolYear') }}</label>
+        <select class="sk-input" id="yv-y" (change)="chooseYear($event)" data-e2e="yr.filter.year">
+          @if (d.noTemplate) {
+            <option [value]="d.academicYearId" selected>{{ d.yearName }}</option>
+          }
+          @for (o of d.years; track o.id) {
+            <option [value]="o.id" [selected]="o.id === d.academicYearId">{{ o.name }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  }
   @if (d.noTemplate) {
     <div class="sk-card sk-empty sk-yr-narrow" data-e2e="yr.list.noTemplate">
       <span class="sk-strong">{{ i18n.t('learning.templates.none', { year: d.yearName }) }}</span>
@@ -78,6 +93,9 @@
           </div>
         }
       </div>
+    }
+    @if (office()) {
+      <sk-yr-print [rows]="rows()" [choice]="choice()" [print]="d.print" (asked)="load()" />
     }
     @if (d.missing.length > 0) {
       <section class="sk-card sk-vstack sk-vstack--tight" aria-labelledby="yv-t-miss" data-e2e="yr.missing">
@@ -133,7 +151,20 @@
                 </td>
                 <td [attr.data-label]="i18n.t('learning.coach')">{{ r.coachName || '–' }}</td>
                 <td [attr.data-label]="i18n.t('learning.progress')" class="sk-num" data-e2e="yr.row.progress">
-                  @if (r.total > 0) {
+                  @if (r.finished) {
+                    <span skChip tone="ok" data-e2e="yr.row.finished"
+                      ><sk-icon name="check" />{{ i18n.t('learning.finished') }}</span
+                    >
+                    @if (r.exception) {
+                      <span skChip tone="warn" data-e2e="yr.row.exception">{{
+                        i18n.t('learning.finished.exception')
+                      }}</span>
+                    }
+                  } @else if (r.correcting) {
+                    <span skChip tone="primary" data-e2e="yr.row.correcting"
+                      ><sk-icon name="edit" />{{ i18n.t('learning.correcting') }}</span
+                    >
+                  } @else if (r.total > 0) {
                     {{ i18n.t('learning.parts', { done: r.done, total: r.total }) }}
                   } @else {
                     –

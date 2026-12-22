@@ -27,6 +27,7 @@ import { Icon } from '../../ui/icon';
 import { scopeText } from './labels';
 import { LearningApi } from './learning.api';
 import { queryParam } from './params';
+import { PrintCard } from './print-card';
 
 /**
  * *Berichte* of the team and *Jahresberichte* of the office (board YearReports; slice 6B.2; UJ-02.S82): the reports of the school year with how
@@ -34,7 +35,7 @@ import { queryParam } from './params';
  */
 @Component({
   selector: 'sk-yr-reports-page',
-  imports: [Button, Chip, Icon, RouterLink],
+  imports: [Button, Chip, Icon, PrintCard, RouterLink],
   templateUrl: './reports.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,6 +53,8 @@ export class YearReportsPage {
   readonly site = queryParam('site');
   readonly template = queryParam('template');
   readonly class = queryParam('class');
+  /** The query parameter: an earlier school year. */
+  readonly year = queryParam('year');
 
   protected readonly data = signal<ListYearReportsResponse | undefined>(undefined);
   protected readonly failed = signal(false);
@@ -65,6 +68,13 @@ export class YearReportsPage {
         (!this.class() || r.classId === this.class()),
     ),
   );
+  /** What the office prints: the reports of the filters. */
+  protected readonly choice = computed(() => ({
+    academicYearId: this.data()?.academicYearId ?? '',
+    siteId: this.site(),
+    classId: this.class(),
+    templateId: this.template(),
+  }));
   /** The templates whose reports are not open yet. */
   protected readonly waiting = computed(() => this.data()?.templates.filter((t) => t.opensOn) ?? []);
 
@@ -73,6 +83,7 @@ export class YearReportsPage {
       this.api.changes();
       this.api.reports();
       this.session.view();
+      this.year();
       untracked(() => void this.load());
     });
   }
@@ -81,7 +92,7 @@ export class YearReportsPage {
   private again = false;
 
   /** One load at a time: while many people write, the events ask for one more, not for one each. */
-  private async load(): Promise<void> {
+  protected async load(): Promise<void> {
     if (this.loading) {
       this.again = true;
       return;
@@ -90,7 +101,7 @@ export class YearReportsPage {
     do {
       this.again = false;
       try {
-        this.data.set(await this.api.list(this.session.view()));
+        this.data.set(await this.api.list(this.session.view(), this.year()));
         this.failed.set(false);
         this.backToRow();
       } catch (error) {
@@ -139,6 +150,12 @@ export class YearReportsPage {
 
   protected filter(name: 'site' | 'template' | 'class', event: Event): void {
     void this.router.navigate([], { queryParams: { [name]: value(event) || null }, queryParamsHandling: 'merge' });
+  }
+
+  /** Templates and classes belong to their school year: their filters go, the site stays. */
+  protected chooseYear(event: Event): void {
+    const queryParams = { year: value(event), template: null, class: null };
+    void this.router.navigate([], { queryParams, queryParamsHandling: 'merge' });
   }
 
   protected personLink(studentId: string): string[] {

@@ -511,6 +511,20 @@ const ActionYearReportList Action = "learning.year_report.list"
 // fields), ◐ care staff (team, own fields), ✓ school admin; the service decides which report and which field.
 const ActionYearReportWrite Action = "learning.year_report.write"
 
+// ActionYearReportFinish is the preview, finishing and correcting (slice 6B.3): the PROFILES §3 row "Year report: hand on for reading, finish,
+// correct as a new version", ◐ own coachees for a teacher (the service decides), ✓ school admin.
+const ActionYearReportFinish Action = "learning.year_report.finish"
+
+// ActionYearReportRead is reading the PDF of a finished report (slice 6B.3): the PROFILES §3 row "Year report, finished", ◐ guardians and students
+// from the day the school sets, R teacher, ◐ care staff (their team), ◐ secretary, ✓ school admin; the service decides which report.
+const ActionYearReportRead Action = "learning.year_report.read"
+
+// ActionYearReportFamily is reading the finished reports of the own children, or the own ones (slice 6B.3): the family's part of the same row.
+const ActionYearReportFamily Action = "learning.year_report.family"
+
+// ActionYearReportPrint is printing all finished reports of a site or class (slice 6B.3): the office's part of the same row.
+const ActionYearReportPrint Action = "learning.year_report.print"
+
 // ActionFirstNameForm is ticking *Im Bericht Vorname statt sie/er* in a report (slice 6B.2): the PROFILES §3 row of the tick, ◐ own coachees for
 // a teacher (the service decides), ✓ the office.
 const ActionFirstNameForm Action = "learning.year_report.first_name"
@@ -616,6 +630,14 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
 	case ActionYearReportList:
 		return s.Roles&(RoleTeacher|RoleCareStaff|Office) != 0
+	case ActionYearReportFinish:
+		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
+	case ActionYearReportRead:
+		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleCareStaff|Office) != 0
+	case ActionYearReportFamily:
+		return s.Roles&(RoleGuardian|RoleStudentOS) != 0
+	case ActionYearReportPrint:
+		return s.Roles&Office != 0
 	case ActionYearReportWrite:
 		return s.Roles&(RoleTeacher|RoleCareStaff|RoleSchoolAdmin) != 0
 	case ActionFirstNameForm:

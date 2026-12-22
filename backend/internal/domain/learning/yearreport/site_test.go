@@ -15,7 +15,9 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
+	"github.com/helios57/schulkern/backend/internal/core/adapters"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/learning/yearreport"
@@ -33,6 +35,7 @@ type site struct {
 	hooks     *people.Hooks
 	templates *yearreport.Templates
 	reports   *yearreport.Reports
+	blobs     *blob.Store
 
 	level, lernwil, spielhausen string
 	julia, levin, emma, leo     string
@@ -48,7 +51,15 @@ func newSite(t *testing.T) *site {
 	clk := clocktest.NewFakeClock(at(2027, time.June, 7))
 	s := &site{t: t, pool: pool, clock: clk, hooks: &people.Hooks{}}
 	s.hooks.AddReportFollower(yearreport.FactsChanged)
-	d := yearreport.Deps{Pool: pool, Clock: clk, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), People: s.hooks}
+	var err error
+	if s.blobs, err = blob.Open(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.blobs.Close() })
+	d := yearreport.Deps{Pool: pool, Clock: clk, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), People: s.hooks, Blobs: s.blobs,
+		Exported: func(ctx context.Context, tx pgx.Tx, now time.Time, yearID, label string, reports int, by string) error {
+			return adapters.RecordExport(ctx, tx, now, adapters.ExportRun{Kind: adapters.ExportYearReportsPDF, Subject: yearID, Label: label, Rows: reports, By: by})
+		}}
 	s.templates, s.reports = yearreport.NewTemplates(d), yearreport.NewReports(d)
 	s.exec(`DELETE FROM school_levels WHERE name IN ('Primarschule', 'Orientierungsschule')`)
 	s.exec(`INSERT INTO school_levels (name, grade_from, grade_to) VALUES ('Unterstufe', 3, 4), ('Mittelstufe', 5, 8), ('Oberstufe', 9, 12)`)

@@ -3,8 +3,7 @@
   variant="ghost"
   class="sk-btn--flush sk-self-start"
   routerLink="/year-reports"
-  [queryParams]="{ year: null }"
-  queryParamsHandling="merge"
+  queryParamsHandling="preserve"
   data-e2e="yr.report.back"
   ><sk-icon name="back" />{{ i18n.t('learning.reports') }}</a
 >
@@ -34,7 +33,7 @@
         <div class="sk-over">{{ r.title }} · {{ i18n.t('learning.year', { year: r.yearName }) }}</div>
         <h1 class="sk-h1 sk-yr-title" data-e2e="yr.report.title">{{ r.firstName }} {{ r.lastName }}</h1>
         <p class="sk-sm sk-muted sk-m0" data-e2e="yr.report.meta">{{ meta() }}</p>
-        @if (r.whole) {
+        @if (r.whole && !r.version) {
           <div class="sk-cluster">
             <span skChip class="sk-num" data-e2e="yr.report.progress">{{
               i18n.t('learning.written', { done: r.done, total: r.total })
@@ -98,60 +97,75 @@
       }
     }
 
-    <div class="sk-cols">
-      <div class="sk-vstack sk-yr-list">
-        @for (s of r.sections; track s.sectionId) {
-          <details
-            class="sk-card sk-yr-chapter"
-            [attr.name]="phone ? 'yr-chapter' : null"
-            [open]="openAtFirst(s)"
-            data-e2e="yr.chapter"
+    @if (reading()) {
+      <sk-yr-finished [held]="held" [report]="r" [fresh]="finishing()" [onCorrected]="corrected" />
+    } @else {
+      @if (r.version; as v) {
+        <div class="sk-row sk-row--info" role="status" tabindex="-1" data-e2e="yr.correction">
+          <sk-icon name="edit" /><span
+            ><span class="sk-strong">{{ i18n.t('learning.correction') }}</span>
+            {{ i18n.t(r.familyReads > 0 ? 'learning.correction.family' : 'learning.correction.unread') }}</span
           >
-            <summary>
-              <h2 class="sk-h3 sk-m0 sk-grow sk-min0" data-e2e="yr.chapter.title">
-                {{ s.title || i18n.t('learning.section.untitled') }}
-              </h2>
-              @if (openFields(s); as n) {
-                <span skChip tone="warn" class="sk-num" data-e2e="yr.chapter.open">{{
-                  i18n.t('learning.openParts', { n })
-                }}</span>
+        </div>
+      }
+      <div class="sk-cols">
+        <div class="sk-vstack sk-yr-list" [inert]="locked()" data-e2e="yr.fields">
+          @for (s of r.sections; track s.sectionId) {
+            <details
+              class="sk-card sk-yr-chapter"
+              [attr.name]="phone ? 'yr-chapter' : null"
+              [open]="openAtFirst(s)"
+              data-e2e="yr.chapter"
+            >
+              <summary>
+                <h2 class="sk-h3 sk-m0 sk-grow sk-min0" data-e2e="yr.chapter.title">
+                  {{ s.title || i18n.t('learning.section.untitled') }}
+                </h2>
+                @if (openFields(s); as n) {
+                  <span skChip tone="warn" class="sk-num" data-e2e="yr.chapter.open">{{
+                    i18n.t('learning.openParts', { n })
+                  }}</span>
+                }
+                <sk-icon name="chevron" />
+              </summary>
+              @for (f of s.fields; track f.key?.blockId) {
+                <sk-yr-field
+                  [id]="idOf(f)"
+                  tabindex="-1"
+                  [held]="held"
+                  [report]="r"
+                  [field]="f"
+                  [personLink]="personLink()"
+                  data-e2e="yr.field"
+                  [attr.data-name]="f.name"
+                />
               }
-              <sk-icon name="chevron" />
-            </summary>
-            @for (f of s.fields; track f.key?.blockId) {
-              <sk-yr-field
-                [id]="idOf(f)"
-                tabindex="-1"
-                [held]="held"
-                [report]="r"
-                [field]="f"
-                [personLink]="personLink()"
-                data-e2e="yr.field"
-                [attr.data-name]="f.name"
-              />
-            }
-          </details>
-        }
+            </details>
+          }
+        </div>
+        <aside class="sk-vstack sk-yr-side" [attr.aria-label]="i18n.t('learning.report.side')">
+          @if (r.form?.firstName !== undefined) {
+            <section class="sk-card sk-vstack sk-vstack--tight" aria-labelledby="yr-t-facts" data-e2e="yr.facts">
+              <h2 class="sk-h3 sk-m0" id="yr-t-facts">{{ i18n.t('learning.facts', { name: r.firstName }) }}</h2>
+              <label class="sk-check">
+                <input
+                  type="checkbox"
+                  [checked]="r.form!.firstName"
+                  (change)="setForm($event)"
+                  data-e2e="yr.facts.firstName"
+                /><span>{{ i18n.t('learning.facts.firstName') }}</span>
+              </label>
+              <p class="sk-help sk-m0">{{ i18n.t('learning.facts.help') }}</p>
+              @if (error()) {
+                <p class="sk-error sk-m0" role="alert">{{ error() }}</p>
+              }
+            </section>
+          }
+          @if (r.canFinish) {
+            <sk-yr-finish [held]="held" [report]="r" (finishing)="finishing.set($event)" />
+          }
+        </aside>
       </div>
-      <aside class="sk-vstack sk-yr-side" [attr.aria-label]="i18n.t('learning.report.side')">
-        @if (r.form?.firstName !== undefined) {
-          <section class="sk-card sk-vstack sk-vstack--tight" aria-labelledby="yr-t-facts" data-e2e="yr.facts">
-            <h2 class="sk-h3 sk-m0" id="yr-t-facts">{{ i18n.t('learning.facts', { name: r.firstName }) }}</h2>
-            <label class="sk-check">
-              <input
-                type="checkbox"
-                [checked]="r.form!.firstName"
-                (change)="setForm($event)"
-                data-e2e="yr.facts.firstName"
-              /><span>{{ i18n.t('learning.facts.firstName') }}</span>
-            </label>
-            <p class="sk-help sk-m0">{{ i18n.t('learning.facts.help') }}</p>
-            @if (error()) {
-              <p class="sk-error sk-m0" role="alert">{{ error() }}</p>
-            }
-          </section>
-        }
-      </aside>
-    </div>
+    }
   }
 }

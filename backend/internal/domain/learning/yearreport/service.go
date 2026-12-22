@@ -13,12 +13,14 @@ import (
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/core/people"
@@ -31,6 +33,7 @@ import (
 // transaction); a transaction nests as a savepoint.
 type Conn interface {
 	Querier
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	Begin(ctx context.Context) (pgx.Tx, error)
 }
 
@@ -41,6 +44,10 @@ type Deps struct {
 	Log   *slog.Logger
 	// Terms knows when the last epoch of the year begins; nil knows nothing.
 	Terms *halfdays.Hooks
+	// Blobs holds the PDFs and the logos of finished reports.
+	Blobs *blob.Store
+	// Exported writes a print into the history of the exports (adapters.RecordExport): how many reports of which filter, by whom.
+	Exported func(ctx context.Context, tx pgx.Tx, now time.Time, yearID, label string, reports int, by string) error
 	// People tells the followers when the tick of a child changes; nil tells nobody.
 	People *people.Hooks
 }

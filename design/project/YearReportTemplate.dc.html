@@ -195,7 +195,10 @@ a{color:inherit}
 <div class="sk-error" style="flex-basis: 100%"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Verfassen endet nach den Rückmeldungen.</div>
 </sc-if></li>
 </sc-for></ol>
-  <div class="sk-field"><label class="sk-label" for="yt-rem">Erinnerung: Tage vor jeder Frist</label><input class="sk-input sk-num" id="yt-rem" type="text" inputmode="numeric" autocomplete="off" value="7"><div class="sk-help">0 = keine. Nur wer noch etwas offen hat, wird einmal erinnert.</div></div><div class="sk-field"><label class="sk-label" for="yt-vis">Sichtbar für Familien ab</label><input class="sk-input sk-num" id="yt-vis" type="text" inputmode="numeric" autocomplete="off" value="30.06.2027"><div class="sk-help">An diesem Tag bekommen die Eltern die fertigen Berichte und eine Mitteilung. Später fertige sofort.</div></div>
+  <div class="sk-field"><label class="sk-label" for="yt-rem">Erinnerung: Tage vor jeder Frist</label><input class="sk-input sk-num" id="yt-rem" type="text" inputmode="numeric" autocomplete="off" value="7"><div class="sk-help">0 = keine. Nur wer noch etwas offen hat, wird einmal erinnert.</div></div><div class="sk-field"><label class="sk-label" for="yt-vis">Sichtbar für Familien ab</label><input class="sk-input sk-num" id="yt-vis" type="text" inputmode="numeric" autocomplete="off" value="{{visDay}}"><div class="sk-help">An diesem Tag bekommen die Eltern die fertigen Berichte und eine Mitteilung. Später fertige sofort.</div></div>
+  <sc-if value="{{onTell}}" hint-placeholder-val="{{ false }}">
+<div class="sk-sheet sk-vstack" role="dialog" aria-labelledby="yt-t-now"><h3 class="sk-h3" id="yt-t-now">Familien jetzt informieren?</h3><p style="margin: 0">Fertig und noch nicht sichtbar: 9 Berichte. Mit diesem Tag werden 8 Familien jetzt informiert und lesen sofort. Das lässt sich nicht zurücknehmen.</p><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{goFahrplan}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary">Speichern und informieren</button></div></div>
+</sc-if>
   <sc-if value="{{onFalscheFrist}}" hint-placeholder-val="{{ true }}">
 <div class="sk-xs" role="status">Nicht gespeichert.</div>
 </sc-if><sc-if value="{{onFahrplan}}" hint-placeholder-val="{{ true }}">
@@ -215,7 +218,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Aufbau","options":["Aufbau","Vorschau","Vorlage löschen","Keine Vorlage","Vorlagen","Neue Vorlage","Satzliste","Mehrere einfügen","Zeilen mit Fehlern","Standardtext","Module eines Fachs","Alle Angebote","Baustein entfernen","Entfernt","Vom letzten Jahr","Ohne Module","Gleichzeitig geändert","Satz bearbeiten","Fliesstext","Textvorschlag","Nach Fächern","Auf Französisch","Personen","Fahrplan","Falsche Frist","Gegenlesen","Wegleitung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2460}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Aufbau","options":["Aufbau","Vorschau","Vorlage löschen","Keine Vorlage","Vorlagen","Neue Vorlage","Satzliste","Mehrere einfügen","Zeilen mit Fehlern","Standardtext","Module eines Fachs","Alle Angebote","Baustein entfernen","Entfernt","Vom letzten Jahr","Ohne Module","Gleichzeitig geändert","Satz bearbeiten","Fliesstext","Textvorschlag","Nach Fächern","Auf Französisch","Personen","Fahrplan","Falsche Frist","Familien jetzt informieren","Gegenlesen","Wegleitung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2460}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { view: '' }; }
   renderVals() {
@@ -227,7 +230,7 @@ class Component extends DCLogic {
     const V = st.view;
     const is = (...v) => v.includes(V);
     const go = (v) => () => this.setState({ view: v });
-    const role = ({"Aufbau":"admin","Vorschau":"admin","Vorlage löschen":"admin","Keine Vorlage":"admin","Vorlagen":"admin","Neue Vorlage":"admin","Satzliste":"admin","Mehrere einfügen":"admin","Zeilen mit Fehlern":"admin","Standardtext":"admin","Module eines Fachs":"admin","Alle Angebote":"admin","Baustein entfernen":"admin","Entfernt":"admin","Vom letzten Jahr":"admin","Ohne Module":"admin","Gleichzeitig geändert":"admin","Satz bearbeiten":"admin","Fliesstext":"admin","Textvorschlag":"admin","Nach Fächern":"admin","Auf Französisch":"admin","Personen":"admin","Fahrplan":"admin","Falsche Frist":"admin","Gegenlesen":"admin","Wegleitung":"admin"})[V];
+    const role = ({"Aufbau":"admin","Vorschau":"admin","Vorlage löschen":"admin","Keine Vorlage":"admin","Vorlagen":"admin","Neue Vorlage":"admin","Satzliste":"admin","Mehrere einfügen":"admin","Zeilen mit Fehlern":"admin","Standardtext":"admin","Module eines Fachs":"admin","Alle Angebote":"admin","Baustein entfernen":"admin","Entfernt":"admin","Vom letzten Jahr":"admin","Ohne Module":"admin","Gleichzeitig geändert":"admin","Satz bearbeiten":"admin","Fliesstext":"admin","Textvorschlag":"admin","Nach Fächern":"admin","Auf Französisch":"admin","Personen":"admin","Fahrplan":"admin","Falsche Frist":"admin","Familien jetzt informieren":"admin","Gegenlesen":"admin","Wegleitung":"admin"})[V];
     const fr = V === 'Auf Französisch', kg = is('Fliesstext', 'Textvorschlag'), os = V === 'Nach Fächern', old = V === 'Vom letzten Jahr', rest = V === 'Ohne Module';
     const struct = ['Aufbau', 'Vorlage löschen', 'Satzliste', 'Mehrere einfügen', 'Zeilen mit Fehlern', 'Standardtext', 'Module eines Fachs', 'Alle Angebote', 'Baustein entfernen', 'Entfernt', 'Vom letzten Jahr', 'Ohne Module', 'Gleichzeitig geändert', 'Satz bearbeiten', 'Fliesstext', 'Textvorschlag', 'Nach Fächern', 'Auf Französisch'].indexOf(V) >= 0;
     const T = { fresh: V === 'Aufbau' };
@@ -274,7 +277,7 @@ class Component extends DCLogic {
       onNeueVorlage: is("Neue Vorlage"),
       onPersonenOrGegenlesen: is("Personen", "Gegenlesen"),
       goPersonen: go("Personen"),
-      onFahrplanOrFalscheFrist: is("Fahrplan", "Falsche Frist"),
+      onFahrplanOrFalscheFrist: is("Fahrplan", "Falsche Frist", "Familien jetzt informieren"),
       goFahrplan: go("Fahrplan"),
       onWegleitung: is("Wegleitung"),
       goWegleitung: go("Wegleitung"),
@@ -304,15 +307,16 @@ class Component extends DCLogic {
       onGegenlesen: is("Gegenlesen"),
       onPersonen: is("Personen"),
       onFalscheFrist: is("Falsche Frist"),
+      onTell: is("Familien jetzt informieren"), visDay: is("Familien jetzt informieren") ? '25.06.2027' : '30.06.2027',
       onFahrplan: is("Fahrplan"),
       title: fr ? 'Mittelstufe · Spielhausen' : kg ? 'Kindergarten · Alle Standorte' : os ? 'Oberstufe · Lernwil' : 'Mittelstufe · Lernwil', lang: fr ? 'Français' : 'Deutsch', bname: fr ? 'Objectifs' : 'Ziele',
-      struct: struct, page: struct || is('Personen', 'Fahrplan', 'Falsche Frist', 'Gegenlesen', 'Wegleitung'), noAufbau: !struct, isPreview: is('Vorschau'), delAsk: is('Vorlage löschen'), notAsk: struct && !is('Vorlage löschen'), goVorschau: go('Vorschau'), goAufbau0: go('Aufbau'), goVorlageLoschen: go('Vorlage löschen'),
+      struct: struct, page: struct || is('Personen', 'Fahrplan', 'Falsche Frist', 'Familien jetzt informieren', 'Gegenlesen', 'Wegleitung'), noAufbau: !struct, isPreview: is('Vorschau'), delAsk: is('Vorlage löschen'), notAsk: struct && !is('Vorlage löschen'), goVorschau: go('Vorschau'), goAufbau0: go('Aufbau'), goVorlageLoschen: go('Vorlage löschen'),
       forms: ['ein Mädchen', 'einen Jungen', 'Vorname statt sie/er'].map((t, i) => ({ t: t, on: (st.form || 0) === i ? 'true' : 'false', pick: () => this.setState({ form: i }) })), sample: ['Mia war an vielen Themen interessiert. Sie setzte sich eigene Ziele und erreichte sie meistens ohne Hilfe.', 'Noah war an vielen Themen interessiert. Er setzte sich eigene Ziele und erreichte sie meistens ohne Hilfe.', 'Mia war an vielen Themen interessiert. Mia setzte sich eigene Ziele und erreichte sie meistens ohne Hilfe.'][st.form || 0],
-      showList: !phone || is('Aufbau', 'Vorlage löschen', 'Vom letzten Jahr', 'Entfernt'), phoneEdit: phone && !is('Aufbau', 'Vorschau', 'Vorlage löschen', 'Vom letzten Jahr', 'Entfernt', 'Personen', 'Gegenlesen', 'Fahrplan', 'Falsche Frist', 'Wegleitung'),
+      showList: !phone || is('Aufbau', 'Vorlage löschen', 'Vom letzten Jahr', 'Entfernt'), phoneEdit: phone && !is('Aufbau', 'Vorschau', 'Vorlage löschen', 'Vom letzten Jahr', 'Entfernt', 'Personen', 'Gegenlesen', 'Fahrplan', 'Falsche Frist', 'Familien jetzt informieren', 'Wegleitung'),
       careOn: st.care, careFlip: () => this.setState({ care: !st.care }), rtitle: os ? 'Ausbildungsbericht' : fr ? 'Rapport annuel' : 'Jahresbericht', encl: 'true', overview: os, noOverview: !os && !rest,
       tip: 'Im Juni verbrachte {Vorname} eine Woche am und im Wasser.',
       tips: [['Unser Garten', 'Alle Standorte', 'Im Garten pflanzte {Vorname} Kräuter und goss sie jeden Tag.'], ['Projektwoche Wasser', 'Spielhausen', 'Im Juni verbrachte {Vorname} eine Woche am und im Wasser.', true], ['Zirkuswoche', 'Lernwil', 'Im Mai übte {Vorname} mit allen Kindern für den Schulzirkus.']].map((x) => ({ t: x[0], s: x[1], x: x[2], draft: !!x[3], l: x[0] + ' ändern', open: () => this.setState({ view: 'Textvorschlag' }) })),
-      noPersonen: !is('Personen', 'Gegenlesen'), noFahrplan: !is('Fahrplan', 'Falsche Frist'), noWegleitung: V !== 'Wegleitung',
+      noPersonen: !is('Personen', 'Gegenlesen'), noFahrplan: !is('Fahrplan', 'Falsche Frist', 'Familien jetzt informieren'), noWegleitung: V !== 'Wegleitung',
       secs: secs, three: '{ihre/seine/die}',
       templates: [['Mittelstufe · Lernwil', '7 Abschnitte · Deutsch · offen ab 03.05.2027', 'Aufbau'], ['Oberstufe · Lernwil', 'Ausbildungsbericht · Deutsch · offen ab 10.05.2027', 'Nach Fächern'], ['Kindergarten · Alle Standorte', 'Ein Fliesstext · Deutsch · noch ohne Fahrplan', 'Fliesstext'], ['Mittelstufe · Spielhausen', '4 Abschnitte · Français · noch ohne Fahrplan', 'Auf Französisch']].map((x) => ({ t: x[0], m: x[1], label: x[0] + ' öffnen', open: () => this.setState({ view: x[2] }) })),
       starts: [['Mit Satzlisten', 'Sätze zum Auswählen, Standardtexte, Rückmeldungen'], ['Nach Fächern', 'Freie Texte, ein Feld für jedes Fach mit Modulen, Modulübersicht als Beilage'], ['Fliesstext', 'Ein einziger Text des Coachs, daneben Textvorschläge und Rückmeldungen'], ['Übernehmen: Mittelstufe · Lernwil, 2025/26', 'Alles ausser den Fristen; Standardtexte bitte prüfen']].map((x, i) => ({ t: x[0], s: x[1], on: st.start === i ? 'true' : 'false', pick: () => this.setState({ start: i }) })),

@@ -196,6 +196,8 @@ func kindProto(k string) epochsv1.ExportKind {
 		return epochsv1.ExportKind_EXPORT_KIND_TEACHER_YEAR_CSV
 	case adapters.ExportMealLinesCSV:
 		return epochsv1.ExportKind_EXPORT_KIND_MEAL_LINES_CSV
+	case adapters.ExportYearReportsPDF:
+		return epochsv1.ExportKind_EXPORT_KIND_YEAR_REPORTS_PDF
 	default:
 		return epochsv1.ExportKind_EXPORT_KIND_ENROLMENTS_CSV
 	}

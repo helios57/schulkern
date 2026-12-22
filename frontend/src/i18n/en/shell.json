@@ -53,6 +53,7 @@
   "start.health": "Health and emergency",
   "start.noChildren": "No child is linked to your account at the moment.",
   "start.halfDays": "Timetable",
+  "start.documents": "Documents",
   "nav.more": "More",
   "nav.audit": "Audit trail",
   "nav.emergency": "Emergency cards",
@@ -116,6 +117,7 @@
   "stepUp.action.handover": "Complete the handover",
   "stepUp.action.factor": "Set up the second factor",
   "nav.reports": "Reports",
+  "nav.documents": "Documents",
   "otherAccount": "This browser is now signed in as {name}. Whatever was not saved yet on the page before was discarded.",
   "otherAccount.close": "Got it"
 }

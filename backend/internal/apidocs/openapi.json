@@ -12100,7 +12100,8 @@
               "EXPORT_KIND_PARTICIPANTS_PDF",
               "EXPORT_KIND_ENROLMENTS_CSV",
               "EXPORT_KIND_TEACHER_YEAR_CSV",
-              "EXPORT_KIND_MEAL_LINES_CSV"
+              "EXPORT_KIND_MEAL_LINES_CSV",
+              "EXPORT_KIND_YEAR_REPORTS_PDF"
             ],
             "type": "string"
           },
@@ -22663,6 +22664,29 @@
         },
         "type": "object"
       },
+      "schulkern.learning.v1.CorrectYearReportRequest": {
+        "description": "Begins a correction.",
+        "properties": {
+          "academicYearId": {
+            "description": "The school year of the report.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "UUID of the child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.CorrectYearReportResponse": {
+        "description": "Empty answer: the correction is open.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.learning.v1.CreateYearReportTemplateRequest": {
         "description": "Makes a template of the current school year.",
         "properties": {
@@ -22723,6 +22747,203 @@
         "properties": {},
         "type": "object"
       },
+      "schulkern.learning.v1.FamilyYearReport": {
+        "description": "A finished report the family may read.",
+        "properties": {
+          "academicYearId": {
+            "description": "UUID of the school year.",
+            "type": "string"
+          },
+          "earlier": {
+            "description": "A later version replaces this one.",
+            "type": "boolean"
+          },
+          "firstName": {
+            "description": "Her first name.",
+            "type": "string"
+          },
+          "fresh": {
+            "description": "The family has read access for less than two weeks.",
+            "type": "boolean"
+          },
+          "infoOnly": {
+            "description": "The caller is entered for information only.",
+            "type": "boolean"
+          },
+          "studentId": {
+            "description": "UUID of the child.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The title of the report.",
+            "type": "string"
+          },
+          "version": {
+            "$ref": "#/components/schemas/schulkern.learning.v1.YearReportVersion",
+            "description": "The version; `earlier` ones follow the last one. The family counts only what it could read: its first one is number 1, also when the school had taken one back before."
+          },
+          "yearName": {
+            "description": "The name of the school year.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.FinishYearReportRequest": {
+        "description": "Finishes a report.",
+        "properties": {
+          "academicYearId": {
+            "description": "The school year of the report.",
+            "type": "string"
+          },
+          "contentSha256": {
+            "description": "The checksum of the preview the caller read.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "overrideReason": {
+            "description": "Why it is finished although something is empty (at most 500 characters); stored and audited.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "UUID of the child.",
+            "type": "string"
+          },
+          "visibleFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day the family reads it as the preview said; absent for at once. ABORTED \"stale\" when it is another one by now."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.FinishYearReportResponse": {
+        "description": "The finished version.",
+        "properties": {
+          "version": {
+            "description": "Its number.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.GetFinishedYearReportRequest": {
+        "description": "Asks for a finished report.",
+        "properties": {
+          "academicYearId": {
+            "description": "The school year of the report.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "UUID of the child.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version; 0 for the last one.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.GetFinishedYearReportResponse": {
+        "description": "A finished report as the family reads it.",
+        "properties": {
+          "language": {
+            "description": "The language of the texts.",
+            "type": "string"
+          },
+          "others": {
+            "description": "Them.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.FamilyYearReport"
+            },
+            "type": "array"
+          },
+          "report": {
+            "$ref": "#/components/schemas/schulkern.learning.v1.FamilyYearReport",
+            "description": "This version, and the other reports of the child the caller may read."
+          },
+          "schoolName": {
+            "description": "The name of the school.",
+            "type": "string"
+          },
+          "sections": {
+            "description": "The sections.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.YearReportTextSection"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "The title with the name of the child as it was then.",
+            "type": "string"
+          },
+          "yearLine": {
+            "description": "\"Schuljahr 2026/27\" in the language of the report.",
+            "type": "string"
+          },
+          "yearName": {
+            "description": "The school year.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.GetYearReportFileRequest": {
+        "description": "Asks for a part of the PDF of a finished report.",
+        "properties": {
+          "academicYearId": {
+            "description": "The school year of the report.",
+            "type": "string"
+          },
+          "offset": {
+            "description": "The first byte wanted; 0 begins the file.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "studentId": {
+            "description": "UUID of the child.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version; 0 for the last one the caller may read.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "view": {
+            "description": "The view of a person with several roles: in the view of the family she reads what the family reads, from its day on.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.GetYearReportFileResponse": {
+        "description": "A part of the PDF.",
+        "properties": {
+          "part": {
+            "$ref": "#/components/schemas/schulkern.learning.v1.YearReportFilePart",
+            "description": "The part."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.learning.v1.GetYearReportPeopleRequest": {
         "description": "Asks who can write in the reports of a template.",
         "properties": {
@@ -22749,6 +22970,31 @@
               "type": "string"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.GetYearReportPrintFileRequest": {
+        "description": "Asks for a part of a print.",
+        "properties": {
+          "offset": {
+            "description": "The first byte wanted; 0 begins the file.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "printId": {
+            "description": "UUID of the print.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.GetYearReportPrintFileResponse": {
+        "description": "A part of the print.",
+        "properties": {
+          "part": {
+            "$ref": "#/components/schemas/schulkern.learning.v1.YearReportFilePart",
+            "description": "The part."
           }
         },
         "type": "object"
@@ -22793,6 +23039,24 @@
           "template": {
             "$ref": "#/components/schemas/schulkern.learning.v1.YearReportTemplate",
             "description": "The template."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.ListMyYearReportsRequest": {
+        "description": "Asks for the finished reports of the caller's family.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.learning.v1.ListMyYearReportsResponse": {
+        "description": "The finished reports, the newest school year first.",
+        "properties": {
+          "reports": {
+            "description": "The reports.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.FamilyYearReport"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -22905,6 +23169,10 @@
             "description": "The school has no template for this school year.",
             "type": "boolean"
           },
+          "print": {
+            "$ref": "#/components/schemas/schulkern.learning.v1.YearReportPrint",
+            "description": "The office only: the last print the caller asked for, until it is deleted."
+          },
           "reports": {
             "description": "The reports, by class and name.",
             "items": {
@@ -22929,6 +23197,13 @@
           "yearName": {
             "description": "The name of the school year.",
             "type": "string"
+          },
+          "years": {
+            "description": "The school years with reports, the last one first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.YearReportOption"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -22983,6 +23258,89 @@
               "string",
               "integer"
             ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.PreviewYearReportRequest": {
+        "description": "Asks for the preview of a report.",
+        "properties": {
+          "academicYearId": {
+            "description": "The school year; empty for the current one.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "UUID of the child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.PreviewYearReportResponse": {
+        "description": "What finishing a report would make of it.",
+        "properties": {
+          "contentSha256": {
+            "description": "The checksum of the content, for FinishYearReport.",
+            "type": "string"
+          },
+          "gaps": {
+            "description": "What is still empty.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.YearReportGap"
+            },
+            "type": "array"
+          },
+          "pdf": {
+            "contentEncoding": "base64",
+            "description": "The report as a PDF with *Entwurf* across every page.",
+            "type": "string"
+          },
+          "readers": {
+            "description": "The first names and last names of those who will be told and read it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "visibleFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day they read it, while that day lies ahead; absent: at once."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.RequestYearReportPrintRequest": {
+        "description": "Asks for a print; the filters combine, an empty one takes all.",
+        "properties": {
+          "academicYearId": {
+            "description": "The school year.",
+            "type": "string"
+          },
+          "classId": {
+            "description": "The class.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site.",
+            "type": "string"
+          },
+          "templateId": {
+            "description": "The template.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.RequestYearReportPrintResponse": {
+        "description": "The print.",
+        "properties": {
+          "printId": {
+            "description": "UUID of the print.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -23365,6 +23723,10 @@
               "integer"
             ]
           },
+          "tellFamilies": {
+            "description": "With visible_from: the caller was asked and wants the families of the finished reports told at once. Without it a day that has come, or none, answers FAILED_PRECONDITION \"tells:\u003creports\u003e:\u003cfamilies\u003e\" while such reports wait, and nothing is saved.",
+            "type": "boolean"
+          },
           "templateId": {
             "description": "UUID of the template.",
             "type": "string"
@@ -23372,6 +23734,10 @@
           "title": {
             "description": "The title of the report.",
             "type": "string"
+          },
+          "visibleFrom": {
+            "$ref": "#/components/schemas/schulkern.learning.v1.YearReportDay",
+            "description": "The first day families read the finished reports, or none. A finished report they were not told about follows it."
           }
         },
         "type": "object"
@@ -23447,6 +23813,10 @@
             "description": "UUID of the school year.",
             "type": "string"
           },
+          "canFinish": {
+            "description": "The caller may finish the report, or begin a correction.",
+            "type": "boolean"
+          },
           "className": {
             "description": "Her class.",
             "type": "string"
@@ -23455,8 +23825,17 @@
             "description": "Her coach; empty for none.",
             "type": "string"
           },
+          "correcting": {
+            "description": "A correction of the version is open. Whoever does not write in it reads the version meanwhile.",
+            "type": "boolean"
+          },
           "done": {
             "description": "How many parts are written or left out; only with `whole`.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "familyReads": {
+            "description": "The version the family reads today, as it counts them; 0 while it can read none.",
             "format": "int32",
             "type": "integer"
           },
@@ -23504,6 +23883,17 @@
             "description": "UUID of the child.",
             "type": "string"
           },
+          "text": {
+            "description": "The finished report as it is read, instead of the fields.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.YearReportTextSection"
+            },
+            "type": "array"
+          },
+          "textTitle": {
+            "description": "With `text`: its title with the name of the child as it was then, \"Jahresbericht Julia Widmer\".",
+            "type": "string"
+          },
           "title": {
             "description": "The title of the report.",
             "type": "string"
@@ -23513,9 +23903,17 @@
             "format": "int32",
             "type": "integer"
           },
+          "version": {
+            "$ref": "#/components/schemas/schulkern.learning.v1.YearReportVersion",
+            "description": "The last finished version; absent while there is none. While `sections` has fields a correction of it is open."
+          },
           "whole": {
             "description": "The caller reads and writes the whole report; else only fields of her own.",
             "type": "boolean"
+          },
+          "yearLine": {
+            "description": "With `text`: \"Schuljahr 2026/27\" in the language of the report.",
+            "type": "string"
           },
           "yearName": {
             "description": "The name of the school year.",
@@ -23670,6 +24068,16 @@
         },
         "type": "object"
       },
+      "schulkern.learning.v1.YearReportDay": {
+        "description": "A day of the timeline of a template that may be empty.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Absent: none."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.learning.v1.YearReportField": {
         "description": "A field of a report as it stands.",
         "properties": {
@@ -23791,6 +24199,30 @@
         },
         "type": "object"
       },
+      "schulkern.learning.v1.YearReportFilePart": {
+        "description": "A part of a file. The client asks for the next part until it has all bytes.",
+        "properties": {
+          "data": {
+            "contentEncoding": "base64",
+            "description": "The bytes from the offset on.",
+            "type": "string"
+          },
+          "fileName": {
+            "description": "The suggested name of the file.",
+            "type": "string"
+          },
+          "sha256": {
+            "description": "The SHA-256 of the whole file.",
+            "type": "string"
+          },
+          "size": {
+            "description": "The size of the whole file.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.learning.v1.YearReportForm": {
         "description": "What the coach and the office may set for a child's reports; nobody else gets it.",
         "properties": {
@@ -23806,6 +24238,23 @@
             "description": "How many texts edited by hand are older than the last change of her name or form; 0 when there is nothing to check.",
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.YearReportGap": {
+        "description": "Something that is still empty in a report.",
+        "properties": {
+          "name": {
+            "description": "The name of the field.",
+            "type": "string"
+          },
+          "responsible": {
+            "description": "Who has to write it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -23875,6 +24324,20 @@
         },
         "type": "object"
       },
+      "schulkern.learning.v1.YearReportParagraph": {
+        "description": "A paragraph of a finished report.",
+        "properties": {
+          "heading": {
+            "description": "The subheading above it; empty for none.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.learning.v1.YearReportPeopleList": {
         "description": "The people of a block.",
         "properties": {
@@ -23914,6 +24377,47 @@
         },
         "type": "object"
       },
+      "schulkern.learning.v1.YearReportPrint": {
+        "description": "A print of finished reports.",
+        "properties": {
+          "classId": {
+            "description": "The class.",
+            "type": "string"
+          },
+          "label": {
+            "description": "What was asked for: \"2026/27 · Lernwil · Mittelstufe\".",
+            "type": "string"
+          },
+          "printId": {
+            "description": "UUID of the print.",
+            "type": "string"
+          },
+          "reports": {
+            "description": "How many reports it holds, once it is ready.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "siteId": {
+            "description": "The filter it was asked with; empty for all.",
+            "type": "string"
+          },
+          "state": {
+            "description": "Its state.",
+            "enum": [
+              "YEAR_REPORT_PRINT_STATE_UNSPECIFIED",
+              "YEAR_REPORT_PRINT_STATE_QUEUED",
+              "YEAR_REPORT_PRINT_STATE_READY",
+              "YEAR_REPORT_PRINT_STATE_FAILED"
+            ],
+            "type": "string"
+          },
+          "templateId": {
+            "description": "The template.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.learning.v1.YearReportRow": {
         "description": "A report in the list.",
         "properties": {
@@ -23933,10 +24437,22 @@
             "description": "Her coach; empty for none.",
             "type": "string"
           },
+          "correcting": {
+            "description": "A correction of a finished version is open.",
+            "type": "boolean"
+          },
           "done": {
             "description": "How many parts are written or left out.",
             "format": "int32",
             "type": "integer"
+          },
+          "exception": {
+            "description": "It was finished with a reason although something was empty.",
+            "type": "boolean"
+          },
+          "finished": {
+            "description": "The report is finished; a report under correction is not.",
+            "type": "boolean"
           },
           "grade": {
             "description": "Her grade (0 to 12).",
@@ -24198,6 +24714,10 @@
             "description": "Who changed the title, the guide, the enclosure or the team last; empty when the account no longer exists.",
             "type": "string"
           },
+          "visibleFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day families read its finished reports; absent: at once."
+          },
           "yearLine": {
             "description": "The line of the school year at the head of every report, in its language: \"Schuljahr 2026/27\".",
             "type": "string"
@@ -24249,6 +24769,59 @@
           "yearName": {
             "description": "The name of its school year, such as \"2026/27\".",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.YearReportTextSection": {
+        "description": "A section of a finished report as it is read.",
+        "properties": {
+          "paragraphs": {
+            "description": "Its paragraphs.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.learning.v1.YearReportParagraph"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "Its title; empty for none.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.learning.v1.YearReportVersion": {
+        "description": "A finished version of a report.",
+        "properties": {
+          "exception": {
+            "description": "It was finished with a reason although something was empty; never set for the family.",
+            "type": "boolean"
+          },
+          "familyVersion": {
+            "description": "For the staff: which version it is for the family, as its page and the PDF count them; a version that was taken back before its day is in no count of theirs. 0 for one the family never reads.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "finishedByName": {
+            "description": "Who finished it; empty for the family and when the account is gone.",
+            "type": "string"
+          },
+          "finishedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day it was finished."
+          },
+          "pdfSha256": {
+            "description": "The SHA-256 of its PDF; empty for the family.",
+            "type": "string"
+          },
+          "version": {
+            "description": "1 for the first one.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "visibleFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day the family reads it; absent for a version it never reads."
           }
         },
         "type": "object"
@@ -51732,9 +52305,253 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.learning.v1.YearReportService/CorrectYearReport": {
+      "post": {
+        "description": "Begins a correction with every text of the last version. FAILED_PRECONDITION \"not_finished\" when no finished version stands.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Year report: hand on for reading, finish, correct as a new version\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "operationId": "YearReportService_CorrectYearReport",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "academicYearId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.learning.v1.CorrectYearReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.learning.v1.CorrectYearReportResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Begins a correction with every text of the last version.",
+        "tags": [
+          "YearReportService"
+        ],
+        "x-schulkern-action": "learning.year_report.finish",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "learning",
+        "x-schulkern-profiles-row": "Year report: hand on for reading, finish, correct as a new version",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "not_finished"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.learning.v1.YearReportService/FinishYearReport": {
+      "post": {
+        "description": "Finishes a report as a version that nothing changes any more. ABORTED \"stale\" when the report is not the one of the preview any more, FAILED_PRECONDITION \"gaps\" when something is empty and no reason is given, \"finished\" when it is finished already.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Year report: hand on for reading, finish, correct as a new version\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "operationId": "YearReportService_FinishYearReport",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "academicYearId": "\u003cid from a List... answer\u003e",
+                "contentSha256": "\u003ccontent sha256\u003e",
+                "visibleFrom": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.learning.v1.FinishYearReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.learning.v1.FinishYearReportResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Finishes a report as a version that nothing changes any more.",
+        "tags": [
+          "YearReportService"
+        ],
+        "x-schulkern-action": "learning.year_report.finish",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "ABORTED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "learning",
+        "x-schulkern-profiles-row": "Year report: hand on for reading, finish, correct as a new version",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "stale",
+          "gaps",
+          "finished"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.learning.v1.YearReportService/GetFinishedYearReport": {
+      "post": {
+        "description": "Reads a finished report as the family may read it. PERMISSION_DENIED \"year_report\" before its day and for another family.\n\nRights: roles GUARDIAN, STUDENT_OS (row \"Year report, finished\" of PROFILES §3); a read-only key may call it. Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "operationId": "YearReportService_GetFinishedYearReport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "academicYearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "version": 1
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.learning.v1.GetFinishedYearReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.learning.v1.GetFinishedYearReportResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads a finished report as the family may read it.",
+        "tags": [
+          "YearReportService"
+        ],
+        "x-schulkern-action": "learning.year_report.family",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "learning",
+        "x-schulkern-profiles-row": "Year report, finished",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "year_report"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.learning.v1.YearReportService/GetYearReport": {
       "post": {
-        "description": "Reads the report of one child as it stands: automatic texts are filled in now. PERMISSION_DENIED \"year_report\" and FAILED_PRECONDITION \"not_open\" as above.\n\nRights: roles TEACHER, CARE_STAFF, SCHOOL_ADMIN (row \"Year report, a draft\" of PROFILES §3); a read-only key may call it. Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "description": "Reads the report of one child as it stands: automatic texts are filled in now. PERMISSION_DENIED \"year_report\" and FAILED_PRECONDITION \"not_open\" as above.\n\nRights: roles TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Year report, a draft\" of PROFILES §3); a read-only key may call it. Only while the feature learning is on; otherwise UNIMPLEMENTED.",
         "operationId": "YearReportService_GetYearReport",
         "requestBody": {
           "content": {
@@ -51781,7 +52598,7 @@
         "tags": [
           "YearReportService"
         ],
-        "x-schulkern-action": "learning.year_report.write",
+        "x-schulkern-action": "learning.year_report.list",
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
           "PERMISSION_DENIED",
@@ -51797,8 +52614,219 @@
         ],
         "x-schulkern-roles": [
           "TEACHER",
+          "SECRETARY",
           "CARE_STAFF",
           "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.learning.v1.YearReportService/GetYearReportFile": {
+      "post": {
+        "description": "Reads a part of the PDF of a finished report. The staff that read finished reports, and the family from its day on. PERMISSION_DENIED \"year_report\", also for a version the caller may not read yet.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, CARE_STAFF, SCHOOL_ADMIN (row \"Year report, finished\" of PROFILES §3); a read-only key may call it. Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "operationId": "YearReportService_GetYearReportFile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "academicYearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "version": 1,
+                "view": "ROLE_GUARDIAN"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.learning.v1.GetYearReportFileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.learning.v1.GetYearReportFileResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads a part of the PDF of a finished report.",
+        "tags": [
+          "YearReportService"
+        ],
+        "x-schulkern-action": "learning.year_report.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "learning",
+        "x-schulkern-profiles-row": "Year report, finished",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "year_report"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.learning.v1.YearReportService/GetYearReportPrintFile": {
+      "post": {
+        "description": "Reads a part of a print that is ready. Only for who asked for it: NOT_FOUND \"print\" for everyone else and once it is deleted.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Year report, finished\" of PROFILES §3); a read-only key may call it. Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "operationId": "YearReportService_GetYearReportPrintFile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "printId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.learning.v1.GetYearReportPrintFileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.learning.v1.GetYearReportPrintFileResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads a part of a print that is ready.",
+        "tags": [
+          "YearReportService"
+        ],
+        "x-schulkern-action": "learning.year_report.print",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "learning",
+        "x-schulkern-profiles-row": "Year report, finished",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "print"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.learning.v1.YearReportService/ListMyYearReports": {
+      "post": {
+        "description": "Lists the finished reports of the caller's children, or her own, that she may read today. PERMISSION_DENIED for other roles.\n\nRights: roles GUARDIAN, STUDENT_OS (row \"Year report, finished\" of PROFILES §3); a read-only key may call it. Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "operationId": "YearReportService_ListMyYearReports",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.learning.v1.ListMyYearReportsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.learning.v1.ListMyYearReportsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Lists the finished reports of the caller's children, or her own, that she may read today.",
+        "tags": [
+          "YearReportService"
+        ],
+        "x-schulkern-action": "learning.year_report.family",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "learning",
+        "x-schulkern-profiles-row": "Year report, finished",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS"
         ],
         "x-schulkern-step-up": false,
         "x-schulkern-step-up-when": "",
@@ -51870,6 +52898,162 @@
           "TEACHER",
           "SECRETARY",
           "CARE_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.learning.v1.YearReportService/PreviewYearReport": {
+      "post": {
+        "description": "Reads what finishing the report would make of it: the PDF as a draft, the checksum FinishYearReport asks for, what is still empty and who will read it from when. The child's coach (and deputy) and the school admin; PERMISSION_DENIED \"year_report\" for everyone else, FAILED_PRECONDITION \"finished\" for a finished report.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Year report: hand on for reading, finish, correct as a new version\" of PROFILES §3); a read-only key may call it. Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "operationId": "YearReportService_PreviewYearReport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "academicYearId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.learning.v1.PreviewYearReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.learning.v1.PreviewYearReportResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads what finishing the report would make of it: the PDF as a draft, the checksum FinishYearReport asks for, what is still empty and who will read it from when.",
+        "tags": [
+          "YearReportService"
+        ],
+        "x-schulkern-action": "learning.year_report.finish",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "learning",
+        "x-schulkern-profiles-row": "Year report: hand on for reading, finish, correct as a new version",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "year_report",
+          "finished"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.learning.v1.YearReportService/RequestYearReportPrint": {
+      "post": {
+        "description": "Asks for all finished reports of a site, class or template in one PDF, which a job makes. The office. While such a print of the caller is being made it is answered again. FAILED_PRECONDITION \"none_finished\" when there is none.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Year report, finished\" of PROFILES §3). Only while the feature learning is on; otherwise UNIMPLEMENTED.",
+        "operationId": "YearReportService_RequestYearReportPrint",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "academicYearId": "\u003cid from a List... answer\u003e",
+                "siteId": "\u003cid from a List... answer\u003e",
+                "classId": "\u003cid from a List... answer\u003e",
+                "templateId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.learning.v1.RequestYearReportPrintRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.learning.v1.RequestYearReportPrintResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Asks for all finished reports of a site, class or template in one PDF, which a job makes.",
+        "tags": [
+          "YearReportService"
+        ],
+        "x-schulkern-action": "learning.year_report.print",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "learning",
+        "x-schulkern-profiles-row": "Year report, finished",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "none_finished"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -53280,7 +54464,15 @@
                 "rowVersion": "\u003cnumber\u003e",
                 "title": "\u003ctitle\u003e",
                 "guide": "\u003cguide\u003e",
-                "enclosesOverview": "\u003ctrue or false: ask the person\u003e"
+                "enclosesOverview": "\u003ctrue or false: ask the person\u003e",
+                "visibleFrom": {
+                  "day": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  }
+                },
+                "tellFamilies": "\u003ctrue or false: ask the person\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.learning.v1.SaveYearReportTemplateRequest"

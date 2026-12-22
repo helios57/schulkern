@@ -81,6 +81,11 @@ export enum ExportKind {
    * school. The subject is the month, "2026-11".
    */
   EXPORT_KIND_MEAL_LINES_CSV = 5,
+  /**
+   * EXPORT_KIND_YEAR_REPORTS_PDF - The finished year reports of a school year in one PDF, written by the feature learning. The subject is the school year and what the
+   * office chose, "2026/27 · Lernwil".
+   */
+  EXPORT_KIND_YEAR_REPORTS_PDF = 6,
   UNRECOGNIZED = -1,
 }
 
@@ -104,6 +109,9 @@ export function exportKindFromJSON(object: any): ExportKind {
     case 5:
     case "EXPORT_KIND_MEAL_LINES_CSV":
       return ExportKind.EXPORT_KIND_MEAL_LINES_CSV;
+    case 6:
+    case "EXPORT_KIND_YEAR_REPORTS_PDF":
+      return ExportKind.EXPORT_KIND_YEAR_REPORTS_PDF;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -125,6 +133,8 @@ export function exportKindToJSON(object: ExportKind): string {
       return "EXPORT_KIND_TEACHER_YEAR_CSV";
     case ExportKind.EXPORT_KIND_MEAL_LINES_CSV:
       return "EXPORT_KIND_MEAL_LINES_CSV";
+    case ExportKind.EXPORT_KIND_YEAR_REPORTS_PDF:
+      return "EXPORT_KIND_YEAR_REPORTS_PDF";
     case ExportKind.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

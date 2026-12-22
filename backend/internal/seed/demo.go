@@ -203,6 +203,9 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 			             ('PUBLIC', 'Öffentlich', 'Website, Flyer und Zeitung')) d (reach, name, description) WHERE a.reach = d.reach`); err != nil {
 			return err
 		}
+		if err := clearReports(ctx, tx, now); err != nil {
+			return err
+		}
 		// The module catalog (it names subjects and teachers) and the roster go first (classes name
 		// their teachers, whose accounts go next); they are written
 		// again below, around the personas' accounts.
@@ -323,7 +326,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if err := writeDemoYear(ctx, tx, now, accounts); err != nil {
 			return fmt.Errorf("school year: %w", err)
 		}
-		if err := writeDemoReports(ctx, tx, now, accounts); err != nil {
+		if err := writeDemoReports(ctx, tx, blobs, now, accounts); err != nil {
 			return fmt.Errorf("year reports: %w", err)
 		}
 		// The trail was emptied above, so every row now is the seed's own.

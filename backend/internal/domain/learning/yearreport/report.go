@@ -42,6 +42,7 @@ type report struct {
 	version       int64
 	changed, seen *time.Time
 	fields        map[fieldKey]stored1
+	versions      []version
 }
 
 // fieldKey names a field of a report.
@@ -125,10 +126,16 @@ func loadChildren(ctx context.Context, db Querier, today time.Time, y year, ids 
 	var in string
 	var k fieldKey
 	var f stored1
-	_, err = pgx.ForEachRow(rows, []any{&in, &k.block, &f.sentence, &f.text, &f.omitted, &f.by, &f.at, &f.version}, func() error {
+	if _, err = pgx.ForEachRow(rows, []any{&in, &k.block, &f.sentence, &f.text, &f.omitted, &f.by, &f.at, &f.version}, func() error {
 		begun[in].fields[k] = f
 		return nil
-	})
+	}); err != nil {
+		return nil, err
+	}
+	versions, err := loadVersions(ctx, db, reports)
+	for id, v := range versions {
+		begun[id].versions = v
+	}
 	return out, err
 }
 
@@ -163,8 +170,12 @@ type chapter struct {
 	fields    []*field
 }
 
-// render computes a report: every field of the template that is not archived, in the order of the report.
+// render computes a report: every field of the template that is not archived, in the order of the report; for a correction those of the
+// version it corrects.
 func render(t *template, c *child, school string, admins []person) []*chapter {
+	if last, ok := c.report.last(); ok {
+		return frozenChapters(c, last.content, admins)
+	}
 	fs := c.facts(school, t.yearName)
 	var out []*chapter
 	for _, s := range t.live() {
@@ -228,7 +239,7 @@ func (f *field) compute(t *template, fs facts) {
 	case f.saved.text != nil:
 		if *f.saved.text != "" {
 			f.spans = []span{{text: *f.saved.text}}
-			f.state, f.adapted = written, b.kind != kindFree
+			f.state, f.adapted = written, b.kind != kindFree && b.kind != kindFrozen
 		} else if b.kind == kindStandard || b.optional {
 			f.state, f.adapted = empty, b.kind == kindStandard
 		} else {
@@ -274,15 +285,15 @@ func progress(chapters []*chapter) (done, total int) {
 type caller struct {
 	id    string
 	admin bool
-	// office: the secretary or the school admin.
-	office bool
-	today  time.Time
+	// office: the secretary or the school admin; teacher: she reads every finished report.
+	office, teacher bool
+	today           time.Time
 	// coaches are the coaches she acts for today: herself, and those whose deputy she is.
 	coaches map[string]bool
 }
 
 func callerOf(ctx context.Context, db Querier, p session.Principal, today time.Time) (caller, error) {
-	c := caller{id: p.UserID, admin: p.Roles.Has(authz.RoleSchoolAdmin), office: p.Roles&authz.Office != 0, today: today, coaches: map[string]bool{}}
+	c := caller{id: p.UserID, admin: p.Roles.Has(authz.RoleSchoolAdmin), office: p.Roles&authz.Office != 0, teacher: p.Roles.Has(authz.RoleTeacher), today: today, coaches: map[string]bool{}}
 	if !p.Roles.Has(authz.RoleTeacher) {
 		return c, nil
 	}
@@ -325,6 +336,19 @@ func (c caller) isCoachToday(ctx context.Context, db Querier, studentID string) 
 	return coach != "" && c.coaches[coach], err
 }
 
+// readsFinished reports whether she reads the finished reports of a template: the office, every teacher, and care staff in its team.
+func (c caller) readsFinished(t *template) bool {
+	return c.office || c.teacher || (t.teamCare && t.inTeam(c.id))
+}
+
+// opens reports whether she opens the report of a child, as its draft or as what is finished of it. The page, its files and the list ask it.
+func (c caller) opens(t *template, k *child, r rights) bool {
+	if k.report != nil && len(k.report.versions) > 0 && c.readsFinished(t) {
+		return true
+	}
+	return !k.report.finished() && !r.none()
+}
+
 func (r rights) none() bool { return !r.whole && len(r.own) == 0 }
 
 func (r rights) reads(f *field) bool { return r.whole || r.own[f.key.block] }
@@ -348,6 +372,10 @@ func (c caller) rightsOn(t *template, k *child) rights {
 				}
 			}
 		}
+	}
+	// A correction belongs to whoever answers for the whole report: the others read the version meanwhile.
+	if k.report.correcting() {
+		r.own = nil
 	}
 	if c.today.Before(t.opensOn) && !r.none() {
 		return rights{early: true}

@@ -135,11 +135,17 @@ export class ExportsPage {
             ? run.teacherName
               ? 'epochs.exp.what.teacherYear'
               : 'epochs.exp.what.teacherYear.gone'
-            : 'epochs.exp.what.participantsCsv';
+            : run.kind === ExportKind.EXPORT_KIND_YEAR_REPORTS_PDF
+              ? 'epochs.exp.what.yearReports'
+              : 'epochs.exp.what.participantsCsv';
     return this.i18n.t(key, { subject: run.subject, teacher: run.teacherName });
   }
 
   protected detail(run: ExportRun): string {
+    if (run.kind === ExportKind.EXPORT_KIND_YEAR_REPORTS_PDF)
+      return this.i18n.t(run.rows === 1 ? 'epochs.exp.history.reports.one' : 'epochs.exp.history.reports.other', {
+        n: run.rows,
+      });
     return this.i18n.t(
       run.kind === ExportKind.EXPORT_KIND_ENROLMENTS_CSV ||
         run.kind === ExportKind.EXPORT_KIND_TEACHER_YEAR_CSV ||

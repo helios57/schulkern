@@ -236,6 +236,8 @@ type ready struct {
 	// FeedbackToken is the bearer token of the feedback routes (GET /feedback/export, POST
 	// /feedback/{number}/close): a fresh one per process.
 	FeedbackToken string `json:"feedback_token"`
+	// Blobs is the directory of the stored files: a journey shows what happens when they are lost.
+	Blobs string `json:"blobs"`
 }
 
 func run(ctx context.Context, getenv func(string) string, stdout io.Writer) error {
@@ -433,7 +435,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		_ = a.Shutdown(context.Background())
 		return err
 	}
-	line, _ := json.Marshal(ready{URL: baseURL, Control: ctl.url, Token: ctl.token, Database: database, Start: fake.Now().Format(time.RFC3339), FeedbackToken: feedbackToken})
+	line, _ := json.Marshal(ready{URL: baseURL, Control: ctl.url, Token: ctl.token, Database: database, Start: fake.Now().Format(time.RFC3339), FeedbackToken: feedbackToken, Blobs: blobDir})
 	fmt.Fprintln(stdout, string(line))
 
 	select {

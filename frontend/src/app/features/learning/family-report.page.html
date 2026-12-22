@@ -1,0 +1,122 @@
+<a
+  skButton
+  variant="ghost"
+  class="sk-btn--flush sk-self-start"
+  routerLink="/documents"
+  [queryParams]="own() ? {} : { student: student() }"
+  data-e2e="yf.back"
+  ><sk-icon name="back" />{{ i18n.t('learning.docs') }}</a
+>
+
+@if (failed(); as why) {
+  <p class="sk-error" role="alert" data-e2e="yf.failed">
+    <sk-icon name="alert" />{{
+      i18n.t(
+        why === 'denied' ? 'learning.report.denied' : why === 'file' ? 'learning.failed.file' : 'learning.failed.load'
+      )
+    }}
+  </p>
+}
+
+@if (report(); as r) {
+  @let mine = r.report!;
+  <header class="sk-pagehead">
+    <div>
+      <h1 class="sk-h1 sk-yr-title" tabindex="-1" data-e2e="yf.title">{{ r.title }}</h1>
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('learning.year', { year: r.yearName }) }} · {{ r.schoolName }}</p>
+      <div class="sk-cluster">
+        @if (mine.earlier) {
+          <span skChip data-e2e="yf.earlier"
+            ><sk-icon name="back" />{{
+              i18n.t('learning.docs.earlierOf', { n: mine.version!.version, date: date(mine) })
+            }}</span
+          >
+        } @else if (versions().length > 0) {
+          <span skChip tone="primary" data-e2e="yf.version"
+            ><sk-icon name="edit" />{{
+              i18n.t('learning.docs.corrected', { n: mine.version!.version, date: date(mine) })
+            }}</span
+          >
+        }
+      </div>
+    </div>
+    <div class="sk-actions">
+      <button
+        skButton
+        variant="primary"
+        [disabled]="busy()"
+        [attr.aria-busy]="busy()"
+        (click)="pdf()"
+        data-e2e="yf.pdf"
+      >
+        <sk-icon name="download" />{{ i18n.t('learning.docs.pdf') }}
+      </button>
+    </div>
+  </header>
+  @if (past()) {
+    <div class="sk-row sk-row--info" role="note" data-e2e="yf.past">
+      <sk-icon name="info" /><span>{{ i18n.t('learning.docs.past') }}</span>
+    </div>
+  }
+  <div class="sk-cols">
+    <sk-yr-article
+      class="sk-yr-list"
+      [title]="r.title"
+      [yearLine]="r.yearLine"
+      [school]="r.schoolName"
+      [language]="r.language"
+      [sections]="r.sections"
+    />
+    <aside class="sk-vstack sk-yr-side" [attr.aria-label]="i18n.t('learning.docs.more')">
+      @for (o of versions(); track o.version?.version) {
+        <section class="sk-card sk-vstack" data-e2e="yf.other">
+          <h2 class="sk-h3 sk-m0">
+            {{ i18n.t(o.earlier ? 'learning.docs.earlier' : 'learning.docs.newer') }}
+          </h2>
+          <p class="sk-sm sk-m0">
+            {{
+              i18n.t(o.earlier ? 'learning.docs.earlier.text' : 'learning.docs.newer.text', {
+                n: o.version!.version,
+                date: date(o),
+              })
+            }}
+          </p>
+          <a
+            skButton
+            class="sk-self-start"
+            [routerLink]="['/documents/year-reports', o.studentId, o.academicYearId]"
+            [queryParams]="o.earlier ? { version: o.version!.version } : {}"
+            data-e2e="yf.other.open"
+            >{{ i18n.t('learning.docs.openVersion', { n: o.version!.version }) }}</a
+          >
+        </section>
+      }
+      @if (years().length > 0) {
+        <section class="sk-card sk-vstack" aria-labelledby="yf-t-old" data-e2e="yf.years">
+          <h2 class="sk-h3 sk-m0" id="yf-t-old">{{ i18n.t('learning.docs.others') }}</h2>
+          <ul class="sk-yr-lines">
+            @for (o of years(); track o.academicYearId) {
+              <li>
+                <span class="sk-grow">{{ name(o) }}</span>
+                <a
+                  skButton
+                  [routerLink]="['/documents/year-reports', o.studentId, o.academicYearId]"
+                  [attr.aria-label]="i18n.t('learning.docs.read.of', { name: name(o), version: o.version!.version })"
+                  data-e2e="yf.years.read"
+                  >{{ i18n.t('learning.docs.read') }}</a
+                >
+              </li>
+            }
+          </ul>
+        </section>
+      }
+      @if (mine.infoOnly) {
+        <div class="sk-row sk-row--info" role="note" data-e2e="yf.infoOnly">
+          <sk-icon name="info" /><span>{{ i18n.t('learning.docs.infoOnly', { name: mine.firstName }) }}</span>
+        </div>
+      } @else {
+        <p class="sk-xs sk-muted sk-m0">{{ i18n.t(own() ? 'learning.docs.ask.own' : 'learning.docs.ask') }}</p>
+      }
+    </aside>
+  </div>
+}

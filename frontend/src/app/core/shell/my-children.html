@@ -47,6 +47,16 @@
               ><sk-icon name="chevron"
             /></a>
           }
+          @if (documents() && c.seesTimetable) {
+            <a
+              class="sk-row"
+              routerLink="/documents"
+              [queryParams]="{ student: c.studentId }"
+              data-e2e="shell.child.documents"
+              ><span class="sk-grow sk-strong">{{ i18n.t('shell.start.documents') }}</span
+              ><sk-icon name="chevron"
+            /></a>
+          }
         </li>
       }
     </ul>

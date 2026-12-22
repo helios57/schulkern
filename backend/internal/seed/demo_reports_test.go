@@ -28,6 +28,16 @@ func TestReset_theDemoHasBegunYearReports(t *testing.T) {
 		if n := scalar[int](t, pool, `SELECT count(*) FROM year_report_fields`); n != want {
 			t.Errorf("%d written fields, want %d", n, want)
 		}
+		// The finished one is read by the family of the persona Mirjam Keller, from the day of the reset on.
+		if n := scalar[int](t, pool, `
+			SELECT count(*) FROM year_report_versions v JOIN year_reports r USING (report_id) JOIN students s USING (student_id) JOIN student_guardians g USING (student_id)
+			JOIN guardians m USING (guardian_id) JOIN users u ON u.user_id = m.user_id
+			WHERE s.first_name = 'Leo' AND u.first_name = 'Mirjam' AND r.state = 'FINISHED' AND v.told_at IS NOT NULL AND v.visible_from = '2026-10-05' AND v.override_reason IS NULL`); n != 1 {
+			t.Errorf("%d finished reports for the demo's guardian, want 1", n)
+		}
+		if n := scalar[int](t, pool, `SELECT count(*) FROM background_jobs WHERE kind LIKE 'learning.%'`); n != 0 {
+			t.Errorf("%d jobs of the reports, want none", n)
+		}
 		if n := scalar[int](t, pool, `SELECT count(*) FROM students WHERE sex IS NOT NULL`); n != len(seed.DemoReportChildren) {
 			t.Errorf("the sex of %d children, want %d", n, len(seed.DemoReportChildren))
 		}
@@ -40,12 +50,29 @@ func TestReset_theDemoHasBegunYearReports(t *testing.T) {
 	// A visitor writes for a child without a report and changes a begun one.
 	if _, err := pool.Exec(context.Background(), `
 		INSERT INTO year_reports (student_id, academic_year_id, template_id, created_at)
-		SELECT s.student_id, t.academic_year_id, t.template_id, now() FROM students s, year_report_templates t WHERE s.first_name = 'Mael'`); err != nil {
+		SELECT s.student_id, t.academic_year_id, t.template_id, now() FROM students s, year_report_templates t WHERE s.first_name = 'Samuel'`); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(context.Background(), `UPDATE year_report_fields SET text = 'Text der Besucher'`); err != nil {
 		t.Fatal(err)
 	}
+	// Another one corrects the finished report and asks for a print.
+	if _, err := pool.Exec(context.Background(), `
+		INSERT INTO year_report_versions (report_id, version, content, content_checksum, pdf_sha256, finished_at, visible_from)
+		SELECT report_id, 2, content, content_checksum, repeat('a', 64), finished_at, visible_from FROM year_report_versions`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(context.Background(), `
+		INSERT INTO year_report_prints (requested_by, academic_year_id, state, reports, pdf_sha256, pdf_bytes, created_at, expires_at)
+		SELECT u.user_id, y.academic_year_id, 'READY', 1, repeat('b', 64), 1, '2026-10-05', '2026-10-06' FROM users u, academic_years y WHERE u.first_name = 'Karin' LIMIT 1`); err != nil {
+		t.Fatal(err)
+	}
 	resetAt(t, pool, townsDay)
 	check()
+	if n := scalar[int](t, pool, `SELECT count(*) FROM year_report_prints`); n != 0 {
+		t.Errorf("%d prints of the visitors are left", n)
+	}
+	if n := scalar[int](t, pool, `SELECT count(*) FROM unused_files WHERE file_key IN (repeat('a', 64), repeat('b', 64))`); n != 2 {
+		t.Errorf("%d files of the visitors wait to be deleted, want 2", n)
+	}
 }

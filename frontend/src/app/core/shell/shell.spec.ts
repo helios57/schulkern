@@ -161,8 +161,8 @@ describe('Shell', () => {
       );
     const features = [...new Set(Object.values(featureCatalog).map((entry) => entry.feature))];
     const views: [Role, string[], string[]][] = [
-      [Role.ROLE_GUARDIAN, ['start', 'meals', 'plan', 'post'], []],
-      [Role.ROLE_STUDENT_OS, ['start', 'plan', 'post'], []],
+      [Role.ROLE_GUARDIAN, ['start', 'meals', 'plan', 'documents', 'post'], []],
+      [Role.ROLE_STUDENT_OS, ['start', 'plan', 'documents', 'post'], []],
       [
         Role.ROLE_TEACHER,
         ['start', 'emergency', 'modules', 'meals'],

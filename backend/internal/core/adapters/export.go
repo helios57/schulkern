@@ -28,7 +28,8 @@ const (
 	ExportEnrolmentsCSV   = "ENROLMENTS_CSV"
 	ExportTeacherYearCSV  = "TEACHER_YEAR_CSV"
 	// ExportMealLinesCSV are the lunch lines of a month for the school's accounting (slice 3A.6); its label is the month, "2026-11".
-	ExportMealLinesCSV = "MEAL_LINES_CSV"
+	ExportMealLinesCSV   = "MEAL_LINES_CSV"
+	ExportYearReportsPDF = "YEAR_REPORTS_PDF"
 )
 
 // ExportRun is one row of the history. Subject is the offering or epoch ID, Label its title as the history

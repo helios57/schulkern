@@ -202,6 +202,11 @@ var reads = map[string]bool{
 	"/schulkern.learning.v1.YearReportTemplateService/GetYearReportPeople":      true,
 	"/schulkern.learning.v1.YearReportService/ListYearReports":                  true,
 	"/schulkern.learning.v1.YearReportService/GetYearReport":                    true,
+	"/schulkern.learning.v1.YearReportService/PreviewYearReport":                true,
+	"/schulkern.learning.v1.YearReportService/GetYearReportFile":                true,
+	"/schulkern.learning.v1.YearReportService/ListMyYearReports":                true,
+	"/schulkern.learning.v1.YearReportService/GetFinishedYearReport":            true,
+	"/schulkern.learning.v1.YearReportService/GetYearReportPrintFile":           true,
 }
 
 // ReadOnlyRPC reports whether the RPC only reads.

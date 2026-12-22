@@ -53,6 +53,7 @@
   "start.health": "Salute ed emergenza",
   "start.noChildren": "Al momento nessun figlio è collegato al tuo account.",
   "start.halfDays": "Orario",
+  "start.documents": "Documenti",
   "nav.more": "Altro",
   "nav.audit": "Registro",
   "nav.emergency": "Schede d'emergenza",
@@ -116,6 +117,7 @@
   "stepUp.action.handover": "Concludere il passaggio",
   "stepUp.action.factor": "Configurare il secondo fattore",
   "nav.reports": "Rapporti",
+  "nav.documents": "Documenti",
   "otherAccount": "In questo browser ora è aperto l’account di {name}. Ciò che nella pagina precedente non era ancora salvato è stato scartato.",
   "otherAccount.close": "Ho capito"
 }

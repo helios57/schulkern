@@ -450,6 +450,10 @@ export interface YearReportTemplate {
   yearLine: string;
   /** The title of the report of the made-up child of the examples: "Jahresbericht Mia Muster". */
   exampleTitle: string;
+  /** The first day families read its finished reports; absent: at once. */
+  visibleFrom:
+    | LocalDate
+    | undefined;
   /** How many reports were begun with it; it can be deleted while there are none. */
   reports: number;
 }
@@ -503,7 +507,24 @@ export interface SaveYearReportTemplateRequest {
     | string
     | undefined;
   /** Whether the overview of the modules is enclosed. */
-  enclosesOverview?: boolean | undefined;
+  enclosesOverview?:
+    | boolean
+    | undefined;
+  /** The first day families read the finished reports, or none. A finished report they were not told about follows it. */
+  visibleFrom:
+    | YearReportDay
+    | undefined;
+  /**
+   * With visible_from: the caller was asked and wants the families of the finished reports told at once. Without it a day that has come, or
+   * none, answers FAILED_PRECONDITION "tells:<reports>:<families>" while such reports wait, and nothing is saved.
+   */
+  tellFamilies: boolean;
+}
+
+/** A day of the timeline of a template that may be empty. */
+export interface YearReportDay {
+  /** Absent: none. */
+  day: LocalDate | undefined;
 }
 
 /** What was saved. */
@@ -2231,6 +2252,7 @@ function createBaseYearReportTemplate(): YearReportTemplate {
     updatedByName: "",
     yearLine: "",
     exampleTitle: "",
+    visibleFrom: undefined,
     reports: 0,
   };
 }
@@ -2308,6 +2330,9 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
     }
     if (message.exampleTitle !== "") {
       writer.uint32(178).string(message.exampleTitle);
+    }
+    if (message.visibleFrom !== undefined) {
+      LocalDate.encode(message.visibleFrom, writer.uint32(186).fork()).join();
     }
     if (message.reports !== 0) {
       writer.uint32(192).int32(message.reports);
@@ -2504,6 +2529,14 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
             message.exampleTitle = reader.string();
             continue;
           }
+          case 23: {
+            if (tag !== 186) {
+              break;
+            }
+
+            message.visibleFrom = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
           case 24: {
             if (tag !== 192) {
               break;
@@ -2614,6 +2647,11 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
         : isSet(object.example_title)
         ? globalThis.String(object.example_title)
         : "",
+      visibleFrom: isSet(object.visibleFrom)
+        ? LocalDate.fromJSON(object.visibleFrom)
+        : isSet(object.visible_from)
+        ? LocalDate.fromJSON(object.visible_from)
+        : undefined,
       reports: isSet(object.reports) ? globalThis.Number(object.reports) : 0,
     };
   },
@@ -2686,6 +2724,9 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
     if (message.exampleTitle !== "") {
       obj.exampleTitle = message.exampleTitle;
     }
+    if (message.visibleFrom !== undefined) {
+      obj.visibleFrom = LocalDate.toJSON(message.visibleFrom);
+    }
     if (message.reports !== 0) {
       obj.reports = Math.round(message.reports);
     }
@@ -2725,6 +2766,9 @@ export const YearReportTemplate: MessageFns<YearReportTemplate> = {
     message.updatedByName = object.updatedByName ?? "";
     message.yearLine = object.yearLine ?? "";
     message.exampleTitle = object.exampleTitle ?? "";
+    message.visibleFrom = (object.visibleFrom !== undefined && object.visibleFrom !== null)
+      ? LocalDate.fromPartial(object.visibleFrom)
+      : undefined;
     message.reports = object.reports ?? 0;
     return message;
   },
@@ -3098,6 +3142,8 @@ function createBaseSaveYearReportTemplateRequest(): SaveYearReportTemplateReques
     title: undefined,
     guide: undefined,
     enclosesOverview: undefined,
+    visibleFrom: undefined,
+    tellFamilies: false,
   };
 }
 
@@ -3123,6 +3169,12 @@ export const SaveYearReportTemplateRequest: MessageFns<SaveYearReportTemplateReq
     }
     if (message.enclosesOverview !== undefined) {
       writer.uint32(48).bool(message.enclosesOverview);
+    }
+    if (message.visibleFrom !== undefined) {
+      YearReportDay.encode(message.visibleFrom, writer.uint32(58).fork()).join();
+    }
+    if (message.tellFamilies !== false) {
+      writer.uint32(64).bool(message.tellFamilies);
     }
     return writer;
   },
@@ -3188,6 +3240,22 @@ export const SaveYearReportTemplateRequest: MessageFns<SaveYearReportTemplateReq
             message.enclosesOverview = reader.bool();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.visibleFrom = YearReportDay.decode(reader, reader.uint32());
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.tellFamilies = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3224,6 +3292,16 @@ export const SaveYearReportTemplateRequest: MessageFns<SaveYearReportTemplateReq
         : isSet(object.encloses_overview)
         ? globalThis.Boolean(object.encloses_overview)
         : undefined,
+      visibleFrom: isSet(object.visibleFrom)
+        ? YearReportDay.fromJSON(object.visibleFrom)
+        : isSet(object.visible_from)
+        ? YearReportDay.fromJSON(object.visible_from)
+        : undefined,
+      tellFamilies: isSet(object.tellFamilies)
+        ? globalThis.Boolean(object.tellFamilies)
+        : isSet(object.tell_families)
+        ? globalThis.Boolean(object.tell_families)
+        : false,
     };
   },
 
@@ -3247,6 +3325,12 @@ export const SaveYearReportTemplateRequest: MessageFns<SaveYearReportTemplateReq
     if (message.enclosesOverview !== undefined) {
       obj.enclosesOverview = message.enclosesOverview;
     }
+    if (message.visibleFrom !== undefined) {
+      obj.visibleFrom = YearReportDay.toJSON(message.visibleFrom);
+    }
+    if (message.tellFamilies !== false) {
+      obj.tellFamilies = message.tellFamilies;
+    }
     return obj;
   },
 
@@ -3263,6 +3347,77 @@ export const SaveYearReportTemplateRequest: MessageFns<SaveYearReportTemplateReq
     message.title = object.title ?? undefined;
     message.guide = object.guide ?? undefined;
     message.enclosesOverview = object.enclosesOverview ?? undefined;
+    message.visibleFrom = (object.visibleFrom !== undefined && object.visibleFrom !== null)
+      ? YearReportDay.fromPartial(object.visibleFrom)
+      : undefined;
+    message.tellFamilies = object.tellFamilies ?? false;
+    return message;
+  },
+};
+
+function createBaseYearReportDay(): YearReportDay {
+  return { day: undefined };
+}
+
+export const YearReportDay: MessageFns<YearReportDay> = {
+  encode(message: YearReportDay, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.day !== undefined) {
+      LocalDate.encode(message.day, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): YearReportDay {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseYearReportDay();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.day = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): YearReportDay {
+    return { day: isSet(object.day) ? LocalDate.fromJSON(object.day) : undefined };
+  },
+
+  toJSON(message: YearReportDay): unknown {
+    const obj: any = {};
+    if (message.day !== undefined) {
+      obj.day = LocalDate.toJSON(message.day);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<YearReportDay>): YearReportDay {
+    return YearReportDay.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<YearReportDay>): YearReportDay {
+    const message = createBaseYearReportDay();
+    message.day = (object.day !== undefined && object.day !== null) ? LocalDate.fromPartial(object.day) : undefined;
     return message;
   },
 };

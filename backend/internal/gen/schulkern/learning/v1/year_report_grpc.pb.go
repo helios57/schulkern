@@ -24,11 +24,19 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	YearReportService_ListYearReports_FullMethodName     = "/schulkern.learning.v1.YearReportService/ListYearReports"
-	YearReportService_GetYearReport_FullMethodName       = "/schulkern.learning.v1.YearReportService/GetYearReport"
-	YearReportService_SaveYearReportField_FullMethodName = "/schulkern.learning.v1.YearReportService/SaveYearReportField"
-	YearReportService_SetFirstNameForm_FullMethodName    = "/schulkern.learning.v1.YearReportService/SetFirstNameForm"
-	YearReportService_SeeYearReportFacts_FullMethodName  = "/schulkern.learning.v1.YearReportService/SeeYearReportFacts"
+	YearReportService_ListYearReports_FullMethodName        = "/schulkern.learning.v1.YearReportService/ListYearReports"
+	YearReportService_GetYearReport_FullMethodName          = "/schulkern.learning.v1.YearReportService/GetYearReport"
+	YearReportService_PreviewYearReport_FullMethodName      = "/schulkern.learning.v1.YearReportService/PreviewYearReport"
+	YearReportService_FinishYearReport_FullMethodName       = "/schulkern.learning.v1.YearReportService/FinishYearReport"
+	YearReportService_CorrectYearReport_FullMethodName      = "/schulkern.learning.v1.YearReportService/CorrectYearReport"
+	YearReportService_GetYearReportFile_FullMethodName      = "/schulkern.learning.v1.YearReportService/GetYearReportFile"
+	YearReportService_ListMyYearReports_FullMethodName      = "/schulkern.learning.v1.YearReportService/ListMyYearReports"
+	YearReportService_GetFinishedYearReport_FullMethodName  = "/schulkern.learning.v1.YearReportService/GetFinishedYearReport"
+	YearReportService_RequestYearReportPrint_FullMethodName = "/schulkern.learning.v1.YearReportService/RequestYearReportPrint"
+	YearReportService_GetYearReportPrintFile_FullMethodName = "/schulkern.learning.v1.YearReportService/GetYearReportPrintFile"
+	YearReportService_SaveYearReportField_FullMethodName    = "/schulkern.learning.v1.YearReportService/SaveYearReportField"
+	YearReportService_SetFirstNameForm_FullMethodName       = "/schulkern.learning.v1.YearReportService/SetFirstNameForm"
+	YearReportService_SeeYearReportFacts_FullMethodName     = "/schulkern.learning.v1.YearReportService/SeeYearReportFacts"
 )
 
 // YearReportServiceClient is the client API for YearReportService service.
@@ -47,6 +55,27 @@ type YearReportServiceClient interface {
 	// Reads the report of one child as it stands: automatic texts are filled in now. PERMISSION_DENIED "year_report" and
 	// FAILED_PRECONDITION "not_open" as above.
 	GetYearReport(ctx context.Context, in *GetYearReportRequest, opts ...grpc.CallOption) (*GetYearReportResponse, error)
+	// Reads what finishing the report would make of it: the PDF as a draft, the checksum FinishYearReport asks for, what is still empty and who
+	// will read it from when. The child's coach (and deputy) and the school admin; PERMISSION_DENIED "year_report" for everyone else,
+	// FAILED_PRECONDITION "finished" for a finished report.
+	PreviewYearReport(ctx context.Context, in *PreviewYearReportRequest, opts ...grpc.CallOption) (*PreviewYearReportResponse, error)
+	// Finishes a report as a version that nothing changes any more. ABORTED "stale" when the report is not the one of the preview any more,
+	// FAILED_PRECONDITION "gaps" when something is empty and no reason is given, "finished" when it is finished already.
+	FinishYearReport(ctx context.Context, in *FinishYearReportRequest, opts ...grpc.CallOption) (*FinishYearReportResponse, error)
+	// Begins a correction with every text of the last version. FAILED_PRECONDITION "not_finished" when no finished version stands.
+	CorrectYearReport(ctx context.Context, in *CorrectYearReportRequest, opts ...grpc.CallOption) (*CorrectYearReportResponse, error)
+	// Reads a part of the PDF of a finished report. The staff that read finished reports, and the family from its day on. PERMISSION_DENIED
+	// "year_report", also for a version the caller may not read yet.
+	GetYearReportFile(ctx context.Context, in *GetYearReportFileRequest, opts ...grpc.CallOption) (*GetYearReportFileResponse, error)
+	// Lists the finished reports of the caller's children, or her own, that she may read today. PERMISSION_DENIED for other roles.
+	ListMyYearReports(ctx context.Context, in *ListMyYearReportsRequest, opts ...grpc.CallOption) (*ListMyYearReportsResponse, error)
+	// Reads a finished report as the family may read it. PERMISSION_DENIED "year_report" before its day and for another family.
+	GetFinishedYearReport(ctx context.Context, in *GetFinishedYearReportRequest, opts ...grpc.CallOption) (*GetFinishedYearReportResponse, error)
+	// Asks for all finished reports of a site, class or template in one PDF, which a job makes. The office. While such a print of the caller is
+	// being made it is answered again. FAILED_PRECONDITION "none_finished" when there is none.
+	RequestYearReportPrint(ctx context.Context, in *RequestYearReportPrintRequest, opts ...grpc.CallOption) (*RequestYearReportPrintResponse, error)
+	// Reads a part of a print that is ready. Only for who asked for it: NOT_FOUND "print" for everyone else and once it is deleted.
+	GetYearReportPrintFile(ctx context.Context, in *GetYearReportPrintFileRequest, opts ...grpc.CallOption) (*GetYearReportPrintFileResponse, error)
 	// Saves one field. INVALID_ARGUMENT "field" (none of the report), "sentence" or "too_long:<characters>:<most>"; ABORTED "stale" when
 	// somebody else saved it since: nothing is overwritten.
 	SaveYearReportField(ctx context.Context, in *SaveYearReportFieldRequest, opts ...grpc.CallOption) (*SaveYearReportFieldResponse, error)
@@ -80,6 +109,86 @@ func (c *yearReportServiceClient) GetYearReport(ctx context.Context, in *GetYear
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetYearReportResponse)
 	err := c.cc.Invoke(ctx, YearReportService_GetYearReport_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *yearReportServiceClient) PreviewYearReport(ctx context.Context, in *PreviewYearReportRequest, opts ...grpc.CallOption) (*PreviewYearReportResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PreviewYearReportResponse)
+	err := c.cc.Invoke(ctx, YearReportService_PreviewYearReport_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *yearReportServiceClient) FinishYearReport(ctx context.Context, in *FinishYearReportRequest, opts ...grpc.CallOption) (*FinishYearReportResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(FinishYearReportResponse)
+	err := c.cc.Invoke(ctx, YearReportService_FinishYearReport_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *yearReportServiceClient) CorrectYearReport(ctx context.Context, in *CorrectYearReportRequest, opts ...grpc.CallOption) (*CorrectYearReportResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CorrectYearReportResponse)
+	err := c.cc.Invoke(ctx, YearReportService_CorrectYearReport_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *yearReportServiceClient) GetYearReportFile(ctx context.Context, in *GetYearReportFileRequest, opts ...grpc.CallOption) (*GetYearReportFileResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetYearReportFileResponse)
+	err := c.cc.Invoke(ctx, YearReportService_GetYearReportFile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *yearReportServiceClient) ListMyYearReports(ctx context.Context, in *ListMyYearReportsRequest, opts ...grpc.CallOption) (*ListMyYearReportsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListMyYearReportsResponse)
+	err := c.cc.Invoke(ctx, YearReportService_ListMyYearReports_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *yearReportServiceClient) GetFinishedYearReport(ctx context.Context, in *GetFinishedYearReportRequest, opts ...grpc.CallOption) (*GetFinishedYearReportResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetFinishedYearReportResponse)
+	err := c.cc.Invoke(ctx, YearReportService_GetFinishedYearReport_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *yearReportServiceClient) RequestYearReportPrint(ctx context.Context, in *RequestYearReportPrintRequest, opts ...grpc.CallOption) (*RequestYearReportPrintResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RequestYearReportPrintResponse)
+	err := c.cc.Invoke(ctx, YearReportService_RequestYearReportPrint_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *yearReportServiceClient) GetYearReportPrintFile(ctx context.Context, in *GetYearReportPrintFileRequest, opts ...grpc.CallOption) (*GetYearReportPrintFileResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetYearReportPrintFileResponse)
+	err := c.cc.Invoke(ctx, YearReportService_GetYearReportPrintFile_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -132,6 +241,27 @@ type YearReportServiceServer interface {
 	// Reads the report of one child as it stands: automatic texts are filled in now. PERMISSION_DENIED "year_report" and
 	// FAILED_PRECONDITION "not_open" as above.
 	GetYearReport(context.Context, *GetYearReportRequest) (*GetYearReportResponse, error)
+	// Reads what finishing the report would make of it: the PDF as a draft, the checksum FinishYearReport asks for, what is still empty and who
+	// will read it from when. The child's coach (and deputy) and the school admin; PERMISSION_DENIED "year_report" for everyone else,
+	// FAILED_PRECONDITION "finished" for a finished report.
+	PreviewYearReport(context.Context, *PreviewYearReportRequest) (*PreviewYearReportResponse, error)
+	// Finishes a report as a version that nothing changes any more. ABORTED "stale" when the report is not the one of the preview any more,
+	// FAILED_PRECONDITION "gaps" when something is empty and no reason is given, "finished" when it is finished already.
+	FinishYearReport(context.Context, *FinishYearReportRequest) (*FinishYearReportResponse, error)
+	// Begins a correction with every text of the last version. FAILED_PRECONDITION "not_finished" when no finished version stands.
+	CorrectYearReport(context.Context, *CorrectYearReportRequest) (*CorrectYearReportResponse, error)
+	// Reads a part of the PDF of a finished report. The staff that read finished reports, and the family from its day on. PERMISSION_DENIED
+	// "year_report", also for a version the caller may not read yet.
+	GetYearReportFile(context.Context, *GetYearReportFileRequest) (*GetYearReportFileResponse, error)
+	// Lists the finished reports of the caller's children, or her own, that she may read today. PERMISSION_DENIED for other roles.
+	ListMyYearReports(context.Context, *ListMyYearReportsRequest) (*ListMyYearReportsResponse, error)
+	// Reads a finished report as the family may read it. PERMISSION_DENIED "year_report" before its day and for another family.
+	GetFinishedYearReport(context.Context, *GetFinishedYearReportRequest) (*GetFinishedYearReportResponse, error)
+	// Asks for all finished reports of a site, class or template in one PDF, which a job makes. The office. While such a print of the caller is
+	// being made it is answered again. FAILED_PRECONDITION "none_finished" when there is none.
+	RequestYearReportPrint(context.Context, *RequestYearReportPrintRequest) (*RequestYearReportPrintResponse, error)
+	// Reads a part of a print that is ready. Only for who asked for it: NOT_FOUND "print" for everyone else and once it is deleted.
+	GetYearReportPrintFile(context.Context, *GetYearReportPrintFileRequest) (*GetYearReportPrintFileResponse, error)
 	// Saves one field. INVALID_ARGUMENT "field" (none of the report), "sentence" or "too_long:<characters>:<most>"; ABORTED "stale" when
 	// somebody else saved it since: nothing is overwritten.
 	SaveYearReportField(context.Context, *SaveYearReportFieldRequest) (*SaveYearReportFieldResponse, error)
@@ -156,6 +286,30 @@ func (UnimplementedYearReportServiceServer) ListYearReports(context.Context, *Li
 }
 func (UnimplementedYearReportServiceServer) GetYearReport(context.Context, *GetYearReportRequest) (*GetYearReportResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetYearReport not implemented")
+}
+func (UnimplementedYearReportServiceServer) PreviewYearReport(context.Context, *PreviewYearReportRequest) (*PreviewYearReportResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PreviewYearReport not implemented")
+}
+func (UnimplementedYearReportServiceServer) FinishYearReport(context.Context, *FinishYearReportRequest) (*FinishYearReportResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method FinishYearReport not implemented")
+}
+func (UnimplementedYearReportServiceServer) CorrectYearReport(context.Context, *CorrectYearReportRequest) (*CorrectYearReportResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CorrectYearReport not implemented")
+}
+func (UnimplementedYearReportServiceServer) GetYearReportFile(context.Context, *GetYearReportFileRequest) (*GetYearReportFileResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetYearReportFile not implemented")
+}
+func (UnimplementedYearReportServiceServer) ListMyYearReports(context.Context, *ListMyYearReportsRequest) (*ListMyYearReportsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListMyYearReports not implemented")
+}
+func (UnimplementedYearReportServiceServer) GetFinishedYearReport(context.Context, *GetFinishedYearReportRequest) (*GetFinishedYearReportResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetFinishedYearReport not implemented")
+}
+func (UnimplementedYearReportServiceServer) RequestYearReportPrint(context.Context, *RequestYearReportPrintRequest) (*RequestYearReportPrintResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RequestYearReportPrint not implemented")
+}
+func (UnimplementedYearReportServiceServer) GetYearReportPrintFile(context.Context, *GetYearReportPrintFileRequest) (*GetYearReportPrintFileResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetYearReportPrintFile not implemented")
 }
 func (UnimplementedYearReportServiceServer) SaveYearReportField(context.Context, *SaveYearReportFieldRequest) (*SaveYearReportFieldResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveYearReportField not implemented")
@@ -219,6 +373,150 @@ func _YearReportService_GetYearReport_Handler(srv interface{}, ctx context.Conte
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(YearReportServiceServer).GetYearReport(ctx, req.(*GetYearReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _YearReportService_PreviewYearReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PreviewYearReportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportServiceServer).PreviewYearReport(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportService_PreviewYearReport_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportServiceServer).PreviewYearReport(ctx, req.(*PreviewYearReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _YearReportService_FinishYearReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FinishYearReportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportServiceServer).FinishYearReport(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportService_FinishYearReport_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportServiceServer).FinishYearReport(ctx, req.(*FinishYearReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _YearReportService_CorrectYearReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CorrectYearReportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportServiceServer).CorrectYearReport(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportService_CorrectYearReport_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportServiceServer).CorrectYearReport(ctx, req.(*CorrectYearReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _YearReportService_GetYearReportFile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetYearReportFileRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportServiceServer).GetYearReportFile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportService_GetYearReportFile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportServiceServer).GetYearReportFile(ctx, req.(*GetYearReportFileRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _YearReportService_ListMyYearReports_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMyYearReportsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportServiceServer).ListMyYearReports(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportService_ListMyYearReports_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportServiceServer).ListMyYearReports(ctx, req.(*ListMyYearReportsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _YearReportService_GetFinishedYearReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetFinishedYearReportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportServiceServer).GetFinishedYearReport(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportService_GetFinishedYearReport_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportServiceServer).GetFinishedYearReport(ctx, req.(*GetFinishedYearReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _YearReportService_RequestYearReportPrint_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RequestYearReportPrintRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportServiceServer).RequestYearReportPrint(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportService_RequestYearReportPrint_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportServiceServer).RequestYearReportPrint(ctx, req.(*RequestYearReportPrintRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _YearReportService_GetYearReportPrintFile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetYearReportPrintFileRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(YearReportServiceServer).GetYearReportPrintFile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: YearReportService_GetYearReportPrintFile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(YearReportServiceServer).GetYearReportPrintFile(ctx, req.(*GetYearReportPrintFileRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -291,6 +589,38 @@ var YearReportService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetYearReport",
 			Handler:    _YearReportService_GetYearReport_Handler,
+		},
+		{
+			MethodName: "PreviewYearReport",
+			Handler:    _YearReportService_PreviewYearReport_Handler,
+		},
+		{
+			MethodName: "FinishYearReport",
+			Handler:    _YearReportService_FinishYearReport_Handler,
+		},
+		{
+			MethodName: "CorrectYearReport",
+			Handler:    _YearReportService_CorrectYearReport_Handler,
+		},
+		{
+			MethodName: "GetYearReportFile",
+			Handler:    _YearReportService_GetYearReportFile_Handler,
+		},
+		{
+			MethodName: "ListMyYearReports",
+			Handler:    _YearReportService_ListMyYearReports_Handler,
+		},
+		{
+			MethodName: "GetFinishedYearReport",
+			Handler:    _YearReportService_GetFinishedYearReport_Handler,
+		},
+		{
+			MethodName: "RequestYearReportPrint",
+			Handler:    _YearReportService_RequestYearReportPrint_Handler,
+		},
+		{
+			MethodName: "GetYearReportPrintFile",
+			Handler:    _YearReportService_GetYearReportPrintFile_Handler,
 		},
 		{
 			MethodName: "SaveYearReportField",

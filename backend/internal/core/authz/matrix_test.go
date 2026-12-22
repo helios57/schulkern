@@ -428,10 +428,20 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.learning.v1.YearReportTemplateService/GetYearReportPeople":      schoolAdmin,
 	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTeam":       schoolAdmin,
 	"/schulkern.learning.v1.YearReportService/ListYearReports":                  yearReportListers,
-	"/schulkern.learning.v1.YearReportService/GetYearReport":                    yearReportWriters,
-	"/schulkern.learning.v1.YearReportService/SaveYearReportField":              yearReportWriters,
-	"/schulkern.learning.v1.YearReportService/SetFirstNameForm":                 personReaders,
-	"/schulkern.learning.v1.YearReportService/SeeYearReportFacts":               yearReportWriters,
+	"/schulkern.learning.v1.YearReportService/GetYearReport":                    yearReportListers,
+	// Finishing is the coach's and the school admin's; the finished report is read by the staff and, from its day on, by the family; all of
+	// them are printed by the office (slice 6B.3).
+	"/schulkern.learning.v1.YearReportService/PreviewYearReport":      yearReportFinishers,
+	"/schulkern.learning.v1.YearReportService/FinishYearReport":       yearReportFinishers,
+	"/schulkern.learning.v1.YearReportService/CorrectYearReport":      yearReportFinishers,
+	"/schulkern.learning.v1.YearReportService/GetYearReportFile":      yearReportReaders,
+	"/schulkern.learning.v1.YearReportService/ListMyYearReports":      yearReportFamily,
+	"/schulkern.learning.v1.YearReportService/GetFinishedYearReport":  yearReportFamily,
+	"/schulkern.learning.v1.YearReportService/RequestYearReportPrint": office,
+	"/schulkern.learning.v1.YearReportService/GetYearReportPrintFile": office,
+	"/schulkern.learning.v1.YearReportService/SaveYearReportField":    yearReportWriters,
+	"/schulkern.learning.v1.YearReportService/SetFirstNameForm":       personReaders,
+	"/schulkern.learning.v1.YearReportService/SeeYearReportFacts":     yearReportWriters,
 	// The surveys (slice 2H.1): kept by the school admin, answered by the families, read by teachers (own) and the school admin.
 	"/schulkern.epochs.v1.SurveyService/ListSurveys":         schoolAdmin,
 	"/schulkern.epochs.v1.SurveyService/SaveSurvey":          schoolAdmin,
@@ -543,6 +553,24 @@ var conferenceCancellers = map[string]bool{
 var yearReportListers = map[string]bool{
 	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
 	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
+}
+
+// yearReportFinishers is the row "Year report: hand on for reading, finish, correct": UP-04 (own coachees) and UP-09.
+var yearReportFinishers = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
+}
+
+// yearReportReaders is the row "Year report, finished": the family, every teacher, care staff of the team, the office.
+var yearReportReaders = map[string]bool{
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": false,
+	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
+}
+
+// yearReportFamily is the family's part of that row.
+var yearReportFamily = map[string]bool{
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": false, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
 }
 
 // yearReportWriters is the row "Year report, a draft": UP-04, UP-07 and UP-09; the secretary (UP-12) and the families are denied.
