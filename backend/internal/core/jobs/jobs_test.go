@@ -408,7 +408,7 @@ func TestRun_runsAJobAfterWakeAndEndsWithItsContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() {
-		runner.Run(ctx)
+		<-runner.Start(ctx)
 		close(stopped)
 	}()
 
@@ -450,11 +450,11 @@ func TestRunDue_reportsADatabaseThatIsGone(t *testing.T) {
 	if _, err := runner.RunDue(context.Background()); err == nil {
 		t.Fatal("RunDue must report that the table is gone")
 	}
-	// Run logs it and keeps looking; it ends with its context.
+	// The runner logs it and keeps looking; it ends with its context.
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() {
-		runner.Run(ctx)
+		<-runner.Start(ctx)
 		close(stopped)
 	}()
 	runner.Wake()
@@ -540,7 +540,7 @@ func TestLane_delaysNobody(t *testing.T) {
 	enqueue(t, pool, start, jobs.New{Feature: jobs.FeatureCore, Kind: "test.slow"})
 	ctx, stop := context.WithCancel(context.Background())
 	over := make(chan struct{})
-	go func() { defer close(over); runner.Run(ctx) }()
+	go func() { defer close(over); <-runner.Start(ctx) }()
 	<-entered
 	enqueue(t, pool, start, jobs.New{Feature: jobs.FeatureCore, Kind: "test.mail"})
 	runner.Wake()

@@ -93,7 +93,7 @@ type App struct {
 	jobs       *jobs.Runner
 	notices    *notify.Registry
 	stopJobs   context.CancelFunc
-	jobsDone   chan struct{}       // closed when the job runner has stopped
+	jobsDone   <-chan struct{}     // closed when the job runner has stopped
 	migrations []migrate.Migration // loaded once at start; /readyz compares the database with them
 	served     chan struct{}       // closed when the server has stopped serving
 	serveErr   error               // why it stopped, nil after a Shutdown; read only after served is closed
@@ -126,7 +126,7 @@ type Stats struct {
 // listener is closed.
 func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	a := &App{clock: opts.Clock, log: opts.Log, listener: opts.Listener, served: make(chan struct{}), busy: map[net.Conn]struct{}{},
-		jobsDone: make(chan struct{}), relayDone: make(chan struct{})}
+		relayDone: make(chan struct{})}
 	defer func() {
 		if err == nil {
 			return
@@ -449,10 +449,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// The runner looks for due jobs until Shutdown; what is due is decided by the clock.
 	var runJobs context.Context
 	runJobs, a.stopJobs = context.WithCancel(context.WithoutCancel(ctx))
-	go func() {
-		a.jobs.Run(runJobs)
-		close(a.jobsDone)
-	}()
+	a.jobsDone = a.jobs.Start(runJobs)
 	go func() {
 		if err := a.http.Serve(a.listener); !errors.Is(err, http.ErrServerClosed) {
 			a.serveErr = err

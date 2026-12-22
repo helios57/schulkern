@@ -194,20 +194,32 @@ func (r *Runner) RegisterWithin(kind string, limit time.Duration, h Handler) {
 }
 
 // Lane returns a runner that goes beside this one: whoever registers there delays nobody here. It runs, wakes and ends with this one. Not safe for
-// use next to Run or RunDue.
+// use next to Start or RunDue.
 func (r *Runner) Lane() *Runner {
 	lane := NewRunner(r.pool, r.clock, r.log)
 	r.lanes = append(r.lanes, lane)
 	return lane
 }
 
-// Run looks for due jobs until ctx is done: every PollInterval, and at once after Wake. It returns when its lanes have ended too.
-func (r *Runner) Run(ctx context.Context) {
-	var lanes sync.WaitGroup
-	defer lanes.Wait()
-	for _, lane := range r.lanes {
-		lanes.Go(func() { lane.Run(ctx) })
+// Start looks for due jobs until ctx is done: every PollInterval, and at once after Wake. The channel it returns is closed when the runner and its lanes
+// have ended. Every goroutine of them exists when Start returns, so whoever counts the goroutines of a server that is ready counts them all.
+func (r *Runner) Start(ctx context.Context) <-chan struct{} {
+	lanes := make([]<-chan struct{}, len(r.lanes))
+	for i, lane := range r.lanes {
+		lanes[i] = lane.Start(ctx)
 	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		r.look(ctx)
+		for _, lane := range lanes {
+			<-lane
+		}
+	}()
+	return done
+}
+
+func (r *Runner) look(ctx context.Context) {
 	r.loop.Run(ctx, PollInterval, func(ctx context.Context) {
 		if _, err := r.runDue(ctx); err != nil && ctx.Err() == nil {
 			// The next look follows after the interval: that is the backoff while the database is down.
@@ -219,7 +231,7 @@ func (r *Runner) Run(ctx context.Context) {
 	})
 }
 
-// Wake makes Run look now. Call it after a transaction that enqueued a job has committed.
+// Wake makes the runner look now. Call it after a transaction that enqueued a job has committed.
 func (r *Runner) Wake() {
 	r.loop.Wake()
 	for _, lane := range r.lanes {

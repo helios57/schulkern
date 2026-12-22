@@ -416,7 +416,7 @@ func TestPush_aSilentServiceDelaysNoMail(t *testing.T) {
 	w.runner.Register("test.sign_in_link", func(context.Context, jobs.Job) error { close(mailed); return nil })
 	ctx, stop := context.WithCancel(context.Background())
 	over := make(chan struct{})
-	go func() { defer close(over); w.runner.Run(ctx) }()
+	go func() { defer close(over); <-w.runner.Start(ctx) }()
 	defer func() { stop(); <-over }()
 	w.enqueues(1)
 	w.runner.Wake()
