@@ -785,9 +785,13 @@ func TestAStaleSheetIsRefusedAlone(t *testing.T) {
 	if row(got.Completions, ben).Comment != "von Lukas" || row(got.Completions, tim).Comment != "neu" {
 		t.Errorf("saved: %v", got.Completions)
 	}
-	for name, e := range map[string]*epochsv1.CompletionEntry{"equal to what holds": on(entry(ben, done, "von Lukas", nil, nil), 0), "without a version": entry(ben, done, "ohne", nil, nil)} {
-		if got, err := s.record(lukas, off, e); err != nil || len(got.Errors) != 0 {
-			t.Errorf("%s: %v %v", name, got.GetErrors(), err)
+	// In this order: the save without a version changes what holds.
+	for _, c := range []struct {
+		name  string
+		entry *epochsv1.CompletionEntry
+	}{{"equal to what holds", on(entry(ben, done, "von Lukas", nil, nil), 0)}, {"without a version", entry(ben, done, "ohne", nil, nil)}} {
+		if got, err := s.record(lukas, off, c.entry); err != nil || len(got.Errors) != 0 {
+			t.Errorf("%s: %v %v", c.name, got.GetErrors(), err)
 		}
 	}
 	for round := range 6 {

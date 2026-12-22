@@ -46,7 +46,8 @@ type TeacherServiceClient interface {
 	// else the last of the year; an epoch in its closing week yields to the next while the next one's enrolment
 	// window is open; `pending` and `self_modules` cover every epoch that has not ended). Errors:
 	// INVALID_ARGUMENT "epoch_id" for a malformed epoch_id; NOT_FOUND "epoch" for an unknown epoch_id, or when no
-	// school year holds today or the year has no epoch. An unknown grid_id is no error: the grid is chosen as
+	// school year holds today or the year has no epoch (in the summer, before the next year has one, the last epoch of the year that
+	// ended is drawn). An unknown grid_id is no error: the grid is chosen as
 	// described at the field.
 	GetTeacherWeek(ctx context.Context, in *GetTeacherWeekRequest, opts ...grpc.CallOption) (*GetTeacherWeekResponse, error)
 	// One released offering with its participants and its enrolments. Errors: INVALID_ARGUMENT "offering_id" for
@@ -130,7 +131,8 @@ type TeacherServiceServer interface {
 	// else the last of the year; an epoch in its closing week yields to the next while the next one's enrolment
 	// window is open; `pending` and `self_modules` cover every epoch that has not ended). Errors:
 	// INVALID_ARGUMENT "epoch_id" for a malformed epoch_id; NOT_FOUND "epoch" for an unknown epoch_id, or when no
-	// school year holds today or the year has no epoch. An unknown grid_id is no error: the grid is chosen as
+	// school year holds today or the year has no epoch (in the summer, before the next year has one, the last epoch of the year that
+	// ended is drawn). An unknown grid_id is no error: the grid is chosen as
 	// described at the field.
 	GetTeacherWeek(context.Context, *GetTeacherWeekRequest) (*GetTeacherWeekResponse, error)
 	// One released offering with its participants and its enrolments. Errors: INVALID_ARGUMENT "offering_id" for

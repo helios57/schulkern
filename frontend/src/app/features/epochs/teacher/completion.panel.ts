@@ -63,6 +63,8 @@ export class CompletionPanel {
   protected readonly passMark = computed(() => this.data()?.passPercent);
   /** The saves of each participant run one after the other, so a value typed during a save is sent after it. */
   private readonly queue = new Map<string, Promise<void>>();
+  /** The participants whose last save did not go through: the row says so until it is sent again. */
+  protected readonly unsent = signal<ReadonlySet<string>>(new Set());
   /** The sheets sent without an answer, per participant: one of them may be on the server. */
   private readonly unanswered = new Map<string, Draft[]>();
   /** Moves with every change typed on the screen and every save that was answered: a read that began before it is older than the screen. */
@@ -83,6 +85,11 @@ export class CompletionPanel {
       this.api.changes();
       this.offeringId();
       void untracked(() => this.load());
+    });
+    // The connection is back: what could not be saved is sent once.
+    effect(() => {
+      this.api.connects();
+      untracked(() => this.unsent().forEach((id) => void this.save(id)));
     });
   }
 
@@ -339,6 +346,7 @@ export class CompletionPanel {
       const row = out.completions?.rows.find((r) => r.studentId === id);
       const sent = this.unanswered.get(id) ?? [];
       this.unanswered.delete(id);
+      this.unsent.update((s) => new Set([...s].filter((x) => x !== id)));
       if (row && out.errors.some((e) => e.studentId === id && e.code === 'stale')) {
         // The teacher's own earlier save arrived, only its answer was lost: she goes on from it.
         const held = draftOf(row, false, this.data()?.passPercent);
@@ -366,6 +374,7 @@ export class CompletionPanel {
       this.failed.set(false);
     } catch {
       this.unanswered.set(id, [...(this.unanswered.get(id) ?? []), d]);
+      this.unsent.update((s) => new Set(s).add(id));
       this.failed.set(true);
     }
   }

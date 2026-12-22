@@ -9,6 +9,7 @@ import {
   RecordCompletionsResponse,
   SelfModuleCompletion,
 } from '../../../../gen/schulkern/epochs/v1/completions';
+import { injectConnects } from '../../../core/rpc/connects';
 import { EventStream } from '../../../core/rpc/events';
 
 /** The live event of a completion recorded or changed (scopes: the office, every teacher and the circle of each student). */
@@ -26,6 +27,8 @@ export class CompletionApi {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly service = CompletionServiceDefinition;
   readonly changes = signal(0);
+  /** What could not be saved while the socket was away is sent when this moves. */
+  readonly connects = injectConnects();
 
   constructor() {
     const events = inject(EventStream, { optional: true });

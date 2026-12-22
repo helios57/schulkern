@@ -400,6 +400,50 @@
           @if (model(); as m) {
             @if (d.hasPlan) {
               <sk-nofixed-block [model]="m" />
+              @for (h of reportedNoFixed(); track h.enrolment.id) {
+                <div class="sk-sm-other" data-e2e="coach.nofixed.asked">
+                  <span class="sk-sm" lang="de">{{ title(h.offering) }}</span>
+                  @if (askedOf(h.enrolment.id); as asked) {
+                    <span skChip tone="warn" class="sk-xs"
+                      ><sk-icon name="alert" />{{
+                        i18n.t(asked.comment ? 'epochs.coach.cell.asked' : 'epochs.coach.cell.asked.plain', {
+                          teacher: asked.teacherName,
+                          comment: asked.comment,
+                        })
+                      }}</span
+                    >
+                  }
+                  @if (removable(h)) {
+                    @if (removing() === h.enrolment.id) {
+                      <span class="sk-xs">{{
+                        i18n.t('epochs.coach.remove.ask', { title: title(h.offering), name: firstName() })
+                      }}</span>
+                      <button
+                        type="button"
+                        class="sk-btn"
+                        [disabled]="busy()"
+                        (click)="decideEnrolment(h.enrolment.id, false)"
+                        data-e2e="coach.nofixed.confirm"
+                      >
+                        {{ i18n.t('epochs.coach.remove.confirm') }}
+                      </button>
+                      <button type="button" class="sk-btn sk-btn--ghost" (click)="removing.set('')">
+                        {{ i18n.t('epochs.coach.remove.cancel') }}
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="sk-btn"
+                        [disabled]="busy()"
+                        (click)="removing.set(h.enrolment.id)"
+                        data-e2e="coach.nofixed.remove"
+                      >
+                        {{ i18n.t('epochs.coach.cell.removeAsked') }}
+                      </button>
+                    }
+                  }
+                </div>
+              }
               <sk-coaching-unplaced [appointments]="unplaced()" mode="coach" />
               @if (readOnly()) {
                 <div class="sk-until-wide">
@@ -535,11 +579,7 @@
                                 }}</span
                               >
                             }
-                            @if (
-                              canRemoveReported(h.enrolment.id) ||
-                              (!readOnly() &&
-                                (h.enrolment.trial || (canRemoveCells() && !h.offering.series?.wholeYear)))
-                            ) {
+                            @if (removable(h)) {
                               @if (removing() === h.enrolment.id) {
                                 <span class="sk-xs" data-e2e="coach.remove.ask">{{
                                   i18n.t('epochs.coach.remove.ask', { title: title(h.offering), name: firstName() })

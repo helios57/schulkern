@@ -94,6 +94,11 @@ func (t *TeacherService) GetTeacherWeek(ctx context.Context, req *epochsv1.GetTe
 	}
 	now := s.clock.Now()
 	e, err := currentEpoch(ctx, s.pool, now, req.GetEpochId())
+	over := false
+	if status.Code(err) == codes.NotFound && req.GetEpochId() == "" {
+		// In the summer, before the next school year is planned, the page still brings what the last one left to do.
+		e, over, err = lastEpochInTheSummer(ctx, s.pool, now)
+	}
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
 	}
@@ -145,9 +150,11 @@ func (t *TeacherService) GetTeacherWeek(ctx context.Context, req *epochsv1.GetTe
 		return nil, s.done("listing the coachees", err)
 	}
 	rows.Close()
-	open, err := pendingEpochs(ctx, s.pool, now, "")
-	if err != nil {
-		return nil, s.done("finding the epochs", err)
+	var open []catalog.Epoch
+	if !over {
+		if open, err = pendingEpochs(ctx, s.pool, now, ""); err != nil {
+			return nil, s.done("finding the epochs", err)
+		}
 	}
 	if out.Pending, err = pendingItems(ctx, s.pool, p, now, open, "", "", "", true, false); err != nil {
 		return nil, s.done("listing the pending enrolments", err)
@@ -159,7 +166,15 @@ func (t *TeacherService) GetTeacherWeek(ctx context.Context, req *epochsv1.GetTe
 		return nil, s.done("listing the completions to record", err)
 	}
 	// The enrolments a teacher marked *Bitte abmelden* in the coachees of the caller (and of the coach she stands in for): *Abmelden (n)*.
-	removals, err := removalsOf(ctx, s.pool, coachees, catalog.Day(now).Format(time.DateOnly))
+	// In the summer they are her coachees at the end of the school year. A coach who reported her own coachee finds it here too.
+	day, err := catalog.SchoolDay(ctx, s.pool, catalog.Day(now))
+	if err != nil {
+		return nil, s.done("finding the school year", err)
+	}
+	if coachees, err = coacheeIDsAt(ctx, s.pool, day, now, p.UserID); err != nil {
+		return nil, s.done("listing the coachees", err)
+	}
+	removals, err := removalsOf(ctx, s.pool, coachees)
 	if err != nil {
 		return nil, s.done("listing the removals", err)
 	}
@@ -167,6 +182,24 @@ func (t *TeacherService) GetTeacherWeek(ctx context.Context, req *epochsv1.GetTe
 		out.RemovalsToDo = append(out.RemovalsToDo, &epochsv1.RemovalToDo{StudentId: r.student, Name: r.name, Title: r.title, EnrolmentId: r.enrolment, EpochId: r.epoch})
 	}
 	return out, nil
+}
+
+// lastEpochInTheSummer is the last epoch of the school year that ended, while no other one holds the day; NOT_FOUND "epoch" otherwise.
+func lastEpochInTheSummer(ctx context.Context, db catalog.DB, now time.Time) (catalog.Epoch, bool, error) {
+	year, ok, err := catalog.SchoolYearOf(ctx, db, catalog.Day(now))
+	if err != nil {
+		return catalog.Epoch{}, false, err
+	}
+	if ok && year.Last.Before(catalog.Day(now)) {
+		list, err := catalog.List(ctx, db, year.ID)
+		if err != nil {
+			return catalog.Epoch{}, false, err
+		}
+		if len(list) > 0 {
+			return list[len(list)-1], true, nil
+		}
+	}
+	return catalog.Epoch{}, false, status.Error(codes.NotFound, "epoch")
 }
 
 // completionsToRecord lists the offerings the caller teaches whose closing week has begun and that still have confirmed

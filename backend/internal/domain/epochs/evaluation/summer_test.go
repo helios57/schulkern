@@ -344,10 +344,65 @@ func TestARemovalReportedInTheSummer(t *testing.T) {
 	if w.told(evaluation.KindCompletionsDone, w.account, w.olivia) != 1 || w.told(plans.KindStaffEnrolment, w.mother, w.olivia) == 0 {
 		t.Error("the family is not told")
 	}
-	// The school admin removes in the same way.
+	// The school admin removes in the same way, and the coach hears it.
 	w.record(w.teacher, w.wood, remove, w.tim)
+	coach := w.coachOf(w.tim)
+	before := w.told(plans.KindStaffEnrolment, coach, w.tim)
 	if _, err := w.plans.Withdraw(w.staff(authz.RoleSchoolAdmin), &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: w.tim, EnrolmentId: enrolment(w.tim)}); err != nil {
 		t.Errorf("the school admin removes him: %v", err)
+	}
+	if got := w.told(plans.KindStaffEnrolment, coach, w.tim); got != before+1 {
+		t.Errorf("the coach has %d notices of the removal, before %d", got, before)
+	}
+}
+
+// The to-do *Abmelden* of a report in July: the last coach has it, also when she reported it herself and before the next school year is planned;
+// from 16 August the new coach has it and takes the student out, and the earlier one has it no more.
+func TestTheToDoOfAReportInTheSummer(t *testing.T) {
+	w := newSummer(t)
+	w.at(2027, 7, 5, 9)
+	todo := func(who string) (names []string) {
+		t.Helper()
+		week, err := plansTeacher(w.site).GetTeacherWeek(w.as(who), &epochsv1.GetTeacherWeekRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, r := range week.RemovalsToDo {
+			names = append(names, r.Name)
+		}
+		return names
+	}
+	want := []string{"Olivia Nyffeler"}
+	w.exec(`INSERT INTO module_offering_teachers (offering_id, user_id) VALUES ($1::uuid, $2::uuid) ON CONFLICT DO NOTHING`, w.wood, w.coach)
+	w.record(w.coach, w.wood, remove, w.olivia)
+	if got := todo(w.coach); !slices.Equal(got, want) {
+		t.Errorf("the coach who reported her own coachee: %v", got)
+	}
+	if got := todo(w.other); len(got) != 0 {
+		t.Errorf("another teacher: %v", got)
+	}
+	// The next year has no epoch yet: the page opens on the last epoch.
+	w.exec(`DELETE FROM epochs WHERE epoch_id = $1::uuid`, w.next)
+	if got := todo(w.coach); !slices.Equal(got, want) {
+		t.Errorf("before the next year is planned: %v", got)
+	}
+	w.next = w.newEpoch(w.nextYear, day(2027, 8, 16), day(2027, 10, 8), day(2027, 7, 20))
+	petra := w.userID("Petra", "Lang")
+	class := w.id(`INSERT INTO classes (academic_year_id, name, class_teacher_user_id) VALUES ($1::uuid, 'neu', $2::uuid) RETURNING class_id::text`, w.nextYear, petra)
+	w.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) VALUES ($1::uuid, '[2027-08-16,2028-07-08)', 9, $2::uuid)`, w.olivia, class)
+	w.at(2027, 8, 16, 9)
+	if got := todo(petra); !slices.Equal(got, want) {
+		t.Errorf("the new coach in August: %v", got)
+	}
+	if got := todo(w.coach); len(got) != 0 {
+		t.Errorf("the earlier coach in August: %v", got)
+	}
+	enrolment := w.id(`SELECT en.enrolment_id::text FROM enrolments en JOIN epoch_plans pl USING (plan_id) WHERE en.offering_id = $1::uuid AND pl.student_id = $2::uuid`, w.wood, w.olivia)
+	if _, err := w.plans.Withdraw(w.as(petra), &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: w.olivia, EnrolmentId: enrolment}); err != nil {
+		t.Errorf("the new coach removes her: %v", err)
+	}
+	if got := todo(petra); len(got) != 0 {
+		t.Errorf("after the removal: %v", got)
 	}
 }
 

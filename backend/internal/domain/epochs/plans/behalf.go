@@ -94,8 +94,8 @@ func (s *Service) onBehalf(ctx context.Context, tx pgx.Tx, p session.Principal, 
 	return nil
 }
 
-// onBehalfRemoved writes the audit row and the notices of an enrolment staff removed for a student.
-func (s *Service) onBehalfRemoved(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering string) error {
+// onBehalfRemoved writes the audit row and the notices of an enrolment staff removed for a student; also are further people to tell.
+func (s *Service) onBehalfRemoved(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering string, also ...string) error {
 	title, err := titleOf(ctx, tx, offering)
 	if err != nil {
 		return err
@@ -104,7 +104,7 @@ func (s *Service) onBehalfRemoved(ctx context.Context, tx pgx.Tx, p session.Prin
 		SubjectKind: audit.KindStudent, SubjectID: student, RelatedID: offering, Field: "offering", Before: title}); err != nil {
 		return err
 	}
-	return s.tellBehalf(ctx, tx, p, now, student, offering, title, outcomeBehalfRemoved)
+	return s.tellCircle(ctx, tx, p, now, student, offering, KindStaffEnrolment, notify.Params{Before: outcomeBehalfRemoved, After: title}, nil, also...)
 }
 
 // onBehalfSubmitted writes the audit row and the notices of a plan staff submitted for a student (the epoch's
@@ -125,8 +125,8 @@ func (s *Service) tellBehalf(ctx context.Context, tx pgx.Tx, p session.Principal
 }
 
 // tellCircle writes a notice of the kind to the student's circle and the offering's teachers, never to the actor and never to
-// `skip` (the requester of a decided request, who has the notice of the decision instead). Params.Message is the actor's name.
-func (s *Service) tellCircle(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering, kind string, params notify.Params, skip []string) error {
+// `skip` (the requester of a decided request, who has the notice of the decision instead). also are further people who are told. Params.Message is the actor's name.
+func (s *Service) tellCircle(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering, kind string, params notify.Params, skip []string, also ...string) error {
 	circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), student)
 	if err != nil {
 		return err
@@ -140,7 +140,7 @@ func (s *Service) tellCircle(ctx context.Context, tx pgx.Tx, p session.Principal
 	if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, p.UserID).Scan(&params.Message); err != nil {
 		return err
 	}
-	everyone := append(circle, teachers...)
+	everyone := append(append(circle, teachers...), slices.DeleteFunc(slices.Clone(also), func(u string) bool { return u == "" })...)
 	// An entry that waits for a decision goes to the deciders: also the coach's deputy of the day (slice 2D.19; PROFILES §3).
 	if kind == KindStaffEnrolment && params.Before == outcomeBehalfPending {
 		coach, err := coachOf(ctx, tx, student, now)

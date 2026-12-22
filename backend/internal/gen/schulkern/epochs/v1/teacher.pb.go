@@ -563,10 +563,11 @@ type GetTeacherWeekResponse struct {
 	Grids []*GridOption `protobuf:"bytes,9,rep,name=grids,proto3" json:"grids,omitempty"`
 	// The offerings she teaches (the school admin: also only hers) whose closing week has begun (or is over) and that still have
 	// confirmed participants without a completion, by epoch and title; *Abschlüsse eintragen* (slice 2F.2). Offerings of every
-	// epoch whose closing week has begun count, not only the epoch drawn.
+	// epoch of the current school year (in the summer the one that ended) whose closing week has begun count, not only the epoch drawn.
 	CompletionsToRecord []*CompletionToRecord `protobuf:"bytes,10,rep,name=completions_to_record,json=completionsToRecord,proto3" json:"completions_to_record,omitempty"`
 	// The enrolments of her coachees (also those of a coach she stands in for today) that a teacher marked *Bitte abmelden* and that
-	// are still held, by student and title: the to-do *Abmelden (n)* (slice 2F.9). The coach's *Abmelden* takes one out.
+	// are still held, by student and title: the to-do *Abmelden (n)* (slice 2F.9), whatever their epoch. The coach's
+	// *Abmelden* takes one out. In the summer her coachees are those at the end of the school year that ended.
 	RemovalsToDo  []*RemovalToDo `protobuf:"bytes,11,rep,name=removals_to_do,json=removalsToDo,proto3" json:"removals_to_do,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

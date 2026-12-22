@@ -8307,7 +8307,10 @@ export const PlanServiceDefinition = {
      * warning. FAILED_PRECONDITION "rejected" for a rejected enrolment (a rejection stands);
      * "window_not_open" before the window opens; "series_whole_year" for an enrolment of a whole-year series (*Nur für
      * alle Epochen*, slice 2D.23; REQ-CUST-ACAD-047), for every caller: the family asks the coach or the offering's
-     * teacher, who use RemoveFromSeries.
+     * teacher, who use RemoveFromSeries. An epoch of a school year that ended takes one removal (slice 2F.10;
+     * REQ-CUST-ACAD-018): an enrolment a teacher reported with *Bitte abmelden* is taken out at once and without a reason by the
+     * student's coach (in the summer the one at the end of that year; also her deputy) and the school admin, also one of a
+     * whole-year series; any other is NOT_FOUND "epoch".
      */
     withdraw: {
       name: "Withdraw",

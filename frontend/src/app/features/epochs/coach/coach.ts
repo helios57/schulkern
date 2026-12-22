@@ -90,3 +90,25 @@ export async function planOrRead<T>(plan: () => Promise<T>, read: () => Promise<
     throw e;
   }
 }
+
+/** What decides whether the coach's view of a plan offers *Ausschreiben* or *Abmelden* on an enrolment. */
+export interface RemovalFacts {
+  /** The plan takes no actions: a past school year, or a teacher who only reads. */
+  readOnly: boolean;
+  /** The caller has the coach's view (GetCoacheePlan), also of a past school year. */
+  asCoach: boolean;
+  /** A teacher reported the enrolment (*Bitte abmelden*). */
+  asked: boolean;
+  planConfirmed: boolean;
+  trial: boolean;
+  wholeYear: boolean;
+}
+
+/**
+ * In a plan that takes actions a trial goes at any time and an enrolment once the plan is confirmed, never one epoch of a whole-year series
+ * alone; in the read-only plan of a school year that ended only what a teacher reported, and only for the coach (Withdraw).
+ */
+export function canRemove(f: RemovalFacts): boolean {
+  if (f.readOnly) return f.asCoach && f.asked;
+  return f.trial || (f.planConfirmed && !f.wholeYear);
+}

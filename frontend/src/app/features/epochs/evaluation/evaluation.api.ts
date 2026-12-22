@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, Signal, inject, signal } from '@angular/core';
-import { ConnectionState, NG_GO_RPC_CLIENT } from 'nggorpc';
+import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import {
   CompletionProgress,
@@ -12,6 +12,7 @@ import {
   YearSummary,
 } from '../../../../gen/schulkern/epochs/v1/evaluation';
 import { SavedText } from '../teacher/draft-field';
+import { injectConnects } from '../../../core/rpc/connects';
 import { EventStream } from '../../../core/rpc/events';
 
 /** The live event of a feedback saved (entity: the offering) and of a year summary saved (entity: the student). */
@@ -42,24 +43,17 @@ const EVENTS = [
  */
 @Injectable()
 export class EvaluationApi {
-  private readonly client = inject(NG_GO_RPC_CLIENT);
-  private readonly transport = this.client.createTransport();
+  private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly service = EvaluationServiceDefinition;
   private readonly events = inject(EventStream, { optional: true });
   readonly changes = signal(0);
-  /** Moves each time the socket is connected (again): a text that could not be saved meanwhile is sent then (DraftField.resume). */
-  readonly connects = signal(0);
+  /** A text that could not be saved while the socket was away is sent when this moves (DraftField.resume). */
+  readonly connects = injectConnects();
 
   constructor() {
     const events = this.events;
     const bump = () => this.changes.update((n) => n + 1);
-    const subs = [
-      ...EVENTS.map((e) => events?.of(e).subscribe(bump)),
-      events?.snapshots.subscribe(bump),
-      this.client.connectionState$.subscribe(
-        (state) => state === ConnectionState.Connected && this.connects.update((n) => n + 1),
-      ),
-    ];
+    const subs = [...EVENTS.map((e) => events?.of(e).subscribe(bump)), events?.snapshots.subscribe(bump)];
     inject(DestroyRef).onDestroy(() => subs.forEach((s) => s?.unsubscribe()));
   }
 

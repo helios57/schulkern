@@ -156,12 +156,13 @@ export interface GetTeacherWeekResponse {
   /**
    * The offerings she teaches (the school admin: also only hers) whose closing week has begun (or is over) and that still have
    * confirmed participants without a completion, by epoch and title; *Abschlüsse eintragen* (slice 2F.2). Offerings of every
-   * epoch whose closing week has begun count, not only the epoch drawn.
+   * epoch of the current school year (in the summer the one that ended) whose closing week has begun count, not only the epoch drawn.
    */
   completionsToRecord: CompletionToRecord[];
   /**
    * The enrolments of her coachees (also those of a coach she stands in for today) that a teacher marked *Bitte abmelden* and that
-   * are still held, by student and title: the to-do *Abmelden (n)* (slice 2F.9). The coach's *Abmelden* takes one out.
+   * are still held, by student and title: the to-do *Abmelden (n)* (slice 2F.9), whatever their epoch. The coach's
+   * *Abmelden* takes one out. In the summer her coachees are those at the end of the school year that ended.
    */
   removalsToDo: RemovalToDo[];
 }
@@ -1929,7 +1930,8 @@ export const TeacherServiceDefinition = {
      * else the last of the year; an epoch in its closing week yields to the next while the next one's enrolment
      * window is open; `pending` and `self_modules` cover every epoch that has not ended). Errors:
      * INVALID_ARGUMENT "epoch_id" for a malformed epoch_id; NOT_FOUND "epoch" for an unknown epoch_id, or when no
-     * school year holds today or the year has no epoch. An unknown grid_id is no error: the grid is chosen as
+     * school year holds today or the year has no epoch (in the summer, before the next year has one, the last epoch of the year that
+     * ended is drawn). An unknown grid_id is no error: the grid is chosen as
      * described at the field.
      */
     getTeacherWeek: {

@@ -40,8 +40,9 @@ func removalCause(ctx context.Context, tx pgx.Tx, enrolment string, held, starte
 }
 
 // removalsOf lists the enrolments of the students that a teacher marked *Bitte abmelden* and that are still held, by student name and
-// title, for the coach's to-do and the plan she reads (UJ-16.S50). students are UUIDs; only epochs that have not ended count.
-func removalsOf(ctx context.Context, db catalog.DB, students []string, day string) ([]removal, error) {
+// title, for the coach's to-do and the plan she reads (UJ-16.S50). students are UUIDs. A report stays open until the coach acts, also after
+// its epoch: a sheet may be filled in weeks later, and the coach of the next school year inherits it.
+func removalsOf(ctx context.Context, db catalog.DB, students []string) ([]removal, error) {
 	rows, err := db.Query(ctx, `
 		SELECT en.enrolment_id::text, pl.epoch_id::text, st.student_id::text, st.first_name || ' ' || st.last_name,
 		       m.title || coalesce(' · ' || o.group_label, ''), coalesce(u.first_name || ' ' || u.last_name, ''), mc.comment
@@ -51,11 +52,10 @@ func removalsOf(ctx context.Context, db catalog.DB, students []string, day strin
 		JOIN students st ON st.student_id = pl.student_id
 		JOIN module_offerings o ON o.offering_id = en.offering_id
 		JOIN modules m ON m.module_id = o.module_id
-		JOIN epochs e ON e.epoch_id = pl.epoch_id
 		LEFT JOIN users u ON u.user_id = mc.recorded_by
 		WHERE mc.status = 'REMOVAL_REQUESTED' AND en.status = 'CONFIRMED' AND NOT en.trial
-		  AND pl.student_id = ANY($1::uuid[]) AND upper(e.active_period) > $2::date
-		ORDER BY st.last_name, st.first_name, st.student_id, m.title, en.enrolment_id`, students, day)
+		  AND pl.student_id = ANY($1::uuid[])
+		ORDER BY st.last_name, st.first_name, st.student_id, m.title, en.enrolment_id`, students)
 	if err != nil {
 		return nil, err
 	}
@@ -70,7 +70,8 @@ type removal struct{ enrolment, epoch, student, name, title, teacher, comment st
 
 // removeReported is *Abmelden* after *Bitte abmelden* in a school year that ended (slice 2F.10; REQ-CUST-ACAD-018, UJ-16.E61): the plans of that
 // year are read-only, but a sheet filled in in the summer may still report a wrong enrolment. The student's coach (summerCoach) and the
-// school admin take the student out entirely; there is no window, no waitlist and no later epoch of a series any more. done is false for
+// school admin take the student out entirely, without a reason; there is no window, no waitlist and, for an epoch of a whole-year series, no later
+// epoch that would be split off (RemoveFromSeries keeps the running year). done is false for
 // any other removal and any other caller, whom Withdraw answers as always.
 func (s *Service) removeReported(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.WithdrawRequest, out *epochsv1.WithdrawResponse) (done bool, err error) {
 	var student, plan, epoch, offering string
@@ -109,7 +110,12 @@ func (s *Service) removeReported(ctx context.Context, tx pgx.Tx, now time.Time, 
 	if err := s.touched(ctx, tx, now, student, offering); err != nil {
 		return false, err
 	}
-	if err := s.onBehalfRemoved(ctx, tx, p, now, student, offering); err != nil {
+	// The coach of the summer is told when the school admin removes: nobody is enrolled, so the student's circle of the day has no coach.
+	coach, err := catalog.CoachFor(ctx, tx, catalog.Day(now), student)
+	if err != nil {
+		return false, err
+	}
+	if err := s.onBehalfRemoved(ctx, tx, p, now, student, offering, coach); err != nil {
 		return false, err
 	}
 	out.Plan, err = planOf(ctx, tx, now, student, epoch)

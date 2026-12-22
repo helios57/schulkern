@@ -94,7 +94,10 @@ service PlanService {
   // warning. FAILED_PRECONDITION "rejected" for a rejected enrolment (a rejection stands);
   // "window_not_open" before the window opens; "series_whole_year" for an enrolment of a whole-year series (*Nur für
   // alle Epochen*, slice 2D.23; REQ-CUST-ACAD-047), for every caller: the family asks the coach or the offering's
-  // teacher, who use RemoveFromSeries.
+  // teacher, who use RemoveFromSeries. An epoch of a school year that ended takes one removal (slice 2F.10;
+  // REQ-CUST-ACAD-018): an enrolment a teacher reported with *Bitte abmelden* is taken out at once and without a reason by the
+  // student's coach (in the summer the one at the end of that year; also her deputy) and the school admin, also one of a
+  // whole-year series; any other is NOT_FOUND "epoch".
   rpc Withdraw(WithdrawRequest) returns (WithdrawResponse);
   // Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (slice 2D.23; REQ-CUST-ACAD-047;
   // ADR-27; *Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose

@@ -23,6 +23,7 @@ describe('the tab Abschluss: a stale read', () => {
     let hold = false;
     const api = {
       changes: signal(0),
+      connects: signal(0),
       get: async () => {
         // The answer carries the state at the time of the call.
         const answer = respond(server.status);
@@ -74,7 +75,10 @@ describe('the tab Abschluss: a stale read', () => {
     const s = {
       row: CompletionRow.fromPartial({ studentId: 's1', name: 'Lara Wenger', enrolmentId: 'e1' }),
       lose: false,
+      offline: false,
+      sends: 0,
       changes: signal(0),
+      connects: signal(0),
     };
     const respond = () => GetCompletionsResponse.fromPartial({ offeringId: 'o1', canRecord: true, rows: [s.row] });
     const save = (status: CompletionStatus, comment: string, by: string) =>
@@ -87,8 +91,11 @@ describe('the tab Abschluss: a stale read', () => {
       }));
     const api = {
       changes: s.changes,
+      connects: s.connects,
       get: () => Promise.resolve(respond()),
       record: (_o: string, entries: { status: CompletionStatus; comment: string; rowVersion?: bigint }[]) => {
+        s.sends++;
+        if (s.offline) return Promise.reject(new Error('connection closed'));
         const e = entries[0]!;
         const stale = e.rowVersion !== s.row.rowVersion;
         if (!stale) save(e.status, e.comment, 'Ruth Ammann');
@@ -164,5 +171,26 @@ describe('the tab Abschluss: a stale read', () => {
     await t.choose(NOT);
     expect(t.at('stale')).toBeNull();
     expect(t.s.row).toMatchObject({ status: NOT, rowVersion: 2n });
+  });
+
+  it('says that a status is not saved while the connection is away, also after a load, and sends it once when it is back', async () => {
+    const t = await twoTeachers();
+    t.s.offline = true;
+    await t.choose(DONE);
+    expect(t.at('row.unsaved')!.textContent).toContain('noch nicht gespeichert');
+    t.s.changes.set(1);
+    await t.settle();
+    expect(t.at('row.unsaved')).not.toBeNull();
+    expect(t.at('state')!.textContent).toContain('Offen');
+    t.s.offline = false;
+    t.s.connects.set(1);
+    await t.settle();
+    expect(t.s.row.status).toBe(DONE);
+    expect(t.at('row.unsaved')).toBeNull();
+    expect(t.at('row.saved')).not.toBeNull();
+    const sends = t.s.sends;
+    t.s.connects.set(2);
+    await t.settle();
+    expect(t.s.sends).toBe(sends);
   });
 });

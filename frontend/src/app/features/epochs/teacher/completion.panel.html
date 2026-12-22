@@ -33,7 +33,9 @@
             data-e2e="cmp.state"
             >{{ stateText(r) }}</span
           >
-          @if (savedRows().has(r.studentId)) {
+          @if (unsent().has(r.studentId)) {
+            <span skChip tone="warn" role="status" data-e2e="cmp.row.unsaved">{{ i18n.t('epochs.cmp.unsaved') }}</span>
+          } @else if (savedRows().has(r.studentId)) {
             <span class="sk-xs sk-muted" role="status" data-e2e="cmp.row.saved">{{ i18n.t('epochs.cmp.saved') }}</span>
           }
         </div>

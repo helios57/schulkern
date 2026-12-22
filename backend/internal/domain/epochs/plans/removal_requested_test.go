@@ -126,8 +126,8 @@ func TestRemovalRequested_coachRemovesIt(t *testing.T) {
 	}
 }
 
-// A request of a past epoch or an enrolment that is gone is no to-do; a trial has no sheet, so none either.
-func TestRemovalRequested_onlyHeldEnrolmentsOfEpochsThatHaveNotEnded(t *testing.T) {
+// A request stays a to-do after its epoch, because a sheet may be filled in weeks later, until the coach takes the student out.
+func TestRemovalRequested_staysAfterTheEpochUntilTheCoachActs(t *testing.T) {
 	t.Parallel()
 	w := decideSite(t, 0)
 	held, err := w.enrol(w.as(w.studentUser), w.offering, "")
@@ -145,8 +145,14 @@ func TestRemovalRequested_onlyHeldEnrolmentsOfEpochsThatHaveNotEnded(t *testing.
 		t.Fatal(err)
 	}
 	w.clock.Set(e.Last.AddDate(0, 0, 3).Add(9 * time.Hour))
+	if len(w.todo(w.coach)) != 1 {
+		t.Error("the request is gone with the epoch")
+	}
+	if _, err := w.svc.Withdraw(w.as(w.coach), &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: w.student, EnrolmentId: held.Enrolment.Id}); err != nil {
+		t.Fatal(err)
+	}
 	if len(w.todo(w.coach)) != 0 {
-		t.Error("a request of an epoch that has ended")
+		t.Error("the enrolment is gone and still a to-do")
 	}
 }
 

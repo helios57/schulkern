@@ -12,7 +12,7 @@ import {
 import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
-import { EnrolmentStatus, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
+import { Enrolment, EnrolmentStatus, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { SingleFlight } from '../../../core/rpc/single-flight';
 import { Button } from '../../../ui/button';
@@ -54,6 +54,7 @@ import {
   freeWindows,
   initials,
   notYet,
+  canRemove,
   planOrRead,
   rowState,
   standing,
@@ -241,25 +242,33 @@ export class CoachPage {
   protected readonly removing = signal('');
   /** The hint after a removal that left the plan below the minimum (WORKLOAD_LOW, slice 2F.8): the removal is done. */
   protected readonly lowHint = signal('');
-  /** The coach removes from a plan she confirmed (slice 2F.8; REQ-CUST-ACAD-008): *Ausschreiben* on a cell. */
-  protected readonly canRemoveCells = computed(
-    () => !this.readOnly() && this.detail()?.plan?.state === PlanState.PLAN_STATE_CONFIRMED,
-  );
-
   /** The request of a teacher (*Bitte abmelden*) on an enrolment of the plan that is open, if there is one (slice 2F.9). */
   protected askedOf(enrolmentId: string) {
     return this.detail()?.removalRequests.find((r) => r.enrolmentId === enrolmentId);
   }
 
-  /** In the read-only plan of a school year that ended the coach still takes out what a teacher reported in the summer. */
-  protected canRemoveReported(enrolmentId: string): boolean {
-    return this.readOnly() && this.asCoach() && !!this.askedOf(enrolmentId);
+  /** Whether an enrolment of the plan offers its removal (slices 2F.8, 2F.10). */
+  protected removable(h: { enrolment: Enrolment; offering: Offering }): boolean {
+    return canRemove({
+      readOnly: this.readOnly(),
+      asCoach: this.asCoach(),
+      asked: !!this.askedOf(h.enrolment.id),
+      planConfirmed: this.detail()?.plan?.state === PlanState.PLAN_STATE_CONFIRMED,
+      trial: h.enrolment.trial,
+      wholeYear: !!h.offering.series?.wholeYear,
+    });
   }
+
+  /** The modules without a fixed time that a teacher reported: they have no cell in the week, so the block above it offers *Abmelden*. */
+  protected readonly reportedNoFixed = computed(() => {
+    const asked = new Set((this.detail()?.removalRequests ?? []).map((r) => r.enrolmentId));
+    return (this.model()?.noFixedTime ?? []).filter((n) => asked.has(n.enrolment.id));
+  });
 
   /** *Definitiv einschreiben* on a trial, or, after the confirmation, *Ausschreiben* of a trial or an enrolment (slice 2F.8). */
   protected async decideEnrolment(enrolmentId: string, convert: boolean): Promise<void> {
     const d = this.detail();
-    if (!d || this.busy() || (this.readOnly() && !this.canRemoveReported(enrolmentId))) return;
+    if (!d || this.busy() || (this.readOnly() && (convert || !this.askedOf(enrolmentId)))) return;
     this.busy.set(true);
     this.lowHint.set('');
     try {
