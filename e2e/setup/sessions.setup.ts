@@ -14,7 +14,7 @@ test('the staff personas sign in for real once per run', async ({ newPage, serve
   mkdirSync(sessionDir(), { recursive: true });
   for (const who of STORED_SESSIONS) {
     const page = await newPage();
-    await signIn(page, server, mail, seed.people[who].email);
+    await signIn(page, server, mail, seed.people[who].email, true);
     await saveSession(page, who);
     saveFactor(server, seed.people[who].email, who);
   }

@@ -9,7 +9,7 @@ import { OfferingFields } from '../../frontend/src/gen/schulkern/epochs/v1/offer
 import { PlanServiceDefinition } from '../../frontend/src/gen/schulkern/epochs/v1/plans';
 import type { Server } from './harness';
 import { inviteLinkIn } from './invite';
-import { signIn } from './login';
+import { signInByLink } from './login';
 import type { Mail } from './mail';
 import { type RawRpc, rawRpc } from './rpc';
 import { seed } from './seed';
@@ -231,7 +231,7 @@ export async function requestPlaces(
   const others = seed.roster.students.filter((s) => s.email && !s.persona && s.status === 'ACTIVE').slice(0, 11);
   for (const [i, student] of others.entries()) {
     const page = await newPage();
-    await signIn(page, server, mail, student.email);
+    await signInByLink(page, server, mail, student.email);
     await enrolAll(page, server, [world.offerings['robotik']!, ...(i < 5 ? [world.offerings['kochen']!] : [])]);
   }
 }
@@ -318,7 +318,7 @@ export async function eightRequests(
   const others = seed.roster.students.filter((s) => s.email && !s.persona && s.status === 'ACTIVE').slice(0, 8);
   for (const student of others) {
     const page = await newPage();
-    await signIn(page, server, mail, student.email);
+    await signInByLink(page, server, mail, student.email);
     await enrolAll(page, server, [world.offerings['handarbeit']!]);
   }
 }

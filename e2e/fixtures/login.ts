@@ -17,9 +17,9 @@ export function linkIn(message: Message): string {
  * Signs a guardian or student in for real on the page's browser context, through the two endpoints the
  * login pages call (POST /auth/magic-link, then the mailed link's POST /auth/magic-link/confirm), without
  * drawing the pages. For a journey that needs many sessions and does not test the login screens.
- * Staff are not signed in this way: they need their second factor (signIn).
+ * For staff the session waits for their second factor then (signIn). Returns the page such a session belongs on.
  */
-export async function signInByLink(page: Page, server: Server, mail: Mail, email: string): Promise<void> {
+export async function signInByLink(page: Page, server: Server, mail: Mail, email: string): Promise<string> {
   const before = (await mail.to(email)).length;
   const asked = await page.request.post('/auth/magic-link', { data: { email } });
   expect(asked.ok(), `the link for ${email} is sent`).toBe(true);
@@ -29,6 +29,9 @@ export async function signInByLink(page: Page, server: Server, mail: Mail, email
   const token = new URL(linkIn(mails[0]!)).hash.slice(1);
   const confirmed = await page.request.post('/auth/magic-link/confirm', { data: { token } });
   expect(confirmed.ok(), `the link of ${email} signs in`).toBe(true);
+  const { state } = (await confirmed.json()) as { state: string };
+  if (state === 'MFA_SETUP_REQUIRED') return '/account/second-factor';
+  return state === 'MFA_REQUIRED' ? '/login/totp' : '/';
 }
 
 /** A staff member's second factor as this test set it up: the secret and the step of the last code used. */
@@ -66,14 +69,16 @@ export async function confirmLink(page: Page, server: Server, mail: Mail, email:
 }
 
 /**
- * Signs a person in for real, on the page's browser context: the sign-in link (confirmLink), and
+ * Signs a person in for real, on the page's browser context: the sign-in link (signInByLink; with `drawn` on the login pages,
+ * confirmLink, which the journeys of UJ-01 test; three pages more for every sign-in elsewhere was a good part of a journey's time), and
  * for staff the second factor, as every staff member must (UJ-01.S3): the first time the set-up
  * page with a code computed from the test clock, later the code prompt. When the last code of the
  * person was of the current step, the clock moves on by 30 s first: a code works once (UJ-01.E5).
  * The page ends on the start page of the signed-in shell.
  */
-export async function signIn(page: Page, server: Server, mail: Mail, email: string): Promise<void> {
-  await confirmLink(page, server, mail, email);
+export async function signIn(page: Page, server: Server, mail: Mail, email: string, drawn = false): Promise<void> {
+  if (drawn) await confirmLink(page, server, mail, email);
+  else await page.goto(await signInByLink(page, server, mail, email));
   const path = new URL(page.url()).pathname;
   if (path === '/account/second-factor') {
     const secret = (await page.getByTestId('auth.setup.secret').textContent())!.trim();
@@ -97,6 +102,8 @@ export async function signIn(page: Page, server: Server, mail: Mail, email: stri
     await enterCode(page, server, email);
   }
   await expect(page).toHaveURL(START);
+  // The app knows who is signed in: a test that moves the clock now does not make it renew its session first.
+  await expect(page.getByTestId('shell.app')).toBeVisible();
 }
 
 /**
