@@ -11,7 +11,9 @@ import (
 	"mime"
 	"mime/multipart"
 	"net/mail"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
@@ -24,6 +26,11 @@ import (
 type kept struct{ msg notify.Message }
 
 func (k *kept) Send(_ context.Context, msg notify.Message) error { k.msg = msg; return nil }
+
+// mailerFunc is a mailer of one function.
+type mailerFunc func(context.Context, notify.Message) error
+
+func (f mailerFunc) Send(ctx context.Context, msg notify.Message) error { return f(ctx, msg) }
 
 // parts reads the parts of a multipart body in order, those of a nested multipart too.
 func parts(t *testing.T, contentType string, body io.Reader) map[string]string {
@@ -70,7 +77,7 @@ func TestBranded_theTextAndTheSchoolsLook(t *testing.T) {
 	ctx, pool := context.Background(), testfx.NewPool(t)
 	text := "Hallo Mirjam & <b>Reto</b>\n\nMelde dich an:\nhttps://schule.example.ch/login/confirm#abc\n\nFreundliche Grüsse"
 	var out kept
-	branded := notify.Branded{Next: &out, DB: pool}
+	branded := notify.NewBranded(&out, pool)
 	send := func() map[string]string {
 		t.Helper()
 		if err := branded.Send(ctx, notify.Message{From: "schule@example.ch", To: []string{"mirjam@example.ch"}, Subject: "Anmelden", Text: text}); err != nil {
@@ -150,6 +157,40 @@ func TestBranded_theTextAndTheSchoolsLook(t *testing.T) {
 	}
 	if small, err := png.DecodeConfig(bytes.NewReader(picture)); err != nil || small.Width < 100 || small.Width != 2*small.Height {
 		t.Errorf("the small logo: %+v, %v", small, err)
+	}
+
+	// The logo is read and shrunk once per version of the theme, also by emails that leave at the same time.
+	if _, err := pool.Exec(ctx, `UPDATE school_settings SET logo = NULL`); err != nil {
+		t.Fatal(err)
+	}
+	if again, err := base64.StdEncoding.DecodeString(strings.ReplaceAll(send()["image/png"], "\r\n", "")); err != nil || !bytes.Equal(again, picture) {
+		t.Errorf("the logo of the same version: %d bytes, %v; want %d", len(again), err, len(picture))
+	}
+	if _, _, _, err := settings.SaveTheme(ctx, pool, testfx.FixtureStart(), 2, theme, settings.LogoChange{New: logo}); err != nil {
+		t.Fatal(err)
+	}
+	logos := make([][]byte, 8)
+	together := notify.NewBranded(mailerFunc(func(_ context.Context, m notify.Message) error {
+		i, err := strconv.Atoi(m.Subject)
+		logos[i] = m.Brand.Logo
+		return err
+	}), pool)
+	var wg sync.WaitGroup
+	for i := range logos {
+		wg.Go(func() {
+			if err := together.Send(ctx, notify.Message{Subject: strconv.Itoa(i)}); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	wg.Wait()
+	for i, l := range logos {
+		if !bytes.Equal(l, logo) {
+			t.Errorf("email %d carries %d bytes, want the new logo", i, len(l))
+		}
+	}
+	if picture, err = base64.StdEncoding.DecodeString(strings.ReplaceAll(send()["image/png"], "\r\n", "")); err != nil || !bytes.Equal(picture, logo) {
+		t.Errorf("the logo of the next version: %d bytes, %v; want %d", len(picture), err, len(logo))
 	}
 
 	// Without the database the email waits for the next attempt.

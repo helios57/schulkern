@@ -11,6 +11,7 @@ import (
 	"mime/quotedprintable"
 	"net/textproto"
 	"strings"
+	"sync"
 
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
@@ -33,34 +34,61 @@ type Brand struct {
 
 // Branded gives every message the school's look as it is when it is sent, and hands it on.
 type Branded struct {
-	Next Mailer
-	DB   settings.DB
+	next Mailer
+	db   settings.DB
+
+	// The logo as the emails carry it, of the version of the theme it was made for: a letter to every family reads and shrinks it once.
+	mu      sync.Mutex
+	logo    []byte
+	version int64
+	known   bool
+}
+
+// NewBranded returns the mailer that gives every message of next the look stored in db.
+func NewBranded(next Mailer, db settings.DB) *Branded {
+	return &Branded{next: next, db: db}
 }
 
 // Send reads the theme and sends the message with it.
-func (b Branded) Send(ctx context.Context, msg Message) error {
-	school, err := settings.ReadSchool(ctx, b.DB)
+func (b *Branded) Send(ctx context.Context, msg Message) error {
+	school, err := settings.ReadSchool(ctx, b.db)
 	if err != nil {
 		return jobs.Classify("database", err)
 	}
-	theme, err := settings.ReadTheme(ctx, b.DB)
+	theme, err := settings.ReadTheme(ctx, b.db)
 	if err != nil {
 		return jobs.Classify("database", err)
 	}
-	logo, err := settings.ReadLogo(ctx, b.DB)
+	logo, err := b.logoOf(ctx, theme.GetVersion())
 	if err != nil {
-		return jobs.Classify("database", err)
+		return err
+	}
+	msg.Brand = &Brand{School: school.ShortName, Colour: settings.PrimaryHex(theme.GetTheme()), Logo: logo}
+	return b.next.Send(ctx, msg)
+}
+
+// logoOf returns the logo of a version of the theme as an email carries it, nil for none. Every change of the logo is a new version, also
+// the reset of the demo.
+func (b *Branded) logoOf(ctx context.Context, version int64) ([]byte, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.known && b.version == version {
+		return b.logo, nil
+	}
+	logo, err := settings.ReadLogo(ctx, b.db)
+	if err != nil {
+		return nil, jobs.Classify("database", err)
 	}
 	// Every copy of the email carries the logo: a large one gets as small as in the printouts.
 	if len(logo) > pdf.MaxSmallLogo {
 		picture, err := png.Decode(bytes.NewReader(logo))
 		if err != nil {
-			return jobs.Classify("logo", err)
+			return nil, jobs.Classify("logo", err)
 		}
 		logo = pdf.SmallLogo(picture)
 	}
-	msg.Brand = &Brand{School: school.ShortName, Colour: settings.PrimaryHex(theme.GetTheme()), Logo: logo}
-	return b.Next.Send(ctx, msg)
+	b.logo, b.version, b.known = logo, version, true
+	return logo, nil
 }
 
 const logoCID = "logo@schulkern"

@@ -198,7 +198,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// the demo's guard: on the public demo, mail to any other domain is never sent (REQ-TECH-QA-012).
 	operatorMailer := mailer
 	// Every other mail carries the school's logo and colour (slice 5A.1).
-	mailer = notify.Branded{Next: mailer, DB: a.pool}
+	mailer = notify.NewBranded(mailer, a.pool)
 	if cfg.Demo && cfg.DemoMailDomain != "" {
 		mailer = notify.Guard{Next: mailer, Domain: cfg.DemoMailDomain, Log: a.log}
 	}
