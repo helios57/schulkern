@@ -2,6 +2,7 @@ package staff_test
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"regexp"
@@ -19,6 +20,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/staff"
 	"github.com/helios57/schulkern/backend/internal/crypto"
@@ -60,11 +62,13 @@ func setup(t *testing.T) *fixture {
 	f.auth = auth.New(auth.Options{Pool: f.pool, Clock: f.clock, Log: log, Mailer: f.box, BaseURL: baseURL, FieldKeys: keys})
 	f.auth.Register(f.runner)
 	notify.NewSender(f.pool, f.box, baseURL, log).Register(f.runner)
-	f.svc = staff.NewService(f.pool, f.clock, log, func() {}, func(ids []string) {
+	end := func(ids []string) {
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		f.ended = append(f.ended, ids...)
-	})
+	}
+	people.NewService(f.pool, f.clock, log, "").Attach(f.box, f.runner, end)
+	f.svc = staff.NewService(f.pool, f.clock, log, "", func() {}, end).Register(f.runner)
 	return f
 }
 
@@ -146,6 +150,11 @@ func (f *fixture) decline(ctx context.Context, n int, id, reason string) error {
 	return err
 }
 
+func (f *fixture) withdraw(ctx context.Context, n int, id string) error {
+	_, err := f.svc.WithdrawStaffRecovery(ctx, &corev1.WithdrawStaffRecoveryRequest{IdempotencyKey: key(n), RecoveryId: id})
+	return err
+}
+
 func want(t *testing.T, name string, err error, code codes.Code, message string) {
 	t.Helper()
 	if got := status.Convert(err); got.Code() != code || got.Message() != message {
@@ -189,6 +198,16 @@ func TestRecovery_twoPeople(t *testing.T) {
 	f.exec(t, `INSERT INTO auth_passkeys (user_id, credential_id, public_key, sign_count, backup_eligible, backup_state, label, created_at)
 		VALUES ($1::uuid, '\x01', '\x02', 0, false, false, 'Laptop', $2)`, lukas, f.clock.Now())
 
+	f.exec(t, `INSERT INTO auth_oauth_links (provider, subject, user_id, linked_at) VALUES ('GOOGLE', 'g-1', $1::uuid, $2)`, lukas, f.clock.Now())
+	f.exec(t, `INSERT INTO ical_feeds (user_id, kind, token_hash, created_at) VALUES ($1::uuid, 'TEACHER', decode(repeat('01', 32), 'hex'), $2)`, lukas, f.clock.Now())
+	f.exec(t, `INSERT INTO api_keys (user_id, name, key_hash, mode, roles, created_at, expires_at)
+		VALUES ($1::uuid, 'Werkzeug', decode(repeat('02', 32), 'hex'), 'READ', 8, $2::timestamptz, $2::timestamptz + interval '30 days')`, lukas, f.clock.Now())
+	if err := f.auth.RequestLink(ctx, seed.Lukas.Email); err != nil { // an older link still in his mailbox
+		t.Fatal(err)
+	}
+	f.run(t)
+	older := signInLink.FindStringSubmatch(f.box.To(t, seed.Lukas.Email)[0].Text)
+
 	r, err := f.open(andrea, 1, lukas, "  "+lost+" ")
 	if err != nil || r.GetState() != corev1.StaffRecoveryState_STAFF_RECOVERY_STATE_OPEN || r.GetName() != "Lukas Meier" || r.GetReason() != lost ||
 		r.GetOpenedByName() != "Andrea Brunner" || !r.GetOpenedByMe() {
@@ -199,6 +218,15 @@ func TestRecovery_twoPeople(t *testing.T) {
 	}
 	if _, err := f.auth.Authenticate(ctx, lukasTokens.Session); err != nil {
 		t.Fatalf("an open recovery ends his session: %v", err)
+	}
+	// He is told at once, in his list and by an email of its own: he can object when it was not he.
+	f.run(t)
+	if n := f.newest(t, lukas, lukasID.Roles); !strings.Contains(n.What, "Warst du das nicht? Melde es sofort dem Schulbüro.") || n.Topic != "Wiederherstellung" {
+		t.Fatalf("Lukas' notice: %+v", n)
+	}
+	if m := f.box.To(t, seed.Lukas.Email)[0]; m.Subject != "Wiederherstellung deines Kontos bei "+seed.SchoolName+" eröffnet" ||
+		!strings.Contains(m.Text, "Warst du das nicht? Melde es sofort dem Schulbüro.") || strings.Contains(m.Text, "/login/") || strings.Contains(m.Text, lost) {
+		t.Fatalf("Lukas' email: %s\n%s", m.Subject, m.Text)
 	}
 	if n := f.newest(t, karinID.UserID, karinID.Roles); n.What != "Für Lukas Meier eröffnet, wartet auf deine Bewilligung" || n.Topic != "Wiederherstellung" ||
 		n.Link != "/people/"+lukas || n.By != "Andrea Brunner (Sekretariat)" {
@@ -229,10 +257,17 @@ func TestRecovery_twoPeople(t *testing.T) {
 	if !slices.Equal(f.ended, []string{lukasID.SessionID}) {
 		t.Fatalf("closed sockets %v", f.ended)
 	}
-	for _, table := range []string{"auth_totp", "auth_passkeys", "auth_passwords", "auth_recovery_codes", "auth_sessions"} {
+	for _, table := range []string{"auth_totp", "auth_passkeys", "auth_passwords", "auth_recovery_codes", "auth_oauth_links", "ical_feeds",
+		"auth_email_tokens", "auth_sessions"} {
 		if n := f.count(t, `SELECT count(*) FROM `+table+` WHERE user_id = $1::uuid`, lukas); n != 0 {
 			t.Errorf("%d rows left in %s", n, table)
 		}
+	}
+	if n := f.count(t, `SELECT count(*) FROM api_keys WHERE user_id = $1::uuid AND revoked_at IS NULL`, lukas); n != 0 {
+		t.Errorf("%d API keys still work", n)
+	}
+	if _, _, err := f.auth.ConfirmLink(ctx, older[1]); !errors.Is(err, auth.ErrLinkInvalid) {
+		t.Errorf("the older sign-in link: %v", err)
 	}
 	if _, _, err := f.auth.Refresh(ctx, lukasTokens.Refresh); err == nil {
 		t.Error("his refresh token still works")
@@ -243,7 +278,7 @@ func TestRecovery_twoPeople(t *testing.T) {
 	}
 	mail := f.box.To(t, seed.Lukas.Email)[0]
 	link := recoveryLink.FindStringSubmatch(mail.Text)
-	if link == nil || !strings.Contains(mail.Text, "15 Minuten") {
+	if link == nil || !strings.Contains(mail.Text, "15 Minuten") || !strings.Contains(mail.Text, "Warst du das nicht? Melde es sofort dem Schulbüro.") {
 		t.Fatalf("the link mail:\n%s", mail.Text)
 	}
 	back, _, err := f.auth.ConfirmLink(ctx, link[1])
@@ -456,6 +491,7 @@ func TestRecovery_decidedOnce(t *testing.T) {
 // A database that fails is INTERNAL and says nothing more.
 func TestRecovery_databaseErrors(t *testing.T) {
 	f := setup(t)
+	f.secondAdmin(t)
 	andrea, _, _ := f.signIn(t, seed.Andrea.Email)
 	karin, karinID, _ := f.signIn(t, seed.Karin.Email)
 	lukas := f.id(t, seed.Lukas.Email)
@@ -471,6 +507,7 @@ func TestRecovery_databaseErrors(t *testing.T) {
 	want(t, "the standing without a session", err, codes.Unauthenticated, "no session")
 	want(t, "approving without a session", f.approve(context.Background(), 2, r.GetId()), codes.Unauthenticated, "no session")
 	want(t, "declining without a session", f.decline(context.Background(), 2, r.GetId(), "x"), codes.Unauthenticated, "no session")
+	want(t, "withdrawing without a session", f.withdraw(context.Background(), 2, r.GetId()), codes.Unauthenticated, "no session")
 	f.exec(t, `ALTER TABLE admin_audit_log RENAME TO gone`)
 	for name, err := range map[string]error{
 		"open":    func() error { _, err := f.open(karin, 3, lukas, lost); return err }(),

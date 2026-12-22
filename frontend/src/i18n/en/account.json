@@ -76,6 +76,7 @@
   "passkey.retry": "Try again",
   "passkey.app": "Set up the authenticator app",
   "passkey.known": "This device already has a passkey for your account.",
+  "passkey.expired": "The request has run out. Try again.",
   "passkey.tooMany": "You already have 10 passkeys. Remove one first.",
   "passkey.lastFactor": "This is your only second factor. Set up the authenticator app or another passkey first.",
   "passkey.signInAgain": "You signed in more than 10 minutes ago. Sign in again, then try once more.",

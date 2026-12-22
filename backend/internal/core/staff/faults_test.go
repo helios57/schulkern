@@ -79,14 +79,17 @@ func TestRecovery_everyFailedStatementStopsIt(t *testing.T) {
 	f.exec(t, `UPDATE auth_sessions SET second_factor_at = $1`, now)
 	admin := people.Actor{UserID: karin.UserID, Roles: karin.Roles}
 	office := people.Actor{UserID: f.id(t, seed.Andrea.Email), Roles: authz.RoleSecretary}
-	petra := people.Actor{UserID: f.id(t, f.secondAdmin(t)), Roles: authz.RoleSchoolAdmin}
+	petraEmail := f.secondAdmin(t)
+	_, petraID, _ := f.signIn(t, petraEmail)
+	_, andreaID, _ := f.signIn(t, seed.Andrea.Email)
+	petra := people.Actor{UserID: petraID.UserID, Roles: petraID.Roles}
 	lukas := f.id(t, seed.Lukas.Email)
 	var id string
 	tx, err := f.pool.Begin(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, err := staff.OpenRecovery(ctx, tx, now, office, lukas, true, "Telefon verloren", notify.NewBatch("", now))
+	r, err := staff.OpenRecovery(ctx, tx, now, office, andreaID.SessionID, lukas, true, "Telefon verloren", notify.NewBatch("", now))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +99,7 @@ func TestRecovery_everyFailedStatementStopsIt(t *testing.T) {
 	}
 	// Somebody else opens it again: the open one is replaced, its opener is told.
 	f.everyStatementFails(t, "open", func(tx *failing) error {
-		_, err := staff.OpenRecovery(ctx, tx, now, petra, lukas, true, "Neu geprüft", notify.NewBatch(petra.UserID, now))
+		_, err := staff.OpenRecovery(ctx, tx, now, petra, petraID.SessionID, lukas, true, "Neu geprüft", notify.NewBatch(petra.UserID, now))
 		return err
 	})
 	f.everyStatementFails(t, "approve", func(tx *failing) error {
@@ -107,6 +110,11 @@ func TestRecovery_everyFailedStatementStopsIt(t *testing.T) {
 		_, err := staff.DeclineRecovery(ctx, tx, now, admin, id, "Codes im Safe", notify.NewBatch(admin.UserID, now))
 		return err
 	})
+	f.everyStatementFails(t, "withdraw", func(tx *failing) error {
+		_, err := staff.WithdrawRecovery(ctx, tx, now, office, id)
+		return err
+	})
+	f.everyStatementFails(t, "expire", func(tx *failing) error { return staff.ExpireRecovery(ctx, tx, now.Add(staff.RecoveryTTL), id) })
 	f.everyStatementFails(t, "read", func(tx *failing) error {
 		if _, err := staff.CurrentRecovery(ctx, tx, now, lukas); err != nil {
 			return err

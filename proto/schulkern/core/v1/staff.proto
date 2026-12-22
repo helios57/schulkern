@@ -17,19 +17,24 @@ service StaffService {
   // days. NOT_FOUND "not found" for an account without a staff role or an ID that is no UUID.
   rpc GetStaffStanding(GetStaffStandingRequest) returns (GetStaffStandingResponse);
   // Opens a recovery for a staff member who has lost every second factor (slice 5C.2; UJ-11.S3, E41), after a check in
-  // person: nothing changes for her until another person approves it, and every school admin who can gets a notice. An
+  // person: nothing changes for her until another person approves it, and every school admin who can gets a notice. She is
+  // told too, by email in any case. When nobody decides it within 24 hours it ends, and the opener and she are told. An
   // open recovery that somebody else opened is replaced; the caller's own is answered as it is. INVALID_ARGUMENT
   // "checked" (the check in person is not confirmed), "reason" (empty, or longer than 500 characters),
   // "idempotency_key" (not a UUID, or already used for another command). NOT_FOUND "not found" (no staff member).
   // FAILED_PRECONDITION "self" for the own account, "not_active" for an account that is not active (locked, or never
   // accepted its invitation), "sole_admin" for the only active school admin (nobody could approve it; the operator
-  // recovers her with recover-admin).
+  // recovers her with recover-admin), "no_approver" when the caller is the only school admin who could approve it
+  // (somebody else of the office opens it), "STEP_UP_REQUIRED" with a second factor older than 10 minutes, "demo" for the
+  // account of a tester from a demo session. PERMISSION_DENIED "not_office" when the caller lost the role meanwhile.
   rpc OpenStaffRecovery(OpenStaffRecoveryRequest) returns (OpenStaffRecoveryResponse);
   // Approves a recovery (UJ-11.S3, E2): in one transaction her password, passkeys, authenticator app, recovery codes,
   // connected accounts, API keys and sessions end, her sockets close with 1008 and a single-use link of 15 minutes goes
-  // to her email; until she has set up a new second factor nothing works. The opener gets a notice. FAILED_PRECONDITION
+  // to her email; until she has set up a new second factor nothing works, and
+  // no other way signs her in: when the link runs out unused, a new recovery is opened. The opener gets a notice. FAILED_PRECONDITION
   // "STEP_UP_REQUIRED" with a second factor older than 10 minutes, "opener" when the caller opened it herself, "self"
-  // for the own account, "not_open" for one that is decided or replaced, "not_active" when the account is not active any
+  // for the own account, "not_open" for one that is decided, replaced or ended (withdrawn, older than
+  // 24 hours, or its opener or she was locked or lost the role), "not_active" when the account is not active any
   // more. NOT_FOUND "not found". INVALID_ARGUMENT "idempotency_key" (not a UUID, or already used for another command).
   rpc ApproveStaffRecovery(ApproveStaffRecoveryRequest) returns (ApproveStaffRecoveryResponse);
   // Declines a recovery with a reason, which the opener gets as a notice; nothing changes for the staff member (UJ-11.S40).
@@ -37,6 +42,10 @@ service StaffService {
   // another command). FAILED_PRECONDITION "opener", "self" and "not_open" as for ApproveStaffRecovery. NOT_FOUND "not
   // found".
   rpc DeclineStaffRecovery(DeclineStaffRecoveryRequest) returns (DeclineStaffRecoveryResponse);
+  // Takes the caller's own open recovery back; the to-do of the school admins goes and nobody is told (UJ-11.E2).
+  // FAILED_PRECONDITION "not_opener" for one of somebody else, "not_open" as above. NOT_FOUND "not found".
+  // INVALID_ARGUMENT "idempotency_key" (not a UUID, or already used for another command).
+  rpc WithdrawStaffRecovery(WithdrawStaffRecoveryRequest) returns (WithdrawStaffRecoveryResponse);
 }
 
 // Where a recovery stands.
@@ -49,6 +58,10 @@ enum StaffRecoveryState {
   STAFF_RECOVERY_STATE_APPROVED = 2;
   // Declined: nothing changed.
   STAFF_RECOVERY_STATE_DECLINED = 3;
+  // Nobody decided it within 24 hours: nothing changed.
+  STAFF_RECOVERY_STATE_EXPIRED = 4;
+  // Closed because the opener or the person was locked or lost the role it stands on: nothing changed.
+  STAFF_RECOVERY_STATE_CLOSED = 5;
 }
 
 // A staff member's recovery.
@@ -136,3 +149,14 @@ message DeclineStaffRecoveryResponse {
   // The recovery, declined.
   StaffRecovery recovery = 1;
 }
+
+// Asks to take the caller's own recovery back.
+message WithdrawStaffRecoveryRequest {
+  // A UUID per click: a repeat withdraws nothing twice.
+  string idempotency_key = 1;
+  // The recovery (UUID).
+  string recovery_id = 2;
+}
+
+// The recovery is withdrawn.
+message WithdrawStaffRecoveryResponse {}

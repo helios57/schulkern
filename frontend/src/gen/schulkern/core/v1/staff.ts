@@ -28,6 +28,10 @@ export enum StaffRecoveryState {
   STAFF_RECOVERY_STATE_APPROVED = 2,
   /** STAFF_RECOVERY_STATE_DECLINED - Declined: nothing changed. */
   STAFF_RECOVERY_STATE_DECLINED = 3,
+  /** STAFF_RECOVERY_STATE_EXPIRED - Nobody decided it within 24 hours: nothing changed. */
+  STAFF_RECOVERY_STATE_EXPIRED = 4,
+  /** STAFF_RECOVERY_STATE_CLOSED - Closed because the opener or the person was locked or lost the role it stands on: nothing changed. */
+  STAFF_RECOVERY_STATE_CLOSED = 5,
   UNRECOGNIZED = -1,
 }
 
@@ -45,6 +49,12 @@ export function staffRecoveryStateFromJSON(object: any): StaffRecoveryState {
     case 3:
     case "STAFF_RECOVERY_STATE_DECLINED":
       return StaffRecoveryState.STAFF_RECOVERY_STATE_DECLINED;
+    case 4:
+    case "STAFF_RECOVERY_STATE_EXPIRED":
+      return StaffRecoveryState.STAFF_RECOVERY_STATE_EXPIRED;
+    case 5:
+    case "STAFF_RECOVERY_STATE_CLOSED":
+      return StaffRecoveryState.STAFF_RECOVERY_STATE_CLOSED;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -62,6 +72,10 @@ export function staffRecoveryStateToJSON(object: StaffRecoveryState): string {
       return "STAFF_RECOVERY_STATE_APPROVED";
     case StaffRecoveryState.STAFF_RECOVERY_STATE_DECLINED:
       return "STAFF_RECOVERY_STATE_DECLINED";
+    case StaffRecoveryState.STAFF_RECOVERY_STATE_EXPIRED:
+      return "STAFF_RECOVERY_STATE_EXPIRED";
+    case StaffRecoveryState.STAFF_RECOVERY_STATE_CLOSED:
+      return "STAFF_RECOVERY_STATE_CLOSED";
     case StaffRecoveryState.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -156,6 +170,18 @@ export interface DeclineStaffRecoveryRequest {
 export interface DeclineStaffRecoveryResponse {
   /** The recovery, declined. */
   recovery: StaffRecovery | undefined;
+}
+
+/** Asks to take the caller's own recovery back. */
+export interface WithdrawStaffRecoveryRequest {
+  /** A UUID per click: a repeat withdraws nothing twice. */
+  idempotencyKey: string;
+  /** The recovery (UUID). */
+  recoveryId: string;
+}
+
+/** The recovery is withdrawn. */
+export interface WithdrawStaffRecoveryResponse {
 }
 
 function createBaseStaffRecovery(): StaffRecovery {
@@ -1107,6 +1133,151 @@ export const DeclineStaffRecoveryResponse: MessageFns<DeclineStaffRecoveryRespon
   },
 };
 
+function createBaseWithdrawStaffRecoveryRequest(): WithdrawStaffRecoveryRequest {
+  return { idempotencyKey: "", recoveryId: "" };
+}
+
+export const WithdrawStaffRecoveryRequest: MessageFns<WithdrawStaffRecoveryRequest> = {
+  encode(message: WithdrawStaffRecoveryRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.recoveryId !== "") {
+      writer.uint32(18).string(message.recoveryId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): WithdrawStaffRecoveryRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseWithdrawStaffRecoveryRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.recoveryId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): WithdrawStaffRecoveryRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      recoveryId: isSet(object.recoveryId)
+        ? globalThis.String(object.recoveryId)
+        : isSet(object.recovery_id)
+        ? globalThis.String(object.recovery_id)
+        : "",
+    };
+  },
+
+  toJSON(message: WithdrawStaffRecoveryRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.recoveryId !== "") {
+      obj.recoveryId = message.recoveryId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<WithdrawStaffRecoveryRequest>): WithdrawStaffRecoveryRequest {
+    return WithdrawStaffRecoveryRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<WithdrawStaffRecoveryRequest>): WithdrawStaffRecoveryRequest {
+    const message = createBaseWithdrawStaffRecoveryRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.recoveryId = object.recoveryId ?? "";
+    return message;
+  },
+};
+
+function createBaseWithdrawStaffRecoveryResponse(): WithdrawStaffRecoveryResponse {
+  return {};
+}
+
+export const WithdrawStaffRecoveryResponse: MessageFns<WithdrawStaffRecoveryResponse> = {
+  encode(_: WithdrawStaffRecoveryResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): WithdrawStaffRecoveryResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseWithdrawStaffRecoveryResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): WithdrawStaffRecoveryResponse {
+    return {};
+  },
+
+  toJSON(_: WithdrawStaffRecoveryResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<WithdrawStaffRecoveryResponse>): WithdrawStaffRecoveryResponse {
+    return WithdrawStaffRecoveryResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<WithdrawStaffRecoveryResponse>): WithdrawStaffRecoveryResponse {
+    const message = createBaseWithdrawStaffRecoveryResponse();
+    return message;
+  },
+};
+
 /**
  * Authorization (PROFILES §3, *Roles, staff lifecycle, guardian links and flags, account locks*): the secretary and the
  * school admin read what is under way and open a recovery; the school admin alone approves or declines one. Everyone
@@ -1131,13 +1302,16 @@ export const StaffServiceDefinition = {
     },
     /**
      * Opens a recovery for a staff member who has lost every second factor (slice 5C.2; UJ-11.S3, E41), after a check in
-     * person: nothing changes for her until another person approves it, and every school admin who can gets a notice. An
+     * person: nothing changes for her until another person approves it, and every school admin who can gets a notice. She is
+     * told too, by email in any case. When nobody decides it within 24 hours it ends, and the opener and she are told. An
      * open recovery that somebody else opened is replaced; the caller's own is answered as it is. INVALID_ARGUMENT
      * "checked" (the check in person is not confirmed), "reason" (empty, or longer than 500 characters),
      * "idempotency_key" (not a UUID, or already used for another command). NOT_FOUND "not found" (no staff member).
      * FAILED_PRECONDITION "self" for the own account, "not_active" for an account that is not active (locked, or never
      * accepted its invitation), "sole_admin" for the only active school admin (nobody could approve it; the operator
-     * recovers her with recover-admin).
+     * recovers her with recover-admin), "no_approver" when the caller is the only school admin who could approve it
+     * (somebody else of the office opens it), "STEP_UP_REQUIRED" with a second factor older than 10 minutes, "demo" for the
+     * account of a tester from a demo session. PERMISSION_DENIED "not_office" when the caller lost the role meanwhile.
      */
     openStaffRecovery: {
       name: "OpenStaffRecovery",
@@ -1150,9 +1324,11 @@ export const StaffServiceDefinition = {
     /**
      * Approves a recovery (UJ-11.S3, E2): in one transaction her password, passkeys, authenticator app, recovery codes,
      * connected accounts, API keys and sessions end, her sockets close with 1008 and a single-use link of 15 minutes goes
-     * to her email; until she has set up a new second factor nothing works. The opener gets a notice. FAILED_PRECONDITION
+     * to her email; until she has set up a new second factor nothing works, and
+     * no other way signs her in: when the link runs out unused, a new recovery is opened. The opener gets a notice. FAILED_PRECONDITION
      * "STEP_UP_REQUIRED" with a second factor older than 10 minutes, "opener" when the caller opened it herself, "self"
-     * for the own account, "not_open" for one that is decided or replaced, "not_active" when the account is not active any
+     * for the own account, "not_open" for one that is decided, replaced or ended (withdrawn, older than
+     * 24 hours, or its opener or she was locked or lost the role), "not_active" when the account is not active any
      * more. NOT_FOUND "not found". INVALID_ARGUMENT "idempotency_key" (not a UUID, or already used for another command).
      */
     approveStaffRecovery: {
@@ -1174,6 +1350,19 @@ export const StaffServiceDefinition = {
       requestType: DeclineStaffRecoveryRequest as typeof DeclineStaffRecoveryRequest,
       requestStream: false,
       responseType: DeclineStaffRecoveryResponse as typeof DeclineStaffRecoveryResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Takes the caller's own open recovery back; the to-do of the school admins goes and nobody is told (UJ-11.E2).
+     * FAILED_PRECONDITION "not_opener" for one of somebody else, "not_open" as above. NOT_FOUND "not found".
+     * INVALID_ARGUMENT "idempotency_key" (not a UUID, or already used for another command).
+     */
+    withdrawStaffRecovery: {
+      name: "WithdrawStaffRecovery",
+      requestType: WithdrawStaffRecoveryRequest as typeof WithdrawStaffRecoveryRequest,
+      requestStream: false,
+      responseType: WithdrawStaffRecoveryResponse as typeof WithdrawStaffRecoveryResponse,
       responseStream: false,
       options: {},
     },

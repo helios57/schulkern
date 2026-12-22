@@ -719,7 +719,7 @@ message Account {
   PersonStatus status = 1;
   // Staff must set up a second factor; for others it is voluntary.
   bool second_factor_required = 2;
-  // Whether the person has set up a second factor.
+  // Whether the person confirms every sign-in with a second factor: an authenticator app, or for staff a passkey.
   bool second_factor = 3;
   // The person can sign in with a link by email (every active account).
   bool sign_in_link = 4;
@@ -735,6 +735,9 @@ message Account {
   google.protobuf.Timestamp invited_at = 8;
   // When the person accepted the invitation; unset when not accepted.
   google.protobuf.Timestamp accepted_at = 9;
+  // Whether the person has a passkey. For guardians and students it is one more way to sign in: the link by email
+  // still opens the account alone.
+  bool passkey = 10;
 }
 
 // A guardian of a student, with rights and contact data.

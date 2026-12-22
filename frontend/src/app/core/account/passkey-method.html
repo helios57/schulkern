@@ -136,6 +136,11 @@
       {{ i18n.t('account.passkey.tooMany') }}
     </p>
   }
+  @case ('expired') {
+    <p class="sk-error sk-m0" role="alert" data-e2e="account.passkey.problem">
+      {{ i18n.t('account.passkey.expired') }}
+    </p>
+  }
   @case ('last_factor') {
     <p class="sk-error sk-m0" role="alert" data-e2e="account.passkey.problem">
       {{ i18n.t('account.passkey.lastFactor') }}

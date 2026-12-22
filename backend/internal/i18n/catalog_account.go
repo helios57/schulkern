@@ -38,6 +38,7 @@ var accountCatalogs = map[Locale]map[Key]string{
 			"Mit diesem Link meldest du dich an:\n\n" +
 			"{link}\n\n" +
 			"Der Link ist 15 Minuten gültig und funktioniert einmal. Danach richtest du einen neuen zweiten Faktor ein; vorher funktioniert nichts.\n\n" +
+			"Warst du das nicht? Melde es sofort dem Schulbüro.\n\n" +
 			"{school}\n",
 		MailAdminRecoveredSubject: "Konto der Schulleitung wiederhergestellt",
 		MailAdminRecoveredBody: "Hallo {first_name}\n\n" +
@@ -57,6 +58,7 @@ var accountCatalogs = map[Locale]map[Key]string{
 			"Avec ce lien, tu te connectes :\n\n" +
 			"{link}\n\n" +
 			"Le lien est valable 15 minutes et ne fonctionne qu’une fois. Ensuite, tu configures un nouveau deuxième facteur ; avant cela, rien ne fonctionne.\n\n" +
+			"Ce n’était pas toi ? Préviens tout de suite le secrétariat.\n\n" +
 			"{school}\n",
 		MailAdminRecoveredSubject: "Compte de la direction récupéré",
 		MailAdminRecoveredBody: "Bonjour {first_name}\n\n" +
@@ -76,6 +78,7 @@ var accountCatalogs = map[Locale]map[Key]string{
 			"Con questo link accedi:\n\n" +
 			"{link}\n\n" +
 			"Il link è valido 15 minuti e funziona una sola volta. Poi configuri un nuovo secondo fattore; prima non funziona nulla.\n\n" +
+			"Non eri tu? Avvisa subito la segreteria.\n\n" +
 			"{school}\n",
 		MailAdminRecoveredSubject: "Account della direzione ripristinato",
 		MailAdminRecoveredBody: "Ciao {first_name}\n\n" +
@@ -95,6 +98,7 @@ var accountCatalogs = map[Locale]map[Key]string{
 			"Sign in with this link:\n\n" +
 			"{link}\n\n" +
 			"The link works for 15 minutes and only once. Then you set up a new second factor; nothing works before that.\n\n" +
+			"Was that not you? Tell the school office right away.\n\n" +
 			"{school}\n",
 		MailAdminRecoveredSubject: "School leadership account recovered",
 		MailAdminRecoveredBody: "Hello {first_name}\n\n" +

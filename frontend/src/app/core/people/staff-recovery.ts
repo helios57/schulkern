@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { StaffRecoveryState } from '../../../gen/schulkern/core/v1/staff';
 import { Button } from '../../ui/button';
@@ -18,6 +30,8 @@ const REASON_MAX = 500;
 const REFUSALS: Readonly<Record<string, I18nKey>> = {
   not_active: 'people.recovery.error.notActive',
   sole_admin: 'people.recovery.error.soleAdmin',
+  no_approver: 'people.recovery.error.noApprover',
+  demo: 'people.recovery.error.demo',
   not_open: 'people.recovery.error.notOpen',
   opener: 'people.recovery.self.title',
   self: 'people.recovery.error.self',
@@ -61,6 +75,24 @@ export class StaffRecoveryPanel {
   /** A school admin who did not open it and is not the person decides it. */
   protected readonly decides = computed(() => this.admin() && !this.own() && !this.api.recovery()?.openedByMe);
 
+  private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
+
+  constructor() {
+    const injector = inject(Injector);
+    // The button stands at the end of the page, the form at its top: the page goes there, and so does the focus.
+    effect(() => {
+      if (this.api.form() !== 'recovery') return;
+      afterNextRender(
+        () => {
+          const heading = this.heading()?.nativeElement;
+          heading?.scrollIntoView({ block: 'center' });
+          heading?.focus({ preventScroll: true });
+        },
+        { injector },
+      );
+    });
+  }
+
   protected typed(event: Event): string {
     return (event.target as HTMLInputElement).value;
   }
@@ -85,6 +117,10 @@ export class StaffRecoveryPanel {
 
   protected approve(id: string): Promise<void> {
     return this.act(() => this.api.approve(id));
+  }
+
+  protected withdraw(id: string): Promise<void> {
+    return this.act(() => this.api.withdraw(id));
   }
 
   protected async decline(id: string): Promise<void> {

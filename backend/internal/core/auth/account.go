@@ -61,7 +61,7 @@ func stepUp(ctx context.Context, db Querier, sessionID string, now time.Time, lo
 	var at *time.Time
 	var hasFactor bool
 	err := db.QueryRow(ctx, `
-		SELECT s.second_factor_at, `+hasFactorSQL+`
+		SELECT s.second_factor_at, `+HasFactorSQL+`
 		FROM auth_sessions s JOIN users u USING (user_id)
 		WHERE s.session_id = NULLIF($1, '')::uuid AND s.refresh_expires_at > $2 AND u.status = 'ACTIVE'`+lock,
 		sessionID, now).Scan(&at, &hasFactor)

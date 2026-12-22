@@ -87,6 +87,9 @@ type Identity struct {
 	// Recovered is whether the session was opened with a recovery link: the set-up page says that the old devices
 	// and codes do not count any more (UJ-11.S3).
 	Recovered bool
+	// Recovering is whether the account waits for the new second factor of a recovery (recoveringSQL): only a session
+	// of the recovery link sets it up.
+	Recovering bool
 }
 
 // DisplayName is the name as the person is addressed on a page: "Mirjam Keller".

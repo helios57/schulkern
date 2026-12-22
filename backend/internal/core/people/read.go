@@ -243,12 +243,12 @@ func childrenOf(ctx context.Context, db Querier, today time.Time, guardianIDs []
 
 // staffColumns are the staff fields of a users row u: roles, coachees today, the classes of the
 // current year it teaches, the second factor. $1 is today.
-const staffColumns = `u.roles,
+var staffColumns = `u.roles,
 	(SELECT count(*) FROM student_enrollments e JOIN classes c ON c.class_id = e.class_id
 	 WHERE e.active_period @> $1::date AND coalesce(e.coach_user_id, c.class_teacher_user_id) = u.user_id),
 	coalesce((SELECT array_agg(c.name ORDER BY c.name) FROM classes c JOIN academic_years y USING (academic_year_id)
 	          WHERE c.class_teacher_user_id = u.user_id AND c.archived_at IS NULL AND y.period @> $1::date), '{}'),
-	` + auth.AnyFactorSQL
+	` + auth.HasFactorSQL
 
 func listStaff(ctx context.Context, db Querier, today time.Time, f Filter) ([]Row, int, error) {
 	rows, err := db.Query(ctx, `
@@ -301,6 +301,7 @@ type Person struct {
 	CreatedAt     time.Time
 	HasAccount    bool
 	SecondFactor  bool
+	Passkey       bool
 	LastSignInAt  *time.Time
 	Guardians     []Guardian
 	// SignInEmail is a student's account address ("" without an account); Email is her contact
@@ -364,7 +365,7 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 		       coalesce(e.grade, -1), coalesce(c.name, ''), coalesce(ct.first_name || ' ' || ct.last_name, ''),
 		       coalesce(co.first_name || ' ' || co.last_name, ''), e.coach_user_id IS NULL, coalesce(co.user_id::text, ''),
 		       `+studentStatus+`, u.user_id IS NOT NULL, u.last_sign_in_at,
-		       `+auth.AnyFactorSQL+`
+		       `+auth.HasFactorSQL+`, `+auth.HasPasskeySQL+`
 		FROM students s
 		LEFT JOIN users u ON u.user_id = s.user_id
 		LEFT JOIN users cb ON cb.user_id = s.created_by
@@ -375,7 +376,7 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 		WHERE s.student_id = $3::uuid`, today.Format(time.DateOnly), LoginGrade, id).Scan(
 		&p.FirstName, &p.LastName, &p.BirthDate, &email, &p.SignInEmail, &p.Locale, &p.ExternalID, &p.LastSyncedAt, &p.MissingSince, &p.CreatedByName, &p.CreatedAt,
 		&p.Grade, &p.ClassName, &p.ClassTeacherName, &p.CoachName, &p.CoachIsClassTeacher, &p.CoachUserID, &status, &p.HasAccount, &lastSignIn,
-		&p.SecondFactor)
+		&p.SecondFactor, &p.Passkey)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Person{}, ErrNotFound
 	}
@@ -427,14 +428,14 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 }
 
 // accountColumns are the account fields of a users row u, with who created it (cb).
-const accountColumns = `u.first_name, u.last_name, u.email::text, u.preferred_locale, ` + accountStatus + `,
+var accountColumns = `u.first_name, u.last_name, u.email::text, u.preferred_locale, ` + accountStatus + `,
 	coalesce(u.external_id, ''), u.external_synced_at, coalesce(cb.first_name || ' ' || cb.last_name, ''), u.created_at,
-	u.last_sign_in_at, ` + auth.AnyFactorSQL
+	u.last_sign_in_at, ` + auth.HasFactorSQL + `, ` + auth.HasPasskeySQL
 
 func (p *Person) scanAccount(row pgx.Row, more ...any) error {
 	var status string
 	err := row.Scan(append([]any{&p.FirstName, &p.LastName, &p.Email, &p.Locale, &status, &p.ExternalID, &p.LastSyncedAt,
-		&p.CreatedByName, &p.CreatedAt, &p.LastSignInAt, &p.SecondFactor}, more...)...)
+		&p.CreatedByName, &p.CreatedAt, &p.LastSignInAt, &p.SecondFactor, &p.Passkey}, more...)...)
 	p.Status, p.HasAccount = Status(status), true
 	return err
 }

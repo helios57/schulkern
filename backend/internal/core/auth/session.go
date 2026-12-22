@@ -50,6 +50,16 @@ func openSession(ctx context.Context, tx dbtx, now time.Time, userID, method str
 	if err := lockAccount(ctx, tx, userID); err != nil {
 		return Tokens{}, "", err
 	}
+	// A demo session of a persona has no second factor to set up and stays possible.
+	if method != MethodRecovery && method != MethodDemo {
+		var recovering bool
+		if err := tx.QueryRow(ctx, `SELECT `+recoveringSQL+` FROM users u WHERE u.user_id = $1::uuid`, userID).Scan(&recovering); err != nil {
+			return Tokens{}, "", err
+		}
+		if recovering {
+			return Tokens{}, "", errRecovering
+		}
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM auth_sessions WHERE user_id = $1::uuid AND refresh_expires_at <= $2`, userID, now); err != nil {
 		return Tokens{}, "", err
 	}
@@ -218,9 +228,9 @@ func (s *Service) SignOut(ctx context.Context, session, refresh string) error {
 // sessionIdentityColumns is identityColumns followed by the session's ID and what decides its
 // state (State): whether the session has passed a second factor, whether the account owes one, and
 // which it has. For a users row named u and an auth_sessions row named s.
-var sessionIdentityColumns = identityColumns + `, s.session_id::text, s.second_factor_at IS NOT NULL, ` + hasFactorSQL + `,
+var sessionIdentityColumns = identityColumns + `, s.session_id::text, s.second_factor_at IS NOT NULL, ` + HasFactorSQL + `,
 	EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL),
-	EXISTS (SELECT 1 FROM auth_passkeys k WHERE k.user_id = u.user_id), s.method = 'DEMO', coalesce(s.idle_minutes, 0), s.method = 'RECOVERY'`
+	EXISTS (SELECT 1 FROM auth_passkeys k WHERE k.user_id = u.user_id), s.method = 'DEMO', coalesce(s.idle_minutes, 0), s.method = 'RECOVERY', ` + recoveringSQL
 
 // scanSessionIdentity reads sessionIdentityColumns.
 func scanSessionIdentity(row pgx.Row) (Identity, error) {
@@ -228,7 +238,7 @@ func scanSessionIdentity(row pgx.Row) (Identity, error) {
 	var roles int32
 	var passed bool
 	err := row.Scan(&id.UserID, &id.Email, &id.FirstName, &id.LastName, &roles, &id.Locale, &id.SessionID, &passed, &id.HasFactor,
-		&id.HasTOTP, &id.HasPasskey, &id.Demo, &id.IdleMinutes, &id.Recovered)
+		&id.HasTOTP, &id.HasPasskey, &id.Demo, &id.IdleMinutes, &id.Recovered, &id.Recovering)
 	id.Roles = authz.Role(roles)
 	id.State = stateOf(id.Roles, passed, id.HasFactor)
 	return id, err

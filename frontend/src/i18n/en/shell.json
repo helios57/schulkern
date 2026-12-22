@@ -78,6 +78,7 @@
   "stepUp.passkey.use": "Use a passkey",
   "stepUp.passkey.hint": "Your device asks for a fingerprint, your face or the PIN.",
   "stepUp.passkey.wrong": "The passkey did not work. Try again or choose another way.",
+  "stepUp.passkey.expired": "The request has run out. Try again.",
   "stepUp.cancel": "Cancel",
   "stepUp.recovery.placeholder": "XXXX-XXXX",
   "palette.0": "No colour",
@@ -104,5 +105,6 @@
   "stepUp.action.passkeyAdd": "Add a passkey",
   "stepUp.action.passkeyRemove": "Remove a passkey",
   "stepUp.action.recovery": "Approve a recovery",
+  "stepUp.action.recoveryOpen": "Open a recovery",
   "stepUp.action.factor": "Set up the second factor"
 }

@@ -24,6 +24,7 @@ var browserOnly = map[string]bool{
 	"/schulkern.account.v1.AccountService/SetAppearance":                true,
 	"/schulkern.core.v1.StaffService/OpenStaffRecovery":        true, // a check in person and two people
 	"/schulkern.core.v1.StaffService/ApproveStaffRecovery":     true,
+	"/schulkern.core.v1.StaffService/WithdrawStaffRecovery":    true,
 	"/schulkern.core.v1.StaffService/DeclineStaffRecovery":     true,
 	"/schulkern.core.v1.FeedbackService/Send":                           true,
 	"/schulkern.core.v1.FeedbackService/ListMine":                       true,

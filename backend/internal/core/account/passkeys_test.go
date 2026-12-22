@@ -21,7 +21,7 @@ func TestRemovePasskey_ownOnly(t *testing.T) {
 	add := func(id auth.Identity) string {
 		t.Helper()
 		d := passkeytest.New(t, "https://schule.example.ch", "schule.example.ch")
-		c, err := f.auth.BeginPasskey(context.Background(), id, "")
+		c, err := f.auth.BeginPasskey(context.Background(), id)
 		if err != nil {
 			t.Fatal(err)
 		}

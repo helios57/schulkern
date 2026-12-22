@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { zurichTime } from '../format/zurich-time';
 import { I18n } from '../i18n/i18n';
@@ -10,7 +20,12 @@ import { AuthService } from './auth.service';
 import { FactorWay, Way } from './factor-way';
 import { Passkeys } from './passkeys';
 
-type Problem = { kind: 'wrong' } | { kind: 'passkey' } | { kind: 'limited'; time: string } | { kind: 'server' };
+type Problem =
+  | { kind: 'wrong' }
+  | { kind: 'passkey' }
+  | { kind: 'expired' }
+  | { kind: 'limited'; time: string }
+  | { kind: 'server' };
 
 /**
  * The code prompt of a staff session after the sign-in link (board Totp, "Abfrage" and "Fehler"):
@@ -41,6 +56,8 @@ export class TotpPage {
   /** Whether a recovery code is entered instead of the app's code. */
   protected readonly recovery = computed(() => this.by.way() === 'recovery');
   protected readonly code = signal('');
+  private readonly entry = viewChild('entry', { read: ElementRef<HTMLElement> });
+  private readonly injector = inject(Injector);
   protected readonly busy = signal(false);
   protected readonly done = signal(false);
   protected readonly problem = signal<Problem | null>(null);
@@ -51,14 +68,17 @@ export class TotpPage {
     if (problem.kind === 'wrong')
       return this.i18n.t(this.recovery() ? 'auth.totp.recovery.wrong' : 'auth.totp.code.wrong');
     if (problem.kind === 'passkey') return this.i18n.t('auth.totp.passkey.wrong');
+    if (problem.kind === 'expired') return this.i18n.t('auth.passkey.expired');
     if (problem.kind === 'limited') return this.i18n.t('auth.totp.tooMany', { time: problem.time });
     return this.i18n.t('auth.failed');
   });
 
+  /** Another way: the focus goes to what it asks for, the field or the button of the device's prompt. */
   protected pick(way: Way): void {
     this.by.pick(way);
     this.code.set('');
     this.problem.set(null);
+    afterNextRender(() => this.entry()?.nativeElement.focus(), { injector: this.injector });
   }
 
   protected async usePasskey(): Promise<void> {
@@ -70,8 +90,8 @@ export class TotpPage {
       if (answer.ok) {
         this.done.set(true);
         await this.router.navigateByUrl('/', { replaceUrl: true });
-      } else if (answer.problem === 'refused') {
-        this.problem.set({ kind: 'passkey' });
+      } else if (answer.problem !== 'cancelled') {
+        this.problem.set({ kind: answer.problem === 'expired' ? 'expired' : 'passkey' });
       }
     } catch {
       this.problem.set({ kind: 'server' });

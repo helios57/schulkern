@@ -376,6 +376,10 @@
           </dd>
           <dt>{{ i18n.t('people.account.secondFactor') }}</dt>
           <dd data-e2e="people.person.account.secondFactor">{{ secondFactor(p) }}</dd>
+          @if (p.account?.passkey) {
+            <dt>{{ i18n.t('people.account.passkey') }}</dt>
+            <dd data-e2e="people.person.account.passkey">{{ i18n.t('people.secondFactor.set') }}</dd>
+          }
           <dt>{{ i18n.t('people.account.lastSignIn') }}</dt>
           <dd class="sk-num" data-e2e="people.person.account.lastSignIn">{{ lastSignIn(p) }}</dd>
           <dt>{{ i18n.t('people.account.wave') }}</dt>

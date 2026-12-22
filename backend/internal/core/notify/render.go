@@ -85,7 +85,17 @@ func NewRegistry() *Registry {
 	r.Register(KindStudentCalendarRenewed, Renderer{AboutStudent: true, Render: renderCalendar})
 	r.Register(KindRecoveryOpened, Renderer{Render: renderRecovery})
 	r.Register(KindRecoveryDecided, Renderer{Render: renderRecovery})
+	r.Register(KindRecoveryOwn, Renderer{Render: renderOwnRecovery})
 	return r
+}
+
+// renderOwnRecovery tells the person that somebody opened a recovery of her account, or that it ended.
+func renderOwnRecovery(l i18n.Locale, v View) Text {
+	key := i18n.NoticeRecoveryOwn
+	if v.Params.After != "" {
+		key = i18n.NoticeRecoveryOwnEnded
+	}
+	return Text{Topic: i18n.T(l, i18n.NoticeTopicRecovery, nil), Link: "/account", What: i18n.T(l, key, nil)}
 }
 
 // renderRecovery: "Für Lukas Meier eröffnet, wartet auf deine Bewilligung" to a school admin, and what became of it to
@@ -99,6 +109,10 @@ func renderRecovery(l i18n.Locale, v View) Text {
 		key = i18n.NoticeRecoveryDeclined
 	case "REPLACED":
 		key = i18n.NoticeRecoveryReplaced
+	case "EXPIRED":
+		key = i18n.NoticeRecoveryExpired
+	case "CLOSED":
+		key = i18n.NoticeRecoveryClosed
 	}
 	return Text{Topic: i18n.T(l, i18n.NoticeTopicRecovery, nil), Link: "/people/" + v.RelatedID,
 		What: i18n.T(l, key, map[string]string{"name": v.Params.Subject})}

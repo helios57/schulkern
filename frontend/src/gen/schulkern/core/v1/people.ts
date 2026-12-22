@@ -850,7 +850,7 @@ export interface Account {
   status: PersonStatus;
   /** Staff must set up a second factor; for others it is voluntary. */
   secondFactorRequired: boolean;
-  /** Whether the person has set up a second factor. */
+  /** Whether the person confirms every sign-in with a second factor: an authenticator app, or for staff a passkey. */
   secondFactor: boolean;
   /** The person can sign in with a link by email (every active account). */
   signInLink: boolean;
@@ -873,7 +873,14 @@ export interface Account {
     | Date
     | undefined;
   /** When the person accepted the invitation; unset when not accepted. */
-  acceptedAt: Date | undefined;
+  acceptedAt:
+    | Date
+    | undefined;
+  /**
+   * Whether the person has a passkey. For guardians and students it is one more way to sign in: the link by email
+   * still opens the account alone.
+   */
+  passkey: boolean;
 }
 
 /** A guardian of a student, with rights and contact data. */
@@ -6120,6 +6127,7 @@ function createBaseAccount(): Account {
     wave: 0,
     invitedAt: undefined,
     acceptedAt: undefined,
+    passkey: false,
   };
 }
 
@@ -6151,6 +6159,9 @@ export const Account: MessageFns<Account> = {
     }
     if (message.acceptedAt !== undefined) {
       Timestamp.encode(toTimestamp(message.acceptedAt), writer.uint32(74).fork()).join();
+    }
+    if (message.passkey !== false) {
+      writer.uint32(80).bool(message.passkey);
     }
     return writer;
   },
@@ -6240,6 +6251,14 @@ export const Account: MessageFns<Account> = {
             message.acceptedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
             continue;
           }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.passkey = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6291,6 +6310,7 @@ export const Account: MessageFns<Account> = {
         : isSet(object.accepted_at)
         ? fromJsonTimestamp(object.accepted_at)
         : undefined,
+      passkey: isSet(object.passkey) ? globalThis.Boolean(object.passkey) : false,
     };
   },
 
@@ -6323,6 +6343,9 @@ export const Account: MessageFns<Account> = {
     if (message.acceptedAt !== undefined) {
       obj.acceptedAt = message.acceptedAt.toISOString();
     }
+    if (message.passkey !== false) {
+      obj.passkey = message.passkey;
+    }
     return obj;
   },
 
@@ -6340,6 +6363,7 @@ export const Account: MessageFns<Account> = {
     message.wave = object.wave ?? 0;
     message.invitedAt = object.invitedAt ?? undefined;
     message.acceptedAt = object.acceptedAt ?? undefined;
+    message.passkey = object.passkey ?? false;
     return message;
   },
 };

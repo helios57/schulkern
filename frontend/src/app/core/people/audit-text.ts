@@ -90,6 +90,8 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   RECOVERY_OPENED: 'people.trail.action.RECOVERY_OPENED',
   RECOVERY_APPROVED: 'people.trail.action.RECOVERY_APPROVED',
   RECOVERY_DECLINED: 'people.trail.action.RECOVERY_DECLINED',
+  RECOVERY_WITHDRAWN: 'people.trail.action.RECOVERY_WITHDRAWN',
+  RECOVERY_ENDED: 'people.trail.action.RECOVERY_ENDED',
   INVITATION_SENT: 'people.trail.action.INVITATION_SENT',
   ROLES_CHANGED: 'people.trail.action.ROLES_CHANGED',
   COACH_CHANGED: 'people.trail.action.COACH_CHANGED',
@@ -179,6 +181,8 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
       'RECOVERY_OPENED',
       'RECOVERY_APPROVED',
       'RECOVERY_DECLINED',
+      'RECOVERY_WITHDRAWN',
+      'RECOVERY_ENDED',
     ],
     overrides: false,
   },
@@ -884,6 +888,12 @@ export class AuditText {
         return this.i18n.t('people.trail.change.recoveryApproved', { opener: entry.before });
       case 'RECOVERY_DECLINED':
         return this.i18n.t('people.trail.change.recoveryDeclined', { opener: entry.before });
+      case 'RECOVERY_WITHDRAWN':
+        return this.i18n.t('people.trail.change.recoveryWithdrawn');
+      case 'RECOVERY_ENDED':
+        return this.i18n.t(
+          entry.after === 'EXPIRED' ? 'people.trail.change.recoveryExpired' : 'people.trail.change.recoveryClosed',
+        );
       case 'INVITATION_SENT':
         return this.i18n.t('people.trail.change.invited');
       case 'COACH_CHANGED':

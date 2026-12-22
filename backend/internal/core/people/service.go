@@ -110,6 +110,7 @@ func (s *Service) Attach(mailer notify.Mailer, runner *jobs.Runner, endSessions 
 	}
 	runner.Register(JobAccountNotice, s.sendNotice)
 	runner.Register(JobRolesNotice, s.sendRolesNotice)
+	runner.Register(JobRecoveryNotice, s.sendRecoveryNotice)
 	return s
 }
 
@@ -505,7 +506,7 @@ func (s *Service) CreateStaff(ctx context.Context, req *corev1.CreateStaffReques
 }
 
 // changed tells the office's open pages that a person changed (scope office, IDs only).
-func changed(ctx context.Context, tx pgx.Tx, now time.Time, id string) error {
+func changed(ctx context.Context, tx TxDB, now time.Time, id string) error {
 	payload, err := proto.Marshal(&corev1.PeopleChanged{})
 	if err != nil {
 		return err
@@ -721,6 +722,7 @@ func personProto(p Person) *corev1.Person {
 			Status:               statusProto(p.Status),
 			SecondFactorRequired: p.Kind == KindStaff,
 			SecondFactor:         p.SecondFactor,
+			Passkey:              p.Passkey,
 			SignInLink:           p.HasAccount && p.Status == StatusActive,
 			LastSignInAt:         timeProto(p.LastSignInAt),
 			HasAccount:           p.HasAccount,

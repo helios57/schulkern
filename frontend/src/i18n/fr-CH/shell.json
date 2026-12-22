@@ -78,6 +78,7 @@
   "stepUp.passkey.use": "Utiliser la clé d’accès",
   "stepUp.passkey.hint": "Ton appareil demande l’empreinte, le visage ou le code.",
   "stepUp.passkey.wrong": "La clé d’accès n’a pas fonctionné. Réessaie ou choisis un autre moyen.",
+  "stepUp.passkey.expired": "La demande a expiré. Réessaie.",
   "stepUp.cancel": "Annuler",
   "stepUp.recovery.placeholder": "XXXX-XXXX",
   "palette.0": "Aucune couleur",
@@ -104,5 +105,6 @@
   "stepUp.action.passkeyAdd": "Ajouter une clé d’accès",
   "stepUp.action.passkeyRemove": "Supprimer une clé d’accès",
   "stepUp.action.recovery": "Approuver une récupération",
+  "stepUp.action.recoveryOpen": "Ouvrir une récupération",
   "stepUp.action.factor": "Configurer le deuxième facteur"
 }

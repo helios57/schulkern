@@ -76,10 +76,14 @@ const (
 	KindStudentCalendarRenewed = "core.student_calendar_renewed"
 	// KindRecoveryOpened: a recovery of a staff member was opened and waits for the reader, a school admin (slice 5C.2).
 	// KindRecoveryDecided: the opener's recovery was approved, declined (Params.Message the reason) or opened again by
-	// somebody else (Params.After "APPROVED", "DECLINED", "REPLACED"). Both are about the reader's own account; related the
+	// somebody else (Params.After "APPROVED", "DECLINED", "REPLACED"), or ended without a decision ("EXPIRED",
+	// "CLOSED"). Both are about the reader's own account; related the
 	// staff member, Params.Subject her name.
 	KindRecoveryOpened  = "core.recovery_opened"
 	KindRecoveryDecided = "core.recovery_decided"
+	// KindRecoveryOwn tells the person herself that a recovery of her account was opened (Params.After empty) or ended
+	// without an approval ("ENDED"); it comes with an email of its own.
+	KindRecoveryOwn = "core.recovery_own"
 )
 
 // CategoryPeople is the topic of the core's notices about people (the choice per topic, slice 2E.3).
@@ -351,6 +355,7 @@ var topics = map[string]i18n.Key{
 	KindLanguageOff:            i18n.NoticeTopicLanguage,
 	KindCalendarRenewed:        i18n.NoticeTopicCalendar,
 	KindStudentCalendarRenewed: i18n.NoticeTopicCalendar,
+	KindRecoveryOwn:         i18n.NoticeTopicRecovery,
 }
 
 // Sender mails the neutral emails of notices (JobNoticeEmail).

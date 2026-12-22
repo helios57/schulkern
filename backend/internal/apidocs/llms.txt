@@ -203,6 +203,7 @@
 - /api/v1/schulkern.core.v1.StaffService/DeclineStaffRecovery  [browser only]: Declines a recovery with a reason, which the opener gets as a notice; nothing changes for the staff member.
 - /api/v1/schulkern.core.v1.StaffService/GetStaffStanding  [read only; roles SECRETARY,SCHOOL_ADMIN]: What is under way for a staff member, as her page shows it: her open recovery, or one decided within the last 7 days.
 - /api/v1/schulkern.core.v1.StaffService/OpenStaffRecovery  [browser only]: Opens a recovery for a staff member who has lost every second factor, after a check in person: nothing changes for her until another person approves it, and every school admin who can gets a notice.
+- /api/v1/schulkern.core.v1.StaffService/WithdrawStaffRecovery  [browser only]: Takes the caller's own open recovery back; the to-do of the school admins goes and nobody is told.
 
 ### CatalogImportService
 

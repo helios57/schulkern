@@ -78,6 +78,7 @@
   "stepUp.passkey.use": "Usa la passkey",
   "stepUp.passkey.hint": "Il tuo dispositivo chiede impronta, volto o PIN.",
   "stepUp.passkey.wrong": "La passkey non ha funzionato. Riprova o scegli un altro modo.",
+  "stepUp.passkey.expired": "La richiesta è scaduta. Riprova.",
   "stepUp.cancel": "Annulla",
   "stepUp.recovery.placeholder": "XXXX-XXXX",
   "palette.0": "Nessun colore",
@@ -104,5 +105,6 @@
   "stepUp.action.passkeyAdd": "Aggiungere una passkey",
   "stepUp.action.passkeyRemove": "Rimuovere una passkey",
   "stepUp.action.recovery": "Approvare un ripristino",
+  "stepUp.action.recoveryOpen": "Aprire un ripristino",
   "stepUp.action.factor": "Configurare il secondo fattore"
 }

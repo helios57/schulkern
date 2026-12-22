@@ -105,6 +105,9 @@ func Lock(ctx context.Context, db TxDB, now time.Time, actor Actor, id string) (
 		SubjectKind: kind, SubjectID: id, Field: "status", Before: before, After: "LOCKED"}); err != nil {
 		return nil, false, err
 	}
+	if err := closeRecoveries(ctx, db, now, userID); err != nil {
+		return nil, false, err
+	}
 	return sessions, true, enqueueNotice(ctx, db, now, userID, true)
 }
 

@@ -13,7 +13,12 @@ import { SchoolLogo } from '../school-logo';
 import { AuthError, AuthService, Person, homeOf } from './auth.service';
 import { Passkeys } from './passkeys';
 
-type Problem = 'email' | 'server' | 'wrong' | 'limited' | 'passkey';
+/** How long an offer of passkeys waits before a new one takes its place: a minute less than the server keeps it. */
+const OFFER_MS = 4 * 60 * 1000;
+/** After so many offers in a row that the browser ended by itself the page makes no other one. */
+const MAX_CLOSED = 3;
+
+type Problem = 'email' | 'server' | 'wrong' | 'limited' | 'passkey' | 'passkeyExpired';
 
 /** A plain address: something, an at sign, a domain with a dot. The server decides the rest. */
 const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -59,22 +64,48 @@ export class LoginPage {
 
   /** Ends the browser's waiting offer of passkeys: only one prompt can be open. */
   private waiting = new AbortController();
+  /** How often in a row the browser ended an offer by itself. */
+  private closed = 0;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.waiting.abort());
     void this.offer();
   }
 
-  /** The passkeys in the list under the address field; picking one signs in, anything else changes nothing. */
+  /**
+   * The passkeys in the list under the address field; picking one signs in, anything else changes nothing. An offer
+   * is begun anew before its five minutes on the server are over, and after one that failed or was closed, so a page
+   * that stays open always has one the server still knows.
+   */
   private async offer(): Promise<void> {
+    const round = (this.waiting = new AbortController());
+    let renew = false;
+    const timer = setTimeout(() => {
+      renew = true;
+      round.abort();
+    }, OFFER_MS);
     try {
-      if (!(await this.passkeys.conditional()) || this.waiting.signal.aborted) return;
-      const answer = await this.passkeys.signIn(true, this.waiting.signal);
-      if (answer.ok) await this.enter(answer.person);
-      else if (answer.problem === 'refused') this.problem.set('passkey');
+      if (!(await this.passkeys.conditional()) || round.signal.aborted) return;
+      const answer = await this.passkeys.signIn(true, round.signal);
+      if (answer.ok) return await this.enter(answer.person);
+      if (answer.problem === 'cancelled') renew ||= !round.signal.aborted && ++this.closed <= MAX_CLOSED;
+      else {
+        this.refused(answer.problem);
+        this.closed = 0;
+        renew = !round.signal.aborted;
+      }
     } catch {
       // The offer is an extra: the button and the other ways stay.
+      return;
+    } finally {
+      clearTimeout(timer);
     }
+    if (renew) void this.offer();
+  }
+
+  /** What the page says about a passkey that did not sign in. */
+  private refused(problem: 'refused' | 'expired'): void {
+    this.problem.set(problem === 'expired' ? 'passkeyExpired' : 'passkey');
   }
 
   protected async usePasskey(): Promise<void> {
@@ -84,13 +115,15 @@ export class LoginPage {
     this.problem.set(null);
     try {
       const answer = await this.passkeys.signIn();
-      if (answer.ok) await this.enter(answer.person);
-      else if (answer.problem === 'refused') this.problem.set('passkey');
+      if (answer.ok) return await this.enter(answer.person);
+      if (answer.problem !== 'cancelled') this.refused(answer.problem);
     } catch {
       this.problem.set('server');
     } finally {
       this.sending.set(false);
     }
+    // The browser offers them again under the address field.
+    void this.offer();
   }
 
   private async enter(person: Person): Promise<void> {

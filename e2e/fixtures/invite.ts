@@ -17,7 +17,7 @@ export async function sendInvitation(
   page: Page,
   name: string,
   status: string,
-  kind: 'guardians' | 'students' = 'guardians',
+  kind: 'guardians' | 'students' | 'staff' = 'guardians',
 ): Promise<void> {
   await page.goto(`/people?kind=${kind}`);
   await page.getByTestId('people.list.search').fill(name);

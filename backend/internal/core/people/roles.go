@@ -151,6 +151,9 @@ func SetRoles(ctx context.Context, db TxDB, now time.Time, actor Actor, id strin
 		Before: strings.Join(before.Names(), ","), After: strings.Join(after.Names(), ",")}); err != nil {
 		return nil, err
 	}
+	if err := closeRecoveries(ctx, db, now, userID); err != nil {
+		return nil, err
+	}
 	payload := protowire.AppendString(protowire.AppendTag(nil, rolesUser, protowire.BytesType), userID)
 	payload = protowire.AppendVarint(protowire.AppendTag(payload, rolesBefore, protowire.VarintType), uint64(before))
 	payload = protowire.AppendVarint(protowire.AppendTag(payload, rolesAfter, protowire.VarintType), uint64(after))

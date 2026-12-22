@@ -38,6 +38,10 @@ const (
 	StaffRecoveryState_STAFF_RECOVERY_STATE_APPROVED StaffRecoveryState = 2
 	// Declined: nothing changed.
 	StaffRecoveryState_STAFF_RECOVERY_STATE_DECLINED StaffRecoveryState = 3
+	// Nobody decided it within 24 hours: nothing changed.
+	StaffRecoveryState_STAFF_RECOVERY_STATE_EXPIRED StaffRecoveryState = 4
+	// Closed because the opener or the person was locked or lost the role it stands on: nothing changed.
+	StaffRecoveryState_STAFF_RECOVERY_STATE_CLOSED StaffRecoveryState = 5
 )
 
 // Enum value maps for StaffRecoveryState.
@@ -47,12 +51,16 @@ var (
 		1: "STAFF_RECOVERY_STATE_OPEN",
 		2: "STAFF_RECOVERY_STATE_APPROVED",
 		3: "STAFF_RECOVERY_STATE_DECLINED",
+		4: "STAFF_RECOVERY_STATE_EXPIRED",
+		5: "STAFF_RECOVERY_STATE_CLOSED",
 	}
 	StaffRecoveryState_value = map[string]int32{
 		"STAFF_RECOVERY_STATE_UNSPECIFIED": 0,
 		"STAFF_RECOVERY_STATE_OPEN":        1,
 		"STAFF_RECOVERY_STATE_APPROVED":    2,
 		"STAFF_RECOVERY_STATE_DECLINED":    3,
+		"STAFF_RECOVERY_STATE_EXPIRED":     4,
+		"STAFF_RECOVERY_STATE_CLOSED":      5,
 	}
 )
 
@@ -641,6 +649,98 @@ func (x *DeclineStaffRecoveryResponse) GetRecovery() *StaffRecovery {
 	return nil
 }
 
+// Asks to take the caller's own recovery back.
+type WithdrawStaffRecoveryRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID per click: a repeat withdraws nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The recovery (UUID).
+	RecoveryId    string `protobuf:"bytes,2,opt,name=recovery_id,json=recoveryId,proto3" json:"recovery_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WithdrawStaffRecoveryRequest) Reset() {
+	*x = WithdrawStaffRecoveryRequest{}
+	mi := &file_schulkern_core_v1_staff_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WithdrawStaffRecoveryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WithdrawStaffRecoveryRequest) ProtoMessage() {}
+
+func (x *WithdrawStaffRecoveryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_staff_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WithdrawStaffRecoveryRequest.ProtoReflect.Descriptor instead.
+func (*WithdrawStaffRecoveryRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_staff_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *WithdrawStaffRecoveryRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *WithdrawStaffRecoveryRequest) GetRecoveryId() string {
+	if x != nil {
+		return x.RecoveryId
+	}
+	return ""
+}
+
+// The recovery is withdrawn.
+type WithdrawStaffRecoveryResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WithdrawStaffRecoveryResponse) Reset() {
+	*x = WithdrawStaffRecoveryResponse{}
+	mi := &file_schulkern_core_v1_staff_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WithdrawStaffRecoveryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WithdrawStaffRecoveryResponse) ProtoMessage() {}
+
+func (x *WithdrawStaffRecoveryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_staff_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WithdrawStaffRecoveryResponse.ProtoReflect.Descriptor instead.
+func (*WithdrawStaffRecoveryResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_staff_proto_rawDescGZIP(), []int{10}
+}
+
 var File_schulkern_core_v1_staff_proto protoreflect.FileDescriptor
 
 const file_schulkern_core_v1_staff_proto_rawDesc = "" +
@@ -684,17 +784,25 @@ const file_schulkern_core_v1_staff_proto_rawDesc = "" +
 	"recoveryId\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\"\\\n" +
 	"\x1cDeclineStaffRecoveryResponse\x12<\n" +
-	"\brecovery\x18\x01 \x01(\v2 .schulkern.core.v1.StaffRecoveryR\brecovery*\x9f\x01\n" +
+	"\brecovery\x18\x01 \x01(\v2 .schulkern.core.v1.StaffRecoveryR\brecovery\"h\n" +
+	"\x1cWithdrawStaffRecoveryRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1f\n" +
+	"\vrecovery_id\x18\x02 \x01(\tR\n" +
+	"recoveryId\"\x1f\n" +
+	"\x1dWithdrawStaffRecoveryResponse*\xe2\x01\n" +
 	"\x12StaffRecoveryState\x12$\n" +
 	" STAFF_RECOVERY_STATE_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19STAFF_RECOVERY_STATE_OPEN\x10\x01\x12!\n" +
 	"\x1dSTAFF_RECOVERY_STATE_APPROVED\x10\x02\x12!\n" +
-	"\x1dSTAFF_RECOVERY_STATE_DECLINED\x10\x032\xdd\x03\n" +
+	"\x1dSTAFF_RECOVERY_STATE_DECLINED\x10\x03\x12 \n" +
+	"\x1cSTAFF_RECOVERY_STATE_EXPIRED\x10\x04\x12\x1f\n" +
+	"\x1bSTAFF_RECOVERY_STATE_CLOSED\x10\x052\xd9\x04\n" +
 	"\fStaffService\x12k\n" +
 	"\x10GetStaffStanding\x12*.schulkern.core.v1.GetStaffStandingRequest\x1a+.schulkern.core.v1.GetStaffStandingResponse\x12n\n" +
 	"\x11OpenStaffRecovery\x12+.schulkern.core.v1.OpenStaffRecoveryRequest\x1a,.schulkern.core.v1.OpenStaffRecoveryResponse\x12w\n" +
 	"\x14ApproveStaffRecovery\x12..schulkern.core.v1.ApproveStaffRecoveryRequest\x1a/.schulkern.core.v1.ApproveStaffRecoveryResponse\x12w\n" +
-	"\x14DeclineStaffRecovery\x12..schulkern.core.v1.DeclineStaffRecoveryRequest\x1a/.schulkern.core.v1.DeclineStaffRecoveryResponseBMZKgithub.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1b\x06proto3"
+	"\x14DeclineStaffRecovery\x12..schulkern.core.v1.DeclineStaffRecoveryRequest\x1a/.schulkern.core.v1.DeclineStaffRecoveryResponse\x12z\n" +
+	"\x15WithdrawStaffRecovery\x12/.schulkern.core.v1.WithdrawStaffRecoveryRequest\x1a0.schulkern.core.v1.WithdrawStaffRecoveryResponseBMZKgithub.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1b\x06proto3"
 
 var (
 	file_schulkern_core_v1_staff_proto_rawDescOnce sync.Once
@@ -709,24 +817,26 @@ func file_schulkern_core_v1_staff_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_core_v1_staff_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_schulkern_core_v1_staff_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_schulkern_core_v1_staff_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_schulkern_core_v1_staff_proto_goTypes = []any{
-	(StaffRecoveryState)(0),              // 0: schulkern.core.v1.StaffRecoveryState
-	(*StaffRecovery)(nil),                // 1: schulkern.core.v1.StaffRecovery
-	(*GetStaffStandingRequest)(nil),      // 2: schulkern.core.v1.GetStaffStandingRequest
-	(*GetStaffStandingResponse)(nil),     // 3: schulkern.core.v1.GetStaffStandingResponse
-	(*OpenStaffRecoveryRequest)(nil),     // 4: schulkern.core.v1.OpenStaffRecoveryRequest
-	(*OpenStaffRecoveryResponse)(nil),    // 5: schulkern.core.v1.OpenStaffRecoveryResponse
-	(*ApproveStaffRecoveryRequest)(nil),  // 6: schulkern.core.v1.ApproveStaffRecoveryRequest
-	(*ApproveStaffRecoveryResponse)(nil), // 7: schulkern.core.v1.ApproveStaffRecoveryResponse
-	(*DeclineStaffRecoveryRequest)(nil),  // 8: schulkern.core.v1.DeclineStaffRecoveryRequest
-	(*DeclineStaffRecoveryResponse)(nil), // 9: schulkern.core.v1.DeclineStaffRecoveryResponse
-	(*timestamppb.Timestamp)(nil),        // 10: google.protobuf.Timestamp
+	(StaffRecoveryState)(0),               // 0: schulkern.core.v1.StaffRecoveryState
+	(*StaffRecovery)(nil),                 // 1: schulkern.core.v1.StaffRecovery
+	(*GetStaffStandingRequest)(nil),       // 2: schulkern.core.v1.GetStaffStandingRequest
+	(*GetStaffStandingResponse)(nil),      // 3: schulkern.core.v1.GetStaffStandingResponse
+	(*OpenStaffRecoveryRequest)(nil),      // 4: schulkern.core.v1.OpenStaffRecoveryRequest
+	(*OpenStaffRecoveryResponse)(nil),     // 5: schulkern.core.v1.OpenStaffRecoveryResponse
+	(*ApproveStaffRecoveryRequest)(nil),   // 6: schulkern.core.v1.ApproveStaffRecoveryRequest
+	(*ApproveStaffRecoveryResponse)(nil),  // 7: schulkern.core.v1.ApproveStaffRecoveryResponse
+	(*DeclineStaffRecoveryRequest)(nil),   // 8: schulkern.core.v1.DeclineStaffRecoveryRequest
+	(*DeclineStaffRecoveryResponse)(nil),  // 9: schulkern.core.v1.DeclineStaffRecoveryResponse
+	(*WithdrawStaffRecoveryRequest)(nil),  // 10: schulkern.core.v1.WithdrawStaffRecoveryRequest
+	(*WithdrawStaffRecoveryResponse)(nil), // 11: schulkern.core.v1.WithdrawStaffRecoveryResponse
+	(*timestamppb.Timestamp)(nil),         // 12: google.protobuf.Timestamp
 }
 var file_schulkern_core_v1_staff_proto_depIdxs = []int32{
 	0,  // 0: schulkern.core.v1.StaffRecovery.state:type_name -> schulkern.core.v1.StaffRecoveryState
-	10, // 1: schulkern.core.v1.StaffRecovery.opened_at:type_name -> google.protobuf.Timestamp
-	10, // 2: schulkern.core.v1.StaffRecovery.decided_at:type_name -> google.protobuf.Timestamp
+	12, // 1: schulkern.core.v1.StaffRecovery.opened_at:type_name -> google.protobuf.Timestamp
+	12, // 2: schulkern.core.v1.StaffRecovery.decided_at:type_name -> google.protobuf.Timestamp
 	1,  // 3: schulkern.core.v1.GetStaffStandingResponse.recovery:type_name -> schulkern.core.v1.StaffRecovery
 	1,  // 4: schulkern.core.v1.OpenStaffRecoveryResponse.recovery:type_name -> schulkern.core.v1.StaffRecovery
 	1,  // 5: schulkern.core.v1.ApproveStaffRecoveryResponse.recovery:type_name -> schulkern.core.v1.StaffRecovery
@@ -735,12 +845,14 @@ var file_schulkern_core_v1_staff_proto_depIdxs = []int32{
 	4,  // 8: schulkern.core.v1.StaffService.OpenStaffRecovery:input_type -> schulkern.core.v1.OpenStaffRecoveryRequest
 	6,  // 9: schulkern.core.v1.StaffService.ApproveStaffRecovery:input_type -> schulkern.core.v1.ApproveStaffRecoveryRequest
 	8,  // 10: schulkern.core.v1.StaffService.DeclineStaffRecovery:input_type -> schulkern.core.v1.DeclineStaffRecoveryRequest
-	3,  // 11: schulkern.core.v1.StaffService.GetStaffStanding:output_type -> schulkern.core.v1.GetStaffStandingResponse
-	5,  // 12: schulkern.core.v1.StaffService.OpenStaffRecovery:output_type -> schulkern.core.v1.OpenStaffRecoveryResponse
-	7,  // 13: schulkern.core.v1.StaffService.ApproveStaffRecovery:output_type -> schulkern.core.v1.ApproveStaffRecoveryResponse
-	9,  // 14: schulkern.core.v1.StaffService.DeclineStaffRecovery:output_type -> schulkern.core.v1.DeclineStaffRecoveryResponse
-	11, // [11:15] is the sub-list for method output_type
-	7,  // [7:11] is the sub-list for method input_type
+	10, // 11: schulkern.core.v1.StaffService.WithdrawStaffRecovery:input_type -> schulkern.core.v1.WithdrawStaffRecoveryRequest
+	3,  // 12: schulkern.core.v1.StaffService.GetStaffStanding:output_type -> schulkern.core.v1.GetStaffStandingResponse
+	5,  // 13: schulkern.core.v1.StaffService.OpenStaffRecovery:output_type -> schulkern.core.v1.OpenStaffRecoveryResponse
+	7,  // 14: schulkern.core.v1.StaffService.ApproveStaffRecovery:output_type -> schulkern.core.v1.ApproveStaffRecoveryResponse
+	9,  // 15: schulkern.core.v1.StaffService.DeclineStaffRecovery:output_type -> schulkern.core.v1.DeclineStaffRecoveryResponse
+	11, // 16: schulkern.core.v1.StaffService.WithdrawStaffRecovery:output_type -> schulkern.core.v1.WithdrawStaffRecoveryResponse
+	12, // [12:17] is the sub-list for method output_type
+	7,  // [7:12] is the sub-list for method input_type
 	7,  // [7:7] is the sub-list for extension type_name
 	7,  // [7:7] is the sub-list for extension extendee
 	0,  // [0:7] is the sub-list for field type_name
@@ -757,7 +869,7 @@ func file_schulkern_core_v1_staff_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_core_v1_staff_proto_rawDesc), len(file_schulkern_core_v1_staff_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   9,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

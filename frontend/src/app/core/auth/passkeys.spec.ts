@@ -54,14 +54,17 @@ describe('Passkeys', () => {
 
   it('adds one: the device answers the options, the server gets the token, the name and the answer', async () => {
     const { passkeys, auth, steps, asked } = setUp([answer(200, begun), answer(200, { recovery_codes: ['A'] })]);
+    auth.person.set({ ...person, state: 'MFA_SETUP_REQUIRED', factors: [] });
+    // Nothing comes between the codes and the page: a session that cannot be read now takes none of them away.
+    auth.session = () => Promise.reject(new Error('offline'));
     expect(await passkeys.add('iPhone')).toEqual({ ok: true, codes: ['A'] });
     expect(asked).toEqual([{ publicKey: { create: { challenge: 'c' } } }]);
     expect(steps).toEqual([
       ['/auth/passkey/begin', {}],
       ['/auth/passkey/finish', { token: 'T', label: 'iPhone', credential: { id: 'key' } }],
     ]);
-    // The step-up prompt knows of it at once.
-    expect(auth.person()?.factors).toEqual(['PASSKEY']);
+    // The step-up prompt knows of it at once, and the set-up is over.
+    expect(auth.person()).toMatchObject({ state: 'FULL', factors: ['PASSKEY'] });
   });
 
   it('names why nothing was stored, and sends a refusal of the device to nobody', async () => {
@@ -81,6 +84,7 @@ describe('Passkeys', () => {
       [403, 'sign_in_again', 'sign_in_again'],
       [409, 'too_many', 'too_many'],
       [422, 'refused', 'unverified'],
+      [422, 'expired', 'expired'],
     ] as const) {
       const { passkeys } = setUp([answer(status, { error })]);
       expect(await passkeys.add('iPhone')).toEqual({ ok: false, problem });
@@ -109,6 +113,9 @@ describe('Passkeys', () => {
     const refused = setUp([answer(200, begun), answer(401, { error: 'invalid_credentials' })]);
     expect(await refused.passkeys.signIn()).toEqual({ ok: false, problem: 'refused' });
     expect(refused.auth.person()).toBeNull();
+    TestBed.resetTestingModule();
+    const late = setUp([answer(200, begun), answer(401, { error: 'expired' })]);
+    expect(await late.passkeys.signIn()).toEqual({ ok: false, problem: 'expired' });
     TestBed.resetTestingModule();
     const closed = setUp([answer(200, begun)], () => {
       throw new DOMException('no', 'NotAllowedError');

@@ -77,7 +77,11 @@ func TestPasskey_overHTTP(t *testing.T) {
 	if len(res.Cookies()) != 0 {
 		t.Error("a refused sign-in sets cookies")
 	}
-	s.refused(res, http.StatusUnauthorized, "invalid_credentials")
+	s.refused(res, http.StatusUnauthorized, "expired")
+	c = s.begin("/auth/passkey/sign-in/begin", "{}", nil)
+	stranger := passkeytest.New(t, "https://schule.example.ch", "schule.example.ch")
+	stranger.Create(c.Options)
+	s.refused(s.do("POST", "/auth/passkey/sign-in/finish", finish(c.Token, "", stranger.Get(c.Options)), nil), http.StatusUnauthorized, "invalid_credentials")
 	s.refused(s.do("POST", "/auth/passkey/sign-in/finish", `{"token":""}`, nil), http.StatusBadRequest, "bad_request")
 
 	next := s.signIn(seed.Karin)
@@ -87,7 +91,7 @@ func TestPasskey_overHTTP(t *testing.T) {
 	s.refused(s.do("POST", "/auth/passkey/begin", "{}", next), http.StatusConflict, "wrong_state")
 	c = s.begin("/auth/passkey/verify/begin", "{}", next)
 	s.refused(s.do("POST", "/auth/passkey/verify/finish", `{}`, next), http.StatusBadRequest, "bad_request")
-	s.refused(s.do("POST", "/auth/passkey/verify/finish", finish("", "", device.Get(c.Options)), next), http.StatusUnprocessableEntity, "refused")
+	s.refused(s.do("POST", "/auth/passkey/verify/finish", finish("", "", device.Get(c.Options)), next), http.StatusUnprocessableEntity, "expired")
 	res = s.do("POST", "/auth/passkey/verify/finish", finish(c.Token, "", device.Get(c.Options)), next)
 	if res.StatusCode != http.StatusOK || decode[person](t, res).State != "FULL" || s.state(next) != "FULL" {
 		t.Fatalf("the second factor: %d, %s", res.StatusCode, s.state(next))
@@ -100,8 +104,7 @@ func TestPasskey_overHTTP(t *testing.T) {
 	s.refused(s.do("GET", "/auth/totp/qr.svg", "", next), http.StatusNotFound, "no_setup")
 }
 
-// A guardian: a passkey that was not verified is refused, an older session signs in again, a typed password
-// counts as an attempt, and the ceremonies of an account and of the installation have a limit.
+// A guardian: a passkey that was not verified is refused, an older session signs in again, and the ceremonies of an account and of the installation have a limit.
 func TestPasskey_refusalsAndLimits(t *testing.T) {
 	s := newSite(t)
 	mirjam := s.signIn(seed.Mirjam)
@@ -112,10 +115,6 @@ func TestPasskey_refusalsAndLimits(t *testing.T) {
 
 	s.clock.Advance(11 * time.Minute)
 	s.refused(s.do("POST", "/auth/passkey/begin", "{}", mirjam), http.StatusForbidden, "sign_in_again")
-	for range CodeLimit {
-		s.refused(s.do("POST", "/auth/passkey/begin", `{"current":"geraten-geraten"}`, mirjam), http.StatusForbidden, "sign_in_again")
-	}
-	s.refused(s.do("POST", "/auth/passkey/begin", `{"current":"geraten-geraten"}`, mirjam), http.StatusTooManyRequests, "too_many")
 
 	fresh := s.signIn(seed.Mirjam)
 	limited := false

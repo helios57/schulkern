@@ -76,6 +76,7 @@
   "passkey.retry": "Riprova",
   "passkey.app": "Configura l’app di autenticazione",
   "passkey.known": "Questo dispositivo ha già una passkey per il tuo conto.",
+  "passkey.expired": "La richiesta è scaduta. Riprova.",
   "passkey.tooMany": "Hai già 10 passkey. Rimuovine prima una.",
   "passkey.lastFactor": "È il tuo unico secondo fattore. Configura prima l’app di autenticazione o un’altra passkey.",
   "passkey.signInAgain": "Il tuo accesso risale a più di 10 minuti fa. Accedi di nuovo e riprova.",

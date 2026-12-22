@@ -23,7 +23,7 @@ const (
 // requests: begin answers the options for navigator.credentials and a token, finish takes the token with the
 // browser's answer (PublicKeyCredential.toJSON()).
 //
-//	POST /auth/passkey/begin          {"current"?}: start adding a passkey to the session's account
+//	POST /auth/passkey/begin          {}: start adding a passkey to the session's account
 //	POST /auth/passkey/finish         {"token", "label", "credential"}: store it
 //	POST /auth/passkey/sign-in/begin  {}: start a sign-in
 //	POST /auth/passkey/sign-in/finish {"token", "credential"}: opens a session
@@ -69,8 +69,8 @@ func readPasskey(w http.ResponseWriter, r *http.Request) (passkeyRequest, bool) 
 
 // answerPasskey answers the error of a passkey step: 403 step_up_required, sign_in_again or demo; 404 where the
 // installation offers none; 409 for a step that does not fit the session, a passkey the account has already or
-// one too many; 422 for a name or a passkey that is refused; 401 for a wrong current password and 429 while its
-// address is locked out.
+// one too many; 422 for a name or a passkey that is refused, or expired for a ceremony that is
+// over.
 func (a *authAPI) answerPasskey(w http.ResponseWriter, r *http.Request, err error, what string) {
 	refuse := func(status int, code string) { writeJSON(w, status, problem{Error: code}) }
 	switch {
@@ -88,6 +88,8 @@ func (a *authAPI) answerPasskey(w http.ResponseWriter, r *http.Request, err erro
 		refuse(http.StatusConflict, "too_many")
 	case errors.Is(err, auth.ErrPasskeyLabel):
 		refuse(http.StatusUnprocessableEntity, "label")
+	case errors.Is(err, auth.ErrCeremonyOver):
+		refuse(http.StatusUnprocessableEntity, "expired")
 	case errors.Is(err, auth.ErrPasskeyRefused), errors.Is(err, auth.ErrPasskeyInvalid):
 		refuse(http.StatusUnprocessableEntity, "refused")
 	default:
@@ -109,17 +111,11 @@ func (a *authAPI) passkeyBegin(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var req struct {
-		Current string `json:"current"`
-	}
+	var req struct{}
 	if !readJSON(w, r, &req) || !a.startPasskey(w, id) {
 		return
 	}
-	// A typed password is a guess like a code: it counts against the account's attempts.
-	if req.Current != "" && !a.take(w, id) {
-		return
-	}
-	c, err := a.auth.BeginPasskey(r.Context(), id, req.Current)
+	c, err := a.auth.BeginPasskey(r.Context(), id)
 	if err != nil {
 		a.answerPasskey(w, r, err, "passkey-begin")
 		return
@@ -166,7 +162,7 @@ func (a *authAPI) passkeySignInBegin(w http.ResponseWriter, r *http.Request) {
 }
 
 // passkeySignInFinish opens a session: 200 with the person and the session's cookies, 401 invalid_credentials for
-// every answer that does not sign in (which reason is not told).
+// every answer that does not sign in (which reason is not told), 401 expired for a ceremony that is over.
 func (a *authAPI) passkeySignInFinish(w http.ResponseWriter, r *http.Request) {
 	req, ok := readPasskey(w, r)
 	if !ok {
@@ -174,6 +170,8 @@ func (a *authAPI) passkeySignInFinish(w http.ResponseWriter, r *http.Request) {
 	}
 	id, tokens, err := a.auth.SignInWithPasskey(r.Context(), req.Token, req.Credential)
 	switch {
+	case errors.Is(err, auth.ErrCeremonyOver):
+		writeJSON(w, http.StatusUnauthorized, problem{Error: "expired"})
 	case errors.Is(err, auth.ErrPasskeyInvalid):
 		writeJSON(w, http.StatusUnauthorized, problem{Error: "invalid_credentials"})
 	case err != nil:

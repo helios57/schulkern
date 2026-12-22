@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -33,6 +34,21 @@ const (
 
 // MethodRecovery is the method of a session opened with a recovery link.
 const MethodRecovery = "RECOVERY"
+
+// recoveringSQL is whether the account of the users row u waits for the new second factor of a recovery: every way into
+// it was revoked, and until the factor is set up only the recovery link opens a session. It holds while the account has
+// a staff role: without one it owes no second factor, and the sign-in link is its ordinary way in.
+var recoveringSQL = `(u.recovering_since IS NOT NULL AND u.roles & ` + strconv.Itoa(int(authz.StaffRoles)) + ` <> 0)`
+
+// errRecovering refuses any other session of such an account. It is a "no rows": every way of signing in answers it
+// like an account it does not find, so nobody learns that a recovery is under way.
+var errRecovering = fmt.Errorf("auth: only the recovery link opens this account: %w", pgx.ErrNoRows)
+
+// factorSetUp ends the recovery of an account that has a second factor again.
+func factorSetUp(ctx context.Context, tx dbtx, userID string) error {
+	_, err := tx.Exec(ctx, `UPDATE users SET recovering_since = NULL WHERE user_id = $1::uuid AND recovering_since IS NOT NULL`, userID)
+	return err
+}
 
 // RecoverStaff takes every way into a staff member's account away and queues the recovery link, in tx: the approval of
 // a four-eyes recovery (internal/core/staff, slice 5C.2; UJ-11.S3), which has locked the account and written who
@@ -107,7 +123,8 @@ func RecoverAdmin(ctx context.Context, tx pgx.Tx, now time.Time, address string)
 
 // revokeAccess takes away every way into an account whose row the caller has locked (lockAccount): the
 // password, the second factors, the recovery codes, the connected providers, open links and invitations, the
-// personal API keys and every session with its tickets. It returns the ended sessions: the caller closes their
+// personal API keys, the calendar links and every session with its tickets, and lets only the recovery link in until a new
+// second factor is set up (recoveringSQL). It returns the ended sessions: the caller closes their
 // sockets after the commit.
 func revokeAccess(ctx context.Context, tx pgx.Tx, userID string, now time.Time) ([]string, error) {
 	for _, q := range []string{
@@ -127,9 +144,17 @@ func revokeAccess(ctx context.Context, tx pgx.Tx, userID string, now time.Time) 
 			return nil, fmt.Errorf("auth: revoking the credentials: %w", err)
 		}
 	}
+	// Its calendar links too: they show the timetable without a sign-in, and she makes new ones.
+	if _, err := tx.Exec(ctx, `DELETE FROM ical_feeds WHERE user_id = $1::uuid`, userID); err != nil {
+		return nil, fmt.Errorf("auth: ending the calendar links: %w", err)
+	}
 	// Every personal API key of the account ends with its credentials (slice 1D.20, REQ-TECH-SEC-014).
 	if err := revokeAllAPIKeys(ctx, tx, userID, now); err != nil {
 		return nil, fmt.Errorf("auth: revoking the API keys: %w", err)
+	}
+	// From now on only the recovery link opens a session, until she has set up a new second factor (openSession).
+	if _, err := tx.Exec(ctx, `UPDATE users SET recovering_since = $2 WHERE user_id = $1::uuid`, userID, now); err != nil {
+		return nil, fmt.Errorf("auth: marking the recovery: %w", err)
 	}
 	// The sessions last (the lock order): their tickets go with them.
 	rows, err := tx.Query(ctx, `DELETE FROM auth_sessions WHERE user_id = $1::uuid RETURNING session_id::text`, userID)

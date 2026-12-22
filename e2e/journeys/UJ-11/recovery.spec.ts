@@ -8,8 +8,9 @@ import { type RawRpc, rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 import { totpCode, totpStep } from '../../fixtures/totp';
 
-// UJ-11.S3, S40, E2, E41: a staff member without any second factor gets back in with two people (slice 5C.2). The
+// UJ-11.S3, S40, E2, E41, E48: a staff member without any second factor gets back in with two people (slice 5C.2). The
 // secretary opens the recovery after a check in person, the school admin approves or declines it; nobody can do both.
+// E48: one that nobody decides ends after a day.
 
 const { karin, andrea, lukas, mirjam } = seed.people;
 const LOST = 'Telefon verloren, im Büro mit Ausweis geprüft';
@@ -27,6 +28,9 @@ async function openStaff(page: Page, name: string): Promise<string> {
 /** Fills in the form and opens the recovery. */
 async function openRecovery(page: Page): Promise<void> {
   await page.getByTestId('people.recovery.open').click();
+  // The button stands at the end of the page: the form takes the focus.
+  await expect(page.getByTestId('people.recovery.form.title')).toBeFocused();
+  await expect(page.getByTestId('people.recovery.form.title')).toBeInViewport();
   await page.getByTestId('people.recovery.checked').check();
   await page.getByTestId('people.recovery.reason').fill(LOST);
   await page.getByTestId('people.recovery.submit').click();
@@ -73,7 +77,11 @@ test.describe('UJ-11 recovery of a staff member', () => {
     await expect(page.getByTestId('people.recovery.why')).toHaveText(LOST);
     await expect(page.getByTestId('people.recovery.approve')).toHaveCount(0);
     await shot('UJ-11.S3', 'PersonDetail', page);
-    // It changes nothing yet: he works on.
+    // It changes nothing yet: he works on, and he is told, so that he can object.
+    await server.quiesce();
+    const told = (await mail.to(lukas.email))[0]!;
+    expect(told.subject).toBe(`Wiederherstellung deines Kontos bei ${seed.school.name} eröffnet`);
+    expect(told.text).toContain('Warst du das nicht? Melde es sofort dem Schulbüro.');
     await his.reload();
     await expect(his.getByTestId('shell.app')).toBeVisible();
 
@@ -185,6 +193,21 @@ test.describe('UJ-11 recovery of a staff member', () => {
     shot,
   }) => {
     await useSession(page, 'karin');
+    // As the only school admin she could not: nobody else could approve it.
+    await openStaff(page, lukas.name);
+    await page.getByTestId('people.recovery.open').click();
+    await page.getByTestId('people.recovery.checked').check();
+    await page.getByTestId('people.recovery.reason').fill(LOST);
+    await page.getByTestId('people.recovery.submit').click();
+    await expect(page.getByTestId('people.recovery.problem')).toContainText(
+      'Niemand ausser dir könnte sie bewilligen. Lass das Sekretariat die Wiederherstellung eröffnen',
+    );
+    // Petra Lang becomes the second one (role 9 is ROLE_SCHOOL_ADMIN of schulkern.core.v1.Role).
+    await openStaff(page, 'Petra Lang');
+    await page.getByTestId('people.person.roles.edit').click();
+    await page.getByTestId('people.roles.role-9').check();
+    await page.getByTestId('people.roles.save').click();
+    await expect(page.getByTestId('people.person.role.state').last()).toHaveText('Zugewiesen');
     await openStaff(page, lukas.name);
     await openRecovery(page);
     const tab = await newTab();
@@ -216,6 +239,38 @@ test.describe('UJ-11 recovery of a staff member', () => {
     } finally {
       rpc.close();
     }
+
+    // She takes it back; the other tab follows, and it can be opened again.
+    await page.getByTestId('people.recovery.withdraw').click();
+    await expect(page.getByTestId('people.recovery.pending')).toHaveCount(0);
+    await expect(tab.getByTestId('people.recovery.pending')).toHaveCount(0);
+    await expect(tab.getByTestId('people.recovery.open')).toBeVisible();
+  });
+
+  test('a recovery nobody decides ends after 24 hours, and both are told @UJ-11.E48', async ({
+    page,
+    server,
+    mail,
+    shot,
+  }) => {
+    await useSession(page, 'andrea');
+    await openStaff(page, lukas.name);
+    await openRecovery(page);
+    await server.quiesce();
+    await server.clock.advance('24h');
+    await server.quiesce();
+    await expect(page.getByTestId('people.recovery.expired')).toContainText(
+      `Innert 24 Stunden hat niemand entschieden. Am Zugang von ${lukas.name} hat sich nichts geändert.`,
+    );
+    await expect(page.getByTestId('people.recovery.open')).toBeVisible();
+    await shot('UJ-11.E48', 'PersonDetail');
+    const told = (await mail.to(lukas.email))[0]!;
+    expect(told.subject).toBe(`Wiederherstellung deines Kontos bei ${seed.school.name} beendet`);
+    expect(told.text).toContain('An deinem Zugang hat sich nichts geändert.');
+    await page.goto('/notifications');
+    await expect(page.getByTestId('notifications.entry').first()).toContainText(
+      `Für ${lukas.name}: nach 24 Stunden ohne Entscheid beendet`,
+    );
   });
 
   test('no recovery without the check in person, and only the office opens and only the admin approves @UJ-11.E41', async ({

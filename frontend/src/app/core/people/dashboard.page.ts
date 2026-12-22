@@ -214,6 +214,10 @@ export class DashboardPage {
         return this.i18n.t('people.audit.recoveryApproved', { name, opener: entry.before });
       case 'RECOVERY_DECLINED':
         return this.i18n.t('people.audit.recoveryDeclined', { name });
+      case 'RECOVERY_WITHDRAWN':
+        return this.i18n.t('people.audit.recoveryWithdrawn', { name });
+      case 'RECOVERY_ENDED':
+        return this.i18n.t('people.audit.recoveryEnded', { name });
       case 'INVITATION_SENT':
         return this.i18n.t('people.audit.invited', { name });
       case 'COACH_CHANGED':

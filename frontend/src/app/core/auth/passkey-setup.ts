@@ -45,7 +45,9 @@ import { Passkeys } from './passkeys';
                   ? 'auth.setup.passkey.refused'
                   : p === 'known'
                     ? 'auth.setup.passkey.known'
-                    : 'auth.failed'
+                    : p === 'expired'
+                      ? 'auth.passkey.expired'
+                      : 'auth.failed'
               )
             }}
           </p>
@@ -76,7 +78,7 @@ export class PasskeySetup {
 
   protected readonly label = signal('');
   protected readonly busy = signal(false);
-  protected readonly problem = signal<'label' | 'refused' | 'known' | 'failed' | null>(null);
+  protected readonly problem = signal<'label' | 'refused' | 'known' | 'expired' | 'failed' | null>(null);
 
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
@@ -92,7 +94,8 @@ export class PasskeySetup {
       const answer = await this.passkeys.add(label);
       if (answer.ok) this.stored.emit(answer.codes);
       else if (answer.problem === 'unverified') this.problem.set('refused');
-      else this.problem.set(answer.problem === 'known' ? 'known' : 'failed');
+      else if (answer.problem === 'known' || answer.problem === 'expired') this.problem.set(answer.problem);
+      else this.problem.set('failed');
     } catch {
       this.problem.set('failed');
     } finally {

@@ -41,13 +41,22 @@ export class StaffApi {
     this.form.set(null);
   }
 
+  /** Eröffnen: a sensitive action, with the step-up. */
   async openRecovery(userId: string, checkedInPerson: boolean, reason: string): Promise<void> {
     const request = { idempotencyKey: crypto.randomUUID(), userId, checkedInPerson, reason };
-    const answer = await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.openStaffRecovery, request),
+    const answer = await this.stepUp.run(
+      () => firstValueFrom(this.transport.request(this.service, this.service.methods.openStaffRecovery, request)),
+      'shell.stepUp.action.recoveryOpen',
     );
     this.recovery.set(answer.recovery ?? null);
     this.form.set(null);
+  }
+
+  /** Zurückziehen: the opener takes her own back. */
+  async withdraw(recoveryId: string): Promise<void> {
+    const request = { idempotencyKey: crypto.randomUUID(), recoveryId };
+    await firstValueFrom(this.transport.request(this.service, this.service.methods.withdrawStaffRecovery, request));
+    this.recovery.set(null);
   }
 
   /** Bewilligen: a sensitive action, with the step-up. */

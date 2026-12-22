@@ -6,7 +6,9 @@
     (submit)="open($event)"
     data-e2e="people.recovery.form"
   >
-    <h2 class="sk-h2 sk-m0" id="pd-rf">{{ i18n.t('people.recovery.open') }}</h2>
+    <h2 #heading tabindex="-1" class="sk-h2 sk-m0" id="pd-rf" data-e2e="people.recovery.form.title">
+      {{ i18n.t('people.recovery.open') }}
+    </h2>
     <p class="sk-sm sk-m0">{{ i18n.t('people.recovery.lead', { name: name() }) }}</p>
     <label class="sk-check">
       <input
@@ -39,7 +41,7 @@
         data-e2e="people.recovery.reason"
       ></textarea>
     </sk-field>
-    <sk-effect-line>{{ i18n.t('people.recovery.open.effect') }}</sk-effect-line>
+    <sk-effect-line>{{ i18n.t('people.recovery.open.effect', { name: name() }) }}</sk-effect-line>
     @if (problem(); as key) {
       <p class="sk-error sk-m0" role="alert" data-e2e="people.recovery.problem">{{ i18n.t(key) }}</p>
     }
@@ -142,6 +144,19 @@
         } @else {
           <p class="sk-sm sk-m0">{{ i18n.t('people.recovery.pending.text', { name: name() }) }}</p>
         }
+        @if (r.openedByMe) {
+          <div class="sk-actions">
+            <button
+              skButton
+              type="button"
+              [disabled]="busy()"
+              (click)="withdraw(r.id)"
+              data-e2e="people.recovery.withdraw"
+            >
+              {{ i18n.t('people.recovery.withdraw') }}
+            </button>
+          </div>
+        }
         @if (problem(); as key) {
           <p class="sk-error sk-m0" role="alert" data-e2e="people.recovery.problem">{{ i18n.t(key) }}</p>
         }
@@ -153,6 +168,18 @@
         <span class="sk-wrap-anywhere">{{
           i18n.t('people.recovery.approved', { at: decided(), name: r.decidedByName, email: email() })
         }}</span>
+      </div>
+    }
+    @case (states.STAFF_RECOVERY_STATE_EXPIRED) {
+      <div class="sk-note" role="note" data-e2e="people.recovery.expired">
+        <sk-icon name="clock" />
+        <span class="sk-wrap-anywhere">{{ i18n.t('people.recovery.expired', { at: decided(), person: name() }) }}</span>
+      </div>
+    }
+    @case (states.STAFF_RECOVERY_STATE_CLOSED) {
+      <div class="sk-note" role="note" data-e2e="people.recovery.closed">
+        <sk-icon name="close" />
+        <span class="sk-wrap-anywhere">{{ i18n.t('people.recovery.closed', { at: decided(), person: name() }) }}</span>
       </div>
     }
     @case (states.STAFF_RECOVERY_STATE_DECLINED) {

@@ -127,6 +127,16 @@ test.describe('UJ-11 passkeys', () => {
     await expect(guest).toHaveURL(START);
     await openAccount(guest);
     await expect(guest.getByTestId('account.passkey.name')).toHaveText('Téléphone');
+
+    // The office reads it beside the second factor, which is not set up: the link by email still opens her account alone.
+    await office.goto('/people?kind=guardians');
+    await office.getByTestId('people.list.search').fill(helene.name);
+    await expect(office.getByTestId('people.list.row')).toHaveCount(1);
+    await office.getByTestId('people.list.name').click();
+    await expect(office.getByTestId('people.person.account.secondFactor')).toHaveText(
+      'Freiwillig · nicht eingerichtet',
+    );
+    await expect(office.getByTestId('people.person.account.passkey')).toHaveText('Eingerichtet');
   });
 
   test('a device that does not check the person stores no passkey @UJ-11.E5', async ({ page, server, mail, shot }) => {

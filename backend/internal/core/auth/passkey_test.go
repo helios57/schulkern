@@ -26,7 +26,7 @@ func device(t *testing.T) *passkeytest.Device {
 func (f *fixture) addPasskey(t *testing.T, id auth.Identity, d *passkeytest.Device, label string) []string {
 	t.Helper()
 	ctx := context.Background()
-	c, err := f.svc.BeginPasskey(ctx, id, "")
+	c, err := f.svc.BeginPasskey(ctx, id)
 	if err != nil {
 		t.Fatalf("BeginPasskey: %v", err)
 	}
@@ -78,7 +78,7 @@ func TestPasskey_addSignInRemove(t *testing.T) {
 	f.svc.OnSessionEnd(closed.hook)
 	mirjam, tokens := f.identity(t, seed.Mirjam)
 	d := device(t)
-	c, err := f.svc.BeginPasskey(ctx, mirjam, "")
+	c, err := f.svc.BeginPasskey(ctx, mirjam)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +175,7 @@ func TestPasskey_refusedRegistrations(t *testing.T) {
 		"another domain":            func(d *passkeytest.Device) error { d.RPID = "example.ch"; return nil },
 		"after five minutes":        func(*passkeytest.Device) error { f.clock.Advance(auth.PasskeyCeremonyTTL); return nil },
 	} {
-		c, err := f.svc.BeginPasskey(ctx, mirjam, "")
+		c, err := f.svc.BeginPasskey(ctx, mirjam)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -185,7 +185,7 @@ func TestPasskey_refusedRegistrations(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	c, err := f.svc.BeginPasskey(ctx, mirjam, "")
+	c, err := f.svc.BeginPasskey(ctx, mirjam)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -229,7 +229,7 @@ func TestPasskey_refusedSignIns(t *testing.T) {
 	refused := func(name string, by *passkeytest.Device) {
 		t.Helper()
 		sessions := f.count(t, `SELECT count(*) FROM auth_sessions`)
-		if _, _, err := f.passkeySignIn(t, by); !errors.Is(err, auth.ErrPasskeyInvalid) {
+		if _, _, err := f.passkeySignIn(t, by); !errors.Is(err, auth.ErrPasskeyInvalid) || errors.Is(err, auth.ErrCeremonyOver) {
 			t.Errorf("%s: %v", name, err)
 		}
 		if n := f.count(t, `SELECT count(*) FROM auth_sessions`); n != sessions {
@@ -262,7 +262,7 @@ func TestPasskey_refusedSignIns(t *testing.T) {
 	}
 	answer := d.Get(c.Options)
 	f.clock.Advance(auth.PasskeyCeremonyTTL)
-	if _, _, err := f.svc.SignInWithPasskey(ctx, c.Token, answer); !errors.Is(err, auth.ErrPasskeyInvalid) {
+	if _, _, err := f.svc.SignInWithPasskey(ctx, c.Token, answer); !errors.Is(err, auth.ErrPasskeyInvalid) || !errors.Is(err, auth.ErrCeremonyOver) {
 		t.Errorf("after five minutes: %v", err)
 	}
 	if _, err := f.svc.BeginPasskeySignIn(ctx); err != nil { // sweeps the expired one
@@ -360,7 +360,7 @@ func TestPasskey_isTheSecondFactorOfStaff(t *testing.T) {
 	if _, err := f.svc.IssueTicket(ctx, next); !errors.Is(err, auth.ErrSecondFactorRequired) {
 		t.Fatalf("a ticket before the passkey: %v", err)
 	}
-	if _, err := f.svc.BeginPasskey(ctx, next, ""); !errors.Is(err, auth.ErrWrongState) {
+	if _, err := f.svc.BeginPasskey(ctx, next); !errors.Is(err, auth.ErrWrongState) {
 		t.Fatalf("a passkey added before the factor: %v", err)
 	}
 	if err := f.svc.VerifyTOTP(ctx, next, "123456"); !errors.Is(err, auth.ErrWrongState) {
@@ -373,10 +373,21 @@ func TestPasskey_isTheSecondFactorOfStaff(t *testing.T) {
 	if err := f.svc.VerifyPasskey(ctx, full, c.Token, d.Get(c.Options)); !errors.Is(err, auth.ErrPasskeyInvalid) {
 		t.Fatalf("another session's check: %v", err)
 	}
+	unverified := *d
+	unverified.Verified = false
+	if err := f.svc.VerifyPasskey(ctx, next, c.Token, unverified.Get(c.Options)); !errors.Is(err, auth.ErrPasskeyInvalid) || errors.Is(err, auth.ErrCeremonyOver) {
+		t.Fatalf("a device that did not check him: %v", err)
+	}
+	if got := f.again(t, nextTokens); got.State != auth.StateRequired {
+		t.Fatalf("after a check without user verification: %s", got.State)
+	}
+	if c, err = f.svc.BeginPasskeyCheck(ctx, next); err != nil {
+		t.Fatal(err)
+	}
 	if err := f.svc.VerifyPasskey(ctx, next, c.Token, d.Get(c.Options)); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.svc.VerifyPasskey(ctx, next, c.Token, d.Get(c.Options)); !errors.Is(err, auth.ErrPasskeyInvalid) {
+	if err := f.svc.VerifyPasskey(ctx, next, c.Token, d.Get(c.Options)); !errors.Is(err, auth.ErrCeremonyOver) {
 		t.Fatalf("the same check again: %v", err)
 	}
 	if got := f.again(t, nextTokens); got.State != auth.StateFull {
@@ -391,9 +402,8 @@ func TestPasskey_isTheSecondFactorOfStaff(t *testing.T) {
 	// Eleven minutes later the factor is stale: adding or removing asks for it again, whatever the password.
 	f.clock.Advance(11 * time.Minute)
 	for name, try := range map[string]func() error{
-		"add a passkey":   func() error { _, err := f.svc.BeginPasskey(ctx, third, ""); return err },
-		"with a password": func() error { _, err := f.svc.BeginPasskey(ctx, third, "irgendein-Passwort"); return err },
-		"add the app":     func() error { _, err := f.svc.BeginTOTP(ctx, third, ""); return err },
+		"add a passkey": func() error { _, err := f.svc.BeginPasskey(ctx, third); return err },
+		"add the app":   func() error { _, err := f.svc.BeginTOTP(ctx, third, ""); return err },
 		"remove it": func() error {
 			return f.svc.RemovePasskey(ctx, third.UserID, third.SessionID, key1, f.only(t, third.UserID))
 		},
@@ -437,7 +447,7 @@ func TestPasskey_onlyOneSessionSetsUpTheFactor(t *testing.T) {
 	ctx := context.Background()
 	stolen, _ := f.identity(t, seed.Lukas)
 	own, _ := f.identity(t, seed.Lukas)
-	c, err := f.svc.BeginPasskey(ctx, stolen, "")
+	c, err := f.svc.BeginPasskey(ctx, stolen)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -475,43 +485,22 @@ func TestPasskey_onlyOneSessionSetsUpTheFactor(t *testing.T) {
 	}
 }
 
-// Who may add one: a recent full session, an older one with the password; never a demo session, more than ten,
+// Who may add one: a recent full session, never an older one, a demo session, more than ten,
 // or an ended session. A stranger's passkey is not found.
 func TestPasskey_whoMayAddAndRemove(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
-	f.setPassword(t, seed.Mirjam, mirjamChoice)
-	f.clock.Advance(time.Minute)
 	mirjam, _ := f.identity(t, seed.Mirjam)
 	f.clock.Advance(11 * time.Minute)
-	if _, err := f.svc.BeginPasskey(ctx, mirjam, ""); !errors.Is(err, auth.ErrSignInAgain) {
+	if _, err := f.svc.BeginPasskey(ctx, mirjam); !errors.Is(err, auth.ErrSignInAgain) {
 		t.Fatalf("an older session: %v", err)
 	}
-	if _, err := f.svc.BeginPasskey(ctx, mirjam, "falsch-geraten"); !errors.Is(err, auth.ErrPasswordInvalid) {
-		t.Fatalf("a wrong password: %v", err)
-	}
-	if _, err := f.svc.BeginPasskey(ctx, mirjam, mirjamChoice); err != nil {
-		t.Fatalf("the password: %v", err)
-	}
-	// Guesses that lock the address between the check and the answer win.
-	f.svc.AfterPresenceCheck(func() {
-		for range 5 {
-			if err := f.svc.RecordFailureStep(ctx, seed.Mirjam.Email, f.clock.Now()); err != nil {
-				t.Error(err)
-			}
-		}
-	})
-	var locked *auth.LockedError
-	if _, err := f.svc.BeginPasskey(ctx, mirjam, mirjamChoice); !errors.As(err, &locked) {
-		t.Fatalf("a lock meanwhile: %v", err)
-	}
-	f.svc.AfterPresenceCheck(nil)
 
 	recent, _ := f.identity(t, seed.Mirjam)
 	for i := range auth.MaxPasskeys - 1 {
 		f.addPasskey(t, recent, device(t), "Gerät "+string(rune('A'+i)))
 	}
-	last, err := f.svc.BeginPasskey(ctx, recent, "")
+	last, err := f.svc.BeginPasskey(ctx, recent)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -520,7 +509,7 @@ func TestPasskey_whoMayAddAndRemove(t *testing.T) {
 	}
 	d := device(t)
 	f.addPasskey(t, recent, d, "das zehnte")
-	if _, err := f.svc.BeginPasskey(ctx, recent, ""); !errors.Is(err, auth.ErrTooManyPasskeys) {
+	if _, err := f.svc.BeginPasskey(ctx, recent); !errors.Is(err, auth.ErrTooManyPasskeys) {
 		t.Fatalf("an eleventh: %v", err)
 	}
 	if _, err := f.svc.FinishPasskey(ctx, recent, last.Token, "das elfte", device(t).Create(last.Options)); !errors.Is(err, auth.ErrTooManyPasskeys) {
@@ -528,7 +517,7 @@ func TestPasskey_whoMayAddAndRemove(t *testing.T) {
 	}
 
 	stranger, _ := f.identity(t, seed.Lukas)
-	c, err := f.svc.BeginPasskey(ctx, stranger, "")
+	c, err := f.svc.BeginPasskey(ctx, stranger)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -558,7 +547,7 @@ func TestPasskey_whoMayAddAndRemove(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.svc.BeginPasskey(ctx, demo, ""); !errors.Is(err, auth.ErrDemoSession) {
+	if _, err := f.svc.BeginPasskey(ctx, demo); !errors.Is(err, auth.ErrDemoSession) {
 		t.Fatalf("a demo session adds one: %v", err)
 	}
 	if err := f.svc.RemovePasskey(ctx, demo.UserID, demo.SessionID, key2, list[0].ID); !errors.Is(err, auth.ErrDemoSession) {
@@ -569,7 +558,7 @@ func TestPasskey_whoMayAddAndRemove(t *testing.T) {
 	}
 
 	gone, tokens := f.identity(t, seed.Lukas)
-	c, err = f.svc.BeginPasskey(ctx, gone, "")
+	c, err = f.svc.BeginPasskey(ctx, gone)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -637,7 +626,7 @@ func TestPasskey_noneAndDatabaseErrors(t *testing.T) {
 	for _, address := range []string{"http://127.0.0.1:8080", "://"} {
 		none := auth.New(auth.Options{Pool: f.pool, Clock: f.clock, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Mailer: notify.Mailer(f.box), BaseURL: address})
 		for name, err := range map[string]error{
-			"begin":        second(none.BeginPasskey(ctx, mirjam, "")),
+			"begin":        second(none.BeginPasskey(ctx, mirjam)),
 			"finish":       second(none.FinishPasskey(ctx, mirjam, "", "x", nil)),
 			"start":        second(none.BeginPasskeySignIn(ctx)),
 			"sign in":      third(none.SignInWithPasskey(ctx, "", nil)),
@@ -649,7 +638,7 @@ func TestPasskey_noneAndDatabaseErrors(t *testing.T) {
 			}
 		}
 	}
-	add, err := f.svc.BeginPasskey(ctx, mirjam, "")
+	add, err := f.svc.BeginPasskey(ctx, mirjam)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -665,7 +654,7 @@ func TestPasskey_noneAndDatabaseErrors(t *testing.T) {
 	cancel()
 	id := f.only(t, mirjam.UserID)
 	for name, err := range map[string]error{
-		"begin":        second(f.svc.BeginPasskey(down, mirjam, "")),
+		"begin":        second(f.svc.BeginPasskey(down, mirjam)),
 		"finish":       second(f.svc.FinishPasskey(down, mirjam, add.Token, "x", device(t).Create(add.Options))),
 		"start":        second(f.svc.BeginPasskeySignIn(down)),
 		"sign in":      third(f.svc.SignInWithPasskey(down, start.Token, d.Get(start.Options))),

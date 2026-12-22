@@ -23,6 +23,7 @@
   @if (by.way() === 'passkey') {
     <div class="sk-auth-group">
       <button
+        #entry
         skButton
         variant="primary"
         type="button"
@@ -51,6 +52,7 @@
         >
           <input
             #recoveryInput
+            #entry
             skInput
             class="sk-input--recovery"
             name="recovery"
@@ -72,6 +74,7 @@
         >
           <input
             #codeInput
+            #entry
             skInput
             class="sk-input--code"
             name="code"

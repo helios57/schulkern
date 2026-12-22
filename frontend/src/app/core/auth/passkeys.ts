@@ -1,5 +1,5 @@
 import { DOCUMENT, Injectable, inject } from '@angular/core';
-import { AuthError, AuthService, Person } from './auth.service';
+import { AuthError, AuthService, Factor, Person } from './auth.service';
 
 /** What the server answers when a ceremony begins: the options for navigator.credentials and its token. */
 interface Begun {
@@ -18,12 +18,14 @@ export type AddAnswer =
         /** This device holds a passkey of the account already. */
         | 'known'
         | 'too_many'
+        /** The five minutes of the ceremony are over: she tries again. */
+        | 'expired'
         /** The session is older than 10 minutes: she signs in again first. */
         | 'sign_in_again';
     };
 
 /** The answer to a prompt that signs in or confirms: who, or refused, or cancelled on the device. */
-export type UseAnswer = { ok: true; person: Person } | { ok: false; problem: 'refused' | 'cancelled' };
+export type UseAnswer = { ok: true; person: Person } | { ok: false; problem: 'refused' | 'expired' | 'cancelled' };
 
 /** An IPv4 or IPv6 address: no browser makes a passkey for one (a test server). */
 const IP_ADDRESS = /^(\d+\.){3}\d+$|^\[/;
@@ -75,8 +77,11 @@ export class Passkeys {
     const problem = await this.refusal(response);
     if (problem) return problem;
     const { recovery_codes } = await this.auth.json<{ recovery_codes: string[] }>(response);
-    // The person now has another way to confirm (the step-up prompt reads it).
-    await this.auth.session();
+    // The person now has another way to confirm (the step-up prompt reads it), and a staff session that had to set up
+    // its factor is complete. No request comes between the codes and the page: they are shown this one time.
+    this.auth.person.update(
+      (p) => p && { ...p, state: 'FULL', factors: [...new Set<Factor>([...(p.factors ?? []), 'PASSKEY'])] },
+    );
     return { ok: true, codes: recovery_codes };
   }
 
@@ -113,23 +118,23 @@ export class Passkeys {
       token,
       credential: (credential as PublicKeyCredential).toJSON(),
     });
-    if (response.status === 401 || response.status === 422) return { ok: false, problem: 'refused' };
+    if (response.status === 401 || response.status === 422) {
+      return { ok: false, problem: (await errorOf(response)) === 'expired' ? 'expired' : 'refused' };
+    }
     return { ok: true, person: await this.auth.json<Person>(response) };
   }
 
   /** The refusals of adding a passkey; null for any other answer. */
   private async refusal(response: Response): Promise<(AddAnswer & { ok: false }) | null> {
     if (response.ok) return null;
-    const { error } = (await response
-      .clone()
-      .json()
-      .catch(() => ({}))) as { error?: string };
+    const error = await errorOf(response);
     switch (error) {
       case 'step_up_required':
         throw new AuthError('STEP_UP_REQUIRED', 'The action needs the second factor again');
       case 'sign_in_again':
       case 'known':
       case 'too_many':
+      case 'expired':
         return { ok: false, problem: error };
       case 'refused':
         return { ok: false, problem: 'unverified' };
@@ -137,6 +142,15 @@ export class Passkeys {
         return null;
     }
   }
+}
+
+/** The code of a refusal; undefined for an answer without one. */
+async function errorOf(response: Response): Promise<string | undefined> {
+  const body = (await response
+    .clone()
+    .json()
+    .catch(() => ({}))) as { error?: string };
+  return body.error;
 }
 
 function nameOf(error: unknown): string {

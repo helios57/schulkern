@@ -96,10 +96,11 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.MasterDataService/SetRoles": schoolAdmin,
 	// A staff member's recovery (slice 5C.2; UJ-11.E41): the secretary and the school admin open it, the school admin alone
 	// approves or declines; a teacher (UP-04) and a guardian (UP-01) are refused.
-	"/schulkern.core.v1.StaffService/GetStaffStanding":     office,
-	"/schulkern.core.v1.StaffService/OpenStaffRecovery":    office,
-	"/schulkern.core.v1.StaffService/ApproveStaffRecovery": schoolAdmin,
-	"/schulkern.core.v1.StaffService/DeclineStaffRecovery": schoolAdmin,
+	"/schulkern.core.v1.StaffService/GetStaffStanding":      office,
+	"/schulkern.core.v1.StaffService/OpenStaffRecovery":     office,
+	"/schulkern.core.v1.StaffService/WithdrawStaffRecovery": office,
+	"/schulkern.core.v1.StaffService/ApproveStaffRecovery":  schoolAdmin,
+	"/schulkern.core.v1.StaffService/DeclineStaffRecovery":  schoolAdmin,
 	// Roster import/sync, exports, pupil lists (slice 1A.4): ✓ secretary and school admin.
 	"/schulkern.core.v1.AdapterService/DryRunRoster": office,
 	"/schulkern.core.v1.AdapterService/ApplyRoster":  office,

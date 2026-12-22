@@ -78,6 +78,7 @@
   "stepUp.passkey.use": "Passkey verwenden",
   "stepUp.passkey.hint": "Dein Gerät fragt nach Fingerabdruck, Gesicht oder PIN.",
   "stepUp.passkey.wrong": "Der Passkey hat nicht funktioniert. Versuche es nochmals oder nimm einen anderen Weg.",
+  "stepUp.passkey.expired": "Die Anfrage ist abgelaufen. Versuche es nochmals.",
   "stepUp.cancel": "Abbrechen",
   "stepUp.recovery.placeholder": "XXXX-XXXX",
   "palette.0": "Keine Farbe",
@@ -104,5 +105,6 @@
   "stepUp.action.passkeyAdd": "Passkey hinzufügen",
   "stepUp.action.passkeyRemove": "Passkey entfernen",
   "stepUp.action.recovery": "Wiederherstellung bewilligen",
+  "stepUp.action.recoveryOpen": "Wiederherstellung eröffnen",
   "stepUp.action.factor": "Zweiten Faktor einrichten"
 }

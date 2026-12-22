@@ -31,10 +31,11 @@ import (
 // ceremony's token is stored; a registration and a second-factor check belong to the session that began them;
 // the relying party is the installation's whole host (one school, one host, no shared parent domain); the user
 // handle is the account's random ID instead of a hash of the address; a counter that does not move on refuses
-// the passkey; every failed sign-in is the one answer ErrPasskeyInvalid.
+// the passkey; every failed sign-in is the one answer ErrPasskeyInvalid, and only a ceremony that is over says so
+// (ErrCeremonyOver).
 //
 // A passkey counts as both factors. For staff it is a second factor like the authenticator app: an account with
-// one owes it (hasFactorSQL). For guardians and students it is a way to sign in that asks nothing more of the
+// one owes it (HasFactorSQL). For guardians and students it is a way to sign in that asks nothing more of the
 // other ways: only the authenticator app, which comes with recovery codes, does that. Nobody at the school can
 // give a guardian back an account whose only passkey is lost.
 
@@ -61,8 +62,11 @@ const (
 var (
 	// ErrPasskeyInvalid means the browser's answer does not sign in or confirm: an unknown, used or expired
 	// ceremony, an unknown or removed passkey, a wrong signature or origin, no user verification, or an account that
-	// is not active. Which of them is never told.
+	// is not active. Which of them is never told, but for a ceremony that is over (ErrCeremonyOver).
 	ErrPasskeyInvalid = errors.New("auth: the passkey is not valid")
+	// ErrCeremonyOver comes with ErrPasskeyInvalid or ErrPasskeyRefused when the ceremony was used, ran out or never
+	// was: the person tries again. It is about the token alone and says nothing about an account or a passkey.
+	ErrCeremonyOver = errors.New("auth: the passkey ceremony is over")
 	// ErrPasskeyRefused means a new passkey was not stored: the ceremony is over, or the device did not verify
 	// the person (UJ-11.E5).
 	ErrPasskeyRefused = errors.New("auth: the passkey was not accepted")
@@ -80,14 +84,17 @@ var (
 	ErrNoPasskeys = errors.New("auth: this installation offers no passkeys")
 )
 
-// hasFactorSQL is whether the account of the users row u owes a second factor on every sign-in: an active
+// HasFactorSQL is whether the account of the users row u owes a second factor on every sign-in: an active
 // authenticator app, or for staff also a passkey (the comment above says why not for guardians).
-var hasFactorSQL = `(EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL)
+var HasFactorSQL = `(EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL)
 	OR (u.roles & ` + strconv.Itoa(int(authz.StaffRoles)) + ` <> 0 AND EXISTS (SELECT 1 FROM auth_passkeys k WHERE k.user_id = u.user_id)))`
 
-// AnyFactorSQL is whether the account of the users row u has a second factor or a passkey, as the office's
-// person page names it.
-const AnyFactorSQL = `(EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL)
+// HasPasskeySQL is whether the account of the users row u has a passkey; the office's person page names it beside
+// the second factor, because a guardian's sign-in link still opens her account alone.
+const HasPasskeySQL = `EXISTS (SELECT 1 FROM auth_passkeys k WHERE k.user_id = u.user_id)`
+
+// anyFactorSQL is whether the account of the users row u has a second factor or a passkey: a staff member keeps one.
+const anyFactorSQL = `(EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL)
 	OR EXISTS (SELECT 1 FROM auth_passkeys k WHERE k.user_id = u.user_id))`
 
 // newWebAuthn is the relying party of the installation at baseURL: its host and its one origin. An installation
@@ -249,12 +256,13 @@ func (s *Service) takeCeremony(ctx context.Context, kind, sessionID, token strin
 // set up its second factor (the invitation's method step, the page after a recovery). Never one that still owes
 // its factor, nor a demo session, whose persona every visitor shares.
 func canAddPasskey(id Identity) bool {
-	return !id.Demo && (id.State == StateFull || id.State == StateSetupRequired)
+	return !id.Demo && (id.State == StateFull || id.State == StateSetupRequired && (!id.Recovering || id.Recovered))
 }
 
-// BeginPasskey starts adding a passkey to the session's account. A full session proves presence first
-// (provePresence; current is the typed password or "").
-func (s *Service) BeginPasskey(ctx context.Context, id Identity, current string) (Ceremony, error) {
+// BeginPasskey starts adding a passkey to the session's account. A full session proves presence first: who owes a
+// second factor with that factor (StepUp), anyone else with a session opened within RecentSignIn (provePresence);
+// the password is no proof here, she signs in again.
+func (s *Service) BeginPasskey(ctx context.Context, id Identity) (Ceremony, error) {
 	switch {
 	case s.webauthn == nil:
 		return Ceremony{}, ErrNoPasskeys
@@ -263,26 +271,10 @@ func (s *Service) BeginPasskey(ctx context.Context, id Identity, current string)
 	case !canAddPasskey(id):
 		return Ceremony{}, ErrWrongState
 	}
-	checked, err := s.provePresence(ctx, id, current)
-	if errors.Is(err, ErrWrongState) {
+	if _, err := s.provePresence(ctx, id, ""); errors.Is(err, ErrWrongState) {
 		return Ceremony{}, ErrSignInAgain
-	}
-	if err != nil {
+	} else if err != nil {
 		return Ceremony{}, err
-	}
-	if checked {
-		// Guesses at the same time may have locked the address after the password was verified.
-		var locked *LockedError
-		err := s.withTx(ctx, func(tx dbtx) (err error) {
-			locked, err = lockedMeanwhile(ctx, tx, id.Email, s.clock.Now())
-			return err
-		})
-		if err != nil {
-			return Ceremony{}, fmt.Errorf("auth: reading the attempts: %w", err)
-		}
-		if locked != nil {
-			return Ceremony{}, locked
-		}
 	}
 	user, err := s.passkeysOf(ctx, id)
 	if err != nil {
@@ -329,7 +321,7 @@ func (s *Service) FinishPasskey(ctx context.Context, id Identity, token, label s
 		return nil, err
 	}
 	if !ok {
-		return nil, ErrPasskeyRefused
+		return nil, errors.Join(ErrPasskeyRefused, ErrCeremonyOver)
 	}
 	handle, err := userHandle(id.UserID)
 	if err != nil {
@@ -377,6 +369,9 @@ func (s *Service) FinishPasskey(ctx context.Context, id Identity, token, label s
 				return err
 			}
 			if err := storeRecoveryCodes(ctx, tx, id.UserID, hashes, now); err != nil {
+				return err
+			}
+			if err := factorSetUp(ctx, tx, id.UserID); err != nil {
 				return err
 			}
 		}
@@ -449,7 +444,7 @@ func (s *Service) SignInWithPasskey(ctx context.Context, token string, assertion
 		return Identity{}, Tokens{}, err
 	}
 	if !ok {
-		return Identity{}, Tokens{}, ErrPasskeyInvalid
+		return Identity{}, Tokens{}, errors.Join(ErrPasskeyInvalid, ErrCeremonyOver)
 	}
 	parsed, err := protocol.ParseCredentialRequestResponseBytes(assertion)
 	if err != nil {
@@ -500,7 +495,7 @@ func (s *Service) SignInWithPasskey(ctx context.Context, token string, assertion
 			SELECT `+sessionIdentityColumns+` FROM auth_sessions s JOIN users u USING (user_id) WHERE s.session_id = $1::uuid`, sessionID))
 		return err
 	})
-	if errors.Is(err, ErrPasskeyInvalid) {
+	if errors.Is(err, ErrPasskeyInvalid) || errors.Is(err, errRecovering) {
 		return Identity{}, Tokens{}, ErrPasskeyInvalid
 	}
 	if err != nil {
@@ -578,7 +573,7 @@ func (s *Service) VerifyPasskey(ctx context.Context, id Identity, token string, 
 		return err
 	}
 	if !ok {
-		return ErrPasskeyInvalid
+		return errors.Join(ErrPasskeyInvalid, ErrCeremonyOver)
 	}
 	user, err := s.passkeysOf(ctx, id)
 	if err != nil {
@@ -661,7 +656,7 @@ func (s *Service) RemovePasskey(ctx context.Context, userID, sessionID, key, pas
 		}
 		if held.Roles.Staff() {
 			var left bool
-			if err := tx.QueryRow(ctx, `SELECT `+AnyFactorSQL+` FROM users u WHERE u.user_id = $1::uuid`, userID).Scan(&left); err != nil {
+			if err := tx.QueryRow(ctx, `SELECT `+anyFactorSQL+` FROM users u WHERE u.user_id = $1::uuid`, userID).Scan(&left); err != nil {
 				return err
 			}
 			if !left {

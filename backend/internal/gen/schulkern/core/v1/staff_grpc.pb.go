@@ -23,10 +23,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	StaffService_GetStaffStanding_FullMethodName     = "/schulkern.core.v1.StaffService/GetStaffStanding"
-	StaffService_OpenStaffRecovery_FullMethodName    = "/schulkern.core.v1.StaffService/OpenStaffRecovery"
-	StaffService_ApproveStaffRecovery_FullMethodName = "/schulkern.core.v1.StaffService/ApproveStaffRecovery"
-	StaffService_DeclineStaffRecovery_FullMethodName = "/schulkern.core.v1.StaffService/DeclineStaffRecovery"
+	StaffService_GetStaffStanding_FullMethodName      = "/schulkern.core.v1.StaffService/GetStaffStanding"
+	StaffService_OpenStaffRecovery_FullMethodName     = "/schulkern.core.v1.StaffService/OpenStaffRecovery"
+	StaffService_ApproveStaffRecovery_FullMethodName  = "/schulkern.core.v1.StaffService/ApproveStaffRecovery"
+	StaffService_DeclineStaffRecovery_FullMethodName  = "/schulkern.core.v1.StaffService/DeclineStaffRecovery"
+	StaffService_WithdrawStaffRecovery_FullMethodName = "/schulkern.core.v1.StaffService/WithdrawStaffRecovery"
 )
 
 // StaffServiceClient is the client API for StaffService service.
@@ -41,19 +42,24 @@ type StaffServiceClient interface {
 	// days. NOT_FOUND "not found" for an account without a staff role or an ID that is no UUID.
 	GetStaffStanding(ctx context.Context, in *GetStaffStandingRequest, opts ...grpc.CallOption) (*GetStaffStandingResponse, error)
 	// Opens a recovery for a staff member who has lost every second factor (slice 5C.2; UJ-11.S3, E41), after a check in
-	// person: nothing changes for her until another person approves it, and every school admin who can gets a notice. An
+	// person: nothing changes for her until another person approves it, and every school admin who can gets a notice. She is
+	// told too, by email in any case. When nobody decides it within 24 hours it ends, and the opener and she are told. An
 	// open recovery that somebody else opened is replaced; the caller's own is answered as it is. INVALID_ARGUMENT
 	// "checked" (the check in person is not confirmed), "reason" (empty, or longer than 500 characters),
 	// "idempotency_key" (not a UUID, or already used for another command). NOT_FOUND "not found" (no staff member).
 	// FAILED_PRECONDITION "self" for the own account, "not_active" for an account that is not active (locked, or never
 	// accepted its invitation), "sole_admin" for the only active school admin (nobody could approve it; the operator
-	// recovers her with recover-admin).
+	// recovers her with recover-admin), "no_approver" when the caller is the only school admin who could approve it
+	// (somebody else of the office opens it), "STEP_UP_REQUIRED" with a second factor older than 10 minutes, "demo" for the
+	// account of a tester from a demo session. PERMISSION_DENIED "not_office" when the caller lost the role meanwhile.
 	OpenStaffRecovery(ctx context.Context, in *OpenStaffRecoveryRequest, opts ...grpc.CallOption) (*OpenStaffRecoveryResponse, error)
 	// Approves a recovery (UJ-11.S3, E2): in one transaction her password, passkeys, authenticator app, recovery codes,
 	// connected accounts, API keys and sessions end, her sockets close with 1008 and a single-use link of 15 minutes goes
-	// to her email; until she has set up a new second factor nothing works. The opener gets a notice. FAILED_PRECONDITION
+	// to her email; until she has set up a new second factor nothing works, and
+	// no other way signs her in: when the link runs out unused, a new recovery is opened. The opener gets a notice. FAILED_PRECONDITION
 	// "STEP_UP_REQUIRED" with a second factor older than 10 minutes, "opener" when the caller opened it herself, "self"
-	// for the own account, "not_open" for one that is decided or replaced, "not_active" when the account is not active any
+	// for the own account, "not_open" for one that is decided, replaced or ended (withdrawn, older than
+	// 24 hours, or its opener or she was locked or lost the role), "not_active" when the account is not active any
 	// more. NOT_FOUND "not found". INVALID_ARGUMENT "idempotency_key" (not a UUID, or already used for another command).
 	ApproveStaffRecovery(ctx context.Context, in *ApproveStaffRecoveryRequest, opts ...grpc.CallOption) (*ApproveStaffRecoveryResponse, error)
 	// Declines a recovery with a reason, which the opener gets as a notice; nothing changes for the staff member (UJ-11.S40).
@@ -61,6 +67,10 @@ type StaffServiceClient interface {
 	// another command). FAILED_PRECONDITION "opener", "self" and "not_open" as for ApproveStaffRecovery. NOT_FOUND "not
 	// found".
 	DeclineStaffRecovery(ctx context.Context, in *DeclineStaffRecoveryRequest, opts ...grpc.CallOption) (*DeclineStaffRecoveryResponse, error)
+	// Takes the caller's own open recovery back; the to-do of the school admins goes and nobody is told (UJ-11.E2).
+	// FAILED_PRECONDITION "not_opener" for one of somebody else, "not_open" as above. NOT_FOUND "not found".
+	// INVALID_ARGUMENT "idempotency_key" (not a UUID, or already used for another command).
+	WithdrawStaffRecovery(ctx context.Context, in *WithdrawStaffRecoveryRequest, opts ...grpc.CallOption) (*WithdrawStaffRecoveryResponse, error)
 }
 
 type staffServiceClient struct {
@@ -111,6 +121,16 @@ func (c *staffServiceClient) DeclineStaffRecovery(ctx context.Context, in *Decli
 	return out, nil
 }
 
+func (c *staffServiceClient) WithdrawStaffRecovery(ctx context.Context, in *WithdrawStaffRecoveryRequest, opts ...grpc.CallOption) (*WithdrawStaffRecoveryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WithdrawStaffRecoveryResponse)
+	err := c.cc.Invoke(ctx, StaffService_WithdrawStaffRecovery_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // StaffServiceServer is the server API for StaffService service.
 // All implementations must embed UnimplementedStaffServiceServer
 // for forward compatibility.
@@ -123,19 +143,24 @@ type StaffServiceServer interface {
 	// days. NOT_FOUND "not found" for an account without a staff role or an ID that is no UUID.
 	GetStaffStanding(context.Context, *GetStaffStandingRequest) (*GetStaffStandingResponse, error)
 	// Opens a recovery for a staff member who has lost every second factor (slice 5C.2; UJ-11.S3, E41), after a check in
-	// person: nothing changes for her until another person approves it, and every school admin who can gets a notice. An
+	// person: nothing changes for her until another person approves it, and every school admin who can gets a notice. She is
+	// told too, by email in any case. When nobody decides it within 24 hours it ends, and the opener and she are told. An
 	// open recovery that somebody else opened is replaced; the caller's own is answered as it is. INVALID_ARGUMENT
 	// "checked" (the check in person is not confirmed), "reason" (empty, or longer than 500 characters),
 	// "idempotency_key" (not a UUID, or already used for another command). NOT_FOUND "not found" (no staff member).
 	// FAILED_PRECONDITION "self" for the own account, "not_active" for an account that is not active (locked, or never
 	// accepted its invitation), "sole_admin" for the only active school admin (nobody could approve it; the operator
-	// recovers her with recover-admin).
+	// recovers her with recover-admin), "no_approver" when the caller is the only school admin who could approve it
+	// (somebody else of the office opens it), "STEP_UP_REQUIRED" with a second factor older than 10 minutes, "demo" for the
+	// account of a tester from a demo session. PERMISSION_DENIED "not_office" when the caller lost the role meanwhile.
 	OpenStaffRecovery(context.Context, *OpenStaffRecoveryRequest) (*OpenStaffRecoveryResponse, error)
 	// Approves a recovery (UJ-11.S3, E2): in one transaction her password, passkeys, authenticator app, recovery codes,
 	// connected accounts, API keys and sessions end, her sockets close with 1008 and a single-use link of 15 minutes goes
-	// to her email; until she has set up a new second factor nothing works. The opener gets a notice. FAILED_PRECONDITION
+	// to her email; until she has set up a new second factor nothing works, and
+	// no other way signs her in: when the link runs out unused, a new recovery is opened. The opener gets a notice. FAILED_PRECONDITION
 	// "STEP_UP_REQUIRED" with a second factor older than 10 minutes, "opener" when the caller opened it herself, "self"
-	// for the own account, "not_open" for one that is decided or replaced, "not_active" when the account is not active any
+	// for the own account, "not_open" for one that is decided, replaced or ended (withdrawn, older than
+	// 24 hours, or its opener or she was locked or lost the role), "not_active" when the account is not active any
 	// more. NOT_FOUND "not found". INVALID_ARGUMENT "idempotency_key" (not a UUID, or already used for another command).
 	ApproveStaffRecovery(context.Context, *ApproveStaffRecoveryRequest) (*ApproveStaffRecoveryResponse, error)
 	// Declines a recovery with a reason, which the opener gets as a notice; nothing changes for the staff member (UJ-11.S40).
@@ -143,6 +168,10 @@ type StaffServiceServer interface {
 	// another command). FAILED_PRECONDITION "opener", "self" and "not_open" as for ApproveStaffRecovery. NOT_FOUND "not
 	// found".
 	DeclineStaffRecovery(context.Context, *DeclineStaffRecoveryRequest) (*DeclineStaffRecoveryResponse, error)
+	// Takes the caller's own open recovery back; the to-do of the school admins goes and nobody is told (UJ-11.E2).
+	// FAILED_PRECONDITION "not_opener" for one of somebody else, "not_open" as above. NOT_FOUND "not found".
+	// INVALID_ARGUMENT "idempotency_key" (not a UUID, or already used for another command).
+	WithdrawStaffRecovery(context.Context, *WithdrawStaffRecoveryRequest) (*WithdrawStaffRecoveryResponse, error)
 	mustEmbedUnimplementedStaffServiceServer()
 }
 
@@ -164,6 +193,9 @@ func (UnimplementedStaffServiceServer) ApproveStaffRecovery(context.Context, *Ap
 }
 func (UnimplementedStaffServiceServer) DeclineStaffRecovery(context.Context, *DeclineStaffRecoveryRequest) (*DeclineStaffRecoveryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeclineStaffRecovery not implemented")
+}
+func (UnimplementedStaffServiceServer) WithdrawStaffRecovery(context.Context, *WithdrawStaffRecoveryRequest) (*WithdrawStaffRecoveryResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method WithdrawStaffRecovery not implemented")
 }
 func (UnimplementedStaffServiceServer) mustEmbedUnimplementedStaffServiceServer() {}
 func (UnimplementedStaffServiceServer) testEmbeddedByValue()                      {}
@@ -258,6 +290,24 @@ func _StaffService_DeclineStaffRecovery_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _StaffService_WithdrawStaffRecovery_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WithdrawStaffRecoveryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(StaffServiceServer).WithdrawStaffRecovery(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: StaffService_WithdrawStaffRecovery_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(StaffServiceServer).WithdrawStaffRecovery(ctx, req.(*WithdrawStaffRecoveryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // StaffService_ServiceDesc is the grpc.ServiceDesc for StaffService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -280,6 +330,10 @@ var StaffService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeclineStaffRecovery",
 			Handler:    _StaffService_DeclineStaffRecovery_Handler,
+		},
+		{
+			MethodName: "WithdrawStaffRecovery",
+			Handler:    _StaffService_WithdrawStaffRecovery_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

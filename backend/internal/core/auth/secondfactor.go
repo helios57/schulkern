@@ -61,7 +61,7 @@ func stateOf(roles authz.Role, passed, hasFactor bool) State {
 // session never does: its visitors share the persona's account.
 func canSetUp(id Identity) bool {
 	if id.State == StateSetupRequired {
-		return true
+		return !id.Recovering || id.Recovered
 	}
 	return id.State == StateFull && !id.HasTOTP && !id.Demo
 }
@@ -345,6 +345,9 @@ func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code, current s
 			return ErrCodeInvalid // activated meanwhile by another request
 		}
 		if err := storeRecoveryCodes(ctx, tx, id.UserID, hashes, now); err != nil {
+			return err
+		}
+		if err := factorSetUp(ctx, tx, id.UserID); err != nil {
 			return err
 		}
 		if id.State == StateFull {

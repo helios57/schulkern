@@ -133,6 +133,11 @@ const (
 	RecoveryApproved Action = "RECOVERY_APPROVED"
 	// RecoveryDeclined: it was declined (field "opened_by" as above, reason the decider's).
 	RecoveryDeclined Action = "RECOVERY_DECLINED"
+	// RecoveryWithdrawn: its opener took it back.
+	RecoveryWithdrawn Action = "RECOVERY_WITHDRAWN"
+	// RecoveryEnded: it ended without a decision (no actor, field "state", after "EXPIRED": nobody decided within 24
+	// hours, or "CLOSED": the opener or the person was locked or lost the role).
+	RecoveryEnded Action = "RECOVERY_ENDED"
 
 	// The actions of slice 2A.6.
 

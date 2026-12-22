@@ -76,6 +76,7 @@
   "passkey.retry": "Réessayer",
   "passkey.app": "Configurer l’application d’authentification",
   "passkey.known": "Cet appareil a déjà une clé d’accès pour ton compte.",
+  "passkey.expired": "La demande a expiré. Réessaie.",
   "passkey.tooMany": "Tu as déjà 10 clés d’accès. Supprime d’abord l’une d’elles.",
   "passkey.lastFactor": "C’est ton seul deuxième facteur. Configure d’abord l’application d’authentification ou une autre clé d’accès.",
   "passkey.signInAgain": "Ta connexion date de plus de 10 minutes. Reconnecte-toi, puis réessaie.",

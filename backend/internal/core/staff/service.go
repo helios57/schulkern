@@ -31,11 +31,13 @@ type Service struct {
 	// wake starts the job runner after a commit; endSessions closes the sockets of ended sessions.
 	wake        func()
 	endSessions func(sessionIDs []string)
+	// domain is the demo's mail domain (checkDemo); "" elsewhere.
+	domain notify.MailDomain
 }
 
 // NewService returns the service.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, wake func(), endSessions func(sessionIDs []string)) *Service {
-	return &Service{pool: pool, clock: c, log: log, wake: wake, endSessions: endSessions}
+func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, domain notify.MailDomain, wake func(), endSessions func(sessionIDs []string)) *Service {
+	return &Service{pool: pool, clock: c, log: log, domain: domain, wake: wake, endSessions: endSessions}
 }
 
 func principal(ctx context.Context) (session.Principal, people.Actor, error) {
@@ -106,8 +108,12 @@ var refusals = []struct {
 	{ErrSelf, codes.FailedPrecondition, "self"},
 	{ErrNotActive, codes.FailedPrecondition, "not_active"},
 	{ErrSoleAdmin, codes.FailedPrecondition, "sole_admin"},
+	{ErrNoApprover, codes.FailedPrecondition, "no_approver"},
+	{ErrDemo, codes.FailedPrecondition, "demo"},
+	{ErrNotOpener, codes.FailedPrecondition, "not_opener"},
 	{ErrOpener, codes.FailedPrecondition, "opener"},
 	{ErrNotOpen, codes.FailedPrecondition, "not_open"},
+	{ErrNotOffice, codes.PermissionDenied, "not_office"},
 	{ErrNotAdmin, codes.PermissionDenied, "not_admin"},
 	{auth.ErrStepUpRequired, codes.FailedPrecondition, auth.StepUpRequired},
 	{auth.ErrNoSession, codes.Unauthenticated, "no session"},
@@ -173,7 +179,10 @@ func (s *Service) OpenStaffRecovery(ctx context.Context, req *corev1.OpenStaffRe
 	}
 	out := &corev1.OpenStaffRecoveryResponse{}
 	return out, s.command(ctx, p, req.GetIdempotencyKey(), "OpenStaffRecovery", out, func(tx pgx.Tx, now time.Time, batch *notify.Batch) error {
-		r, err := OpenRecovery(ctx, tx, now, actor, req.GetUserId(), req.GetCheckedInPerson(), req.GetReason(), batch)
+		if err := checkDemo(ctx, tx, s.domain, p.SessionID, req.GetUserId()); err != nil {
+			return err
+		}
+		r, err := OpenRecovery(ctx, tx, now, actor, p.SessionID, req.GetUserId(), req.GetCheckedInPerson(), req.GetReason(), batch)
 		if err != nil {
 			return err
 		}
@@ -193,6 +202,9 @@ func (s *Service) ApproveStaffRecovery(ctx context.Context, req *corev1.ApproveS
 	if err := s.command(ctx, p, req.GetIdempotencyKey(), "ApproveStaffRecovery", out, func(tx pgx.Tx, now time.Time, batch *notify.Batch) error {
 		r, sessions, err := ApproveRecovery(ctx, tx, now, actor, p.SessionID, req.GetRecoveryId(), batch)
 		if err != nil {
+			return err
+		}
+		if err := checkDemo(ctx, tx, s.domain, p.SessionID, r.UserID); err != nil {
 			return err
 		}
 		ended = sessions
@@ -233,4 +245,20 @@ func OpenRecoveries(ctx context.Context, db people.Querier, adminID string) ([]*
 		out = append(out, recoveryProto(r, adminID))
 	}
 	return out, nil
+}
+
+// WithdrawStaffRecovery takes the caller's own open recovery back. See the contract in staff.proto.
+func (s *Service) WithdrawStaffRecovery(ctx context.Context, req *corev1.WithdrawStaffRecoveryRequest) (*corev1.WithdrawStaffRecoveryResponse, error) {
+	p, actor, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := &corev1.WithdrawStaffRecoveryResponse{}
+	return out, s.command(ctx, p, req.GetIdempotencyKey(), "WithdrawStaffRecovery", out, func(tx pgx.Tx, now time.Time, _ *notify.Batch) error {
+		r, err := WithdrawRecovery(ctx, tx, now, actor, req.GetRecoveryId())
+		if err != nil {
+			return err
+		}
+		return people.Announce(ctx, tx, now, r.UserID)
+	})
 }

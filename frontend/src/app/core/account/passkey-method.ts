@@ -16,7 +16,7 @@ import { AccountApi } from './account.api';
 /** The longest name of a passkey, in characters (auth.PasskeyLabelMax on the server). */
 const LABEL_MAX = 60;
 
-type Problem = 'known' | 'too_many' | 'sign_in_again' | 'last_factor' | 'failed';
+type Problem = 'known' | 'too_many' | 'expired' | 'sign_in_again' | 'last_factor' | 'failed';
 
 /**
  * The passkeys of *Anmeldung* on the account page (board Account, *Passkey*; slice 5C.1; UJ-11.S18, E5): adding one

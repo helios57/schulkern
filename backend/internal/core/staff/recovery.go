@@ -23,7 +23,9 @@ import (
 
 // The four-eyes recovery (slice 5C.2; AUTH-AND-SECURITY §4; UJ-11.S3, S40, E2, E41): somebody of the office checks the
 // person face to face and opens it with a reason; a school admin, never the one who opened it, approves or declines it.
-// Until then nothing changes for the person. The rule holds in the database too (recovery_requests, CHECK opened_by <>
+// Until then nothing changes for the person, who is told at once, so that she can object when it was not she. A recovery
+// stands on an opener of the office whose account works: a lock or a lost role closes it (people.closeRecoveries), and
+// after RecoveryTTL it ends by itself (expiry.go). The rule holds in the database too (recovery_requests, CHECK opened_by <>
 // decided_by), whatever roles one person holds.
 
 // MaxReason is the length of a reason, in characters.
@@ -45,9 +47,17 @@ var (
 	ErrNotActive = errors.New("staff: the account is not active")
 	// ErrSoleAdmin: the only active school admin, whom nobody could approve; the operator recovers her.
 	ErrSoleAdmin = errors.New("staff: nobody could approve a recovery of the only school admin")
+	// ErrNoApprover: the opener is the only school admin who could approve it; somebody else of the office opens it.
+	ErrNoApprover = errors.New("staff: nobody but the opener could approve the recovery")
+	// ErrDemo: a demo session acts on the account of a tester, a real person.
+	ErrDemo = errors.New("staff: a demo session recovers no account of a tester")
+	// ErrNotOpener: only the opener withdraws a recovery.
+	ErrNotOpener = errors.New("staff: only the opener withdraws the recovery")
+	// ErrNotOffice: the opener's account is no longer an active one of the office.
+	ErrNotOffice = errors.New("staff: the caller is not of the office")
 	// ErrOpener: the opener decides about her own recovery.
 	ErrOpener = errors.New("staff: the opener cannot decide the recovery")
-	// ErrNotOpen: the recovery is decided or was opened again.
+	// ErrNotOpen: the recovery is decided, was opened again or has ended.
 	ErrNotOpen = errors.New("staff: the recovery is not open any more")
 	// ErrNotAdmin: the decider is no longer an active school admin.
 	ErrNotAdmin = errors.New("staff: the caller is not an active school admin")
@@ -71,6 +81,11 @@ const (
 	Approved = "APPROVED"
 	Declined = "DECLINED"
 	Replaced = "REPLACED"
+	// Withdrawn by its opener, Expired after RecoveryTTL, Closed because the opener or the person was locked or lost
+	// the role.
+	Withdrawn = "WITHDRAWN"
+	Expired   = "EXPIRED"
+	Closed    = "CLOSED"
 )
 
 const recoveryQuery = `
@@ -90,7 +105,7 @@ func scanRecovery(row pgx.Row) (Recovery, error) {
 // CurrentRecovery is the open recovery of a staff member, or her last one decided within RecoveryShown; nil without one.
 func CurrentRecovery(ctx context.Context, db people.Querier, now time.Time, userID string) (*Recovery, error) {
 	r, err := scanRecovery(db.QueryRow(ctx, recoveryQuery+`
-		WHERE r.user_id = $1::uuid AND r.state <> 'REPLACED' AND (r.state = 'OPEN' OR r.decided_at > $2)
+		WHERE r.user_id = $1::uuid AND r.state NOT IN ('REPLACED', 'WITHDRAWN') AND (r.state = 'OPEN' OR r.decided_at > $2)
 		ORDER BY r.opened_at DESC, r.recovery_id DESC LIMIT 1`, userID, now.Add(-RecoveryShown)))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -130,6 +145,11 @@ type account struct {
 	status string
 }
 
+// office reports whether the account may open a recovery and stand for it: active and of the office.
+func (a account) office() bool {
+	return a.status == string(auth.StatusActive) && a.roles&people.OfficeMask != 0
+}
+
 // lockAccounts locks the accounts in the order of their IDs, as every command that changes one (the lock order of
 // auth.lockAccount), and returns them.
 func lockAccounts(ctx context.Context, tx pgx.Tx, ids ...string) (map[string]account, error) {
@@ -154,8 +174,10 @@ func lockAccounts(ctx context.Context, tx pgx.Tx, ids ...string) (map[string]acc
 }
 
 // OpenRecovery opens a recovery for a staff member the actor checked in person. An open one of somebody else is
-// replaced (its opener is told); the actor's own is returned as it is. Every school admin who can approve it is told.
-func OpenRecovery(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor, userID string, checked bool, reason string, batch *notify.Batch) (Recovery, error) {
+// replaced (its opener is told); the actor's own is returned as it is. Every school admin who can approve it is told,
+// and the person herself. sessionID is the actor's: like the approval, the opening asks for a second factor of the last
+// 10 minutes.
+func OpenRecovery(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor, sessionID, userID string, checked bool, reason string, batch *notify.Batch) (Recovery, error) {
 	if !isUUID(userID) {
 		return Recovery{}, ErrNotFound
 	}
@@ -176,6 +198,8 @@ func OpenRecovery(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Ac
 		return Recovery{}, ErrNotFound
 	case userID == actor.UserID:
 		return Recovery{}, ErrSelf
+	case !accounts[actor.UserID].office():
+		return Recovery{}, ErrNotOffice
 	case person.status != string(auth.StatusActive):
 		return Recovery{}, ErrNotActive
 	}
@@ -185,6 +209,9 @@ func OpenRecovery(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Ac
 	}
 	if len(admins) == 0 {
 		return Recovery{}, ErrSoleAdmin
+	}
+	if len(admins) == 1 && admins[0] == actor.UserID {
+		return Recovery{}, ErrNoApprover
 	}
 	old, err := scanRecovery(tx.QueryRow(ctx, recoveryQuery+`WHERE r.user_id = $1::uuid AND r.state = 'OPEN' FOR UPDATE OF r`, userID))
 	switch {
@@ -218,6 +245,16 @@ func OpenRecovery(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Ac
 			return Recovery{}, err
 		}
 	}
+	if err := people.TellRecovered(ctx, tx, now, batch, userID, false); err != nil {
+		return Recovery{}, err
+	}
+	if err := enqueueExpiry(ctx, tx, now, id); err != nil {
+		return Recovery{}, err
+	}
+	// Last (the lock order): the opener's own session, within the step-up, held until the commit.
+	if err := auth.StepUpHeld(ctx, tx, sessionID, now); err != nil {
+		return Recovery{}, err
+	}
 	return readRecovery(ctx, tx, id)
 }
 
@@ -245,20 +282,21 @@ func otherAdmins(ctx context.Context, db people.Querier, userID string) ([]strin
 }
 
 // lockRecovery locks the accounts of a recovery and then its row, and checks who may decide it: an active school admin
-// who neither opened it nor is the person, and only while it is open.
-func lockRecovery(ctx context.Context, tx pgx.Tx, actor people.Actor, id string) (Recovery, account, error) {
+// who neither opened it nor is the person, and only while it is open, younger than RecoveryTTL and its opener still of
+// the office.
+func lockRecovery(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor, id string) (Recovery, account, error) {
 	if !isUUID(id) {
 		return Recovery{}, account{}, ErrNotFound
 	}
-	var userID string
-	err := tx.QueryRow(ctx, `SELECT user_id::text FROM recovery_requests WHERE recovery_id = $1::uuid`, id).Scan(&userID)
+	var userID, openerID string
+	err := tx.QueryRow(ctx, `SELECT user_id::text, opened_by::text FROM recovery_requests WHERE recovery_id = $1::uuid`, id).Scan(&userID, &openerID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Recovery{}, account{}, ErrNotFound
 	}
 	if err != nil {
 		return Recovery{}, account{}, fmt.Errorf("staff: reading a recovery: %w", err)
 	}
-	accounts, err := lockAccounts(ctx, tx, actor.UserID, userID)
+	accounts, err := lockAccounts(ctx, tx, actor.UserID, userID, openerID)
 	if err != nil {
 		return Recovery{}, account{}, err
 	}
@@ -270,7 +308,7 @@ func lockRecovery(ctx context.Context, tx pgx.Tx, actor people.Actor, id string)
 		return Recovery{}, account{}, fmt.Errorf("staff: reading a recovery: %w", err)
 	}
 	switch {
-	case r.State != Open:
+	case r.State != Open, !r.OpenedAt.Add(RecoveryTTL).After(now), !accounts[openerID].office():
 		return Recovery{}, account{}, ErrNotOpen
 	case r.OpenedBy == actor.UserID:
 		return Recovery{}, account{}, ErrOpener
@@ -284,7 +322,7 @@ func lockRecovery(ctx context.Context, tx pgx.Tx, actor people.Actor, id string)
 // returns the ended sessions, whose sockets the caller closes after the commit. sessionID is the actor's: she passed her
 // second factor within the last 10 minutes and is still signed in.
 func ApproveRecovery(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor, sessionID, id string, batch *notify.Batch) (Recovery, []string, error) {
-	r, person, err := lockRecovery(ctx, tx, actor, id)
+	r, person, err := lockRecovery(ctx, tx, now, actor, id)
 	if err != nil {
 		return Recovery{}, nil, err
 	}
@@ -321,7 +359,7 @@ func DeclineRecovery(ctx context.Context, tx pgx.Tx, now time.Time, actor people
 	if err != nil {
 		return Recovery{}, err
 	}
-	r, _, err := lockRecovery(ctx, tx, actor, id)
+	r, _, err := lockRecovery(ctx, tx, now, actor, id)
 	if err != nil {
 		return Recovery{}, err
 	}
@@ -338,6 +376,46 @@ func DeclineRecovery(ctx context.Context, tx pgx.Tx, now time.Time, actor people
 		return Recovery{}, err
 	}
 	return readRecovery(ctx, tx, id)
+}
+
+// WithdrawRecovery takes the actor's own open recovery back: the to-do of the school admins goes, and nobody is told.
+func WithdrawRecovery(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor, id string) (Recovery, error) {
+	if !isUUID(id) {
+		return Recovery{}, ErrNotFound
+	}
+	r, err := scanRecovery(tx.QueryRow(ctx, recoveryQuery+`WHERE r.recovery_id = $1::uuid FOR UPDATE OF r`, id))
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return Recovery{}, ErrNotFound
+	case err != nil:
+		return Recovery{}, fmt.Errorf("staff: reading a recovery: %w", err)
+	case r.OpenedBy != actor.UserID:
+		return Recovery{}, ErrNotOpener
+	case r.State != Open:
+		return Recovery{}, ErrNotOpen
+	}
+	if _, err := tx.Exec(ctx, `UPDATE recovery_requests SET state = 'WITHDRAWN', decided_at = $2 WHERE recovery_id = $1::uuid`, id, now); err != nil {
+		return Recovery{}, fmt.Errorf("staff: withdrawing a recovery: %w", err)
+	}
+	return r, audit.Append(ctx, tx, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.RecoveryWithdrawn,
+		SubjectKind: audit.KindStaff, SubjectID: r.UserID})
+}
+
+// checkDemo refuses a demo session that acts on the account of a tester (REQ-TECH-QA-012): its visitors are strangers,
+// and a tester's address is the one of a real person. On the public demo every address is the demo's own.
+func checkDemo(ctx context.Context, tx pgx.Tx, domain notify.MailDomain, sessionID, userID string) error {
+	var demo bool
+	var email string
+	err := tx.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM auth_sessions WHERE session_id = NULLIF($1, '')::uuid AND method = 'DEMO'),
+		       coalesce((SELECT email::text FROM users WHERE user_id::text = $2), '')`, sessionID, userID).Scan(&demo, &email)
+	if err != nil {
+		return fmt.Errorf("staff: reading the session: %w", err)
+	}
+	if demo && domain == "" && email != "" && !notify.Reserved(email) {
+		return ErrDemo
+	}
+	return nil
 }
 
 // tellOpener tells the opener what became of her recovery; a reason stands as the message of the notice.
