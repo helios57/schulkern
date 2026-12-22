@@ -325,6 +325,10 @@
   "phones.error.load": "Die Telefonliste konnte nicht geladen werden.",
   "phones.nobody": "Für dich gibt es keine Telefonliste.",
   "phones.nobody.help": "Sie ist für Eltern mit einem Kind in der Klasse, nicht für Personen, die nur informiert werden.",
+  "phones.agree.waiting": "Mit der Klasse von {name} teilen (neues Schuljahr)",
+  "phones.waiting.child": "{name}: Die Liste kommt mit der Klasse im neuen Schuljahr.",
+  "phones.waiting": "Die Telefonliste kommt mit dem neuen Schuljahr.",
+  "phones.waiting.help": "Die Schule trägt die Klassen noch ein. Was du teilst, siehst und änderst du im Konto.",
   "conferences.gone.none": "An diesem Tag gibt es keine Termine mehr. Du bekommst Bescheid, sobald neue aufgeschaltet sind.",
   "conferences.error.moved": "Die Familie hat das Gespräch inzwischen verschoben. Die Liste zeigt den neuen Termin."
 }

@@ -43,6 +43,7 @@ class School {
     { kind: MOBILE, number: CELL },
     { kind: HOME, number: LANDLINE },
   ];
+  className = '3./4. Klasse';
   readonly calls: [string, PhoneKind, string, number][] = [];
   lost = false;
   readonly changes = signal(0);
@@ -58,7 +59,7 @@ class School {
           studentId: name,
           firstName: name,
           name: `${name} Keller`,
-          className: '3./4. Klasse',
+          className: this.className,
           number,
         })),
       }),
@@ -143,6 +144,24 @@ describe('sharing a number', () => {
     expect(words(el(f, 'account.phones.error'))).toContain('Bitte prüfe sie');
     expect(words(el(f, 'account.phones.number'))).toContain('+41 44 000 33 44');
     expect(boxes(f)[0]!.checked).toBe(false);
+  });
+
+  it('keeps a consent to withdraw in the holidays, and offers no new one before the classes are there', async () => {
+    const school = new School();
+    school.numbers['Leo'] = CELL;
+    school.className = '';
+    const f = await card(school);
+    expect(boxes(f)).toHaveLength(1);
+    expect(words(all(f, 'account.phones.child')[0]!)).toContain(
+      'Mit der Klasse von Leo Keller teilen (neues Schuljahr)',
+    );
+    expect(words(el(f, 'account.phones.waiting'))).toBe(
+      'Nora Keller: Die Liste kommt mit der Klasse im neuen Schuljahr.',
+    );
+    await click(f, 0);
+    expect(school.calls).toEqual([['Leo', NONE, '', 3]]);
+    expect(boxes(f)).toHaveLength(0);
+    expect(all(f, 'account.phones.waiting')).toHaveLength(2);
   });
 
   it('shows no number while it cannot read what holds, and one without a number how she gets on the list', async () => {
@@ -233,6 +252,13 @@ describe('the list of a class', () => {
     expect(el(f, 'phones.failed')).toBeNull();
     expect(all(f, 'phones.class')).toHaveLength(0);
     expect(all(f, 'phones.entry')).toHaveLength(1);
+  });
+
+  it('says in the holidays that the list comes with the new school year', async () => {
+    const { f } = await page(() => Promise.resolve(GetPhoneListResponse.fromPartial({ offered: true, waiting: true })));
+    expect(words(el(f, 'phones.waiting'))).toContain('Die Telefonliste kommt mit dem neuen Schuljahr.');
+    for (const other of ['phones.nobody', 'phones.failed', 'phones.off', 'phones.empty', 'phones.own'])
+      expect(el(f, other)).toBeNull();
   });
 
   it('says that there is no list for whoever has the information alone', async () => {

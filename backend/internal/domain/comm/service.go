@@ -224,6 +224,13 @@ func schoolDay(ctx context.Context, db querier, today time.Time) (d time.Time, e
 	return d, err
 }
 
+// holidays reports whether today lies between two school years, on whose schoolDay the lists of the coming one hold. Until it begins nobody has
+// left: the office enters the new year step by step.
+func holidays(ctx context.Context, db querier, today time.Time) (free bool, err error) {
+	err = db.QueryRow(ctx, `SELECT NOT EXISTS (SELECT 1 FROM academic_years WHERE period @> $1::date)`, iso(today)).Scan(&free)
+	return free, err
+}
+
 // kid is a student a person has as a guardian, or herself.
 type kid struct {
 	custody bool

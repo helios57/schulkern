@@ -48,6 +48,11 @@ export interface GetPhoneListResponse {
   entries: PhoneListEntry[];
   /** The number the caller shares; empty for none. */
   ownNumber: string;
+  /**
+   * It is the holidays, and none of her children has a class in the coming school year yet: the list comes with the classes. Then only offered
+   * is set beside it.
+   */
+  waiting: boolean;
 }
 
 /** A class of the caller's children. */
@@ -84,7 +89,7 @@ export interface PhoneShareChild {
   firstName: string;
   /** First and last name, as the list shows them. */
   name: string;
-  /** The class. */
+  /** The class; empty in the holidays while she has none in the coming school year yet: a number can only be withdrawn then. */
   className: string;
   /** The number the caller shares with the class, E.164; empty for none. */
   number: string;
@@ -303,7 +308,7 @@ export const GetPhoneListRequest: MessageFns<GetPhoneListRequest> = {
 };
 
 function createBaseGetPhoneListResponse(): GetPhoneListResponse {
-  return { offered: false, classes: [], classId: "", entries: [], ownNumber: "" };
+  return { offered: false, classes: [], classId: "", entries: [], ownNumber: "", waiting: false };
 }
 
 export const GetPhoneListResponse: MessageFns<GetPhoneListResponse> = {
@@ -322,6 +327,9 @@ export const GetPhoneListResponse: MessageFns<GetPhoneListResponse> = {
     }
     if (message.ownNumber !== "") {
       writer.uint32(42).string(message.ownNumber);
+    }
+    if (message.waiting !== false) {
+      writer.uint32(48).bool(message.waiting);
     }
     return writer;
   },
@@ -379,6 +387,14 @@ export const GetPhoneListResponse: MessageFns<GetPhoneListResponse> = {
             message.ownNumber = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.waiting = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -410,6 +426,7 @@ export const GetPhoneListResponse: MessageFns<GetPhoneListResponse> = {
         : isSet(object.own_number)
         ? globalThis.String(object.own_number)
         : "",
+      waiting: isSet(object.waiting) ? globalThis.Boolean(object.waiting) : false,
     };
   },
 
@@ -430,6 +447,9 @@ export const GetPhoneListResponse: MessageFns<GetPhoneListResponse> = {
     if (message.ownNumber !== "") {
       obj.ownNumber = message.ownNumber;
     }
+    if (message.waiting !== false) {
+      obj.waiting = message.waiting;
+    }
     return obj;
   },
 
@@ -443,6 +463,7 @@ export const GetPhoneListResponse: MessageFns<GetPhoneListResponse> = {
     message.classId = object.classId ?? "";
     message.entries = object.entries?.map((e) => PhoneListEntry.fromPartial(e)) || [];
     message.ownNumber = object.ownNumber ?? "";
+    message.waiting = object.waiting ?? false;
     return message;
   },
 };
@@ -1136,7 +1157,7 @@ export const PhoneListServiceDefinition = {
     },
     /**
      * Shares one of the caller's numbers with the class of a child, or withdraws it: her row disappears from every open list at once. A
-     * consent is for this child and this number. INVALID_ARGUMENT "kind" for a number she does not have, "student_id"; PERMISSION_DENIED
+     * consent is for this child and this number. INVALID_ARGUMENT "kind" without a number, "student_id"; PERMISSION_DENIED
      * "phone_list" for a child she may not agree for; FAILED_PRECONDITION "not_offered" while the school offers no list; ABORTED "stale" when
      * the text or the number changed since she read it. Withdrawing always works.
      */

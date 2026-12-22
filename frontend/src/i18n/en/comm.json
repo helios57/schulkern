@@ -325,6 +325,10 @@
   "phones.error.load": "The phone list could not be loaded.",
   "phones.nobody": "There is no phone list for you.",
   "phones.nobody.help": "It is for parents with a child in the class, not for people who are only informed.",
+  "phones.agree.waiting": "Share with the class of {name} (new school year)",
+  "phones.waiting.child": "{name}: the list comes with the class of the new school year.",
+  "phones.waiting": "The phone list comes with the new school year.",
+  "phones.waiting.help": "The school is still entering the classes. You see and change what you share in your account.",
   "conferences.gone.none": "There are no more slots on this day. You will be told as soon as new ones are open.",
   "conferences.error.moved": "The family moved the conference meanwhile. The list shows the new slot."
 }

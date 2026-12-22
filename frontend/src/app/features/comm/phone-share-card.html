@@ -29,7 +29,7 @@
         <p class="sk-m0" data-e2e="account.phones.none">{{ i18n.t('comm.phones.noNumber') }}</p>
       }
       @for (c of d.children; track c.studentId) {
-        @if (c.number || phone()) {
+        @if (c.number || (c.className && phone())) {
           <label class="sk-switch" data-e2e="account.phones.child">
             <input
               type="checkbox"
@@ -40,13 +40,20 @@
             /><span></span
             ><span class="sk-grow sk-cm-lines"
               ><span class="sk-strong sk-sm">{{
-                i18n.t('comm.phones.agree.child', { name: c.name, class: c.className })
+                i18n.t(c.className ? 'comm.phones.agree.child' : 'comm.phones.agree.waiting', {
+                  name: c.name,
+                  class: c.className,
+                })
               }}</span
               ><span class="sk-xs sk-muted sk-num" data-e2e="account.phones.state">{{
                 c.number ? i18n.t('comm.phones.listed', { number: format(c.number) }) : i18n.t('comm.phones.unlisted')
               }}</span></span
             >
           </label>
+        } @else if (!c.className) {
+          <p class="sk-sm sk-m0" data-e2e="account.phones.waiting">
+            {{ i18n.t('comm.phones.waiting.child', { name: c.name }) }}
+          </p>
         }
       }
       @if (error(); as text) {

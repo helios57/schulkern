@@ -41,7 +41,7 @@ type PhoneListServiceClient interface {
 	// What the caller shares, and the numbers she could share. PERMISSION_DENIED for everyone but guardians.
 	GetPhoneShare(ctx context.Context, in *GetPhoneShareRequest, opts ...grpc.CallOption) (*GetPhoneShareResponse, error)
 	// Shares one of the caller's numbers with the class of a child, or withdraws it: her row disappears from every open list at once. A
-	// consent is for this child and this number. INVALID_ARGUMENT "kind" for a number she does not have, "student_id"; PERMISSION_DENIED
+	// consent is for this child and this number. INVALID_ARGUMENT "kind" without a number, "student_id"; PERMISSION_DENIED
 	// "phone_list" for a child she may not agree for; FAILED_PRECONDITION "not_offered" while the school offers no list; ABORTED "stale" when
 	// the text or the number changed since she read it. Withdrawing always works.
 	SetPhoneShare(ctx context.Context, in *SetPhoneShareRequest, opts ...grpc.CallOption) (*SetPhoneShareResponse, error)
@@ -99,7 +99,7 @@ type PhoneListServiceServer interface {
 	// What the caller shares, and the numbers she could share. PERMISSION_DENIED for everyone but guardians.
 	GetPhoneShare(context.Context, *GetPhoneShareRequest) (*GetPhoneShareResponse, error)
 	// Shares one of the caller's numbers with the class of a child, or withdraws it: her row disappears from every open list at once. A
-	// consent is for this child and this number. INVALID_ARGUMENT "kind" for a number she does not have, "student_id"; PERMISSION_DENIED
+	// consent is for this child and this number. INVALID_ARGUMENT "kind" without a number, "student_id"; PERMISSION_DENIED
 	// "phone_list" for a child she may not agree for; FAILED_PRECONDITION "not_offered" while the school offers no list; ABORTED "stale" when
 	// the text or the number changed since she read it. Withdrawing always works.
 	SetPhoneShare(context.Context, *SetPhoneShareRequest) (*SetPhoneShareResponse, error)

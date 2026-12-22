@@ -53,23 +53,44 @@ func TestConferences_oneOfTwoOfferingsEnds(t *testing.T) {
 	s.eq("the slots", s.kept(lukas), "16:00 - | 16:30 - | 17:00 - | 17:30 - | 18:00 - | 18:30 -")
 }
 
-// In the summer the office has entered the new school year and not its classes yet: nobody has left, and the conference stands.
-func TestConferences_offeringOverTheSummer(t *testing.T) {
+// July: the office has entered the coming school year with one newcomer alone, whom Lukas will coach. Nobody else has left: the conferences
+// after the holidays stand, whatever the audience, and an event keeps its children.
+func TestFollow_holidays(t *testing.T) {
 	s := newSite(t)
-	leo := s.student("Leo", "Keller")
+	leo, ben := s.student("Leo", "Keller"), s.student("Ben", "Aeschlimann")
 	id := key()
 	s.groups = map[string][]people.TaughtGroup{s.user(lukas): {{ID: id, Name: "Holz, E1", Students: []string{leo}}}}
-	req := afternoon(&commv1.Audience{Kind: offering, Ids: []string{id}})
-	req.Day = day(2027, 8, 25)
-	x := s.offer(lukas, req)
-	if _, err := s.book(mirjam, x.Slots[0].SlotId, leo, false); err != nil {
-		t.Fatal(err)
+	booked := 0
+	for i, to := range []*commv1.Audience{{Kind: offering, Ids: []string{id}}, {Kind: commv1.AudienceKind_AUDIENCE_KIND_COACHEES}, s.klasse("3./4. Klasse")} {
+		req := afternoon(to)
+		req.Day = day(2027, 8, 24+i)
+		if _, err := s.book(mirjam, s.offer(lukas, req).Slots[0].SlotId, leo, false); err != nil {
+			t.Fatal(err)
+		}
+		booked++
+	}
+	e := s.excursion()
+	e.Audience, e.Event.Day, e.Event.RegisterUntil = &commv1.Audience{Kind: school}, day(2027, 8, 27), day(2027, 8, 25)
+	a := s.publish(karin, e)
+	left := func() int {
+		return get[int](s, `SELECT count(*)::int FROM announcement_students WHERE announcement_id = $1::uuid AND left_on IS NOT NULL`, a.Id)
 	}
 	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	next := get[string](s, `INSERT INTO classes (academic_year_id, name, class_teacher_user_id) SELECT academic_year_id, 'Mittelstufe', $1::uuid FROM academic_years WHERE name = '2027/28' RETURNING class_id::text`, s.user(lukas))
+	s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) VALUES ($1::uuid, '[2027-08-16,2028-07-08)', 6, $2::uuid)`, ben, next)
 	s.clock.Set(time.Date(2027, 7, 20, 6, 0, 0, 0, clock.Zurich))
 	s.run()
-	if got := s.family(mirjam); len(got.Bookings) != 1 {
-		t.Errorf("Leo lost his conference in the summer: %v", got)
+	if got := s.family(mirjam); len(got.Bookings) != booked {
+		t.Errorf("Leo keeps %d of %d conferences", len(got.Bookings), booked)
+	}
+	if n := left(); n != 0 {
+		t.Errorf("%d children left the event in the holidays", n)
+	}
+	// The new year begins, and Leo is not in it.
+	s.clock.Set(time.Date(2027, 8, 17, 6, 0, 0, 0, clock.Zurich))
+	s.run()
+	if n := left(); n == 0 {
+		t.Error("nobody left the event in the new year")
 	}
 }
 

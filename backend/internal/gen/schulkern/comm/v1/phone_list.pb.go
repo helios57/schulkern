@@ -156,7 +156,10 @@ type GetPhoneListResponse struct {
 	// The guardians who share a number, by child.
 	Entries []*PhoneListEntry `protobuf:"bytes,4,rep,name=entries,proto3" json:"entries,omitempty"`
 	// The number the caller shares; empty for none.
-	OwnNumber     string `protobuf:"bytes,5,opt,name=own_number,json=ownNumber,proto3" json:"own_number,omitempty"`
+	OwnNumber string `protobuf:"bytes,5,opt,name=own_number,json=ownNumber,proto3" json:"own_number,omitempty"`
+	// It is the holidays, and none of her children has a class in the coming school year yet: the list comes with the classes. Then only offered
+	// is set beside it.
+	Waiting       bool `protobuf:"varint,6,opt,name=waiting,proto3" json:"waiting,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -224,6 +227,13 @@ func (x *GetPhoneListResponse) GetOwnNumber() string {
 		return x.OwnNumber
 	}
 	return ""
+}
+
+func (x *GetPhoneListResponse) GetWaiting() bool {
+	if x != nil {
+		return x.Waiting
+	}
+	return false
 }
 
 // A class of the caller's children.
@@ -400,7 +410,7 @@ type PhoneShareChild struct {
 	FirstName string `protobuf:"bytes,2,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
 	// First and last name, as the list shows them.
 	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	// The class.
+	// The class; empty in the holidays while she has none in the coming school year yet: a number can only be withdrawn then.
 	ClassName string `protobuf:"bytes,4,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
 	// The number the caller shares with the class, E.164; empty for none.
 	Number        string `protobuf:"bytes,5,opt,name=number,proto3" json:"number,omitempty"`
@@ -640,14 +650,15 @@ const file_schulkern_comm_v1_phone_list_proto_rawDesc = "" +
 	"\x06number\x18\x03 \x01(\tR\x06number\x12\x10\n" +
 	"\x03own\x18\x04 \x01(\bR\x03own\"0\n" +
 	"\x13GetPhoneListRequest\x12\x19\n" +
-	"\bclass_id\x18\x01 \x01(\tR\aclassId\"\xe4\x01\n" +
+	"\bclass_id\x18\x01 \x01(\tR\aclassId\"\xfe\x01\n" +
 	"\x14GetPhoneListResponse\x12\x18\n" +
 	"\aoffered\x18\x01 \x01(\bR\aoffered\x12;\n" +
 	"\aclasses\x18\x02 \x03(\v2!.schulkern.comm.v1.PhoneListClassR\aclasses\x12\x19\n" +
 	"\bclass_id\x18\x03 \x01(\tR\aclassId\x12;\n" +
 	"\aentries\x18\x04 \x03(\v2!.schulkern.comm.v1.PhoneListEntryR\aentries\x12\x1d\n" +
 	"\n" +
-	"own_number\x18\x05 \x01(\tR\townNumber\"e\n" +
+	"own_number\x18\x05 \x01(\tR\townNumber\x12\x18\n" +
+	"\awaiting\x18\x06 \x01(\bR\awaiting\"e\n" +
 	"\x0ePhoneListClass\x127\n" +
 	"\x05class\x18\x01 \x01(\v2!.schulkern.comm.v1.AudienceOptionR\x05class\x12\x1a\n" +
 	"\bchildren\x18\x02 \x03(\tR\bchildren\"\x16\n" +

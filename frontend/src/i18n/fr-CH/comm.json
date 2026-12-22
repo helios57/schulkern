@@ -325,6 +325,10 @@
   "phones.error.load": "Impossible de charger la liste téléphonique.",
   "phones.nobody": "Il n'y a pas de liste téléphonique pour toi.",
   "phones.nobody.help": "Elle est pour les parents d'un enfant de la classe, pas pour les personnes qui sont seulement informées.",
+  "phones.agree.waiting": "Partager avec la classe de {name} (nouvelle année scolaire)",
+  "phones.waiting.child": "{name} : la liste arrive avec la classe de la nouvelle année scolaire.",
+  "phones.waiting": "La liste téléphonique arrive avec la nouvelle année scolaire.",
+  "phones.waiting.help": "L'école saisit encore les classes. Tu vois et modifies ce que tu partages dans ton compte.",
   "conferences.gone.none": "Il n'y a plus de rendez-vous ce jour-là. Tu seras averti·e dès que de nouveaux seront ouverts.",
   "conferences.error.moved": "La famille a déplacé l'entretien entre-temps. La liste montre le nouveau rendez-vous."
 }

@@ -33,22 +33,30 @@ const phoneText = 1
 const openPhone = ` JOIN phone_list_consents pc ON pc.guardian_id = sg.guardian_id AND pc.student_id = sg.student_id AND pc.ended_on IS NULL
 	JOIN guardian_phones ph ON ph.guardian_id = pc.guardian_id AND ph.kind = pc.kind AND ph.number = pc.number`
 
-// listedChild is a child of the caller with its class, and the number the caller shares with it.
+// listedChild is a child of the caller with its class, and the number the caller shares with it. The class is empty in the holidays, while the
+// office has not entered where the child goes in the coming school year.
 type listedChild struct{ student, first, full, class, name, shares string }
 
-// ownClasses are the children the caller is on a list for, with their classes on the school day.
+// ownClasses are the children the caller is on a list for, with their classes on the school day; in the holidays also those who were at school
+// to the end of the last year and have no class in the coming one yet.
 func ownClasses(ctx context.Context, tx pgx.Tx, now time.Time, userID string) ([]listedChild, error) {
 	day, err := schoolDay(ctx, tx, dayOf(now))
 	if err != nil {
 		return nil, err
 	}
+	free, err := holidays(ctx, tx, dayOf(now))
+	if err != nil {
+		return nil, err
+	}
 	rows, err := tx.Query(ctx, `
-		SELECT s.student_id::text, s.first_name, s.first_name || ' ' || s.last_name, c.class_id::text, c.name, coalesce(ph.number, '')
+		SELECT s.student_id::text, s.first_name, s.first_name || ' ' || s.last_name, coalesce(c.class_id::text, ''), coalesce(c.name, ''), coalesce(ph.number, '')
 		FROM student_guardians sg JOIN guardians g USING (guardian_id) JOIN students s ON s.student_id = sg.student_id
-		JOIN student_enrollments e ON e.student_id = sg.student_id AND e.active_period @> $2::date JOIN classes c USING (class_id)`+
+		LEFT JOIN student_enrollments e ON e.student_id = sg.student_id AND e.active_period @> $2::date LEFT JOIN classes c ON c.class_id = e.class_id`+
 		strings.ReplaceAll(openPhone, "JOIN ", "LEFT JOIN ")+`
 		WHERE g.user_id = $1::uuid AND sg.valid_period @> $3::date AND may_confer($1::uuid, sg.student_id, $3::date)
-		ORDER BY s.birth_date DESC NULLS LAST, s.first_name, s.student_id`, userID, iso(day), iso(dayOf(now)))
+		  AND (e.student_id IS NOT NULL OR ($4 AND EXISTS (SELECT 1 FROM student_enrollments o WHERE o.student_id = s.student_id
+			AND upper(o.active_period) >= (SELECT max(upper(period)) FROM academic_years WHERE upper(period) <= $3::date))))
+		ORDER BY s.birth_date DESC NULLS LAST, s.first_name, s.student_id`, userID, iso(day), iso(dayOf(now)), free)
 	if err != nil {
 		return nil, err
 	}
@@ -70,9 +78,17 @@ func (s PhoneListService) GetPhoneList(ctx context.Context, req *commv1.GetPhone
 		if err != nil {
 			return err
 		}
-		if class == "" && len(mine) > 0 {
-			class = mine[0].class
+		// In the holidays a child may have no class yet.
+		listed := slices.DeleteFunc(slices.Clone(mine), func(x listedChild) bool { return x.class == "" })
+		if class == "" && len(listed) > 0 {
+			class = listed[0].class
 		}
+		if class == "" && len(mine) > 0 {
+			r, err := readRules(ctx, tx, "")
+			out.Offered, out.Waiting = r.phoneList, r.phoneList
+			return err
+		}
+		mine = listed
 		if !slices.ContainsFunc(mine, func(x listedChild) bool { return x.class == class }) {
 			return denied("class")
 		}
@@ -189,7 +205,7 @@ func shareNumber(ctx context.Context, tx pgx.Tx, p session.Principal, now time.T
 	if err != nil {
 		return err
 	}
-	if !slices.ContainsFunc(mine, func(x listedChild) bool { return x.student == req.GetStudentId() }) {
+	if !slices.ContainsFunc(mine, func(x listedChild) bool { return x.student == req.GetStudentId() && x.class != "" }) {
 		return denied("phone_list")
 	}
 	// The school that ends its lists at this moment ends this consent too.
@@ -216,12 +232,12 @@ func shareNumber(ctx context.Context, tx pgx.Tx, p session.Principal, now time.T
 	var number string
 	err = tx.QueryRow(ctx, `SELECT number FROM guardian_phones WHERE guardian_id = $1::uuid AND kind = $2`, guardian, name).Scan(&number)
 	switch {
-	case errors.Is(err, pgx.ErrNoRows):
+	case errors.Is(err, pgx.ErrNoRows) && req.GetNumber() == "":
 		return invalid("kind")
-	case err != nil:
+	case err != nil && !errors.Is(err, pgx.ErrNoRows):
 		return err
 	case number != req.GetNumber():
-		// The office stored another one since: she agrees to the number she saw, and to no other.
+		// The office stored another one since, or removed it: she agrees to the number she saw, and to no other.
 		return errStale()
 	}
 	if _, err := tx.Exec(ctx, `
@@ -290,16 +306,16 @@ func phonesLater(ctx context.Context, tx pgx.Tx, now time.Time) error {
 }
 
 // phonesJob ends the consents of a guardian who no longer looks after the child and of a child who left the school, and forgets a consent a
-// year after its end. While nobody at all is enrolled (the new school year is not set up yet) nobody has left.
+// year after its end. In the holidays nobody has left.
 func (s *Service) phonesJob(ctx context.Context, _ jobs.Job) error {
 	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		now := s.Clock.Now()
-		day, err := schoolDay(ctx, tx, dayOf(now))
+		free, err := holidays(ctx, tx, dayOf(now))
 		if err != nil {
 			return err
 		}
-		if _, err := endPhones(ctx, tx, now, `(`+noLink+` OR EXISTS (SELECT 1 FROM student_enrollments e WHERE e.active_period @> $2::date)
-			AND NOT EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = phone_list_consents.student_id AND e.active_period @> $2::date))`, iso(day)); err != nil {
+		if _, err := endPhones(ctx, tx, now, `(`+noLink+` OR NOT $2 AND NOT EXISTS (
+			SELECT 1 FROM student_enrollments e WHERE e.student_id = phone_list_consents.student_id AND e.active_period @> $1::date))`, free); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM phone_list_consents WHERE ended_on < ($1::date - interval '1 year')::date`, iso(dayOf(now))); err != nil {

@@ -30,7 +30,15 @@
   </div>
 }
 @if (data(); as d) {
-  @if (!d.offered) {
+  @if (d.waiting) {
+    <div class="sk-card sk-empty sk-cm-wide" data-e2e="phones.waiting">
+      <div class="sk-strong">{{ i18n.t('comm.phones.waiting') }}</div>
+      <div>{{ i18n.t('comm.phones.waiting.help') }}</div>
+      <a class="sk-btn" routerLink="/account" fragment="phone-list" data-e2e="phones.account">{{
+        i18n.t('comm.phones.change')
+      }}</a>
+    </div>
+  } @else if (!d.offered) {
     <div class="sk-card sk-empty sk-cm-wide" data-e2e="phones.off">
       <div class="sk-strong">{{ i18n.t('comm.phones.off') }}</div>
     </div>

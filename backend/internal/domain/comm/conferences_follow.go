@@ -127,14 +127,6 @@ func (s *Service) regroup(ctx context.Context, tx pgx.Tx, now time.Time, id, tea
 		here, err = column(ctx, tx, `
 			SELECT x.student_id::text FROM conference_series_students x WHERE x.series_id = $1::uuid AND x.offerings <> '{}'
 			  AND EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = x.student_id AND e.active_period @> $2::date)`, id, iso(day))
-		var enrolled bool
-		if err == nil && len(here) == 0 {
-			err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_enrollments WHERE active_period @> $1::date)`, iso(day)).Scan(&enrolled)
-			if err == nil && !enrolled {
-				// As below: before the new school year is set up nobody has left.
-				return joined, nil
-			}
-		}
 	} else if here, err = a.students(ctx, tx, day, teacher); err == nil && len(here) == 0 {
 		// Nobody at all: the new school year is not set up yet, and the slots stay with the children they have.
 		return nil, nil
@@ -142,10 +134,18 @@ func (s *Service) regroup(ctx context.Context, tx pgx.Tx, now time.Time, id, tea
 	if err != nil {
 		return nil, err
 	}
-	if _, err := tx.Exec(ctx, `
-		UPDATE conference_series_students SET left_on = CASE WHEN student_id = ANY($2::uuid[]) THEN NULL ELSE $3::date END
-		WHERE series_id = $1::uuid AND (left_on IS NULL) <> (student_id = ANY($2::uuid[]))`, id, append([]string{}, here...), iso(dayOf(now))); err != nil {
+	free, err := holidays(ctx, tx, dayOf(now))
+	if err != nil {
 		return nil, err
+	}
+	// In the holidays nobody has left: the office enters the children of the new school year step by step.
+	if !free {
+		_, err = tx.Exec(ctx, `
+			UPDATE conference_series_students SET left_on = CASE WHEN student_id = ANY($2::uuid[]) THEN NULL ELSE $3::date END
+			WHERE series_id = $1::uuid AND (left_on IS NULL) <> (student_id = ANY($2::uuid[]))`, id, append([]string{}, here...), iso(dayOf(now)))
+		if err != nil {
+			return nil, err
+		}
 	}
 	if a.kind == toGroup || a.kind == toOffering {
 		return joined, nil

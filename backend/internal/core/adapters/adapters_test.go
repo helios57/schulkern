@@ -3,6 +3,7 @@ package adapters_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"slices"
@@ -807,6 +808,51 @@ func TestRoster_sameDayMoveTellsTheOldClassTeacher(t *testing.T) {
 	}
 	if !slices.Contains(facts, oldTeacher) {
 		t.Errorf("the old class teacher %s is not in the facts %v", oldTeacher, facts)
+	}
+}
+
+// contacts hears of the people whose place on a list may have changed.
+type contacts struct {
+	of  []string
+	err error
+}
+
+func (c *contacts) PhonesChanged(context.Context, pgx.Tx, time.Time, string) error { return nil }
+
+func (c *contacts) PeopleChanged(_ context.Context, _ pgx.Tx, _ time.Time, ids ...string) error {
+	c.of = append(c.of, ids...)
+	return c.err
+}
+
+// A sync that moves a child to another class tells the features that show guardians to each other (REQ-CUST-COMM-017), in its transaction:
+// when one of them fails, nothing is committed.
+func TestRoster_aMoveIsToldToTheFeatures(t *testing.T) {
+	s := newSite(t)
+	heard := &contacts{}
+	hooks := &people.Hooks{}
+	hooks.AddContacts(heard)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	s.svc = adapters.NewService(s.pool, s.clock, log, "", hooks).WithFieldKeys(s.keys).Attach(jobs.NewRunner(s.pool, s.clock, log))
+	ctx := s.as("UP-09")
+	students, staff := seed.RosterFiles()
+	s.apply(ctx, s.dryRun(ctx, students, staff).GetId())
+	heard.of = nil
+	var lines []string
+	for _, l := range strings.Split(string(students), "\n") {
+		if strings.HasPrefix(l, "S-1042;") {
+			l = strings.Replace(l, "OS 8/9", "OS 7/8", 1)
+		}
+		lines = append(lines, l)
+	}
+	run := s.dryRun(ctx, []byte(strings.Join(lines, "\n")), staff).GetId()
+	heard.err = errors.New("down")
+	if _, err := s.svc.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: run}); err == nil {
+		t.Error("an error is swallowed")
+	}
+	heard.err, heard.of = nil, nil
+	s.apply(ctx, run)
+	if nora := s.str(`SELECT student_id::text FROM students WHERE external_id = 'S-1042'`); !slices.Equal(heard.of, []string{nora}) {
+		t.Errorf("heard of %v, not of %s", heard.of, nora)
 	}
 }
 

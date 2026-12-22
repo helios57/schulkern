@@ -279,7 +279,7 @@ func TestHooks_contacts(t *testing.T) {
 func TestHooks_people(t *testing.T) {
 	s := newSite(t)
 	mirjam, _ := s.guardian("mirjam@example.ch")
-	leo := s.student("Leo", "Keller")
+	leo, nora := s.student("Leo", "Keller"), s.student("Norah", "Keller")
 	o := &observer{}
 	hooks := &people.Hooks{}
 	hooks.AddContacts(o)
@@ -303,7 +303,16 @@ func TestHooks_people(t *testing.T) {
 			return err
 		},
 	}
-	want := [][]string{{leo, mirjam}, {mirjam}, {mirjam}, {leo, mirjam}}
+	calls = append(calls, func() error {
+		req := norahUpdate(100, "Nora", map[string]string{"first_name": "Schreibweise"})
+		req.Id = nora
+		_, err := s.svc.UpdateStudent(ctx, req)
+		return err
+	}, func() error {
+		_, err := s.svc.RemoveCorrection(ctx, &corev1.RemoveCorrectionRequest{IdempotencyKey: key(101), Id: nora, Field: "first_name"})
+		return err
+	})
+	want := [][]string{{leo, mirjam}, {mirjam}, {mirjam}, {leo, mirjam}, {nora}, {nora}}
 	for i, do := range calls {
 		o.err = errors.New("down")
 		if do() == nil {

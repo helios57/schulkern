@@ -99,8 +99,13 @@ func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, a record
 			return err
 		}
 	}
-	// Nobody at all means that the new school year is not set up yet, or that the author left: the event stays with the children it has.
-	if len(here) > 0 {
+	// Nobody at all means that the new school year is not set up yet, or that the author left: the event stays with the children it has. In the
+	// holidays the office may have entered some children of the new year and not the others: nobody has left the group yet.
+	free, err := holidays(ctx, tx, today)
+	if err != nil {
+		return err
+	}
+	if len(here) > 0 && !free {
 		coming, err := column(ctx, tx, `
 			SELECT student_id::text FROM announcement_responses WHERE announcement_id = $1::uuid AND coming`, a.id)
 		if err != nil {

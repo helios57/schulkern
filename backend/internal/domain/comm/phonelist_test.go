@@ -298,12 +298,6 @@ func TestPhoneList_followsTheChild(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
-	// The office has entered the year and not its classes: nobody has left.
-	s.clock.Set(time.Date(2027, 7, 20, 6, 0, 0, 0, clock.Zurich))
-	s.run()
-	if open() != 1 {
-		t.Errorf("%d consents before the new year is set up", open())
-	}
 	next := get[string](s, `INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Mittelstufe' FROM academic_years WHERE name = '2027/28' RETURNING class_id::text`)
 	s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) VALUES ($1::uuid, '[2027-08-16,2028-07-08)', 6, $2::uuid)`, s.student("Ben", "Aeschlimann"), next)
 	s.clock.Set(time.Date(2027, 8, 1, 6, 0, 0, 0, clock.Zurich))
@@ -404,5 +398,75 @@ func TestPhoneList_live(t *testing.T) {
 	}
 	if !s.toldLast(reto) || !s.toldLast("marco.aeschlimann@example.ch") {
 		t.Error("the old and the new class are not both told")
+	}
+}
+
+// She saw a number that is gone since, or stands as another kind now: nothing is shared without a word.
+func TestPhoneList_theNumberIsGone(t *testing.T) {
+	s := newSite(t)
+	leo := s.student("Leo", "Keller")
+	s.office(mirjam, &corev1.Phone{Kind: mobile, Number: mirjamCell})
+	s.office(mirjam, &corev1.Phone{Kind: landline, Number: mirjamCell})
+	s.want("another kind", s.shareSeen(mirjam, leo, mobile, mirjamCell), codes.Aborted, "stale")
+	s.office(mirjam)
+	s.want("removed", s.shareSeen(mirjam, leo, landline, mirjamCell), codes.Aborted, "stale")
+	s.eq("nothing is shared", s.sharing(mirjam), "Leo -, Norah -")
+}
+
+// July: the office has entered the coming school year with the newcomers alone. Nobody has left: every consent stays and can be withdrawn,
+// and the list of the others comes with their classes.
+func TestPhoneList_holidays(t *testing.T) {
+	s := newSite(t)
+	leo, norah, mael := s.student("Leo", "Keller"), s.norah(), s.student("Mael", "Wyss")
+	s.phone(mirjam, "MOBILE", mirjamCell)
+	s.phone(sandra, "MOBILE", "+41790002211")
+	for _, x := range [][2]string{{mirjam, leo}, {mirjam, norah}, {sandra, mael}} {
+		if _, err := s.sharePhone(x[0], x[1], mobile); err != nil {
+			t.Fatal(err)
+		}
+	}
+	open := func() int { return get[int](s, `SELECT count(*)::int FROM phone_list_consents WHERE ended_on IS NULL`) }
+	s.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`)
+	next := get[string](s, `INSERT INTO classes (academic_year_id, name) SELECT academic_year_id, 'Mittelstufe' FROM academic_years WHERE name = '2027/28' RETURNING class_id::text`)
+	enrol := func(student string) {
+		s.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) VALUES ($1::uuid, '[2027-08-16,2028-07-08)', 6, $2::uuid)`, student, next)
+	}
+	enrol(mael)
+	at := func(month time.Month, day int) {
+		s.clock.Set(time.Date(2027, month, day, 6, 0, 0, 0, clock.Zurich))
+		s.run()
+	}
+	at(7, 20)
+	if open() != 3 {
+		t.Fatalf("%d consents in the holidays", open())
+	}
+	if list, err := s.phoneList(sandra, ""); err != nil || list != "Sandra Wyss (Mael Wyss) +41790002211*" {
+		t.Errorf("the list of the newcomers: %q %v", list, err)
+	}
+	if got, err := s.phones.GetPhoneList(s.as(mirjam), &commv1.GetPhoneListRequest{}); err != nil || !got.Offered || !got.Waiting || len(got.Entries)+len(got.Classes) != 0 {
+		t.Errorf("hers comes with the classes: %v %v", got, err)
+	}
+	_, err := s.phoneList(mirjam, next)
+	s.want("the class of somebody else", err, codes.PermissionDenied, "class")
+	s.eq("her card stays", s.sharing(mirjam), "Leo "+mirjamCell+", Norah "+mirjamCell)
+	if _, err := s.sharePhone(mirjam, leo, noNumber); err != nil {
+		t.Fatal(err)
+	}
+	s.eq("she withdraws it for Leo", s.sharing(mirjam), "Leo -, Norah "+mirjamCell)
+	s.want("without a class nothing is shared", s.shareSeen(mirjam, leo, mobile, mirjamCell), codes.PermissionDenied, "phone_list")
+	enrol(norah)
+	at(8, 1)
+	if list, err := s.phoneList(mirjam, ""); err != nil || list != "Mirjam Keller (Norah Keller) "+mirjamCell+"* | Sandra Wyss (Mael Wyss) +41790002211" {
+		t.Errorf("with Norah's class: %q %v", list, err)
+	}
+	s.eq("Leo still waits", s.sharing(mirjam), "Leo -, Norah "+mirjamCell)
+	at(8, 17)
+	if open() != 2 {
+		t.Errorf("%d consents in the new year", open())
+	}
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-08-18') WHERE student_id = $1::uuid AND class_id = $2::uuid`, norah, next)
+	at(8, 18)
+	if open() != 1 {
+		t.Errorf("%d consents after the office ended Norah's enrolment", open())
 	}
 }

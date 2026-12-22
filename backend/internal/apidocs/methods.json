@@ -3916,6 +3916,12 @@
       "json": "ownNumber",
       "type": "string",
       "description": "The number the caller shares; empty for none."
+     },
+     {
+      "name": "waiting",
+      "json": "waiting",
+      "type": "bool",
+      "description": "It is the holidays, and none of her children has a class in the coming school year yet: the list comes with the classes. Then only offered is set beside it."
      }
     ]
    },
@@ -3999,7 +4005,7 @@
    "path": "/api/v1/schulkern.comm.v1.PhoneListService/SetPhoneShare",
    "feature": "comm",
    "summary": "Shares one of the caller's numbers with the class of a child, or withdraws it: her row disappears from every open list at once.",
-   "description": "Shares one of the caller's numbers with the class of a child, or withdraws it: her row disappears from every open list at once. A consent is for this child and this number. INVALID_ARGUMENT \"kind\" for a number she does not have, \"student_id\"; PERMISSION_DENIED \"phone_list\" for a child she may not agree for; FAILED_PRECONDITION \"not_offered\" while the school offers no list; ABORTED \"stale\" when the text or the number changed since she read it. Withdrawing always works.",
+   "description": "Shares one of the caller's numbers with the class of a child, or withdraws it: her row disappears from every open list at once. A consent is for this child and this number. INVALID_ARGUMENT \"kind\" without a number, \"student_id\"; PERMISSION_DENIED \"phone_list\" for a child she may not agree for; FAILED_PRECONDITION \"not_offered\" while the school offers no list; ABORTED \"stale\" when the text or the number changed since she read it. Withdrawing always works.",
    "command": true,
    "template": true,
    "notes": [],

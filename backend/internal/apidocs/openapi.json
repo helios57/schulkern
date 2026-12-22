@@ -1960,6 +1960,10 @@
           "ownNumber": {
             "description": "The number the caller shares; empty for none.",
             "type": "string"
+          },
+          "waiting": {
+            "description": "It is the holidays, and none of her children has a class in the coming school year yet: the list comes with the classes. Then only offered is set beside it.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -2397,7 +2401,7 @@
         "description": "A child of the caller, whose class has a list.",
         "properties": {
           "className": {
-            "description": "The class.",
+            "description": "The class; empty in the holidays while she has none in the coming school year yet: a number can only be withdrawn then.",
             "type": "string"
           },
           "firstName": {
@@ -23811,7 +23815,7 @@
     },
     "/api/v1/schulkern.comm.v1.PhoneListService/SetPhoneShare": {
       "post": {
-        "description": "Shares one of the caller's numbers with the class of a child, or withdraws it: her row disappears from every open list at once. A consent is for this child and this number. INVALID_ARGUMENT \"kind\" for a number she does not have, \"student_id\"; PERMISSION_DENIED \"phone_list\" for a child she may not agree for; FAILED_PRECONDITION \"not_offered\" while the school offers no list; ABORTED \"stale\" when the text or the number changed since she read it. Withdrawing always works.\n\nRights: roles GUARDIAN (row \"Class phone list\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Shares one of the caller's numbers with the class of a child, or withdraws it: her row disappears from every open list at once. A consent is for this child and this number. INVALID_ARGUMENT \"kind\" without a number, \"student_id\"; PERMISSION_DENIED \"phone_list\" for a child she may not agree for; FAILED_PRECONDITION \"not_offered\" while the school offers no list; ABORTED \"stale\" when the text or the number changed since she read it. Withdrawing always works.\n\nRights: roles GUARDIAN (row \"Class phone list\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "PhoneListService_SetPhoneShare",
         "parameters": [
           {

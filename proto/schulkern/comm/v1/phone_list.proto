@@ -19,7 +19,7 @@ service PhoneListService {
   // What the caller shares, and the numbers she could share. PERMISSION_DENIED for everyone but guardians.
   rpc GetPhoneShare(GetPhoneShareRequest) returns (GetPhoneShareResponse);
   // Shares one of the caller's numbers with the class of a child, or withdraws it: her row disappears from every open list at once. A
-  // consent is for this child and this number. INVALID_ARGUMENT "kind" for a number she does not have, "student_id"; PERMISSION_DENIED
+  // consent is for this child and this number. INVALID_ARGUMENT "kind" without a number, "student_id"; PERMISSION_DENIED
   // "phone_list" for a child she may not agree for; FAILED_PRECONDITION "not_offered" while the school offers no list; ABORTED "stale" when
   // the text or the number changed since she read it. Withdrawing always works.
   rpc SetPhoneShare(SetPhoneShareRequest) returns (SetPhoneShareResponse);
@@ -55,6 +55,9 @@ message GetPhoneListResponse {
   repeated PhoneListEntry entries = 4;
   // The number the caller shares; empty for none.
   string own_number = 5;
+  // It is the holidays, and none of her children has a class in the coming school year yet: the list comes with the classes. Then only offered
+  // is set beside it.
+  bool waiting = 6;
 }
 
 // A class of the caller's children.
@@ -88,7 +91,7 @@ message PhoneShareChild {
   string first_name = 2;
   // First and last name, as the list shows them.
   string name = 3;
-  // The class.
+  // The class; empty in the holidays while she has none in the coming school year yet: a number can only be withdrawn then.
   string class_name = 4;
   // The number the caller shares with the class, E.164; empty for none.
   string number = 5;
