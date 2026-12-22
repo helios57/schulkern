@@ -127,6 +127,8 @@ func (s *Service) QuoteMeals(ctx context.Context, req *mealsv1.QuoteMealsRequest
 		if before != nil {
 			keepEnd(&sub, *before)
 			st.bound(&sub, before.ID)
+		} else {
+			st.keepEnds(&sub, c)
 		}
 		for _, l := range st.quote(sub) {
 			out.Meals += int32(l.Quantity)
@@ -257,14 +259,7 @@ func (s *Service) SubscribeMeals(ctx context.Context, req *mealsv1.SubscribeMeal
 		if err != nil {
 			return err
 		}
-		if !c.staff {
-			// The end somebody set holds for whatever she books before it.
-			for _, x := range st.subscriptions {
-				if x.End != nil && !x.End.Before(sub.First) {
-					keepEnd(&sub, x)
-				}
-			}
-		}
+		st.keepEnds(&sub, c)
 		sub.StudentID = st.id
 		if len(st.quote(sub)) == 0 {
 			return refused("no_meals")
@@ -298,7 +293,8 @@ func (s *Service) SubscribeMeals(ctx context.Context, req *mealsv1.SubscribeMeal
 		}
 		out.Student, err = answer(ctx, tx, now, r, c, st.id)
 		return err
-	})
+	}, studentAgain(ctx, p, req.GetStudentId(), &out.Student))
+
 	if err != nil {
 		return nil, err
 	}

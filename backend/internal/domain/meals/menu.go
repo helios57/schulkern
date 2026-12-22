@@ -221,7 +221,11 @@ func (s MenuService) SaveMenuWeek(ctx context.Context, req *mealsv1.SaveMenuWeek
 		}
 		out.Week, err = s.week(ctx, tx, monday, true)
 		return err
+	}, func(tx pgx.Tx, _, _ time.Time) (err error) {
+		out.Week, err = s.week(ctx, tx, monday, true)
+		return err
 	})
+
 	if err != nil {
 		return nil, err
 	}

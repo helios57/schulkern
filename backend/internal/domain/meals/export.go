@@ -175,11 +175,11 @@ func (s MealBillingService) ExportMealLines(ctx context.Context, req *mealsv1.Ex
 			After: fmt.Sprintf("month=%s; rows=%d; missing=%d", label, len(lines), missing), Reason: reason, Override: override}); err != nil {
 			return err
 		}
-		out.FileName, out.ContentType = "mittagstisch-"+label+".csv", "text/csv; charset=utf-8"
 		// The stored answer names the export; the file with its personal data is made from the lines, now and for a repeated call.
 		out.ExportId, out.Rows, out.Remaining = id, int32(len(lines)), int32(len(open)-part)
 		return nil
-	})
+	}, func(pgx.Tx, time.Time, time.Time) error { return nil })
+
 	if err != nil {
 		return nil, err
 	}
@@ -188,6 +188,7 @@ func (s MealBillingService) ExportMealLines(ctx context.Context, req *mealsv1.Ex
 		if err != nil {
 			return err
 		}
+		out.FileName, out.ContentType = "mittagstisch-"+month.Format(monthLayout)+".csv", "text/csv; charset=utf-8"
 		out.Data, err = csvOf(lines)
 		return err
 	})

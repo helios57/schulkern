@@ -181,7 +181,15 @@ func (s StaffMealService) BookStaffMeals(ctx context.Context, req *mealsv1.BookS
 		}
 		out.Meals, err = mine(ctx, tx, r, p, dayOf(now))
 		return err
+	}, func(tx pgx.Tx, now, _ time.Time) error {
+		r, err := readRules(ctx, tx, false)
+		if err != nil {
+			return err
+		}
+		out.Meals, err = mine(ctx, tx, r, p, dayOf(now))
+		return err
 	})
+
 	if err != nil {
 		return nil, err
 	}
@@ -273,7 +281,15 @@ func (s StaffMealService) CancelStaffMeal(ctx context.Context, req *mealsv1.Canc
 		}
 		out.Meals, err = mine(ctx, tx, r, p, dayOf(now))
 		return err
+	}, func(tx pgx.Tx, now, _ time.Time) error {
+		r, err := readRules(ctx, tx, false)
+		if err != nil {
+			return err
+		}
+		out.Meals, err = mine(ctx, tx, r, p, dayOf(now))
+		return err
 	})
+
 	if err != nil {
 		return nil, err
 	}

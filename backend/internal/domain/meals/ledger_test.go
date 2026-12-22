@@ -702,10 +702,10 @@ func TestLedger_whatAPatchPerLineGotWrong(t *testing.T) {
 		if _, err := l.end(thomas, l.leo, 2027, 1, 15); err != nil {
 			t.Fatal(err)
 		}
-		if got := ends(); got != "2026-11-30 -, 2026-12-18 2027-01-15, 2027-01-15 2027-01-15" {
+		if got := ends(); got != "2026-11-30 2027-01-15, 2026-12-18 2027-01-15, 2027-01-15 2027-01-15" {
 			t.Errorf("an earlier end: %s", got)
 		}
-		if rows, err := l.svc.ListMealSubscriptions(l.as(thomas), &mealsv1.ListMealSubscriptionsRequest{}); err != nil || rows.Rows[0].Subscription.EndedOn != nil {
+		if rows, err := l.svc.ListMealSubscriptions(l.as(thomas), &mealsv1.ListMealSubscriptionsRequest{}); err != nil || !proto.Equal(rows.Rows[0].Subscription.EndedOn, day(2027, 1, 15)) {
 			t.Errorf("the list of the present ones: %v, %v", rows, err)
 		}
 		if err := l.goOn(thomas, abo(l.get(thomas, l.leo), 1).SubscriptionId); err != nil {
@@ -721,6 +721,42 @@ func TestLedger_whatAPatchPerLineGotWrong(t *testing.T) {
 		if rows, err := l.svc.ListMealSubscriptions(l.as(thomas), &mealsv1.ListMealSubscriptionsRequest{}); err != nil || !proto.Equal(rows.Rows[0].Subscription.EndedOn, day(2026, 12, 10)) {
 			t.Errorf("the list names no end: %v, %v", rows, err)
 		}
+	})
+	t.Run("an end after a gap holds when the one behind the gap is taken back, and the quote knows it", func(t *testing.T) {
+		l := newLunch(t)
+		rec := newRecord()
+		l.exec(`UPDATE meal_settings SET periods = ARRAY['MONTH', 'UNTIL_CHRISTMAS']`)
+		l.subscribe(l.as(mirjam), l.leo, tueThu(christmas, day(2026, 11, 3)))
+		st := l.subscribe(l.as(mirjam), l.leo, tueThu(month, day(2027, 1, 5)))
+		l.clock.Set(at(2026, 11, 10, 9, 0))
+		if _, err := l.end(thomas, l.leo, 2027, 1, 15); err != nil {
+			t.Fatal(err)
+		}
+		if err := l.withdraw(mirjam, abo(st, 1).SubscriptionId); err != nil {
+			t.Fatal(err)
+		}
+		// Tuesdays and Thursdays from the 5th to the 14th of January.
+		anew := tueThu(month, day(2027, 1, 5))
+		q, err := l.svc.QuoteMeals(l.as(mirjam), &mealsv1.QuoteMealsRequest{StudentId: l.leo, Plan: anew})
+		if err != nil {
+			t.Fatal(err)
+		}
+		st = l.subscribe(l.as(mirjam), l.leo, anew)
+		if x := abo(st, 1); !proto.Equal(x.LastDay, day(2027, 1, 15)) || !proto.Equal(x.EndedOn, day(2027, 1, 15)) {
+			t.Errorf("booked anew: %v", x)
+		}
+		billed := l.one(`SELECT sum(amount_rappen)::text FROM billable_lines WHERE account_key = 'MONTH:2027-01'`)
+		if q.Meals != 4 || strconv.FormatInt(q.TotalRappen, 10) != billed {
+			t.Errorf("the quote: %d meals, %d Rappen; billed %s", q.Meals, q.TotalRappen, billed)
+		}
+		// The office books past the end, and its quote says so.
+		if err := l.withdraw(mirjam, abo(st, 1).SubscriptionId); err != nil {
+			t.Fatal(err)
+		}
+		if q, err = l.svc.QuoteMeals(l.as(thomas), &mealsv1.QuoteMealsRequest{StudentId: l.leo, Plan: anew}); err != nil || q.Meals != 8 {
+			t.Errorf("the quote of the office: %v, %v", q, err)
+		}
+		l.balanced(rec, "withdrawn again")
 	})
 	t.Run("a refusal names its reason", func(t *testing.T) {
 		start := func(kind mealsv1.MealPeriod, weekdays ...int32) func(m, d int, weekdays ...int32) error {

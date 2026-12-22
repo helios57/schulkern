@@ -508,7 +508,8 @@ func (s *Service) ConfirmWeekdays(ctx context.Context, req *mealsv1.ConfirmWeekd
 		}
 		out.Student, err = answer(ctx, tx, now, r, c, req.GetStudentId())
 		return err
-	})
+	}, studentAgain(ctx, p, req.GetStudentId(), &out.Student))
+
 	if err != nil {
 		return nil, err
 	}

@@ -174,7 +174,12 @@ func (s *Service) SaveMealSettings(ctx context.Context, req *mealsv1.SaveMealSet
 		}
 		out.Settings, out.SavedAt = after.settings(now), timestamppb.New(now)
 		return nil
+	}, func(tx pgx.Tx, now, at time.Time) error {
+		r, err := readRules(ctx, tx, false)
+		out.Settings, out.SavedAt = r.settings(now), timestamppb.New(at)
+		return err
 	})
+
 	if err != nil {
 		return nil, err
 	}

@@ -80,7 +80,8 @@ func (s *Service) CancelMeal(ctx context.Context, req *mealsv1.CancelMealRequest
 		}
 		out.Student, err = answer(ctx, tx, now, r, c, st.id)
 		return err
-	})
+	}, studentAgain(ctx, p, req.GetStudentId(), &out.Student))
+
 	if err != nil {
 		return nil, err
 	}
@@ -130,7 +131,8 @@ func (s *Service) AddMeal(ctx context.Context, req *mealsv1.AddMealRequest) (*me
 		}
 		out.Student, err = answer(ctx, tx, now, r, c, st.id)
 		return err
-	})
+	}, studentAgain(ctx, p, req.GetStudentId(), &out.Student))
+
 	if err != nil {
 		return nil, err
 	}
@@ -276,7 +278,8 @@ func (s *Service) WaiveMeal(ctx context.Context, req *mealsv1.WaiveMealRequest) 
 		}
 		out.Student, err = answer(ctx, tx, now, r, c, st.id)
 		return err
-	})
+	}, studentAgain(ctx, p, req.GetStudentId(), &out.Student))
+
 	if err != nil {
 		return nil, err
 	}

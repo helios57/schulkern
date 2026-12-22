@@ -44,6 +44,15 @@ func keepEnd(s *subscription, old subscription) {
 	}
 }
 
+// keepEnds carries the end that somebody set over to a new subscription of a guardian that begins before it; staff book past it.
+func (st *state) keepEnds(s *subscription, who caller) {
+	for _, x := range st.subscriptions {
+		if !who.staff && x.End != nil && !x.End.Before(s.First) {
+			keepEnd(s, x)
+		}
+	}
+}
+
 // bound ends the subscription where the next one begins that is planned already; old is the one it replaces.
 func (st *state) bound(s *subscription, old string) {
 	for _, x := range st.subscriptions {
@@ -287,7 +296,8 @@ func (s *Service) ChangeMeals(ctx context.Context, req *mealsv1.ChangeMealsReque
 		}
 		out.Student, err = answer(ctx, tx, now, r, c, st.id)
 		return err
-	})
+	}, studentAgain(ctx, p, req.GetStudentId(), &out.Student))
+
 	if err != nil {
 		return nil, err
 	}
@@ -458,8 +468,8 @@ func (s *Service) EndMeals(ctx context.Context, req *mealsv1.EndMealsRequest) (*
 					return err
 				}
 			}
-			// An earlier one that carried a later end carries this one.
-			if _, err := tx.Exec(ctx, `UPDATE meal_subscriptions SET ended_on = $3 WHERE student_id = $1::uuid AND (subscription_id = $2::uuid OR ended_on > $3)`, st.id, sub.ID, last); err != nil {
+			// Every one up to the day carries it, so it holds whichever of them a guardian takes back; an end before it stays what it was.
+			if _, err := tx.Exec(ctx, `UPDATE meal_subscriptions SET ended_on = $2 WHERE student_id = $1::uuid AND last_day <= $2 AND (ended_on IS NULL OR ended_on > $2)`, st.id, last); err != nil {
 				return err
 			}
 		}
@@ -487,7 +497,8 @@ func (s *Service) EndMeals(ctx context.Context, req *mealsv1.EndMealsRequest) (*
 		}
 		out.Student, err = answer(ctx, tx, now, r, c, st.id)
 		return err
-	})
+	}, studentAgain(ctx, p, req.GetStudentId(), &out.Student))
+
 	if err != nil {
 		return nil, err
 	}

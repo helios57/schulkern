@@ -15,6 +15,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
@@ -97,9 +98,12 @@ func (s *Service) read(ctx context.Context, what string, do func(tx pgx.Tx, now 
 	}))
 }
 
-// command runs a change once per idempotency key (PROTO-CONTRACTS §4): the answer is stored in the change's own transaction, so a
-// repeated request gets the first answer.
-func (s *Service) command(ctx context.Context, p session.Principal, key, method string, out proto.Message, do func(tx pgx.Tx, now time.Time) error) error {
+// again reads the answer of a repeated request, whose change ran at the instant at.
+type again func(tx pgx.Tx, now, at time.Time) error
+
+// command runs a change once per idempotency key (PROTO-CONTRACTS §4). In the change's own transaction it stores what is bare of the answer, and
+// a repeated request reads the rest again, with the rights the caller has then.
+func (s *Service) command(ctx context.Context, p session.Principal, key, method string, out proto.Message, do func(tx pgx.Tx, now time.Time) error, repeat again) error {
 	if !isUUID(key) {
 		return invalid("idempotency_key")
 	}
@@ -110,13 +114,17 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 		}
 		var stored []byte
 		var owner, storedMethod string
-		err := tx.QueryRow(ctx, `SELECT response, user_id::text, method FROM processed_commands WHERE idempotency_key = $1::uuid`, key).
-			Scan(&stored, &owner, &storedMethod)
+		var at time.Time
+		err := tx.QueryRow(ctx, `SELECT response, user_id::text, method, created_at FROM processed_commands WHERE idempotency_key = $1::uuid`, key).
+			Scan(&stored, &owner, &storedMethod, &at)
 		if err == nil {
 			if owner != p.UserID || storedMethod != method {
 				return invalid("idempotency_key")
 			}
-			return proto.Unmarshal(stored, out)
+			if err := proto.Unmarshal(stored, out); err != nil {
+				return err
+			}
+			return repeat(tx, now, at)
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return err
@@ -124,7 +132,9 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 		if err := do(tx, now); err != nil {
 			return err
 		}
-		response, err := proto.Marshal(out)
+		kept := proto.Clone(out)
+		bare(kept.ProtoReflect())
+		response, err := proto.Marshal(kept)
 		if err != nil {
 			return err
 		}
@@ -133,6 +143,41 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 			VALUES ($1::uuid, $2::uuid, $3, $4, $5)`, key, p.UserID, method, response, now)
 		return err
 	}))
+}
+
+// bare leaves in an answer its IDs, states, counts, yes and no. Names, texts, days, times, amounts and lists go: processed_commands holds
+// nothing personal.
+func bare(m protoreflect.Message) {
+	m.Range(func(f protoreflect.FieldDescriptor, v protoreflect.Value) bool {
+		name := string(f.Name())
+		switch {
+		case f.IsList() || f.IsMap() || f.Kind() == protoreflect.Int64Kind || f.Kind() == protoreflect.BytesKind:
+			m.Clear(f)
+		case f.Kind() == protoreflect.MessageKind && f.Message().ParentFile().Package() != m.Descriptor().ParentFile().Package():
+			m.Clear(f)
+		case f.Kind() == protoreflect.MessageKind:
+			bare(v.Message())
+		case f.Kind() == protoreflect.StringKind && name != "id" && !strings.HasSuffix(name, "_id"):
+			m.Clear(f)
+		}
+		return true
+	})
+}
+
+// studentAgain reads a student's lunch for a repeated request.
+func studentAgain(ctx context.Context, p session.Principal, studentID string, out **mealsv1.StudentMeals) again {
+	return func(tx pgx.Tx, now, _ time.Time) error {
+		c, err := access(ctx, tx, p, studentID, dayOf(now))
+		if err != nil {
+			return err
+		}
+		r, err := readRules(ctx, tx, false)
+		if err != nil {
+			return err
+		}
+		*out, err = answer(ctx, tx, now, r, c, studentID)
+		return err
+	}
 }
 
 // from is a set of weekdays that holds from a day on.
