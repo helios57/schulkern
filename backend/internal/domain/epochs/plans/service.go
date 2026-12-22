@@ -151,7 +151,7 @@ func studentFor(ctx context.Context, db interface {
 	if requested == "" {
 		return "", false, false, status.Error(codes.PermissionDenied, "student")
 	}
-	rel, err := people.Relations(ctx, db, catalog.Day(now), p.UserID)
+	rel, err := people.GuardianRelations(ctx, db, catalog.Day(now), p.UserID)
 	if err != nil {
 		return "", false, false, err
 	}
@@ -622,6 +622,8 @@ func (s *Service) once(ctx context.Context, p session.Principal, key, method str
 // choice is an active enrolment of the plan with the real times of its offering.
 type choice struct {
 	id, offeringID, status string
+	// trial marks a trial enrolment (*Schnuppern*).
+	trial bool
 	// title is the title of a self module (an offering's title is read from its module when it is named).
 	title                string
 	weekday, first, last int
@@ -697,7 +699,7 @@ func (c *choice) add(site string, minutes int) {
 
 // choiceSQL reads the offering of an enrolment with its real times (a window's, or its own).
 const choiceSQL = `
-	SELECT en.enrolment_id::text, en.offering_id::text, en.status, coalesce(o.weekday, 0), coalesce(o.first_window, 0),
+	SELECT en.enrolment_id::text, en.offering_id::text, en.status, en.trial, coalesce(o.weekday, 0), coalesce(o.first_window, 0),
 	       coalesce(o.last_window, 0), coalesce(to_char(coalesce(o.starts_at, fw.starts_at), 'HH24:MI'), ''),
 	       coalesce(to_char(coalesce(o.ends_at, lw.ends_at), 'HH24:MI'), ''), coalesce(offering_site_id(o.grid_id, o.room_id)::text, '')
 	FROM enrolments en JOIN module_offerings o ON o.offering_id = en.offering_id
@@ -720,7 +722,7 @@ func readChoices(ctx context.Context, tx pgx.Tx, planID string, lock bool) ([]ch
 		return nil, err
 	}
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (c choice, err error) {
-		err = r.Scan(&c.id, &c.offeringID, &c.status, &c.weekday, &c.first, &c.last, &c.starts, &c.ends, &c.site)
+		err = r.Scan(&c.id, &c.offeringID, &c.status, &c.trial, &c.weekday, &c.first, &c.last, &c.starts, &c.ends, &c.site)
 		return c, err
 	})
 	if err != nil {
@@ -997,9 +999,13 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		if !remove[m.id] {
 			continue
 		}
+		cause, err := removalCause(ctx, tx, m.id, m.status == Confirmed && !m.trial, !catalog.Day(now).Before(e.First))
+		if err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `
-			UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = 'REMOVED', updated_at = $2,
-			       row_version = row_version + 1 WHERE enrolment_id = $1::uuid`, m.id, now); err != nil {
+			UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = $3, updated_at = $2,
+			       row_version = row_version + 1 WHERE enrolment_id = $1::uuid`, m.id, now, cause); err != nil {
 			return err
 		}
 		touched = append(touched, m.offeringID)
@@ -1342,18 +1348,9 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 			}
 		}
 	}
-	// A definitive enrolment that ends while its epoch runs is reported as withdrawn (*abgebrochen*, as endSeries does); a trial is
-	// removed entirely and a removal before the epoch leaves no trace in the reports (REQ-CUST-ACAD-021).
-	cause := "REMOVED"
-	if !trial && !catalog.Day(now).Before(e.First) {
-		cause = "WITHDRAWN"
-		// *Bitte abmelden* of a teacher says the enrolment was a mistake: the removal leaves no trace in the reports, also while the
-		// epoch runs (slice 2F.9; REQ-CUST-ACAD-018).
-		if asked, err := removalAsked(ctx, tx, req.GetEnrolmentId()); err != nil {
-			return err
-		} else if asked {
-			cause = "REMOVED"
-		}
+	cause, err := removalCause(ctx, tx, req.GetEnrolmentId(), state == Confirmed && !trial, !catalog.Day(now).Before(e.First))
+	if err != nil {
+		return err
 	}
 	if _, err := tx.Exec(ctx, `
 		UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = $3, updated_at = $2,

@@ -483,3 +483,51 @@ func TestWithdraw_causeFollowsTheEpoch(t *testing.T) {
 		t.Fatalf("while the epoch runs: %s and %s", w.cancelReason(running.Enrolment.Id), w.cancelReason(trial.Enrolment.Id))
 	}
 }
+
+// REQ-CUST-ACAD-021, DATA-MODEL (enrolments): while the epoch runs only a held place ends as WITHDRAWN. An entry that waited (PENDING,
+// WAITLISTED) never took part and ends as REMOVED, and a pick that replaces a held place withdraws it as a removal does.
+func TestCause_onlyAHeldPlaceIsWithdrawn(t *testing.T) {
+	t.Parallel()
+	w := decideSite(t, 0)
+	student := w.as(w.studentUser)
+	pending := w.pending(w.studentUser)
+	take := func(offering string) string {
+		t.Helper()
+		got, err := w.enrol(student, offering, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.Enrolment.Id
+	}
+	waiting := take(w.offer("Geschichte: Entdeckungen", 0, 0, 0, 0, true))
+	w.exec(`UPDATE enrolments SET status = 'WAITLISTED' WHERE enrolment_id = $1::uuid`, waiting)
+	held := take(w.offer("Zeichnen", 3, 1, 1, 0, true))
+	asked := take(w.offer("Holzwerkstatt II", 4, 1, 1, 0, true))
+	w.exec(`UPDATE enrolments SET status = 'PENDING', warnings = '{RULE_AGREEMENT}' WHERE enrolment_id = $1::uuid`, asked)
+	other, third := w.offer("Theater", 3, 2, 2, 0, true), w.offer("Geometrie: Dreiecke", 4, 2, 2, 0, true)
+
+	// The epoch has begun and its window is still open.
+	epoch, _ := w.closes()
+	e, err := catalog.Get(context.Background(), w.pool, epoch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.exec(`UPDATE epochs SET enrolment_window = tstzrange(lower(enrolment_window), $2) WHERE epoch_id = $1::uuid`, epoch, e.First.Add(72*time.Hour))
+	w.clock.Set(e.First.Add(9 * time.Hour))
+	for _, id := range []string{pending, waiting} {
+		if _, err := w.withdraw(w.studentUser, id, nil); err != nil {
+			t.Fatal(err)
+		}
+		if got := w.cancelReason(id); got != "REMOVED" {
+			t.Errorf("an entry that held no place: %s", got)
+		}
+	}
+	for id, c := range map[string]struct{ offering, want string }{held: {other, "WITHDRAWN"}, asked: {third, "REMOVED"}} {
+		if _, err := w.enrol(student, c.offering, id); err != nil {
+			t.Fatal(err)
+		}
+		if got := w.cancelReason(id); got != c.want {
+			t.Errorf("a replaced pick: %s, want %s", got, c.want)
+		}
+	}
+}

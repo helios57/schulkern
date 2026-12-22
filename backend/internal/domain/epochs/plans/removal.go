@@ -18,6 +18,21 @@ func removalAsked(ctx context.Context, db interface {
 	return asked, err
 }
 
+// removalCause is the cancel_reason of an enrolment that a person ends (DATA-MODEL, enrolments): WITHDRAWN (*abgebrochen* in the
+// reports) for a place the student held while its epoch runs, else REMOVED. An entry that waited for a decision, the draw or a place never
+// took part, a trial is removed entirely (REQ-CUST-ACAD-021), and *Bitte abmelden* of a teacher says the enrolment was a mistake
+// (slice 2F.9; REQ-CUST-ACAD-018): none of them leaves a trace in the reports. held says that she held the place, started that the
+// epoch has begun.
+func removalCause(ctx context.Context, tx pgx.Tx, enrolment string, held, started bool) (string, error) {
+	if !held || !started {
+		return "REMOVED", nil
+	}
+	if asked, err := removalAsked(ctx, tx, enrolment); err != nil || asked {
+		return "REMOVED", err
+	}
+	return "WITHDRAWN", nil
+}
+
 // removalsOf lists the enrolments of the students that a teacher marked *Bitte abmelden* and that are still held, by student name and
 // title, for the coach's to-do and the plan she reads (UJ-16.S50). students are UUIDs; only epochs that have not ended count.
 func removalsOf(ctx context.Context, db catalog.DB, students []string, day string) ([]removal, error) {

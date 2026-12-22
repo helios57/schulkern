@@ -110,7 +110,8 @@ type PlanServiceClient interface {
 	// one of those epochs is confirmed and the student or a guardian acts, and the other codes of Enrol for the epoch
 	// that refuses.
 	EnrolSeries(ctx context.Context, in *EnrolSeriesRequest, opts ...grpc.CallOption) (*EnrolSeriesResponse, error)
-	// Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED); a PENDING one at
+	// Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED; WITHDRAWN for a CONFIRMED one
+	// while its epoch runs, except a trial and one the teacher marked *Bitte abmelden*); a PENDING one at
 	// any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed (the coach's removal from a confirmed plan excepted, below), unless
 	// send_request or override_reason is set (see WithdrawRequest). INVALID_ARGUMENT "enrolment_id",
 	// "student_id", "request_reason" or "override_reason" (over 500 characters), "idempotency_key". NOT_FOUND
@@ -484,7 +485,8 @@ type PlanServiceServer interface {
 	// one of those epochs is confirmed and the student or a guardian acts, and the other codes of Enrol for the epoch
 	// that refuses.
 	EnrolSeries(context.Context, *EnrolSeriesRequest) (*EnrolSeriesResponse, error)
-	// Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED); a PENDING one at
+	// Removes an enrolment inside the enrolment window (CANCELLED, cancel_reason REMOVED; WITHDRAWN for a CONFIRMED one
+	// while its epoch runs, except a trial and one the teacher marked *Bitte abmelden*); a PENDING one at
 	// any time. After the window the answer is the warning WINDOW_CLOSED and nothing is removed (the coach's removal from a confirmed plan excepted, below), unless
 	// send_request or override_reason is set (see WithdrawRequest). INVALID_ARGUMENT "enrolment_id",
 	// "student_id", "request_reason" or "override_reason" (over 500 characters), "idempotency_key". NOT_FOUND

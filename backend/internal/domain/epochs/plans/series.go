@@ -320,7 +320,7 @@ func lockSeries(ctx context.Context, tx pgx.Tx, student, seriesID string) error 
 	return lockOfferings(ctx, tx, ids...)
 }
 
-// endSeries ends the held enrolments from an epoch on (REMOVED before the epoch started, WITHDRAWN in the running one), one audit row
+// endSeries ends the held enrolments from an epoch on (REMOVED before the epoch started, WITHDRAWN in the running one: removalCause), one audit row
 // each with the reason, and tells the circle and the teachers once each.
 func (s *Service) endSeries(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string, ending []heldInSeries, reason string, only bool) error {
 	offerings := make([]string, len(ending))
@@ -332,15 +332,9 @@ func (s *Service) endSeries(ctx context.Context, tx pgx.Tx, now time.Time, p ses
 		if err != nil {
 			return err
 		}
-		cause := "REMOVED"
-		if h.started {
-			cause = "WITHDRAWN"
-			// The epoch a teacher reported with *Bitte abmelden* ends as removed (slice 2F.9); the later epochs follow the rule.
-			if asked, err := removalAsked(ctx, tx, h.enrolment); err != nil {
-				return err
-			} else if asked {
-				cause = "REMOVED"
-			}
+		cause, err := removalCause(ctx, tx, h.enrolment, h.state == Confirmed, h.started)
+		if err != nil {
+			return err
 		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = $3, draw_position = NULL, alternative_offering_id = NULL,
