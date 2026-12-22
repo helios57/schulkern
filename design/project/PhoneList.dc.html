@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Telefonliste der Klasse</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{initials}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Home.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="ChildCalendar.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Kalender</a>
+    <a href="Announcements.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>Post</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{initials}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <h1 class="sk-h1">Telefonliste</h1>
+        <nav class="sk-tabs" aria-label="Post"><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="Announcements.dc.html">Mitteilungen</a><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="Messages.dc.html">Nachrichten</a><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="Conferences.dc.html">Gespräche</a><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="Volunteers.dc.html">Mithelfen</a><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="#phonelist" aria-current="page">Telefonliste</a></nav>
+      </div>
+    </header>
+    <div class="sk-seg" role="group" aria-label="Klasse" style="display: flex; max-width: 460px"><button type="button" aria-pressed="true">3./4. Klasse (Leo)</button><button type="button" aria-pressed="false">OS 8/9 (Nora)</button></div>
+    <p class="sk-sm sk-muted" style="margin: 0; max-width: 680px">Hier stehen nur Eltern, die ihre Nummer mit der Klasse teilen. Nutze die Nummern bitte nur für Abmachungen unter Eltern.</p>
+
+    <sc-if value="{{on_list}}" hint-placeholder-val="{{ true }}">
+      <div class="sk-row" style="max-width: 680px; padding: 8px 12px; flex-wrap: wrap"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Du bist auf der Liste</span><span class="sk-sm sk-num" style="flex: 1 1 160px">Handy 079 000 11 22</span><a href="Account.dc.html" class="sk-btn">Im Konto ändern</a></div>
+    </sc-if>
+    <sc-if value="{{on_off_none}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-row" style="max-width: 680px; padding: 8px 12px; flex-wrap: wrap"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Du bist nicht auf der Liste</span><span class="sk-sm" style="flex: 1 1 160px">Andere Eltern sehen deine Nummer nicht.</span><a href="Account.dc.html" class="sk-btn">Nummer teilen</a></div>
+    </sc-if>
+
+    <sc-if value="{{on_list_off}}" hint-placeholder-val="{{ true }}">
+      <div class="sk-cluster" style="max-width: 680px"><span class="sk-sm sk-muted sk-grow">{{count}}</span><span class="sk-xs sk-muted sk-cluster" style="gap: 6px"><span class="sk-live" aria-hidden="true"></span>Live</span></div>
+      <ul class="sk-list" aria-label="Eltern der 3./4. Klasse" style="max-width: 680px">
+        <sc-for list="{{people}}" as="g" hint-placeholder-count="3"><li style="flex-wrap: wrap"><span class="sk-list-main" style="flex-basis: 110px"><span class="sk-list-title">{{g.name}}</span><span class="sk-list-meta">{{g.kid}}</span></span><a href="{{g.tel}}" class="sk-btn sk-num" aria-label="{{g.call}}" style="white-space: nowrap; padding: 0 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg>{{g.nr}}</a></li></sc-for>
+      </ul>
+    </sc-if>
+    <sc-if value="{{on_none}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-card sk-empty" style="max-width: 680px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><div class="sk-strong">Noch niemand teilt eine Nummer.</div><div>Du kannst den Anfang machen: Im Konto entscheidest du, ob deine Nummer hier steht.</div></div>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Liste, eigene Nummer geteilt","options":["Liste, eigene Nummer geteilt","Liste ohne eigene Nummer","Noch keine Nummern"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: '' };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    // the board states; buttons move between them with go()
+    const VIEWS = {
+      'Liste, eigene Nummer geteilt': ['list', 'mirjam'],
+      'Liste ohne eigene Nummer': ['off', 'mirjam'],
+      'Noch keine Nummern': ['none', 'mirjam']
+    };
+    const [want] = VIEWS[this.props.ansicht ?? 'Liste, eigene Nummer geteilt'];
+    if (this._want !== want) { this._want = want; this.state.view = want; }
+    const view = this.state.view;
+    const on = (...keys) => keys.includes(view);
+    const PEOPLE = {
+      mirjam: ['guardian', 'Mirjam Keller', 'MK', 'Mutter von Nora und Leo']
+    };
+    const person = Object.values(VIEWS).find((v) => v[0] === view)[1];
+    const [part, who, initials, role] = PEOPLE[person] || ['', '', '', ''];
+    const entry = (name, kidName, nr) => ({ name: name, kid: kidName, nr: nr, tel: 'tel:' + nr.replace(/ /g, ''), call: name + ' anrufen, ' + nr });
+    const others = [entry('Esther Nussbaum', 'Anna Nussbaum', '079 000 21 01'), entry('Heidi Oberli', 'Rafael Oberli', '044 000 21 02'), entry('Michael Pfister', 'Lea Pfister', '079 000 21 03'), entry('Anita Suter', 'Tobias Suter', '079 000 21 04')];
+    const people = view === 'list' ? [entry('Mirjam Keller (du)', 'Leo Keller', '079 000 11 22')].concat(others) : others;
+    const count = people.length + ' Eltern teilen ihre Nummer';
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px',
+      who: who, initials: initials, role: role,
+      on_list: on('list'),
+      on_off_none: on('off', 'none'),
+      on_list_off: on('list', 'off'),
+      on_none: on('none'),
+      people: people, count: count
+    };
+  }
+}
+</script>
+</body>
+</html>

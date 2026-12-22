@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Nachrichten</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{initials}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <sc-if value="{{is_guardian}}" hint-placeholder-val="{{ true }}">
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Home.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="ChildCalendar.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Kalender</a>
+    <a href="Announcements.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>Post</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  </sc-if>
+  <sc-if value="{{is_teacher}}" hint-placeholder-val="{{ true }}">
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Home.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Announcements.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>Post</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  </sc-if>
+  <sc-if value="{{is_care}}" hint-placeholder-val="{{ true }}">
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Home.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Announcements.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>Post</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  </sc-if>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{initials}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <h1 class="sk-h1">Nachrichten</h1>
+        <sc-if value="{{is_guardian}}" hint-placeholder-val="{{ true }}"><nav class="sk-tabs" aria-label="Post"><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="Announcements.dc.html">Mitteilungen</a><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="#messages" aria-current="page">Nachrichten</a><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="Conferences.dc.html">Gespräche</a><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="Volunteers.dc.html">Mithelfen</a><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="PhoneList.dc.html">Telefonliste</a></nav></sc-if>
+          <sc-if value="{{is_teacher}}" hint-placeholder-val="{{ true }}"><nav class="sk-tabs" aria-label="Post"><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="Announcements.dc.html">Mitteilungen</a><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="#messages" aria-current="page">Nachrichten</a><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="Conferences.dc.html">Gespräche</a></nav></sc-if>
+          <sc-if value="{{is_care}}" hint-placeholder-val="{{ true }}"><nav class="sk-tabs" aria-label="Post"><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="Announcements.dc.html">Mitteilungen</a><a class="sk-btn sk-btn--ghost" style="padding: 0 6px" href="#messages" aria-current="page">Nachrichten</a></nav></sc-if>
+      </div>
+      <sc-if value="{{on_plist}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_new}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neue Nachricht</button></sc-if>
+    </header>
+
+    <sc-if value="{{on_deputy}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Du vertrittst Lukas Meier vom 09.11. bis 12.11.2026. Seine neuen und laufenden Gespräche mit Eltern stehen hier, bis die Vertretung endet.</span></div></sc-if>
+    <sc-if value="{{on_duty}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Du bist im Dienst: Hort, heute bis 18:30. Dringende Nachrichten an den Hort kommen sofort hierher.</span></div></sc-if>
+    <sc-if value="{{on_camp}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Du leitest das Klassenlager bis 25.09.2026. Dringende Nachrichten zum Lager kommen sofort hierher, auch in deiner Ruhezeit.</span></div></sc-if>
+
+    <div class="{{cols}}">
+      <sc-if value="{{showList}}" hint-placeholder-val="{{ false }}">
+        <section aria-labelledby="ms-l" style="min-width: 0; display: flex; flex-direction: column; gap: 8px">
+          <div class="sk-cluster"><h2 class="sk-h3 sk-grow" id="ms-l">{{listTitle}}</h2><span class="sk-xs sk-muted sk-cluster" style="gap: 6px"><span class="sk-live" aria-hidden="true"></span>Live</span></div>
+          <ul class="sk-list">
+            <sc-for list="{{threads}}" as="t" hint-placeholder-count="3">
+              <a href="#thread" aria-current="{{t.cur}}" data-unread="{{t.fresh}}" onClick="{{t.pick}}" style="{{t.box}}">
+                <span aria-hidden="true" class="{{t.dot}}" style="margin-top: 6px"></span>
+                <span class="sk-list-main">
+                  <span class="sk-list-meta">{{t.topic}} · {{t.child}}<sc-if value="{{t.isNew}}" hint-placeholder-val="{{ false }}"> · <span class="sk-strong">Neu</span></sc-if></span>
+                  <span class="sk-list-title">{{t.with}}</span>
+                  <span class="sk-list-meta">{{t.last}}</span>
+                  <sc-if value="{{t.chip}}" hint-placeholder-val="{{ false }}"><span><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Dringend</span></span></sc-if>
+                </span>
+                <span class="sk-xs sk-muted sk-num">{{t.when}}</span>
+              </a>
+            </sc-for>
+          </ul>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{on_new_urgent}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-card" aria-labelledby="ms-n" style="max-width: 640px; display: flex; flex-direction: column; gap: 14px">
+          <button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start" onClick="{{go_plist}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Alle Nachrichten</button>
+          <h2 class="sk-h3" id="ms-n">Neue Nachricht</h2>
+          <div class="sk-field"><label class="sk-label" for="ms-kid">Kind</label><select class="sk-input" id="ms-kid" value="{{kid}}"><option value="leo">Leo Keller</option><option value="nora">Nora Keller</option></select></div>
+          <div class="sk-field"><label class="sk-label" for="ms-to">An</label><select class="sk-input" id="ms-to" value="{{to}}">
+            <option value="lukas">Lukas Meier (Klassenlehrperson, Coach)</option><option value="hort">Hort (Betreuung im Dienst)</option><option value="camp">Klassenlager (Lagerleitung)</option><option value="office">Sekretariat</option><option value="finance">Finanzen</option></select></div>
+          <sc-if value="{{on_new}}" hint-placeholder-val="{{ false }}">
+            <label class="sk-check"><input type="checkbox">Ruth Ammann (Co-Lehrperson) liest mit</label>
+            <label class="sk-check"><input type="checkbox">Schulleitung liest mit</label>
+          </sc-if>
+          <div class="sk-field"><label class="sk-label" for="ms-topic">Thema</label><input class="sk-input" id="ms-topic" type="text" autocomplete="off" value="{{topic}}"></div>
+          <div class="sk-field"><label class="sk-label" for="ms-body">Nachricht</label><textarea class="sk-input" id="ms-body" rows="4">{{draft}}</textarea></div>
+          <sc-if value="{{on_urgent}}" hint-placeholder-val="{{ false }}">
+            <label class="sk-switch"><input type="checkbox" checked><span></span><span style="flex: 1; min-width: 0"><span class="sk-strong sk-sm" style="display: block">Dringend</span><span class="sk-xs sk-muted" style="display: block">Nur für Abholung, Ausflug und Lager</span></span></label>
+            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Nachricht geht sofort an Claudia Schmid, im Dienst bis 18:30. Im Notfall ruf an.</span></div>
+          </sc-if>
+          <sc-if value="{{on_new}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span style="flex: 1; min-width: 0">Lukas Meier hat Ruhezeit. Er erhält die Nachricht morgen um 07:30.</span></div>
+          </sc-if>
+          <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12l6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l7-7"/></svg>Datei anhängen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_held}}">Senden</button></div>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{showThread}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-card" id="thread" aria-labelledby="ms-t" style="min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <sc-if value="{{showBack}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start" onClick="{{toList}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Alle Nachrichten</button></sc-if>
+          <div>
+            <div class="sk-over">{{tOver}}</div>
+            <h2 class="sk-h2" id="ms-t">{{tTitle}}</h2>
+            <div class="sk-sm sk-muted">{{tWith}}</div>
+          </div>
+          <ol aria-label="Verlauf" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+            <sc-for list="{{msgs}}" as="m" hint-placeholder-count="3">
+              <li style="{{m.style}}">
+                <div class="sk-xs sk-muted sk-num"><span class="sk-strong">{{m.by}}</span> · {{m.at}}</div>
+                <div style="overflow-wrap: anywhere">{{m.text}}</div>
+                <sc-if value="{{m.urgent}}" hint-placeholder-val="{{ false }}"><div><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Dringend</span></div></sc-if>
+                <sc-if value="{{m.auto}}" hint-placeholder-val="{{ false }}"><div><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.300-5.700M20 4v4h-4"/></svg>Automatische Antwort</span></div></sc-if>
+                <sc-if value="{{m.dep}}" hint-placeholder-val="{{ false }}"><div><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>In Vertretung von Lukas Meier</span></div></sc-if>
+                <sc-if value="{{m.held}}" hint-placeholder-val="{{ false }}"><div class="sk-xs sk-strong" role="status" style="display: flex; align-items: flex-start; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span style="min-width: 0">{{m.heldText}}</span></div></sc-if>
+              </li>
+            </sc-for>
+          </ol>
+          <sc-if value="{{on_back}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Du bist zurück. Die Vertretung durch Ruth Ammann ist am 12.11.2026 zu Ende gegangen. Der ganze Verlauf steht hier.</span></div></sc-if>
+          <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--sk-border)">
+            <div class="sk-field"><label class="sk-label" for="ms-answer">Antwort</label><textarea class="sk-input" id="ms-answer" rows="3"></textarea></div>
+            <sc-if value="{{on_file}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-row" style="padding: 6px 4px 6px 12px; border-color: var(--sk-danger)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block; overflow-wrap: anywhere">Lesetagebuch.pdf</span><span class="sk-xs sk-muted" style="display: block">Nicht übernommen</span></span><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Lesetagebuch.pdf entfernen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+              <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span>Diese Datei ist 25 MB gross und kein echtes PDF. Erlaubt sind PDF, JPEG und PNG bis 10 MB.</span></div>
+            </sc-if>
+            <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{attach}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12l6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l7-7"/></svg>Datei anhängen</button><button type="button" class="sk-btn sk-btn--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>Senden</button></div>
+            <sc-if value="{{pTeacher}}" hint-placeholder-val="{{ false }}"><p class="sk-xs sk-muted" style="margin: 0">Deine Ruhezeit und Abwesenheiten stellst du im <a href="Account.dc.html">Konto</a> ein.</p></sc-if>
+          </div>
+        </section>
+      </sc-if>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Elternteil: Liste","options":["Elternteil: Liste","Elternteil: zurückgehalten","Elternteil: neue Nachricht","Elternteil: dringend","Elternteil: automatische Antwort","Anhang nicht erlaubt","Lehrperson: Postfach","Vertretung","Lehrperson: nach der Rückkehr","Hort: Dienst-Postfach","Lager: Dienst-Postfach"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: '' };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    // the board states; buttons move between them with go()
+    const VIEWS = {
+      'Elternteil: Liste': ['plist', 'mirjam'],
+      'Elternteil: zurückgehalten': ['held', 'mirjam'],
+      'Elternteil: neue Nachricht': ['new', 'mirjam'],
+      'Elternteil: dringend': ['urgent', 'mirjam'],
+      'Elternteil: automatische Antwort': ['away', 'mirjam'],
+      'Anhang nicht erlaubt': ['file', 'mirjam'],
+      'Lehrperson: Postfach': ['teacher', 'lukas'],
+      'Vertretung': ['deputy', 'ruth'],
+      'Lehrperson: nach der Rückkehr': ['back', 'lukas'],
+      'Hort: Dienst-Postfach': ['duty', 'claudia'],
+      'Lager: Dienst-Postfach': ['camp', 'simon']
+    };
+    const [want] = VIEWS[this.props.ansicht ?? 'Elternteil: Liste'];
+    if (this._want !== want) { this._want = want; this.state.view = want; }
+    const view = this.state.view;
+    const on = (...keys) => keys.includes(view);
+    const go = (key) => () => this.setState({ view: key });
+    const PEOPLE = {
+      mirjam: ['guardian', 'Mirjam Keller', 'MK', 'Mutter von Nora und Leo'],
+      lukas: ['teacher', 'Lukas Meier', 'LM', 'Lehrperson und Coach'],
+      ruth: ['teacher', 'Ruth Ammann', 'RA', 'Lehrperson und Coach'],
+      claudia: ['care', 'Claudia Schmid', 'CS', 'Leitung Hort'],
+      simon: ['teacher', 'Simon Hunziker', 'SH', 'Lehrperson und Coach']
+    };
+    const person = Object.values(VIEWS).find((v) => v[0] === view)[1];
+    const [part, who, initials, role] = PEOPLE[person] || ['', '', '', ''];
+    const showList = !on('new', 'urgent') && (!phone || on('plist', 'teacher', 'duty'));
+    const showThread = !on('new', 'urgent', 'plist') && (!phone || !on('teacher', 'duty'));
+    const showBack = phone;
+    const cols = view !== 'plist' && showList && showThread ? 'sk-split' : 'sk-vstack';
+    const pTeacher = part === 'teacher';
+    const toList = () => this.setState({ view: { lukas: 'teacher', claudia: 'duty' }[person] || (person === 'mirjam' ? 'plist' : view) });
+    const attach = () => this.setState({ view: person === 'mirjam' ? 'file' : view });
+    const kid = 'leo';
+    const to = view === 'urgent' ? 'hort' : 'lukas';
+    const topic = view === 'urgent' ? 'Hortabholung verspätet' : 'Lesen zu Hause';
+    const draft = view === 'urgent' ? 'Ich stehe im Stau und hole Leo erst um 18:15 ab.' : 'Leo liest zu Hause kaum noch. Können wir kurz besprechen, was in der Schule hilft?';
+    const listTitle = { deputy: 'Post von Lukas Meier', duty: 'Dienst-Postfach Hort', camp: 'Dienst-Postfach Klassenlager' }[view] || 'Alle Nachrichten';
+    const thread = (cur, topicText, child, other, last, when, fresh, chip) => ({ box: 'align-items: flex-start' + (cur && !phone ? '; box-shadow: inset 3px 0 0 var(--sk-primary)' : ''), cur: cur ? 'true' : 'false', topic: topicText, child: child, with: other, last: last, when: when, fresh: fresh ? 'true' : 'false', isNew: !!fresh, chip: !!chip, dot: fresh ? 'sk-dot' : 'sk-dot sk-dot--read', pick: () => this.setState({ view: { mirjam: 'held', lukas: 'teacher', ruth: 'deputy', claudia: 'duty', simon: 'camp' }[person] }) });
+    const threads = {
+      mirjam: [
+        on('away') ? thread(1, 'Zahnarzttermin', 'Leo', 'Lukas Meier', 'Automatische Antwort: Ich bin bis 12.11. abwesend.', '10.11.', true) : thread(view !== 'plist', 'Lesen zu Hause', 'Leo', 'Lukas Meier', 'Du: Leo liest zu Hause kaum noch.', 'Di, 20:15'),
+        thread(0, 'Rückfahrt aus dem Lager', 'Nora', 'Klassenlager', 'Simon Hunziker: Danke, wir sind um 16:20 am Bahnhof.', 'Mi, 17:58', true),
+        thread(0, 'Adresse', 'Leo und Nora', 'Sekretariat', 'Andrea Brunner: Ist geändert.', '02.09.')
+      ],
+      lukas: [
+        view === 'back' ? thread(1, 'Zahnarzttermin', 'Leo Keller', 'Mirjam Keller', 'Ruth Ammann: Das geht in Ordnung.', '10.11.', true) : thread(1, 'Lesen zu Hause', 'Leo Keller', 'Mirjam Keller', 'Leo liest zu Hause kaum noch.', 'Heute, 07:30', true),
+        thread(0, 'Turnzeug', 'Mael Wyss', 'Sandra Wyss', 'Du: Es liegt im Fundbüro.', '18.09.')
+      ],
+      ruth: [thread(1, 'Zahnarzttermin', 'Leo Keller', 'Mirjam Keller', 'Leo muss am Donnerstag um 10 Uhr zum Zahnarzt.', 'Heute, 09:20', true)],
+      claudia: [thread(1, 'Hortabholung verspätet', 'Leo Keller', 'Mirjam Keller', 'Ich stehe im Stau.', 'Heute, 17:45', true, true)],
+      simon: [thread(1, 'Rückruf heute Abend', 'Nora Keller', 'Mirjam Keller', 'Bitte ruft mich heute Abend an.', 'Heute, 17:46', true, true)]
+    }[person];
+    const away = on('away', 'deputy', 'back');
+    const tOver = away ? 'Zu Leo Keller' : view === 'camp' ? 'Zu Nora Keller · Klassenlager' : view === 'duty' ? 'Zu Leo Keller · Hort' : 'Zu Leo Keller';
+    const tTitle = away ? 'Zahnarzttermin' : view === 'duty' ? 'Hortabholung verspätet' : view === 'camp' ? 'Rückruf heute Abend' : 'Lesen zu Hause';
+    const tWith = person === 'mirjam' ? 'Mit Lukas Meier' + (away ? ', vertreten durch Ruth Ammann' : '') : 'Mit Mirjam Keller, Mutter von Leo und Nora';
+    const msg = (by, at, text, x) => { const mine = by === who; return Object.assign({ by: mine ? 'Du' : by, at: at, text: text, urgent: false, auto: false, dep: false, held: false, heldText: '', style: 'align-self: ' + (mine ? 'flex-end' : 'flex-start') + '; max-width: min(88%, 520px); display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: calc(var(--sk-r) + 4px); background: ' + (mine ? 'var(--sk-primary-soft)' : 'var(--sk-sunken)') }, x || {}); };
+    const msgs = away ? [
+      msg('Mirjam Keller', '10.11.2026, 09:20', 'Leo muss am Donnerstag um 10 Uhr zum Zahnarzt. Darf er danach direkt nach Hause?'),
+      msg('Lukas Meier', '10.11.2026, 09:20', 'Ich bin bis 12.11.2026 abwesend. Ruth Ammann vertritt mich, liest mit und antwortet dir.', { auto: true })
+    ].concat(view === 'back' || view === 'deputy' || view === 'away' ? [msg('Ruth Ammann', '10.11.2026, 12:05', 'Das geht in Ordnung. Ich trage es in der Klasse ein.', { dep: true })] : [])
+      : view === 'duty' ? [msg('Mirjam Keller', 'Heute, 17:45', 'Ich stehe im Stau und hole Leo erst um 18:15 ab.', { urgent: true })]
+      : view === 'camp' ? [msg('Mirjam Keller', 'Heute, 17:46', 'Nora hat ihr Ladegerät vergessen. Bitte ruft mich heute Abend an, damit wir uns absprechen.', { urgent: true })]
+      : [msg('Mirjam Keller', view === 'teacher' ? 'Heute, 07:30' : 'Dienstag, 22.09.2026, 20:15', 'Leo liest zu Hause kaum noch. Können wir kurz besprechen, was in der Schule hilft?', { held: on('held', 'file'), heldText: 'Gespeichert – wird Lukas Meier morgen um 07:30 zugestellt (Ruhezeit)' })];
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px',
+      who: who, initials: initials, role: role,
+      is_guardian: part === 'guardian', is_teacher: part === 'teacher', is_care: part === 'care',
+      on_plist: on('plist'),
+      on_deputy: on('deputy'),
+      on_duty: on('duty'),
+      on_camp: on('camp'),
+      on_new_urgent: on('new', 'urgent'),
+      on_new: on('new'),
+      on_urgent: on('urgent'),
+      on_back: on('back'),
+      on_file: on('file'),
+      go_new: go('new'),
+      go_plist: go('plist'),
+      go_held: go('held'),
+      showList: showList, showThread: showThread, showBack: showBack, cols: cols, pTeacher: pTeacher, toList: toList, attach: attach, kid: kid, to: to, topic: topic, draft: draft, listTitle: listTitle, threads: threads, tOver: tOver, tTitle: tTitle, tWith: tWith, msgs: msgs
+    };
+  }
+}
+</script>
+</body>
+</html>

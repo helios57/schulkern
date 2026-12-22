@@ -32,10 +32,10 @@ One package per core area or feature. Feature packages are registered only when 
 | `absences.v1` | feature | `ReportAbsence`, retroactive absences, leave requests |
 | `meals.v1` · `bus.v1` · `care.v1` | features | Kitchen view and menus · routes, manifest, batch check-ins, delay notices · care bookings, pickup verification; print lists each |
 | `safety.v1` | feature | Roll call, missing-child cases, late/early pickups, broadcasts + acks, evacuation, incidents, medication |
-| `comm.v1` | feature | Announcements/RSVP, photo tags, threads with quiet hours, conferences, child calendar (all `CalendarSource`s), volunteers |
+| `comm.v1` | feature | Announcements/RSVP, photo tags, photo consents and consent forms, threads with quiet hours, duty inbox and out-of-office, conferences, child calendar (all `CalendarSource`s), volunteers, class phone list, settings |
 | `finance.v1` | feature | Tariffs, split contracts, billing runs (consume `billable_lines`), credit notes, payment plans, dunning, camt import, refunds, exports, certificates |
 | `payroll.v1` | feature | `PayrollService`: settings and rate sets, pay profiles and their one-time import, runs (start, recompute, approve with step-up, correction runs), payslips, payment files, manual payments, withholding tax lists, run overviews, booking export, salary certificates, AHV annual list, insurers' annual list ([ADR-28](../DECISIONS.md)) |
-| `admissions.v1` | feature | Pipeline, trial days, offers, `AcceptContract`, re-enrollment |
+| `admissions.v1` | feature | Pipeline, waitlist and capacity, information evenings and trial days, trial feedback, offers, `AcceptContract` (applicant link), sibling application, settings, re-enrollment; the inquiry itself is the public HTTP route `/inquiry` |
 | `m365.v1` | feature | Binding status, retry |
 
 ## 4. Errors, Warnings, Overrides

@@ -401,6 +401,86 @@ a{color:inherit}
           <p class="sk-help" style="margin: 0">Diese Namen stehen beim Anbieten eines Moduls zur Auswahl. Ein Raum, der in Angeboten vorkommt, lässt sich umbenennen, aber nicht löschen.</p>
         </section>
 
+        <section class="sk-card" aria-labelledby="ss-t-comm" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
+            <h2 class="sk-h3" id="ss-t-comm" style="flex: 1">Kommunikation <span class="sk-chip" style="margin-left: 6px">nur mit Post</span></h2>
+            <sc-if value="{{viewComm}}" hint-placeholder-val="{{ true }}">
+              <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Kommunikation bearbeiten" onClick="{{openComm}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button>
+            </sc-if>
+          </div>
+          <sc-if value="{{viewComm}}" hint-placeholder-val="{{ true }}">
+            <dl class="sk-kv">
+              <dt>Ruhezeit der Lehrpersonen</dt><dd class="sk-num">Mo–Fr 17:30–07:30 und das ganze Wochenende</dd>
+              <dt>Antwort bei Abwesenheit</dt><dd class="sk-num">«Ich bin bis {Datum} abwesend. {Vertretung} vertritt mich.»</dd>
+              <dt>Anhänge</dt><dd class="sk-num">PDF, JPEG, PNG · höchstens 10 MB</dd>
+              <dt>Elterngespräche</dt><dd class="sk-num">Getrennte Termine für getrennte Eltern</dd>
+              <dt>Publikum von Fotos</dt><dd class="sk-num">Klasse · Schule · Öffentlich</dd>
+              <dt>Helferstunden 2026/27</dt><dd class="sk-num">12 h pro Haushalt · CHF 30.00 pro fehlende Stunde</dd>
+              <dt>Telefonliste der Klasse</dt><dd class="sk-num">Wird angeboten</dd>
+            </dl>
+            <p class="sk-help" style="margin: 0">Gilt für Mitteilungen, Nachrichten, Elterngespräche und Helfereinsätze.</p>
+          </sc-if>
+          <sc-if value="{{editComm}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-form">
+              <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0"><legend class="sk-label" style="padding: 0">Ruhezeit der Lehrpersonen</legend><div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ss-q-from">Von</label><input class="sk-input" id="ss-q-from" type="text" autocomplete="off" value="17:30" inputmode="numeric"></div><div class="sk-field"><label class="sk-label" for="ss-q-to">Bis</label><input class="sk-input" id="ss-q-to" type="text" autocomplete="off" value="07:30" inputmode="numeric"></div></div><label class="sk-check"><input type="checkbox" checked>Das ganze Wochenende</label><div class="sk-help">Nachrichten an Lehrpersonen warten bis zum Ende der Ruhezeit. Jede Lehrperson kann im Konto eine eigene Ruhezeit wählen.</div></fieldset>
+              <div class="sk-field"><label class="sk-label" for="ss-auto-lang">Antwort bei Abwesenheit, Sprache</label><select class="sk-input" id="ss-auto-lang"><option selected>Deutsch</option><option>Français</option><option>Italiano</option><option>English</option></select></div>
+              <div class="sk-field"><label class="sk-label" for="ss-auto">Text</label><textarea class="sk-input" id="ss-auto" rows="2">Ich bin bis {Datum} abwesend. {Vertretung} vertritt mich, liest mit und antwortet dir.</textarea><div class="sk-help">{Datum} und {Vertretung} werden eingesetzt.</div></div>
+              <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0"><legend class="sk-label" style="padding: 0">Erlaubte Anhänge</legend><label class="sk-check"><input type="checkbox" checked>PDF</label><label class="sk-check"><input type="checkbox" checked>Bilder (JPEG, PNG)</label></fieldset>
+              <div class="sk-field"><label class="sk-label" for="ss-att">Höchstens pro Datei in MB</label><input class="sk-input" id="ss-att" type="text" autocomplete="off" value="10" inputmode="numeric"></div>
+              <label class="sk-switch"><input type="checkbox" checked><span></span><span style="flex: 1; min-width: 0"><span class="sk-strong sk-sm" style="display: block">Getrennte Termine für getrennte Eltern</span><span class="sk-xs sk-muted" style="display: block">Vorgabe für neue Elterngespräche</span></span></label>
+              <div class="sk-field"><label class="sk-label" for="ss-aud">Publikum von Fotos</label><textarea class="sk-input" id="ss-aud" rows="3">Klasse
+Schule
+Öffentlich</textarea><div class="sk-help">Eine Zeile pro Publikum. Eltern willigen für jedes einzeln ein.</div></div>
+              <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ss-vh">Helferstunden pro Haushalt</label><input class="sk-input" id="ss-vh" type="text" autocomplete="off" value="12" inputmode="numeric"><div class="sk-help">0 = keine Pflicht</div></div><div class="sk-field"><label class="sk-label" for="ss-vc">CHF pro fehlende Stunde (freiwillig)</label><input class="sk-input" id="ss-vc" type="text" autocomplete="off" value="30.00" inputmode="decimal"><div class="sk-help">Leer = keine Entwürfe</div></div></div>
+              <label class="sk-switch"><input type="checkbox" checked><span></span><span style="flex: 1; min-width: 0"><span class="sk-strong sk-sm" style="display: block">Telefonliste der Klasse anbieten</span><span class="sk-xs sk-muted" style="display: block">Darauf stehen nur Eltern, die zustimmen</span></span></label>
+              <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Lehrpersonen ohne eigene Ruhezeit werden über eine neue Ruhezeit informiert.</span></div>
+              <div class="sk-actions">
+                <button type="button" class="sk-btn" onClick="{{closeExtra}}">Abbrechen</button>
+                <button type="button" class="sk-btn sk-btn--primary" onClick="{{saveComm}}">Speichern</button>
+              </div>
+            </div>
+          </sc-if>
+          <div class="sk-xs sk-muted" role="status">{{statusComm}}</div>
+        </section>
+
+        <section class="sk-card" aria-labelledby="ss-t-adm" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
+            <h2 class="sk-h3" id="ss-t-adm" style="flex: 1">Aufnahme <span class="sk-chip" style="margin-left: 6px">nur mit Aufnahme</span></h2>
+            <sc-if value="{{viewAdm}}" hint-placeholder-val="{{ true }}">
+              <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Aufnahme bearbeiten" onClick="{{openAdm}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button>
+            </sc-if>
+          </div>
+          <sc-if value="{{viewAdm}}" hint-placeholder-val="{{ true }}">
+            <dl class="sk-kv">
+              <dt>Plätze 2027/28</dt><dd class="sk-num">Kindergarten 12 · Spielgruppe 10 · Primarschule 24 · Orientierungsschule 24</dd>
+              <dt>Angebot gültig</dt><dd class="sk-num">14 Tage</dd>
+              <dt>Bewerbungslink gültig</dt><dd class="sk-num">14 Tage nach der letzten E-Mail</dd>
+              <dt>Warteliste</dt><dd class="sk-num">Geschwister zuerst, dann Datum der Anfrage</dd>
+              <dt>Aufnahmegebühr und Depot</dt><dd class="sk-num">CHF 300.00 · CHF 1’000.00</dd>
+              <dt>Rückmeldung zum Schnuppertag</dt><dd class="sk-num">Soziale Integration · Sprache · Notizen</dd>
+              <dt>Bewerbungen löschen</dt><dd class="sk-num">6 Monate nach dem Entscheid</dd>
+            </dl>
+            <p class="sk-help" style="margin: 0">Gilt für neue Angebote. Gemachte Angebote bleiben, wie sie sind.</p>
+          </sc-if>
+          <sc-if value="{{editAdm}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-form">
+              <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0"><legend class="sk-label" style="padding: 0 0 6px">Plätze für den Eintritt 2027/28</legend><div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ss-c1">Kindergarten</label><input class="sk-input" id="ss-c1" type="text" autocomplete="off" value="12" inputmode="numeric"></div><div class="sk-field"><label class="sk-label" for="ss-c2">Spielgruppe</label><input class="sk-input" id="ss-c2" type="text" autocomplete="off" value="10" inputmode="numeric"></div></div><div class="sk-fieldrow" style="margin-top: 10px"><div class="sk-field"><label class="sk-label" for="ss-c3">Primarschule</label><input class="sk-input" id="ss-c3" type="text" autocomplete="off" value="24" inputmode="numeric"></div><div class="sk-field"><label class="sk-label" for="ss-c4">Orientierungsschule</label><input class="sk-input" id="ss-c4" type="text" autocomplete="off" value="24" inputmode="numeric"></div></div></fieldset>
+              <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ss-od">Angebot gültig, Tage</label><input class="sk-input" id="ss-od" type="text" autocomplete="off" value="14" inputmode="numeric"></div><div class="sk-field"><label class="sk-label" for="ss-ld">Bewerbungslink gültig, Tage</label><input class="sk-input" id="ss-ld" type="text" autocomplete="off" value="14" inputmode="numeric"><div class="sk-help">Ab der letzten E-Mail. Mit einem Angebot gilt er länger.</div></div></div>
+              <div class="sk-field"><label class="sk-label" for="ss-ord">Reihenfolge der Warteliste</label><select class="sk-input" id="ss-ord"><option selected>Geschwister zuerst, dann Datum der Anfrage</option><option>Nur Datum der Anfrage</option></select></div>
+              <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ss-fee">Aufnahmegebühr in CHF</label><input class="sk-input" id="ss-fee" type="text" autocomplete="off" value="300.00" inputmode="decimal"></div><div class="sk-field"><label class="sk-label" for="ss-dep">Depot in CHF</label><input class="sk-input" id="ss-dep" type="text" autocomplete="off" value="1000.00" inputmode="decimal"></div></div>
+              <div class="sk-field"><label class="sk-label" for="ss-fb">Felder der Rückmeldung zum Schnuppertag</label><textarea class="sk-input" id="ss-fb" rows="3">Soziale Integration
+Sprache
+Notizen</textarea><div class="sk-help">Eine Zeile pro Feld.</div></div>
+              <div class="sk-field"><label class="sk-label" for="ss-ret">Bewerbungen löschen, Monate nach dem Entscheid</label><input class="sk-input" id="ss-ret" type="text" autocomplete="off" value="6" inputmode="numeric"></div>
+              <div class="sk-actions">
+                <button type="button" class="sk-btn" onClick="{{closeExtra}}">Abbrechen</button>
+                <button type="button" class="sk-btn sk-btn--primary" onClick="{{saveAdm}}">Speichern</button>
+              </div>
+            </div>
+          </sc-if>
+          <div class="sk-xs sk-muted" role="status">{{statusAdm}}</div>
+        </section>
+
         <section class="sk-card" aria-labelledby="ss-t-classes" style="display: flex; flex-direction: column; gap: 12px">
           <div style="display: flex; align-items: center; gap: 8px">
             <h2 class="sk-h3" id="ss-t-classes" style="flex: 1; margin: 0">Klassen</h2>
@@ -860,6 +940,9 @@ class Component extends DCLogic {
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1800px',
       cancel: cancel,
+      viewComm: st.extra !== 'comm', editComm: st.extra === 'comm', openComm: () => this.setState({ extra: 'comm', extraMsg: '' }), saveComm: () => this.setState({ extra: '', extraMsg: 'comm' }), statusComm: st.extraMsg === 'comm' ? 'Gespeichert um 14:02' : '',
+      viewAdm: st.extra !== 'adm', editAdm: st.extra === 'adm', openAdm: () => this.setState({ extra: 'adm', extraMsg: '' }), saveAdm: () => this.setState({ extra: '', extraMsg: 'adm' }), statusAdm: st.extraMsg === 'adm' ? 'Gespeichert um 14:02' : '',
+      closeExtra: () => this.setState({ extra: '' }),
 
       schoolName: st.school.name, shortName: st.school.short,
       viewRooms: st.lists !== 'rooms', editRooms: st.lists === 'rooms', openRooms: () => this.setState({ lists: 'rooms', listMsg: '' }), closeRooms: () => this.setState({ lists: '' }), saveRooms: () => this.setState({ lists: '', listMsg: 'rooms' }),

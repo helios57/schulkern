@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Ihre Bewerbung</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="{{appClass}}">
+
+  <sc-if value="{{personal}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{initials}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Home.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{initials}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+  </sc-if>
+
+  <main class="sk-main">
+    <sc-if value="{{bare}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-cluster" style="width: 100%; max-width: 760px; margin: 0 auto"><div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div><span class="sk-strong">Spiel-Schule</span></div>
+    </sc-if>
+    <div style="{{wrap}}">
+    <sc-if value="{{on_invalid_relink}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card" style="display: flex; flex-direction: column; gap: 14px; max-width: 520px; width: 100%; margin: 24px auto">
+        <h1 class="sk-h1">Link nicht mehr gültig</h1>
+        <sc-if value="{{on_invalid}}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 0">Läuft Ihre Bewerbung noch? Dann schicken wir Ihnen gern einen neuen Link.</p>
+          <div class="sk-field"><label class="sk-label" for="ap-mail">E-Mail</label><input class="sk-input" id="ap-mail" type="email" inputmode="email" autocomplete="email" value=""></div>
+          <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{go_relink}}">Neuen Link anfordern</button>
+        </sc-if>
+        <sc-if value="{{on_relink}}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0">Gibt es zu dieser Adresse eine laufende Bewerbung, haben wir einen neuen Link geschickt. Schauen Sie bitte in Ihr Postfach.</p></sc-if>
+        <p class="sk-sm sk-muted" style="margin: 0">Fragen? Schreiben Sie an buero@example.ch.</p>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{running}}" hint-placeholder-val="{{ false }}">
+      <header style="display: flex; flex-direction: column; gap: 4px">
+        <sc-if value="{{on_sibsent_siboffer}}" hint-placeholder-val="{{ false }}"><a href="Home.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Start</a></sc-if>
+        <div class="sk-over">Bewerbung</div>
+        <h1 class="sk-h1">{{child}}</h1>
+        <div class="sk-muted sk-num">Kindergarten · Eintritt 16.08.2027</div>
+      </header>
+      <sc-if value="{{hasSteps}}" hint-placeholder-val="{{ false }}">
+        <ol class="sk-steps" aria-label="Stand der Bewerbung">
+          <sc-for list="{{steps}}" as="s" hint-placeholder-count="3"><sc-if value="{{s.done}}" hint-placeholder-val="{{ false }}"><li data-done="true">{{s.name}}</li></sc-if><sc-if value="{{s.now}}" hint-placeholder-val="{{ false }}"><li aria-current="step">{{s.name}}</li></sc-if><sc-if value="{{s.later}}" hint-placeholder-val="{{ false }}"><li>{{s.name}}</li></sc-if></sc-for>
+        </ol>
+      </sc-if>
+    </sc-if>
+
+    <sc-if value="{{on_book_booked_full_sibsent}}" hint-placeholder-val="{{ true }}">
+      <sc-if value="{{on_booked}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info sk-strong" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Gebucht. Wir haben Ihnen die Kalendereinladungen per E-Mail geschickt.</span></div></sc-if>
+      <sc-if value="{{on_sibsent}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info sk-strong" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Die Bewerbung ist gesendet. Das Sekretariat meldet sich.</span></div></sc-if>
+      <section class="sk-card" aria-labelledby="ap-info" style="display: flex; flex-direction: column; gap: 10px">
+        <div class="sk-cluster" style="flex-wrap: wrap"><h2 class="sk-h3 sk-grow" id="ap-info">Infoabend</h2><sc-if value="{{on_booked}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gebucht</span></sc-if></div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px">
+          <div style="flex: 1 1 220px; min-width: 0"><div class="sk-strong sk-num">Mittwoch, 20.01.2027, 19:30</div><div class="sk-sm sk-muted">Aula Spielhausen · {{seats}}</div></div>
+          <sc-if value="{{on_book_full_sibsent}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_booked}}">{{seatCta}}</button></sc-if>
+          <sc-if value="{{on_booked}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn" onClick="{{go_book}}">Absagen</button></sc-if>
+        </div>
+      </section>
+      <section class="sk-card" aria-labelledby="ap-trial" style="display: flex; flex-direction: column; gap: 10px">
+        <div><h2 class="sk-h3" id="ap-trial">Schnuppertag</h2><p class="sk-sm sk-muted" style="margin: 4px 0 0">{{trialText}}</p></div>
+        <ul style="list-style: none; margin: 0; padding: 0">
+          <sc-for list="{{trials}}" as="d" hint-placeholder-count="3">
+            <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--sk-border)">
+              <div style="flex: 1 1 150px; min-width: 0"><div class="sk-strong sk-num">{{d.when}}</div><div class="sk-sm sk-muted sk-num">08:30–12:00 · Lernwil</div></div>
+              <sc-if value="{{d.free}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn" aria-label="{{d.label}}" onClick="{{go_booked}}">{{d.cta}}</button></sc-if>
+              <sc-if value="{{d.mine}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gebucht</span><button type="button" class="sk-btn" aria-label="{{d.off}}" onClick="{{go_book}}">Absagen</button></sc-if>
+              <sc-if value="{{d.full}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Ausgebucht</span></sc-if>
+            </li>
+          </sc-for>
+        </ul>
+        <sc-if value="{{on_full}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Passt keiner der freien Tage? Schreiben Sie an buero@example.ch, wir finden einen Weg.</span></div></sc-if>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{on_wait}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card" aria-labelledby="ap-wait" style="display: flex; flex-direction: column; gap: 10px">
+        <div class="sk-cluster" style="flex-wrap: wrap"><h2 class="sk-h3 sk-grow" id="ap-wait">Zurzeit ist kein Platz frei</h2><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Auf der Warteliste</span></div>
+        <p style="margin: 0">Wir melden uns per E-Mail, sobald ein Platz frei wird. Geschwister von Kindern unserer Schule kommen zuerst, danach zählt das Datum der Anfrage.</p>
+        <p class="sk-sm sk-muted" style="margin: 0">Sie müssen nichts tun.</p>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{on_offer_other_check_siboffer}}" hint-placeholder-val="{{ false }}">
+      <sc-if value="{{on_other}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info sk-strong" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Sie haben angenommen, am 03.03.2027 um 20:12. Es fehlt noch Julien Dubois. Er hat einen eigenen Link per E-Mail bekommen.</span></div></sc-if>
+      <sc-if value="{{on_check}}" hint-placeholder-val="{{ false }}"><div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><div style="flex: 1; min-width: 0"><strong>Danke, Ihre Annahme ist angekommen.</strong><div>Wir prüfen den Platz und melden uns per E-Mail. Sie müssen nichts mehr tun.</div></div></div></sc-if>
+      <section class="sk-card" aria-labelledby="ap-offer" style="display: flex; flex-direction: column; gap: 14px">
+        <div class="sk-cluster" style="flex-wrap: wrap"><h2 class="sk-h2" id="ap-offer" style="flex: 1 1 200px">{{offerTitle}}</h2><sc-if value="{{on_offer_other_siboffer}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>gültig bis 16.03.2027</span></sc-if></div>
+        <dl class="sk-kv">
+          <dt>Schuljahr</dt><dd class="sk-num">16.08.2027 bis 30.07.2028</dd>
+          <dt>Halbtage</dt><dd>Montag bis Freitag am Vormittag</dd>
+          <dt>Schulgeld</dt><dd class="sk-num">{{fee}}</dd>
+          <sc-if value="{{on_siboffer}}" hint-placeholder-val="{{ false }}"><dt>Geschwisterrabatt</dt><dd class="sk-num">10 % (CHF 90.00) sind abgezogen</dd></sc-if>
+          <dt>Aufnahmegebühr</dt><dd class="sk-num">CHF 300.00, einmalig</dd>
+          <dt>Depot</dt><dd class="sk-num">CHF 1’000.00, beim Austritt zurück</dd>
+          <dt>Kündigung</dt><dd>3 Monate auf Ende eines Semesters</dd>
+        </dl>
+        <div class="sk-row" style="padding: 6px 4px 6px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block; overflow-wrap: anywhere">Schulvertrag.pdf</span><span class="sk-xs sk-muted sk-num" style="display: block">PDF · 1 Seite</span></span><a href="#datei" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Schulvertrag.pdf herunterladen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg></a></div>
+        <sc-if value="{{on_offer_siboffer}}" hint-placeholder-val="{{ false }}">
+          <fieldset style="border: 0; margin: 0; padding: 12px 0 0; min-width: 0; border-top: 1px solid var(--sk-border); display: flex; flex-direction: column; gap: 12px">
+            <legend class="sk-h3" style="float: left; padding: 0">Für den Schuleintritt</legend>
+            <div class="sk-field"><label class="sk-label" for="ap-bd">{{bdLabel}}</label><input class="sk-input" id="ap-bd" type="text" autocomplete="off" value="{{bdValue}}" inputmode="numeric"></div>
+            <sc-if value="{{on_offer}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ap-str">Strasse</label><input class="sk-input" id="ap-str" type="text" value="Rue du Lac" autocomplete="address-line1"></div><div class="sk-field"><label class="sk-label" for="ap-nr">Nummer (freiwillig)</label><input class="sk-input" id="ap-nr" type="text" autocomplete="off" value="7"></div></div>
+              <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ap-zip">PLZ</label><input class="sk-input" id="ap-zip" type="text" autocomplete="off" value="1700" inputmode="numeric"></div><div class="sk-field"><label class="sk-label" for="ap-city">Ort</label><input class="sk-input" id="ap-city" type="text" value="Fribourg" autocomplete="address-level2"></div></div>
+            </sc-if>
+          </fieldset>
+          <label class="sk-check" style="font-size: var(--sk-fs-md)"><input type="checkbox" checked style="flex: none">{{readText}}</label>
+          <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{go_refuse}}">Platz ablehnen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{accept}}">Vertrag annehmen</button></div>
+          <p class="sk-sm sk-muted" style="margin: 0">{{bothText}}</p>
+        </sc-if>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{on_accepted_already}}" hint-placeholder-val="{{ false }}">
+      <sc-if value="{{on_already}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info sk-strong" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Der Vertrag wurde bereits angenommen. Sie müssen nichts mehr tun.</span></div></sc-if>
+      <section class="sk-card" aria-labelledby="ap-yes" style="display: flex; flex-direction: column; gap: 12px">
+        <div class="sk-cluster" style="flex-wrap: wrap"><h2 class="sk-h2" id="ap-yes" style="flex: 1 1 200px">Willkommen an der Spiel-Schule</h2><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Vertrag angenommen</span></div>
+        <dl class="sk-kv"><dt>Sophie Dubois</dt><dd class="sk-num">angenommen am 03.03.2027, 20:12</dd><dt>Julien Dubois</dt><dd class="sk-num">angenommen am 04.03.2027, 07:45</dd></dl>
+        <div class="sk-row" style="padding: 6px 4px 6px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block; overflow-wrap: anywhere">Schulvertrag.pdf</span><span class="sk-xs sk-muted sk-num" style="display: block">PDF · 1 Seite</span></span><a href="#datei" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Schulvertrag.pdf herunterladen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg></a></div>
+        <h3 class="sk-h3" style="margin: 4px 0 0">Wie es weitergeht</h3>
+        <ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px"><li>Sie beide bekommen eine Einladung für das Elternportal.</li><li>Es kommen zwei Rechnungen: Aufnahmegebühr und Depot.</li><li>Vor den Sommerferien schreiben wir Ihnen zum ersten Schultag.</li></ul>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{on_expired}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card" aria-labelledby="ap-exp" style="display: flex; flex-direction: column; gap: 10px">
+        <h2 class="sk-h3" id="ap-exp">Das Angebot galt bis 16.03.2027</h2>
+        <div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><div style="flex: 1; min-width: 0"><strong>Angebot abgelaufen – Ihre Anfrage wurde an das Sekretariat gesendet.</strong><div>Die Schulleitung prüft, ob sie das Angebot verlängern kann. Sie bekommen die Antwort per E-Mail.</div></div></div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{on_withdraw_refuse}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-sheet" aria-labelledby="ap-wd" style="display: flex; flex-direction: column; gap: 14px">
+        <h2 class="sk-h2" id="ap-wd">{{leaveTitle}}</h2>
+        <p style="margin: 0">Der Platz wird sofort frei. Gebuchte Termine sagen wir für Sie ab. Nach 6 Monaten löschen wir alle Angaben.</p>
+        <label class="sk-check" style="font-size: var(--sk-fs-md)"><input type="checkbox" style="flex: none">Für das Schuljahr 2028/29 wieder auf die Warteliste setzen</label>
+        <p class="sk-xs sk-muted" style="margin: 0">Dann behalten wir Ihre Angaben bis zum Entscheid für 2028/29.</p>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Das Sekretariat wird informiert.</span></div>
+        <div class="sk-field"><label class="sk-label" for="ap-why">Grund (freiwillig)</label><textarea class="sk-input" id="ap-why" rows="2"></textarea></div>
+        <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{leaveBack}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--danger" onClick="{{leaveDo}}">{{leaveCta}}</button></div>
+      </section>
+    </sc-if>
+    <sc-if value="{{on_withdrawn_refused_declined}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card" aria-labelledby="ap-out" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 class="sk-h2" id="ap-out">{{outTitle}}</h2>
+        <p role="status" style="margin: 0">{{outText}}</p>
+        <p class="sk-sm sk-muted sk-num" style="margin: 0">Nach dem 01.09.2027 löschen wir alle Angaben. Danach gilt dieser Link nicht mehr.</p>
+        <label class="sk-check" style="font-size: var(--sk-fs-md)"><input type="checkbox" style="flex: none">Für das Schuljahr 2028/29 wieder auf die Warteliste setzen</label>
+        <p class="sk-xs sk-muted" style="margin: 0">Dann behalten wir Ihre Angaben bis zum Entscheid für 2028/29.</p>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{on_sibling}}" hint-placeholder-val="{{ false }}">
+      <header class="sk-pagehead"><div><a href="Home.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Start</a><h1 class="sk-h1">Geschwister anmelden</h1><p class="sk-muted" style="margin: 0">Deine Angaben kennen wir schon. Es fehlt nur dein Kind.</p></div></header>
+      <form class="sk-form sk-card" style="max-width: none; gap: 14px">
+        <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ap-sf">Vorname</label><input class="sk-input" id="ap-sf" type="text" autocomplete="off" value="Mila"></div><div class="sk-field"><label class="sk-label" for="ap-sl">Nachname</label><input class="sk-input" id="ap-sl" type="text" autocomplete="off" value="Keller"></div></div>
+        <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ap-sy">Geburtsjahr</label><input class="sk-input" id="ap-sy" type="text" autocomplete="off" value="2022" inputmode="numeric"></div><div class="sk-field"><label class="sk-label" for="ap-sv">Stufe</label><select class="sk-input" id="ap-sv"><option selected>Kindergarten</option><option>Spielgruppe</option><option>Primarschule</option><option>Orientierungsschule</option></select></div></div>
+        <div class="sk-field"><label class="sk-label" for="ap-ss">Gewünschter Eintritt</label><select class="sk-input" id="ap-ss"><option selected>16.08.2027 (Schuljahr 2027/28)</option><option>Schuljahr 2028/29</option></select></div>
+        <dl class="sk-kv"><dt>Haushalt</dt><dd>Keller, Seefeldstrasse 42, 8008 Zürich</dd><dt>Eltern</dt><dd>Mirjam Keller</dd><dt>Geschwister an der Schule</dt><dd>Nora (OS 8) und Leo (3. Klasse)</dd></dl>
+        <div class="sk-field"><label class="sk-label" for="ap-smsg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="ap-smsg" rows="2"></textarea></div>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Das Sekretariat wird informiert.</span></div>
+        <div class="sk-actions" style="justify-content: flex-end"><a href="Home.dc.html" class="sk-btn">Abbrechen</a><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_sibsent}}">Bewerbung senden</button></div>
+      </form>
+    </sc-if>
+
+    <sc-if value="{{canLeave}}" hint-placeholder-val="{{ false }}">
+      <div style="padding-top: 6px; border-top: 1px solid var(--sk-border)"><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{go_withdraw}}">Bewerbung zurückziehen</button></div>
+    </sc-if>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Termine buchen","options":["Termine buchen","Termine gebucht","Schnuppertag ausgebucht","Warteliste","Angebot","Angebot: zweiter Elternteil fehlt","Angebot: Platz wird geprüft","Vertrag angenommen","Schon angenommen","Angebot abgelaufen","Zurückziehen","Zurückgezogen","Angebot ablehnen","Angebot abgelehnt","Abgelehnt","Link nicht mehr gültig","Neuer Link angefordert","Familie der Schule: Geschwister anmelden","Familie der Schule: Stand","Familie der Schule: Angebot"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1040}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: '' };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    // the board states; buttons move between them with go()
+    const VIEWS = {
+      'Termine buchen': ['book', ''],
+      'Termine gebucht': ['booked', ''],
+      'Schnuppertag ausgebucht': ['full', ''],
+      'Warteliste': ['wait', ''],
+      'Angebot': ['offer', ''],
+      'Angebot: zweiter Elternteil fehlt': ['other', ''],
+      'Angebot: Platz wird geprüft': ['check', ''],
+      'Vertrag angenommen': ['accepted', ''],
+      'Schon angenommen': ['already', ''],
+      'Angebot abgelaufen': ['expired', ''],
+      'Zurückziehen': ['withdraw', ''],
+      'Zurückgezogen': ['withdrawn', ''],
+      'Angebot ablehnen': ['refuse', ''],
+      'Angebot abgelehnt': ['refused', ''],
+      'Abgelehnt': ['declined', ''],
+      'Link nicht mehr gültig': ['invalid', ''],
+      'Neuer Link angefordert': ['relink', ''],
+      'Familie der Schule: Geschwister anmelden': ['sibling', 'mirjam'],
+      'Familie der Schule: Stand': ['sibsent', 'mirjam'],
+      'Familie der Schule: Angebot': ['siboffer', 'mirjam']
+    };
+    const [want] = VIEWS[this.props.ansicht ?? 'Termine buchen'];
+    if (this._want !== want) { this._want = want; this.state.view = want; }
+    const view = this.state.view;
+    const on = (...keys) => keys.includes(view);
+    const go = (key) => () => this.setState({ view: key });
+    const PEOPLE = {
+      mirjam: ['guardian', 'Mirjam Keller', 'MK', 'Mutter von Nora und Leo']
+    };
+    const person = Object.values(VIEWS).find((v) => v[0] === view)[1];
+    const [part, who, initials, role] = PEOPLE[person] || ['', '', '', ''];
+    const bare = part === '';
+    const family = part === 'guardian';
+    const wrap = 'width: 100%; max-width: 760px; ' + (bare ? 'margin: 0 auto; ' : '') + 'display: flex; flex-direction: column; gap: 16px';
+    const running = !on('invalid', 'relink', 'sibling');
+    const child = family ? 'Mila Keller' : 'Émile Dubois';
+    const bdValue = family ? '23.11.2022' : '14.05.2022';
+    const bdLabel = family ? 'Geburtsdatum von Mila' : 'Geburtsdatum von Émile';
+    const at = on('book', 'booked', 'full', 'wait', 'sibsent') ? 1 : on('offer', 'other', 'check', 'expired', 'siboffer') ? 2 : 3;
+    const hasSteps = running && !on('withdraw', 'withdrawn', 'refuse', 'refused', 'declined');
+    const no = view === 'refuse';
+    const leaveTitle = no ? 'Angebot ablehnen?' : 'Bewerbung zurückziehen?';
+    const leaveCta = no ? 'Angebot ablehnen' : 'Bewerbung zurückziehen';
+    const leaveBack = () => this.setState({ view: no ? 'offer' : 'book' });
+    const leaveDo = () => this.setState({ view: no ? 'refused' : 'withdrawn' });
+    const steps = ['Anfrage', 'Kennen­lernen', 'Angebot', 'Vertrag'].map((n, i) => ({ name: n, done: i < at || on('accepted', 'already'), now: i === at && !on('accepted', 'already'), later: i > at }));
+    const seats = view === 'booked' ? '39 von 40 Plätzen frei' : '40 Plätze frei';
+    const seatCta = 'Platz buchen';
+    const trialText = family ? 'Mila verbringt einen Vormittag im Kindergarten. Wähl einen Tag.' : 'Émile verbringt einen Vormittag im Kindergarten. Bitte wählen Sie einen Tag.';
+    const trial = (when, state) => ({ when: when, free: state === 'free', mine: state === 'mine', full: state === 'full', cta: view === 'booked' ? 'Hierhin wechseln' : 'Buchen', label: 'Schnuppertag am ' + when + ' buchen', off: 'Schnuppertag am ' + when + ' absagen' });
+    const trials = [trial('Mittwoch, 03.02.2027', view === 'full' ? 'full' : 'free'), trial('Mittwoch, 10.02.2027', view === 'booked' ? 'mine' : view === 'full' ? 'full' : 'free'), trial('Mittwoch, 17.02.2027', 'free')];
+    const offerTitle = family ? 'Wir freuen uns auf Mila' : 'Wir freuen uns auf Émile';
+    const fee = family ? 'CHF 810.00 pro Monat, August bis Juni' : 'CHF 900.00 pro Monat, August bis Juni';
+    const readText = 'Ich habe den Vertrag gelesen und nehme ihn an.';
+    const bothText = family ? 'Mit deiner Annahme gilt der Vertrag. Mila erscheint danach gleich bei deinen Kindern.' : 'Beide Eltern nehmen den Vertrag an, je über den eigenen Link aus der E-Mail.';
+    const accept = () => this.setState({ view: family ? 'siboffer' : 'other' });
+    const outTitle = view === 'declined' ? 'Leider können wir keinen Platz anbieten' : view === 'refused' ? 'Sie haben das Angebot abgelehnt' : 'Ihre Bewerbung ist zurückgezogen';
+    const outText = view === 'declined' ? '«Im Kindergarten 2027/28 sind alle Plätze vergeben.» Karin Tobler, Schulleitung, 01.03.2027' : (view === 'refused' ? 'Abgelehnt' : 'Zurückgezogen') + ' am 01.03.2027. Danke, dass Sie uns Bescheid gegeben haben.';
+    const canLeave = on('book', 'booked', 'full', 'wait', 'other', 'expired', 'sibsent');
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1040px',
+      who: who, initials: initials, role: role,
+      is_guardian: part === 'guardian',
+      personal: part !== '', appClass: part ? 'sk-app' : 'sk-app sk-app--bare',
+      on_invalid_relink: on('invalid', 'relink'),
+      on_invalid: on('invalid'),
+      on_relink: on('relink'),
+      on_sibsent_siboffer: on('sibsent', 'siboffer'),
+      on_book_booked_full_sibsent: on('book', 'booked', 'full', 'sibsent'),
+      on_booked: on('booked'),
+      on_sibsent: on('sibsent'),
+      on_book_full_sibsent: on('book', 'full', 'sibsent'),
+      on_full: on('full'),
+      on_wait: on('wait'),
+      on_offer_other_check_siboffer: on('offer', 'other', 'check', 'siboffer'),
+      on_other: on('other'),
+      on_check: on('check'),
+      on_offer_other_siboffer: on('offer', 'other', 'siboffer'),
+      on_siboffer: on('siboffer'),
+      on_offer_siboffer: on('offer', 'siboffer'),
+      on_offer: on('offer'),
+      on_accepted_already: on('accepted', 'already'),
+      on_already: on('already'),
+      on_expired: on('expired'),
+      on_withdraw_refuse: on('withdraw', 'refuse'),
+      on_withdrawn_refused_declined: on('withdrawn', 'refused', 'declined'),
+      on_sibling: on('sibling'),
+      go_relink: go('relink'),
+      go_booked: go('booked'),
+      go_book: go('book'),
+      go_refuse: go('refuse'),
+      go_sibsent: go('sibsent'),
+      go_withdraw: go('withdraw'),
+      bare: bare, wrap: wrap, running: running, child: child, bdValue: bdValue, bdLabel: bdLabel, hasSteps: hasSteps, leaveTitle: leaveTitle, leaveCta: leaveCta, leaveBack: leaveBack, leaveDo: leaveDo, steps: steps, seats: seats, seatCta: seatCta, trialText: trialText, trials: trials, offerTitle: offerTitle, fee: fee, readText: readText, bothText: bothText, accept: accept, outTitle: outTitle, outText: outText, canLeave: canLeave
+    };
+  }
+}
+</script>
+</body>
+</html>

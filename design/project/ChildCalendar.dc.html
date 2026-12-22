@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Kalender des Kindes</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{initials}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Home.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="#childcalendar" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Kalender</a>
+    <a href="Announcements.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>Post</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{initials}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <h1 class="sk-h1">Kalender von {{kid}}</h1>
+        <div class="sk-sm sk-muted sk-cluster" style="gap: 6px"><span class="sk-live" aria-hidden="true"></span>Live, aus allen Bereichen der Schule</div>
+      </div>
+      <sc-if value="{{two}}" hint-placeholder-val="{{ false }}">
+        <div class="sk-seg" role="group" aria-label="Kind"><button type="button" aria-pressed="true">Leo</button><button type="button" aria-pressed="false">Nora</button></div>
+      </sc-if>
+    </header>
+
+    <div class="sk-cluster" style="flex-wrap: wrap; gap: 10px">
+      <div class="sk-seg" role="group" aria-label="Ansicht" style="display: flex; flex: 1 1 280px; max-width: 420px">
+        <button type="button" aria-pressed="{{isAgenda}}" onClick="{{go_agenda}}">Agenda</button>
+        <button type="button" aria-pressed="{{isWeek}}" onClick="{{go_week}}">Woche</button>
+        <button type="button" aria-pressed="{{isMonth}}" onClick="{{go_month}}">Monat</button>
+      </div>
+      <div class="sk-cluster" style="gap: 4px">
+        <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Zurück"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <span class="sk-strong sk-num" role="status" style="text-align: center">{{span}}</span>
+        <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Weiter"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button type="button" class="sk-btn">Heute</button>
+      </div>
+    </div>
+
+    <sc-if value="{{on_week_none_info}}" hint-placeholder-val="{{ true }}">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; align-items: start">
+        <sc-for list="{{days}}" as="d" hint-placeholder-count="3">
+          <section class="sk-card" aria-label="{{d.long}}" style="{{d.box}}">
+            <h2 class="sk-h3 sk-num">{{d.name}}</h2>
+            <sc-if value="{{d.empty}}" hint-placeholder-val="{{ false }}"><p class="sk-sm sk-muted" style="margin: 0">{{d.why}}</p></sc-if>
+            <sc-for list="{{d.items}}" as="e" hint-placeholder-count="3">
+              <div style="{{e.box}}">
+                <span style="display: flex; gap: 6px; align-items: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="{{e.icon}}"/></svg><span class="sk-sm sk-strong" style="min-width: 0; overflow-wrap: anywhere">{{e.title}}</span></span>
+                <span class="sk-xs sk-num" style="display: block; padding-left: 26px">{{e.time}}</span>
+              </div>
+            </sc-for>
+          </section>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{on_agenda}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 14px; max-width: 760px">
+        <sc-for list="{{agendaDays}}" as="d" hint-placeholder-count="3">
+          <section aria-label="{{d.long}}" style="display: flex; flex-direction: column; gap: 6px">
+            <h2 class="sk-h3 sk-num">{{d.long}}</h2>
+            <ul class="sk-list">
+              <sc-for list="{{d.items}}" as="e" hint-placeholder-count="3"><li><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; color: var(--sk-primary-text)"><path d="{{e.icon}}"/></svg><span class="sk-list-main"><span class="sk-list-title">{{e.title}}</span><span class="sk-list-meta">{{e.kind}}</span></span><span class="sk-sm sk-num" style="text-align: right">{{e.time}}</span></li></sc-for>
+            </ul>
+          </section>
+        </sc-for>
+        <button type="button" class="sk-btn" style="align-self: flex-start">Weitere Tage laden</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{on_month}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-cols">
+        <section class="sk-card" aria-label="Oktober 2026" style="flex: 2 1 420px; min-width: 0; padding: 10px">
+          <table style="width: 100%; border-collapse: collapse; table-layout: fixed">
+            <thead><tr><sc-for list="{{heads}}" as="h" hint-placeholder-count="3"><th scope="col" class="sk-xs sk-muted" style="padding: 6px 2px; text-align: center">{{h}}</th></sc-for></tr></thead>
+            <tbody>
+              <sc-for list="{{weeks}}" as="w" hint-placeholder-count="3"><tr><sc-for list="{{w.days}}" as="c" hint-placeholder-count="3"><td style="padding: 2px; vertical-align: top"><button type="button" aria-label="{{c.label}}" aria-pressed="{{c.on}}" style="{{c.style}}"><span class="sk-num sk-strong">{{c.n}}</span><span class="sk-xs sk-only-phone sk-num">{{c.count}}</span><sc-for list="{{c.names}}" as="t" hint-placeholder-count="3"><span class="sk-xs sk-only-desk" style="overflow-wrap: anywhere">{{t}}</span></sc-for></button></td></sc-for></tr></sc-for>
+            </tbody>
+          </table>
+        </section>
+        <section aria-labelledby="cc-day" style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+          <h2 class="sk-h3 sk-num" id="cc-day">Dienstag, 06.10.2026</h2>
+          <ul class="sk-list"><sc-for list="{{tuesday}}" as="e" hint-placeholder-count="3"><li><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; color: var(--sk-primary-text)"><path d="{{e.icon}}"/></svg><span class="sk-list-main"><span class="sk-list-title">{{e.title}}</span><span class="sk-list-meta">{{e.kind}}</span></span><span class="sk-sm sk-num" style="text-align: right">{{e.time}}</span></li></sc-for></ul>
+        </section>
+      </div>
+    </sc-if>
+
+    <section class="sk-card" aria-labelledby="cc-exp" style="max-width: 760px; display: flex; flex-direction: column; gap: 10px">
+      <h2 class="sk-h3" id="cc-exp">Kalender exportieren</h2>
+      <p class="sk-sm sk-muted" style="margin: 0">Im Kalender stehen nur neutrale Titel, nie ein Grund für eine Absenz.</p>
+      <div class="sk-actions"><a href="#ics" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>.ics herunterladen</a><a href="Account.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Kalender abonnieren</a></div>
+    </section>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Woche","options":["Woche","Monat","Agenda","Ferienwoche","Elternteil nur mit Leserecht"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1260}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: '' };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    // the board states; buttons move between them with go()
+    const VIEWS = {
+      'Woche': ['week', 'mirjam'],
+      'Monat': ['month', 'mirjam'],
+      'Agenda': ['agenda', 'mirjam'],
+      'Ferienwoche': ['none', 'mirjam'],
+      'Elternteil nur mit Leserecht': ['info', 'daniel']
+    };
+    const [want] = VIEWS[this.props.ansicht ?? 'Woche'];
+    if (this._want !== want) { this._want = want; this.state.view = want; }
+    const view = this.state.view;
+    const on = (...keys) => keys.includes(view);
+    const go = (key) => () => this.setState({ view: key });
+    const PEOPLE = {
+      mirjam: ['guardian', 'Mirjam Keller', 'MK', 'Mutter von Nora und Leo'],
+      daniel: ['guardian', 'Daniel Graf', 'DG', 'Vater von Lina, nur Information']
+    };
+    const person = Object.values(VIEWS).find((v) => v[0] === view)[1];
+    const [part, who, initials, role] = PEOPLE[person] || ['', '', '', ''];
+    const two = person === 'mirjam';
+    const kid = two ? 'Leo' : 'Lina';
+    const isAgenda = view === 'agenda';
+    const isMonth = view === 'month';
+    const isWeek = on('week', 'none', 'info');
+    const span = isMonth ? 'Oktober 2026' : isAgenda ? 'ab 05.10.2026' : view === 'none' ? '12.–16.10.2026' : '05.–09.10.2026';
+    const KIND = {
+      half: ['Stundenplan', 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2'], mod: ['Modul', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
+      meal: ['Mittagstisch', 'M7 3v7a2 2 0 0 1-4 0V3M5 12v9M5 3v5M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z'], bus: ['Bus', 'M5 5h14v12H5zM5 12h14M8 20v-3M16 20v-3'],
+      care: ['Hort', 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z'], gone: ['Absenz', 'M6 12h12'], event: ['Anlass', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
+      talk: ['Elterngespräch', 'M4 5h16v11H10l-5 4v-4H4z'], free: ['Ferien', 'M12 3v2M12 19v2M3 12h2M19 12h2M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z']
+    };
+    const LOUD = { gone: 'var(--sk-warn-soft)', event: 'var(--sk-accent-soft)', talk: 'var(--sk-accent-soft)', free: 'var(--sk-sunken)' };
+    const ev = (k, title, time) => ({ kind: KIND[k][0] === title ? '' : KIND[k][0], icon: KIND[k][1], title: title, time: time, box: 'padding: 6px 8px; border-radius: var(--sk-r); background: ' + (LOUD[k] || 'var(--sk-primary-soft)') });
+    const monday = [ev('bus', 'Bus Route Nord', '07:35'), ev('half', 'Unterricht', '08:30–12:00'), ev('mod', 'Werken', '09:45–10:45'), ev('meal', 'Mittagstisch', '12:00–13:15')];
+    const tuesday = [ev('bus', 'Bus Route Nord', '07:35'), ev('event', 'Herbstwald­ausflug', '08:30–15:30'), ev('care', 'Hort', '15:30–18:00')];
+    const day = (name, long, items, why, today) => ({ name: name, long: long, items: items, empty: !items.length, why: why || 'Keine Einträge', box: 'padding: 10px; display: flex; flex-direction: column; gap: 8px' + (today ? '; box-shadow: inset 0 0 0 2px var(--sk-primary)' : '') });
+    const school = [
+      day('Mo 05.10.', 'Montag, 05.10.2026', monday, '', true), day('Di 06.10.', 'Dienstag, 06.10.2026', tuesday),
+      day('Mi 07.10.', 'Mittwoch, 07.10.2026', [ev('half', 'Unterricht', '08:45–11:45'), ev('talk', 'Elterngespräch', '16:00–16:30')]),
+      day('Do 08.10.', 'Donnerstag, 08.10.2026', [ev('gone', 'Leo – Abgemeldet', 'ganzer Tag')]), day('Fr 09.10.', 'Freitag, 09.10.2026', [], 'Kein Unterricht für Leo')
+    ];
+    const holiday = [ev('free', 'Herbstferien', 'ganzer Tag')];
+    const lina = [['Mo 05.10.', 'Montag, 05.10.2026'], ['Di 06.10.', 'Dienstag, 06.10.2026'], ['Mi 07.10.', 'Mittwoch, 07.10.2026'], ['Do 08.10.', 'Donnerstag, 08.10.2026'], ['Fr 09.10.', 'Freitag, 09.10.2026']]
+      .map((x, i) => day(x[0], x[1], i === 2 ? [ev('half', 'Kindergarten', '08:30–12:00'), ev('event', 'Theaterbesuch in Thun', '13:00–16:00')] : [ev('half', 'Kindergarten', '08:30–12:00')], '', i === 0));
+    const days = view === 'info' ? lina : view === 'none' ? ['Mo 12.10.', 'Di 13.10.', 'Mi 14.10.', 'Do 15.10.', 'Fr 16.10.'].map((n) => day(n, n + '2026', holiday)) : school;
+    const agendaDays = school.slice(0, 4).concat([day('', 'Montag, 12.10.2026', [ev('free', 'Herbstferien', 'bis 23.10.')])]);
+    const heads = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
+    const MARK = { 1: ['Unterricht'], 5: ['Unterricht', 'Werken', 'Mittagstisch'], 6: ['Herbstwald­ausflug', 'Hort'], 7: ['Unterricht', 'Elterngespräch'], 8: ['Abgemeldet'], 26: ['Unterricht'], 27: ['Unterricht'], 28: ['Unterricht'], 29: ['Unterricht'] };
+    const cell = (n) => {
+      const off = n >= 12 && n <= 23; const inMonth = n > 0; const names = off ? ['Ferien'] : inMonth ? MARK[n] || [] : [];
+      return { n: String(inMonth ? n : 30 + n), names: names, count: off ? 'Ferien' : names.length ? '•'.repeat(names.length) : '', on: n === 6, label: (inMonth ? n + '. Oktober 2026' : (30 + n) + '. September 2026') + (names.length ? ': ' + names.join(', ') : ''),
+        style: 'display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; min-height: ' + (phone ? '56px' : '92px') + '; padding: 6px 2px; border: ' + (n === 6 ? '2px solid var(--sk-primary)' : '1px solid var(--sk-border)') + '; border-radius: var(--sk-r); background: ' + (off ? 'var(--sk-sunken)' : 'var(--sk-surface)') + '; color: ' + (inMonth ? 'var(--sk-text)' : 'var(--sk-muted)') + '; font: inherit; cursor: pointer' };
+    };
+    const weeks = [[-2, -1, 0, 1, 2], [5, 6, 7, 8, 9], [12, 13, 14, 15, 16], [19, 20, 21, 22, 23], [26, 27, 28, 29, 30]].map((w) => ({ days: w.map(cell) }));
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1260px',
+      who: who, initials: initials, role: role,
+      on_week_none_info: on('week', 'none', 'info'),
+      on_agenda: on('agenda'),
+      on_month: on('month'),
+      go_agenda: go('agenda'),
+      go_week: go('week'),
+      go_month: go('month'),
+      two: two, kid: kid, isAgenda: isAgenda, isMonth: isMonth, isWeek: isWeek, span: span, tuesday: tuesday, days: days, agendaDays: agendaDays, heads: heads, weeks: weeks
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Einwilligungen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{initials}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Home.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="ChildCalendar.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Kalender</a>
+    <a href="Announcements.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>Post</a>
+    <a href="Account.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{initials}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <a href="Account.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Konto</a>
+        <h1 class="sk-h1">Einwilligungen</h1>
+        <p class="sk-sm sk-muted" style="margin: 0">{{lead}}</p>
+      </div>
+      <sc-if value="{{two}}" hint-placeholder-val="{{ false }}"><div class="sk-seg" role="group" aria-label="Kind"><button type="button" aria-pressed="true">Leo</button><button type="button" aria-pressed="false">Nora</button></div></sc-if>
+    </header>
+
+    <div class="sk-cols">
+      <section class="sk-card" aria-labelledby="co-photo" style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+        <div><h2 class="sk-h3" id="co-photo">Fotos von {{kid}}</h2><p class="sk-sm sk-muted" style="margin: 4px 0 0">Wer darf Fotos sehen, auf denen man {{kid}} erkennt? Ohne Einwilligung veröffentlicht die Schule keine.</p></div>
+        <sc-if value="{{on_read}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Du kannst die Einwilligungen lesen. Ändern kann sie nur, wer für Lina einwilligen darf.</span></div></sc-if>
+        <ul style="list-style: none; margin: 0; padding: 0">
+          <sc-for list="{{photos}}" as="p" hint-placeholder-count="3">
+            <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--sk-border)">
+              <sc-if value="{{p.edit}}" hint-placeholder-val="{{ false }}"><label class="sk-switch" style="flex: 1 1 200px; min-width: 0"><input type="checkbox" checked="{{p.on}}" onChange="{{p.flip}}"><span></span><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">{{p.name}}</span><span class="sk-xs sk-muted" style="display: block">{{p.who}}</span></span></label></sc-if>
+              <sc-if value="{{p.fixed}}" hint-placeholder-val="{{ false }}"><span style="flex: 1 1 200px; min-width: 0"><span class="sk-strong" style="display: block">{{p.name}}</span><span class="sk-xs sk-muted" style="display: block">{{p.who}}</span></span></sc-if>
+              <sc-if value="{{p.on}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{p.state}}</span></sc-if><sc-if value="{{p.off}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>{{p.state}}</span></sc-if>
+            </li>
+          </sc-for>
+        </ul>
+        <sc-if value="{{on_ask}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-banner" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px"><strong>Einwilligung für «Klasse» widerrufen?</strong><span>Fotos, auf denen Leo markiert ist, werden innert einer Minute für alle ausgeblendet. Die anderen Fotos bleiben sichtbar.</span><span class="sk-actions"><button type="button" class="sk-btn" onClick="{{go_saved}}">Behalten</button><button type="button" class="sk-btn sk-btn--danger" onClick="{{go_gone}}">Widerrufen</button></span></div></div>
+        </sc-if>
+        <div class="sk-sm sk-strong" role="status">{{status}}</div>
+      </section>
+
+      <section class="sk-card" aria-labelledby="co-forms" style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+        <h2 class="sk-h3" id="co-forms">Formulare der Schule</h2>
+        <ul class="sk-list">
+          <sc-for list="{{forms}}" as="f" hint-placeholder-count="3">
+            <a href="AnnouncementDetail.dc.html" style="align-items: flex-start"><span class="sk-list-main"><span class="sk-list-title">{{f.title}}</span><span class="sk-list-meta sk-num">{{f.meta}}</span><span><sc-if value="{{f.open}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen, Antwort bis 30.09.</span></sc-if><sc-if value="{{f.yes}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Eingewilligt</span></sc-if><sc-if value="{{f.no}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Nicht eingewilligt</span></sc-if></span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a>
+          </sc-for>
+        </ul>
+      </section>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Einwilligungen","options":["Einwilligungen","erteilt","widerrufen: bestätigen","widerrufen","nur lesen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: '' };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    // the board states; buttons move between them with go()
+    const VIEWS = {
+      'Einwilligungen': ['edit', 'mirjam'],
+      'erteilt': ['saved', 'mirjam'],
+      'widerrufen: bestätigen': ['ask', 'mirjam'],
+      'widerrufen': ['gone', 'mirjam'],
+      'nur lesen': ['read', 'daniel']
+    };
+    const [want] = VIEWS[this.props.ansicht ?? 'Einwilligungen'];
+    if (this._want !== want) { this._want = want; this.state.view = want; }
+    const view = this.state.view;
+    const on = (...keys) => keys.includes(view);
+    const go = (key) => () => this.setState({ view: key });
+    const PEOPLE = {
+      mirjam: ['guardian', 'Mirjam Keller', 'MK', 'Mutter von Nora und Leo'],
+      daniel: ['guardian', 'Daniel Graf', 'DG', 'Vater von Lina, nur Information']
+    };
+    const person = Object.values(VIEWS).find((v) => v[0] === view)[1];
+    const [part, who, initials, role] = PEOPLE[person] || ['', '', '', ''];
+    const two = person === 'mirjam';
+    const kid = two ? 'Leo' : 'Lina';
+    const edit = view !== 'read';
+    const lead = edit ? 'Du kannst jede Einwilligung jederzeit ändern oder widerrufen.' : 'Was für Lina gilt.';
+    const given = on('saved', 'ask');
+    const photo = (name, w, yes, state, flip) => ({ name: name, who: w, on: yes, off: !yes, state: state, edit: edit, fixed: !edit, flip: flip });
+    const photos = [
+      photo('Klasse', 'Familien und Lehrpersonen der eigenen Klasse', edit ? given : true, given ? 'Erteilt am 21.09.2026' : !edit ? 'Erteilt' : view === 'gone' ? 'Widerrufen heute, 14:20' : 'Keine Einwilligung', () => this.setState({ view: given ? 'ask' : 'saved' })),
+      photo('Schule', 'Alle Familien und Mitarbeitenden', false, 'Keine Einwilligung', () => this.setState({ view: 'saved' })),
+      photo('Öffentlich', 'Website, Flyer und Zeitung', false, 'Keine Einwilligung', () => this.setState({ view: 'saved' }))
+    ];
+    const status = view === 'saved' ? 'Gespeichert: Fotos von Leo dürfen in der Klasse erscheinen.' : view === 'gone' ? 'Widerrufen. Fotos von Leo sind spätestens um 14:21 ausgeblendet. Du bekommst eine Bestätigung.' : '';
+    const form = (title, meta, state) => ({ title: title, meta: meta, open: state === 'open', yes: state === 'yes', no: state === 'no' });
+    const forms = two ? [form('Schwimmen im See', 'Von dir am 24.08.2026', 'yes'), form('Zahnkontrolle in der Schule', 'Von dir am 24.08.2026', 'no')]
+      : [form('Theaterbesuch in Thun', 'Miriam Hofer · 18.09.2026', 'open')];
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px',
+      who: who, initials: initials, role: role,
+      on_read: on('read'),
+      on_ask: on('ask'),
+      go_saved: go('saved'),
+      go_gone: go('gone'),
+      two: two, kid: kid, lead: lead, photos: photos, status: status, forms: forms
+    };
+  }
+}
+</script>
+</body>
+</html>

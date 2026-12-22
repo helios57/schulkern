@@ -21,6 +21,11 @@ SECTIONS = [
         ('MyWeek', 'My week and calendar export'), ('SelfModule', 'Propose a self module'), ('Completions', 'Module completions'), ('SelfReflection', 'Self-reflection'),
         ('Reports', 'Epoch and year report'), ('ReportPdf', 'PDF: epoch report (A4)'), ('ReportYearPdf', 'PDF: year report (A4)'),
         ('WeekPlanPdf', 'PDF: week plan (A4)'), ('CataloguePdf', 'PDF: module catalogue (A4)')]),
+    ('Communication', [
+        ('Announcements', 'Announcements'), ('AnnouncementEdit', 'Write an announcement'), ('AnnouncementDetail', 'Announcement: read, register, receipts'), ('Messages', 'Messages'),
+        ('Conferences', 'Conferences'), ('ChildCalendar', 'Child calendar'), ('Consents', 'Consents'), ('Volunteers', 'Volunteer shifts'), ('PhoneList', 'Class phone list')]),
+    ('Admission', [
+        ('Inquiry', 'Public inquiry'), ('Applicant', 'Applicant page'), ('Admissions', 'Admissions'), ('TrialFeedback', 'Trial days and feedback'), ('ContractPdf', 'PDF: school contract (A4)')]),
     ('Teachers and coaches: create, release, decide', [
         ('Modules', 'My modules'), ('ModuleEdit', 'Create a module'), ('OfferingEdit', 'Offer for an epoch and release'),
         ('TeacherWeek', 'Teacher: my week'), ('TeacherModule', 'Participants and completion'), ('ControlSheetPdf', 'PDF: control sheet (A4)'),

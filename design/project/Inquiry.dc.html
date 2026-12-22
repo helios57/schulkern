@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Anfrage für einen Schulplatz</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="{{lang}}" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app sk-app--bare">
+
+
+  <main class="sk-main">
+    <div class="sk-cluster" style="flex-wrap: wrap; gap: 10px; width: 100%; max-width: 680px; margin: 0 auto">
+      <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div><span class="sk-strong sk-grow">Spiel-Schule</span>
+      <div class="sk-seg" role="group" aria-label="{{t.language}}">
+        <sc-for list="{{langs}}" as="l" hint-placeholder-count="3"><button type="button" lang="{{l.id}}" aria-label="{{l.name}}" aria-pressed="{{l.on}}" onClick="{{l.pick}}">{{l.short}}</button></sc-for>
+      </div>
+    </div>
+
+    <div style="width: 100%; max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px">
+      <sc-if value="{{on_form_error_busy}}" hint-placeholder-val="{{ true }}">
+        <header style="display: flex; flex-direction: column; gap: 6px">
+          <h1 class="sk-h1">{{t.title}}</h1>
+          <p style="margin: 0">{{t.lead}}</p>
+        </header>
+        <sc-if value="{{on_busy}}" hint-placeholder-val="{{ false }}"><div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><strong>{{t.busy1}}</strong><div>{{t.busy2}}</div></div></div></sc-if>
+        <sc-if value="{{on_error}}" hint-placeholder-val="{{ false }}"><div class="sk-row" role="status" style="align-items: flex-start; padding: 10px 12px; border-color: var(--sk-danger); color: var(--sk-danger)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span class="sk-strong">{{t.errors}}</span></div></sc-if>
+        <form class="sk-form" style="max-width: none; gap: 16px">
+          <fieldset class="sk-card" style="margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+            <legend class="sk-h3" style="float: left; padding: 0">{{t.child}}</legend>
+            <div class="sk-fieldrow">
+              <div class="sk-field"><label class="sk-label" for="iq-cf">{{t.first}}</label><input class="sk-input" id="iq-cf" type="text" autocomplete="off" value="Émile"></div>
+              <div class="sk-field"><label class="sk-label" for="iq-cl">{{t.last}}</label><input class="sk-input" id="iq-cl" type="text" autocomplete="off" value="Dubois"></div>
+            </div>
+            <div class="sk-fieldrow">
+              <div class="sk-field"><label class="sk-label" for="iq-year">{{t.born}}</label><input class="sk-input" id="iq-year" type="text" inputmode="numeric" autocomplete="off" value="2022"></div>
+              <div class="sk-field"><label class="sk-label" for="iq-level">{{t.level}}</label><select class="sk-input" id="iq-level"><sc-for list="{{t.levels}}" as="o" hint-placeholder-count="3"><option>{{o}}</option></sc-for></select></div>
+            </div>
+            <div class="sk-field"><label class="sk-label" for="iq-start">{{t.start}}</label><select class="sk-input" id="iq-start"><sc-for list="{{t.years}}" as="o" hint-placeholder-count="3"><option>{{o}}</option></sc-for></select></div>
+          </fieldset>
+
+          <fieldset class="sk-card" style="margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+            <legend class="sk-h3" style="float: left; padding: 0">{{t.you}}</legend>
+            <div class="sk-fieldrow">
+              <div class="sk-field"><label class="sk-label" for="iq-gf">{{t.first}}</label><input class="sk-input" id="iq-gf" type="text" autocomplete="given-name" value="Sophie"></div>
+              <div class="sk-field"><label class="sk-label" for="iq-gl">{{t.last}}</label><input class="sk-input" id="iq-gl" type="text" autocomplete="family-name" value="Dubois"></div>
+            </div>
+            <div class="sk-field"><label class="sk-label" for="iq-mail">{{t.mail}}</label>
+              <input class="sk-input" id="iq-mail" type="email" inputmode="email" autocomplete="email" value="{{mailValue}}" aria-invalid="{{missing}}" aria-describedby="iq-me iq-mh">
+              <sc-if value="{{on_error}}" hint-placeholder-val="{{ false }}"><div class="sk-error" id="iq-me"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span>{{t.mailErr}}</span></div></sc-if>
+              <div class="sk-help" id="iq-mh">{{t.mailHelp}}</div></div>
+            <div class="sk-field"><label class="sk-label" for="iq-tel">{{t.phone}}</label><input class="sk-input" id="iq-tel" type="tel" autocomplete="tel" value=""></div>
+            <label class="sk-switch"><input type="checkbox" checked="{{second}}" onChange="{{toggleSecond}}"><span></span>{{t.second}}</label>
+            <sc-if value="{{second}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-fieldrow">
+                <div class="sk-field"><label class="sk-label" for="iq-sn">{{t.secondName}}</label><input class="sk-input" id="iq-sn" type="text" autocomplete="off" value="Julien Dubois"></div>
+                <div class="sk-field"><label class="sk-label" for="iq-sm">{{t.secondMail}}</label><input class="sk-input" id="iq-sm" type="email" inputmode="email" autocomplete="off" value="julien.dubois@example.ch"></div>
+              </div>
+            </sc-if>
+            <div class="sk-field"><label class="sk-label" for="iq-msg">{{t.message}}</label><textarea class="sk-input" id="iq-msg" rows="3" aria-describedby="iq-msgh"></textarea><div class="sk-help" id="iq-msgh">{{t.messageHelp}}</div></div>
+          </fieldset>
+
+          <section class="sk-card" aria-labelledby="iq-priv" style="display: flex; flex-direction: column; gap: 10px">
+            <h2 class="sk-h3" id="iq-priv">{{t.privacy}}</h2>
+            <ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px"><sc-for list="{{t.facts}}" as="f" hint-placeholder-count="3"><li>{{f}}</li></sc-for></ul>
+            <a href="#datenschutz" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start">{{t.privacyLink}}</a>
+            <label class="sk-check" style="font-size: var(--sk-fs-md)"><input type="checkbox" checked="{{agreed}}" aria-invalid="{{missing}}" style="flex: none">{{t.agree}}</label>
+            <sc-if value="{{on_error}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span>{{t.agreeErr}}</span></div></sc-if>
+          </section>
+          <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{go_sent}}">{{t.send}}</button>
+        </form>
+      </sc-if>
+
+      <sc-if value="{{on_sent}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-card" style="display: flex; flex-direction: column; gap: 12px">
+          <span style="color: var(--sk-ok)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>
+          <h1 class="sk-h1">{{t.thanks}}</h1>
+          <p role="status" style="margin: 0">{{t.thanks1}} <strong style="overflow-wrap: anywhere">sophie.dubois@example.ch</strong>. {{t.thanks2}}</p>
+          <h2 class="sk-h3" style="margin: 8px 0 0">{{t.next}}</h2>
+          <ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px"><sc-for list="{{t.nexts}}" as="f" hint-placeholder-count="3"><li>{{f}}</li></sc-for></ol>
+          <p class="sk-sm sk-muted" style="margin: 0">{{t.noMail}}</p>
+        </section>
+      </sc-if>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Formular","options":["Formular","Angaben fehlen","Gesendet","Zu viele Anfragen"],"section":"Board state"},"sprache":{"editor":"enum","default":"Deutsch","options":["Deutsch","Français"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1620}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: '' };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    // the board states; buttons move between them with go()
+    const VIEWS = {
+      'Formular': ['form', ''],
+      'Angaben fehlen': ['error', ''],
+      'Gesendet': ['sent', ''],
+      'Zu viele Anfragen': ['busy', '']
+    };
+    const [want] = VIEWS[this.props.ansicht ?? 'Formular'];
+    if (this._want !== want) { this._want = want; this.state.view = want; }
+    const view = this.state.view;
+    const on = (...keys) => keys.includes(view);
+    const go = (key) => () => this.setState({ view: key });
+    const TEXT = {
+      de: {
+        language: 'Sprache', title: 'Anfrage für einen Schulplatz', lead: 'Erzählen Sie uns kurz, für wen Sie einen Platz suchen. Sie brauchen kein Konto.',
+        busy1: 'Gerade kommen sehr viele Anfragen an.', busy2: 'Ihre Angaben stehen noch im Formular. Bitte senden Sie es in ein paar Minuten nochmals.',
+        errors: 'Bitte prüfen Sie die 2 markierten Stellen.', child: 'Ihr Kind', first: 'Vorname', last: 'Nachname', born: 'Geburtsjahr', level: 'Stufe', start: 'Gewünschter Eintritt',
+        levels: ['Kindergarten', 'Spielgruppe', 'Primarschule', 'Orientierungsschule'], years: ['16.08.2027 (Schuljahr 2027/28)', 'Schuljahr 2028/29'],
+        you: 'Sie', mail: 'E-Mail', mailErr: 'Bitte geben Sie eine vollständige E-Mail-Adresse ein.', mailHelp: 'Hierhin schicken wir die Bestätigung und Ihren persönlichen Link.', phone: 'Telefon (freiwillig)',
+        second: 'Zweiten Elternteil angeben', secondName: 'Vorname und Nachname', secondMail: 'E-Mail', message: 'Was möchten Sie uns sagen? (freiwillig)', messageHelp: 'Bitte schreiben Sie nichts über die Gesundheit. Das besprechen wir persönlich.',
+        privacy: 'Was mit Ihren Angaben passiert', facts: ['Wir brauchen sie nur, um Ihre Anfrage zu beantworten.', 'Nur Personen, die für die Aufnahme zuständig sind, lesen sie.', 'Kommt Ihr Kind nicht zu uns, löschen wir alles 6 Monate nach dem Entscheid.', 'Sie können Ihre Anfrage jederzeit über Ihren Link zurückziehen.'],
+        privacyLink: 'Ganze Datenschutzerklärung lesen', agree: 'Ich habe gelesen, was mit meinen Angaben passiert.', agreeErr: 'Bitte bestätigen Sie den Hinweis.', send: 'Anfrage senden',
+        thanks: 'Danke für Ihre Anfrage', thanks1: 'Wir haben eine Bestätigung geschickt an', thanks2: 'Darin steht Ihr persönlicher Link.', next: 'Wie es weitergeht',
+        nexts: ['Über Ihren Link buchen Sie den Infoabend und einen Schnuppertag.', 'Danach melden wir uns mit einem Entscheid.'], noMail: 'Keine E-Mail bekommen? Schauen Sie im Spam-Ordner nach oder schreiben Sie an buero@example.ch.'
+      },
+      fr: {
+        language: 'Langue', title: 'Demande de place à l’école', lead: 'Dites-nous en quelques mots pour qui vous cherchez une place. Vous n’avez pas besoin de compte.',
+        busy1: 'Nous recevons beaucoup de demandes en ce moment.', busy2: 'Vos données sont encore dans le formulaire. Merci de l’envoyer de nouveau dans quelques minutes.',
+        errors: 'Merci de vérifier les 2 endroits marqués.', child: 'Votre enfant', first: 'Prénom', last: 'Nom', born: 'Année de naissance', level: 'Degré', start: 'Entrée souhaitée',
+        levels: ['École enfantine', 'Groupe de jeu', 'École primaire', 'Cycle d’orientation'], years: ['16.08.2027 (année scolaire 2027/28)', 'Année scolaire 2028/29'],
+        you: 'Vous', mail: 'E-mail', mailErr: 'Merci d’indiquer une adresse e-mail complète.', mailHelp: 'Nous y envoyons la confirmation et votre lien personnel.', phone: 'Téléphone (facultatif)',
+        second: 'Indiquer un deuxième parent', secondName: 'Prénom et nom', secondMail: 'E-mail', message: 'Que souhaitez-vous nous dire ? (facultatif)', messageHelp: 'Merci de ne rien écrire sur la santé. Nous en parlons de vive voix.',
+        privacy: 'Ce que deviennent vos données', facts: ['Nous les utilisons seulement pour répondre à votre demande.', 'Seules les personnes chargées des admissions les lisent.', 'Si votre enfant ne vient pas chez nous, nous effaçons tout 6 mois après la décision.', 'Vous pouvez retirer votre demande en tout temps avec votre lien.'],
+        privacyLink: 'Lire toute la déclaration de protection des données', agree: 'J’ai lu ce que deviennent mes données.', agreeErr: 'Merci de confirmer cette information.', send: 'Envoyer la demande',
+        thanks: 'Merci pour votre demande', thanks1: 'Nous avons envoyé une confirmation à', thanks2: 'Elle contient votre lien personnel.', next: 'La suite',
+        nexts: ['Avec votre lien, vous réservez la soirée d’information et une journée d’essai.', 'Ensuite, nous vous donnons une réponse.'], noMail: 'Pas d’e-mail reçu ? Regardez dans vos indésirables ou écrivez à buero@example.ch.'
+      }
+    };
+    const asked = this.props.sprache === 'Français' ? 'fr' : 'de';
+    if (this._lang !== asked) { this._lang = asked; this.state.lang = asked; }
+    const lang = this.state.lang;
+    const t = TEXT[lang];
+    const langs = [['de', 'Deutsch'], ['fr', 'Français'], ['it', 'Italiano'], ['en', 'English']].map((x) => ({ id: x[0], short: x[0].toUpperCase(), name: x[1], on: lang === x[0], pick: () => this.setState({ lang: TEXT[x[0]] ? x[0] : lang }) }));
+    const second = this.state.second ?? view !== 'error';
+    const toggleSecond = () => this.setState({ second: !second });
+    const agreed = on('form', 'busy');
+    const missing = view === 'error';
+    const mailValue = missing ? 'sophie.dubois@' : 'sophie.dubois@example.ch';
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1620px',
+      on_form_error_busy: on('form', 'error', 'busy'),
+      on_busy: on('busy'),
+      on_error: on('error'),
+      on_sent: on('sent'),
+      go_sent: go('sent'),
+      t: t, langs: langs, second: second, toggleSecond: toggleSecond, agreed: agreed, missing: missing, mailValue: mailValue,
+      lang: lang
+    };
+  }
+}
+</script>
+</body>
+</html>

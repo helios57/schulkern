@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Schnuppertage</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{initials}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Home.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="#trialfeedback" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Schnuppertage</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{initials}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+
+  <main class="sk-main">
+    <sc-if value="{{on_list_none}}" hint-placeholder-val="{{ true }}">
+      <header><h1 class="sk-h1">Schnuppertage</h1><p class="sk-sm sk-muted" style="margin: 4px 0 0">Kinder, die dir für einen Schnuppertag zugeteilt sind.</p></header>
+    </sc-if>
+    <sc-if value="{{on_list}}" hint-placeholder-val="{{ true }}">
+      <ul class="sk-list" aria-label="Schnuppertage" style="max-width: 720px">
+        <sc-for list="{{visits}}" as="v" hint-placeholder-count="3">
+          <a href="#rueckmeldung" onClick="{{go_form}}"><span class="sk-list-main"><span class="sk-list-meta sk-num">{{v.when}}</span><span class="sk-list-title">{{v.name}}</span><span class="sk-list-meta">{{v.level}}</span><span><sc-if value="{{v.open}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Rückmeldung offen</span></sc-if><sc-if value="{{v.done}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Erfasst</span></sc-if><sc-if value="{{v.soon}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Kommt noch</span></sc-if></span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a>
+        </sc-for>
+      </ul>
+    </sc-if>
+    <sc-if value="{{on_none}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-card sk-empty" style="max-width: 720px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg><div class="sk-strong">Kein Schnuppertag geplant.</div><div>Sobald dir das Sekretariat ein Kind zuteilt, steht es hier.</div></div>
+    </sc-if>
+    <sc-if value="{{on_form_saved}}" hint-placeholder-val="{{ false }}">
+      <header style="display: flex; flex-direction: column; gap: 4px"><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start" onClick="{{go_list}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Schnuppertage</button><div class="sk-over sk-num">Schnuppertag vom 10.02.2027</div><h1 class="sk-h1">Émile Dubois</h1><div class="sk-muted">Kindergarten · geboren 2022 · spricht Französisch</div></header>
+      <sc-if value="{{on_saved}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info sk-strong" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Gespeichert um 13:20. Das Sekretariat und die Schulleitung sehen deine Rückmeldung.</span></div></sc-if>
+      <form class="sk-form sk-card" style="max-width: 720px; gap: 14px">
+        <div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span style="flex: 1; min-width: 0">Nur das Sekretariat und die Schulleitung lesen deine Rückmeldung. Die Familie und die Finanzen sehen sie nie.</span></div>
+        <div class="sk-field"><label class="sk-label" for="tf-soc">Soziale Integration</label><textarea class="sk-input" id="tf-soc" rows="3">{{soc}}</textarea></div>
+        <div class="sk-field"><label class="sk-label" for="tf-lang">Sprache</label><textarea class="sk-input" id="tf-lang" rows="3">{{lng}}</textarea></div>
+        <div class="sk-field"><label class="sk-label" for="tf-note">Notizen</label><textarea class="sk-input" id="tf-note" rows="3">{{rest}}</textarea><div class="sk-help">Bitte keine Angaben zur Gesundheit.</div></div>
+        <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{go_list}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_saved}}">Speichern</button></div>
+      </form>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Liste","options":["Liste","Rückmeldung erfassen","Rückmeldung gespeichert","Keine Schnuppertage"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: '' };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    // the board states; buttons move between them with go()
+    const VIEWS = {
+      'Liste': ['list', 'lukas'],
+      'Rückmeldung erfassen': ['form', 'lukas'],
+      'Rückmeldung gespeichert': ['saved', 'lukas'],
+      'Keine Schnuppertage': ['none', 'lukas']
+    };
+    const [want] = VIEWS[this.props.ansicht ?? 'Liste'];
+    if (this._want !== want) { this._want = want; this.state.view = want; }
+    const view = this.state.view;
+    const on = (...keys) => keys.includes(view);
+    const go = (key) => () => this.setState({ view: key });
+    const PEOPLE = {
+      lukas: ['teacher', 'Lukas Meier', 'LM', 'Lehrperson und Coach']
+    };
+    const person = Object.values(VIEWS).find((v) => v[0] === view)[1];
+    const [part, who, initials, role] = PEOPLE[person] || ['', '', '', ''];
+    const visit = (when, name, level, state) => ({ when: when, name: name, level: level, open: state === 'open', done: state === 'done', soon: state === 'soon' });
+    const visits = [visit('Mittwoch, 10.02.2027, 08:30', 'Émile Dubois', 'Kindergarten', 'open'), visit('Mittwoch, 17.02.2027, 08:30', 'Lio Marti', '1. Klasse', 'soon'), visit('Mittwoch, 03.02.2027, 08:30', 'Ava Brügger', 'Kindergarten', 'done')];
+    const soc = 'Hat nach kurzer Zeit mitgespielt und beim Aufräumen geholfen.';
+    const lng = 'Versteht viel Deutsch, antwortet auf Französisch.';
+    const rest = 'Baut gern und ausdauernd.';
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px',
+      who: who, initials: initials, role: role,
+      on_list_none: on('list', 'none'),
+      on_list: on('list'),
+      on_none: on('none'),
+      on_form_saved: on('form', 'saved'),
+      on_saved: on('saved'),
+      go_form: go('form'),
+      go_list: go('list'),
+      go_saved: go('saved'),
+      visits: visits, soc: soc, lng: lng, rest: rest
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Mitteilung schreiben</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{initials}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <sc-if value="{{is_teacher}}" hint-placeholder-val="{{ true }}">
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Home.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Announcements.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>Post</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  </sc-if>
+  <sc-if value="{{is_office}}" hint-placeholder-val="{{ true }}">
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Announcements.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>Post</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+  </sc-if>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{initials}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <sc-if value="{{on_event_file_group_office_photos_photosok_consent}}" hint-placeholder-val="{{ true }}"><a href="Announcements.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Mitteilungen</a></sc-if>
+        <sc-if value="{{on_change_cancel}}" hint-placeholder-val="{{ false }}"><a href="AnnouncementDetail.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Herbstwaldausflug</a></sc-if>
+        <h1 class="sk-h1">{{heading}}</h1>
+      </div>
+    </header>
+
+    <sc-if value="{{on_event_file_group_office_photos_photosok_consent_change}}" hint-placeholder-val="{{ true }}">
+    <form class="sk-form" style="max-width: 760px; gap: 14px">
+      <section class="sk-card" aria-labelledby="ae-what" style="display: flex; flex-direction: column; gap: 14px">
+        <h2 class="sk-h3" id="ae-what">Inhalt</h2>
+        <sc-if value="{{on_event_file_group_office_photos_photosok_consent}}" hint-placeholder-val="{{ true }}">
+          <div class="sk-seg" role="group" aria-label="Art der Mitteilung" style="display: flex">
+            <button type="button" aria-pressed="{{isLetter}}" onClick="{{go_group}}">Mitteilung</button>
+            <button type="button" aria-pressed="{{isEvent}}" onClick="{{go_event}}">Anlass</button>
+            <button type="button" aria-pressed="{{isConsent}}" onClick="{{go_consent}}">Einwilligung</button>
+          </div>
+        </sc-if>
+        <div class="sk-field"><label class="sk-label" for="ae-title">Titel</label><input class="sk-input" id="ae-title" type="text" autocomplete="off" value="{{title}}"></div>
+        <div class="sk-field"><label class="sk-label" for="ae-text">Text</label><textarea class="sk-input" id="ae-text" rows="4">{{text}}</textarea></div>
+        <sc-if value="{{on_event_file_change}}" hint-placeholder-val="{{ true }}">
+          <div class="sk-fieldrow">
+            <div class="sk-field"><label class="sk-label" for="ae-date">Datum</label><input class="sk-input" id="ae-date" type="text" autocomplete="off" value="06.10.2026" inputmode="numeric"><div class="sk-help">Dienstag</div></div>
+            <div class="sk-fieldrow">
+              <div class="sk-field"><label class="sk-label" for="ae-from">Von</label><input class="sk-input sk-num" id="ae-from" type="text" inputmode="numeric" autocomplete="off" value="{{from}}"></div>
+              <div class="sk-field"><label class="sk-label" for="ae-to">Bis</label><input class="sk-input" id="ae-to" type="text" autocomplete="off" value="15:30" inputmode="numeric"></div>
+            </div>
+          </div>
+          <div class="sk-field"><label class="sk-label" for="ae-place">Treffpunkt</label><input class="sk-input" id="ae-place" type="text" autocomplete="off" value="Haupteingang Spielhausen"></div>
+        </sc-if>
+      </section>
+
+      <sc-if value="{{on_event_file_group_office_photos_photosok_consent}}" hint-placeholder-val="{{ true }}">
+        <section class="sk-card" aria-labelledby="ae-to-h" style="display: flex; flex-direction: column; gap: 14px">
+          <h2 class="sk-h3" id="ae-to-h">Empfänger</h2>
+          <div class="sk-fieldrow">
+            <div class="sk-field"><label class="sk-label" for="ae-aud">An</label>
+              <select class="sk-input" id="ae-aud" value="{{audience}}"><sc-for list="{{audiences}}" as="a" hint-placeholder-count="3"><option value="{{a.id}}">{{a.name}}</option></sc-for></select></div>
+            <sc-if value="{{on_event_file_photos_photosok_consent}}" hint-placeholder-val="{{ true }}">
+              <div class="sk-field"><label class="sk-label" for="ae-cls">Klasse</label><select class="sk-input" id="ae-cls"><option selected>{{myClass}}</option></select></div>
+            </sc-if>
+            <sc-if value="{{on_office}}" hint-placeholder-val="{{ false }}">
+              <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0"><legend class="sk-label" style="padding: 0">Klassen</legend>
+                <sc-for list="{{classes}}" as="c" hint-placeholder-count="3"><label class="sk-check"><input type="checkbox" checked="{{c.on}}">{{c.name}}</label></sc-for>
+              </fieldset>
+            </sc-if>
+            <sc-if value="{{on_group}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-field"><label class="sk-label" for="ae-kid">Kind hinzufügen</label><input class="sk-input" id="ae-kid" type="search" autocomplete="off" placeholder="Name suchen"></div>
+            </sc-if>
+          </div>
+          <sc-if value="{{on_group}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-field"><label class="sk-label" for="ae-group">Name der Gruppe</label><input class="sk-input" id="ae-group" type="text" autocomplete="off" value="Waldgruppe"></div>
+            <ul aria-label="Kinder der Gruppe" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+              <sc-for list="{{kids}}" as="k" hint-placeholder-count="3"><li class="sk-row" style="padding: 4px 4px 4px 12px"><span class="sk-grow"><span class="sk-strong">{{k.name}}</span> <span class="sk-xs sk-muted">{{k.cls}}</span></span><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{k.label}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li></sc-for>
+            </ul>
+          </sc-if>
+          <p class="sk-sm" style="margin: 0"><span class="sk-strong sk-num">{{reach}}</span> <span class="sk-muted">Eltern nur mit Leserecht sehen die Mitteilung im Portal, bekommen aber keinen Hinweis.</span></p>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{on_event_file_change}}" hint-placeholder-val="{{ true }}">
+        <section class="sk-card" aria-labelledby="ae-reg" style="display: flex; flex-direction: column; gap: 14px">
+          <h2 class="sk-h3" id="ae-reg">Anmeldung</h2>
+          <label class="sk-switch"><input type="checkbox" checked><span></span>Familien melden ihr Kind an</label>
+          <div class="sk-field"><label class="sk-label" for="ae-due">Anmelden bis</label><input class="sk-input" id="ae-due" type="text" autocomplete="off" value="02.10.2026" inputmode="numeric"><div class="sk-help">Danach geht eine Anmeldung als Anfrage an dich.</div></div>
+          <div class="sk-field"><label class="sk-label" for="ae-q">Frage mit Ja oder Nein (freiwillig)</label><input class="sk-input" id="ae-q" type="text" autocomplete="off" value="Braucht Regenstiefel der Schule?"></div>
+          <button type="button" class="sk-btn" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Weitere Frage</button>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{on_consent}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-card" aria-labelledby="ae-con" style="display: flex; flex-direction: column; gap: 14px">
+          <h2 class="sk-h3" id="ae-con">Einwilligung</h2>
+          <div class="sk-field"><label class="sk-label" for="ae-cq">Wozu wird eingewilligt?</label><input class="sk-input" id="ae-cq" type="text" autocomplete="off" value="Mein Kind darf nach dem Theaterbesuch direkt am Bahnhof Thun abgeholt werden."></div>
+          <div class="sk-field"><label class="sk-label" for="ae-cdue">Antwort bis</label><input class="sk-input" id="ae-cdue" type="text" autocomplete="off" value="30.09.2026" inputmode="numeric"><div class="sk-help">Es zählt die Antwort einer Person mit dem Recht einzuwilligen. Pro Kind genügt eine Antwort.</div></div>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{on_event_file_change_group_office}}" hint-placeholder-val="{{ true }}">
+        <section class="sk-card" aria-labelledby="ae-files" style="display: flex; flex-direction: column; gap: 10px">
+          <h2 class="sk-h3" id="ae-files">Anhänge</h2>
+          <sc-if value="{{on_event_change_file}}" hint-placeholder-val="{{ true }}"><div class="sk-row" style="padding: 6px 4px 6px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block; overflow-wrap: anywhere">Packliste-Herbstwald.pdf</span><span class="sk-xs sk-muted sk-num" style="display: block">PDF · 180 KB</span></span><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Packliste-Herbstwald.pdf entfernen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></sc-if>
+          <sc-if value="{{on_file}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-row" style="padding: 6px 4px 6px 12px; border-color: var(--sk-danger)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block; overflow-wrap: anywhere">Waldkarte.pdf</span><span class="sk-xs sk-muted" style="display: block">Nicht übernommen</span></span><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Waldkarte.pdf entfernen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+            <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span>Diese Datei ist kein echtes PDF. Erlaubt sind PDF, JPEG und PNG bis 10 MB.</span></div>
+          </sc-if>
+          <button type="button" class="sk-btn" style="align-self: flex-start" onClick="{{go_file}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12l6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l7-7"/></svg>Datei anhängen</button>
+          <div class="sk-help" style="margin: 0">PDF, JPEG oder PNG, höchstens 10 MB pro Datei.</div>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{on_photos_photosok}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-card" aria-labelledby="ae-ph" style="display: flex; flex-direction: column; gap: 12px">
+          <div><h2 class="sk-h3" id="ae-ph">Fotos</h2><p class="sk-sm sk-muted" style="margin: 4px 0 0">Markiere alle Kinder, die man erkennt. Sichtbar für: die Familien der 3./4. Klasse (Publikum «Klasse»).</p></div>
+          <sc-if value="{{on_photos}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-banner" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px"><strong>Veröffentlichen angehalten: Für ein Kind fehlt die Foto-Einwilligung.</strong><span>Alina Tanner auf Foto 3, Publikum «Klasse». Nur du siehst diesen Hinweis. Ohne Einwilligung kann das Foto nicht erscheinen.</span><button type="button" class="sk-btn" style="align-self: flex-start" onClick="{{go_photosok}}">Foto 3 aus der Serie entfernen</button></div></div>
+          </sc-if>
+          <sc-if value="{{on_photosok}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info sk-strong" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Foto 3 ist entfernt. Alle markierten Kinder haben eine Einwilligung.</span></div></sc-if>
+          <ul aria-label="Fotos der Serie" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px">
+            <sc-for list="{{pics}}" as="p" hint-placeholder-count="3">
+              <li style="{{p.style}}">
+                <div role="img" aria-label="{{p.alt}}" style="display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; border-radius: var(--sk-r); background: var(--sk-sunken); color: var(--sk-muted)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/><circle cx="15" cy="9" r="1.500"/></svg></div>
+                <div class="sk-cluster"><span class="sk-strong sk-sm sk-grow">{{p.name}}</span><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{p.del}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+                <div class="sk-cluster" style="gap: 6px"><sc-for list="{{p.tags}}" as="t" hint-placeholder-count="3"><sc-if value="{{t.ok}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{t.n}}</span></sc-if><sc-if value="{{t.no}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg>{{t.n}}</span></sc-if></sc-for></div>
+                <button type="button" class="sk-btn" aria-label="{{p.tag}}">Kinder markieren</button>
+              </li>
+            </sc-for>
+          </ul>
+          <button type="button" class="sk-btn" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Fotos hinzufügen</button>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{on_event_file_group_office_photos_photosok_consent}}" hint-placeholder-val="{{ true }}"><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{tell}} Die E-Mail nennt nur das Thema, kein Kind.</span></div></sc-if>
+      <sc-if value="{{on_change}}" hint-placeholder-val="{{ false }}">
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die angemeldeten Familien (7 Kinder) werden informiert: Beginn 08:30 → 09:00.</span></div>
+        <div class="sk-field"><label class="sk-label" for="ae-msg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="ae-msg" rows="2">Der Bus fährt neu eine halbe Stunde später.</textarea></div>
+      </sc-if>
+      <div class="sk-actions" style="justify-content: flex-end">
+        <sc-if value="{{on_event_file_group_office_photos_photosok_consent}}" hint-placeholder-val="{{ true }}">
+          <button type="button" class="sk-btn">Entwurf speichern</button>
+          <button type="button" class="sk-btn sk-btn--primary">Veröffentlichen</button>
+        </sc-if>
+        <sc-if value="{{on_change}}" hint-placeholder-val="{{ false }}">
+          <a href="AnnouncementDetail.dc.html" class="sk-btn">Abbrechen</a>
+          <button type="button" class="sk-btn sk-btn--primary">Änderung speichern</button>
+        </sc-if>
+      </div>
+      <sc-if value="{{on_change}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-card" aria-labelledby="ae-off" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px">
+          <div style="flex: 1 1 240px; min-width: 0"><h2 class="sk-h3" id="ae-off">Anlass absagen</h2><p class="sk-sm sk-muted" style="margin: 0">Der Anlass bleibt als abgesagt sichtbar und verschwindet aus den Kalendern.</p></div>
+          <button type="button" class="sk-btn sk-btn--danger" onClick="{{go_cancel}}">Anlass absagen</button>
+        </section>
+      </sc-if>
+    </form>
+    </sc-if>
+
+    <sc-if value="{{on_cancel}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-sheet" aria-labelledby="ae-ch" style="max-width: 560px; display: flex; flex-direction: column; gap: 14px">
+        <h2 class="sk-h2" id="ae-ch">Herbstwaldausflug absagen?</h2>
+        <p style="margin: 0">Dienstag, 06.10.2026, 09:00–15:30. 7 Kinder sind angemeldet. Die Anmeldungen bleiben in deiner Liste.</p>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die angemeldeten Familien werden informiert.</span></div>
+        <div class="sk-field"><label class="sk-label" for="ae-cmsg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="ae-cmsg" rows="2">Der Sturm hat Bäume im Wald umgeworfen. Wir suchen ein neues Datum.</textarea></div>
+        <div class="sk-actions" style="justify-content: flex-end">
+          <button type="button" class="sk-btn" onClick="{{go_change}}">Zurück</button>
+          <button type="button" class="sk-btn sk-btn--danger">Anlass absagen</button>
+        </div>
+      </section>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Anlass","options":["Anlass","Anhang nicht erlaubt","Mitteilung an eine Gruppe","Fotos: Einwilligung fehlt","Fotos: entfernt","Sekretariat: mehrere Klassen","Einwilligungsformular","Anlass ändern","Anlass absagen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: '' };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    // the board states; buttons move between them with go()
+    const VIEWS = {
+      'Anlass': ['event', 'lukas'],
+      'Anhang nicht erlaubt': ['file', 'lukas'],
+      'Mitteilung an eine Gruppe': ['group', 'lukas'],
+      'Fotos: Einwilligung fehlt': ['photos', 'lukas'],
+      'Fotos: entfernt': ['photosok', 'lukas'],
+      'Sekretariat: mehrere Klassen': ['office', 'andrea'],
+      'Einwilligungsformular': ['consent', 'miriam'],
+      'Anlass ändern': ['change', 'lukas'],
+      'Anlass absagen': ['cancel', 'lukas']
+    };
+    const [want] = VIEWS[this.props.ansicht ?? 'Anlass'];
+    if (this._want !== want) { this._want = want; this.state.view = want; }
+    const view = this.state.view;
+    const on = (...keys) => keys.includes(view);
+    const go = (key) => () => this.setState({ view: key });
+    const PEOPLE = {
+      lukas: ['teacher', 'Lukas Meier', 'LM', 'Lehrperson und Coach'],
+      andrea: ['office', 'Andrea Brunner', 'AB', 'Sekretariat'],
+      miriam: ['teacher', 'Miriam Hofer', 'MH', 'Lehrperson und Coach']
+    };
+    const person = Object.values(VIEWS).find((v) => v[0] === view)[1];
+    const [part, who, initials, role] = PEOPLE[person] || ['', '', '', ''];
+    const isEvent = on('event', 'file', 'change');
+    const isConsent = view === 'consent';
+    const isLetter = on('group', 'office', 'photos', 'photosok');
+    const staff = part === 'teacher';
+    const audiences = (staff ? [['class', 'Meine Klasse'], ['module', 'Teilnehmende eines Moduls'], ['group', 'Eigene Gruppe']]
+      : [['school', 'Ganze Schule'], ['level', 'Eine Stufe'], ['class', 'Eine oder mehrere Klassen'], ['module', 'Teilnehmende eines Moduls'], ['group', 'Eigene Gruppe']]).map((a) => ({ id: a[0], name: a[1] }));
+    const myClass = isConsent ? 'Basisstufe' : '3./4. Klasse';
+    const heading = { change: 'Anlass ändern', cancel: 'Anlass absagen' }[view] || 'Mitteilung schreiben';
+    const title = isEvent ? 'Herbstwaldausflug' : { group: 'Waldgruppe: Treffpunkt und Kleidung', office: 'Bibliothek: neue Öffnungszeiten', consent: 'Theaterbesuch in Thun' }[view] || 'Fotos vom Klassenfest';
+    const text = isEvent ? 'Wir verbringen einen Tag im Wald, bauen Unterstände und kochen am Feuer. Bitte gebt die Packliste mit.'
+      : { group: 'Die Waldgruppe trifft sich ab nächster Woche am Waldrand. Bitte lange Hosen und feste Schuhe anziehen.', office: 'Die Bibliothek ist neu auch am Mittwoch über Mittag offen.', consent: 'Wir besuchen am 07.10.2026 das Theater in Thun. Die Vorstellung endet um 16:00.' }[view] || 'Drei Bilder vom Klassenfest im September.';
+    const from = view === 'change' ? '09:00' : '08:30';
+    const audience = view === 'group' ? 'group' : 'class';
+    const classes = ['Basisstufe', '3./4. Klasse', '5./6. Klasse'].map((n) => ({ name: n, on: n !== 'Basisstufe' }));
+    const kids = [{ name: 'Leo Keller', cls: '3. Klasse', label: 'Leo Keller entfernen' }, { name: 'Mael Wyss', cls: '4. Klasse', label: 'Mael Wyss entfernen' }];
+    const reach = view === 'group' ? '2 Kinder · 3 Haushalte.' : view === 'office' ? '20 Kinder · 21 Haushalte.' : isConsent ? '11 Kinder · 11 Haushalte.' : '9 Kinder · 10 Haushalte.';
+    const tell = view === 'group' ? 'Die 3 Haushalte der Waldgruppe werden informiert.' : view === 'office' ? 'Die Familien der zwei Klassen werden informiert.' : isConsent ? 'Die Familien der Basisstufe werden informiert.' : 'Die Familien der 3./4. Klasse werden informiert.';
+    const pic = (i, tags, bad) => ({ name: 'Foto ' + i, alt: 'Vorschau von Foto ' + i, del: 'Foto ' + i + ' entfernen', tag: 'Kinder auf Foto ' + i + ' markieren', tags: tags.map((n) => ({ n: n, ok: n !== bad, no: n === bad })), style: 'min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid ' + (bad ? 'var(--sk-danger)' : 'var(--sk-border)') + '; border-radius: calc(var(--sk-r) + 4px)' });
+    const pics = [pic(1, ['Leo Keller']), pic(2, ['Mael Wyss', 'Leo Keller'])].concat(view === 'photos' ? [pic(3, ['Alina Tanner'], 'Alina Tanner')] : []);
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1720px',
+      who: who, initials: initials, role: role,
+      is_teacher: part === 'teacher', is_office: part === 'office',
+      on_event_file_group_office_photos_photosok_consent: on('event', 'file', 'group', 'office', 'photos', 'photosok', 'consent'),
+      on_change_cancel: on('change', 'cancel'),
+      on_event_file_group_office_photos_photosok_consent_change: on('event', 'file', 'group', 'office', 'photos', 'photosok', 'consent', 'change'),
+      on_event_file_change: on('event', 'file', 'change'),
+      on_event_file_photos_photosok_consent: on('event', 'file', 'photos', 'photosok', 'consent'),
+      on_office: on('office'),
+      on_group: on('group'),
+      on_consent: on('consent'),
+      on_event_file_change_group_office: on('event', 'file', 'change', 'group', 'office'),
+      on_event_change_file: on('event', 'change', 'file'),
+      on_file: on('file'),
+      on_photos_photosok: on('photos', 'photosok'),
+      on_photos: on('photos'),
+      on_photosok: on('photosok'),
+      on_change: on('change'),
+      on_cancel: on('cancel'),
+      go_group: go('group'),
+      go_event: go('event'),
+      go_consent: go('consent'),
+      go_file: go('file'),
+      go_photosok: go('photosok'),
+      go_cancel: go('cancel'),
+      go_change: go('change'),
+      isEvent: isEvent, isConsent: isConsent, isLetter: isLetter, audiences: audiences, myClass: myClass, heading: heading, title: title, text: text, from: from, audience: audience, classes: classes, kids: kids, reach: reach, tell: tell, pics: pics
+    };
+  }
+}
+</script>
+</body>
+</html>

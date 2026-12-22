@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Aufnahme</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{initials}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="#admissions" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM14 12h.5"/></svg>Aufnahme</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{initials}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+
+  <main class="sk-main">
+    <sc-if value="{{on_board_empty_dates_queue_report}}" hint-placeholder-val="{{ true }}">
+      <header class="sk-pagehead"><div>
+        <h1 class="sk-h1">Aufnahme</h1>
+        <nav class="sk-tabs" aria-label="Aufnahme">
+          <sc-for list="{{tabsList}}" as="b" hint-placeholder-count="3"><button type="button" class="sk-btn sk-btn--ghost" aria-current="{{b.cur}}" onClick="{{b.go}}" style="{{b.style}}">{{b.name}}</button></sc-for>
+        </nav>
+      </div></header>
+    </sc-if>
+
+    <sc-if value="{{on_board_empty_queue}}" hint-placeholder-val="{{ true }}">
+      <section aria-labelledby="ad-cap" style="display: flex; flex-direction: column; gap: 8px">
+        <div class="sk-cluster" style="flex-wrap: wrap"><h2 class="sk-h3" id="ad-cap" style="flex: 1 1 160px">Zugesagte Plätze</h2><div class="sk-cluster"><label class="sk-vh" for="ad-year">Eintrittsjahr</label><select class="sk-input" id="ad-year" style="width: auto"><option selected>2027/28</option><option>2028/29</option></select><span class="sk-live" role="img" aria-label="Live"></span></div></div>
+        <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 10px">
+          <sc-for list="{{caps}}" as="c" hint-placeholder-count="3"><li class="sk-card" style="min-width: 0; padding: 12px; display: flex; flex-direction: column; gap: 6px"><span class="sk-sm sk-muted">{{c.name}}</span><span class="sk-num sk-strong" style="font-size: var(--sk-fs-lg)">{{c.of}}</span><span class="sk-meter" role="img" aria-label="{{c.label}}"><span style="{{c.bar}}"></span></span></li></sc-for>
+        </ul>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{on_board}}" hint-placeholder-val="{{ true }}">
+      <section aria-label="Bewerbungen nach Stand" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; align-items: start">
+        <sc-for list="{{stages}}" as="s" hint-placeholder-count="3">
+          <section aria-label="{{s.name}}" style="min-width: 0; display: flex; flex-direction: column; gap: 6px">
+            <h2 class="sk-h3">{{s.name}} <span class="sk-muted sk-num">{{s.n}}</span></h2>
+            <sc-if value="{{s.none}}" hint-placeholder-val="{{ false }}"><p class="sk-sm sk-muted" style="margin: 0">Niemand</p></sc-if>
+            <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+              <sc-for list="{{s.items}}" as="a" hint-placeholder-count="3"><li><button type="button" class="sk-row" onClick="{{go_one}}" style="width: 100%; padding: 10px; align-items: flex-start; text-align: left"><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span class="sk-strong">{{a.name}}</span><span class="sk-xs sk-muted sk-num">{{a.meta}}</span><sc-if value="{{a.fresh}}" hint-placeholder-val="{{ false }}"><span><span class="sk-chip sk-chip--primary">Neu</span></span></sc-if><sc-if value="{{a.sib}}" hint-placeholder-val="{{ false }}"><span><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Geschwister</span></span></sc-if><sc-if value="{{a.todo}}" hint-placeholder-val="{{ false }}"><span><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>{{a.todoText}}</span></span></sc-if></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></button></li></sc-for>
+            </ul>
+          </section>
+        </sc-for>
+      </section>
+    </sc-if>
+    <sc-if value="{{on_empty}}" hint-placeholder-val="{{ false }}"><div class="sk-card sk-empty"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM14 12h.5"/></svg><div class="sk-strong">Noch keine Anfrage für 2027/28.</div><div>Familien stellen ihre Anfrage ohne Konto auf der Seite «Anfrage für einen Schulplatz».</div><a href="Inquiry.dc.html" class="sk-btn">Formular ansehen</a></div></sc-if>
+
+    <sc-if value="{{on_one_trialdone_decide_late_over_offer_decline}}" hint-placeholder-val="{{ false }}">
+      <header class="sk-pagehead"><div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start" onClick="{{go_board}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Aufnahme</button><div class="sk-over">Bewerbung vom 12.01.2027</div><h1 class="sk-h1">Émile Dubois</h1><div class="sk-cluster" style="flex-wrap: wrap; gap: 6px"><span class="sk-chip sk-chip--primary">{{state}}</span><sc-if value="{{on_over}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Vertrag angenommen</span></sc-if></div></div></header>
+    </sc-if>
+
+    <sc-if value="{{on_late}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-sheet" aria-labelledby="ad-late" style="max-width: 720px; display: flex; flex-direction: column; gap: 14px">
+        <h2 class="sk-h2" id="ad-late">Angebot verlängern?</h2>
+        <div class="sk-banner" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px"><strong>Angebot abgelaufen am 16.03.2027</strong><span>Sophie Dubois hat den Link am 18.03.2027 geöffnet. Der Platz ist noch frei (11 / 12).</span></div></div>
+        <div class="sk-field"><label class="sk-label" for="ad-till">Neu gültig bis</label><input class="sk-input" id="ad-till" type="text" autocomplete="off" value="30.03.2027" inputmode="numeric"></div>
+        <div class="sk-field"><label class="sk-label" for="ad-lr">Begründung</label><input class="sk-input" id="ad-lr" type="text" autocomplete="off" value="Die Familie war in den Ferien."><div class="sk-help">Steht im Protokoll und in der E-Mail an die Familie.</div></div>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Sophie und Julien Dubois werden per E-Mail informiert.</span></div>
+        <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn">Nicht verlängern</button><button type="button" class="sk-btn sk-btn--primary">Angebot verlängern</button></div>
+      </section>
+    </sc-if>
+    <sc-if value="{{on_over}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-sheet" aria-labelledby="ad-over" style="max-width: 720px; display: flex; flex-direction: column; gap: 14px">
+        <h2 class="sk-h2" id="ad-over">Émile aufnehmen?</h2>
+        <div class="sk-banner" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px"><strong>Kindergarten voll (12/12)</strong><span>Beide Eltern haben den Vertrag angenommen, am 03.03. und 04.03.2027. Mit Émile sind es 13 von 12.</span></div></div>
+        <div class="sk-field"><label class="sk-label" for="ad-or">Begründung</label><input class="sk-input" id="ad-or" type="text" autocomplete="off" value="Die Zusage war vor der letzten Aufnahme gemacht."></div>
+        <div><div class="sk-label">Beim Aufnehmen entstehen</div><ul class="sk-sm" style="margin: 4px 0 0; padding-left: 20px"><li>der Haushalt Dubois und zwei eingeladene Eltern</li><li>Émile mit Eintritt am 16.08.2027, seinen Halbtagen und dem Vertrag</li><li>zwei Rechnungszeilen: Aufnahmegebühr und Depot</li></ul></div>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Sophie und Julien Dubois werden per E-Mail informiert.</span></div>
+        <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn">Auf die Warteliste setzen</button><button type="button" class="sk-btn sk-btn--primary">Trotzdem aufnehmen</button></div>
+      </section>
+    </sc-if>
+    <sc-if value="{{on_decline}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-sheet" aria-labelledby="ad-dec" style="max-width: 720px; display: flex; flex-direction: column; gap: 14px">
+        <h2 class="sk-h2" id="ad-dec">Bewerbung ablehnen?</h2>
+        <div class="sk-field"><label class="sk-label" for="ad-dr">Begründung für die Familie</label><textarea class="sk-input" id="ad-dr" rows="2">Im Kindergarten 2027/28 sind alle Plätze vergeben.</textarea><div class="sk-help">Steht auf der Bewerbungsseite.</div></div>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Sophie und Julien Dubois werden per E-Mail informiert.</span></div>
+        <p class="sk-sm sk-muted sk-num" style="margin: 0">Nach dem 01.09.2027 werden alle Angaben gelöscht, ausser die Familie möchte auf die nächste Warteliste.</p>
+        <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{go_one}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--danger">Ablehnen</button></div>
+      </section>
+    </sc-if>
+    <sc-if value="{{on_offer}}" hint-placeholder-val="{{ false }}">
+      <form class="sk-form sk-card" style="max-width: 720px; gap: 14px" aria-labelledby="ad-of">
+        <h2 class="sk-h2" id="ad-of">Angebot machen</h2>
+        <p class="sk-num" style="margin: 0">Kindergarten 2027/28: 11 von 12 Plätzen zugesagt, mit Émile 12 von 12.</p>
+        <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ad-os">Eintritt</label><input class="sk-input" id="ad-os" type="text" autocomplete="off" value="16.08.2027" inputmode="numeric"></div><div class="sk-field"><label class="sk-label" for="ad-ov">Gültig bis</label><input class="sk-input" id="ad-ov" type="text" autocomplete="off" value="16.03.2027" inputmode="numeric"><div class="sk-help">Vorgabe der Schule: 14 Tage</div></div></div>
+        <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0"><legend class="sk-label" style="padding: 0 0 4px">Halbtage</legend>
+          <table style="border-collapse: collapse"><thead><tr><td></td><sc-for list="{{parts}}" as="d" hint-placeholder-count="3"><th scope="col" class="sk-xs sk-muted" style="padding: 2px 10px; text-align: center">{{d}}</th></sc-for></tr></thead><tbody><sc-for list="{{halfdays}}" as="h" hint-placeholder-count="3"><tr><th scope="row" class="sk-sm" style="padding-right: 12px; text-align: left; font-weight: 650">{{h.name}}</th><sc-for list="{{h.cells}}" as="c" hint-placeholder-count="3"><td style="padding: 0"><label class="sk-check" style="justify-content: center"><input type="checkbox" checked="{{c.on}}" aria-label="{{c.label}}"></label></td></sc-for></tr></sc-for></tbody></table>
+        </fieldset>
+        <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ad-om">Schulgeld pro Monat in CHF</label><input class="sk-input" id="ad-om" type="text" autocomplete="off" value="900.00" inputmode="decimal"><div class="sk-help">Aus dem Tarif Kindergarten, 5 Halbtage</div></div><div class="sk-field"><label class="sk-label" for="ad-on">Kündigungsfrist</label><input class="sk-input" id="ad-on" type="text" autocomplete="off" value="3 Monate auf Ende eines Semesters"></div></div>
+        <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ad-og">Aufnahmegebühr in CHF</label><input class="sk-input" id="ad-og" type="text" autocomplete="off" value="300.00" inputmode="decimal"></div><div class="sk-field"><label class="sk-label" for="ad-od">Depot in CHF</label><input class="sk-input" id="ad-od" type="text" autocomplete="off" value="1000.00" inputmode="decimal"></div></div>
+        <a href="ContractPdf.dc.html" class="sk-btn" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>Vertrag ansehen (PDF, Französisch)</a>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Sophie und Julien Dubois werden auf Französisch per E-Mail informiert, je mit eigenem Link.</span></div>
+        <div class="sk-field"><label class="sk-label" for="ad-omsg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="ad-omsg" rows="2"></textarea></div>
+        <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{go_queue}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary">Angebot senden</button></div>
+      </form>
+    </sc-if>
+
+    <sc-if value="{{on_one_trialdone_decide}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-cols">
+        <section class="sk-card" aria-labelledby="ad-facts" style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+          <h2 class="sk-h3" id="ad-facts">Angaben</h2>
+          <dl class="sk-kv"><dt>Stufe</dt><dd>Kindergarten</dd><dt>Geburtsjahr</dt><dd class="sk-num">2022</dd><dt>Eintritt</dt><dd class="sk-num">16.08.2027</dd><dt>Eltern</dt><dd style="overflow-wrap: anywhere">Sophie Dubois, sophie.dubois@example.ch<br>Julien Dubois, julien.dubois@example.ch</dd><dt>Sprache</dt><dd>Französisch</dd><dt>Link</dt><dd class="sk-num">gültig bis 26.01.2027</dd></dl>
+          <div class="sk-actions"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>Neuen Link senden</button></div>
+        </section>
+        <section class="sk-card" aria-labelledby="ad-state" style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+          <h2 class="sk-h3" id="ad-state">Stand</h2>
+          <div class="sk-field"><label class="sk-label" for="ad-st">Stand der Bewerbung</label><select class="sk-input" id="ad-st" value="{{stateId}}"><option value="INQUIRY">Anfrage</option><option value="INFO_EVENT">Infoabend</option><option value="TRIAL_SCHEDULED">Schnuppertag geplant</option><option value="TRIAL_COMPLETED">Schnuppertag gemacht</option><option value="WAITLISTED">Warteliste</option></select><div class="sk-help">Die Familie sieht den Stand auf ihrer Seite.</div></div>
+          <button type="button" class="sk-btn sk-btn--primary" style="align-self: flex-start">Stand speichern</button>
+          <dl class="sk-kv"><dt>Infoabend</dt><dd class="sk-num">20.01.2027, 19:30</dd><dt>Schnuppertag</dt><dd class="sk-num">10.02.2027, bei Lukas Meier</dd></dl>
+          <sc-if value="{{on_decide}}" hint-placeholder-val="{{ false }}"><div class="sk-actions" style="padding-top: 12px; border-top: 1px solid var(--sk-border)"><button type="button" class="sk-btn sk-btn--danger" onClick="{{go_decline}}">Ablehnen</button><button type="button" class="sk-btn sk-btn--soft" onClick="{{go_offer}}">Angebot machen</button></div></sc-if>
+          <sc-if value="{{on_one_trialdone}}" hint-placeholder-val="{{ false }}"><p class="sk-xs sk-muted" style="margin: 0">Angebot und Absage macht die Schulleitung.</p></sc-if>
+        </section>
+        <sc-if value="{{on_trialdone_decide}}" hint-placeholder-val="{{ false }}">
+          <section class="sk-card" aria-labelledby="ad-fb" style="flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+            <div class="sk-cluster" style="flex-wrap: wrap"><h2 class="sk-h3" id="ad-fb" style="flex: 1 1 200px">Rückmeldung zum Schnuppertag</h2><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Nur Aufnahme und Schulleitung</span></div>
+            <dl class="sk-kv"><dt>Soziale Integration</dt><dd>Hat nach kurzer Zeit mitgespielt und beim Aufräumen geholfen.</dd><dt>Sprache</dt><dd>Versteht viel Deutsch, antwortet auf Französisch.</dd><dt>Notizen</dt><dd>Baut gern und ausdauernd.</dd></dl>
+            <p class="sk-xs sk-muted sk-num" style="margin: 0">Lukas Meier, 10.02.2027, 13:20. Wird bei der Aufnahme nicht übernommen und mit der Bewerbung gelöscht.</p>
+          </section>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{on_dates}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-cols">
+        <section class="sk-card" aria-labelledby="ad-ie" style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+          <div class="sk-cluster" style="flex-wrap: wrap"><h2 class="sk-h3" id="ad-ie" style="flex: 1 1 120px">Infoabende</h2><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Infoabend</button></div>
+          <ul style="list-style: none; margin: 0; padding: 0"><sc-for list="{{evenings}}" as="e" hint-placeholder-count="3"><li style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--sk-border)"><span style="flex: 1 1 170px; min-width: 0"><span class="sk-strong sk-num" style="display: block">{{e.when}}</span><span class="sk-sm sk-muted" style="display: block">{{e.where}}</span></span><span class="sk-chip sk-num">{{e.seats}}</span><button type="button" class="sk-btn" aria-label="{{e.label}}" onClick="{{go_date}}">Ändern</button></li></sc-for></ul>
+        </section>
+        <section class="sk-card" aria-labelledby="ad-td" style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+          <div class="sk-cluster" style="flex-wrap: wrap"><h2 class="sk-h3" id="ad-td" style="flex: 1 1 120px">Schnuppertage</h2><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Schnuppertag</button></div>
+          <ul style="list-style: none; margin: 0; padding: 0"><sc-for list="{{trials}}" as="e" hint-placeholder-count="3"><li style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--sk-border)"><span style="flex: 1 1 170px; min-width: 0"><span class="sk-strong sk-num" style="display: block">{{e.when}}</span><span class="sk-sm sk-muted" style="display: block">{{e.where}}</span></span><sc-if value="{{e.full}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>{{e.seats}}</span></sc-if><sc-if value="{{e.free}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-num">{{e.seats}}</span></sc-if><button type="button" class="sk-btn" aria-label="{{e.label}}" onClick="{{go_date}}">Ändern</button></li></sc-for></ul>
+          <button type="button" class="sk-btn" style="align-self: flex-start" onClick="{{go_overday}}">Familie eintragen</button>
+        </section>
+      </div>
+    </sc-if>
+    <sc-if value="{{on_date}}" hint-placeholder-val="{{ false }}">
+      <form class="sk-form sk-card" style="max-width: 680px; gap: 14px" aria-labelledby="ad-dt">
+        <button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start" onClick="{{go_dates}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Termine</button>
+        <h1 class="sk-h1" id="ad-dt">Schnuppertag ändern</h1>
+        <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ad-dd">Datum</label><input class="sk-input" id="ad-dd" type="text" autocomplete="off" value="11.02.2027" inputmode="numeric"><div class="sk-help">Donnerstag, bisher Mittwoch, 10.02.2027</div></div><div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ad-df">Von</label><input class="sk-input" id="ad-df" type="text" autocomplete="off" value="08:30" inputmode="numeric"></div><div class="sk-field"><label class="sk-label" for="ad-db">Bis</label><input class="sk-input" id="ad-db" type="text" autocomplete="off" value="12:00" inputmode="numeric"></div></div></div>
+        <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ad-dl">Stufe</label><select class="sk-input" id="ad-dl"><option selected>Kindergarten</option><option>Spielgruppe</option><option>Primarschule</option><option>Orientierungsschule</option></select></div><div class="sk-field"><label class="sk-label" for="ad-dn">Plätze</label><input class="sk-input" id="ad-dn" type="text" autocomplete="off" value="1" inputmode="numeric"></div></div>
+        <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ad-dw">Lehrperson</label><select class="sk-input" id="ad-dw"><option selected>Lukas Meier</option><option>Miriam Hofer</option><option>Ruth Ammann</option></select></div><div class="sk-field"><label class="sk-label" for="ad-do">Ort</label><input class="sk-input" id="ad-do" type="text" autocomplete="off" value="Lernwil"></div></div>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>1 Familie mit Buchung wird per E-Mail informiert, mit neuer Kalendereinladung. Lukas Meier wird informiert.</span></div>
+        <div class="sk-field"><label class="sk-label" for="ad-dm">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="ad-dm" rows="2">Der Kindergarten ist am Mittwoch im Wald.</textarea></div>
+        <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn sk-btn--danger">Schnuppertag absagen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_dates}}">Speichern</button></div>
+      </form>
+    </sc-if>
+    <sc-if value="{{on_overday}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-sheet" aria-labelledby="ad-od2" style="max-width: 600px; display: flex; flex-direction: column; gap: 14px">
+        <h1 class="sk-h2" id="ad-od2">Familie eintragen</h1>
+        <div class="sk-field"><label class="sk-label" for="ad-ff">Bewerbung</label><select class="sk-input" id="ad-ff"><option selected>Noa Zimmerli, Kindergarten</option><option>Émile Dubois, Kindergarten</option></select></div>
+        <div class="sk-field"><label class="sk-label" for="ad-fd">Schnuppertag</label><select class="sk-input" id="ad-fd"><option selected>Mittwoch, 10.02.2027 (1 von 1 besetzt)</option><option>Mittwoch, 17.02.2027 (frei)</option></select></div>
+        <div class="sk-banner" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px"><strong>Dieser Schnuppertag ist voll (1/1)</strong><span>Mit Noa sind es 2 Kinder.</span></div></div>
+        <div class="sk-field"><label class="sk-label" for="ad-fr">Begründung</label><input class="sk-input" id="ad-fr" type="text" autocomplete="off" value="Lukas Meier ist einverstanden."></div>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Familie von Noa wird per E-Mail informiert. Lukas Meier wird informiert.</span></div>
+        <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{go_dates}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_dates}}">Trotzdem eintragen</button></div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{on_queue}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card" aria-labelledby="ad-q" style="max-width: 900px; display: flex; flex-direction: column; gap: 12px">
+        <div><h2 class="sk-h3" id="ad-q">Kindergarten 2027/28</h2><p class="sk-sm sk-muted" style="margin: 4px 0 0">Geschwister zuerst, dann nach Datum der Anfrage.</p></div>
+        <div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Seit 01.03.2027 ist ein Platz frei: Eine Familie hat ihre Bewerbung zurückgezogen.</span></div>
+        <table class="sk-table sk-table--cards"><thead><tr><th scope="col">Kind</th><th scope="col">Geburtsjahr</th><th scope="col">Anfrage</th><th scope="col">Hinweis</th><th scope="col"><span class="sk-vh">Aktion</span></th></tr></thead><tbody>
+          <sc-for list="{{waiting}}" as="w" hint-placeholder-count="3"><tr><td><span class="sk-num">{{w.pos}}. {{w.name}}</span></td><td data-label="Geburtsjahr" class="sk-num">{{w.born}}</td><td data-label="Anfrage" class="sk-num">{{w.asked}}</td><td data-label="Hinweis"><sc-if value="{{w.sib}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Geschwister</span></sc-if><sc-if value="{{w.plain}}" hint-placeholder-val="{{ false }}"><span class="sk-muted">–</span></sc-if></td><td data-label=""><button type="button" class="{{w.btn}}" aria-label="{{w.label}}" onClick="{{go_offer}}">Angebot machen</button></td></tr></sc-for>
+        </tbody></table>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{on_report}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card" aria-labelledby="ad-r" style="max-width: 900px; display: flex; flex-direction: column; gap: 12px">
+        <div><h2 class="sk-h3" id="ad-r">Löschbericht</h2><p class="sk-sm sk-muted" style="margin: 4px 0 0">Bewerbungen werden 6 Monate nach dem Entscheid jede Nacht automatisch gelöscht. Der Bericht nennt nur Kennungen, keine Namen.</p></div>
+        <table class="sk-table sk-table--cards"><thead><tr><th scope="col">Kennung</th><th scope="col">Gelöscht am</th><th scope="col">Entscheid</th><th scope="col">Was</th></tr></thead><tbody>
+          <sc-for list="{{gone}}" as="g" hint-placeholder-count="3"><tr><td class="sk-num">{{g.id}}</td><td data-label="Gelöscht am" class="sk-num">{{g.at}}</td><td data-label="Entscheid" class="sk-num"><span>{{g.why}}</span></td><td data-label="Was"><span>{{g.what}}</span></td></tr></sc-for>
+        </tbody></table>
+        <div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">1 Bewerbung bleibt bis zum Entscheid für 2028/29: Die Familie möchte auf die nächste Warteliste.</span></div>
+      </section>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Sekretariat: Übersicht","options":["Sekretariat: Übersicht","Sekretariat: noch keine Anfrage","Sekretariat: Bewerbung","Sekretariat: mit Rückmeldung","Schulleitung: entscheiden","Sekretariat: Termine","Sekretariat: Termin ändern","Sekretariat: über die Plätze","Warteliste","Schulleitung: Angebot","Schulleitung: Angebot verlängern","Schulleitung: Kindergarten voll","Schulleitung: ablehnen","Schulleitung: Löschbericht"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1200}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: '' };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    // the board states; buttons move between them with go()
+    const VIEWS = {
+      'Sekretariat: Übersicht': ['board', 'andrea'],
+      'Sekretariat: noch keine Anfrage': ['empty', 'andrea'],
+      'Sekretariat: Bewerbung': ['one', 'andrea'],
+      'Sekretariat: mit Rückmeldung': ['trialdone', 'andrea'],
+      'Schulleitung: entscheiden': ['decide', 'karin'],
+      'Sekretariat: Termine': ['dates', 'andrea'],
+      'Sekretariat: Termin ändern': ['date', 'andrea'],
+      'Sekretariat: über die Plätze': ['overday', 'andrea'],
+      'Warteliste': ['queue', 'karin'],
+      'Schulleitung: Angebot': ['offer', 'karin'],
+      'Schulleitung: Angebot verlängern': ['late', 'karin'],
+      'Schulleitung: Kindergarten voll': ['over', 'karin'],
+      'Schulleitung: ablehnen': ['decline', 'karin'],
+      'Schulleitung: Löschbericht': ['report', 'karin']
+    };
+    const [want] = VIEWS[this.props.ansicht ?? 'Sekretariat: Übersicht'];
+    if (this._want !== want) { this._want = want; this.state.view = want; }
+    const view = this.state.view;
+    const on = (...keys) => keys.includes(view);
+    const go = (key) => () => this.setState({ view: key });
+    const PEOPLE = {
+      andrea: ['office', 'Andrea Brunner', 'AB', 'Sekretariat'],
+      karin: ['office', 'Karin Tobler', 'KT', 'Schulleitung']
+    };
+    const person = Object.values(VIEWS).find((v) => v[0] === view)[1];
+    const [part, who, initials, role] = PEOPLE[person] || ['', '', '', ''];
+    const boss = person === 'karin';
+    const tab = (key, name) => ({ name: name, cur: view === key || (key === 'board' && view === 'empty') ? 'page' : 'false', style: 'padding: 0 8px' + (view === key || (key === 'board' && view === 'empty') ? '; background: var(--sk-primary-soft)' : ''), go: () => this.setState({ view: key }) });
+    const tabsList = [tab('board', 'Bewerbungen'), tab('dates', 'Termine'), tab('queue', 'Warteliste')].concat(boss ? [tab('report', 'Löschbericht')] : []);
+    const cap = (name, a, b) => ({ name: name, of: a + ' / ' + b, label: a + ' von ' + b + ' Plätzen zugesagt', bar: 'width: ' + Math.round(100 * a / b) + '%' });
+    const caps = [cap('Kindergarten', 11, 12), cap('Spielgruppe', 4, 10), cap('Primarschule', 21, 24), cap('Orientierungs­schule', 23, 24)];
+    const app = (name, meta, x) => Object.assign({ name: name, meta: meta, fresh: false, sib: false, todo: false, todoText: '' }, x || {});
+    const stage = (name, items) => ({ name: name, n: String(items.length), items: items, none: !items.length });
+    const stages = [
+      stage('Anfrage', [app('Émile Dubois', 'Kindergarten · heute, 14:32', { fresh: true }), app('Ilan Steck', '3. Klasse · 08.01.2027')]),
+      stage('Infoabend', [app('Noa Zimmerli', 'Kindergarten · 05.01.2027')]),
+      stage('Schnuppertag geplant', [app('Lio Marti', '1. Klasse · 17.02.2027')]),
+      stage('Schnuppertag gemacht', [app('Ava Brügger', 'Kindergarten · 03.02.2027', { todo: true, todoText: 'Entscheid offen' })]),
+      stage('Warteliste', [app('Mila Keller', 'Kindergarten · 14.12.2026', { sib: true })]),
+      stage('Angebot', []),
+      stage('Abgeschlossen', [app('2 aufgenommen', 'dieses Schuljahr'), app('1 zurückgezogen', 'wird nach dem 01.09.2027 gelöscht')])
+    ];
+    const state = { one: 'Schnuppertag geplant', trialdone: 'Schnuppertag gemacht', decide: 'Schnuppertag gemacht', late: 'Angebot abgelaufen', over: 'Angebot', offer: 'Warteliste, Platz 1', decline: 'Schnuppertag gemacht' }[view] || '';
+    const stateId = view === 'one' ? 'TRIAL_SCHEDULED' : 'TRIAL_COMPLETED';
+    const parts = ['Vormittag', 'Nachmittag'];
+    const halfdays = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'].map((d) => ({ name: d, cells: parts.map((n, i) => ({ on: i === 0, label: d + ' ' + n })) }));
+    const slot = (when, where, taken, total) => ({ when: when, where: where, seats: taken + ' / ' + total + ' gebucht', full: taken >= total, free: taken < total, label: when + ' ändern' });
+    const evenings = [slot('Mi, 20.01.2027, 19:30', 'Aula Spielhausen', 1, 40)];
+    const trials = [slot('Mi, 03.02.2027, 08:30', 'Kindergarten · Miriam Hofer', 1, 1), slot('Mi, 10.02.2027, 08:30', 'Kindergarten · Lukas Meier', 1, 1), slot('Mi, 17.02.2027, 08:30', 'Primarschule · Lukas Meier', 0, 1)];
+    const wait = (pos, name, born, askedAt, sib) => ({ pos: String(pos), name: name, born: born, asked: askedAt, sib: !!sib, plain: !sib, btn: pos === 1 ? 'sk-btn sk-btn--primary' : 'sk-btn', label: 'Angebot machen für ' + name });
+    const waiting = [wait(1, 'Émile Dubois', '2022', '12.01.2027'), wait(2, 'Noa Zimmerli', '2022', '20.01.2027')];
+    const gone = [{ id: 'A-2027-014', at: '02.09.2027, 02:00', why: 'Zurückgezogen am 01.03.2027', what: '1 Bewerbung, 2 Buchungen, 1 Dokument' }, { id: 'A-2027-009', at: '02.09.2027, 02:00', why: 'Abgelehnt am 01.03.2027', what: '1 Bewerbung, 1 Rückmeldung, 1 Dokument' }];
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1200px',
+      who: who, initials: initials, role: role,
+      on_board_empty_dates_queue_report: on('board', 'empty', 'dates', 'queue', 'report'),
+      on_board_empty_queue: on('board', 'empty', 'queue'),
+      on_board: on('board'),
+      on_empty: on('empty'),
+      on_one_trialdone_decide_late_over_offer_decline: on('one', 'trialdone', 'decide', 'late', 'over', 'offer', 'decline'),
+      on_over: on('over'),
+      on_late: on('late'),
+      on_decline: on('decline'),
+      on_offer: on('offer'),
+      on_one_trialdone_decide: on('one', 'trialdone', 'decide'),
+      on_decide: on('decide'),
+      on_one_trialdone: on('one', 'trialdone'),
+      on_trialdone_decide: on('trialdone', 'decide'),
+      on_dates: on('dates'),
+      on_date: on('date'),
+      on_overday: on('overday'),
+      on_queue: on('queue'),
+      on_report: on('report'),
+      go_one: go('one'),
+      go_board: go('board'),
+      go_queue: go('queue'),
+      go_decline: go('decline'),
+      go_offer: go('offer'),
+      go_date: go('date'),
+      go_overday: go('overday'),
+      go_dates: go('dates'),
+      tabsList: tabsList, caps: caps, stages: stages, state: state, stateId: stateId, parts: parts, halfdays: halfdays, evenings: evenings, trials: trials, waiting: waiting, gone: gone
+    };
+  }
+}
+</script>
+</body>
+</html>

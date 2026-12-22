@@ -96,13 +96,18 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Attendance overview of a class (counts without reasons, anonymous CSV; `REQ-CUST-SAFE-006`) | – | – | – | ◐ class teacher: own class | ◐ window | R | – | – | – | – | ✓ | – | – | – |
 | Printouts for an outage (`REQ-CUST-OPS-016`) | – | – | – | – | – | ✓ emergency cards with a step-up | ◐ kitchen list | – | – | – | ✓ | – | – | – |
 | Settings of absences, bus, care and roll call | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
-| Announcements | R | R | R | ◐ send | ◐ urgent | ✓ send | – | ◐ delay notice | ◐ care | – | ✓ | – | – | – |
+| Announcements: read; send, change, cancel, read receipts and the registration list (author and school admin only) | R | R | R | ◐ send | ◐ urgent | ✓ send | – | ◐ delay notice | ◐ care | – | ✓ | – | – | – |
+| Register a child for an event, answer its options (`REQ-CUST-COMM-002`) | ◐ own children (`custody`) | – | – | – | – | – | – | – | – | – | – | – | – | – |
+| Photo consent and consent forms: give, revoke, answer (`REQ-CUST-COMM-013`) | ◐ own children (`consent_authority`) | R own children | – | – (the author sees which tagged child has none) | – | R | – | – | – | – | R | – | – | – |
 | Serial letters: write, preview, send, print | – | – | – | ◐ class teacher: guardians and students of the own class | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Serial letters: read the letters received (portal) | R own household | R only when included | R own | R staff letters; a class teacher also every letter sent to the own class | R staff letters | R | R staff letters | R staff letters | R staff letters | R staff letters | R | R staff letters | – | – |
 | Chore lists (*Ämtli*): keep chores, assign, check | R own children | – | R own | ◐ keep, assign and check: the class teacher of the own class (a school without class teachers, as the partner school, has none); R every class, every teacher and care person (owner, 2026-12-18) | – | R | – | – | R | – | ✓ | – | – | – |
 | Transport pass lists: enter and view | ◐ own children (`custody`) | – | ◐ own | R every student | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | School doctor and dentist checks: plan, mark, list (state only, no findings) | ◐ own children: view, excuse (`custody`) | – | – | R every class | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | 1:1 threads | ◐ | – | ◐ (OS) | ◐ | ◐ delegated | ◐ admin topics | – | ◐ on duty | ◐ on duty | ◐ finance topics | ✓ | – | – | – |
+| Quiet hours and out-of-office with a delegate (`REQ-CUST-COMM-004`, `-014`) | – | – | – | ◐ own | ◐ own | – | – | – | – | – | ✓ school default | – | – | – |
+| Volunteer shifts: sign up, swap, own household's hours; publish, enter over the places; year-end report with draft lines (`REQ-CUST-COMM-015`) | ◐ own household | – | – | – | – | R | – | – | – | R; ✓ report and drafts | ✓ | – | – | – |
+| Class phone list (`REQ-CUST-COMM-017`) | ◐ classes of own children; own number | – | – | – | – | – | – | – | – | – | – | – | – | – |
 | Conference booking | ◐ | – | – | ◐ publish | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Emergency broadcast / evacuation | R ack | R ack | R ack | ◐ headcount | ◐ headcount | ✓ call list | R ack | ◐ route | ◐ headcount | R ack | ✓ start | – | – | – |
 | Invoices, QR-bills, payments | ◐ billing flag | – | – | ◐ own staff meals | – | – | – | – | – | ✓ | R | – | ◐ deposit | – |
@@ -113,7 +118,10 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Payroll: settings and rates, pay profiles (also their one-time import), runs (prepare, recompute), correction runs, payment files (step-up), manual payments, withholding tax lists, run overviews, booking export, salary certificates, AHV list and insurers' list of all staff (`payroll`) | – | – | – | – | – | – | – | – | – | ✓ | ✓ | – | – | – |
 | Approve a payroll run or a correction run (step-up) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Own payslips and salary certificates (`payroll`) | – | – | – | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – |
-| Applicant pipeline | – | – | – | ◐ trial feedback | – | ✓ | – | – | – | R deposit | ✓ offer | – | ◐ own | – |
+| Sibling application in the portal (`REQ-CUST-ADM-010`) | ◐ `custody` | – | – | – | – | – | – | – | – | – | – | – | – | – |
+| Trial feedback: record / read (`REQ-CUST-ADM-003`) | – | – | – | ◐ children assigned to her, reads only her own | – | R | – | – | – | – | R | – | – | – |
+| Admission settings and the deletion report of applicants (codes only) | – | – | – | – | – | – | – | – | – | – | ✓ | R report | – | – |
+| Applicant pipeline (making, extending, declining and converting over the capacity: school admin only) | – | – | – | ◐ trial feedback | – | ✓ | – | – | – | R deposit | ✓ offer | – | ◐ own | – |
 | Documents & learning reports (never a tax assessment: its own row) | ◐ | ◐ | ◐ own (OS) | ◐ author; R every student's released learning reports | – | ◐ confirmations | – | – | – | ◐ finance docs | ✓ | – | ◐ contract | – |
 | Write a learning report (author: class teacher or coach; comment: a teacher the author asked) and the year report (coach, her deputy during her period), release them | – | – | – | ◐ | – | – | – | – | – | – | – | – | – | – |
 | Roster import/sync, exports, pupil lists | – | – | – | – | – | ✓ | – | – | – | ◐ billing export | ✓ | – | – | – |
@@ -154,6 +162,9 @@ Only the owner (and always the school admin, who sees every request in the offic
 | Missing export data (people without an external ID in the enrolments export) | Office (secretary, school admin) |
 | Past-date absence, bus capacity | Secretary |
 | Registration deadline of an event | The event's author (teacher or office) |
+| Second conference for a child while separate slots are off; a guardian's overlapping conferences | The teacher of the slot (a second slot, entered by her); the guardian herself (the overlap) |
+| Volunteer shift over its places | School admin |
+| Information evening or trial day over its seats | Office (secretary, school admin) |
 | Care capacity, lead time and cutoff | Care (`UP-07`) |
 | *Kulanz* waiver, refund above the balance, debtor without an accepted share, a contract amount set by hand, a payment that may be entered twice, an accounting export with a charge type without an account | Finance |
 | Approving a payroll run with warnings (no IBAN, an hourly person without hours, no AHV number, the BVG entry threshold reached without a BVG deduction, a birth year that contradicts the AHV status, a *Taggeld* line without daily sickness benefit insurance) | School admin |
@@ -262,8 +273,17 @@ Every change, decision, cancellation or override that affects other people write
 | Medication plan entered or changed; a dose not recorded | The care staff on duty, without the child and the drug; a recorded dose: live only |
 | Settings of absences, bus, care and roll call changed | Nobody (audit row) |
 | Substitution set or ended | The substitute and the person replaced |
-| Conference slot changed or cancelled by the teacher / booked or cancelled by a guardian | The guardians booked / the teacher |
+| Announcement or event published; reminder to unread households | The guardians of the audience with `custody` or `academic_view` (and its OS students with a login); the reminder only the households that have not opened it |
+| Registration for an event entered or changed in time; consent form answered; photo tagged | Live only (the author's list) |
+| Registration after the deadline: asked / decided | The event's author: to-do list live and a notice / the guardians of the child with `custody`, with the reason |
 | Event changed or cancelled | The registered families |
+| Message delivered in a thread | The other participants of the thread (after the quiet hours of each; an urgent one the person on duty at once) |
+| Out-of-office set, changed or ended | The delegate (and the teacher at the end); guardians get the auto-reply once per thread |
+| The school's quiet hours changed | Teachers without own hours |
+| Conference slots published | The guardians who may book |
+| Conference slot changed or cancelled by the teacher / booked, joined or cancelled by a guardian | The guardians booked / the teacher, and on joining the guardian already booked |
+| Volunteer shift published / changed or cancelled / sign-up or swap / request over the places decided or a household entered by the school admin | All guardians with `custody` / the households signed up / live only / that household, with the reason |
+| Year-end draft lines for missing volunteer hours created; phone number shared or withdrawn | Nobody (the invoice shows the line; the list follows live) |
 | Invoice, credit note, dunning stage, statement of account, payment plan, refund, address confirmed | Guardians with `billing` of that debtor share only (a staff member who is the debtor of her staff meals: herself); a statement sent by email with the PDF attached goes to each of them |
 | Manual payment entered or reversed; bank file imported; dunning hold set or lifted; finance settings changed; carry-over at the year change | Live only (the family's finance view follows; the next invoice or statement shows it) |
 | Opening balances or meal subscriptions imported | Nobody (the office reads the import report, like a roster sync) |
@@ -271,11 +291,14 @@ Every change, decision, cancellation or override that affects other people write
 | Income declaration submitted (`REQ-CUST-FIN-014`) | Finance: to-do list live and a notice; nobody else |
 | Level set from an income declaration (`REQ-CUST-FIN-014`) | The declaring guardian only, without the income; the other debtor is not told and sees nothing of it |
 | Finance settings or the care share on a contract changed | Nobody (audit row) |
-| Offer made or extended, application decided, withdrawal confirmed | The applicant's or custodial guardians; on a withdrawal also the class teacher and the coach |
 | A teacher asked to comment on a learning report / her comment sent | That teacher / the author |
 | Learning report or year report released, also a new version; incident recorded | Guardians with `custody` or `academic_view` (a report also the student with an own login), without the content; the info-only guardian finds the report in her documents without a notice; an incident notice has no details |
 | Support plan created or changed | Guardians with `custody`, the class teacher and the coach (never the person who changed it): that it changed, never what |
 | Health consent revoked while a life-threatening allergy is entered; the to-do closed | School admins (to-do list live and a notice that names the student and no health detail); then the guardian who revoked |
+| Inquiry or sibling application received; application withdrawn or offer declined by the family; request after an expired offer | The office: board live and a notice |
+| Information evening or trial day moved or cancelled; applicant entered over the seats | The families booked, by email with a new calendar invitation; the teacher of the trial day |
+| Offer made or extended, application decided (declined, put on the waitlist, converted), withdrawal confirmed | The applicant's or custodial guardians (applicants by email); on a withdrawal also the class teacher and the coach |
+| Applicant state set by the office; admission settings changed; applicants deleted by the nightly job | Live only (the family's page shows the state; the deletion report lists codes) |
 | Consent revoked; deletion, rectification or data request decided | The requester (and the guardian told what stays visible, `REQ-CUST-GOV-004`) |
 | **`payroll`** ([ADR-28](../DECISIONS.md)) | |
 | Payroll run or correction run approved (payslip ready); salary certificate issued or re-issued | Each person paid in it, about the own payslip or certificate only; the notice and the email carry no amount |
@@ -289,5 +312,5 @@ Every change, decision, cancellation or override that affects other people write
 - **API keys** ([ADR-29](../DECISIONS.md), `REQ-TECH-SEC-014`): a call with a key is decided like a call of its person, with her roles of that moment (only those the key holds) and her facts, through the same cells; it never reaches the hard stops: step-up actions, the keys themselves, the live stream, the own sign-in methods, sessions and appearance, test-build feedback, the school's API access and sign-in settings, health-tier data and sealed fields (payroll, the AHV number) stay in the browser. A *Nur lesen* key reads only.
 - **Mandatory MFA:** every staff role on personal sessions (`REQ-TECH-SEC-002`); step-up on top for sensitive actions (`REQ-TECH-SEC-010`).
 - **Four-eyes recovery** (`REQ-CUST-GOV-012`): the secretary or an admin opens it, a different admin approves; a locked-out sole admin needs the operator's `recover-admin`.
-- **Paired devices** (`REQ-CUST-GOV-020`): a kitchen, care or bus tablet session has exactly the ◐/R cells of its column for that view, plus its own appearance setting. No messaging except the bus delay notice, no health-tier data (a dose of medication is recorded with the personal login), no other settings. Decisions with a reason (a care request over the capacity) need the personal login too, so the audit row names a person; a bus trip carries the driver whose trip PIN started it.
+- **Paired devices** (`REQ-CUST-GOV-020`): a kitchen, care or bus tablet session has exactly the ◐/R cells of its column for that view, plus its own appearance setting. No messaging except the bus delay notice and the duty inbox of the care tablet (urgent messages to the *Hort* while the duty runs: read and answer), no health-tier data (a dose of medication is recorded with the personal login), no other settings. Decisions with a reason (a care request over the capacity) need the personal login too, so the audit row names a person; a bus trip carries the driver whose trip PIN started it.
 - **Test instance** ([ADR-25](../DECISIONS.md)): testers are real mailboxes bound to personas and log in normally; every signed-in persona can send feedback. Production has no feedback endpoint.

@@ -75,7 +75,17 @@ a{color:inherit}
               <sc-if value="{{areas}}" hint-placeholder-val="{{ false }}"><div class="sk-list" style="border-radius: var(--sk-r)"><a href="Schedule.dc.html"><span class="sk-list-main"><span class="sk-list-title">Stundenplan</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a><a href="HealthProfile.dc.html"><span class="sk-list-main"><span class="sk-list-title">Gesundheit und Notfall</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a><a href="Documents.dc.html"><span class="sk-list-main"><span class="sk-list-title">Dokumente</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></a></div></sc-if>
             </li>
           </sc-for>
+          <sc-if value="{{sibRunning}}" hint-placeholder-val="{{ false }}">
+            <li class="sk-card" style="display: flex; flex-direction: column; gap: 10px">
+              <div class="sk-cluster"><span class="sk-avatar" aria-hidden="true">MK</span><span class="sk-grow"><span class="sk-strong" style="display: block; font-size: var(--sk-fs-lg)">Mila Keller</span><span class="sk-sm sk-muted">Bewerbung für den Kindergarten 2027/28</span></span></div>
+              <div><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg>Angebot, gültig bis 16.03.2027</span></div>
+              <a href="Applicant.dc.html" class="sk-btn" style="align-self: flex-start">Bewerbung ansehen</a>
+            </li>
+          </sc-if>
         </ul>
+        <sc-if value="{{sibOffer}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-row" style="flex-wrap: wrap; padding: 10px 12px"><span style="flex: 1 1 200px; min-width: 0"><span class="sk-strong" style="display: block">Noch ein Kind für unsere Schule?</span><span class="sk-sm sk-muted">Deine Angaben sind schon da, du ergänzt nur das Kind.</span></span><a href="Applicant.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Geschwister anmelden</a></div>
+        </sc-if>
         <p class="sk-xs sk-muted" style="margin: 0">Stimmt etwas nicht? Das Schulbüro korrigiert die Angaben: buero@example.ch.</p>
       </section>
     </sc-if>
@@ -109,7 +119,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Elternteil","options":["Elternteil","Schülerin","Lehrperson","Zwei Rollen: als Lehrperson","Zwei Rollen: als Elternteil","Elternteil: neuer Coach"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Nur Kern","options":["Nur Kern","Mit Stundenplan, Gesundheit, Dokumenten"],"section":"Board state"},"alltag":{"editor":"enum","default":"aus","options":["aus","Abgemeldet","Unterwegs im Bus","Abgeholt","Alarm","Rundmeldung","Quittiert"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1000}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Elternteil","options":["Elternteil","Schülerin","Lehrperson","Zwei Rollen: als Lehrperson","Zwei Rollen: als Elternteil","Elternteil: neuer Coach"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Nur Kern","options":["Nur Kern","Mit Stundenplan, Gesundheit, Dokumenten"],"section":"Board state"},"alltag":{"editor":"enum","default":"aus","options":["aus","Abgemeldet","Unterwegs im Bus","Abgeholt","Alarm","Rundmeldung","Quittiert"],"section":"Board state"},"aufnahme":{"editor":"enum","default":"aus","options":["aus","Geschwister anmelden","Bewerbung läuft","drittes Kind aufgenommen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1000}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -130,6 +140,16 @@ class Component extends DCLogic {
       'Schülerin': { who: 'Nora Keller', ini: 'NK', role: 'Schülerin', greeting: 'Hallo Nora', acc: 'Anmeldung per E-Mail-Link · 1 Gerät', text: 'Du bist in der Klasse OS 8. Dein Coach ist Lukas Meier. Hier siehst du Mitteilungen der Schule und dein Konto.' },
       'Lehrperson': { who: 'Lukas Meier', ini: 'LM', role: 'Lehrperson und Coach', greeting: 'Guten Tag, Lukas', acc: 'Zweiter Faktor aktiv · 2 Geräte', text: 'Klassenlehrperson 3./4. Klasse, Coach von 10 Lernenden. Hier stehen Mitteilungen und das Konto.' }
     };
+    // the sibling application of the feature admissions, for guardians with custody
+    const auf = this.props.aufnahme ?? 'aus';
+    const kids = [
+      { ini: 'NK', name: 'Nora Keller', cls: 'OS 8', teacher: 'Simon Hunziker', coach: 'Lukas Meier' },
+      { ini: 'LK', name: 'Leo Keller', cls: '3. Klasse', teacher: 'Lukas Meier', coach: 'Lukas Meier' }
+    ];
+    if (auf === 'drittes Kind aufgenommen') {
+      people['Elternteil'].role = 'Mutter von Nora, Leo und Mila';
+      kids.push({ ini: 'MK', name: 'Mila Keller', cls: 'Kindergarten, ab 16.08.2027', teacher: 'noch offen', coach: 'noch offen' });
+    }
     const alltag = this.props.alltag ?? 'aus';
     if (this._alltag !== alltag) { this._alltag = alltag; this.state.acked = alltag === 'Quittiert'; }
     const reto = alltag === 'Unterwegs im Bus';
@@ -146,10 +166,8 @@ class Component extends DCLogic {
       two: two, viewName: rolle, views: views, areas: this.props.bereiche === 'Mit Stundenplan, Gesundheit, Dokumenten',
       daily: alltag !== 'aus', dAlarm: alltag === 'Alarm', dStorm: ['Rundmeldung', 'Quittiert'].includes(alltag) && !this.state.acked, dAck: ['Rundmeldung', 'Quittiert'].includes(alltag) && this.state.acked, dLate: reto,
       ack: () => this.setState({ acked: true }),
-      kids: (reto ? [{ ini: 'MW', name: 'Mael Wyss', cls: '4. Klasse', teacher: 'Lukas Meier', coach: 'Lukas Meier' }] : two ? [{ ini: 'MM', name: 'Mia Meier', cls: 'Kindergarten', teacher: 'Miriam Hofer', coach: 'Miriam Hofer', isNew: false }] : [
-        { ini: 'NK', name: 'Nora Keller', cls: 'OS 8', teacher: 'Simon Hunziker', coach: fresh ? 'Sarah Kunz' : 'Lukas Meier', isNew: fresh },
-        { ini: 'LK', name: 'Leo Keller', cls: '3. Klasse', teacher: fresh ? 'Sarah Kunz' : 'Lukas Meier', coach: fresh ? 'Sarah Kunz' : 'Lukas Meier', isNew: fresh }
-      ]).map((k) => { const t = today(k.name); return { ...k, hasToday: !!t, today: t ? t[0] : '', cls2: t ? t[1] : '', chip: t ? t[2] : '', href: t ? t[3] : '' }; }),
+      kids: (reto ? [{ ini: 'MW', name: 'Mael Wyss', cls: '4. Klasse', teacher: 'Lukas Meier', coach: 'Lukas Meier' }] : two ? [{ ini: 'MM', name: 'Mia Meier', cls: 'Kindergarten', teacher: 'Miriam Hofer', coach: 'Miriam Hofer', isNew: false }] : kids.map((k) => { const by = (n) => (fresh && n === 'Lukas Meier' ? 'Sarah Kunz' : n); return { ...k, teacher: by(k.teacher), coach: by(k.coach), isNew: fresh }; })).map((k) => { const t = today(k.name); return { ...k, hasToday: !!t, today: t ? t[0] : '', cls2: t ? t[1] : '', chip: t ? t[2] : '', href: t ? t[3] : '' }; }),
+      sibOffer: auf === 'Geschwister anmelden' || auf === 'drittes Kind aufgenommen', sibRunning: auf === 'Bewerbung läuft',
       newsTopic: reto ? 'Mael · Coach' : two && rolle === 'Elternteil' ? 'Mia · Klasse' : rolle === 'Elternteil' ? 'Nora · Coach' : (rolle === 'Schülerin' ? 'Dein Coach' : 'Deine Coaching-Gruppe'),
       newsWhat: reto ? 'Coach: Daniel Ryser → Lukas Meier' : fresh ? 'Coach: Lukas Meier → Sarah Kunz' : two && rolle === 'Elternteil' ? 'Klassenlehrperson: Petra Lang → Miriam Hofer' : rolle === 'Lehrperson' ? 'Mael Wyss: Coach Daniel Ryser → Lukas Meier' : 'Coach: Petra Lang → Lukas Meier'
     };

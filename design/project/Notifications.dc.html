@@ -76,7 +76,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil","Elternteil (Einstellungen der Schule)","Lehrperson","Schulleitung","Personal (Lohn)","Elternteil (Stundenplan, Gesundheit, Berichte)","Elternteil (Austritt der Lehrperson)","Nachfolge (Austritt)","Schulleitung (Gesuche und Aufgaben)","Lehrperson (Berichte)"],"section":"Board state"},"liste":{"editor":"enum","default":"Mit Einträgen","options":["Mit Einträgen","Leer"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil","Elternteil (Einstellungen der Schule)","Lehrperson","Schulleitung","Personal (Lohn)","Elternteil (Stundenplan, Gesundheit, Berichte)","Elternteil (Austritt der Lehrperson)","Nachfolge (Austritt)","Schulleitung (Gesuche und Aufgaben)","Lehrperson (Berichte)","Elternteil (Post)","Lehrperson (Post)"],"section":"Board state"},"liste":{"editor":"enum","default":"Mit Einträgen","options":["Mit Einträgen","Leer"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -91,7 +91,7 @@ class Component extends DCLogic {
       home: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z', grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
       user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1.500-4 4.500-6 8-6s6.500 2 8 6',
       people: 'M9 4.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5',
-      down: 'M12 4v11M7 10l5 5 5-5M4 20h16', sliders: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'
+      down: 'M12 4v11M7 10l5 5 5-5M4 20h16', post: 'M4 6h16v12H4zM4 7l8 6 8-6', cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', sliders: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'
     };
     const m = (href, icon, label, short) => ({ href: href, icon: I[icon], label: label, short: short || label });
     const family = [m('MyWeek.dc.html', 'home', 'Start'), m('Planner.dc.html', 'grid', 'Module'), m('Account.dc.html', 'user', 'Konto')];
@@ -156,6 +156,18 @@ class Component extends DCLogic {
         ['n2', 0, '10.01.2028, 09:40', 'Dein Lohnausweis 2027', 'Ist bereit.', 'Thomas Frei (Finanzen)', '', 'Zu meinen Lohnabrechnungen', 'MyPayslips.dc.html'],
         ['n3', 0, '05.10.2027, 16:20', 'Deine Lohnabrechnung September 2027', 'Wurde korrigiert. Die Korrektur ist bereit.', 'Karin Tobler (Schulleitung)', '', 'Zu meinen Lohnabrechnungen', 'MyPayslips.dc.html'],
         ['n4', 0, '21.09.2027, 15:02', 'Deine Lohnabrechnung September 2027', 'Ist bereit.', 'Karin Tobler (Schulleitung)', '', 'Zu meinen Lohnabrechnungen', 'MyPayslips.dc.html']
+      ] },
+      'Elternteil (Post)': { who: 'Sandra Wyss', ini: 'SW', menu: [m('Home.dc.html', 'home', 'Start'), m('ChildCalendar.dc.html', 'cal', 'Kalender'), m('Announcements.dc.html', 'post', 'Post'), m('Account.dc.html', 'user', 'Konto')], items: [
+        ['n1', 1, 'Heute, 11:20', 'Mael · Herbstwaldausflug', 'Abgesagt', 'Lukas Meier (Lehrperson)', 'Der Sturm hat Bäume im Wald umgeworfen. Wir suchen ein neues Datum.', 'Zur Mitteilung', 'AnnouncementDetail.dc.html'],
+        ['n2', 1, 'Gestern, 16:02', 'Mael · Anmeldung zum Herbstwaldausflug', 'Anfrage → angenommen', 'Lukas Meier (Lehrperson)', 'Es hat noch Platz im Bus.', 'Zur Mitteilung', 'AnnouncementDetail.dc.html'],
+        ['n3', 1, 'Gestern, 08:15', 'Mael · Herbstwaldausflug', 'Beginn: 08:30 → 09:00', 'Lukas Meier (Lehrperson)', 'Der Bus fährt neu eine halbe Stunde später.', 'Zur Mitteilung', 'AnnouncementDetail.dc.html'],
+        ['n4', 0, '28.09.2026, 17:10', 'Mael · Elterngespräch', 'Mi 07.10.2026, 17:30 → abgesagt', 'Lukas Meier (Lehrperson)', 'Bitte wähle einen neuen Termin.', 'Zu den Gesprächen', 'Conferences.dc.html'],
+        ['n5', 0, '17.09.2026, 14:05', 'Mael · Waldgruppe: Treffpunkt und Kleidung', 'Erinnerung: noch nicht gelesen', 'Lukas Meier (Lehrperson)', '', 'Zur Mitteilung', 'AnnouncementDetail.dc.html']
+      ] },
+      'Lehrperson (Post)': { who: 'Lukas Meier', ini: 'LM', menu: [m('Home.dc.html', 'home', 'Start'), m('Announcements.dc.html', 'post', 'Post'), m('Account.dc.html', 'user', 'Konto')], items: [
+        ['n1', 1, 'Heute, 09:14', 'Anfrage: Mael Wyss zum Herbstwaldausflug', 'Neu: Anmeldung nach der Frist', 'Sandra Wyss (Mutter)', 'Wir haben den Brief erst heute gesehen.', 'Zu den Anfragen', 'Requests.dc.html'],
+        ['n2', 1, 'Gestern, 18:42', 'Elterngespräch · Leo Keller', 'Mi 07.10.2026, 16:00: gebucht', 'Mirjam Keller (Mutter)', '', 'Zu den Buchungen', 'Conferences.dc.html'],
+        ['n3', 0, '28.09.2026, 20:31', 'Elterngespräch · Mael Wyss', 'Mi 07.10.2026, 17:00: abgesagt, der Termin ist wieder frei', 'Reto Wyss (Vater)', '', 'Zu den Buchungen', 'Conferences.dc.html']
       ] }
     };
     const r = roles[role] || roles['Schülerin'];
