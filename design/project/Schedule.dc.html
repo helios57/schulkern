@@ -35,10 +35,12 @@ a{color:inherit}
       <div>
         <a href="Home.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Start</a>
         <h1 class="sk-h1">Stundenplan</h1>
-        <p class="sk-sm sk-muted" style="margin: 0">{{kid}} · Schuljahr 2026/27 · <span style="white-space: nowrap"><span class="sk-live" aria-hidden="true"></span> Live</span></p>
+        <p class="sk-sm sk-muted" style="margin: 0">{{head}}<span style="white-space: nowrap"><span class="sk-live" aria-hidden="true"></span> Live</span></p>
       </div>
       <sc-if value="{{two}}" hint-placeholder-val="{{ false }}"><div class="sk-seg" role="group" aria-label="Kind wählen" style="flex: 0 1 260px"><button type="button" aria-pressed="false">Nora</button><button type="button" aria-pressed="true">Leo</button></div></sc-if>
     </header>
+
+    <sc-if value="{{noChild}}" hint-placeholder-val="{{ false }}"><div class="sk-card sk-empty">Du siehst im Moment von keinem Kind den Stundenplan.</div></sc-if>
 
     <sc-if value="{{viewNow}}" hint-placeholder-val="{{ false }}">
       <div class="sk-cols">
@@ -113,7 +115,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Aktueller Stundenplan","options":["Aktueller Stundenplan","Gesuch ausfüllen","Unter dem Minimum","Pflicht-Halbtag fehlt","Frist nicht eingehalten","Nicht am Beginn einer Epoche","Nach dem Ende der Einschreibung","Eingereicht","Bewilligt","Abgelehnt","Zurückgezogen","Zu spät zurückgezogen","Zweiter Haushalt"],"section":"Board state"},"umfang":{"editor":"enum","default":"Schulgeld, Bus, Mittagstisch, Module","options":["Schulgeld, Bus, Mittagstisch, Module","Nur Stundenplan"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1200}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Aktueller Stundenplan","options":["Aktueller Stundenplan","Gesuch ausfüllen","Unter dem Minimum","Pflicht-Halbtag fehlt","Frist nicht eingehalten","Nicht am Beginn einer Epoche","Nach dem Ende der Einschreibung","Eingereicht","Bewilligt","Abgelehnt","Zurückgezogen","Zu spät zurückgezogen","Zweiter Haushalt","Kein Kind sichtbar"],"section":"Board state"},"umfang":{"editor":"enum","default":"Schulgeld, Bus, Mittagstisch, Module","options":["Schulgeld, Bus, Mittagstisch, Module","Nur Stundenplan"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1200}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -148,6 +150,7 @@ class Component extends DCLogic {
     const chf = (n) => 'CHF ' + String(n).replace(/\B(?=(\d{3})+$)/g, '’') + '.00';
 
     const second = is('Zweiter Haushalt');
+    const none = is('Kein Kind sichtbar'); // a link for bills or pickup alone
     const drop = is('Abgelehnt');
     const LEO = '1111001010'; // Mo Vormittag, Di ganzer Tag, Mi Vormittag, Do ganzer Tag
     const now = second ? '1111101010' : '1111001010';
@@ -161,7 +164,7 @@ class Component extends DCLogic {
     const gonePm = names(LEO, mask, '0').indexOf('Nachmittag') >= 0;
     const warnText = n < 5 ? n + ' Halbtage liegen unter dem Minimum von 5 Halbtagen.' : is('Pflicht-Halbtag fehlt') ? 'Ein Pflicht-Halbtag der Stufe Primarschule fehlt: Do Nachmittag.' : is('Frist nicht eingehalten') ? 'Eine Änderung braucht 28 Tage Vorlauf. Rechtzeitig ist sie ab 02.11.2026.' : is('Nicht am Beginn einer Epoche') ? 'Eine Änderung beginnt mit einer Epoche. Die nächste beginnt am 26.10.2026.' : '';
     const effective = is('Bewilligt', 'Zu spät zurückgezogen');
-    const me = PEOPLE[st.stand === 'Zweiter Haushalt' ? 'sw' : 'mk'];
+    const me = PEOPLE[second || none ? 'sw' : 'mk'];
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
@@ -181,7 +184,7 @@ class Component extends DCLogic {
       canAsk: is('Zweiter Haushalt', 'Aktueller Stundenplan', 'Bewilligt', 'Abgelehnt', 'Zurückgezogen', 'Zu spät zurückgezogen'),
       form: is('Gesuch ausfüllen', 'Unter dem Minimum', 'Pflicht-Halbtag fehlt', 'Frist nicht eingehalten', 'Nicht am Beginn einer Epoche', 'Nach dem Ende der Einschreibung'),
       hasReq: is('Eingereicht', 'Bewilligt', 'Abgelehnt', 'Zurückgezogen', 'Zu spät zurückgezogen', 'Zweiter Haushalt'),
-      two: !second, kid: second ? 'Mael Wyss, 4. Klasse' : 'Leo Keller, 3. Klasse', noReq: is('Aktueller Stundenplan'), okDate: !is('Nach dem Ende der Einschreibung'),
+      two: !second && !none, noChild: none, head: none ? '' : (second ? 'Mael Wyss, 4. Klasse' : 'Leo Keller, 3. Klasse') + ' · Schuljahr 2026/27 · ', noReq: is('Aktueller Stundenplan'), okDate: !is('Nach dem Ende der Einschreibung'),
       nowWeek: week(now), nowCount: count(now) + ' Halbtage', nowSince: effective ? 'Gilt bis 18.10.2026, danach der bewilligte Stundenplan.' : 'Gilt seit 17.08.2026.',
       ask: go('Gesuch ausfüllen'), askLabel: is('Aktueller Stundenplan') ? 'Halbtage ändern' : 'Neues Gesuch stellen',
       reqWeek: week(now, wished), reqChange: names(now, wished, '1') ? 'dazu: ' + names(now, wished, '1') : 'weg: ' + names(now, wished, '0'), reqCount: count(now) + ' → ' + count(wished),

@@ -280,6 +280,7 @@ func (s *Service) ListScheduleRequests(ctx context.Context, _ *schedulesv1.ListS
 			if pieces, x.Preview, err = s.judge(ctx, tx, set, t, r.proposal()); err != nil {
 				return err
 			}
+			x.Preview.InPast = x.Preview.Problem == 0 && r.from.Before(dayOf(now))
 			if err := s.effects(ctx, tx, now, p.UserID, r.student, pieces, x.Preview); err != nil {
 				return err
 			}

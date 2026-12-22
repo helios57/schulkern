@@ -33,7 +33,7 @@
 }
 
 @if (current(); as r) {
-  <div class="sk-split sk-hd-split">
+  <div class="sk-hd-split" [class.sk-split]="open().length > 0">
     @if (open().length > 0) {
       <ul class="sk-list" [attr.aria-label]="i18n.t('schedules.decide.open')">
         @for (x of open(); track x.id) {
@@ -42,6 +42,7 @@
               type="button"
               class="sk-hd-pickrow"
               [attr.aria-current]="x.id === r.id"
+              [disabled]="busy()"
               (click)="pick(x)"
               data-e2e="decide.row"
             >

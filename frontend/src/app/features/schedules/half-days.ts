@@ -53,9 +53,18 @@ export function weekOn(
     ?.halfDays;
 }
 
-/** What was changed from one week to the wished one, laid over another week. */
-export function moved(from: string, wished: string, to: string): string {
-  return [...to].map((c, i) => (from[i] === wished[i] ? c : wished[i])).join('');
+/** No half-day is switched: what a guardian changed on a week, "1" or "0" for a half-day she switched, "-" for the others. */
+export const UNTOUCHED = '-'.repeat(HALF_DAYS);
+
+/** A week with what she switched. */
+export function withSwitches(week: string, switched: string): string {
+  return [...week].map((c, i) => (switched[i] === '-' ? c : switched[i])).join('');
+}
+
+/** What is switched after she changed the shown week: a half-day that is back as it was is not switched any more. */
+export function switchedTo(week: string, switched: string, wished: string): string {
+  const shown = withSwitches(week, switched);
+  return [...wished].map((c, i) => (c === shown[i] ? switched[i] : c === week[i] ? '-' : c)).join('');
 }
 
 /** The week as two rows of five, mornings then afternoons, each cell with what the change does to it. */

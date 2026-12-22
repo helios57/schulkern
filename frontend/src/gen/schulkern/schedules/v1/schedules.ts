@@ -224,7 +224,11 @@ export interface SchedulePreview {
     | LocalDate
     | undefined;
   /** The last day of that enrollment. */
-  enrolledThrough: LocalDate | undefined;
+  enrolledThrough:
+    | LocalDate
+    | undefined;
+  /** The first day lies before today: an approval changes days that have passed. Only in the school admin's list of open requests. */
+  inPast: boolean;
 }
 
 /** A stretch of a student's timetable. */
@@ -793,6 +797,7 @@ function createBaseSchedulePreview(): SchedulePreview {
     problem: 0,
     enrolledFrom: undefined,
     enrolledThrough: undefined,
+    inPast: false,
   };
 }
 
@@ -824,6 +829,9 @@ export const SchedulePreview: MessageFns<SchedulePreview> = {
     }
     if (message.enrolledThrough !== undefined) {
       LocalDate.encode(message.enrolledThrough, writer.uint32(66).fork()).join();
+    }
+    if (message.inPast !== false) {
+      writer.uint32(72).bool(message.inPast);
     }
     return writer;
   },
@@ -905,6 +913,14 @@ export const SchedulePreview: MessageFns<SchedulePreview> = {
             message.enrolledThrough = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.inPast = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -943,6 +959,11 @@ export const SchedulePreview: MessageFns<SchedulePreview> = {
         : isSet(object.enrolled_through)
         ? LocalDate.fromJSON(object.enrolled_through)
         : undefined,
+      inPast: isSet(object.inPast)
+        ? globalThis.Boolean(object.inPast)
+        : isSet(object.in_past)
+        ? globalThis.Boolean(object.in_past)
+        : false,
     };
   },
 
@@ -972,6 +993,9 @@ export const SchedulePreview: MessageFns<SchedulePreview> = {
     if (message.enrolledThrough !== undefined) {
       obj.enrolledThrough = LocalDate.toJSON(message.enrolledThrough);
     }
+    if (message.inPast !== false) {
+      obj.inPast = message.inPast;
+    }
     return obj;
   },
 
@@ -994,6 +1018,7 @@ export const SchedulePreview: MessageFns<SchedulePreview> = {
     message.enrolledThrough = (object.enrolledThrough !== undefined && object.enrolledThrough !== null)
       ? LocalDate.fromPartial(object.enrolledThrough)
       : undefined;
+    message.inPast = object.inPast ?? false;
     return message;
   },
 };

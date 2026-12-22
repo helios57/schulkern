@@ -4,10 +4,12 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/domain/schedules"
 	schedulesv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -220,5 +222,24 @@ func TestWithdrawAndApproveAtOnce(t *testing.T) {
 	split := strings.Contains(s.rows(leo), leoPlus)
 	if refused != 1 || (state == "APPROVED") != split {
 		t.Errorf("%d refused, state %s, timetable split %t", refused, state, split)
+	}
+}
+
+// UJ-02.E39 (Go): an approval after the first day holds from the day asked for; the list says before that days have passed, from the day
+// after the first one on.
+func TestApproveAfterTheFirstDay(t *testing.T) {
+	s := newSite(t)
+	leo := s.student("Leo", "Keller")
+	r := s.mustAsk(s.as("Mirjam Keller"), leo, leoPlus, date(2026, 10, 19))
+	for day, past := range map[int]bool{5: false, 19: false, 20: true} {
+		s.clock.Set(time.Date(2026, 10, day, 0, 5, 0, 0, clock.Zurich))
+		if got := s.open(r.Id).Preview.InPast; got != past {
+			t.Errorf("on the %dth: %t", day, got)
+		}
+	}
+	s.clock.Set(time.Date(2026, 10, 26, 9, 0, 0, 0, clock.Zurich))
+	s.mustApprove(r.Id, "")
+	if got := s.rows(leo); got != "2026-08-17..2026-10-19 "+leoWeek+"\n2026-10-19..2027-07-03 "+leoPlus {
+		t.Errorf("the timetable: %s", got)
 	}
 }

@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import { MyChild } from '../../../gen/schulkern/core/v1/family';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { GetScheduleResponse, SchedulePreview } from '../../../gen/schulkern/schedules/v1/schedules';
@@ -28,14 +29,18 @@ const LEO: Parameters<typeof GetScheduleResponse.fromPartial>[0] = {
 };
 
 describe('the timetable of a child', () => {
-  async function render(schedule: Parameters<typeof GetScheduleResponse.fromPartial>[0], seesTimetable = true) {
+  async function render(
+    schedule: Parameters<typeof GetScheduleResponse.fromPartial>[0],
+    seesTimetable = true,
+    address: Record<string, string> = {},
+  ) {
     const changes = signal(0);
     const answer = { schedule };
     const asked: string[] = [];
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(address) } } },
         {
           provide: SessionStore,
           useValue: { view: signal(Role.ROLE_GUARDIAN), me: signal({ today: day(2026, 10, 5) }) },
@@ -48,6 +53,7 @@ describe('the timetable of a child', () => {
               Promise.resolve([MyChild.fromPartial({ studentId: 'leo', firstName: 'Leo', seesTimetable })]),
             schedule: (id: string) => {
               asked.push(id);
+              if (!seesTimetable) return Promise.reject(new GrpcError(GrpcStatus.NOT_FOUND, 'student'));
               return Promise.resolve(GetScheduleResponse.fromPartial(answer.schedule));
             },
             preview: () => Promise.resolve(SchedulePreview.fromPartial({})),
@@ -63,6 +69,8 @@ describe('the timetable of a child', () => {
       for (let round = 0; round < 4; round++) {
         fixture.detectChanges();
         await fixture.whenStable();
+        // The page loads and decides through promises: let them run, and draw after each round.
+        for (let tick = 0; tick < 5; tick++) await Promise.resolve();
       }
       fixture.detectChanges();
     };
@@ -121,6 +129,23 @@ describe('the timetable of a child', () => {
     expect(page.week()).toBe('1111001100');
   });
 
+  it('keeps a switched half-day over a day that is only passed while the date is typed', async () => {
+    const page = await render(LEO);
+    await page.click('schedule.ask');
+    await page.flip(4);
+    expect(page.week()).toBe('1111101010');
+    // From November on Friday morning is approved already.
+    await page.from('2026-11-02');
+    expect(page.week()).toBe('1111101010');
+    await page.from('2026-10-19');
+    expect(page.week(), 'Friday morning is still asked for').toBe('1111101010');
+    // Switched back it is no wish any more, whatever the day.
+    await page.flip(4);
+    expect(page.week()).toBe('1111001010');
+    await page.from('2026-11-02');
+    expect(page.week()).toBe('1111101010');
+  });
+
   it('says where the reason is typed that every guardian with custody reads it', async () => {
     const page = await render(LEO);
     await page.click('schedule.ask');
@@ -140,5 +165,11 @@ describe('the timetable of a child', () => {
     const page = await render(LEO, false);
     expect(page.asked).toEqual([]);
     expect(page.at('schedule.noChild')?.textContent).toBe('Du siehst im Moment von keinem Kind den Stundenplan.');
+    TestBed.resetTestingModule();
+    // An old link names the child: only one message, not also that something failed.
+    const linked = await render(LEO, false, { student: 'leo' });
+    expect(linked.asked).toEqual(['leo']);
+    expect(linked.at('schedule.noChild')).not.toBeNull();
+    expect(linked.at('schedule.failed')).toBeNull();
   });
 });

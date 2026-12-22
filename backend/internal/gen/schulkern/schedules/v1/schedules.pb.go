@@ -386,8 +386,10 @@ type SchedulePreview struct {
 	EnrolledFrom *v1.LocalDate `protobuf:"bytes,7,opt,name=enrolled_from,json=enrolledFrom,proto3" json:"enrolled_from,omitempty"`
 	// The last day of that enrollment.
 	EnrolledThrough *v1.LocalDate `protobuf:"bytes,8,opt,name=enrolled_through,json=enrolledThrough,proto3" json:"enrolled_through,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// The first day lies before today: an approval changes days that have passed. Only in the school admin's list of open requests.
+	InPast        bool `protobuf:"varint,9,opt,name=in_past,json=inPast,proto3" json:"in_past,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SchedulePreview) Reset() {
@@ -474,6 +476,13 @@ func (x *SchedulePreview) GetEnrolledThrough() *v1.LocalDate {
 		return x.EnrolledThrough
 	}
 	return nil
+}
+
+func (x *SchedulePreview) GetInPast() bool {
+	if x != nil {
+		return x.InPast
+	}
+	return false
 }
 
 // A stretch of a student's timetable.
@@ -2102,7 +2111,7 @@ const file_schulkern_schedules_v1_schedules_proto_rawDesc = "" +
 	"\x0eScheduleEffect\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
-	"\x04text\x18\x03 \x01(\tR\x04text\"\xc4\x03\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\"\xdd\x03\n" +
 	"\x0fSchedulePreview\x12\x16\n" +
 	"\x06before\x18\x01 \x01(\tR\x06before\x12\x14\n" +
 	"\x05after\x18\x02 \x01(\tR\x05after\x12C\n" +
@@ -2111,7 +2120,8 @@ const file_schulkern_schedules_v1_schedules_proto_rawDesc = "" +
 	"\x10schedule_version\x18\x05 \x01(\x03R\x0fscheduleVersion\x12A\n" +
 	"\aproblem\x18\x06 \x01(\x0e2'.schulkern.schedules.v1.ScheduleProblemR\aproblem\x12C\n" +
 	"\renrolled_from\x18\a \x01(\v2\x1e.schulkern.common.v1.LocalDateR\fenrolledFrom\x12I\n" +
-	"\x10enrolled_through\x18\b \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x0fenrolledThrough\"\xb1\x01\n" +
+	"\x10enrolled_through\x18\b \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x0fenrolledThrough\x12\x17\n" +
+	"\ain_past\x18\t \x01(\bR\x06inPast\"\xb1\x01\n" +
 	"\x0eSchedulePeriod\x122\n" +
 	"\x04from\x18\x01 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x04from\x128\n" +
 	"\athrough\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\athrough\x12\x1b\n" +

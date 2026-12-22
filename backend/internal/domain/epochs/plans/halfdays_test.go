@@ -122,6 +122,17 @@ func TestHalfDays_hint(t *testing.T) {
 	if got := read(lukas); got == "" {
 		t.Error("the first Monday is outside")
 	}
+	// The one Monday outside is a school holiday: nobody misses the module that day. With the next Monday outside as well it counts.
+	if _, err := s.pool.Exec(context.Background(), `INSERT INTO school_holidays (academic_year_id, name, first_day, last_day)
+		SELECT academic_year_id, 'Brückentag', '2026-11-09', '2026-11-10' FROM academic_years WHERE period @> '2026-11-09'::date`); err != nil {
+		t.Fatal(err)
+	}
+	for to, want := range map[time.Time]string{day(2026, time.November, 16): "", day(2026, time.November, 17): "Mo Nachmittag: " + title} {
+		hooks.SetPresence(attends{periods: []halfdays.Period{{From: day(2026, time.November, 9), To: to, Attends: half(t, mornings)}}})
+		if got := read(lukas); got != want {
+			t.Errorf("outside to %s with a holiday: %q", to.Format(time.DateOnly), got)
+		}
+	}
 	hooks.SetPresence(attends{err: errors.New("broken")})
 	_, err = s.svc.GetPlan(lukas, &epochsv1.GetPlanRequest{StudentId: leo})
 	if code(err) != codes.Internal {

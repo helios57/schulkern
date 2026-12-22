@@ -10,10 +10,13 @@ import {
   isoDay,
   names,
   nextMonday,
+  switchedTo,
   toggled,
+  UNTOUCHED,
   warningText,
   weekRows,
   whole,
+  withSwitches,
 } from './half-days';
 
 const texts = de as Record<string, string>;
@@ -67,6 +70,19 @@ describe('the half-days of a week', () => {
       'Eine Änderung beginnt mit einer Epoche. Die nächste beginnt am 02.11.2026.',
     );
     expect(w({})).toBe('');
+  });
+
+  it('keeps every switched half-day on whatever week holds', () => {
+    // Friday morning on, then Thursday afternoon off.
+    const one = switchedTo(LEO, UNTOUCHED, '1111101010');
+    const two = switchedTo(LEO, one, '1111101000');
+    expect([one, two]).toEqual(['----1-----', '----1---0-']);
+    expect(withSwitches(LEO, two)).toBe('1111101000');
+    // A week that has Friday morning already changes nothing about the wish; back on the first week it is there again.
+    expect(withSwitches('1111101010', two)).toBe('1111101000');
+    expect(withSwitches(LEO, two)).toBe('1111101000');
+    // Switched back as it was, it is no wish any more.
+    expect(switchedTo(LEO, two, '1111001000')).toBe('--------0-');
   });
 
   it('reads and writes days', () => {

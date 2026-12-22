@@ -109,6 +109,10 @@
   cursor: pointer;
 }
 
+.sk-hd-pickrow:disabled {
+  cursor: default;
+}
+
 .sk-hd-pickrow[aria-current='true'] {
   background: var(--sk-primary-soft);
 }

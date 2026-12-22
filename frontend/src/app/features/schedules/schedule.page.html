@@ -146,7 +146,7 @@
             pickCount()
           }}</span>
         </div>
-        <sk-half-pick labelledBy="sd-t-pick" [(week)]="week" />
+        <sk-half-pick labelledBy="sd-t-pick" [week]="week()" (weekChange)="switchTo($event)" />
         @if (pickError(); as e) {
           <div class="sk-error" role="alert" data-e2e="schedule.form.pick.error"><sk-icon name="alert" />{{ e }}</div>
         }

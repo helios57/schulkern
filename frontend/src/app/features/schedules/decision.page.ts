@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DOCUMENT,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import {
@@ -10,12 +20,11 @@ import {
 import { zurichTime } from '../../core/format/zurich-time';
 import { I18n } from '../../core/i18n/i18n';
 import { numericDate, value, zurichDateTime } from '../../core/people/labels';
-import { SessionStore } from '../../core/rpc/session.store';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { HalfWeek } from './half-week';
-import { addDays, changeText, count, countText, isoDay, warningText } from './half-days';
+import { addDays, changeText, count, countText, warningText } from './half-days';
 import { requestChip } from './schedule.page';
 import { SchedulesApi } from './schedules.api';
 
@@ -45,7 +54,6 @@ const EMPTY: Draft = { request: '', reason: '', rejecting: false, missing: false
 export class ScheduleDecisionPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(SchedulesApi);
-  private readonly session = inject(SessionStore);
   protected readonly value = value;
   protected readonly numericDate = numericDate;
 
@@ -65,8 +73,9 @@ export class ScheduleDecisionPage {
   protected readonly sendFailed = signal(false);
   /** The timetable changed since the request came onto the page (UJ-02.E32): who approved what, and whether a decision was refused. */
   protected readonly stale = signal('');
-  /** The server refused the last decision, because the request is decided already. */
-  private refused = false;
+  /** The request whose last decision the server refused: it is decided already, or its timetable changed. The page says so with what a
+   *  load brings, however late that comes, until she turns to another request or decides again. */
+  private refused = '';
   /** What the last decision did. */
   protected readonly done = signal('');
 
@@ -78,10 +87,7 @@ export class ScheduleDecisionPage {
     () => this.current()?.preview?.problem === ScheduleProblem.SCHEDULE_PROBLEM_NOT_ENROLLED,
   );
   /** The first day is over: an approval changes weeks that have passed. */
-  protected readonly past = computed(() => {
-    const [r, today] = [this.current(), this.session.me()?.today];
-    return !!r && !!today && !this.gone() && !this.settled() && isoDay(r.effectiveFrom) < isoDay(today);
-  });
+  protected readonly past = computed(() => !this.settled() && !!this.current()?.preview?.inPast);
   /** The guardians with custody, the class teacher and the coach, who are told. */
   private readonly toldNames = computed(() => {
     const r = this.current();
@@ -96,6 +102,13 @@ export class ScheduleDecisionPage {
       this.api.changes();
       untracked(() => void this.load());
     });
+    // A page that was left open shows the day of today when she comes back to it: a first day may be over by now.
+    const document = inject(DOCUMENT);
+    const back = () => {
+      if (document.visibilityState === 'visible') void this.load();
+    };
+    document.addEventListener('visibilitychange', back);
+    inject(DestroyRef).onDestroy(() => document.removeEventListener('visibilitychange', back));
   }
 
   private latest = 0;
@@ -122,8 +135,10 @@ export class ScheduleDecisionPage {
     const now = answer.open.find((r) => r.id === shown?.id);
     const end = answer.decided.find((r) => r.id === shown?.id);
     if (now) {
-      if (now.preview?.scheduleVersion !== shown?.preview?.scheduleVersion)
-        this.stale.set(this.staleText(now, answer.decided, false));
+      if (now.preview?.scheduleVersion !== shown?.preview?.scheduleVersion) {
+        this.sendFailed.set(false);
+        this.stale.set(this.staleText(now, answer.decided, this.refused === now.id));
+      }
       this.current.set(now);
     } else if (end) {
       if (!this.settled()) {
@@ -135,7 +150,6 @@ export class ScheduleDecisionPage {
     } else {
       this.turnTo(answer.open[0]);
     }
-    this.refused = false;
   }
 
   /** "Andrea Brunner hat das Gesuch für Leo Keller um 14:05 abgelehnt. Es ist nichts mehr zu entscheiden." */
@@ -148,7 +162,7 @@ export class ScheduleDecisionPage {
           : 'schedules.decide.settled.approved';
     const time = r.decidedAt ? zurichTime(r.decidedAt.toISOString()) : '';
     const text = this.i18n.t(key, { name: r.decidedByName, child: r.studentName, time });
-    return this.refused ? `${text} ${this.i18n.t('schedules.decide.stale.refused')}` : text;
+    return this.refused === r.id ? `${text} ${this.i18n.t('schedules.decide.stale.refused')}` : text;
   }
 
   /** "Die Halbtage von Mael haben sich inzwischen geändert. Karin Tobler hat um 14:05 das Gesuch von Reto Wyss bewilligt. …". */
@@ -172,12 +186,15 @@ export class ScheduleDecisionPage {
   }
 
   protected pick(r: ScheduleRequest): void {
+    // The answer of a decision that is on its way belongs to the request on the page.
+    if (this.busy()) return;
     this.turnTo(r);
     this.done.set('');
   }
 
   private turnTo(r: ScheduleRequest | undefined): void {
     this.clear();
+    this.refused = '';
     this.settled.set('');
     this.current.set(r);
   }
@@ -240,7 +257,7 @@ export class ScheduleDecisionPage {
     this.busy.set(true);
     this.sendFailed.set(false);
     this.stale.set('');
-    let changed = false;
+    this.refused = '';
     try {
       const text = await run();
       this.turnTo(undefined);
@@ -248,15 +265,13 @@ export class ScheduleDecisionPage {
     } catch (error) {
       console.warn('the decision was not stored', error);
       const code = error instanceof GrpcError ? error.code : undefined;
-      // The timetable changed since the preview, or a rule did: nothing is stored, and the page shows the new preview.
-      changed = code === GrpcStatus.ABORTED;
-      this.refused = code === GrpcStatus.FAILED_PRECONDITION;
-      this.sendFailed.set(!changed);
+      // Nothing is stored: the timetable changed since the preview, a rule did, or somebody else was faster. The load says which.
+      if (code === GrpcStatus.ABORTED || code === GrpcStatus.FAILED_PRECONDITION) this.refused = r.id;
+      else this.sendFailed.set(true);
     } finally {
       this.busy.set(false);
       await this.load();
-      const now = changed && !this.settled() ? this.current() : undefined;
-      if (now?.id === r.id) this.stale.set(this.staleText(now, this.decided(), true));
+      if (this.refused === r.id && !this.stale() && !this.settled()) this.sendFailed.set(true);
     }
   }
 

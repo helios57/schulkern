@@ -334,5 +334,16 @@ test.describe('UJ-02 the decision on a request', () => {
     await shot('UJ-02.E39', 'ScheduleDecision', karin);
     await karin.getByTestId('decide.approve').click();
     await expect(karin.getByTestId('decide.done')).toContainText('gilt ab 19.10.2026');
+    const admin = await rawRpc(karin.request, server.url);
+    try {
+      const leo = await firstValueFrom(
+        admin.transport.request(service, service.methods.getSchedule, {
+          studentId: await childId(admin, 'Leo Keller'),
+        }),
+      );
+      expect(leo.current).toMatchObject({ from: { year: 2026, month: 10, day: 19 }, halfDays: '1111101010' });
+    } finally {
+      admin.close();
+    }
   });
 });

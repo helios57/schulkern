@@ -139,6 +139,8 @@ message SchedulePreview {
   schulkern.common.v1.LocalDate enrolled_from = 7;
   // The last day of that enrollment.
   schulkern.common.v1.LocalDate enrolled_through = 8;
+  // The first day lies before today: an approval changes days that have passed. Only in the school admin's list of open requests.
+  bool in_past = 9;
 }
 
 // A stretch of a student's timetable.

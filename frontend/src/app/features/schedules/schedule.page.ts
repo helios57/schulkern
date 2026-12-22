@@ -20,7 +20,20 @@ import { Field, Input } from '../../ui/field';
 import { Icon, IconName } from '../../ui/icon';
 import { HalfPick } from './half-pick';
 import { HalfWeek } from './half-week';
-import { NONE, changeText, count, countText, dayOf, isoDay, moved, nextMonday, warningText, weekOn } from './half-days';
+import {
+  NONE,
+  changeText,
+  count,
+  countText,
+  dayOf,
+  isoDay,
+  nextMonday,
+  switchedTo,
+  UNTOUCHED,
+  warningText,
+  weekOn,
+  withSwitches,
+} from './half-days';
 import { SchedulesApi } from './schedules.api';
 
 /** The longest reason of a request. */
@@ -61,9 +74,10 @@ export class SchedulePage {
 
   /** The form: open, the wished week, the first day as its field holds it, the reason. */
   protected readonly editing = signal(false);
-  protected readonly week = signal(NONE);
-  /** The week without the change on the first day: the form starts from it. */
-  private base = NONE;
+  /** The week without the change on the first day, and what she switched on it: a day she only passes while she types changes nothing. */
+  private readonly base = signal(NONE);
+  private readonly switched = signal(UNTOUCHED);
+  protected readonly week = computed(() => withSwitches(this.base(), this.switched()));
   protected readonly from = signal('');
   protected readonly reason = signal('');
   protected readonly tried = signal(false);
@@ -160,7 +174,10 @@ export class SchedulePage {
           const mine = list.filter((c) => c.seesTimetable);
           this.children.set(mine);
           this.none.set(mine.length === 0);
-          if (!mine.some((c) => c.studentId === this.studentId())) this.studentId.set(mine[0]?.studentId ?? '');
+          if (mine.some((c) => c.studentId === this.studentId())) return;
+          // The address named a child that is not hers to see: what its timetable answered is no message of this page.
+          this.studentId.set(mine[0]?.studentId ?? '');
+          this.failed.set(false);
         },
         (error: unknown) => {
           console.warn('the children did not load', error);
@@ -172,18 +189,18 @@ export class SchedulePage {
     effect(() => {
       this.api.changes();
       const id = this.studentId();
-      if (!id && this.session.view() === Role.ROLE_GUARDIAN) return;
       const call = ++latest;
+      if (!id && this.session.view() === Role.ROLE_GUARDIAN) return;
       untracked(() =>
         this.api.schedule(id).then(
           (d) => {
-            if (call !== latest) return;
+            if (call !== latest || id !== this.studentId()) return;
             this.data.set(d);
             this.failed.set(false);
           },
           (error: unknown) => {
             console.warn('the timetable did not load', error);
-            if (call !== latest) return;
+            if (call !== latest || id !== this.studentId()) return;
             this.data.set(undefined);
             this.failed.set(true);
           },
@@ -195,10 +212,7 @@ export class SchedulePage {
     effect(() => {
       const [open, d, day] = [this.editing(), this.data(), this.from()];
       const next = open && d ? weekOn(d, day) : undefined;
-      if (!next || next === this.base) return;
-      const before = this.base;
-      this.base = next;
-      this.week.update((w) => moved(before, w, next));
+      if (next) this.base.set(next);
     });
     // The preview follows the form, and a change of the rules or of the timetable (live).
     let asked = 0;
@@ -256,12 +270,16 @@ export class SchedulePage {
     });
   }
 
+  protected switchTo(week: string): void {
+    this.switched.update((s) => switchedTo(this.base(), s, week));
+  }
+
   protected ask(): void {
     this.late.set('');
     const today = this.session.me()?.today;
     const [d, first] = [this.data(), today ? isoDay(nextMonday(today)) : ''];
-    this.base = (d && weekOn(d, first)) ?? d?.current?.halfDays ?? NONE;
-    this.week.set(this.base);
+    this.base.set((d && weekOn(d, first)) ?? d?.current?.halfDays ?? NONE);
+    this.switched.set(UNTOUCHED);
     this.from.set(first);
     this.reason.set('');
     this.preview.set(undefined);

@@ -1,9 +1,11 @@
 import { firstValueFrom } from 'rxjs';
 import { GrpcStatus } from 'nggorpc';
+import { MasterDataServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/people';
 import { ScheduleServiceDefinition } from '../../../frontend/src/gen/schulkern/schedules/v1/schedules';
 import { expect, test } from '../../fixtures';
 import {
   HALF,
+  childId,
   fillChange,
   journeyEvening,
   openRequests,
@@ -21,6 +23,7 @@ import { guardianAccepts } from '../../fixtures/week';
 // the journey's, Monday 2026-10-05.
 
 const service = ScheduleServiceDefinition;
+const people = MasterDataServiceDefinition;
 const guardian = (name: string) => seed.roster.guardians.find((g) => g.name === name)!;
 
 test.describe('UJ-02 two households', () => {
@@ -36,7 +39,20 @@ test.describe('UJ-02 two households', () => {
     await useSession(karin, 'karin');
     const reto = await newPage();
     await guardianAccepts(karin, reto, server, mail, guardian('Reto Wyss'));
+    // With a link for bills alone Sandra finds no way to the timetable, and the page itself says why it is empty.
+    await setRights(karin, server.url, { billing: true });
+    await server.quiesce();
     await signIn(page, server, mail, guardian('Sandra Wyss').email);
+    await expect(page.getByTestId('shell.child.name')).toHaveText('Mael Wyss');
+    await expect(page.getByTestId('shell.child.halfDays')).toHaveCount(0);
+    await page.goto('/half-days');
+    await expect(page.getByTestId('schedule.noChild')).toHaveText(
+      'Du siehst im Moment von keinem Kind den Stundenplan.',
+    );
+    await expect(page.getByTestId('schedule.failed')).toHaveCount(0);
+    await shot('UJ-02.S13', 'Schedule');
+    await setRights(karin, server.url, { custody: true, academicView: true, billing: true });
+
     await openSchedule(page, 'Mael');
     await expect(page.getByTestId('schedule.count')).toHaveText('7 Halbtage');
     expect(await shownWeek(page, 'schedule.current')).toBe(weekOf('Mael Wyss'));
@@ -92,6 +108,31 @@ test.describe('UJ-02 two households', () => {
     }
   });
 });
+
+/** The school admin sets what Sandra Wyss may see and do for Mael. */
+async function setRights(
+  karin: Parameters<typeof useSession>[0],
+  url: string,
+  flags: { custody?: boolean; academicView?: boolean; billing?: boolean },
+): Promise<void> {
+  await rpcOf(karin, url, async (rpc) => {
+    const id = await childId(rpc, 'Mael Wyss');
+    const { person } = await firstValueFrom(rpc.transport.request(people, people.methods.getPerson, { id }));
+    const { setGuardianFlags } = people.methods;
+    await firstValueFrom(
+      rpc.transport.request(
+        people,
+        setGuardianFlags,
+        setGuardianFlags.requestType.fromPartial({
+          idempotencyKey: crypto.randomUUID(),
+          studentId: id,
+          guardianId: person!.guardians.find((g) => g.name === 'Sandra Wyss')!.guardianId,
+          flags,
+        }),
+      ),
+    );
+  });
+}
 
 /** Runs one call of a page's person through the raw client. */
 async function rpcOf<T>(

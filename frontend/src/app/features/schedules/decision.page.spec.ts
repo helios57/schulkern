@@ -9,7 +9,6 @@ import {
   ScheduleRule,
 } from '../../../gen/schulkern/schedules/v1/schedules';
 import { I18n } from '../../core/i18n/i18n';
-import { SessionStore } from '../../core/rpc/session.store';
 import { ScheduleDecisionPage } from './decision.page';
 import { SchedulesApi } from './schedules.api';
 import { schedulesDictionary } from './schedules.i18n';
@@ -19,7 +18,7 @@ import { schedulesDictionary } from './schedules.i18n';
 const day = (year: number, month: number, d: number) => ({ year, month, day: d });
 const LOW = { rule: ScheduleRule.SCHEDULE_RULE_BELOW_MINIMUM, halfDays: 4, minimum: 5 };
 
-function request(name: string, low = false): ScheduleRequest {
+function request(name: string, low = false, version = 1n, inPast = false): ScheduleRequest {
   return ScheduleRequest.fromPartial({
     id: name,
     studentId: name,
@@ -34,7 +33,8 @@ function request(name: string, low = false): ScheduleRequest {
     preview: {
       before: '1111001010',
       after: low ? '1111000000' : '1111101010',
-      scheduleVersion: 1n,
+      scheduleVersion: version,
+      inPast,
       warnings: low ? [LOW] : [],
     },
   });
@@ -54,22 +54,25 @@ describe('the decision page with two school admins', () => {
     const lists = { open, decided: [] as ScheduleRequest[] };
     const changes = signal(0);
     const sent: string[] = [];
-    const outcome: { error?: unknown } = {};
-    const store = (what: string) => {
-      if (outcome.error) return Promise.reject(outcome.error as Error);
+    const outcome: { error?: unknown; gate?: Promise<void>; read?: Promise<void> } = {};
+    const store = async (what: string) => {
+      await outcome.gate;
+      if (outcome.error) throw outcome.error as Error;
       sent.push(what);
-      return Promise.resolve(undefined);
+      return undefined;
     };
-    const me = signal({ today: day(2026, 10, 5) });
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: SessionStore, useValue: { me } },
         {
           provide: SchedulesApi,
           useValue: {
             changes,
-            requests: () => Promise.resolve(ListScheduleRequestsResponse.fromPartial(lists)),
+            requests: async () => {
+              const answer = ListScheduleRequestsResponse.fromPartial(lists);
+              await outcome.read;
+              return answer;
+            },
             approve: (_key: string, id: string, _version: bigint, reason: string) => store(`approve ${id}: ${reason}`),
             reject: (_key: string, id: string, reason: string) => store(`reject ${id}: ${reason}`),
           },
@@ -84,6 +87,8 @@ describe('the decision page with two school admins', () => {
       for (let round = 0; round < 4; round++) {
         fixture.detectChanges();
         await fixture.whenStable();
+        // The page loads and decides through promises: let them run, and draw after each round.
+        for (let tick = 0; tick < 5; tick++) await Promise.resolve();
       }
       fixture.detectChanges();
     };
@@ -119,7 +124,8 @@ describe('the decision page with two school admins', () => {
       lists,
       sent,
       outcome,
-      me,
+      split: () => at('decide.detail')!.parentElement!.classList.contains('sk-split'),
+      disabled: (id: string) => (at(id) as HTMLButtonElement).disabled,
       settle,
     };
   }
@@ -189,17 +195,60 @@ describe('the decision page with two school admins', () => {
     expect(page.text('decide.sendFailed')).toBeUndefined();
   });
 
-  it('says that an approval after the first day changes weeks that have passed', async () => {
+  it('says that an approval after the first day changes weeks that have passed, also on a page left open over midnight', async () => {
     const page = await render([request('Leo')]);
     expect(page.text('decide.past')).toBeUndefined();
-    page.me.set({ today: day(2026, 10, 19) });
-    await page.settle();
-    expect(page.text('decide.past'), 'on the first day nothing has passed').toBeUndefined();
-    page.me.set({ today: day(2026, 10, 20) });
+    // Nothing happens at the school overnight; she comes back to the open page.
+    page.lists.open = [request('Leo', false, 1n, true)];
+    document.dispatchEvent(new Event('visibilitychange'));
     await page.settle();
     expect(page.text('decide.past')).toBe(
       'Der 19.10.2026 ist vorbei. Eine Bewilligung ändert auch die Wochen, die seither vergangen sind.',
     );
     expect(page.text('decide.approve')).toBe('Bewilligen');
+  });
+
+  it('opens no other request while a decision is on its way', async () => {
+    const [leo, mael] = [request('Leo'), request('Mael')];
+    const page = await render([leo, mael]);
+    let answer = () => {};
+    page.outcome.gate = new Promise((done) => (answer = done));
+    await page.click('decide.approve');
+    expect(page.disabled('decide.row')).toBe(true);
+    await page.pick('Mael');
+    expect(page.text('decide.name')).toBe('Leo Keller');
+    page.lists.open = [mael];
+    page.lists.decided = [by(leo, State.SCHEDULE_REQUEST_STATE_APPROVED, 'Karin Tobler')];
+    answer();
+    await page.settle();
+    expect(page.text('decide.done')).toContain('Bewilligt. Der neue Stundenplan von Leo');
+    expect(page.text('decide.name')).toBe('Mael Keller');
+    expect(page.disabled('decide.row')).toBe(false);
+  });
+
+  it('says that the decision was not stored also when a later load brings the changed timetable', async () => {
+    const page = await render([request('Leo')]);
+    page.outcome.error = new GrpcError(GrpcStatus.ABORTED, 'schedule_changed');
+    // The load after the refusal is slow, and the live event starts another one before it is there.
+    let arrive = () => {};
+    page.outcome.read = new Promise((done) => (arrive = done));
+    await page.click('decide.approve');
+    page.outcome.read = undefined;
+    await page.other([request('Leo', false, 2n)], []);
+    arrive();
+    await page.settle();
+    expect(page.text('decide.stale')).toBe(
+      'Die Halbtage von Leo haben sich inzwischen geändert. Dein Entscheid wurde nicht gespeichert. Die Vorschau ist neu berechnet: bitte prüfen und nochmals entscheiden.',
+    );
+    expect(page.text('decide.sendFailed')).toBeUndefined();
+  });
+
+  it('uses the whole width when no open request is left beside the decided one', async () => {
+    const leo = request('Leo');
+    const page = await render([leo]);
+    expect(page.split()).toBe(true);
+    await page.other([], [by(leo, State.SCHEDULE_REQUEST_STATE_APPROVED)]);
+    expect(page.text('decide.settled')).toContain('Andrea Brunner');
+    expect(page.split()).toBe(false);
   });
 });
