@@ -21,7 +21,10 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Deutsch, Französisch, Italienisch und Englisch; heller und dunkler Modus; auf dem Handy und am Computer.
 - **Eigenes Erscheinungsbild:** Die Schulleitung wählt Farbe, Ecken, Schrift und Logo der Schule, die angebotenen Sprachen und die Anmeldearten. Auf der Demo geht alles ausser dem Hochladen eines Logos.
 - Das Sekretariat gibt den Kalender einer Lehrperson oder eines Kindes heraus, als Datei oder als Link zum Abonnieren.
-- **Halbtage:** Eltern sehen, welche Halbtage ihr Kind besucht, und fragen mit einer Vorschau eine Änderung an; die Schulleitung nimmt an oder lehnt mit Begründung ab, und beide Haushalte sehen es sofort. Die Schule legt die Regeln fest (Minimum pro Woche, Pflichthalbtage pro Stufe, Frist, Beginn mit einer Epoche); sie warnen und sperren nie. Die Funktion ist gebaut, aber auf der Demo noch nicht eingeschaltet.
+- **Halbtage:** Eltern sehen, welche Halbtage ihr Kind besucht, und fragen mit einer Vorschau eine Änderung an; die Schulleitung nimmt an oder lehnt mit Begründung ab, und beide Haushalte sehen es sofort. Die Schule legt die Regeln fest (Minimum pro Woche, Pflichthalbtage pro Stufe, Frist, Beginn mit einer Epoche); sie warnen und sperren nie.
+- **Telefonliste und Klassenliste:** Lehrpersonen und das Büro finden unter *Personen* die Kontaktpersonen jedes Kindes mit Rolle und Nummer, auch über die Nummer, die gerade anruft. Die Klassenliste zeigt die Kinder nach Stufe und Klasse mit ihrem Coach, auch für ein anderes Schuljahr. Beide lassen sich nach Standort und Stufe filtern und als PDF drucken. Die Rollen (zum Beispiel Mutter oder Grossvater) legt die Schule selbst fest.
+- **Schuljahr geändert:** Verschiebt die Schulleitung den ersten oder letzten Schultag, passen sich Einschreibungen, Halbtage und Mittagessen an.
+- **Ohne Netz:** Schon geöffnete Bereiche lassen sich weiter ansehen, und die Verbindung ist sofort wieder da, sobald das Gerät Netz hat. Abmelden geht auch ohne Netz.
 - Feedback mit Screenshot direkt aus der App.
 
 ### Epochen: Module und Angebote (Lehrpersonen, Schulleitung)
@@ -96,11 +99,15 @@ Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet. Der Menüpla
 - **Küche:** Die Küchenliste zeigt, wer isst, auch auf einem Tablet, das ohne Person angemeldet ist.
 - **Buchhaltung:** Die Mittagessen eines Monats lassen sich als Datei herunterladen, jede Zeile genau einmal. Die Abos der bisherigen Liste werden einmal eingelesen.
 
-### Kommunikation (erster Teil)
+### Kommunikation
 
 Auf der Demo ist dieser Teil eingeschaltet.
 
 - **Mitteilungen und Anlässe:** Lehrpersonen, Sekretariat und Schulleitung schreiben Briefe und laden zu Anlässen ein, auf Wunsch mit Anmeldung. Eine Lehrperson erreicht ihre Klasse, ihre Coachees oder einen Teil dieser Kinder, das Büro auch die ganze Schule. Sie sehen, welche Haushalte gelesen haben, und erinnern die anderen.
+- **Nachrichten:** Eltern und Schule schreiben einander zu einem Kind, auch mit Dateien. Am Abend und in der Nacht wartet eine Nachricht bis zum Ende der Ruhezeit der Lehrperson. Das Büro und die Finanzen antworten gemeinsam.
+- **Abwesend:** Eine Lehrperson trägt ein, wer in dieser Zeit für sie liest und antwortet; die Familien bekommen eine automatische Antwort.
+- **Kalender des Kindes:** als Liste, Woche und Monat, mit Halbtagen, Modulen, Mittagessen, Anlässen, Gesprächen und Ferien; die gleichen Einträge kommen in den abonnierten Kalender.
+- **Mitteilungen aufs Handy (Push):** jede Person schaltet sie pro Gerät ein; sie nennen nie einen Namen. Auf der Demo gibt es sie nicht.
 - **Elterngespräche:** Eltern buchen einen Termin, für Geschwister nacheinander, getrennte Eltern auf Wunsch der Schule je einen eigenen.
 - **Telefonliste der Klasse:** nur mit den Nummern, die Eltern selbst freigeben.
 - **Einwilligungen:** Eltern entscheiden, wer Fotos ihres Kindes sehen darf, und beantworten Einwilligungen zu Anlässen. Ein Nein genügt. Das Büro trägt Einwilligungen auf Papier ein.
@@ -115,10 +122,12 @@ Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet.
 
 ### Jahresbericht (erster Teil)
 
-Auf der Demo ist dieser Teil mit dieser Version eingeschaltet.
+Auf der Demo ist dieser Teil eingeschaltet.
 
 - **Vorlage der Schule:** Die Schulleitung stellt pro Stufe und Standort eine Vorlage zusammen, mit Abschnitten, Sätzen zur Auswahl und freien Texten.
-- **Bericht schreiben:** Coach und Team schreiben gemeinsam am Bericht eines Kindes. Fertigstellen, PDF und die Ansicht der Eltern folgen.
+- **Bericht schreiben:** Coach und Team schreiben gemeinsam am Bericht eines Kindes.
+- **Fertigstellen und lesen:** Der Coach prüft die Vorschau und stellt den Bericht fertig; danach ändert ihn nichts mehr, eine Korrektur ist eine neue Version. Die Eltern lesen ihn ab dem Tag, den die Schule festlegt, unter *Dokumente*, auch als PDF. Das Büro druckt alle fertigen Berichte eines Standorts auf einmal.
+- Es folgen die Rückmeldungen aus den Modulen als Entwurf, das Gegenlesen und die Übersicht, was noch fehlt.
 
 ## Was als Nächstes kommt
 
@@ -139,9 +148,9 @@ Diese kleineren Funktionen werden nach Absprache eingeschoben:
 1. **Phase 3, Rechnungen und Verpflegung:** Schulgeld mit Aufteilung auf mehrere Zahlende, QR-Rechnungen, Abgleich mit dem Bankkonto, Mahnungen, Gutschriften, Bescheinigung der Betreuungskosten; vom Mittagstisch noch der Menüplan mit den Essen für Mitarbeitende und Gäste. Abos, einzelne Tage und das Küchentablet sind gebaut.
 2. **Phase 4, Lohn:** Ansätze pro Jahr, monatlicher Lohnlauf mit Freigabe, Lohnabrechnungen als PDF, Zahlungsdatei für die Bank, Quellensteuer-Liste, Lohnausweise und AHV-Jahresliste.
 3. **Phase 5, weitere Anmeldung:** Klassenliste jede Nacht automatisch von einer Adresse der Schule abholen statt hochladen.
-4. **Phase 6, Absenzen, Bus, Betreuung und Berichte:** der Jahresbericht mit PDF und Ansicht der Eltern, Förderangaben, eine Absenz meldet das Kind in einem Schritt auch bei Küche, Bus und Betreuung ab; Stellvertretungen bei Krankheit.
+4. **Phase 6, Absenzen, Bus, Betreuung und Berichte:** die weiteren Teile des Jahresberichts, Förderangaben, eine Absenz meldet das Kind in einem Schritt auch bei Küche, Bus und Betreuung ab; Stellvertretungen bei Krankheit.
 5. **Phase 7, Sicherheit:** Anwesenheitskontrolle, Alarm wenn ein Kind fehlt, spätes Kommen und frühes Abholen, Urlaubsgesuche, Notfallmeldung, Evakuation mit Zählung, Ausflugsmodus, Abholberechtigungen.
-6. **Phase 8, Kommunikation:** der Rest nach dem ersten Teil: Nachrichten mit Ruhezeiten, Helferdienste, Kalender des Kindes mit den Terminen aller Bereiche.
+6. **Phase 8, Kommunikation:** es fehlen noch die Helferdienste.
 7. **Phase 9, Aufnahme und Austritt:** Anfragen, Schnuppertage, Warteliste und digitale Anmeldung neuer Kinder; Adress- und Sorgerechtsänderungen; Austritt während des Jahres.
 8. **Phase 10, Datenschutz:** Auskunft und Löschung, Aufbewahrungsfristen, Microsoft 365 für die Oberstufe (nur mit Einwilligung).
 9. **Phase 11, Version 1.0:** vollständiger Datenimport zum Start, Wechsel ins neue Schuljahr, Schülerlisten auf Anfrage, Ablauf bei Störungen.

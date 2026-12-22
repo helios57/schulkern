@@ -2,6 +2,26 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: messages, stand-ins, push and the calendar of a child (issues 267, 271, 274 and 283)
+
+The feature `comm`: families and the school write to each other about a child. Messages wait for the end of a teacher's quiet hours, the office and finance answer together, files go with them, and whoever loses the right reads nothing any more. A teacher writes to the participants of her offerings, and the server leaves out of every photo where and when it was taken. A teacher who is away names a colleague who reads and answers for her until the last day; families get an automatic answer in their language. Every notice that is mailed at once can come as a push on one device, without a name (not on the demo). The calendar of a child stands as agenda, week and month, with the same entries in the subscription (migrations 0300 to 0303).
+
+## 2026-12-22: a finished year report (issue 260, wishes 374, 375 and 376)
+
+The coach reads the preview as a PDF and finishes the report; from then on it is frozen, and a correction is a new version. The families read it from the day the school sets, and the office prints a whole site in one PDF. Names print with their own letters in every PDF (migration 0278).
+
+## 2026-12-22: the telephone list and the class list of the children (issues 392 and 393)
+
+Every teacher and the office find a child's contact persons with their roles and numbers, by site and level, by name or by the number that called, and print the list; the roles are a list of the school's own. The class list shows the children by level and class with their coach, also for another school year, on paper without the coach. When the first or last day of a school year changes, the enrolments, the timetables and the lunch that began or ended with it follow, and the families are told of the lunch (migrations 0255, 0310 and 0320).
+
+## 2026-12-22: pages without a network (issue 399)
+
+Without a network the pages still open, also *Notfall*, and a page connects at once when the device has its network back. Signing out works without a network too: what was on the screen goes at once in every tab, and the sign-out is sent before anything else when the network is back. The kitchen tablet keeps the lists it has read for a time and says how old they are.
+
+## 2026-12-22: signing in anew keeps the session of the other tabs
+
+A refresh of another tab that was on its way during a new sign-in no longer signs the person out.
+
 ## 2026-12-22: the release binary is a quarter smaller
 
 It holds the web assets and the API documents only packed, and links no template package: 36.0 instead of 48.8 MB.
