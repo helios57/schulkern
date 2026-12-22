@@ -3202,6 +3202,10 @@
             "description": "The child's last name.",
             "type": "string"
           },
+          "seesTimetable": {
+            "description": "The caller may read the child's timetable (custody, academic view or information only); false for a link that is for bills or pickup alone: the page then offers no way to it.",
+            "type": "boolean"
+          },
           "studentId": {
             "description": "The id of the child (UUID).",
             "type": "string"
@@ -11446,6 +11450,28 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.OutsideHalfDay": {
+        "description": "A half-day the student does not attend, with what of her plan lies in it.",
+        "properties": {
+          "afternoon": {
+            "description": "The afternoon; else the morning.",
+            "type": "boolean"
+          },
+          "blocks": {
+            "description": "What lies there, in the caller's language: \"Sport: Ballspiele (Mo 13:30–15:45)\".",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "weekday": {
+            "description": "1 (Monday) to 5 (Friday).",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.OverlapInfo": {
         "description": "The offering that holds a student's window.",
         "properties": {
@@ -11712,6 +11738,13 @@
             "description": "The modules of the plan that count: an enrolment that is no trial and no *Lernzeit*, and every approved self module. The planner and the search list show this number.",
             "format": "int32",
             "type": "integer"
+          },
+          "outsideHalfDays": {
+            "description": "The half-days in which something of the plan lies although the student does not attend them (milestone 5B): a hint that stops nothing. Empty while no feature keeps half-days; the answer of a call that changes the plan holds it too.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.OutsideHalfDay"
+            },
+            "type": "array"
           },
           "override": {
             "description": "Confirmed although the workload was below the minimum (the *Ausnahme* chip).",
@@ -14889,6 +14922,614 @@
           "writtenByName": {
             "description": "The display name of the person who wrote it first; empty for none.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.ApproveScheduleChangeRequest": {
+        "description": "Approves a request.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "overrideReason": {
+            "description": "Why the change is approved although a rule warns, at most 500 characters. It goes to the audit trail: no health details.",
+            "type": "string"
+          },
+          "requestId": {
+            "description": "UUID of the request.",
+            "type": "string"
+          },
+          "scheduleVersion": {
+            "description": "The version of the preview the decision is made on.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.ApproveScheduleChangeResponse": {
+        "description": "The approved request.",
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/schulkern.schedules.v1.ScheduleRequest",
+            "description": "The request."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.GetScheduleRequest": {
+        "description": "Asks for the timetable of a student.",
+        "properties": {
+          "studentId": {
+            "description": "UUID of the student; empty for the caller's own timetable (a student with a login).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.GetScheduleResponse": {
+        "description": "The timetable of a student.",
+        "properties": {
+          "canRequest": {
+            "description": "True when the caller may ask for a change now: custody of the student and no open request of her own.",
+            "type": "boolean"
+          },
+          "className": {
+            "description": "The name of her class; empty while she has none.",
+            "type": "string"
+          },
+          "current": {
+            "$ref": "#/components/schemas/schulkern.schedules.v1.SchedulePeriod",
+            "description": "The timetable of today; unset while she is not enrolled."
+          },
+          "enrolledThrough": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day of the student's enrollment."
+          },
+          "firstName": {
+            "description": "The student's first name.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The student's full name.",
+            "type": "string"
+          },
+          "requests": {
+            "description": "The requests of the student, the newest first, at most 20; empty for a caller who may not see them.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.schedules.v1.ScheduleRequest"
+            },
+            "type": "array"
+          },
+          "seesRequests": {
+            "description": "True when the caller may see the requests; false for anyone else, so an empty list then says nothing about them.",
+            "type": "boolean"
+          },
+          "studentId": {
+            "description": "UUID of the student.",
+            "type": "string"
+          },
+          "upcoming": {
+            "description": "The approved timetables that start later, in order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.schedules.v1.SchedulePeriod"
+            },
+            "type": "array"
+          },
+          "yearName": {
+            "description": "The name of the school year of today (\"2026/27\").",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.GetScheduleSettingsRequest": {
+        "description": "Asks for the rules; carries no fields.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.schedules.v1.GetScheduleSettingsResponse": {
+        "description": "The rules of the school.",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.schedules.v1.ScheduleSettings",
+            "description": "The rules."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.LevelHalfDays": {
+        "description": "The mandatory half-days of a level.",
+        "properties": {
+          "levelId": {
+            "description": "UUID of the level.",
+            "type": "string"
+          },
+          "mandatory": {
+            "description": "The half-days every student of the level attends, as a week; only zeros for none.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of the level.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.ListScheduleRequestsRequest": {
+        "description": "Asks for the requests of the school; carries no fields.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.schedules.v1.ListScheduleRequestsResponse": {
+        "description": "The requests of the school.",
+        "properties": {
+          "decided": {
+            "description": "The requests decided or withdrawn last, the newest first, at most 50.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.schedules.v1.ScheduleRequest"
+            },
+            "type": "array"
+          },
+          "open": {
+            "description": "The open requests, the oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.schedules.v1.ScheduleRequest"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.PreviewScheduleChangeRequest": {
+        "description": "Asks what a wished week would change.",
+        "properties": {
+          "effectiveFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day of the change."
+          },
+          "halfDays": {
+            "description": "The wished week.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "UUID of the student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.PreviewScheduleChangeResponse": {
+        "description": "What the wished week would change.",
+        "properties": {
+          "preview": {
+            "$ref": "#/components/schemas/schulkern.schedules.v1.SchedulePreview",
+            "description": "The preview."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.RejectScheduleChangeRequest": {
+        "description": "Rejects a request.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why, at most 500 characters: the family reads it.",
+            "type": "string"
+          },
+          "requestId": {
+            "description": "UUID of the request.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.RejectScheduleChangeResponse": {
+        "description": "The rejected request.",
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/schulkern.schedules.v1.ScheduleRequest",
+            "description": "The request."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.RequestScheduleChangeRequest": {
+        "description": "Asks for another week.",
+        "properties": {
+          "effectiveFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day of the change."
+          },
+          "halfDays": {
+            "description": "The wished week.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why, at most 500 characters. The form asks for no health details.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "UUID of the student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.RequestScheduleChangeResponse": {
+        "description": "The stored request.",
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/schulkern.schedules.v1.ScheduleRequest",
+            "description": "The request."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.SaveScheduleSettingsRequest": {
+        "description": "Saves the rules of the school.",
+        "properties": {
+          "epochStartOnly": {
+            "description": "A change should start with an epoch.",
+            "type": "boolean"
+          },
+          "expectedVersion": {
+            "description": "The version the caller read.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "levels": {
+            "description": "The mandatory half-days per level (`name` is ignored); a level that is not named has none.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.schedules.v1.LevelHalfDays"
+            },
+            "type": "array"
+          },
+          "minHalfDays": {
+            "description": "The least number of half-days a week, 1 to 10.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "noticeDays": {
+            "description": "The notice period in days, 0 to 365.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.SaveScheduleSettingsResponse": {
+        "description": "The saved rules.",
+        "properties": {
+          "savedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When they were saved."
+          },
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.schedules.v1.ScheduleSettings",
+            "description": "The rules."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.ScheduleEffect": {
+        "description": "What a change touches in another feature that is on: one line in the caller's language.",
+        "properties": {
+          "kind": {
+            "description": "What it is about, for the icon: \"modules\", later \"tuition\", \"bus\", \"meals\".",
+            "type": "string"
+          },
+          "text": {
+            "description": "What changes.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The short name of the line.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.SchedulePeriod": {
+        "description": "A stretch of a student's timetable.",
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day."
+          },
+          "halfDays": {
+            "description": "The week.",
+            "type": "string"
+          },
+          "through": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day."
+          },
+          "unset": {
+            "description": "True while the student has no timetable of her own in these days: she attends every half-day.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.SchedulePreview": {
+        "description": "What a change does, computed on the timetable of now.",
+        "properties": {
+          "after": {
+            "description": "The week with the change.",
+            "type": "string"
+          },
+          "before": {
+            "description": "The week on the first day of the change, without the change.",
+            "type": "string"
+          },
+          "effects": {
+            "description": "What the features that are on have to say.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.schedules.v1.ScheduleEffect"
+            },
+            "type": "array"
+          },
+          "enrolledFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first and the last day of the student's enrollment that the change lies in, or of the latest one."
+          },
+          "enrolledThrough": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day of that enrollment."
+          },
+          "inPast": {
+            "description": "The first day lies before today: an approval changes days that have passed. Only in the school admin's list of open requests.",
+            "type": "boolean"
+          },
+          "problem": {
+            "description": "Set when the change cannot hold as it is.",
+            "enum": [
+              "SCHEDULE_PROBLEM_UNSPECIFIED",
+              "SCHEDULE_PROBLEM_NOT_ENROLLED",
+              "SCHEDULE_PROBLEM_PAST"
+            ],
+            "type": "string"
+          },
+          "scheduleVersion": {
+            "description": "The version of the student's timetable the preview was computed on; ApproveScheduleChange sends it back.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "warnings": {
+            "description": "The rules of the school the change does not follow.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.schedules.v1.ScheduleWarning"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.ScheduleRequest": {
+        "description": "A request to change a student's half-days.",
+        "properties": {
+          "after": {
+            "description": "The week she wants; of an approved request the week after it.",
+            "type": "string"
+          },
+          "before": {
+            "description": "The week the guardian started from; of an approved request the week before it.",
+            "type": "string"
+          },
+          "className": {
+            "description": "The name of her class; empty while she has none.",
+            "type": "string"
+          },
+          "decidedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was decided or withdrawn."
+          },
+          "decidedByName": {
+            "description": "Who decided or withdrew it; empty while it is open.",
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day of the change."
+          },
+          "familyNames": {
+            "description": "The guardians who are told of the decision, by name; only in the school admin's list of open requests.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "description": "UUID of the request.",
+            "type": "string"
+          },
+          "overrideReason": {
+            "description": "Why it was approved over a warning (*Ausnahme*); only the school admin reads it.",
+            "type": "string"
+          },
+          "own": {
+            "description": "True when the caller sent it: she alone may withdraw it.",
+            "type": "boolean"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/schulkern.schedules.v1.SchedulePreview",
+            "description": "The preview on the timetable of now; only in the school admin's list of open requests."
+          },
+          "reason": {
+            "description": "The guardian's reason.",
+            "type": "string"
+          },
+          "rejectReason": {
+            "description": "Why it was rejected.",
+            "type": "string"
+          },
+          "requestedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was sent."
+          },
+          "requestedByName": {
+            "description": "The name of the guardian who sent it.",
+            "type": "string"
+          },
+          "staffNames": {
+            "description": "The class teacher and the coach who are told of the decision, by name; only in the school admin's list of open requests.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "state": {
+            "description": "The state.",
+            "enum": [
+              "SCHEDULE_REQUEST_STATE_UNSPECIFIED",
+              "SCHEDULE_REQUEST_STATE_SUBMITTED",
+              "SCHEDULE_REQUEST_STATE_APPROVED",
+              "SCHEDULE_REQUEST_STATE_REJECTED",
+              "SCHEDULE_REQUEST_STATE_WITHDRAWN"
+            ],
+            "type": "string"
+          },
+          "studentFirstName": {
+            "description": "The student's first name.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "UUID of the student.",
+            "type": "string"
+          },
+          "studentName": {
+            "description": "The student's full name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.ScheduleSettings": {
+        "description": "The rules of the school for half-days. Each warns and never blocks.",
+        "properties": {
+          "epochStartOnly": {
+            "description": "A change should start with an epoch.",
+            "type": "boolean"
+          },
+          "hasEpochs": {
+            "description": "True while a feature keeps the epochs of the school year: without it `epoch_start_only` has no effect.",
+            "type": "boolean"
+          },
+          "levels": {
+            "description": "The levels of the school with their mandatory half-days, in the order of their grades.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.schedules.v1.LevelHalfDays"
+            },
+            "type": "array"
+          },
+          "minHalfDays": {
+            "description": "The least number of half-days a week, 1 to 10.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "noticeDays": {
+            "description": "The notice period in days, 0 to 365; 0 for none.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "version": {
+            "description": "Counts the changes: SaveScheduleSettings names the version it changes.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.ScheduleWarning": {
+        "description": "One broken rule with what its text needs.",
+        "properties": {
+          "earliest": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "NOTICE: the first day the notice period allows. NOT_EPOCH_START: the first day of the next epoch."
+          },
+          "halfDays": {
+            "description": "BELOW_MINIMUM: the number of half-days of the change.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "levelName": {
+            "description": "MANDATORY_MISSING: the name of the student's level.",
+            "type": "string"
+          },
+          "minimum": {
+            "description": "BELOW_MINIMUM: the school's minimum.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "missing": {
+            "description": "MANDATORY_MISSING: the missing half-days as a week.",
+            "type": "string"
+          },
+          "noticeDays": {
+            "description": "NOTICE: the notice period in days.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "rule": {
+            "description": "The rule.",
+            "enum": [
+              "SCHEDULE_RULE_UNSPECIFIED",
+              "SCHEDULE_RULE_BELOW_MINIMUM",
+              "SCHEDULE_RULE_MANDATORY_MISSING",
+              "SCHEDULE_RULE_NOTICE",
+              "SCHEDULE_RULE_NOT_EPOCH_START"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.WithdrawScheduleChangeRequest": {
+        "description": "Withdraws an own request.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "UUID chosen by the client; a repeated request gets the first answer.",
+            "type": "string"
+          },
+          "requestId": {
+            "description": "UUID of the request.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.schedules.v1.WithdrawScheduleChangeResponse": {
+        "description": "The withdrawn request.",
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/schulkern.schedules.v1.ScheduleRequest",
+            "description": "The request."
           }
         },
         "type": "object"
@@ -32067,6 +32708,745 @@
         "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
+    },
+    "/api/v1/schulkern.schedules.v1.ScheduleService/ApproveScheduleChange": {
+      "post": {
+        "description": "Approves a request: the timetable is split at the first day of the change, without a gap or an overlap, and the change holds to the end of the enrollment. The guardians with custody, the class teacher and the coach are told. INVALID_ARGUMENT \"request_id\" or \"idempotency_key\"; NOT_FOUND \"request\"; FAILED_PRECONDITION \"decided\" (someone decided or withdrew it), \"not_enrolled\" (the day lies outside the enrollment now) or \"reason_required\" (a rule warns and there is no override_reason); ABORTED \"schedule_changed\" when the student's timetable is no longer the one of the preview.\n\nRights: roles SCHOOL_ADMIN (row \"Request a schedule change\" of PROFILES §3). Only while the feature schedules is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ScheduleService_ApproveScheduleChange",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "requestId": "\u003cid from a List... answer\u003e",
+                "scheduleVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.schedules.v1.ApproveScheduleChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.schedules.v1.ApproveScheduleChangeResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Approves a request: the timetable is split at the first day of the change, without a gap or an overlap, and the change holds to the end of the enrollment.",
+        "tags": [
+          "ScheduleService"
+        ],
+        "x-schulkern-action": "schedules.decide",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "schedules",
+        "x-schulkern-profiles-row": "Request a schedule change",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "request_id",
+          "idempotency_key",
+          "request",
+          "decided",
+          "not_enrolled",
+          "reason_required",
+          "schedule_changed"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.schedules.v1.ScheduleService/GetSchedule": {
+      "post": {
+        "description": "Reads the timetable of a student today with the approved ones ahead and, for a guardian with custody and the school admin, the requests. INVALID_ARGUMENT \"student_id\" for an ID that is no UUID; NOT_FOUND \"student\" for a student that is unknown or not the caller's to see.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"View child schedule \u0026 calendar\" of PROFILES §3); a read-only key may call it. Only while the feature schedules is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ScheduleService_GetSchedule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.schedules.v1.GetScheduleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.schedules.v1.GetScheduleResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the timetable of a student today with the approved ones ahead and, for a guardian with custody and the school admin, the requests.",
+        "tags": [
+          "ScheduleService"
+        ],
+        "x-schulkern-action": "schedules.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "schedules",
+        "x-schulkern-profiles-row": "View child schedule \u0026 calendar",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student_id",
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.schedules.v1.ScheduleService/GetScheduleSettings": {
+      "post": {
+        "description": "Reads the rules of the school for half-days with its levels. The school admin alone; PERMISSION_DENIED for everyone else.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); a read-only key may call it. Only while the feature schedules is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ScheduleService_GetScheduleSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.schedules.v1.GetScheduleSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.schedules.v1.GetScheduleSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the rules of the school for half-days with its levels.",
+        "tags": [
+          "ScheduleService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "schedules",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.schedules.v1.ScheduleService/ListScheduleRequests": {
+      "post": {
+        "description": "Lists the open requests of the school, each with its preview on the timetable of now, and the ones decided last. The school admin alone; PERMISSION_DENIED for everyone else.\n\nRights: roles SCHOOL_ADMIN (row \"Request a schedule change\" of PROFILES §3); a read-only key may call it. Only while the feature schedules is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ScheduleService_ListScheduleRequests",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.schedules.v1.ListScheduleRequestsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.schedules.v1.ListScheduleRequestsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Lists the open requests of the school, each with its preview on the timetable of now, and the ones decided last.",
+        "tags": [
+          "ScheduleService"
+        ],
+        "x-schulkern-action": "schedules.decide",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "schedules",
+        "x-schulkern-profiles-row": "Request a schedule change",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.schedules.v1.ScheduleService/PreviewScheduleChange": {
+      "post": {
+        "description": "Says what a wished week would change, before it is requested: the week before and after, the rules of the school it breaks (they warn, the request can be sent all the same) and what the other features have to say. Nothing is stored. INVALID_ARGUMENT \"student_id\", \"half_days\" (no week or no half-day at all) or \"effective_from\" (no date); NOT_FOUND \"student\"; PERMISSION_DENIED \"custody\" for anyone but a guardian with custody. A day outside the enrollment or before today is no error here but `problem`.\n\nRights: roles GUARDIAN (row \"Request a schedule change\" of PROFILES §3); a read-only key may call it. Only while the feature schedules is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ScheduleService_PreviewScheduleChange",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "halfDays": "Beispiel",
+                "effectiveFrom": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.schedules.v1.PreviewScheduleChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.schedules.v1.PreviewScheduleChangeResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Says what a wished week would change, before it is requested: the week before and after, the rules of the school it breaks (they warn, the request can be sent all the same) and what the other features have to say.",
+        "tags": [
+          "ScheduleService"
+        ],
+        "x-schulkern-action": "schedules.request",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "schedules",
+        "x-schulkern-profiles-row": "Request a schedule change",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student_id",
+          "half_days",
+          "effective_from",
+          "student",
+          "custody"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.schedules.v1.ScheduleService/RejectScheduleChange": {
+      "post": {
+        "description": "Rejects a request with a reason that the family reads; the timetable stays. The guardians with custody, the class teacher and the coach are told, the staff without the reason. INVALID_ARGUMENT \"reason\" (empty or more than 500 characters), \"request_id\" or \"idempotency_key\"; NOT_FOUND \"request\"; FAILED_PRECONDITION \"decided\" (someone decided or withdrew it).\n\nRights: roles SCHOOL_ADMIN (row \"Request a schedule change\" of PROFILES §3). Only while the feature schedules is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ScheduleService_RejectScheduleChange",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "requestId": "\u003cid from a List... answer\u003e",
+                "reason": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.schedules.v1.RejectScheduleChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.schedules.v1.RejectScheduleChangeResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Rejects a request with a reason that the family reads; the timetable stays.",
+        "tags": [
+          "ScheduleService"
+        ],
+        "x-schulkern-action": "schedules.decide",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "schedules",
+        "x-schulkern-profiles-row": "Request a schedule change",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "reason",
+          "request_id",
+          "idempotency_key",
+          "request",
+          "decided"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.schedules.v1.ScheduleService/RequestScheduleChange": {
+      "post": {
+        "description": "A guardian with custody asks for another week from a day on; the school admins are told. INVALID_ARGUMENT \"student_id\", \"half_days\" (no week, no half-day at all or nothing changed), \"effective_from\" (no date, before today or outside the enrollment), \"reason\" (empty or more than 500 characters) or \"idempotency_key\"; NOT_FOUND \"student\"; PERMISSION_DENIED \"custody\" for anyone else; FAILED_PRECONDITION \"open_request\" while an own request for the child is open.\n\nRights: roles GUARDIAN (row \"Request a schedule change\" of PROFILES §3). Only while the feature schedules is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ScheduleService_RequestScheduleChange",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "halfDays": "\u003chalf days\u003e",
+                "effectiveFrom": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "reason": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.schedules.v1.RequestScheduleChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.schedules.v1.RequestScheduleChangeResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "A guardian with custody asks for another week from a day on; the school admins are told.",
+        "tags": [
+          "ScheduleService"
+        ],
+        "x-schulkern-action": "schedules.request",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "schedules",
+        "x-schulkern-profiles-row": "Request a schedule change",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "half_days",
+          "effective_from",
+          "reason",
+          "idempotency_key",
+          "student",
+          "custody",
+          "open_request"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.schedules.v1.ScheduleService/SaveScheduleSettings": {
+      "post": {
+        "description": "Saves the rules (one audit row; nobody is told). They hold for new requests and decisions; approved timetables stay. INVALID_ARGUMENT \"min_half_days\" (1 to 10), \"notice_days\" (0 to 365), \"levels\" (an unknown level, or one twice), \"mandatory\" (no week) or \"idempotency_key\"; ABORTED \"version\" when someone else saved meanwhile.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature schedules is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ScheduleService_SaveScheduleSettings",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "expectedVersion": "\u003cnumber\u003e",
+                "minHalfDays": "\u003cnumber\u003e",
+                "noticeDays": "\u003cnumber\u003e",
+                "epochStartOnly": "\u003ctrue or false: ask the person\u003e",
+                "levels": [
+                  {
+                    "levelId": "\u003cid from a List... answer\u003e",
+                    "name": "\u003cname\u003e",
+                    "mandatory": "\u003cmandatory\u003e"
+                  }
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.schedules.v1.SaveScheduleSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.schedules.v1.SaveScheduleSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the rules (one audit row; nobody is told).",
+        "tags": [
+          "ScheduleService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "schedules",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "min_half_days",
+          "notice_days",
+          "levels",
+          "mandatory",
+          "idempotency_key",
+          "version"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.schedules.v1.ScheduleService/WithdrawScheduleChange": {
+      "post": {
+        "description": "Withdraws an open request; the timetable stays and nobody gets a notice (the open pages follow live). INVALID_ARGUMENT \"request_id\" or \"idempotency_key\"; NOT_FOUND \"request\"; PERMISSION_DENIED \"own_request\" for anyone but the guardian who sent it, and for her when she no longer has custody; FAILED_PRECONDITION \"decided\" (it is decided already).\n\nRights: roles GUARDIAN (row \"Request a schedule change\" of PROFILES §3). Only while the feature schedules is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ScheduleService_WithdrawScheduleChange",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "requestId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.schedules.v1.WithdrawScheduleChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.schedules.v1.WithdrawScheduleChangeResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Withdraws an open request; the timetable stays and nobody gets a notice (the open pages follow live).",
+        "tags": [
+          "ScheduleService"
+        ],
+        "x-schulkern-action": "schedules.request",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "schedules",
+        "x-schulkern-profiles-row": "Request a schedule change",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "request_id",
+          "idempotency_key",
+          "request",
+          "own_request",
+          "decided"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
     }
   },
   "servers": [
@@ -32163,6 +33543,10 @@
     {
       "description": "The RPCs of schulkern.epochs.v1.ReflectionCatalogService.",
       "name": "ReflectionCatalogService"
+    },
+    {
+      "description": "The RPCs of schulkern.schedules.v1.ScheduleService.",
+      "name": "ScheduleService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.SelfModuleService.",

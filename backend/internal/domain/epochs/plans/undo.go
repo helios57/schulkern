@@ -317,7 +317,7 @@ func (s *Service) RestoreEnrolments(ctx context.Context, req *epochsv1.RestoreEn
 		if !slices.ContainsFunc(out.Modules, func(m *epochsv1.RestoredModule) bool { return m.Back }) {
 			return errNothingBack
 		}
-		out.Plan, err = planOf(ctx, tx, now, student, epochID)
+		out.Plan, err = s.answer(ctx, tx, now, p.UserID, student, epochID)
 		return err
 	})
 	if errors.Is(err, errNothingBack) {

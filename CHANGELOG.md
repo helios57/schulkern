@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: milestone 5B, half-day timetables (issues 242 to 244)
+
+The feature `schedules`, off by default: a guardian with custody asks for other half-days with a preview of what they change, and the school admin approves, rejects with a reason or, over a rule of the school, approves with a reason; every household sees it live. The school sets the minimum per week, mandatory half-days per level, a notice period and the start with an epoch (`REQ-CUST-GOV-040`, migration 0200). With `epochs` on, a plan names what lies outside the child's half-days, and the preview names the modules a change would leave outside.
+
 ## 2026-12-22: the week plan with real times (issues 353, 215, 214, 355)
 
 An offering, self module or coaching appointment outside the windows of a student's grid gets an extra window with its real time (`REQ-CUST-ACAD-064`). *Rückgängig* in the week plan also undoes a swap and brings several modules back exactly as they were, or as a new pick when something new stands against them (migration 0164); before a pick takes more than one module out of the plan, a sheet names them. Offerings of another time grid carry a coloured frame and the name of their grid (`REQ-CUST-ACAD-065`). The cards of the teacher's timetable open the offering or the coaching appointment, *Ohne feste Zeit* stands above it, and the list below is on the phone only. In the week plan PDF a module has the colour of its *Art* also without a label of its own, and the text no longer stands on the time. The form of a new offering starts on a time grid the teacher's students use, first on one that has the *Art* of the module, and says when no class uses the chosen one. Fixed on the way: an offering with its own time was missing in the teacher's timetable; a guardian for information only got the coaching appointments in the week plan PDF.

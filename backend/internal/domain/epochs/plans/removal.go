@@ -118,6 +118,6 @@ func (s *Service) removeReported(ctx context.Context, tx pgx.Tx, now time.Time, 
 	if err := s.onBehalfRemoved(ctx, tx, p, now, student, offering, coach); err != nil {
 		return false, err
 	}
-	out.Plan, err = planOf(ctx, tx, now, student, epoch)
+	out.Plan, err = s.answer(ctx, tx, now, p.UserID, student, epoch)
 	return true, err
 }

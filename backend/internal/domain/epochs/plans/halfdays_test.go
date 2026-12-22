@@ -96,6 +96,13 @@ func TestHalfDays_hint(t *testing.T) {
 	if err != nil || outside(gone.Plan) != "Mo Nachmittag: "+title {
 		t.Fatalf("the answer of a removal: %q, %v", outside(gone.GetPlan()), err)
 	}
+	back, err := s.svc.RestoreEnrolments(lukas, &epochsv1.RestoreEnrolmentsRequest{IdempotencyKey: key(), StudentId: leo, RemovalId: gone.RemovalId})
+	if err != nil || !strings.Contains(outside(back.Plan), "Mo Nachmittag: "+title+"; Do Nachmittag: "+thursday) {
+		t.Fatalf("the answer of an undo: %q, %v", outside(back.GetPlan()), err)
+	}
+	if gone, err = s.svc.Withdraw(lukas, &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: leo, EnrolmentId: enrolled.Enrolment.Id}); err != nil {
+		t.Fatal(err)
+	}
 	sent, err := s.svc.SubmitPlan(lukas, &epochsv1.SubmitPlanRequest{IdempotencyKey: key(), StudentId: leo, EpochId: gone.Plan.EpochId})
 	if err != nil || outside(sent.Plan) != "Mo Nachmittag: "+title {
 		t.Fatalf("the answer of the submission: %q, %v", outside(sent.GetPlan()), err)
