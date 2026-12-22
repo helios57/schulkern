@@ -175,7 +175,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Offen","options":["Offen","Bezahlt","Neuer Betrag","Gutschrift","Guthaben","Auszahlung beantragt","Teilzahlung","Barzahlung","Zahlung storniert","Mahnstufe","Ratenplan","Kontoauszug","Personal","Betreuungskosten","Einkommensstufe","Übertrag","Adresse","Adresse geprüft","Eintritt mitten im Monat","Schlussabrechnung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Offen","options":["Offen","Bezahlt","Neuer Betrag","Gutschrift","Guthaben","Auszahlung beantragt","Teilzahlung","Barzahlung","Zahlung storniert","Mahnstufe","Ratenplan","Kontoauszug","Personal","Betreuungskosten","Einkommensstufe","Übertrag","Guthaben verrechnet","Adresse","Adresse geprüft","Eintritt mitten im Monat","Schlussabrechnung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { stand: null, note: '' }; }
   renderVals() {
@@ -198,6 +198,7 @@ class Component extends DCLogic {
     const kids = (leo, s) => [{ t: 'Leo Keller', s: s || 'Primarschule · August bis Juni', a: leo }, { t: 'Nora Keller', s: 'Orientierungsschule, 10 % Geschwisterrabatt · August bis Juni', a: 'CHF 1’260.00' }];
     const mael = [{ t: 'Mael Wyss, dein Anteil 50 %', s: 'August bis Juni', a: 'CHF 575.00' }];
     const nadine = { who: 'Nadine Zurbriggen', ini: 'NZ', role: 'Mutter von Alma', address: 'Nadine Zurbriggen\nDorfstrasse 5\n3000 Spielhausen' };
+    const anna = { who: 'Anna Graf', ini: 'AG', role: 'Mutter von Lina', address: 'Anna Graf\nKirchgasse 9\n3000 Spielhausen' };
     const V = {
       'Eintritt mitten im Monat': { p: nadine, sum: 'CHF 693.70', hint: 'zahlbar bis 14.04.2027', inv: [I('März 2027', 'Rechnung 2027-0311 · zahlbar bis 14.04.2027', 'CHF 693.70', [OPEN], [L('Schulgeld März, Alma', '15.03. bis 31.03.2027: CHF 1’265.00 × 17 von 31 Tagen, auf 5 Rappen gerundet', '693.70')])], con: [{ t: 'Alma Zurbriggen', s: 'Primarschule · ab 15.03.2027, ab April der volle Betrag', a: 'CHF 1’265.00' }] },
       'Schlussabrechnung': { p: mirjam, sum: 'CHF 1’520.00', hint: 'zahlbar bis 14.02.2027', inv: [I('Schluss­abrechnung, Nora', 'Rechnung 2027-0127 · zahlbar bis 14.02.2027', 'CHF 1’520.00', [OPEN], [L('Schulgeld März, Nora', '31 von 31 Tagen', '1’260.00'), L('Schulgeld April, Nora', '30 von 30 Tagen, Vertragsende 30.04.2027', '1’260.00'), L('Kaution', 'bezahlt am 03.08.2026', '−1’000.00'), L('Zu bezahlen', '', '1’520.00', true)])], con: kids('CHF 1’150.00', 'seit November 2026 · bis Juni') },
@@ -218,6 +219,7 @@ class Component extends DCLogic {
       'Übertrag': { p: reto, sum: 'CHF 1’725.00', hint: 'zahlbar bis 01.09.2027', year: '2027/28', inv: [
         I('August 2027', 'Rechnung 2027-0115 · zahlbar bis 01.09.2027', 'CHF 1’725.00', [OPEN], [L('Schulgeld August, Mael', 'Anteil 50 %', '575.00'), L('Übertrag 2026/27, Oktober', 'Rechnung 2026-1015', '575.00'), L('Übertrag 2026/27, November', 'Rechnung 2026-1035', '575.00')]),
         I('November 2026', 'Rechnung 2026-1035 · auf Rechnung 2027-0115', 'CHF 575.00', [chip('primary', 'undo', 'Übertragen')]), I('Oktober 2026', 'Rechnung 2026-1015 · auf Rechnung 2027-0115', 'CHF 575.00', [chip('primary', 'undo', 'Übertragen')])], con: mael },
+      'Guthaben verrechnet': { p: anna, sum: 'CHF 860.00', hint: 'zahlbar bis 01.09.2027', year: '2027/28', inv: [I('August 2027', 'Rechnung 2027-0111 · zahlbar bis 01.09.2027', 'CHF 860.00', [OPEN], [L('Schulgeld August, Lina', '', '900.00'), L('Guthaben verrechnet', 'Überzahlung vom Juni 2027', '−40.00'), L('Zu bezahlen', '', '860.00', true)])], con: [{ t: 'Lina Graf', s: 'Kindergarten · August bis Juni', a: 'CHF 900.00' }] },
       'Adresse': { p: sandra, sum: '', hint: '', inv: [], con: [] }
     };
     V['Auszahlung beantragt'] = Object.assign({}, V['Guthaben'], { credit: 2 });

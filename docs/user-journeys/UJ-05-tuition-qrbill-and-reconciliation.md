@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-08` (Finance Thomas), `UP-04` (Teacher Lukas), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra)
 - **Requirements:** `REQ-CUST-COMM-010`, `REQ-CUST-FIN-001`–`REQ-CUST-FIN-010`, `REQ-CUST-FIN-012`–`REQ-CUST-FIN-021`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-CUST-GOV-028`, `REQ-CUST-OPS-014`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-006`, `REQ-TECH-SYS-011`, `REQ-TECH-SYS-009`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-010`
-- **Features:** `finance` for every step (Phase 3, together with `meals`); meal, bus and care lines come from core `billable_lines` and appear only if those features are on. S19 also needs `meals` (Phase 3). E13 follows with the withdrawal in Phase 9. E41 needs `meals` too. S7 is Phase 3: the care share of the tuition; paid *Hort* and holiday care join once `care` is on (Phase 6).
+- **Features:** `finance` for every step (Phase 3, together with `meals`); meal, bus and care lines come from core `billable_lines` and appear only if those features are on. S19 and S41 also need `meals` (Phase 3). E13 follows with the withdrawal in Phase 9. E41 needs `meals` too. S7 is Phase 3: the care share of the tuition; paid *Hort* and holiday care join once `care` is on (Phase 6).
 - **Preconditions:**
   1. Creditor QR-IBAN `CH44 3199 9123 0008 8901 2`, 6-digit participant prefix, Type S address.
   2. Keller (`UP-01`): single debtor (*Seefeldstrasse 42, 8008 Zürich*), 10 % sibling discount, monthly instalments plus meal lines (bus and care lines once those features are on).
@@ -25,7 +25,7 @@ A step without `(screens: …)` is a Go integration test on the real binary.
 
 ### `UJ-05.S3` — Accounting Export (Banana CSV)
 1. **Action:** `UP-08` exports the bookings of October as Banana CSV (UTF-8, Swiss SME chart of accounts); the account mapping names debit, credit, VAT code and cost centre per charge type (screens: `FinanceExport`).
-2. **Expected:** Valid Banana import (the format in [ADR-16](../DECISIONS.md)); debit equals credit; the batch is listed with its count and SHA-256 digest and can be downloaded again. Other accounting adapters bring their own test when built.
+2. **Expected:** Valid Banana import (the format in [ADR-16](../DECISIONS.md)); debit equals credit, and the page names the part that is revenue; besides the charge types the mapping has a row each for *Kulanz*, *Gästeessen*, *Übertrag* and *Eröffnungssaldo*; the batch is listed with its count and SHA-256 digest and can be downloaded again. Other accounting adapters bring their own test when built.
 
 ### `UJ-05.S4` — 5-Rappen Split Remainder in Two Languages
 1. **Action:** Mael's contract is `CHF 1'000.05` per month, split 50/50 (Reto `fr-CH`, Sandra `de-CH`), meals and extras go to Reto; `UP-08` saves the shares and issues the month (screens: `Tariffs`, `QrBillPdf`).
@@ -76,8 +76,8 @@ A step without `(screens: …)` is a Go integration test on the real binary.
 2. **Expected:** The tariff reads *11 Monate* and `CHF 13'915.00` per year. The contract shows nine instalments of `CHF 1'265.00` (October 2026 to June 2027) and the planned yearly fee `CHF 11'385.00`; the billing run of July 2027 creates no instalment for Finn, and none exists for August or September 2026.
 
 ### `UJ-05.S16` — Carry-Over of Open Items at the Year Change
-1. **Action:** On `2027-08-02` `UP-08` creates the first invoices of the school year `2027/28`; Reto's October and November shares of `2026/27` (`CHF 575.00` each) are still unpaid, Sandra has paid hers (screens: `BillingRun`, `FamilyFinance`).
-2. **Expected:** Reto's August invoice holds the tuition share of `CHF 575.00` and two lines of kind `CARRY_OVER` (*Übertrag 2026/27, Oktober* and *November*, each `CHF 575.00`, with the old invoice numbers), total `CHF 1'725.00`; the two old invoices are unchanged and marked *übertragen*; Sandra's invoice has no carry-over line. Anna Graf's credit of `CHF 40.00` (S18) stays a credit balance on her account and adds no line to her invoice.
+1. **Action:** On `2027-08-02` `UP-08` creates the first invoices of the school year `2027/28`; Reto's October and November shares of `2026/27` (`CHF 575.00` each) are still unpaid, Sandra has paid hers, and Anna Graf has a credit of `CHF 40.00`, because she paid `CHF 940.00` for June (screens: `BillingRun`, `FamilyFinance`).
+2. **Expected:** Reto's August invoice holds the tuition share of `CHF 575.00` and two lines of kind `CARRY_OVER` (*Übertrag 2026/27, Oktober* and *November*, each `CHF 575.00`, with the old invoice numbers), total `CHF 1'725.00`; the two old invoices are unchanged and marked *übertragen*; Sandra's invoice has no carry-over line. Anna Graf's August invoice of `CHF 900.00` offsets her credit by itself (*Guthaben verrechnet*, `−CHF 40.00`): she pays `CHF 860.00`, and her credit is `CHF 0.00`. The run reads `CHF 7'835.00`, of which `CHF 1'150.00` are carried over.
 
 ### `UJ-05.S17` — Manual Payment at the Counter
 1. **Action:** On `2026-12-15` Reto pays `CHF 575.00` in cash at the school office; `UP-08` enters date, amount, debtor and the remark *Barzahlung Sekretariat* (screens: `Payments`, `FamilyFinance`).
@@ -102,6 +102,14 @@ A step without `(screens: …)` is a Go integration test on the real binary.
 ### `UJ-05.S39` — Two Certificates for Split Parents
 1. **Action:** The care share on Mael's contract (`CHF 1'150.00`, 50/50) is `CHF 200.00`. In 2026 Sandra paid her shares of August to December, Reto his of August to October (October in cash on `2026-12-15`); his November and December are open. On `2027-01-10` each of them downloads the 2026 childcare certificate (screens: `FamilyFinance`, `ChildcareCertificatePdf`).
 2. **Expected:** Two certificates for Mael, each for its own debtor: Reto's in French over 3 × `CHF 100.00` = `CHF 300.00`, Sandra's in German over 5 × `CHF 100.00` = `CHF 500.00`. Each names only its own payer; neither says what the other parent pays or has paid.
+
+### `UJ-05.S40` — A Carry-Over Is Never Revenue
+1. **Action:** After S16 `UP-08` exports the bookings of August 2027 and opens *Geplantes Jahresschulgeld* of 2027/28 (screens: `FinanceExport`, `FinanceOverviews`).
+2. **Expected:** 10 bookings, debit and credit `CHF 7'915.00` each. Only the tuition of August is revenue: `CHF 6'725.00`. Reto's two carried items (`CHF 1'150.00`) are bookings from receivable to receivable, and Anna Graf's `CHF 40.00` one from the credit account to the receivable. The overview counts `CHF 6'725.00` as billed in 2027/28; Reto's October and November stay billed in 2026/27, and the year-end report lists each of them once as open, under its own service month.
+
+### `UJ-05.S41` — Guest Meal, *Kulanz* and Opening Balances in the Export
+1. **Action:** With `meals` on, after the import of S18 and the guest meal of `UJ-03.S9` (`2026-11-17`), `UP-08` exports November 2026, the month before the first invoices. On `2026-12-01` he issues the invoices, with the *Kulanz* line of `UJ-03.S11` on Mirjam's, and then exports December (screens: `FinanceExport`).
+2. **Expected:** November holds 3 bookings: Odermatt's open October item (`CHF 1'265.00`) and Anna Graf's credit (`CHF 40.00`) against the opening balance, and the guest meal (`CHF 9.50`) as an expense against the meal income, on the cost centre *Verpflegung*. Odermatt's paid November item is no booking, and none of the three opening items is revenue. December books the *Kulanz* of `CHF 9.50` as a reduction of revenue.
 
 ## Edge Cases
 
@@ -136,3 +144,4 @@ A step without `(screens: …)` is a Go integration test on the real binary.
 | `UJ-05.E32` | In S31 `UP-08` enters the school's normal IBAN in the field for the QR-IBAN (screens: `Tariffs`). | Hard stop (bank format): *Das ist eine normale IBAN. Bitte die QR-IBAN der Bank eingeben.* next to the field, with the hint how to tell a QR-IBAN (digits 5 to 9 between 30000 and 31999); nothing saved. |
 | `UJ-05.E41` | After S7 `UP-08` switches *Bezahlte Mahlzeiten zusätzlich aufführen* on, and `UP-01` downloads Leo's certificate again (screens: `FinanceSettings`, `ChildcareCertificatePdf`). | Below the total, which stays `CHF 1'200.00`, stands the extra line *Bezahlte Mahlzeiten, nicht abziehbar* with `14 × CHF 9.50 = CHF 133.00`. *(Go)* With `meals` off there is no such line, and the certificate is issued all the same. |
 | `UJ-05.E42` | After S39 Reto requests Sandra's 2026 certificate for Mael through the raw RPC client and by URL, and Sandra requests Reto's. | `PERMISSION_DENIED`; HTTP 403; each finance view holds only the own certificate. Finance downloads both, the school admin reads them. |
+| `UJ-05.E43` | Anna Graf has a credit of `CHF 1'000.00`, and her next invoice is `CHF 900.00`; the clock then passes every dunning day. | The invoice is *bezahlt* from the start, reads `CHF 0.00` to pay and has no payment part; `CHF 100.00` stay as credit for the invoice after it. No dunning stage starts. |

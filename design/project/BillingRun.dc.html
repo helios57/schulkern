@@ -226,7 +226,7 @@ class Component extends DCLogic {
       ['sandra', 'Sandra Wyss', 'Mael · Anteil 50 %', 'CHF 575.00', [EX], [L('Schulgeld Oktober, Mael', 'Anteil 50 % von CHF 1’150.00', '575.00')], '2026-1016']
     ];
     const N = [
-      ['graf', 'Anna Graf', 'Lina · Guthaben CHF 40.00 bleibt auf dem Konto', 'CHF 900.00', [], [L('Schulgeld August, Lina', 'Kindergarten', '900.00')], ''],
+      ['graf', 'Anna Graf', 'Lina', 'CHF 860.00', [chip('ok', 'coin', 'Guthaben verrechnet')], [L('Schulgeld August, Lina', 'Kindergarten', '900.00'), L('Guthaben verrechnet', 'Überzahlung vom Juni 2027', '−40.00')], ''],
       ['keller', 'Mirjam Keller', 'Nora, Leo', 'CHF 2’410.00', [EX], [L('Schulgeld August, Nora', 'Orientierungsschule', '1’400.00'), L('Geschwisterrabatt, Nora', '10 %', '−140.00'), L('Schulgeld August, Leo', 'Primarschule · von Hand', '1’150.00')], ''],
       ['meier', 'Lukas Meier', 'Mia', 'CHF 1’000.00', [EX], [L('Schulgeld August, Mia', 'Primarschule · von Hand', '1’000.00')], ''],
       ['oder', 'Petra und Marc Odermatt', 'Finn', 'CHF 1’265.00', [], [L('Schulgeld August, Finn', 'Primarschule', '1’265.00')], ''],
@@ -236,6 +236,7 @@ class Component extends DCLogic {
     const run = (month, date, n, total) => ({ month: month, date: date, n: n, total: total });
     const runs = [run('September 2026', '02.08.2026', '5', 'CHF 5’660.50'), run('August 2026', '02.07.2026', '5', 'CHF 5’613.00')];
     if (zero) runs.unshift(run('November 2026', '01.12.2026', '1', 'CHF 14.25'), run('November 2026', '16.10.2026', '6', 'CHF 6’801.00'), run('Oktober 2026', '01.09.2026', '6', 'CHF 6’878.00'));
+    if (gone) runs.splice(0, 2, run('August 2027', '02.08.2027', '6', 'CHF 7’835.00'));
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
@@ -256,7 +257,7 @@ class Component extends DCLogic {
       runChips: [issued ? chip('ok', 'check', 'Ausgestellt') : chip('', 'edit', 'Entwurf')],
       stats: [
         { label: issued ? 'Rechnungen' : 'Entwürfe', value: '6', hint: '6 Schuldner' },
-        { label: 'Total', value: next ? 'CHF 7’875.00' : 'CHF 6’878.00', hint: next ? 'davon Übertrag CHF 1’150.00' : 'Schulgeld und Mittagstisch' },
+        { label: 'Total', value: next ? 'CHF 7’835.00' : 'CHF 6’878.00', hint: next ? 'davon Übertrag CHF 1’150.00, Guthaben −CHF 40.00' : 'Schulgeld und Mittagstisch' },
         { label: 'Zahlbar bis', value: next ? '01.09.2027' : '01.10.2026', hint: 'Rechnungsdatum ' + (next ? '02.08.2027' : '01.09.2026') }
       ],
       listTitle: issued ? 'Rechnungen' : 'Entwürfe prüfen',
