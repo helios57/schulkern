@@ -127,6 +127,7 @@ export function saveAppointment(
       appointment,
       checkOnly: options.checkOnly ?? false,
       overrideReason: options.reason ?? '',
+      fromDay: undefined,
     }),
   );
 }
@@ -148,6 +149,7 @@ export function deleteAppointment(rpc: RawRpc, appointmentId: string) {
     rpc.transport.request(coaching, coaching.methods.deleteCoachingAppointment, {
       appointmentId,
       idempotencyKey: crypto.randomUUID(),
+      fromDay: undefined,
     }),
   );
 }
