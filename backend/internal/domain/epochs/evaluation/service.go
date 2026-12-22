@@ -32,7 +32,7 @@ type PlanMaker func(ctx context.Context, tx pgx.Tx, now time.Time, student, epoc
 // Service implements EvaluationService and the jobs after an epoch.
 type Service struct {
 	epochsv1.UnimplementedEvaluationServiceServer
-	pool    *pgxpool.Pool
+	pool    catalog.Conn
 	clock   clock.Clock
 	log     *slog.Logger
 	planFor PlanMaker
@@ -40,7 +40,12 @@ type Service struct {
 
 // NewService returns the service.
 func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, planFor PlanMaker) *Service {
-	return &Service{pool: pool, clock: c, log: log, planFor: planFor}
+	return NewServiceOn(pool, c, log, planFor)
+}
+
+// NewServiceOn returns the service on a pool or inside the transaction of a caller (the demo seed, whose reset is one transaction).
+func NewServiceOn(db catalog.Conn, c clock.Clock, log *slog.Logger, planFor PlanMaker) *Service {
+	return &Service{pool: db, clock: c, log: log, planFor: planFor}
 }
 
 func principal(ctx context.Context) (session.Principal, error) {

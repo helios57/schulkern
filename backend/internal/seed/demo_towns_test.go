@@ -55,18 +55,23 @@ func TestReset_theDemoHasTwoTowns(t *testing.T) {
 	}
 	checkLevelsAndBlockGrids(t, pool)
 	checkDemoSettings(t, pool)
+	checkTravelTime(t, pool)
+	checkCatalogOfEveryStudent(t, pool)
 	// REQ-CUST-ACAD-051: the Basisstufe and the Mittelstufe get a feedback, the Oberstufe keeps its completion sheets.
 	if got := scalar[string](t, pool, `SELECT string_agg(l.name || '=' || e.mode, ', ' ORDER BY l.grade_from) FROM level_evaluations e
 		JOIN school_levels l ON l.level_id = e.level_id`); got != "Basisstufe=FEEDBACK, Mittelstufe=FEEDBACK_YEAR_REPORT" {
 		t.Errorf("the evaluations of the demo: %s", got)
 	}
+	// REQ-CUST-ACAD-048: most lessons of the younger children are in the class.
+	if got := scalar[string](t, pool, `SELECT string_agg(l.name || '=' || b.from_ws || '-' || b.to_ws, ', ' ORDER BY l.grade_from) FROM level_workload_bands b
+		JOIN school_levels l ON l.level_id = b.level_id`); got != "Basisstufe=3.0-8.0, Mittelstufe=3.0-8.0" {
+		t.Errorf("the weekly hours of the levels of the demo: %s", got)
+	}
 }
 
-// REQ-CUST-ACAD-050: the demo has exactly one travel time, between its two towns.
-func TestReset_theDemoHasOneTravelTime(t *testing.T) {
-	t.Parallel()
-	pool := testfx.NewPool(t)
-	resetAt(t, pool, townsDay)
+// REQ-CUST-ACAD-050 (run by TestReset_theDemoHasTwoTowns, on its reset): the demo has exactly one travel time, between its two towns.
+func checkTravelTime(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
 	if n := scalar[int](t, pool, `SELECT count(*) FROM site_travel`); n != 1 {
 		t.Fatalf("site_travel has %d rows, want 1", n)
 	}
@@ -78,11 +83,9 @@ func TestReset_theDemoHasOneTravelTime(t *testing.T) {
 }
 
 // Every demo student's own grid holds a full catalog in every epoch, so a parent planning a child finds enough to choose from, and no
-// teacher is booked twice at the same real time on any grid.
-func TestReset_everyStudentsGridHoldsACatalog(t *testing.T) {
-	t.Parallel()
-	pool := testfx.NewPool(t)
-	resetAt(t, pool, townsDay)
+// teacher is booked twice at the same real time on any grid (run by TestReset_theDemoHasTwoTowns, on its reset).
+func checkCatalogOfEveryStudent(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
 	ctx := context.Background()
 	rows, err := pool.Query(ctx, `
 		SELECT e.number, min(n.released), count(*)

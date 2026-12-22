@@ -13,6 +13,8 @@ package seed
 import (
 	"context"
 	"fmt"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/helios57/schulkern/backend/internal/core/settings"
@@ -116,6 +118,14 @@ func (y *year) blocks(ctx context.Context, siteIDs map[string]string) error {
 			return fmt.Errorf("evaluation of %s: %w", name, err)
 		}
 	}
+	bands := catalog.NewServiceOn(y.tx, y.at(y.now), y.log)
+	for _, name := range slices.Sorted(maps.Keys(DemoWorkload)) {
+		b := DemoWorkload[name]
+		if _, err := bands.SaveLevelWorkloadBands(y.as(y.admin), &epochsv1.SaveLevelWorkloadBandsRequest{IdempotencyKey: y.key(), LevelId: levelIDs[name],
+			Bands: []*epochsv1.LevelBand{{FromTenths: int32(b.From), ToTenths: int32(b.To)}}}); err != nil {
+			return fmt.Errorf("the weekly hours of %s: %w", name, err)
+		}
+	}
 	save := func(g GridDef, day func(int) []GridWindow) (string, error) {
 		id, _, err := settings.SaveGrid(ctx, y.tx, settings.Grid{Name: g.Name, SiteID: siteIDs[g.Site], LevelID: levelIDs[g.Level]})
 		if err != nil {
@@ -194,96 +204,75 @@ func (y *year) ids(sql string) (map[string]string, error) {
 	return out, rows.Err()
 }
 
-// townOfferingsOf creates and releases the offerings of a grid of the demo in one epoch as the school admin: in every window up to
-// townsPerSlot offering of a module of the catalog, each with a teacher who is free at that real time (the coaching, the bookings of
-// the specs of the grid of the OS classes and of the offerings made so far), in turn; a slot no teacher is free in stays empty. A grid of the Basisstufe or
-// the Mittelstufe (lenient) has no study time and is windowed on Monday and Thursday only.
-func (y *year) townOfferingsOf(e catalog.Epoch, specs []*spec, grid string, windows func(int) []GridWindow, lenient bool, busy agenda) (int, error) {
-	for _, sp := range specs {
-		busy.book(sp.teacher, sp.at)
-		busy.book(sp.second, sp.at)
-	}
-	var modules []*entry
-	for _, m := range y.entries {
-		if (m.kind == guided || m.kind == guidedTasks || m.kind == tasks) && !m.Own {
-			modules = append(modules, m)
-		}
-	}
+// townStep is how far the turn of the modules moves on from one epoch to the next: past the offerings of a grid, so the children find
+// other modules in each epoch.
+const townStep = 17
+
+// townLayout plans the offerings of a grid of the demo in one epoch: in every window up to townsPerSlot offering of a module for the
+// children, from the turn k on, each with a teacher who is free at that real time (busy: the coaching, the offerings of the grid of the
+// OS classes and those planned so far), in turn; a slot no teacher is free in stays empty. A grid of the Basisstufe or the Mittelstufe
+// (lenient) has no study time and is windowed on Monday and Thursday only.
+func (y *year) townLayout(k int, grid string, windows func(int) []GridWindow, lenient bool, busy agenda) ([]*spec, error) {
 	order := make([]string, 0, len(Teachers))
 	for _, t := range Teachers {
 		order = append(order, y.teachers[t.LastName])
 	}
-	svc := offerings.NewServiceOn(y.tx, y.at(y.now), y.log)
-	ctx := y.as(y.admin)
-	groups := map[string]int{}
-	made, k := 0, 0
-	// One study-time offering in every window of the grid, as the grid of the OS classes has, each with a teacher who is free then (a grid of the
-	// Basisstufe or the Mittelstufe, which only has to give its students something to plan with, has none).
-	for day := 1; !lenient && day <= settings.Weekdays; day++ {
-		for i, w := range windows(day) {
-			s := slot{day, w.Start, w.End}
-			teacher := ""
-			for n := range order {
-				if c := order[(k+n)%len(order)]; busy.free(c, s) {
-					teacher = c
-					break
-				}
-			}
-			k++
-			if teacher == "" {
-				return made, fmt.Errorf("no teacher is free for the study time of %s on weekday %d", w.Start, day)
-			}
-			busy.book(teacher, s)
-			f := &epochsv1.OfferingFields{EpochId: e.ID, Weekday: int32(day), FirstWindow: int32(i + 1), LastWindow: int32(i + 1), GridId: grid}
-			if err := y.townOffering(ctx, svc, y.modules[StudyTimeTitle], teacher, f); err != nil {
-				return made, err
-			}
-			made++
+	// The teacher of a module when she is free, else the next one in turn.
+	free := func(s slot, owner string) string {
+		if owner != "" && busy.free(owner, s) {
+			return owner
 		}
+		for n := range order {
+			if c := order[(k+n)%len(order)]; busy.free(c, s) {
+				return c
+			}
+		}
+		return ""
 	}
+	groups := map[string]int{}
+	var out []*spec
+	add := func(m *entry, sp spec) {
+		groups[m.Title]++
+		sp.e, sp.grid, sp.group = m, grid, fmt.Sprintf("S%d", groups[m.Title])
+		busy.book(sp.teacher, sp.at)
+		out = append(out, &sp)
+	}
+	study := &entry{demoModule: demoModule{Title: StudyTimeTitle, Kind: studyTime}, kind: studyTime}
 	for day := 1; day <= settings.Weekdays; day++ {
-		if lenient && day != 1 && day != 4 {
-			continue // a grid of the Basisstufe or the Mittelstufe is windowed on Monday and Thursday only
-		}
 		for i, w := range windows(day) {
 			s := slot{day, w.Start, w.End}
-			for range townsPerSlot {
-				m := modules[k%len(modules)]
-				teacher := ""
-				for n := range order {
-					if c := order[(k+n)%len(order)]; busy.free(c, s) {
-						teacher = c
-						break
-					}
-				}
-				k++
+			// One study-time offering in every window, as the grid of the OS classes has.
+			if !lenient {
+				teacher := free(s, "")
 				if teacher == "" {
-					continue
+					return nil, fmt.Errorf("no teacher is free for the study time of %s on weekday %d", w.Start, day)
 				}
 				busy.book(teacher, s)
-				groups[m.Title]++
-				f := &epochsv1.OfferingFields{EpochId: e.ID, Weekday: int32(day), FirstWindow: int32(i + 1), LastWindow: int32(i + 1), GridId: grid,
-					GroupLabel: fmt.Sprintf("S%d", groups[m.Title])}
-				if err := y.townOffering(ctx, svc, y.modules[m.Title], teacher, f); err != nil {
-					return made, err
+				out = append(out, &spec{e: study, study: true, teacher: teacher, day: day, first: i + 1, last: i + 1, at: s, grid: grid})
+				k++
+			} else if day != 1 && day != 4 {
+				continue
+			}
+			for range townsPerSlot {
+				m := y.children[k%len(y.children)]
+				if teacher := free(s, y.teachers[m.Owner]); teacher != "" && (!lenient || len(out) < BlockWindowed) {
+					add(m, spec{teacher: teacher, day: day, first: i + 1, last: i + 1, at: s})
 				}
-				made++
+				k++
 			}
 		}
 	}
 	// The teachers of a busy grid are all booked at the real times (several grids share the same times), so such a grid also offers
 	// modules without a fixed time, which book nobody, so its students have enough to plan with.
 	for j := 0; lenient && j < BlockUntimed; j++ {
-		m := modules[(k+j)%len(modules)]
-		groups[m.Title]++
-		f := &epochsv1.OfferingFields{EpochId: e.ID, NoFixedTime: true, GridId: grid, GroupLabel: fmt.Sprintf("S%d", groups[m.Title])}
-		if err := y.townOffering(ctx, svc, y.modules[m.Title], order[(k+j)%len(order)], f); err != nil {
-			return made, err
-		}
-		made++
+		m := y.children[(k+j)%len(y.children)]
+		add(m, spec{teacher: y.teachers[m.Owner], noTime: true})
 	}
-	return made, nil
+	return out, nil
 }
+
+// BlockWindowed is the most windowed offerings of such a grid per epoch, besides the four *Angebote* of OffersGrid.
+const BlockWindowed = 8
 
 // BlockUntimed is how many offerings without a fixed time a used grid of the Basisstufe or the Mittelstufe holds per epoch.
 const BlockUntimed = 6

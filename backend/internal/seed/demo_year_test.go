@@ -3,15 +3,22 @@ package seed_test
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/reports"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
@@ -22,6 +29,7 @@ type yearCounts struct {
 	released          []int // per epoch number
 	study             []int
 	plans, enrolments int
+	sheets, feedbacks int
 }
 
 func resetAt(t *testing.T, pool *pgxpool.Pool, now time.Time) time.Duration {
@@ -74,7 +82,8 @@ func countsOf(t *testing.T, pool *pgxpool.Pool) yearCounts {
 	ctx := context.Background()
 	var c yearCounts
 	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM students), (SELECT count(*) FROM modules),
-		(SELECT count(*) FROM epoch_plans), (SELECT count(*) FROM enrolments)`).Scan(&c.students, &c.modules, &c.plans, &c.enrolments); err != nil {
+		(SELECT count(*) FROM epoch_plans), (SELECT count(*) FROM enrolments), (SELECT count(*) FROM module_completions), (SELECT count(*) FROM offering_feedback_entries)`).
+		Scan(&c.students, &c.modules, &c.plans, &c.enrolments, &c.sheets, &c.feedbacks); err != nil {
 		t.Fatal(err)
 	}
 	rows, err := pool.Query(ctx, `
@@ -169,14 +178,16 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 		open    bool // a window is open after the reset
 		moved   bool // no window is open by itself: the reset opens one
 		running int  // the epoch that runs at the instant (0 for none)
+		again   bool // reset a second time: once with the window as it was, once with a moved one
 	}{
-		"inside the window of epoch 2": {time.Date(2026, 10, 5, 10, 0, 0, 0, clock.Zurich), true, false, 0},
-		"between two windows":          {seed.FixtureStart(), true, true, 3},
-		"the summer break":             {time.Date(2027, 7, 20, 10, 0, 0, 0, clock.Zurich), false, false, 0},
-		"while the last epoch runs":    {time.Date(last.Year(), last.Month(), last.Day()+2, 10, 0, 0, 0, clock.Zurich), false, false, 5},
-		"the evening before an epoch":  {time.Date(eps[1].First.Year(), eps[1].First.Month(), eps[1].First.Day()-1, 19, 0, 0, 0, clock.Zurich), false, false, 0},
+		"inside the window of epoch 2": {time.Date(2026, 10, 5, 10, 0, 0, 0, clock.Zurich), true, false, 1, true},
+		"between two windows":          {seed.FixtureStart(), true, true, 3, true},
+		"the summer break":             {time.Date(2027, 7, 20, 10, 0, 0, 0, clock.Zurich), false, false, 0, false},
+		"while the last epoch runs":    {time.Date(last.Year(), last.Month(), last.Day()+2, 10, 0, 0, 0, clock.Zurich), false, false, 5, false},
+		"the evening before an epoch":  {time.Date(eps[1].First.Year(), eps[1].First.Month(), eps[1].First.Day()-1, 19, 0, 0, 0, clock.Zurich), false, false, 0, false},
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			pool := testfx.NewPool(t)
 			took := resetAt(t, pool, tc.now)
 			t.Logf("the reset took %s", took)
@@ -239,16 +250,20 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 			}
 			if tc.running > 0 {
 				if n := one[int](t, pool, `SELECT count(*) FROM epoch_plans p JOIN epochs e ON e.epoch_id = p.epoch_id WHERE e.number = $1 AND p.state = 'CONFIRMED'`,
-					tc.running); n != logins {
-					t.Errorf("%d confirmed plans of the running epoch, %d students with a login", n, logins)
+					tc.running); n != first.students {
+					t.Errorf("%d confirmed plans of the running epoch for %d students", n, first.students)
 				}
 			}
+			checkPastEpochs(t, pool, tc.now, logins)
 			// The reset tells nobody: no notice and no email of the plans it wrote stays queued.
 			if n := one[int](t, pool, `SELECT (SELECT count(*) FROM notifications WHERE kind LIKE 'epochs.%')
 				+ (SELECT count(*) FROM background_jobs WHERE position('epochs.' in encode(payload, 'escape')) > 0 AND kind = 'notify.notice_email')`); n != 0 {
 				t.Errorf("%d notices or emails of the seeded plans are left", n)
 			}
 			checkEpochJobs(t, pool, tc.now, tc.running > 0)
+			if !tc.again {
+				return
+			}
 			// No "enrolment open" job of the seed is left, and what the reset does not own survives it:
 			// an unrelated job, an enrolment-open job queued before, a notice of a kept account.
 			if n := one[int](t, pool, `SELECT count(*) FROM background_jobs WHERE kind = 'epochs.enrolment_open'`); n != 0 {
@@ -290,8 +305,166 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 	}
 }
 
+// checkPastEpochs: in every epoch that is over each student with a login had a confirmed plan of 12 to 14 offerings, every one but the
+// study time has a completion sheet with one of the statuses that settle it, study time has none, and the statistics of the school have
+// figures; an epoch that is not over has no sheet and no feedback (UJ-13.S8).
+func checkPastEpochs(t *testing.T, pool *pgxpool.Pool, now time.Time, logins int) {
+	t.Helper()
+	if n := one[int](t, pool, `SELECT (SELECT count(*) FROM module_completions) + (SELECT count(*) FROM offering_feedback_entries) - (SELECT count(*) FROM enrolments en
+		JOIN epoch_plans p ON p.plan_id = en.plan_id JOIN epochs e ON e.epoch_id = p.epoch_id JOIN module_offerings o ON o.offering_id = en.offering_id
+		JOIN modules m ON m.module_id = o.module_id AND m.kind <> 'STUDY_TIME' WHERE upper(e.active_period) <= $1::date)`, catalog.Day(now).Format(time.DateOnly)); n != 0 {
+		t.Errorf("%d more sheets and personal feedbacks than evaluated modules of the epochs that are over", n)
+	}
+	from, to, _ := seed.SchoolYear(now)
+	eps := seed.Epochs(from, to)
+	for i, e := range eps {
+		if !catalog.Day(now).After(e.Last) {
+			continue
+		}
+		const mine = ` FROM epoch_plans p JOIN epochs e ON e.epoch_id = p.epoch_id JOIN students st ON st.student_id = p.student_id AND st.user_id IS NOT NULL
+			JOIN enrolments en ON en.plan_id = p.plan_id JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
+			LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id WHERE e.number = $1`
+		if n := one[int](t, pool, `SELECT count(*) FROM (SELECT p.plan_id`+mine+` AND p.state = 'CONFIRMED' AND en.status = 'CONFIRMED'
+			GROUP BY p.plan_id HAVING count(*) BETWEEN 12 AND 14 AND bool_and((mc.status IS NULL) = (m.kind = 'STUDY_TIME'))) x`, e.Number); n != logins {
+			t.Errorf("epoch %d: %d confirmed plans of 12 to 14 offerings, each but the study time with its sheet, for %d students with a login", e.Number, n, logins)
+		}
+		if n := one[int](t, pool, `SELECT count(DISTINCT mc.status)`+mine, e.Number); n != 5 {
+			t.Errorf("epoch %d: %d statuses, want the five that settle a module", e.Number, n)
+		}
+		for what, cond := range map[string]string{"an upgrade": "mc.upgrades IS NOT NULL AND mc.upgrades <> ''", "a comment": "mc.comment <> ''",
+			"a test result": "mc.tests_percent IS NOT NULL", "a completed prerequisite": "EXISTS (SELECT 1 FROM module_rules r WHERE r.module_id = m.module_id AND r.kind = 'PREREQUISITE')"} {
+			if e.Number == 1 && what == "a completed prerequisite" {
+				continue // no epoch before it
+			}
+			if one[int](t, pool, `SELECT count(*)`+mine+` AND `+cond, e.Number) == 0 {
+				t.Errorf("epoch %d: no sheet with %s", e.Number, what)
+			}
+		}
+		if rated := ratedGoals(t, pool, e.Number); rated == 0 {
+			t.Errorf("epoch %d: no sheet rates a goal", e.Number)
+		}
+		// The places of an offering with a maximum were taken, never more than there are.
+		if n := one[int](t, pool, `SELECT count(*) FROM (SELECT o.offering_id`+mine+` AND o.max_participants IS NOT NULL GROUP BY o.offering_id, o.max_participants
+			HAVING count(*) <= o.max_participants) x`, e.Number); n < 3 || n != one[int](t, pool, `SELECT count(DISTINCT o.offering_id)`+mine+` AND o.max_participants IS NOT NULL`, e.Number) {
+			t.Errorf("epoch %d: %d offerings with a maximum have participants within it", e.Number, n)
+		}
+		// Whoever takes completions was told on the last day, her family on the first day of the next epoch, when that has come.
+		told, families := one[int](t, pool, `SELECT count(DISTINCT p.plan_id)`+mine+` AND p.completions_notified_at < upper(e.closing_week)::timestamp AT TIME ZONE 'Europe/Zurich'`, e.Number), 0
+		if i+1 < len(eps) && !catalog.Day(now).Before(eps[i+1].First) {
+			families = logins
+		}
+		if n := one[int](t, pool, `SELECT count(DISTINCT p.plan_id)`+mine+` AND p.parents_notified_by IS NULL
+			AND (p.parents_notified_at AT TIME ZONE 'Europe/Zurich')::date = $2::date`, e.Number, eps[min(i+1, len(eps)-1)].First.Format(time.DateOnly)); n != families || told != logins {
+			t.Errorf("epoch %d: %d students and %d families were told, want %d and %d", e.Number, told, n, logins, families)
+		}
+		checkFeedback(t, pool, e.Number)
+		admin := one[string](t, pool, `SELECT user_id::text FROM demo_personas WHERE persona = '`+seed.Karin.Persona+`'`)
+		svc := reports.NewServiceOn(pool, clocktest.NewFakeClock(now), slog.New(slog.DiscardHandler))
+		res, err := svc.GetSchoolStatistics(session.WithPrincipal(context.Background(), session.Principal{UserID: admin, SessionID: "s", Roles: authz.RoleSchoolAdmin}),
+			&epochsv1.GetSchoolStatisticsRequest{EpochId: one[string](t, pool, `SELECT epoch_id::text FROM epochs WHERE number = $1`, e.Number)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		stats := res.GetStatistics().GetStatistics()
+		if rows := stats.GetRows(); len(rows) != logins {
+			t.Errorf("epoch %d: the statistics list %d students, %d have a login", e.Number, len(rows), logins)
+		}
+		for _, r := range stats.GetRows() {
+			if f := r.GetFigures(); f.GetEnrolledTenths() < 150 || f.GetCompletedTenths() == 0 || f.GetOpenModules() != 0 {
+				t.Errorf("epoch %d, %s: %v", e.Number, r.GetName(), f)
+			}
+		}
+		for _, r := range stats.GetFeedback() {
+			if r.GetOfferings() < 3 || r.GetWritten() != r.GetOfferings() {
+				t.Errorf("epoch %d, %s: %d of %d feedbacks are written", e.Number, r.GetName(), r.GetWritten(), r.GetOfferings())
+			}
+		}
+	}
+	checkNoRepetition(t, pool)
+	checkSummaries(t, pool, now, eps[len(eps)-1].First)
+}
+
+// ratedGoals counts the learning goals that the sheets of an epoch rate; a stored list of unrated goals counts none.
+func ratedGoals(t *testing.T, pool *pgxpool.Pool, epoch int) (n int) {
+	t.Helper()
+	rows, err := pool.Query(context.Background(), `SELECT mc.goal_ratings FROM module_completions mc JOIN enrolments en ON en.enrolment_id = mc.enrolment_id
+		JOIN module_offerings o ON o.offering_id = en.offering_id JOIN epochs e ON e.epoch_id = o.epoch_id WHERE e.number = $1 AND mc.goal_ratings IS NOT NULL`, epoch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var raw []byte
+	if _, err := pgx.ForEachRow(rows, []any{&raw}, func() error {
+		var s epochsv1.StoredGoalRatings
+		if err := proto.Unmarshal(raw, &s); err != nil {
+			return err
+		}
+		for _, g := range s.Goals {
+			if g.GetLevel() > 0 {
+				n++
+			}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+// checkFeedback: in an epoch that is over every child without a login attended some modules, each with a general part and two or three
+// sentences of its own, and the texts vary.
+func checkFeedback(t *testing.T, pool *pgxpool.Pool, epoch int) {
+	t.Helper()
+	const mine = ` FROM students st JOIN epoch_plans p ON p.student_id = st.student_id JOIN epochs e ON e.epoch_id = p.epoch_id JOIN enrolments en ON en.plan_id = p.plan_id
+		LEFT JOIN offering_feedback f ON f.offering_id = en.offering_id LEFT JOIN offering_feedback_entries fe ON fe.enrolment_id = en.enrolment_id
+		WHERE st.user_id IS NULL AND e.number = $1`
+	children := one[int](t, pool, `SELECT count(*) FROM students WHERE user_id IS NULL`)
+	if n := one[int](t, pool, `SELECT count(*) FROM (SELECT st.student_id`+mine+` AND p.state = 'CONFIRMED' AND en.status = 'CONFIRMED' GROUP BY st.student_id
+		HAVING count(*) BETWEEN 3 AND 5 AND bool_and(f.general_text <> '' AND fe.text <> '')) x`, epoch); n != children || children == 0 {
+		t.Errorf("epoch %d: %d children have 3 to 5 modules with a feedback, want all %d", epoch, n, children)
+	}
+	if n := one[int](t, pool, `SELECT count(*)`+mine+` AND (length(regexp_replace(fe.text, '[^.]', '', 'g')) NOT BETWEEN 2 AND 3 OR position(st.first_name in fe.text) = 0
+		OR fe.text LIKE '%\%%' OR f.general_text LIKE '%\%%')`, epoch); n != 0 {
+		t.Errorf("epoch %d: %d texts are not two or three sentences about the child", epoch, n)
+	}
+	if all, distinct := one[int](t, pool, `SELECT count(*)`+mine, epoch), one[int](t, pool, `SELECT count(DISTINCT fe.text)`+mine, epoch); distinct < all*9/10 {
+		t.Errorf("epoch %d: %d of %d texts differ", epoch, distinct, all)
+	}
+}
+
+// checkNoRepetition: nobody takes a module a second time, except study time and the epochs of a series, and a module that requires
+// another comes in a later epoch than that one, which was completed when its epoch is over.
+func checkNoRepetition(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	const taken = `WITH taken AS (SELECT p.student_id, o.module_id, o.series_id, e.number, e.epoch_id, mc.status FROM enrolments en JOIN epoch_plans p ON p.plan_id = en.plan_id
+		JOIN epochs e ON e.epoch_id = p.epoch_id JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id AND m.kind <> 'STUDY_TIME'
+		LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id) `
+	if n := one[int](t, pool, taken+`SELECT count(*) FROM taken a JOIN taken b USING (student_id, module_id) WHERE a.number < b.number
+		AND (a.series_id IS NULL OR a.series_id IS DISTINCT FROM b.series_id)`); n != 0 {
+		t.Errorf("%d modules are taken a second time", n)
+	}
+	if n := one[int](t, pool, taken+`SELECT count(*) FROM taken a JOIN module_rules r ON r.module_id = a.module_id AND r.kind = 'PREREQUISITE' WHERE NOT EXISTS (
+		SELECT 1 FROM taken b WHERE b.student_id = a.student_id AND b.module_id = r.requires_module_id AND b.number < a.number
+		AND coalesce(b.status, '') NOT IN ('NOT_COMPLETED', 'WORK_MISSING'))`); n != 0 {
+		t.Errorf("%d modules are taken before the module they require is completed", n)
+	}
+}
+
+// checkSummaries: from the first day of the last epoch on, when a school can write them, each child whose level prints the year summary
+// has one; before it there is none.
+func checkSummaries(t *testing.T, pool *pgxpool.Pool, now, from time.Time) {
+	t.Helper()
+	want := 0
+	if !catalog.Day(now).Before(from) {
+		want = one[int](t, pool, `SELECT count(*) FROM student_enrollments se JOIN school_levels l ON se.grade BETWEEN l.grade_from AND l.grade_to
+			JOIN level_evaluations ev ON ev.level_id = l.level_id WHERE ev.mode = 'FEEDBACK_YEAR_REPORT'`)
+	}
+	if n := one[int](t, pool, `SELECT count(*) FROM year_summaries WHERE length(text) > 50`); n != want {
+		t.Errorf("%d year summaries, want %d", n, want)
+	}
+}
+
 func sameCounts(a, b yearCounts) bool {
-	if a.students != b.students || a.modules != b.modules || a.plans != b.plans || a.enrolments != b.enrolments || len(a.released) != len(b.released) {
+	if a.students != b.students || a.modules != b.modules || a.plans != b.plans || a.enrolments != b.enrolments || a.sheets != b.sheets || a.feedbacks != b.feedbacks || len(a.released) != len(b.released) {
 		return false
 	}
 	for i := range a.released {
@@ -338,7 +511,7 @@ func checkOpenPlans(t *testing.T, pool *pgxpool.Pool, now time.Time) int {
 }
 
 // Every epoch is the running epoch and (from the second) the open-window epoch at some real reset
-// instant; each combination (running 1 + open 2 up to running 5 and no window) resets without an error and gives
+// instant; each combination (running 1 + open 2 up to running 4 + open 5) resets without an error and gives
 // the plans of the open epoch (REQ-TECH-QA-011).
 // A visitor's paired tablet is paired no more, and the times without use are the ones of the start.
 func TestReset_unpairsTheTablets(t *testing.T) {
@@ -371,11 +544,18 @@ func TestReset_everyEpochCombination(t *testing.T) {
 			now  time.Time
 			open bool
 		}
-		cases := map[string]combination{
-			"while it runs":       {at(e.First, 2), e.Number < len(eps)},
-			"the day it finished": {at(e.Last, 0), e.Number < len(eps)},
+		cases := map[string]combination{}
+		// TestReset_theDemoHoldsASchoolYear has the window of epoch 2, epoch 3 while it runs, and the last one, during which no window is open.
+		if e.Number < len(eps) {
+			cases["the day it finished"] = combination{at(e.Last, 0), true}
+			if e.Number != 3 {
+				cases["while it runs"] = combination{at(e.First, 2), true}
+			}
 		}
-		if e.Number > 1 { // the window of Epoch 1 lies in the school year before
+		if e.Number == 1 {
+			cases["the first day of school"] = combination{at(e.First, 0), true}
+		}
+		if e.Number > 2 { // the window of Epoch 1 lies in the school year before
 			cases["in the window"] = combination{at(e.EnrolFirst, 1), true}
 		}
 		for name, tc := range cases {
@@ -394,6 +574,13 @@ func TestReset_everyEpochCombination(t *testing.T) {
 				if tc.open {
 					checkOpenPlans(t, pool, tc.now)
 				}
+				// Whoever is at the school has a confirmed plan of the epoch that runs, except on the first two days of the first one.
+				plans := one[int](t, pool, `SELECT count(*) FROM epoch_plans p JOIN epochs e ON e.epoch_id = p.epoch_id
+					WHERE e.active_period @> $1::date AND p.state = 'CONFIRMED'`, catalog.Day(tc.now).Format(time.DateOnly))
+				if started := !tc.now.Before(at(eps[0].First, 2)) && !tc.now.Before(at(e.First, 0)); (plans > 0) != started && name != "in the window" {
+					t.Errorf("%d confirmed plans of the running epoch", plans)
+				}
+				checkPastEpochs(t, pool, tc.now, one[int](t, pool, `SELECT count(*) FROM students WHERE user_id IS NOT NULL`))
 			})
 		}
 	}

@@ -2,9 +2,7 @@ package seed
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"hash/fnv"
 	"log/slog"
 	"math/rand/v2"
 	"slices"
@@ -21,7 +19,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
-	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -80,8 +77,7 @@ type spec struct {
 	max, min, pass   int
 	group, topic     string
 	at               slot
-	id               string
-	epochIndex       int
+	id, grid         string
 }
 
 // blockGrid is a grid of the Basisstufe or the Mittelstufe at one site (BlockGrids) as written.
@@ -94,22 +90,38 @@ type year struct {
 	now        time.Time
 	log        *slog.Logger
 	admin      session.Principal
-	keys       []string
+	keys       []string // the idempotency keys the commands use in turn (key)
+	sent       int      // how many commands were sent
 	instants   []time.Time
-	openJobs   []string          // the enrolment-open jobs that existed before the seed wrote anything
-	modules    map[string]string // title → module ID
-	rooms      map[string]string // name → room ID
-	teachers   map[string]string // last name → user ID
-	entries    []*entry
+	openJobs   []string                      // the enrolment-open jobs that existed before the seed wrote anything
+	modules    map[string]string             // title → module ID
+	rooms      map[string]string             // name → room ID
+	teachers   map[string]string             // last name → user ID
+	entries    []*entry                      // the modules the grid of the OS classes offers
+	children   []*entry                      // those of the grids of the Basisstufe and the Mittelstufe
+	past       map[string]record             // student ID → what she took in the epochs written so far
+	written    map[string]int                // student ID → how many feedbacks she has
+	first      map[string]*spec              // student ID → the first module she took
 	upper      string                        // the grid of the OS classes (UpperGrid)
 	windows    map[int][]settings.TimeWindow // weekday → windows of the grid of the OS classes
 	coached    map[string][]slot             // student ID → when she has coaching (DemoAppointments)
 }
 
+// commandKeys is how many idempotency keys the commands of a reset use in turn.
+const commandKeys = 64
+
+// key is the idempotency key of the next command. A key takes an advisory lock that the transaction keeps to its end, and a reset sends
+// thousands of commands in one transaction: with a key for each it held most of what the lock table of the demo's server has room for
+// (TestReset_holdsFewLocks). So a few keys go round, and the stored answers are deleted before a key comes again. A failed deletion
+// fails the transaction, so the next command reports it.
 func (y *year) key() string {
-	k := uuid.New().String()
-	y.keys = append(y.keys, k)
-	return k
+	if len(y.keys) < commandKeys {
+		y.keys = append(y.keys, uuid.New().String())
+	} else if y.sent%commandKeys == 0 {
+		_, _ = y.tx.Exec(y.ctx, `DELETE FROM processed_commands WHERE idempotency_key = ANY($1::uuid[])`, y.keys)
+	}
+	y.sent++
+	return y.keys[(y.sent-1)%commandKeys]
 }
 
 func (y *year) at(t time.Time) instant {
@@ -124,6 +136,7 @@ func (y *year) as(p session.Principal) context.Context { return session.WithPrin
 func writeDemoYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[string]string) error {
 	y := &year{ctx: ctx, tx: tx, now: now, log: slog.Default(), modules: map[string]string{}, rooms: map[string]string{},
 		teachers: map[string]string{}, windows: map[int][]settings.TimeWindow{}, coached: map[string][]slot{},
+		past: map[string]record{}, first: map[string]*spec{}, written: map[string]int{},
 		admin: session.Principal{UserID: accounts[Karin.Persona], SessionID: "demo-seed", Roles: authz.RoleSchoolAdmin}}
 	var err error
 	if y.modules, err = writeDemoModules(ctx, tx, now); err != nil {
@@ -137,6 +150,9 @@ func writeDemoYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[s
 	}
 	eps, err := y.openWindow()
 	if err != nil {
+		return err
+	}
+	if eps, err = y.firstWindow(eps); err != nil {
 		return err
 	}
 	townGrid, err := y.towns(ctx)
@@ -175,20 +191,12 @@ func writeDemoYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[s
 	}
 	all := make([][]*spec, len(eps))
 	for i, e := range eps {
-		if all[i], err = y.offerings(i, e); err != nil {
+		var busy agenda
+		if all[i], busy, err = y.layoutAll(i, grids); err != nil {
 			return fmt.Errorf("epoch %d: %w", e.Number, err)
 		}
-		busy := agenda{}
-		y.bookCoaches(busy)
-		for _, g := range grids {
-			windows, block := townWindows, g.site != ""
-			if block {
-				site := g.site
-				windows = func(day int) []GridWindow { return BlockWindows(site, day) }
-			}
-			if _, err := y.townOfferingsOf(e, all[i], g.id, windows, block, busy); err != nil {
-				return fmt.Errorf("epoch %d: %w", e.Number, err)
-			}
+		if err := y.release(e, all[i]); err != nil {
+			return fmt.Errorf("epoch %d: %w", e.Number, err)
 		}
 		if err := y.offers(e, gridIDs[OffersGrid], busy); err != nil {
 			return fmt.Errorf("epoch %d: %w", e.Number, err)
@@ -257,13 +265,24 @@ func (y *year) catalog() {
 		if l, ok := demoLimits[m.Title]; ok {
 			d.Max, d.Min = l[0], l[1]
 		}
-		d.Topics = demoTopics[m.Title]
-		y.entries = append(y.entries, &entry{demoModule: d, kind: m.Kind})
+		d.Topics, d.Children = demoTopics[m.Title], slices.Contains(demoChildren, m.Title)
+		y.offer(d)
 	}
 	for _, m := range demoModules {
 		if m.Title != StudyTimeTitle {
-			y.entries = append(y.entries, &entry{demoModule: m, kind: m.Kind})
+			y.offer(m)
 		}
+	}
+}
+
+// offer adds a module to the lists of the grids that offer it.
+func (y *year) offer(m demoModule) {
+	e := &entry{demoModule: m, kind: m.Kind}
+	if !m.Younger {
+		y.entries = append(y.entries, e)
+	}
+	if m.Children {
+		y.children = append(y.children, e)
 	}
 }
 
@@ -309,14 +328,34 @@ func (y *year) openWindow() ([]catalog.Epoch, error) {
 	if moved.StatusAt(y.now).State != catalog.EnrolmentOpen {
 		return eps, nil // the window would be closed already (after the closing time of the day before the epoch)
 	}
-	svc := catalog.NewServiceOn(y.tx, y.at(y.now), y.log)
-	if _, err := svc.SaveEpoch(y.as(y.admin), &epochsv1.SaveEpochRequest{IdempotencyKey: y.key(), Id: eps[target].ID, Dates: &epochsv1.EpochDates{
-		FirstDay: dateOf(d.First), LastDay: dateOf(d.Last), EnrolmentFirstDay: dateOf(d.EnrolFirst), EnrolmentLastDay: dateOf(d.EnrolLast),
-		EnrolmentClosesAt: d.ClosesAt, ClosingFirstDay: dateOf(d.ClosingFirst), ClosingLastDay: dateOf(d.ClosingLast),
-	}}); err != nil {
+	if err := y.saveEpoch(eps[target].ID, d); err != nil {
 		return nil, fmt.Errorf("opening the window of epoch %d: %w", eps[target].Number, err)
 	}
 	return catalog.List(y.ctx, y.tx, yearID)
+}
+
+// firstWindow moves the window of the first epoch to its first days as soon as they are over: before them nobody is enrolled at the
+// school of the demo, so nobody could have made a plan. During them nothing moves, so the demo never has two open windows.
+func (y *year) firstWindow(eps []catalog.Epoch) ([]catalog.Epoch, error) {
+	first := eps[0]
+	d := first.Dates
+	d.EnrolFirst, d.EnrolLast, d.ClosesAt = d.First, d.First.AddDate(0, 0, firstEnrolmentDays-1), EpochClosesAt
+	if _, closes := d.Window(); y.now.Before(closes) {
+		return eps, nil
+	}
+	if err := y.saveEpoch(first.ID, d); err != nil {
+		return nil, fmt.Errorf("the window of epoch %d: %w", first.Number, err)
+	}
+	return catalog.List(y.ctx, y.tx, first.YearID)
+}
+
+// saveEpoch saves the dates of an epoch through the catalog service, so the jobs of its window are queued as usual.
+func (y *year) saveEpoch(id string, d catalog.Dates) error {
+	_, err := catalog.NewServiceOn(y.tx, y.at(y.now), y.log).SaveEpoch(y.as(y.admin), &epochsv1.SaveEpochRequest{IdempotencyKey: y.key(), Id: id, Dates: &epochsv1.EpochDates{
+		FirstDay: dateOf(d.First), LastDay: dateOf(d.Last), EnrolmentFirstDay: dateOf(d.EnrolFirst), EnrolmentLastDay: dateOf(d.EnrolLast),
+		EnrolmentClosesAt: d.ClosesAt, ClosingFirstDay: dateOf(d.ClosingFirst), ClosingLastDay: dateOf(d.ClosingLast),
+	}})
+	return err
 }
 
 // The own times (after the last window) of offerings that have one, in turn.
@@ -329,6 +368,29 @@ var roomsOf = map[string][]string{
 }
 
 var classrooms = []string{"Zimmer 2", "Zimmer 3", "Zimmer 4", "Zimmer 5", "Lernraum", "Aula"}
+
+// layoutAll plans the offerings of an epoch on the grid of the OS classes and then on the other grids a student uses, and answers when
+// each teacher is busy then.
+func (y *year) layoutAll(ei int, grids []blockGrid) ([]*spec, agenda, error) {
+	specs, busy := y.layout(ei), agenda{}
+	y.bookCoaches(busy)
+	for _, sp := range specs {
+		busy.book(sp.teacher, sp.at)
+		busy.book(sp.second, sp.at)
+	}
+	for n, g := range grids {
+		windows, block := townWindows, g.site != ""
+		if block {
+			windows = func(day int) []GridWindow { return BlockWindows(g.site, day) }
+		}
+		more, err := y.townLayout(ei*townStep+n, g.id, windows, block, busy)
+		if err != nil {
+			return nil, nil, err
+		}
+		specs = append(specs, more...)
+	}
+	return specs, busy, nil
+}
 
 // layout plans the offerings of the grid of the OS classes in epoch ei (0-based): one study-time offering per module window, and
 // the modules of the catalog spread over the windows by load, with their own times and without a
@@ -369,27 +431,28 @@ func (y *year) layout(ei int) []*spec {
 			s := slot{day, w.Start, w.End}
 			t := pickTeacher(order[k%len(order)], s, "")
 			k++
-			sp := &spec{e: study, study: true, teacher: t, room: y.rooms["Lernraum"], day: day, first: w.Position, last: w.Position, at: s, epochIndex: ei}
+			sp := &spec{e: study, study: true, teacher: t, room: y.rooms["Lernraum"], day: day, first: w.Position, last: w.Position, at: s, grid: y.upper}
 			teachers.book(t, s)
 			rooms.book(sp.room, s)
 			tload[t]++
-			load[[2]int{day, w.Position}]++
+			load[[2]int{day, w.Position}] += 2
 			out = append(out, sp)
 		}
 	}
 	rng := rand.New(rand.NewPCG(uint64(ei+1), 2027))
 	for idx, e := range y.entries {
-		// Nine of ten modules with windows, so every window holds several offerings, and half of the others.
+		// Six of ten modules with windows, so every window holds several offerings, and half of the others: a student who took a module
+		// finds others in the next epoch.
 		windowed := e.kind != tasks && e.kind != selfStudy && !e.Own
-		if turn := (idx*7 + ei*3) % 10; turn >= 9 || (turn >= 5 && !windowed) {
+		if turn := (idx*7 + ei*3) % 10; turn >= 6 || (turn >= 5 && !windowed) {
 			continue
 		}
 		copies := 1
-		if idx%9 == ei%9 && (e.kind == guided || e.kind == guidedTasks) && !e.Own {
+		if idx%14 == ei && (e.kind == guided || e.kind == guidedTasks) && !e.Own {
 			copies = 2
 		}
 		for c := 0; c < copies; c++ {
-			sp := &spec{e: e, max: e.Max, min: e.Min, epochIndex: ei}
+			sp := &spec{e: e, max: e.Max, min: e.Min, grid: y.upper}
 			if len(e.Topics) > 0 {
 				sp.topic = e.Topics[ei%len(e.Topics)]
 			}
@@ -414,7 +477,7 @@ func (y *year) layout(ei int) []*spec {
 				}
 			default:
 				length := 1
-				if e.Workload >= 20 {
+				if e.Workload >= 20 || (e.Workload >= 15 && idx%4 == 0) {
 					length = 2
 				}
 				type cand struct {
@@ -446,7 +509,9 @@ func (y *year) layout(ei int) []*spec {
 						continue
 					}
 					sp.teacher, sp.room, sp.day, sp.first, sp.last, sp.at = t, r, cd.day, ws[cd.first].Position, ws[cd.first+length-1].Position, s
-					for j := 0; j < length; j++ {
+					// The planner lists an offering in its first window, so that one counts twice.
+					load[[2]int{cd.day, ws[cd.first].Position}] += 2
+					for j := 1; j < length; j++ {
 						load[[2]int{cd.day, ws[cd.first+j].Position}]++
 					}
 					if length == 1 && idx%11 == 0 {
@@ -470,14 +535,13 @@ func (y *year) layout(ei int) []*spec {
 	return out
 }
 
-// offerings creates and releases the planned offerings of the epoch as the school admin.
-func (y *year) offerings(ei int, e catalog.Epoch) ([]*spec, error) {
-	specs := y.layout(ei)
+// release creates and releases the planned offerings of the epoch as the school admin.
+func (y *year) release(e catalog.Epoch, specs []*spec) error {
 	svc := offerings.NewServiceOn(y.tx, y.at(y.now), y.log)
 	ctx := y.as(y.admin)
 	for _, sp := range specs {
 		f := &epochsv1.OfferingFields{EpochId: e.ID, NoFixedTime: sp.noTime, RoomId: sp.room, MaxParticipants: int32(sp.max), MinParticipants: int32(sp.min),
-			GridId: y.upper, GroupLabel: sp.group, Topic: sp.topic, PassPercent: int32(sp.pass), SecondTeacherId: sp.second}
+			GridId: sp.grid, GroupLabel: sp.group, Topic: sp.topic, PassPercent: int32(sp.pass), SecondTeacherId: sp.second}
 		switch {
 		case sp.noTime:
 		case sp.ownStart != "":
@@ -487,159 +551,16 @@ func (y *year) offerings(ei int, e catalog.Epoch) ([]*spec, error) {
 		}
 		made, err := svc.CreateOffering(ctx, &epochsv1.CreateOfferingRequest{IdempotencyKey: y.key(), ModuleId: y.modules[sp.e.Title], TeacherId: sp.teacher, Fields: f})
 		if err != nil {
-			return nil, fmt.Errorf("offering of %s: %w", sp.e.Title, err)
+			return fmt.Errorf("offering of %s: %w", sp.e.Title, err)
 		}
 		released, err := svc.ReleaseOffering(ctx, &epochsv1.ReleaseOfferingRequest{IdempotencyKey: y.key(), OfferingId: made.Offering.Id})
 		if err != nil {
-			return nil, fmt.Errorf("releasing %s: %w", sp.e.Title, err)
+			return fmt.Errorf("releasing %s: %w", sp.e.Title, err)
 		}
 		if released.Offering.GetStatus() != epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED {
-			return nil, fmt.Errorf("offering of %s was held back (%v)", sp.e.Title, released.Warnings)
+			return fmt.Errorf("offering of %s was held back (%v)", sp.e.Title, released.Warnings)
 		}
 		sp.id = made.Offering.Id
-	}
-	return specs, nil
-}
-
-// pupil is a student with a login.
-type pupil struct {
-	studentID, userID, coach string
-	grade                    int
-	name                     string
-	nora                     bool
-}
-
-// plans gives the students with a login their plans: the running epoch (from the second on; the
-// first one's window lies before the school year) full and confirmed, the open epoch full and mostly
-// submitted, and the demo student's a draft with a few picks.
-func (y *year) plans(eps []catalog.Epoch, all [][]*spec, noraUser string) error {
-	rows, err := y.tx.Query(y.ctx, `
-		SELECT s.student_id::text, s.user_id::text, se.grade, coalesce(se.coach_user_id, c.class_teacher_user_id)::text, s.last_name || ' ' || s.first_name
-		FROM students s JOIN student_enrollments se ON se.student_id = s.student_id AND se.active_period @> $1::date
-		JOIN classes c ON c.class_id = se.class_id WHERE s.user_id IS NOT NULL ORDER BY s.last_name, s.first_name`,
-		catalog.Day(y.now).Format(time.DateOnly))
-	if err != nil {
-		return err
-	}
-	pupils, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (p pupil, err error) {
-		err = r.Scan(&p.studentID, &p.userID, &p.grade, &p.coach, &p.name)
-		p.nora = p.userID == noraUser
-		return p, err
-	})
-	if err != nil {
-		return err
-	}
-	for i, e := range eps {
-		state := e.StatusAt(y.now).State
-		switch {
-		case state == catalog.Running && e.Number > 1:
-			opens, _ := e.Window()
-			if err := y.planEpoch(e, all[i], pupils, opens.Add(36*time.Hour), false, true); err != nil {
-				return fmt.Errorf("epoch %d: %w", e.Number, err)
-			}
-		case state == catalog.EnrolmentOpen:
-			if err := y.planEpoch(e, all[i], pupils, y.now, true, false); err != nil {
-				return fmt.Errorf("epoch %d: %w", e.Number, err)
-			}
-		}
-	}
-	return nil
-}
-
-// eligible are the offerings a pupil takes without a warning (no rule applies to her, no clash).
-func (p pupil) eligible(specs []*spec, withMax bool) []*spec {
-	var out []*spec
-	for _, s := range specs {
-		e := s.e
-		if e.Requires != "" || e.Agreement || (e.Grades != [2]int{} && (p.grade < e.Grades[0] || p.grade > e.Grades[1])) || (!withMax && s.max > 0) {
-			continue
-		}
-		out = append(out, s)
-	}
-	return out
-}
-
-// pick chooses n..n+2 offerings without a clash whose weekly hours add up to the lowest band (a plan
-// the coach confirms without an override); few > 0 picks only that many, without regard to the band.
-func pick(rng *rand.Rand, elig []*spec, taken map[string]int, few int) ([]*spec, error) {
-	lo, hi := settings.DefaultBands[0].From, settings.DefaultBands[0].To
-	for attempt := 0; attempt < 2000; attempt++ {
-		target := 12 + rng.IntN(3)
-		if few > 0 {
-			target = few
-		}
-		var chosen []*spec
-		total, study := 0, 0
-		used := map[string]bool{}
-		for _, i := range rng.Perm(len(elig)) {
-			c := elig[i]
-			w := c.e.Workload
-			switch {
-			case len(chosen) == target:
-			case c.study && (study >= 3 || few > 0):
-			case few > 0 && c.noTime:
-			case total+w > hi && few == 0, used[c.e.Title], c.max > 0 && taken[c.id] >= c.max-1:
-			case slices.ContainsFunc(chosen, func(x *spec) bool { return x.at.clash(c.at) }):
-			default:
-				chosen = append(chosen, c)
-				used[c.e.Title] = true
-				total += w
-				if c.study {
-					study++
-				}
-			}
-		}
-		if len(chosen) == target && (few > 0 || total >= lo) {
-			for _, c := range chosen {
-				taken[c.id]++
-			}
-			return chosen, nil
-		}
-	}
-	return nil, errors.New("no plan fits the offerings")
-}
-
-// planEpoch enrols every pupil of the epoch at the instant at (inside its window); it submits the
-// plans (all, or three of four when running is false) and the coach confirms them when confirm is set.
-func (y *year) planEpoch(e catalog.Epoch, specs []*spec, pupils []pupil, at time.Time, withMax, confirm bool) error {
-	taken := map[string]int{}
-	svc := plans.NewServiceOn(y.tx, y.at(at), y.log)
-	later := plans.NewServiceOn(y.tx, y.at(at.Add(time.Hour)), y.log)
-	coachSvc := plans.NewCoachService(plans.NewServiceOn(y.tx, y.at(at.Add(2*time.Hour)), y.log))
-	for i, p := range pupils {
-		h := fnv.New64a()
-		fmt.Fprintf(h, "%s/%d", p.name, e.Number)
-		rng := rand.New(rand.NewPCG(h.Sum64(), 9))
-		few := 0
-		if p.nora && withMax {
-			few = 4
-		}
-		chosen, err := pick(rng, y.besideCoaching(p.studentID, p.eligible(specs, withMax)), taken, few)
-		if err != nil {
-			return fmt.Errorf("%s: %w", p.name, err)
-		}
-		ctx := y.as(session.Principal{UserID: p.userID, SessionID: "demo-seed", Roles: authz.RoleStudentOS})
-		for _, c := range chosen {
-			res, err := svc.Enrol(ctx, &epochsv1.EnrolRequest{IdempotencyKey: y.key(), OfferingId: c.id})
-			if err != nil {
-				return fmt.Errorf("%s enrols in %s: %w", p.name, c.e.Title, err)
-			}
-			if st := res.Enrolment.GetStatus(); st != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED && st != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_REQUESTED {
-				return fmt.Errorf("%s: the enrolment in %s is %v, with warnings %v", p.name, c.e.Title, st, res.Enrolment.GetWarnings())
-			}
-		}
-		if p.nora && withMax || (!confirm && i%4 == 0) {
-			continue // a draft
-		}
-		if _, err := later.SubmitPlan(ctx, &epochsv1.SubmitPlanRequest{IdempotencyKey: y.key(), EpochId: e.ID}); err != nil {
-			return fmt.Errorf("%s submits: %w", p.name, err)
-		}
-		if confirm {
-			coach := y.as(session.Principal{UserID: p.coach, SessionID: "demo-seed", Roles: authz.RoleTeacher})
-			if _, err := coachSvc.ConfirmPlan(coach, &epochsv1.ConfirmPlanRequest{IdempotencyKey: y.key(), StudentId: p.studentID, EpochId: e.ID}); err != nil {
-				return fmt.Errorf("%s: the coach confirms: %w", p.name, err)
-			}
-		}
 	}
 	return nil
 }

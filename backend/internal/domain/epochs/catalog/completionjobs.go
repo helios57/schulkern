@@ -100,6 +100,12 @@ func CompletionJobsOf(ctx context.Context, db DB, e Epoch) (map[string]time.Time
 	return CompletionJobs(e, next, ok, r), nil
 }
 
+// CompletionPayload is the payload of a job after an epoch: the epoch and the instant it is for (OpenPayload reads it).
+func CompletionPayload(epochID string, due time.Time) []byte {
+	b := protowire.AppendString(protowire.AppendTag(nil, 1, protowire.BytesType), epochID)
+	return protowire.AppendVarint(protowire.AppendTag(b, 2, protowire.VarintType), uint64(due.Unix()))
+}
+
 // ScheduleCompletionJobs queues the jobs after every epoch for the days that hold now, each once per epoch and instant and never for an
 // instant that has passed, except the notice of the epoch before begun ("" for none): an epoch that got a first day which is not in the
 // future any more, on whose first day nobody could be told. Saving an epoch moves its own days and those of the epoch before it, and a change of the school's setting
@@ -129,9 +135,7 @@ func ScheduleCompletionJobs(ctx context.Context, db DB, now time.Time, begun str
 			if !ok || (!due.After(now) && !late) {
 				continue
 			}
-			payload := protowire.AppendString(protowire.AppendTag(nil, 1, protowire.BytesType), e.ID)
-			payload = protowire.AppendVarint(protowire.AppendTag(payload, 2, protowire.VarintType), uint64(due.Unix()))
-			if err := jobs.Enqueue(ctx, db, now, jobs.New{Feature: "epochs", Kind: kind, Payload: payload, RunAt: due,
+			if err := jobs.Enqueue(ctx, db, now, jobs.New{Feature: "epochs", Kind: kind, Payload: CompletionPayload(e.ID, due), RunAt: due,
 				IdempotencyKey: kind + ":" + e.ID + ":" + strconv.FormatInt(due.Unix(), 10)}); err != nil {
 				return err
 			}

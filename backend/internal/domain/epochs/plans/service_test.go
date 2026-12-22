@@ -271,6 +271,29 @@ func TestPlanner(t *testing.T) {
 	}
 }
 
+// Every pick touches the plan of the student (UJ-15.S1): its version rises, also when the plan exists already.
+func TestEnrol_touchesThePlan(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
+	last := 0
+	for i, offering := range []string{s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true), s.offer("Geschichte: Entdeckungen", 1, 2, 2, 0, true)} {
+		s.clock.Set(s.clock.Now().Add(time.Minute))
+		if _, err := s.enrol(nora, offering, ""); err != nil {
+			t.Fatal(err)
+		}
+		var plans, version int
+		var at time.Time
+		if err := s.pool.QueryRow(context.Background(), `SELECT count(*) OVER ()::integer, row_version::integer, updated_at FROM epoch_plans`).Scan(&plans, &version, &at); err != nil {
+			t.Fatal(err)
+		}
+		if plans != 1 || version <= last || !at.Equal(s.clock.Now()) {
+			t.Errorf("after pick %d: %d plans, version %d after %d, touched at %s", i+1, plans, version, last, at)
+		}
+		last = version
+	}
+}
+
 // UJ-15.S24
 func TestEnrolmentOpen(t *testing.T) {
 	t.Parallel()

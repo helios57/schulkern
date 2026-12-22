@@ -423,11 +423,18 @@ func refuseOtherGrid(ctx context.Context, tx pgx.Tx, now time.Time, offeringID, 
 
 // planFor makes or finds the student's plan for the epoch (a new one takes the target of her latest plan or the lowest band of her level, newTarget).
 func planFor(ctx context.Context, tx pgx.Tx, now time.Time, studentID, epochID string) (string, error) {
+	// Nearly every call finds the plan: only a new one needs a target.
+	var planID string
+	err := tx.QueryRow(ctx, `
+		UPDATE epoch_plans SET updated_at = $3, row_version = row_version + 1
+		WHERE student_id = $1::uuid AND epoch_id = $2::uuid RETURNING plan_id::text`, studentID, epochID, now).Scan(&planID)
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return planID, err
+	}
 	t, err := newTarget(ctx, tx, now, studentID, epochID)
 	if err != nil {
 		return "", err
 	}
-	var planID string
 	err = tx.QueryRow(ctx, `
 		INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, target_individual, target_level_id, created_at, updated_at)
 		VALUES ($1::uuid, $2::uuid, $3::numeric / 10, $4::numeric / 10, $5, NULLIF($6, '')::uuid, $7, $7)
