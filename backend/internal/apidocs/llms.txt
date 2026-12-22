@@ -120,6 +120,13 @@
 - /api/v1/schulkern.core.v1.MasterDataService/UpdateGuardianContact  [roles SECRETARY,SCHOOL_ADMIN]: Sets a guardian's household address and phone numbers: the address of her household (when another guardian shares the household, she gets one of her own and the other keeps the old address), Type S (postal code, town ...
 - /api/v1/schulkern.core.v1.MasterDataService/UpdateStudent  [roles SECRETARY,SCHOOL_ADMIN]: Changes a student's master data.
 
+### OfficeCalendarService
+
+- /api/v1/schulkern.core.v1.OfficeCalendarService/CreatePersonCalendarFeed  [browser only]: Creates the subscription of a person and returns its link once; for a student without a login too.
+- /api/v1/schulkern.core.v1.OfficeCalendarService/ExportPersonCalendar  [browser only]: The calendar of a person as a one-time `.ics` file, the same as her own (CalendarService.ExportCalendar).
+- /api/v1/schulkern.core.v1.OfficeCalendarService/ListPersonCalendars  [browser only]: The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher, or every student of the current school year.
+- /api/v1/schulkern.core.v1.OfficeCalendarService/RenewPersonCalendarFeed  [browser only]: Replaces the secret of the subscription: the old link answers 404 from this call on, the new one is returned once.
+
 ### OverrideService
 
 - /api/v1/schulkern.core.v1.OverrideService/DecideOverrideRequest  [roles TEACHER,SCHOOL_ADMIN]: Approves or declines a request.

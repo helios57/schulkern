@@ -336,6 +336,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	calendar := &ical.Sources{}
 	calendars := ical.NewService(a.pool, a.clock, a.log, calendar)
 	accountv1.RegisterCalendarServiceServer(rpc, calendars)
+	corev1.RegisterOfficeCalendarServiceServer(rpc, ical.NewOffice(calendars, a.jobs.Wake))
 
 	// The enabled features (slice K7): services, jobs, routes, fact handlers, notices, import kinds.
 	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics}, rpc, a.jobs); err != nil {

@@ -1,0 +1,36 @@
+/* The calendars of other people on the office's Exporte (slice 5A.4, board Exports): a row per person, her buttons to the
+   right or below on a phone, and the link panel across. */
+.sk-pcal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-pcal-name {
+  flex: 1 1 100px;
+  min-width: 0;
+}
+
+.sk-pcal-do {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.sk-pcal-panel {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+}
+
+.sk-pcal-note {
+  flex: 1 1 100%;
+}

@@ -378,30 +378,35 @@ func (s *Service) RenewCalendarFeed(ctx context.Context, req *accountv1.RenewCal
 }
 
 // Fetch answers a subscription: the file name of the URL (`<secret>.ics`) and the calendar as it stands now. found is false for a
-// secret that is unknown, was renewed, or belongs to a person who no longer has the calendar or whose account is not active; the
+// secret that is unknown, was renewed, or belongs to a person who no longer has the calendar or whose account is locked; the
 // caller answers 404 for all of them alike.
 func (s *Service) Fetch(ctx context.Context, file string) (body []byte, found bool, err error) {
 	token, ok := strings.CutSuffix(file, ".ics")
 	if !ok || len(token) != tokenLen || !validToken(token) {
 		return nil, false, nil
 	}
-	var userID, kindText, state string
+	var userID, studentID, kindText, state string
 	var roles int32
 	err = s.pool.QueryRow(ctx, `
-		SELECT f.user_id::text, f.kind, u.roles, u.status FROM ical_feeds f JOIN users u USING (user_id) WHERE f.token_hash = $1`,
-		hashOf(token)).Scan(&userID, &kindText, &roles, &state)
+		SELECT coalesce(f.user_id::text, ''), coalesce(f.student_id::text, ''), f.kind, coalesce(u.roles, 0), coalesce(u.status, '')
+		FROM ical_feeds f LEFT JOIN users u USING (user_id) WHERE f.token_hash = $1`,
+		hashOf(token)).Scan(&userID, &studentID, &kindText, &roles, &state)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, false, nil
 	}
 	if err != nil {
 		return nil, false, err
 	}
-	if state != "ACTIVE" {
+	// A locked account's link is dead. One that is only not active yet has a link when the office made it (slice 5A.4).
+	if state == "LOCKED" {
 		return nil, false, nil
 	}
 	kind := kindOf(kindText)
 	now := s.clock.Now()
-	sc, err := s.scopeOf(ctx, day(now), userID, authz.Role(roles), kind)
+	sc := scope{ok: true, student: studentID} // a student without an account
+	if userID != "" {
+		sc, err = s.scopeOf(ctx, day(now), userID, authz.Role(roles), kind)
+	}
 	if err != nil || !sc.ok {
 		return nil, false, err
 	}

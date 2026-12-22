@@ -202,6 +202,10 @@ const ActionStaffAndLinks Action = "people.staff_and_links"
 // import/sync, exports, pupil lists", secretary and school admin.
 const ActionRosterSync Action = "adapters.roster"
 
+// ActionOthersCalendars is the calendar of another person as a file or a subscription link (OfficeCalendarService, slice 5A.4):
+// the PROFILES §3 row "Calendar links of other people", secretary and school admin.
+const ActionOthersCalendars Action = "calendars.others"
+
 // ActionAuditRead is reading the administrative audit trail: the PROFILES §3 row "Administrative
 // audit trail", school admin and DPO (read only).
 const ActionAuditRead Action = "audit.read"
@@ -361,7 +365,7 @@ func Allow(s Subject, action Action) bool {
 	switch action {
 	case ActionOwnSession, ActionOwnFeedback, ActionSettingsRead:
 		return true // every signed-in person, whatever the role; the data is the caller's own
-	case ActionPeople, ActionRosterSync:
+	case ActionPeople, ActionRosterSync, ActionOthersCalendars:
 		return s.Roles&Office != 0
 	case ActionStaffAndLinks, ActionSettings, ActionCatalogImport:
 		return s.Roles.Has(RoleSchoolAdmin)

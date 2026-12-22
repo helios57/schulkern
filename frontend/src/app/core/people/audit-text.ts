@@ -95,6 +95,10 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   CONTACT_CHANGED: 'people.trail.action.CONTACT_CHANGED',
   CLASS_LIST_EXPORTED: 'people.trail.action.CLASS_LIST_EXPORTED',
   ENROLMENTS_EXPORTED: 'people.trail.action.ENROLMENTS_EXPORTED',
+  // Slice 5A.4: the calendar of another person.
+  CALENDAR_EXPORTED: 'people.trail.action.CALENDAR_EXPORTED',
+  CALENDAR_LINK_CREATED: 'people.trail.action.CALENDAR_LINK_CREATED',
+  CALENDAR_LINK_RENEWED: 'people.trail.action.CALENDAR_LINK_RENEWED',
   OFFERING_RELEASED: 'people.trail.action.OFFERING_RELEASED',
   OFFERING_CANCELLED: 'people.trail.action.OFFERING_CANCELLED',
   OFFERING_CHANGED: 'people.trail.action.OFFERING_CHANGED',
@@ -162,7 +166,13 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
   {
     id: 'exports',
     key: 'people.trail.group.exports',
-    actions: ['CLASS_LIST_EXPORTED', 'ENROLMENTS_EXPORTED'],
+    actions: [
+      'CLASS_LIST_EXPORTED',
+      'ENROLMENTS_EXPORTED',
+      'CALENDAR_EXPORTED',
+      'CALENDAR_LINK_CREATED',
+      'CALENDAR_LINK_RENEWED',
+    ],
     overrides: false,
   },
 ];
@@ -740,6 +750,12 @@ export class AuditText {
         });
       case 'CLASS_LIST_EXPORTED':
         return this.i18n.t('people.trail.change.classList', { filter: this.classList(entry.after) });
+      case 'CALENDAR_EXPORTED':
+        return this.i18n.t('people.trail.change.calendarExported');
+      case 'CALENDAR_LINK_CREATED':
+        return this.i18n.t('people.trail.change.calendarCreated');
+      case 'CALENDAR_LINK_RENEWED':
+        return this.i18n.t('people.trail.change.calendarRenewed');
       case 'ENROLMENTS_EXPORTED':
         return this.i18n.t('people.trail.change.enrolmentsExported', this.enrolmentsExport(entry.after));
       case 'OFFERING_RELEASED':

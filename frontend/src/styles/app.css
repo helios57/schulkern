@@ -4,6 +4,8 @@
 @import './account.css';
 /* The school settings (slice 1B.1): board SettingsSchool and the login page's privacy link. */
 @import './settings.css';
+/* The calendars of other people (slice 5A.4): board Exports. */
+@import './person-calendars.css';
 /* The theme studio (slice 5A.1): board ThemeStudio. */
 @import './theme-studio.css';
 /* Classes and coaches (slice 1A.8): board Classes. */

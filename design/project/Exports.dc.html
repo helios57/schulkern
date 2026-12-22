@@ -321,8 +321,8 @@ class Component extends DCLogic {
     const off = OFF[st.offering] || OFF.holz;
     const PEOPLE = {
       teachers: [
-        ['lm', 'Lukas Meier', '6 Angebote'], ['sg', 'Simon Hunziker', '11 Angebote'], ['pl', 'Petra Lang', '12 Angebote'],
-        ['ra', 'Ruth Ammann', '8 Angebote'], ['dr', 'Daniel Ryser', '10 Angebote'], ['mh', 'Miriam Hofer', '9 Angebote']
+        ['lm', 'Lukas Meier', ''], ['sg', 'Simon Hunziker', ''], ['pl', 'Petra Lang', ''],
+        ['ra', 'Ruth Ammann', ''], ['dr', 'Daniel Ryser', ''], ['mh', 'Miriam Hofer', '']
       ],
       students: [
         ['ta', 'Tim Aebi', 'OS 7'], ['sb', 'Sofia Berisha', 'OS 9'], ['lb', 'Luca Bianchi', 'OS 8'], ['eb', 'Elin Bucher', 'OS 7'],
@@ -362,7 +362,7 @@ class Component extends DCLogic {
       const open = st.openFeed === id;
       return {
         name: p[1],
-        meta: p[2] + (f ? ' · Abo-Link aktiv' : ''),
+        meta: [p[2], f ? 'Abo-Link aktiv' : ''].filter(Boolean).join(' · '),
         icsLabel: 'Kalender von ' + p[1] + ' als .ics-Datei herunterladen',
         subLabel: 'Kalender von ' + p[1] + ' abonnieren',
         open: open,

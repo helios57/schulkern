@@ -1,0 +1,131 @@
+<section class="sk-card sk-vstack" aria-labelledby="ex-t-cal" data-e2e="calendars">
+  <h2 class="sk-h3 sk-m0" id="ex-t-cal">{{ i18n.t('people.calendars.title') }}</h2>
+  <p class="sk-help sk-m0">{{ i18n.t('people.calendars.lead') }}</p>
+  <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('people.calendars.group')">
+    @for (g of groups; track g.id) {
+      <button
+        type="button"
+        [attr.aria-pressed]="group() === g.value"
+        (click)="pick(g.value)"
+        [attr.data-e2e]="`calendars.group.${g.id}`"
+      >
+        {{ i18n.t(g.key) }}
+      </button>
+    }
+  </div>
+  <sk-field [label]="i18n.t('people.calendars.search')">
+    <input
+      skInput
+      type="search"
+      autocomplete="off"
+      [value]="search()"
+      (input)="search.set(value($event))"
+      data-e2e="calendars.search"
+    />
+  </sk-field>
+  @if (failed()) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="calendars.failed">
+      <sk-icon name="alert" />{{ i18n.t('people.calendars.loadFailed') }}
+    </p>
+  }
+  @if (loaded()) {
+    <div class="sk-help sk-num" role="status" data-e2e="calendars.count">
+      @if (total() > 0) {
+        {{ i18n.t('people.calendars.count', { shown: rows().length, total: total() }) }}
+      }
+    </div>
+    @if (demo()) {
+      <p class="sk-help sk-m0" data-e2e="calendars.demo">{{ i18n.t('people.calendars.demo') }}</p>
+    } @else {
+      <sk-effect-line data-e2e="calendars.effect">{{
+        i18n.t(students() ? 'people.calendars.effect.students' : 'people.calendars.effect.teachers')
+      }}</sk-effect-line>
+    }
+    <ul class="sk-st-list">
+      @for (p of rows(); track p.personId) {
+        <li class="sk-pcal" data-e2e="calendars.row">
+          <span class="sk-pcal-name">
+            <span class="sk-sm sk-strong sk-block" data-e2e="calendars.name">{{ p.name }}</span>
+            <span class="sk-xs sk-muted sk-block" data-e2e="calendars.meta">{{ meta(p) }}</span>
+          </span>
+          <span class="sk-pcal-do">
+            <button
+              skButton
+              [attr.aria-label]="i18n.t('people.calendars.file.label', { name: p.name })"
+              [disabled]="busy()"
+              (click)="download(p)"
+              data-e2e="calendars.file"
+            >
+              <sk-icon name="download" />{{ i18n.t('people.calendars.file') }}
+            </button>
+            @if (!demo()) {
+              <button
+                skButton
+                [attr.aria-label]="i18n.t('people.calendars.feed.label', { name: p.name })"
+                [attr.aria-expanded]="open() === p.personId"
+                (click)="toggle(p)"
+                data-e2e="calendars.feed"
+              >
+                <sk-icon name="calendar" />{{ i18n.t('people.calendars.feed') }}
+              </button>
+            }
+          </span>
+          @if (open() === p.personId) {
+            <div class="sk-pcal-panel" data-e2e="calendars.panel">
+              @if (link(); as address) {
+                <p class="sk-sm sk-m0">
+                  <span class="sk-strong">{{ i18n.t('people.calendars.new') }}</span>
+                  {{ i18n.t('people.calendars.once') }}
+                </p>
+                <p class="sk-sm sk-num sk-cal-link" data-e2e="calendars.link">{{ address }}</p>
+              } @else if (p.active) {
+                <p class="sk-sm sk-m0">
+                  <span class="sk-strong" data-e2e="calendars.since">{{
+                    i18n.t('people.calendars.since', { since: since(p) })
+                  }}</span>
+                  {{ i18n.t('people.calendars.hidden') }}
+                </p>
+              } @else {
+                <p class="sk-sm sk-m0">{{ i18n.t('people.calendars.none') }}</p>
+              }
+              <div class="sk-actions">
+                @if (link()) {
+                  <button skButton (click)="copy(p)" data-e2e="calendars.copy">
+                    <sk-icon name="copy" />{{ i18n.t('people.calendars.copy') }}
+                  </button>
+                }
+                <button skButton [disabled]="busy()" (click)="make(p)" data-e2e="calendars.make">
+                  <sk-icon [name]="p.active ? 'refresh' : 'plus'" />{{
+                    i18n.t(p.active ? 'people.calendars.renew' : 'people.calendars.create')
+                  }}
+                </button>
+              </div>
+            </div>
+          }
+          @if (note(); as n) {
+            @if (n.id === p.personId) {
+              <p
+                class="sk-sm sk-strong sk-m0 sk-pcal-note"
+                [class.sk-error]="n.bad"
+                [attr.role]="n.bad ? 'alert' : 'status'"
+                data-e2e="calendars.note"
+              >
+                {{ n.text }}
+              </p>
+            }
+          }
+        </li>
+      }
+    </ul>
+    @if (total() === 0) {
+      <div class="sk-empty" data-e2e="calendars.empty">
+        <span>{{ i18n.t('people.calendars.empty') }}</span>
+        @if (search()) {
+          <button skButton (click)="search.set('')" data-e2e="calendars.clear">
+            {{ i18n.t('people.calendars.clear') }}
+          </button>
+        }
+      </div>
+    }
+  }
+</section>

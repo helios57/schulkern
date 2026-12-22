@@ -12,6 +12,7 @@ import {
 import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
 import { zurichDateTime } from '../../../core/people/labels';
+import { PersonCalendars } from '../../../core/people/person-calendars';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
@@ -23,11 +24,11 @@ import { saveFile } from './save-file';
 /**
  * *Exporte* of the office (board Exports; slice 2E.1, UJ-17.S42, E19, UJ-13.S3): the enrolments of an epoch as CSV (with
  * the warning about people without an external ID and the school admin's override), the participant lists of the
- * offerings as CSV and A4 PDF, and the history of the downloads.
+ * offerings as CSV and A4 PDF, and the history of the downloads. The calendars of other people are core's (person-calendars.ts, slice 5A.4).
  */
 @Component({
   selector: 'sk-exports-page',
-  imports: [Button, Chip, Icon, RouterLink],
+  imports: [Button, Chip, Icon, PersonCalendars, RouterLink],
   templateUrl: './exports.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1590,6 +1590,39 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.CreatePersonCalendarFeedRequest": {
+        "description": "Asks to create a person's subscription.",
+        "properties": {
+          "group": {
+            "description": "The group of the person.",
+            "enum": [
+              "CALENDAR_GROUP_UNSPECIFIED",
+              "CALENDAR_GROUP_TEACHERS",
+              "CALENDAR_GROUP_STUDENTS"
+            ],
+            "type": "string"
+          },
+          "personId": {
+            "description": "PersonCalendar.person_id.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.CreatePersonCalendarFeedResponse": {
+        "description": "The new subscription with its link, shown once.",
+        "properties": {
+          "path": {
+            "description": "The path of the subscription URL, `/ical/v1/\u003csecret\u003e.ics`; the browser puts its own origin in front. Never returned again.",
+            "type": "string"
+          },
+          "person": {
+            "$ref": "#/components/schemas/schulkern.core.v1.PersonCalendar",
+            "description": "The person as the list shows her."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.CreateStaffRequest": {
         "description": "Asks to add a staff member by hand with roles.",
         "properties": {
@@ -1947,6 +1980,44 @@
               "$ref": "#/components/schemas/schulkern.core.v1.ClassListRow"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ExportPersonCalendarRequest": {
+        "description": "Asks for a person's calendar as a file.",
+        "properties": {
+          "group": {
+            "description": "The group of the person.",
+            "enum": [
+              "CALENDAR_GROUP_UNSPECIFIED",
+              "CALENDAR_GROUP_TEACHERS",
+              "CALENDAR_GROUP_STUDENTS"
+            ],
+            "type": "string"
+          },
+          "personId": {
+            "description": "PersonCalendar.person_id.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ExportPersonCalendarResponse": {
+        "description": "A person's calendar as a file.",
+        "properties": {
+          "contentType": {
+            "description": "Media type: `text/calendar; charset=utf-8`.",
+            "type": "string"
+          },
+          "data": {
+            "contentEncoding": "base64",
+            "description": "The file content.",
+            "type": "string"
+          },
+          "fileName": {
+            "description": "Suggested file name, for example `kalender.ics`.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -2605,6 +2676,38 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.LanguageReach": {
+        "description": "The people who have a language.",
+        "properties": {
+          "language": {
+            "description": "de-CH, fr-CH, it-CH or en.",
+            "type": "string"
+          },
+          "people": {
+            "description": "The number of active accounts with it.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.LanguageSettings": {
+        "description": "The languages the school offers for the app, the emails and the printouts, and the default one.",
+        "properties": {
+          "defaultLanguage": {
+            "description": "The language of the login page and of new accounts; one of the offered ones (de-CH by default).",
+            "type": "string"
+          },
+          "offered": {
+            "description": "At least one of de-CH, fr-CH, it-CH and en, in this order (all four by default).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.Level": {
         "description": "A level of the school (*Stufe*): a name and the grades from to to, both included (the grades 0-12 of student_enrollments.grade). A student's level follows from her grade.",
         "properties": {
@@ -2955,6 +3058,38 @@
             "description": "The size of each group, without filters (the page header).",
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ListPersonCalendarsRequest": {
+        "description": "Asks for the people of a group.",
+        "properties": {
+          "group": {
+            "description": "The group; not CALENDAR_GROUP_UNSPECIFIED.",
+            "enum": [
+              "CALENDAR_GROUP_UNSPECIFIED",
+              "CALENDAR_GROUP_TEACHERS",
+              "CALENDAR_GROUP_STUDENTS"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ListPersonCalendarsResponse": {
+        "description": "The people of a group.",
+        "properties": {
+          "demo": {
+            "description": "True for a demo visitor: she gets no links.",
+            "type": "boolean"
+          },
+          "people": {
+            "description": "By last name, then first name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.PersonCalendar"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -3392,6 +3527,37 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.PersonCalendar": {
+        "description": "One person of the list.",
+        "properties": {
+          "active": {
+            "description": "Whether a subscription link exists (its value is never returned again).",
+            "type": "boolean"
+          },
+          "className": {
+            "description": "A student's class; empty for a teacher.",
+            "type": "string"
+          },
+          "grade": {
+            "description": "A student's grade, 0-12; 0 for a teacher.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "personId": {
+            "description": "The account of a teacher, or the student's ID.",
+            "type": "string"
+          },
+          "since": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the link was created or last renewed; unset while there is none."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.PersonRow": {
         "description": "One row of the people list.",
         "properties": {
@@ -3613,6 +3779,39 @@
       "schulkern.core.v1.RemoveCorrectionResponse": {
         "description": "Empty answer: the field takes the source value again.",
         "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.RenewPersonCalendarFeedRequest": {
+        "description": "Asks to replace the secret of a person's subscription.",
+        "properties": {
+          "group": {
+            "description": "The group of the person.",
+            "enum": [
+              "CALENDAR_GROUP_UNSPECIFIED",
+              "CALENDAR_GROUP_TEACHERS",
+              "CALENDAR_GROUP_STUDENTS"
+            ],
+            "type": "string"
+          },
+          "personId": {
+            "description": "PersonCalendar.person_id.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.RenewPersonCalendarFeedResponse": {
+        "description": "The renewed subscription with its new link, shown once.",
+        "properties": {
+          "path": {
+            "description": "The path of the new subscription URL, `/ical/v1/\u003csecret\u003e.ics`. Never returned again.",
+            "type": "string"
+          },
+          "person": {
+            "$ref": "#/components/schemas/schulkern.core.v1.PersonCalendar",
+            "description": "The person as the list shows her."
+          }
+        },
         "type": "object"
       },
       "schulkern.core.v1.ResendInvitationsRequest": {
@@ -3916,6 +4115,11 @@
             "description": "A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4).",
             "type": "string"
           },
+          "languages": {
+            "$ref": "#/components/schemas/schulkern.core.v1.LanguageSettings",
+            "description": "The offered languages and the default one: one audit row; a person whose language is no longer offered gets the default one, live and with a notice; nobody moves back when it is offered again. INVALID_ARGUMENT \"languages\" (none, or an unknown one) and \"default_language\" (not one of the offered ones). Part of the oneof group section: set at most one field of the group.",
+            "x-schulkern-oneof": "section"
+          },
           "levels": {
             "$ref": "#/components/schemas/schulkern.core.v1.LevelList",
             "description": "The levels and the own grade labels, both lists whole (one audit row for each list that changed; live; nobody gets a notice). INVALID_ARGUMENT, with the index of the entry in the request: level_name:\u003ci\u003e, level_range:\u003ci\u003e, level_duplicate:\u003ci\u003e, level_overlap:\u003ci\u003e:\u003cother i\u003e:\u003cfirst shared grade\u003e, level_unknown:\u003ci\u003e, levels; and by grade: grade_label_empty:\u003cgrade\u003e, grade_label_long:\u003cgrade\u003e, grade_label_taken:\u003cgrade\u003e:\u003cother grade\u003e, grade_label_grade (a grade outside 0-12, or named twice), level_in_use:\u003cname\u003e:\u003cgrids\u003e:\u003cstudents\u003e (a removed level that a time grid names or a student holds by hand), levels (over 13 levels), id (an ID that is not a UUID). Grades that no level holds are only a warning (without_level). Part of the oneof group section: set at most one field of the group.",
@@ -4201,6 +4405,10 @@
             },
             "type": "array"
           },
+          "languages": {
+            "$ref": "#/components/schemas/schulkern.core.v1.LanguageSettings",
+            "description": "The offered languages and the default one."
+          },
           "levels": {
             "description": "The levels in the order of their grades.",
             "items": {
@@ -4211,6 +4419,10 @@
           "nextCalendar": {
             "$ref": "#/components/schemas/schulkern.core.v1.SchoolCalendar",
             "description": "The school year after the one in `calendar`; unset (no year_id) while there is none."
+          },
+          "reach": {
+            "$ref": "#/components/schemas/schulkern.core.v1.SettingsReach",
+            "description": "Whom switching a language or a sign-in method off reaches; for the school admin only, unset for everyone else and in the live event."
           },
           "rooms": {
             "description": "The rooms of the school, by name.",
@@ -4588,6 +4800,29 @@
           "state": {
             "$ref": "#/components/schemas/schulkern.core.v1.ThemeState",
             "description": "The theme after the save, with the new version."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SettingsReach": {
+        "description": "Whom a switch-off reaches: the form says it before saving. Counts active accounts.",
+        "properties": {
+          "google": {
+            "description": "The people who connected a Google account.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "languages": {
+            "description": "The people per language; a language nobody has is left out.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.LanguageReach"
+            },
+            "type": "array"
+          },
+          "microsoft": {
+            "description": "The people who connected a Microsoft account.",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -15240,7 +15475,7 @@
     },
     "/api/v1/schulkern.account.v1.AccountService/SetAppearance": {
       "post": {
-        "description": "Stores the caller's appearance and language (users.appearance, users.preferred_locale) and tells the caller's other open devices live (AppearanceChanged, scope user:\u003cid\u003e). A demo session keeps its choice to itself (auth_sessions.demo_appearance), because the demo visitors share the persona's account. INVALID_ARGUMENT for an unknown scheme, contrast, text size or locale.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own account and notifications\" of PROFILES §3); browser only: a key never calls it.",
+        "description": "Stores the caller's appearance and language (users.appearance, users.preferred_locale) and tells the caller's other open devices live (AppearanceChanged, scope user:\u003cid\u003e). A demo session keeps its choice to itself (auth_sessions.demo_appearance), because the demo visitors share the persona's account. INVALID_ARGUMENT for an unknown scheme, contrast, text size or locale, and \"locale\" for a language the school does not offer.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own account and notifications\" of PROFILES §3); browser only: a key never calls it.",
         "operationId": "AccountService_SetAppearance",
         "requestBody": {
           "content": {
@@ -15299,7 +15534,9 @@
         "x-schulkern-command": false,
         "x-schulkern-profiles-row": "Own account and notifications",
         "x-schulkern-read-only": false,
-        "x-schulkern-reasons": [],
+        "x-schulkern-reasons": [
+          "locale"
+        ],
         "x-schulkern-roles": [
           "GUARDIAN",
           "STUDENT_OS",
@@ -19384,6 +19621,289 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.core.v1.OfficeCalendarService/CreatePersonCalendarFeed": {
+      "post": {
+        "description": "Creates the subscription of a person and returns its link once; for a student without a login too. Nobody is told. ALREADY_EXISTS \"feed\" when she has one (renew it instead); FAILED_PRECONDITION \"demo\" for a demo visitor, whose links everyone could use; INVALID_ARGUMENT \"group\" and NOT_FOUND \"person\" as for the file.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Calendar links of other people\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "OfficeCalendarService_CreatePersonCalendarFeed",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "group": "\u003cone of: CALENDAR_GROUP_TEACHERS, CALENDAR_GROUP_STUDENTS\u003e",
+                "personId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.CreatePersonCalendarFeedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.CreatePersonCalendarFeedResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Creates the subscription of a person and returns its link once; for a student without a login too.",
+        "tags": [
+          "OfficeCalendarService"
+        ],
+        "x-schulkern-action": "calendars.others",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "ALREADY_EXISTS",
+          "FAILED_PRECONDITION",
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Calendar links of other people",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "feed",
+          "demo",
+          "group",
+          "person"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.OfficeCalendarService/ExportPersonCalendar": {
+      "post": {
+        "description": "The calendar of a person as a one-time `.ics` file, the same as her own (CalendarService.ExportCalendar). INVALID_ARGUMENT \"group\"; NOT_FOUND \"person\" for someone who is not in the group.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Calendar links of other people\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "OfficeCalendarService_ExportPersonCalendar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "group": "\u003cone of: CALENDAR_GROUP_TEACHERS, CALENDAR_GROUP_STUDENTS\u003e",
+                "personId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ExportPersonCalendarRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ExportPersonCalendarResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The calendar of a person as a one-time `.ics` file, the same as her own (CalendarService.ExportCalendar).",
+        "tags": [
+          "OfficeCalendarService"
+        ],
+        "x-schulkern-action": "calendars.others",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Calendar links of other people",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "group",
+          "person"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.OfficeCalendarService/ListPersonCalendars": {
+      "post": {
+        "description": "The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher, or every student of the current school year. INVALID_ARGUMENT \"group\" when the group is not set.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Calendar links of other people\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "OfficeCalendarService_ListPersonCalendars",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "group": "\u003cone of: CALENDAR_GROUP_TEACHERS, CALENDAR_GROUP_STUDENTS\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.ListPersonCalendarsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.ListPersonCalendarsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher, or every student of the current school year.",
+        "tags": [
+          "OfficeCalendarService"
+        ],
+        "x-schulkern-action": "calendars.others",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Calendar links of other people",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "group"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.OfficeCalendarService/RenewPersonCalendarFeed": {
+      "post": {
+        "description": "Replaces the secret of the subscription: the old link answers 404 from this call on, the new one is returned once. The teacher, or the student and her guardians, are told that the old link no longer works. NOT_FOUND \"feed\" when she has no subscription; the other errors as for a new one.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Calendar links of other people\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "OfficeCalendarService_RenewPersonCalendarFeed",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "group": "\u003cone of: CALENDAR_GROUP_TEACHERS, CALENDAR_GROUP_STUDENTS\u003e",
+                "personId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.RenewPersonCalendarFeedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.RenewPersonCalendarFeedResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Replaces the secret of the subscription: the old link answers 404 from this call on, the new one is returned once.",
+        "tags": [
+          "OfficeCalendarService"
+        ],
+        "x-schulkern-action": "calendars.others",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Calendar links of other people",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "feed"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.core.v1.OverrideService/DecideOverrideRequest": {
       "post": {
         "description": "Approves or declines a request. The reason is required for both (INVALID_ARGUMENT \"reason\", at most 500 characters), \"request_id\" or \"idempotency_key\" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED \"owner\" for a request the caller does not own, an unknown ID included (so no ID can be probed); NOT_FOUND \"request\" for an unknown ID, the school admin only; FAILED_PRECONDITION \"decided\" for a request someone decided already (reload the list), \"unavailable\" for a request whose kind's feature is off. Approving replays the stored command as the caller, with the reason, in the same transaction; when the situation changed so that the command cannot run any more, the call fails with the command's own error (INTERNAL \"replay_failed\" when it has none), nothing changes and the request stays open. The requester is told the decision; an approved command then tells whom it affects like any such command (PROFILES §3, *Changes and who is informed*).\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Override a soft rule\" of PROFILES §3).",
@@ -19852,7 +20372,7 @@
     },
     "/api/v1/schulkern.core.v1.SettingsService/SaveSchoolSettings": {
       "post": {
-        "description": "Saves one section. Each change is audited (one row) and reaches every open client live (SchoolSettingsChanged, scope school); nobody gets a notice: PROFILES §3, \"Changes and who is informed\", the row of the school name, short name, privacy notice, school year and holidays, sign-in methods and login grade (\"live only\"; students the login grade reaches are invited by a wave). ABORTED \"stale\" when the settings are not at the version the form opened with (expected_version), the school year being edited has ended, or a saved entry the request names (a subject, class or room) is gone: the form reloads. INVALID_ARGUMENT names the field: name (empty or over 100 characters), short_name (empty or over 40), privacy_url (not an https address, or over 500 characters), first_day, last_day (not after first_day, or before today), year_id (not a UUID), holiday (a name over 100 characters, or over 100 holidays), next_year_exists (a new year while one already lies ahead), last_overlap (the last day reaches the next year), login_grade (outside 1-12), api_access, id (an entry ID that is not a UUID), section (none set), idempotency_key (not a UUID, or used for another command). FAILED_PRECONDITION \"link_domain:\u003cdomain\u003e\" on the public demo for a privacy notice outside the demo's domain, and \"not initialised\" while the installation has no school yet. PERMISSION_DENIED \"browser_only\" for the sections sign_in and api_access in a call with an API key. The workload bands are one audit row; nobody gets a notice (PROFILES §3, the row of the workload bands, \"live only\"). The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT \"\u003cwhat\u003e:\u003cname\u003e\" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes), site_duplicate, site_in_use, room_in_use and subject_in_use (an entry in use is kept); room_name, subject_name and site_name (empty or over 60 characters); site_unknown (a class or room assignment names a site that is not in the list); rooms, subjects and sites (over 200 entries).\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
+        "description": "Saves one section. Each change is audited (one row) and reaches every open client live (SchoolSettingsChanged, scope school); nobody gets a notice: PROFILES §3, \"Changes and who is informed\", the row of the school name, short name, privacy notice, school year and holidays, sign-in methods and login grade (\"live only\"; students the login grade reaches are invited by a wave). ABORTED \"stale\" when the settings are not at the version the form opened with (expected_version), the school year being edited has ended, or a saved entry the request names (a subject, class or room) is gone: the form reloads. INVALID_ARGUMENT names the field: name (empty or over 100 characters), short_name (empty or over 40), privacy_url (not an https address, or over 500 characters), first_day, last_day (not after first_day, or before today), year_id (not a UUID), holiday (a name over 100 characters, or over 100 holidays), next_year_exists (a new year while one already lies ahead), last_overlap (the last day reaches the next year), login_grade (outside 1-12), api_access, id (an entry ID that is not a UUID), section (none set), idempotency_key (not a UUID, or used for another command). FAILED_PRECONDITION \"link_domain:\u003cdomain\u003e\" on the public demo for a privacy notice outside the demo's domain, and \"not initialised\" while the installation has no school yet. PERMISSION_DENIED \"browser_only\" for the sections sign_in and api_access in a call with an API key. Switching Google or Microsoft off (section sign_in) tells everyone who connected such an account, with a notice and an email that the sign-in link works; the sign-in link itself has no switch, so nobody is locked out. The workload bands are one audit row; nobody gets a notice (PROFILES §3, the row of the workload bands, \"live only\"). The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT \"\u003cwhat\u003e:\u003cname\u003e\" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes), site_duplicate, site_in_use, room_in_use and subject_in_use (an entry in use is kept); room_name, subject_name and site_name (empty or over 60 characters); site_unknown (a class or room assignment names a site that is not in the list); rooms, subjects and sites (over 200 entries).\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3).",
         "operationId": "SettingsService_SaveSchoolSettings",
         "parameters": [
           {
@@ -31164,6 +31684,10 @@
     {
       "description": "The RPCs of schulkern.epochs.v1.ModuleService.",
       "name": "ModuleService"
+    },
+    {
+      "description": "The RPCs of schulkern.core.v1.OfficeCalendarService.",
+      "name": "OfficeCalendarService"
     },
     {
       "description": "The RPCs of schulkern.core.v1.OverrideService.",

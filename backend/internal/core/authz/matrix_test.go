@@ -135,6 +135,11 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.account.v1.CalendarService/ExportCalendar":     everyone,
 	"/schulkern.account.v1.CalendarService/CreateCalendarFeed": everyone,
 	"/schulkern.account.v1.CalendarService/RenewCalendarFeed":  everyone,
+	// The calendars of other people (slice 5A.4), the row "Calendar links of other people": ✓ secretary and school admin, – everyone else.
+	"/schulkern.core.v1.OfficeCalendarService/ListPersonCalendars":      office,
+	"/schulkern.core.v1.OfficeCalendarService/ExportPersonCalendar":     office,
+	"/schulkern.core.v1.OfficeCalendarService/CreatePersonCalendarFeed": office,
+	"/schulkern.core.v1.OfficeCalendarService/RenewPersonCalendarFeed":  office,
 	// API access of the school and every key of the school (slice 1D.20): ✓ school admin, – everyone else.
 	"/schulkern.core.v1.GovernanceService/ListSchoolApiKeys":  schoolAdmin,
 	"/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey": schoolAdmin,

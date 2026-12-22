@@ -204,6 +204,11 @@ const (
 	// record's title, reason the required reason). An approved request writes the row of the command it replays.
 	OverrideDeclined Action = "OVERRIDE_DECLINED"
 
+	// CalendarExported, CalendarLinkCreated and CalendarLinkRenewed: the office took the calendar of another person as a file,
+	// or made or renewed her subscription link (slice 5A.4; subject the teacher or the student; never the link).
+	CalendarExported    Action = "CALENDAR_EXPORTED"
+	CalendarLinkCreated Action = "CALENDAR_LINK_CREATED"
+	CalendarLinkRenewed Action = "CALENDAR_LINK_RENEWED"
 	// EnrolmentsExported: the school admin exported the enrolments of an epoch although students in the file have no
 	// external ID (slice 2E.1, UJ-17.E19; subject the school, related the epoch, field "enrolments", after "epoch=2; rows=671;
 	// missing=2", the required reason; an export without that warning writes no row, the history of the exports holds it).

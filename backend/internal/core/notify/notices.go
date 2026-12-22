@@ -69,6 +69,11 @@ const (
 	// KindProviderOff: the school switched off the sign-in with a provider account the reader connected (slice 5A.3; the
 	// reader's own account; Params.Subject the provider's name). Its email is its own (auth.JobProviderOff).
 	KindProviderOff = "core.provider_off"
+	// KindCalendarRenewed and KindStudentCalendarRenewed: the office renewed the subscription link of a person's calendar, so
+	// the old one no longer works (slice 5A.4). The first goes to the teacher and is about her own account, the second to a
+	// student and her family, subject the student.
+	KindCalendarRenewed        = "core.calendar_renewed"
+	KindStudentCalendarRenewed = "core.student_calendar_renewed"
 )
 
 // CategoryPeople is the topic of the core's notices about people (the choice per topic, slice 2E.3).
@@ -324,18 +329,20 @@ var topicsMu sync.RWMutex
 
 // topics are the names of the kinds in the neutral email: a topic, never who or which child.
 var topics = map[string]i18n.Key{
-	KindCoachChanged:        i18n.NoticeTopicCoach,
-	KindGuardianLinked:      i18n.NoticeTopicGuardian,
-	KindGuardianFlags:       i18n.NoticeTopicGuardian,
-	KindGuardianUnlinked:    i18n.NoticeTopicGuardian,
-	KindRolesChanged:        i18n.NoticeTopicRoles,
-	KindChoreAssigned:       i18n.NoticeTopicChores,
-	KindClassTeacherChanged: i18n.NoticeTopicClassTeacher,
-	KindStudentLevel:        i18n.NoticeTopicLevel,
-	KindAPIAccessNarrowed:   i18n.NoticeTopicAPI,
-	KindCoachDeputy:         i18n.NoticeTopicDeputy,
-	KindCoachDeputyFamily:   i18n.NoticeTopicDeputy,
-	KindLanguageOff:         i18n.NoticeTopicLanguage,
+	KindCoachChanged:           i18n.NoticeTopicCoach,
+	KindGuardianLinked:         i18n.NoticeTopicGuardian,
+	KindGuardianFlags:          i18n.NoticeTopicGuardian,
+	KindGuardianUnlinked:       i18n.NoticeTopicGuardian,
+	KindRolesChanged:           i18n.NoticeTopicRoles,
+	KindChoreAssigned:          i18n.NoticeTopicChores,
+	KindClassTeacherChanged:    i18n.NoticeTopicClassTeacher,
+	KindStudentLevel:           i18n.NoticeTopicLevel,
+	KindAPIAccessNarrowed:      i18n.NoticeTopicAPI,
+	KindCoachDeputy:            i18n.NoticeTopicDeputy,
+	KindCoachDeputyFamily:      i18n.NoticeTopicDeputy,
+	KindLanguageOff:            i18n.NoticeTopicLanguage,
+	KindCalendarRenewed:        i18n.NoticeTopicCalendar,
+	KindStudentCalendarRenewed: i18n.NoticeTopicCalendar,
 }
 
 // Sender mails the neutral emails of notices (JobNoticeEmail).
