@@ -86,6 +86,8 @@
     </form>
   </section>
 
+  <sk-timetable-setting />
+
   <section [attr.aria-label]="i18n.t('epochs.list', { year: year() })">
     @if (planningFrom(); as from) {
       <div class="sk-sm sk-strong" data-e2e="epochs.year.plan.line">

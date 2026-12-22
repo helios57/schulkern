@@ -16,6 +16,7 @@ import { KINDS } from '../teacher/labels';
 import { ModulesApi } from '../teacher/modules.api';
 import { CatalogScopeBar } from '../teacher/scope';
 import { DAYS, slotText } from '../teacher/offering-labels';
+import { TimetableView } from '../timetable/timetable-view';
 import {
   CatalogFilter,
   DayFilter,
@@ -44,11 +45,12 @@ import { STATE_LOOK, rangeText } from './epochs';
  * enrolments, state and hints. *Suchen* (module, topic, teacher) and the filters (weekday or *Ohne feste
  * Zeit*, subject, *Modulform*) set the count; every offering the person may change has *Bearbeiten*, which opens
  * its form (wish 354, UJ-14.S35); *Weitere … laden* pages the list. The school admin creates offerings for teachers and manages
- * the epochs; the secretary only reads. An epoch without offerings offers the copy and the form.
+ * the epochs; the secretary only reads. *Stundenplan* (?view=timetable; wish 356, UJ-16.S67) is the second view: the released
+ * offerings of the epoch on one time grid by weekday and window; the search, the filters and *Stufe und Standort* belong to the list. An epoch without offerings offers the copy and the form.
  */
 @Component({
   selector: 'sk-catalog-page',
-  imports: [RouterLink, Button, Chip, Icon, CatalogScopeBar],
+  imports: [RouterLink, Button, Chip, Icon, CatalogScopeBar, TimetableView],
   templateUrl: './catalog.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -98,6 +100,13 @@ export class CatalogPage {
     day: dayOf(this.route.snapshot.queryParamMap.get('day')),
   });
   protected readonly limit = signal(PAGE);
+
+  /** *Stundenplan* instead of the list. */
+  protected readonly timetable = signal(this.route.snapshot.queryParamMap.get('view') === 'timetable');
+  /** The grid picked in the timetable; the list keeps its own (its offerings are narrowed to *Stufe und Standort*). */
+  protected readonly timetableGrid = signal('');
+  /** Moves with every live change of an offering or a plan. */
+  protected readonly live = this.modules.changes;
 
   /** The school's time grids; the select shows from two on (slice 2D.10). */
   protected readonly grids = signal<readonly TimeGrid[]>([]);
@@ -180,8 +189,23 @@ export class CatalogPage {
   protected async pick(e: Epoch): Promise<void> {
     this.filter.set(NO_FILTER);
     this.limit.set(PAGE);
-    await this.router.navigate([], { queryParams: { epoch: e.id }, replaceUrl: true, relativeTo: this.route });
+    await this.router.navigate([], {
+      queryParams: { epoch: e.id, view: this.timetable() ? 'timetable' : null },
+      replaceUrl: true,
+      relativeTo: this.route,
+    });
     await this.load(e.id);
+  }
+
+  /** *Liste* or *Stundenplan*; the address keeps it, so the way back from an offering leads to it. */
+  protected async show(timetable: boolean): Promise<void> {
+    this.timetable.set(timetable);
+    await this.router.navigate([], {
+      queryParams: { view: timetable ? 'timetable' : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+      relativeTo: this.route,
+    });
   }
 
   protected setDay(day: DayFilter): void {

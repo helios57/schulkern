@@ -1,0 +1,63 @@
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { NG_GO_RPC_CLIENT } from 'nggorpc';
+import { firstValueFrom } from 'rxjs';
+import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
+import {
+  GetTimetableRequest,
+  GetTimetableResponse,
+  TimetableParticipant,
+  TimetableServiceDefinition,
+} from '../../../../gen/schulkern/epochs/v1/timetable';
+import { EventStream } from '../../../core/rpc/events';
+
+/** The live event of the setting *Stundenplan aller Angebote für Kinder und Eltern*. */
+const SETTINGS_EVENT = 'schulkern.epochs.v1.TimetableSettingsChanged';
+
+/**
+ * The timetable of all offerings of an epoch (wish 356; REQ-CUST-ACAD-059): the view of staff and of a student, its PDF, the
+ * participants for staff, and the setting that shows it to families. `changes` moves with a change of the setting and a reload the
+ * stream asks for; a changed offering or plan is the page's own event.
+ */
+@Injectable()
+export class TimetableApi {
+  private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
+  private readonly service = TimetableServiceDefinition;
+  readonly changes = signal(0);
+
+  constructor() {
+    const events = inject(EventStream, { optional: true });
+    const bump = () => this.changes.update((n) => n + 1);
+    const subs = [events?.of(SETTINGS_EVENT).subscribe(bump), events?.snapshots.subscribe(bump)];
+    inject(DestroyRef).onDestroy(() => subs.forEach((s) => s?.unsubscribe()));
+  }
+
+  get(request: GetTimetableRequest): Promise<GetTimetableResponse> {
+    return firstValueFrom(this.transport.request(this.service, this.service.methods.getTimetable, request));
+  }
+
+  async pdf(request: GetTimetableRequest): Promise<ExportFile> {
+    return (await firstValueFrom(this.transport.request(this.service, this.service.methods.getTimetablePdf, request)))
+      .file!;
+  }
+
+  /** The participants of one offering, for staff. */
+  async participants(offeringId: string): Promise<TimetableParticipant[]> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.listTimetableParticipants, { offeringId }),
+    );
+    return answer.participants;
+  }
+
+  /** Whether students and guardians see the timetable. */
+  async families(): Promise<boolean> {
+    return (await firstValueFrom(this.transport.request(this.service, this.service.methods.getTimetableSettings, {})))
+      .families;
+  }
+
+  async saveFamilies(idempotencyKey: string, families: boolean): Promise<boolean> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.saveTimetableSettings, { idempotencyKey, families }),
+    );
+    return answer.families;
+  }
+}

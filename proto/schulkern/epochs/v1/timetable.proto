@@ -1,0 +1,156 @@
+// TimetableService: every released offering of an epoch on one time grid, by weekday and time window (REQ-CUST-ACAD-059;
+// UJ-16.S67, UJ-15.S58, E57, UJ-17.S98, E96; wish #356): the second view *Stundenplan* of *Angebote der Epoche* and, for
+// students and guardians, of *Module suchen*, and the same as an A4 PDF to hang up.
+syntax = "proto3";
+
+package schulkern.epochs.v1;
+
+import "schulkern/epochs/v1/catalog.proto";
+import "schulkern/epochs/v1/exports.proto";
+import "schulkern/epochs/v1/offerings.proto";
+import "schulkern/epochs/v1/plans.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
+
+// Authorization (PROFILES §3, "Timetable of all offerings of an epoch"): teachers, the secretary and the school admin read
+// it for every grid, with the participants; a student and her guardians read the grids she sees (REQ-CUST-ACAD-042, -043)
+// without any participant, neither number nor names, and only while the school shows it to families. Personal offerings are
+// never in it. Every read writes nothing.
+service TimetableService {
+  // The timetable of one epoch and one grid. Staff who send no student and not family get the staff view; everyone else the
+  // view of a student: her own, or the one of student_id for her guardians and for staff who read her plan. INVALID_ARGUMENT
+  // "epoch_id", "grid" (not a UUID) or "student_id"; NOT_FOUND "epoch" for no such epoch and "grid" for no such grid or one the
+  // student does not see; PERMISSION_DENIED "student" for another student; FAILED_PRECONDITION "timetable_off" for the view of a
+  // student while the school does not show the timetable to families.
+  rpc GetTimetable(GetTimetableRequest) returns (GetTimetableResponse);
+  // The same as an A4 PDF (portrait, the school's logo and colour, the caller's language), never with participants. The same
+  // errors as GetTimetable, plus FAILED_PRECONDITION "too_large" for a file over the limit of one answer.
+  rpc GetTimetablePdf(GetTimetablePdfRequest) returns (GetTimetablePdfResponse);
+  // The participants of one offering of the timetable, by last name, for staff only: the confirmed students and those who asked
+  // for a place, without trials. INVALID_ARGUMENT "offering_id" for an ID that is not a UUID; NOT_FOUND "offering" for no such
+  // offering, one that is not released and a personal one; PERMISSION_DENIED for students and guardians.
+  rpc ListTimetableParticipants(ListTimetableParticipantsRequest) returns (ListTimetableParticipantsResponse);
+  // Whether students and guardians see the timetable (*Stundenplan aller Angebote für Kinder und Eltern*). Open to everyone who
+  // reads offerings; PERMISSION_DENIED for a person without such a role.
+  rpc GetTimetableSettings(GetTimetableSettingsRequest) returns (GetTimetableSettingsResponse);
+  // Changes that setting (the school admin). One audit row and a live event when it changes, nobody is told.
+  // INVALID_ARGUMENT "idempotency_key"; PERMISSION_DENIED for everyone else.
+  rpc SaveTimetableSettings(SaveTimetableSettingsRequest) returns (SaveTimetableSettingsResponse);
+}
+
+// Which timetable.
+message GetTimetableRequest {
+  // The epoch (UUID); empty for the epoch being planned.
+  string epoch_id = 1;
+  // The time grid (UUID); empty for the student's own grid, for staff for the grid most offerings of the epoch use.
+  string grid_id = 2;
+  // The student whose view it is (UUID); empty for the caller's own.
+  string student_id = 3;
+  // The view of a student and her guardians (*Module suchen*), also for a person who is staff as well.
+  bool family = 4;
+}
+
+// One time window of the grid with the offerings that take place in it.
+message TimetableSlot {
+  // 1 Monday to 5 Friday.
+  int32 weekday = 1;
+  // The position of the window on its day, from 1.
+  int32 position = 2;
+  // The start, "HH:MM".
+  string starts_at = 3;
+  // The end, "HH:MM".
+  string ends_at = 4;
+  // The label of a fixed block, for example "Coaching"; empty for a window that takes offerings.
+  string fixed_label = 5;
+  // The offerings of the window, by title and group: those that take it, and those with an own time that overlaps it.
+  repeated string offering_ids = 6;
+}
+
+// The timetable of one epoch and one grid.
+message GetTimetableResponse {
+  // The epoch shown.
+  Epoch epoch = 1;
+  // The epochs of its school year, to choose from.
+  repeated Epoch epochs = 2;
+  // The grids to choose from: every grid for staff, those the student sees for a family, her own one first.
+  repeated GridOption grids = 3;
+  // The grid shown (UUID).
+  string grid_id = 4;
+  // The windows of the grid by weekday and position.
+  repeated TimetableSlot slots = 5;
+  // The released offerings of the epoch on the grid, by weekday and window. For a family enrolled and requested are always 0.
+  repeated Offering offerings = 6;
+  // The offerings that stand in no window: without a fixed time, or with an own time outside every window.
+  repeated string unplaced_offering_ids = 7;
+  // The staff view: enrolled and requested are filled and the names can be read.
+  bool participants = 8;
+}
+
+// Which timetable to print; the same fields as GetTimetableRequest.
+message GetTimetablePdfRequest {
+  // The epoch (UUID); empty for the epoch being planned.
+  string epoch_id = 1;
+  // The time grid (UUID); empty as in GetTimetableRequest.
+  string grid_id = 2;
+  // The student whose view it is (UUID); empty for the caller's own.
+  string student_id = 3;
+  // The view of a student and her guardians, also for a person who is staff as well.
+  bool family = 4;
+}
+
+// The timetable as a file.
+message GetTimetablePdfResponse {
+  // The generated PDF.
+  ExportFile file = 1;
+}
+
+// Asks for the participants of one offering.
+message ListTimetableParticipantsRequest {
+  // The ID of the offering (UUID).
+  string offering_id = 1;
+}
+
+// One participant of an offering.
+message TimetableParticipant {
+  // First and last name.
+  string name = 1;
+  // The class; empty for none.
+  string class_name = 2;
+  // She asked for a place and the draw has not run yet.
+  bool requested = 3;
+}
+
+// The participants of one offering.
+message ListTimetableParticipantsResponse {
+  // By last name.
+  repeated TimetableParticipant participants = 1;
+}
+
+// Asks for the setting.
+message GetTimetableSettingsRequest {}
+
+// The setting.
+message GetTimetableSettingsResponse {
+  // Students and guardians see the timetable of all offerings (the default).
+  bool families = 1;
+}
+
+// Changes the setting.
+message SaveTimetableSettingsRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice.
+  string idempotency_key = 1;
+  // Whether students and guardians see the timetable.
+  bool families = 2;
+}
+
+// The setting as saved.
+message SaveTimetableSettingsResponse {
+  // Whether students and guardians see the timetable.
+  bool families = 1;
+}
+
+// The live event of a changed setting (scope school).
+message TimetableSettingsChanged {
+  // Whether students and guardians see the timetable now.
+  bool families = 1;
+}

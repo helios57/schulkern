@@ -243,7 +243,14 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.ExportService/ExportControlSheet": ActionParticipantLists,
 	"/schulkern.epochs.v1.PlanService/GetWeekPlanPdf":       ActionPlanBuild,
 	"/schulkern.epochs.v1.PlanService/GetCataloguePdf":      ActionPlanBuild,
-	"/schulkern.epochs.v1.CoachService/GetWeekOverviewPdf":  ActionStudentPlansRead,
+	// The timetable of all offerings of an epoch (wish #356, "Timetable of all offerings of an epoch"): the service decides on the
+	// view of staff or of a student and never names a participant to a family; the names are the participant lists' row.
+	"/schulkern.epochs.v1.TimetableService/GetTimetable":              ActionOfferingsRead,
+	"/schulkern.epochs.v1.TimetableService/GetTimetablePdf":           ActionOfferingsRead,
+	"/schulkern.epochs.v1.TimetableService/ListTimetableParticipants": ActionParticipantLists,
+	"/schulkern.epochs.v1.TimetableService/GetTimetableSettings":      ActionOfferingsRead,
+	"/schulkern.epochs.v1.TimetableService/SaveTimetableSettings":     ActionSettings,
+	"/schulkern.epochs.v1.CoachService/GetWeekOverviewPdf":            ActionStudentPlansRead,
 	// The day sheet and the marks *nicht da* (slice 2E.6): every teacher and the office read; marking is the office for every student and
 	// a teacher for her own participants and coachees (the service decides with authz.MarksNotThere).
 	"/schulkern.epochs.v1.DaySheetService/GetDaySheet":    ActionDaySheet,

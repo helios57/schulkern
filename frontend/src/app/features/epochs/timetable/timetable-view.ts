@@ -1,0 +1,193 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { GetTimetableResponse, TimetableParticipant } from '../../../../gen/schulkern/epochs/v1/timetable';
+import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { value } from '../../../core/people/labels';
+import { SingleFlight } from '../../../core/rpc/single-flight';
+import { Button } from '../../../ui/button';
+import { Icon } from '../../../ui/icon';
+import { PrintButton } from '../exports/print-button';
+import { hours, kindName, noHours } from '../teacher/labels';
+import { DAYS, colourOf, slotText } from '../teacher/offering-labels';
+import { TimetableApi } from './timetable.api';
+import { cellsOf, firstDay, unplacedOf } from './timetable';
+
+const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
+
+/**
+ * *Stundenplan*, the second view of *Angebote der Epoche* and of *Module suchen* (wish 356; REQ-CUST-ACAD-059; UJ-16.S67,
+ * UJ-15.S58; boards Catalog and Browse): every released offering of an epoch on one time grid by weekday and window, in the
+ * colour of its *Art*. A click opens an offering in place: its teachers, room and, for staff, the number of participants and
+ * with another click their names. From 900 px the weekdays stand side by side, below it one day shows at a time.
+ */
+@Component({
+  selector: 'sk-timetable',
+  imports: [RouterLink, Button, Icon, PrintButton],
+  templateUrl: './timetable-view.html',
+  host: { class: 'sk-vstack' },
+  providers: [TimetableApi],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class TimetableView {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(TimetableApi);
+
+  /** The epoch; empty for the one being planned. */
+  readonly epochId = input('');
+  /** The time grid; empty for the first one shown. */
+  readonly gridId = input('');
+  /** The student whose view it is; empty for the caller's own. */
+  readonly studentId = input('');
+  /** The view of a student and her guardians: no participants. */
+  readonly family = input(false);
+  /** Where *Angebot öffnen* leads: the ID follows. */
+  readonly link = input.required<string>();
+  /** Moves when an offering or a plan of the page changed: the timetable loads again. */
+  readonly changes = input(0);
+  /** The grid one picked. */
+  readonly gridPicked = output<string>();
+
+  protected readonly value = value;
+  protected readonly days = DAYS;
+  protected readonly weekdays = [1, 2, 3, 4, 5];
+  protected readonly colourOf = colourOf;
+  protected readonly slotText = (o: Offering) => slotText(this.i18n, o);
+  protected readonly answer = signal<GetTimetableResponse | null>(null);
+  protected readonly failed = signal(false);
+  /** The grids to choose from and the one asked for: they stay while the timetable of one does not load. */
+  protected readonly grids = signal<GetTimetableResponse['grids']>([]);
+  protected readonly shownGrid = computed(() => this.answer()?.gridId ?? this.gridId());
+  protected readonly empty = computed(() => this.answer()?.offerings.length === 0);
+  protected readonly unplaced = computed(() => {
+    const t = this.answer();
+    return t ? unplacedOf(t) : [];
+  });
+
+  /** The weekday a phone shows; 0 until one is picked. */
+  private readonly picked = signal(0);
+  protected readonly day = computed(() => this.picked() || (this.answer() ? firstDay(this.answer()!) : 1));
+  /** The open offering, by its window and ID (an offering over two windows stands in both). */
+  protected readonly open = signal('');
+  protected readonly names = signal<readonly TimetableParticipant[] | null>(null);
+  protected readonly namesFailed = signal(false);
+
+  private readonly request = computed(() => ({
+    epochId: this.epochId(),
+    gridId: this.gridId(),
+    studentId: this.studentId(),
+    family: this.family(),
+  }));
+  private readonly loads = new SingleFlight(() => this.fetch());
+  protected readonly makePdf = () =>
+    this.api.pdf({ ...this.request(), gridId: this.answer()?.gridId ?? this.gridId() });
+
+  constructor() {
+    effect(() => {
+      this.request();
+      this.changes();
+      this.api.changes();
+      untracked(() => void this.loads.run());
+    });
+  }
+
+  private async fetch(): Promise<void> {
+    const request = this.request();
+    try {
+      const answer = await this.api.get(request);
+      // A late answer for another epoch or grid is dropped: its own load follows.
+      if (request !== this.request()) return;
+      this.answer.set(answer);
+      this.grids.set(answer.grids);
+      this.failed.set(false);
+    } catch (error) {
+      if (request !== this.request()) return;
+      if (request.gridId && error instanceof GrpcError && error.code === GrpcStatus.NOT_FOUND) {
+        // The picked grid is not shown any more (its unlock was taken back, or it is gone): the first one shown takes its place.
+        this.pickGrid('');
+        return;
+      }
+      console.warn('the timetable did not load', error);
+      this.answer.set(null);
+      this.failed.set(true);
+    }
+  }
+
+  protected cells(weekday: number) {
+    const t = this.answer();
+    return t ? cellsOf(t, weekday) : [];
+  }
+
+  protected dayName(weekday: number): string {
+    return this.i18n.t(LONG_DAYS[weekday - 1]);
+  }
+
+  protected pickDay(weekday: number): void {
+    this.picked.set(weekday);
+  }
+
+  protected pickGrid(id: string): void {
+    this.open.set('');
+    this.gridPicked.emit(id);
+  }
+
+  /** "Robotik-Labor · G1". */
+  protected title(o: Offering): string {
+    const group = o.fields?.groupLabel ?? '';
+    return group ? `${o.moduleTitle} · ${group}` : o.moduleTitle;
+  }
+
+  /** "Atelier · Ruth Ammann". */
+  protected where(o: Offering): string {
+    return [o.roomName, o.teacherNames.join(', ')].filter((t) => t).join(' · ');
+  }
+
+  /** "1,5 WS · Input"; without weekly hours only the *Art*. */
+  protected kind(o: Offering): string {
+    const art = o.typeLabel || kindName(this.i18n, o.moduleKind);
+    return noHours(o.moduleKind) || o.workloadTenths === 0
+      ? art
+      : `${this.i18n.t('modules.ws', { n: hours(this.i18n, o.workloadTenths) })} · ${art}`;
+  }
+
+  /** "12 eingeschrieben · 3 angefragt". */
+  protected people(o: Offering): string {
+    const parts = [this.i18n.t('plan.timetable.enrolled', { n: o.enrolled })];
+    if (o.requested > 0) parts.push(this.i18n.t('plan.timetable.requested', { n: o.requested }));
+    return parts.join(' · ');
+  }
+
+  /** "Do 18:00–19:00 · Aula · Daniel Ryser · 1 WS · Input" of an offering without a window. */
+  protected unplacedLine(o: Offering): string {
+    return [o.fields?.noFixedTime ? '' : this.slotText(o), this.where(o), this.kind(o)].filter((t) => t).join(' · ');
+  }
+
+  protected toggle(key: string): void {
+    this.names.set(null);
+    this.namesFailed.set(false);
+    this.open.set(this.open() === key ? '' : key);
+  }
+
+  /** *Namen zeigen*: the participants of the open offering. */
+  protected async showNames(o: Offering): Promise<void> {
+    const key = this.open();
+    try {
+      const names = await this.api.participants(o.id);
+      if (key === this.open()) this.names.set(names);
+    } catch (error) {
+      console.warn('the participants did not load', error);
+      if (key === this.open()) this.namesFailed.set(true);
+    }
+  }
+}

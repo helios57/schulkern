@@ -822,6 +822,8 @@
   "audit.offeringType.added": "Type « {name} » ajouté ({colour})",
   "audit.offeringType.removed": "Type « {name} » retiré",
   "audit.offeringType.changed": "Type « {before} » → « {after} » ({colour})",
+  "audit.timetable.on": "Horaire de toutes les offres : affiché aux enfants et aux parents",
+  "audit.timetable.off": "Horaire de toutes les offres : masqué aux enfants et aux parents",
   "audit.offeringType.builtin": "nom standard",
   "audit.gridRules": "«{grid}»: aussi visible pour {after} (avant: {before})",
   "trail.action.OVERRIDE_DECLINED": "Demande refusée",

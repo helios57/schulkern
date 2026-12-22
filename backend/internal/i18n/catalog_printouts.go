@@ -44,6 +44,11 @@ const (
 	PrintOpen     Key = "print.open"
 	// The catalogue: PrintCatalogueEpoch takes {n}, {first} and {last}; PrintFree {title}, {free} and {max}.
 	PrintCatalogueTitle Key = "print.catalogue.title"
+	// The timetable of all offerings of an epoch and the fact that names its time grid.
+	PrintTimetableTitle Key = "print.timetable.title"
+	PrintFactGrid       Key = "print.fact.grid"
+	// PrintUnplaced heads the offerings that stand in no window of the timetable.
+	PrintUnplaced       Key = "print.unplaced"
 	PrintCatalogueEpoch Key = "print.catalogue.epoch"
 	PrintFree           Key = "print.free"
 	PrintNoSubject      Key = "print.no_subject"
@@ -73,6 +78,7 @@ var printCatalogs = map[Locale]map[Key]string{
 		PrintOverviewTitle: "Wochenübersicht {name}", PrintFactCoachees: "Coachees", PrintColStanding: "Stand", PrintNoPlan: "Kein Plan",
 		PrintStateDraft: "Entwurf", PrintStateSent: "Eingereicht", PrintStateDone: "Bestätigt",
 		PrintStanding: "{state} · {ws} WS · Ziel {target}", PrintOpen: "{n} offen",
+		PrintTimetableTitle: "Stundenplan aller Angebote", PrintFactGrid: "Zeitraster", PrintUnplaced: "Ohne Zeitfenster",
 		PrintCatalogueTitle: "Modulkatalog", PrintCatalogueEpoch: "Epoche {n} · {first}–{last}", PrintFree: "{title}: {free} von {max} frei",
 		PrintNoSubject: "Ohne Fach", PrintOwnTime: "eigene Zeit", PrintGoals: "Lernziele",
 	},
@@ -88,6 +94,7 @@ var printCatalogs = map[Locale]map[Key]string{
 		PrintOverviewTitle: "Aperçu des semaines {name}", PrintFactCoachees: "Coachés", PrintColStanding: "Situation", PrintNoPlan: "Pas de plan",
 		PrintStateDraft: "Brouillon", PrintStateSent: "Soumis", PrintStateDone: "Confirmé",
 		PrintStanding: "{state} · {ws} HS · objectif {target}", PrintOpen: "{n} en suspens",
+		PrintTimetableTitle: "Horaire de toutes les offres", PrintFactGrid: "Grille horaire", PrintUnplaced: "Sans plage horaire",
 		PrintCatalogueTitle: "Catalogue des modules", PrintCatalogueEpoch: "Époque {n} · {first}–{last}", PrintFree: "{title} : {free} sur {max} libres",
 		PrintNoSubject: "Sans branche", PrintOwnTime: "horaire propre", PrintGoals: "Objectifs d’apprentissage",
 	},
@@ -103,6 +110,7 @@ var printCatalogs = map[Locale]map[Key]string{
 		PrintOverviewTitle: "Panoramica settimanale {name}", PrintFactCoachees: "Coachee", PrintColStanding: "Stato", PrintNoPlan: "Nessun piano",
 		PrintStateDraft: "Bozza", PrintStateSent: "Inviato", PrintStateDone: "Confermato",
 		PrintStanding: "{state} · {ws} OS · obiettivo {target}", PrintOpen: "{n} in sospeso",
+		PrintTimetableTitle: "Orario di tutte le offerte", PrintFactGrid: "Griglia oraria", PrintUnplaced: "Senza fascia oraria",
 		PrintCatalogueTitle: "Catalogo dei moduli", PrintCatalogueEpoch: "Epoca {n} · {first}–{last}", PrintFree: "{title}: {free} su {max} liberi",
 		PrintNoSubject: "Senza materia", PrintOwnTime: "orario proprio", PrintGoals: "Obiettivi di apprendimento",
 	},
@@ -118,6 +126,7 @@ var printCatalogs = map[Locale]map[Key]string{
 		PrintOverviewTitle: "Week overview {name}", PrintFactCoachees: "Coachees", PrintColStanding: "Standing", PrintNoPlan: "No plan",
 		PrintStateDraft: "Draft", PrintStateSent: "Submitted", PrintStateDone: "Confirmed",
 		PrintStanding: "{state} · {ws} WS · target {target}", PrintOpen: "{n} open",
+		PrintTimetableTitle: "Timetable of all offerings", PrintFactGrid: "Time grid", PrintUnplaced: "Without a time window",
 		PrintCatalogueTitle: "Module catalogue", PrintCatalogueEpoch: "Epoch {n} · {first}–{last}", PrintFree: "{title}: {free} of {max} free",
 		PrintNoSubject: "No subject", PrintOwnTime: "own time", PrintGoals: "Learning goals",
 	},

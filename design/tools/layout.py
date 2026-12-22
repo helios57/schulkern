@@ -20,7 +20,7 @@ SECTIONS = [
         ('Browse', 'Find modules and enrol'), ('OfferingInfo', 'Module details'), ('Planner', 'Epoch plan (week planner)'),
         ('MyWeek', 'My week and calendar export'), ('SelfModule', 'Propose a self module'), ('Completions', 'Module completions'), ('SelfReflection', 'Self-reflection'),
         ('Reports', 'Epoch and year report'), ('ReportPdf', 'PDF: epoch report (A4)'), ('ReportYearPdf', 'PDF: year report (A4)'),
-        ('WeekPlanPdf', 'PDF: week plan (A4)'), ('CataloguePdf', 'PDF: module catalogue (A4)')]),
+        ('WeekPlanPdf', 'PDF: week plan (A4)'), ('CataloguePdf', 'PDF: module catalogue (A4)'), ('TimetablePdf', 'PDF: timetable of all offerings (A4)')]),
     ('Communication', [
         ('Announcements', 'Announcements'), ('AnnouncementEdit', 'Write an announcement'), ('AnnouncementDetail', 'Announcement: read, register, receipts'), ('Messages', 'Messages'),
         ('Conferences', 'Conferences'), ('ChildCalendar', 'Child calendar'), ('Consents', 'Consents'), ('Volunteers', 'Volunteer shifts'), ('PhoneList', 'Class phone list')]),

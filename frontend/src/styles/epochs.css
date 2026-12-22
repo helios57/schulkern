@@ -442,3 +442,61 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* The timetable of all offerings (wish 356, boards Catalog and Browse): the week grid of the planner (.sk-pl-grid) with a
+   button per offering that opens its details in place. */
+.sk-tt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.sk-tt-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sk-tt-slot {
+  width: 100%;
+  cursor: pointer;
+}
+
+.sk-tt-slot[aria-expanded='true'] {
+  border-color: var(--sk-text);
+}
+
+.sk-tt-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+  background: var(--sk-surface);
+  overflow-wrap: anywhere;
+}
+
+.sk-tt-facts {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+
+.sk-tt-facts > dt {
+  color: var(--sk-muted);
+  font-size: var(--sk-fs-xs);
+}
+
+.sk-tt-facts > dd {
+  margin: 0 0 4px;
+}
+
+.sk-tt-names {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

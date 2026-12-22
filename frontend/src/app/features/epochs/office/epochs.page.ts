@@ -24,6 +24,7 @@ import {
   rangeText,
   windowTooEarly,
 } from './epochs';
+import { TimetableSetting } from '../timetable/timetable-setting';
 
 /** The live event of a change of the date of the year planning (scope school; slice 2D.21). */
 const YEAR_EVENT = 'schulkern.epochs.v1.YearPlanningChanged';
@@ -43,7 +44,7 @@ interface StatusLine {
  */
 @Component({
   selector: 'sk-epochs-page',
-  imports: [DateDots, RouterLink, Button, Chip, Field, Icon, Input],
+  imports: [DateDots, RouterLink, Button, Chip, Field, Icon, Input, TimetableSetting],
   templateUrl: './epochs.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

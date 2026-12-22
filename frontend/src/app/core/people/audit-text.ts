@@ -460,6 +460,9 @@ export class AuditText {
         after: shown(is.colour),
       });
     }
+    // Wish 356: whether students and guardians see the timetable of all offerings.
+    if (entry.field === 'epoch_timetable_families')
+      return this.i18n.t(entry.after === 'true' ? 'people.audit.timetable.on' : 'people.audit.timetable.off');
     // Slice 2D.21: the date *Einschreibung für das ganze Schuljahr ab* of a school year (before and after as 2026-08-17, "" for none).
     if (entry.field === 'year_planning') {
       const shown = (iso: string) => {

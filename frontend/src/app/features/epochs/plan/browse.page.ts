@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   Injector,
+  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
@@ -24,6 +25,8 @@ import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { kindName } from '../teacher/labels';
 import { DAYS, artLabel, colourOf, date, epochLabel, slotText, windowText } from '../teacher/offering-labels';
+import { TimetableApi } from '../timetable/timetable.api';
+import { TimetableView } from '../timetable/timetable-view';
 import { PlanApi } from './plan.api';
 import {
   DAY_VALUES,
@@ -113,11 +116,13 @@ interface Card {
  * exactly one action: *Einschreiben* or *Platz anfragen* (the choice of its window is replaced), or the
  * state with *Entfernen*. The text and the filters live in the address, so a reload and the way back
  * from the planner (which keeps them in PlanApi) show the same list. The list loads again with every
- * live change of the offerings.
+ * live change of the offerings. *Stundenplan* (?view=timetable; wish 356, UJ-15.S58) shows every offering of a time grid the
+ * student sees by weekday and window, without participants, while the school shows it to families (UJ-17.S98).
  */
 @Component({
   selector: 'sk-browse-page',
-  imports: [EpochChoice, Chip, EnrolSheet, Icon, PrintButton, RequestSheet, RouterLink, UndoToast],
+  imports: [EpochChoice, Chip, EnrolSheet, Icon, PrintButton, RequestSheet, RouterLink, TimetableView, UndoToast],
+  providers: [TimetableApi],
   templateUrl: './browse.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -150,6 +155,12 @@ export class BrowsePage {
   private asked = 0;
 
   protected readonly epoch = computed(() => this.answer()?.epoch);
+  private readonly timetables = inject(TimetableApi);
+  /** The school shows the timetable to families; without it there is only the list. */
+  protected readonly families = signal(false);
+  protected readonly timetable = computed(() => this.families() && this.params().get('view') === 'timetable');
+  /** The time grid picked in the timetable; it starts over with another child. */
+  protected readonly gridId = linkedSignal({ source: this.api.child, computation: () => '' });
   /** *Katalog als PDF* of the epoch on the screen (slice 2E.5; UJ-15.S34, E23). */
   protected readonly makeCatalogue = () => this.api.cataloguePdf(this.epoch()?.id ?? '');
   /** The coach confirmed the plan: the student and her guardians only read the list (slice 2D.6; UJ-15.S37). */
@@ -299,6 +310,13 @@ export class BrowsePage {
   });
 
   constructor() {
+    effect(() => {
+      this.timetables.changes();
+      void this.timetables.families().then(
+        (on) => this.families.set(on),
+        (error: unknown) => console.warn('the timetable setting did not load', error),
+      );
+    });
     // The toast of a removal goes for good once the plan is bound or the window closed: a plan sent back or a
     // window opened again later shows no old *Rückgängig* (slice 2D.8).
     effect(() => {
@@ -454,6 +472,16 @@ export class BrowsePage {
     const value = (event.target as HTMLInputElement).value;
     this.text.set(value);
     this.show({ q: value });
+  }
+
+  /** *Liste* or *Stundenplan*; the address keeps it. */
+  protected async view(timetable: boolean): Promise<void> {
+    await this.router.navigate([], {
+      queryParams: { view: timetable ? 'timetable' : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+      relativeTo: this.route,
+    });
   }
 
   protected toggleDrop(drop: Drop): void {

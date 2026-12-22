@@ -342,10 +342,24 @@ func (s *Service) GetWeekGrid(ctx context.Context, req *epochsv1.GetWeekGridRequ
 }
 
 // releasedOfferings lists the released offerings of an epoch by weekday and window with their teachers,
-// subject and colour and the confirmed and requested students (the offerings every student may see).
+// subject and colour and the confirmed and requested students (the offerings the student sees).
 func releasedOfferings(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }, epochID, studentID string, today time.Time) ([]*epochsv1.Offering, error) {
+	list, err := listReleased(ctx, db, epochID, `(o.personal_for_student_id IS NULL OR o.personal_for_student_id = $2::uuid)
+		  AND `+sees("$2::uuid", "$3::date"), studentID, today.Format(time.DateOnly))
+	if err != nil {
+		return nil, err
+	}
+	// The series each belongs to (slice 2D.22).
+	return list, series.Fill(ctx, db, series.Viewer{Student: studentID, Today: today.Format(time.DateOnly)}, list...)
+}
+
+// listReleased lists the released offerings of an epoch ($1) that meet a condition over the offering o (its arguments are $2, …),
+// each with the Art it shows.
+func listReleased(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}, epochID, where string, args ...any) ([]*epochsv1.Offering, error) {
 	rows, err := db.Query(ctx, `
 		SELECT o.offering_id::text, o.module_id::text, m.title, m.code, e.number,
 		       coalesce(o.weekday, 0), coalesce(o.first_window, 0), coalesce(o.last_window, 0),
@@ -370,9 +384,8 @@ func releasedOfferings(ctx context.Context, db interface {
 		LEFT JOIN time_windows fw ON fw.weekday = o.weekday AND fw.grid_id = o.grid_id AND fw.position = o.first_window
 		LEFT JOIN time_windows lw ON lw.weekday = o.weekday AND lw.grid_id = o.grid_id AND lw.position = o.last_window
 		WHERE o.epoch_id = $1::uuid AND o.status = 'RELEASED'
-		  AND (o.personal_for_student_id IS NULL OR o.personal_for_student_id = $2::uuid)
-		  AND `+sees("$2::uuid", "$3::date")+`
-		ORDER BY coalesce(o.weekday, 9), coalesce(o.first_window, 0), m.title, coalesce(o.group_label, ''), o.offering_id`, epochID, studentID, today.Format(time.DateOnly))
+		  AND `+where+`
+		ORDER BY coalesce(o.weekday, 9), coalesce(o.first_window, 0), m.title, coalesce(o.group_label, ''), o.offering_id`, append([]any{epochID}, args...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -392,10 +405,7 @@ func releasedOfferings(ctx context.Context, db interface {
 	if err != nil {
 		return nil, err
 	}
-	// The series each belongs to (slice 2D.22) and the Art each shows (slice 2D.11).
-	if err := series.Fill(ctx, db, series.Viewer{Student: studentID, Today: today.Format(time.DateOnly)}, list...); err != nil {
-		return nil, err
-	}
+	// The Art each shows (slice 2D.11).
 	return list, kinds.Fill(ctx, db, list...)
 }
 

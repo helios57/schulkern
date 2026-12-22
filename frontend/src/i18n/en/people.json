@@ -822,6 +822,8 @@
   "audit.offeringType.added": "Kind \"{name}\" added ({colour})",
   "audit.offeringType.removed": "Kind \"{name}\" removed",
   "audit.offeringType.changed": "Kind \"{before}\" → \"{after}\" ({colour})",
+  "audit.timetable.on": "Timetable of all offerings: shown to children and parents",
+  "audit.timetable.off": "Timetable of all offerings: hidden from children and parents",
   "audit.offeringType.builtin": "default label",
   "audit.gridRules": "«{grid}»: also visible for {after} (before: {before})",
   "trail.action.OVERRIDE_DECLINED": "Request declined",

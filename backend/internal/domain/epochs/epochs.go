@@ -47,7 +47,7 @@ type catalogServer struct {
 func Feature() feature.Feature {
 	return feature.Feature{
 		Name:     Name,
-		Services: []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc, &epochsv1.EnrolmentAdminService_ServiceDesc, &epochsv1.CoachService_ServiceDesc, &epochsv1.TeacherService_ServiceDesc, &epochsv1.SelfModuleService_ServiceDesc, &epochsv1.ExportService_ServiceDesc, &epochsv1.CatalogImportService_ServiceDesc, &epochsv1.DaySheetService_ServiceDesc, &epochsv1.CompletionService_ServiceDesc, &epochsv1.CoachingService_ServiceDesc, &epochsv1.ReflectionCatalogService_ServiceDesc},
+		Services: []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc, &epochsv1.EnrolmentAdminService_ServiceDesc, &epochsv1.CoachService_ServiceDesc, &epochsv1.TeacherService_ServiceDesc, &epochsv1.SelfModuleService_ServiceDesc, &epochsv1.ExportService_ServiceDesc, &epochsv1.CatalogImportService_ServiceDesc, &epochsv1.DaySheetService_ServiceDesc, &epochsv1.CompletionService_ServiceDesc, &epochsv1.CoachingService_ServiceDesc, &epochsv1.ReflectionCatalogService_ServiceDesc, &epochsv1.TimetableService_ServiceDesc},
 		Register: func(r *feature.Registrar) error {
 			planner := plans.NewService(r.Pool, r.Clock, r.Log)
 			// A cancel ends the enrolments of the offering and a raised maximum promotes its waitlist (slice 2D.3).
@@ -72,6 +72,8 @@ func Feature() feature.Feature {
 			r.Service(&epochsv1.TeacherService_ServiceDesc, plans.NewTeacherService(planner))
 			// The coaching appointments of a coach for her coachees (slice 2F.9d).
 			r.Service(&epochsv1.CoachingService_ServiceDesc, plans.NewCoachingService(planner))
+			// The timetable of all offerings of an epoch (wish #356).
+			r.Service(&epochsv1.TimetableService_ServiceDesc, plans.NewTimetableService(planner))
 			r.Service(&epochsv1.SelfModuleService_ServiceDesc, plans.NewSelfModuleService(planner))
 			// The participant lists and the enrolments as files, and the history of the downloads (slice 2E.1).
 			r.Service(&epochsv1.ExportService_ServiceDesc, exports.NewService(r.Pool, r.Clock, r.Log))

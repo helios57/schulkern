@@ -8603,6 +8603,128 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.GetTimetablePdfRequest": {
+        "description": "Which timetable to print; the same fields as GetTimetableRequest.",
+        "properties": {
+          "epochId": {
+            "description": "The epoch (UUID); empty for the epoch being planned.",
+            "type": "string"
+          },
+          "family": {
+            "description": "The view of a student and her guardians, also for a person who is staff as well.",
+            "type": "boolean"
+          },
+          "gridId": {
+            "description": "The time grid (UUID); empty as in GetTimetableRequest.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student whose view it is (UUID); empty for the caller's own.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetTimetablePdfResponse": {
+        "description": "The timetable as a file.",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ExportFile",
+            "description": "The generated PDF."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetTimetableRequest": {
+        "description": "Which timetable.",
+        "properties": {
+          "epochId": {
+            "description": "The epoch (UUID); empty for the epoch being planned.",
+            "type": "string"
+          },
+          "family": {
+            "description": "The view of a student and her guardians (*Module suchen*), also for a person who is staff as well.",
+            "type": "boolean"
+          },
+          "gridId": {
+            "description": "The time grid (UUID); empty for the student's own grid, for staff for the grid most offerings of the epoch use.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student whose view it is (UUID); empty for the caller's own.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetTimetableResponse": {
+        "description": "The timetable of one epoch and one grid.",
+        "properties": {
+          "epoch": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch",
+            "description": "The epoch shown."
+          },
+          "epochs": {
+            "description": "The epochs of its school year, to choose from.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch"
+            },
+            "type": "array"
+          },
+          "gridId": {
+            "description": "The grid shown (UUID).",
+            "type": "string"
+          },
+          "grids": {
+            "description": "The grids to choose from: every grid for staff, those the student sees for a family, her own one first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.GridOption"
+            },
+            "type": "array"
+          },
+          "offerings": {
+            "description": "The released offerings of the epoch on the grid, by weekday and window. For a family enrolled and requested are always 0.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.Offering"
+            },
+            "type": "array"
+          },
+          "participants": {
+            "description": "The staff view: enrolled and requested are filled and the names can be read.",
+            "type": "boolean"
+          },
+          "slots": {
+            "description": "The windows of the grid by weekday and position.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TimetableSlot"
+            },
+            "type": "array"
+          },
+          "unplacedOfferingIds": {
+            "description": "The offerings that stand in no window: without a fixed time, or with an own time outside every window.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetTimetableSettingsRequest": {
+        "description": "Asks for the setting.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetTimetableSettingsResponse": {
+        "description": "The setting.",
+        "properties": {
+          "families": {
+            "description": "Students and guardians see the timetable of all offerings (the default).",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.GetWeekGridRequest": {
         "description": "Asks for the week grid of a student: the time windows and the released offerings of an epoch.",
         "properties": {
@@ -9351,6 +9473,29 @@
             "description": "The enrolments waiting for a decision, longest waiting first.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.PendingEnrolment"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListTimetableParticipantsRequest": {
+        "description": "Asks for the participants of one offering.",
+        "properties": {
+          "offeringId": {
+            "description": "The ID of the offering (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListTimetableParticipantsResponse": {
+        "description": "The participants of one offering.",
+        "properties": {
+          "participants": {
+            "description": "By last name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.TimetableParticipant"
             },
             "type": "array"
           }
@@ -11882,6 +12027,30 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.SaveTimetableSettingsRequest": {
+        "description": "Changes the setting.",
+        "properties": {
+          "families": {
+            "description": "Whether students and guardians see the timetable.",
+            "type": "boolean"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveTimetableSettingsResponse": {
+        "description": "The setting as saved.",
+        "properties": {
+          "families": {
+            "description": "Whether students and guardians see the timetable.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.SaveWeekProgrammeRequest": {
         "description": "Replaces the week programme of an offering.",
         "properties": {
@@ -12923,6 +13092,59 @@
           },
           "weekMinutes": {
             "description": "The minutes logged on the days of the current school week (Monday to Sunday of today).",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.TimetableParticipant": {
+        "description": "One participant of an offering.",
+        "properties": {
+          "className": {
+            "description": "The class; empty for none.",
+            "type": "string"
+          },
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "requested": {
+            "description": "She asked for a place and the draw has not run yet.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.TimetableSlot": {
+        "description": "One time window of the grid with the offerings that take place in it.",
+        "properties": {
+          "endsAt": {
+            "description": "The end, \"HH:MM\".",
+            "type": "string"
+          },
+          "fixedLabel": {
+            "description": "The label of a fixed block, for example \"Coaching\"; empty for a window that takes offerings.",
+            "type": "string"
+          },
+          "offeringIds": {
+            "description": "The offerings of the window, by title and group: those that take it, and those with an own time that overlaps it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "position": {
+            "description": "The position of the window on its day, from 1.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "startsAt": {
+            "description": "The start, \"HH:MM\".",
+            "type": "string"
+          },
+          "weekday": {
+            "description": "1 Monday to 5 Friday.",
             "format": "int32",
             "type": "integer"
           }
@@ -28290,6 +28512,386 @@
         "x-schulkern-step-up-when": "",
         "x-schulkern-warnings": []
       }
+    },
+    "/api/v1/schulkern.epochs.v1.TimetableService/GetTimetable": {
+      "post": {
+        "description": "The timetable of one epoch and one grid. Staff who send no student and not family get the staff view; everyone else the view of a student: her own, or the one of student_id for her guardians and for staff who read her plan. INVALID_ARGUMENT \"epoch_id\", \"grid\" (not a UUID) or \"student_id\"; NOT_FOUND \"epoch\" for no such epoch and \"grid\" for no such grid or one the student does not see; PERMISSION_DENIED \"student\" for another student; FAILED_PRECONDITION \"timetable_off\" for the view of a student while the school does not show the timetable to families.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "TimetableService_GetTimetable",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "family": false
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetTimetableRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetTimetableResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The timetable of one epoch and one grid.",
+        "tags": [
+          "TimetableService"
+        ],
+        "x-schulkern-action": "epochs.offerings.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epochs: catalog and offerings",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "epoch_id",
+          "grid",
+          "student_id",
+          "epoch",
+          "student",
+          "timetable_off"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.TimetableService/GetTimetablePdf": {
+      "post": {
+        "description": "The same as an A4 PDF (portrait, the school's logo and colour, the caller's language), never with participants. The same errors as GetTimetable, plus FAILED_PRECONDITION \"too_large\" for a file over the limit of one answer.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "TimetableService_GetTimetablePdf",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "gridId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "family": false
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetTimetablePdfRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetTimetablePdfResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The same as an A4 PDF (portrait, the school's logo and colour, the caller's language), never with participants.",
+        "tags": [
+          "TimetableService"
+        ],
+        "x-schulkern-action": "epochs.offerings.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epochs: catalog and offerings",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "too_large"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.TimetableService/GetTimetableSettings": {
+      "post": {
+        "description": "Whether students and guardians see the timetable (*Stundenplan aller Angebote für Kinder und Eltern*). Open to everyone who reads offerings; PERMISSION_DENIED for a person without such a role.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "TimetableService_GetTimetableSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetTimetableSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetTimetableSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Whether students and guardians see the timetable (*Stundenplan aller Angebote für Kinder und Eltern*).",
+        "tags": [
+          "TimetableService"
+        ],
+        "x-schulkern-action": "epochs.offerings.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epochs: catalog and offerings",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.TimetableService/ListTimetableParticipants": {
+      "post": {
+        "description": "The participants of one offering of the timetable, by last name, for staff only: the confirmed students and those who asked for a place, without trials. INVALID_ARGUMENT \"offering_id\" for an ID that is not a UUID; NOT_FOUND \"offering\" for no such offering, one that is not released and a personal one; PERMISSION_DENIED for students and guardians.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Participant lists\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "TimetableService_ListTimetableParticipants",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ListTimetableParticipantsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ListTimetableParticipantsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The participants of one offering of the timetable, by last name, for staff only: the confirmed students and those who asked for a place, without trials.",
+        "tags": [
+          "TimetableService"
+        ],
+        "x-schulkern-action": "epochs.exports.participants",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Participant lists",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "offering_id",
+          "offering"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.TimetableService/SaveTimetableSettings": {
+      "post": {
+        "description": "Changes that setting (the school admin). One audit row and a live event when it changes, nobody is told. INVALID_ARGUMENT \"idempotency_key\"; PERMISSION_DENIED for everyone else.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "TimetableService_SaveTimetableSettings",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "families": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveTimetableSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveTimetableSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Changes that setting (the school admin).",
+        "tags": [
+          "TimetableService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
     }
   },
   "servers": [
@@ -28394,6 +28996,10 @@
     {
       "description": "The RPCs of schulkern.epochs.v1.TeacherService.",
       "name": "TeacherService"
+    },
+    {
+      "description": "The RPCs of schulkern.epochs.v1.TimetableService.",
+      "name": "TimetableService"
     }
   ]
 }

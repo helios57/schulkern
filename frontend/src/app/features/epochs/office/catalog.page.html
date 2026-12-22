@@ -36,7 +36,17 @@
 }
 
 @if (loaded()) {
-  <sk-catalog-scope [scope]="scope()" (saved)="scopeSaved($event)" />
+  <div class="sk-seg sk-md-views" role="group" [attr.aria-label]="i18n.t('plan.timetable.views')">
+    <button type="button" [attr.aria-pressed]="!timetable()" (click)="show(false)" data-e2e="catalog.view.list">
+      {{ i18n.t('plan.timetable.view.list') }}
+    </button>
+    <button type="button" [attr.aria-pressed]="timetable()" (click)="show(true)" data-e2e="catalog.view.timetable">
+      {{ i18n.t('plan.timetable.view.timetable') }}
+    </button>
+  </div>
+  @if (!timetable()) {
+    <sk-catalog-scope [scope]="scope()" (saved)="scopeSaved($event)" />
+  }
   <div class="sk-cat-epochs">
     <span class="sk-label sk-cat-epochs-label" id="cat-epoch-label">{{ i18n.t('epochs.col.epoch') }}</span>
     <div class="sk-seg sk-cat-seg" role="group" aria-labelledby="cat-epoch-label">
@@ -85,7 +95,15 @@
       <div class="sk-sm sk-muted sk-num" data-e2e="catalog.card.info">{{ info() }}</div>
     </section>
 
-    @if (offerings().length > 0) {
+    @if (timetable()) {
+      <sk-timetable
+        [epochId]="e.id"
+        [gridId]="timetableGrid() || gridId()"
+        [link]="teacher() ? '/modules/offering' : '/modules/offerings'"
+        [changes]="live()"
+        (gridPicked)="timetableGrid.set($event)"
+      />
+    } @else if (offerings().length > 0) {
       @if (manyGrids()) {
         <div class="sk-field sk-cat-select">
           <label class="sk-label" for="cat-grid">{{ i18n.t('epochs.timeGrid') }}</label>

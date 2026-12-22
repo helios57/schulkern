@@ -92,6 +92,30 @@ a{color:inherit}
       </div>
     </section>
 
+    <div class="sk-seg" role="group" aria-label="Ansicht" style="display: flex; max-width: 460px">
+      <button type="button" aria-pressed="{{listOn}}" onClick="{{showList}}">Liste</button>
+      <button type="button" aria-pressed="{{planOn}}" onClick="{{showPlan}}">Stundenplan</button>
+    </div>
+    <sc-if value="{{planOn}}" hint-placeholder-val="{{ false }}">
+      <!-- Stundenplan: alle freigegebenen Angebote eines Zeitrasters; ein Klick öffnet das Angebot an Ort und Stelle.
+           Für Mitarbeitende mit Zahl und, nach einem weiteren Klick, Namen der Teilnehmenden. Telefon: ein Tag auf einmal. -->
+      <section aria-label="Stundenplan aller Angebote" style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+          <div class="sk-field" style="flex: 1 1 200px; max-width: 320px"><label class="sk-label" for="tt-grid">Zeitraster</label><select class="sk-input" id="tt-grid"><option>Standard</option><option>Mittelstufe Spielhausen</option></select></div>
+          <a href="TimetablePdf.dc.html" class="sk-btn">Stundenplan als PDF</a>
+        </div>
+        <div class="sk-seg sk-only-phone" role="group" aria-label="Wochentag"><button type="button">Mo</button><button type="button" aria-pressed="true">Di</button><button type="button">Mi</button><button type="button">Do</button><button type="button">Fr</button></div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 8px; align-items: start">
+          <div class="sk-only-desk" style="min-width: 0"><div style="display: flex; flex-direction: column; gap: 6px"><strong class="sk-sm" style="text-align: center">Montag</strong><span class="sk-xs sk-muted sk-num">13:30–14:30</span><button type="button" class="sk-slot" style="width: 100%; background: var(--sk-subject-2); color: var(--sk-text); text-align: left; cursor: pointer"><strong>Mathematik: Prozentrechnen</strong><span class="sk-xs">Zimmer 3 · Lukas Meier<br>1,5 WS · Input mit Auftrag</span></button></div></div>
+          <div class="" style="min-width: 0"><div style="display: flex; flex-direction: column; gap: 6px"><strong class="sk-sm" style="text-align: center">Dienstag</strong><span class="sk-xs sk-muted sk-num">13:30–14:30</span><button type="button" class="sk-slot" style="width: 100%; background: var(--sk-subject-5); color: var(--sk-text); text-align: left; cursor: pointer"><strong>Handarbeit</strong><span class="sk-xs">Atelier · Ruth Ammann<br>1 WS · Werkstatt</span></button><div style="padding: 8px; border: 1px solid var(--sk-border); border-radius: var(--sk-r); background: var(--sk-surface); display: flex; flex-direction: column; gap: 6px"><span class="sk-xs sk-muted">Zeit</span><span class="sk-sm sk-num">Di 13:30–14:30</span><span class="sk-xs sk-muted">Lehrperson</span><span class="sk-sm">Ruth Ammann</span><span class="sk-xs sk-muted">Raum</span><span class="sk-sm">Atelier</span><span class="sk-xs sk-muted">Teilnehmende</span><span class="sk-sm sk-num">2 eingeschrieben · 3 angefragt</span><button type="button" class="sk-btn sk-btn--soft" style="min-height: 44px">Namen zeigen</button><a href="TeacherModule.dc.html" class="sk-btn sk-btn--ghost" style="min-height: 44px">Angebot öffnen</a></div><button type="button" class="sk-slot" style="width: 100%; background: var(--sk-subject-5); color: var(--sk-text); text-align: left; cursor: pointer"><strong>Holzwerkstatt II</strong><span class="sk-xs">Werkraum · Lukas Meier<br>2 WS · Werkstatt</span></button><span class="sk-xs sk-muted sk-num">14:45–15:45</span><button type="button" class="sk-slot" style="width: 100%; background: var(--sk-subject-5); color: var(--sk-text); text-align: left; cursor: pointer"><strong>Holzwerkstatt II</strong><span class="sk-xs">Werkraum · Lukas Meier<br>2 WS · Werkstatt</span></button></div></div>
+          <div class="sk-only-desk" style="min-width: 0"><div style="display: flex; flex-direction: column; gap: 6px"><strong class="sk-sm" style="text-align: center">Mittwoch</strong><span class="sk-xs sk-muted sk-num">10:00–11:00</span><button type="button" class="sk-slot" style="width: 100%; background: var(--sk-subject-9); color: var(--sk-text); text-align: left; cursor: pointer"><strong>Chor</strong><span class="sk-xs">Aula · Miriam Hofer<br>1 WS · Treffpunkt</span></button></div></div>
+          <div class="sk-only-desk" style="min-width: 0"><div style="display: flex; flex-direction: column; gap: 6px"><strong class="sk-sm" style="text-align: center">Donnerstag</strong><span class="sk-xs sk-muted sk-num">13:30–14:30</span><button type="button" class="sk-slot" style="width: 100%; background: var(--sk-subject-5); color: var(--sk-text); text-align: left; cursor: pointer"><strong>Holzwerkstatt III</strong><span class="sk-xs">13:45–15:15<br>Werkraum · Lukas Meier<br>2 WS · Werkstatt</span></button></div></div>
+          <div class="sk-only-desk" style="min-width: 0"><div style="display: flex; flex-direction: column; gap: 6px"><strong class="sk-sm" style="text-align: center">Freitag</strong><span class="sk-xs sk-muted sk-num">08:45–09:45</span><button type="button" class="sk-slot" style="width: 100%; background: var(--sk-subject-4); color: var(--sk-text); text-align: left; cursor: pointer"><strong>Tanzen</strong><span class="sk-xs">Turnhalle · Miriam Hofer<br>Angebot</span></button></div></div>
+        </div>
+        <div class="sk-card"><h2 class="sk-h3">Ohne Zeitfenster</h2><div class="sk-sm">Lesetagebuch · Petra Lang · 1 WS · Selbstauftrag</div></div>
+      </section>
+    </sc-if>
+
     <sc-if value="{{hasOffers}}" hint-placeholder-val="{{ true }}">
       <section aria-label="Filter" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
         <div class="sk-field" style="flex: 1 1 100%; max-width: 560px">
@@ -307,7 +331,8 @@ class Component extends DCLogic {
       remind: () => this.setState({ reminded: true }),
       hasRemindStatus: !!ep.open && st.reminded,
       remindStatus: 'Neutrale Erinnerung an 3 Lernende gesendet, 06.10.2026, 14:02. Sie stehen auf der Liste ihres Coachs.',
-      hasOffers: ep.total > 0, noOffers: ep.total === 0,
+      listOn: !st.plan, planOn: !!st.plan, showList: () => this.setState({ plan: false }), showPlan: () => this.setState({ plan: true }),
+      hasOffers: ep.total > 0 && !st.plan, noOffers: ep.total === 0 && !st.plan,
       days: dayNames.map((d) => ({ name: d === 'all' ? 'Alle' : d, on: st.day === d, pick: () => this.setState({ day: d }) })),
       noneOn: noneOn, pickNone: () => this.setState({ day: noneOn ? 'all' : 'none' }),
       noneStyle: noneOn ? 'border-color: var(--sk-primary); background: var(--sk-primary-soft); color: var(--sk-primary-text)' : '',
