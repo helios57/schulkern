@@ -93,7 +93,7 @@ func draftOf(in *epochsv1.CoachingAppointment, from *commonv1.LocalDate) (draft,
 		d.from = &day
 	}
 	first, ok := catalogDay(in.GetFirstDay())
-	if d.from == nil && (!ok || int(first.Weekday()) != d.weekday) {
+	if (d.from == nil || d.repeat == repeatOnce) && (!ok || int(first.Weekday()) != d.weekday) {
 		return bad("first_day")
 	}
 	d.first = first
@@ -168,7 +168,7 @@ func (c *CoachingService) resolve(ctx context.Context, tx querier, now time.Time
 			}
 		}
 		if d.from != nil {
-			if err := r.fromDay(&d); err != nil {
+			if err := r.fromDay(&d, now); err != nil {
 				return r, err
 			}
 		}
@@ -303,15 +303,22 @@ func (r resolved) before() *appt {
 // stored first day), keeping the rhythm of a stored appointment every second week when weekday and repetition stay. It decides
 // whether the stored appointment is split (the change begins after its first day); a day after the stored last day, or a one-off
 // that has passed, is INVALID_ARGUMENT "from_day".
-func (r *resolved) fromDay(d *draft) error {
+func (r *resolved) fromDay(d *draft, now time.Time) error {
 	prev, from := r.prev, *d.from
-	if from.After(prev.last) || (prev.repeat == repeatOnce && from.After(prev.first)) {
+	if from.Before(weekOf(catalog.Day(now))) || from.After(prev.last) || (prev.repeat == repeatOnce && from.After(prev.first)) {
 		return status.Error(codes.InvalidArgument, "from_day")
 	}
 	lower := laterDay(from, prev.first)
-	d.first = occurrenceOnOrAfter(lower, d.weekday)
-	if prev.repeat == repeatBiweekly && d.repeat == repeatBiweekly && d.weekday == prev.weekday {
+	switch {
+	case d.repeat == repeatOnce:
+		// A one-off names its own date (it may move), on its weekday and not before the day the change begins.
+		if int(d.first.Weekday()) != d.weekday || d.first.Before(from) {
+			return status.Error(codes.InvalidArgument, "first_day")
+		}
+	case prev.repeat == repeatBiweekly && d.repeat == repeatBiweekly && d.weekday == prev.weekday:
 		d.first = prev.occurrenceOnOrAfter(lower)
+	default:
+		d.first = occurrenceOnOrAfter(lower, d.weekday)
 	}
 	if d.last != nil && d.last.Before(d.first) {
 		return status.Error(codes.InvalidArgument, "last_day")
@@ -334,6 +341,11 @@ func (r resolved) onlyFewer() bool {
 		return false
 	}
 	return !slices.ContainsFunc(r.next.students, func(s string) bool { return !slices.Contains(base.students, s) })
+}
+
+// weekOf is the Monday of the week of a day: a change from a day on never reaches before the current week.
+func weekOf(day time.Time) time.Time {
+	return day.AddDate(0, 0, -((int(day.Weekday()) + 6) % 7))
 }
 
 // occurrenceOnOrAfter is the first day of the weekday (1 Monday to 5 Friday) on or after the day.
@@ -628,10 +640,10 @@ func (c *CoachingService) DeleteCoachingAppointment(ctx context.Context, req *ep
 		}
 		// From a day on: an appointment that began before the day ends the day before (a one-off goes whole).
 		view := prev
+		if from != nil && (from.Before(weekOf(catalog.Day(now))) || from.After(prev.last) || (prev.repeat == repeatOnce && from.After(prev.first))) {
+			return status.Error(codes.InvalidArgument, "from_day")
+		}
 		if from != nil && prev.repeat != repeatOnce && from.After(prev.first) {
-			if from.After(prev.last) {
-				return status.Error(codes.InvalidArgument, "from_day")
-			}
 			view = prev.from(*from)
 			if err := endAppointment(ctx, tx, now, prev, view.first); err != nil {
 				return err
