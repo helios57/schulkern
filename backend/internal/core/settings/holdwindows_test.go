@@ -23,6 +23,9 @@ func TestHoldWindows(t *testing.T) {
 	if err := pool.QueryRow(ctx, `INSERT INTO time_grids (name, level_id) SELECT 'Anderes Raster', level_id FROM school_levels LIMIT 1 RETURNING time_grid_id::text`).Scan(&other); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := pool.Exec(ctx, `INSERT INTO time_windows (grid_id, weekday, position, starts_at, ends_at, kind) VALUES ($1::uuid, 1, 1, '08:15', '09:45', 'MODULE')`, other); err != nil {
+		t.Fatal(err)
+	}
 	if err := in(t, pool, func(holder pgx.Tx) error {
 		if err := settings.HoldWindows(ctx, holder, def); err != nil {
 			return err
