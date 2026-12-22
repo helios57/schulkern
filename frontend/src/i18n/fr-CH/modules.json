@@ -216,6 +216,7 @@
   "offer.kind.windows": "Plages horaires",
   "offer.kind.own": "Horaire propre",
   "offer.timeGrid": "Grille horaire",
+  "offer.timeGrid.unused": "Aucune classe n’utilise cette grille horaire. Un enfant ne voit l’offre que si cette grille est débloquée pour lui ou visible pour son degré.",
   "offer.own.day": "Jour",
   "offer.own.from": "Début",
   "offer.own.to": "Fin",

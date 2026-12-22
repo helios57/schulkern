@@ -39,6 +39,7 @@ import {
   weekDates,
   windowText,
 } from './offering-labels';
+import { startGrid, unusedGrid } from './start-grid';
 
 /** A cell of the week grid's pick variant, placed by weekday (column) and window position (row). */
 interface Cell {
@@ -128,6 +129,13 @@ export class OfferingEditPage {
   protected readonly manyGrids = computed(() => this.grids().length > 1);
   /** The grid of the form: the offering's own, else the default grid; empty with one grid. */
   protected readonly gridId = signal('');
+  /** The grid most of the teacher's students use, and whether she chose one herself: then no other module changes it. */
+  private studentsGrid = '';
+  private gridPicked = false;
+  /** The hint under *Zeitraster* when no class uses the chosen grid (UJ-14.S40). */
+  protected readonly gridHint = computed(() =>
+    unusedGrid(this.grids(), this.gridId()) ? this.i18n.t('modules.offer.timeGrid.unused') : undefined,
+  );
   protected readonly windows = computed(() =>
     this.manyGrids() ? this.allWindows().filter((w) => w.gridId === this.gridId()) : this.allWindows(),
   );
@@ -555,7 +563,8 @@ export class OfferingEditPage {
       this.grids.set(settings?.timeGrids ?? []);
       this.types.set(types ?? []);
       this.typesLoaded.set(types !== null);
-      this.gridId.set((this.grids().find((g) => g.isDefault) ?? this.grids()[0])?.id ?? '');
+      this.studentsGrid = mine.studentsGridId;
+      this.gridId.set(startGrid(this.grids(), mine.offerings, this.module()?.id ?? '', this.studentsGrid));
       if (offering) {
         this.take(offering);
         await this.loadWeeks(offering.id);
@@ -602,6 +611,8 @@ export class OfferingEditPage {
     const owner = this.teachers().some((t) => t.userId === m.ownerUserId) ? m.ownerUserId : '';
     this.teacherId.set(owner);
     if (this.second() === owner) this.second.set('');
+    if (!this.gridPicked && !this.offering() && this.grids().length > 0)
+      this.useGrid(startGrid(this.grids(), this.own(), id, this.studentsGrid));
     this.changed();
   }
 
@@ -733,11 +744,17 @@ export class OfferingEditPage {
 
   /** *Zeitraster*: another grid has other windows, so the chosen ones start over like after a change of day. */
   protected setGrid(id: string): void {
+    this.gridPicked = true;
+    this.useGrid(id);
+    this.changed();
+  }
+
+  private useGrid(id: string): void {
+    if (id === this.gridId()) return;
     this.gridId.set(id);
     this.typeId.set('');
     this.position.set(0);
     this.length.set(1);
-    this.changed();
   }
 
   protected setNoFixedTime(on: boolean): void {

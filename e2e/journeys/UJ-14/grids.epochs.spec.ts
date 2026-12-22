@@ -50,7 +50,7 @@ test.describe('UJ-14 offering on a time grid', () => {
     });
     await withRpc(page, server, (rpc) => createModule(rpc, WERKEN, 'Werken', ModuleKind.MODULE_KIND_GUIDED, 10));
 
-    // Meine Module, Werken, Anbieten: the three grids, the Standardraster preselected.
+    // Meine Module, Werken, Anbieten: the three grids, the one of his class at Spielhausen preselected (UJ-14.S40).
     await page.getByTestId('shell.nav.modules').click();
     await card(page, WERKEN).getByTestId('modules.card.offer').click();
     await expect(page.getByTestId('offeringEdit.epoch').locator('option:checked')).toContainText('Epoche 3');
@@ -60,10 +60,9 @@ test.describe('UJ-14 offering on a time grid', () => {
       seed.grids.grids[1]!.name,
       spielhausen.name,
     ]);
-    await expect(grid.locator('option:checked')).toHaveText(seed.grids.defaultName);
+    await expect(grid.locator('option:checked')).toHaveText(spielhausen.name);
 
     // Mittelstufe Spielhausen: its three windows per day; the first of Thursday, in the Werkraum at Spielhausen.
-    await grid.selectOption({ label: spielhausen.name });
     await expect(page.getByTestId('offeringEdit.cell.4.3')).toBeVisible();
     await expect(page.getByTestId('offeringEdit.cell.4.4')).toHaveCount(0);
     await page.getByTestId('offeringEdit.cell.4.1').click();

@@ -1797,9 +1797,13 @@ type ListMyOfferingsResponse struct {
 	Epochs []*Epoch `protobuf:"bytes,2,rep,name=epochs,proto3" json:"epochs,omitempty"`
 	// The school's accounts with the teacher role but the caller, by name: the choice of a second teacher
 	// (slice 2A.6).
-	Teachers      []*TeacherOption `protobuf:"bytes,3,rep,name=teachers,proto3" json:"teachers,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Teachers []*TeacherOption `protobuf:"bytes,3,rep,name=teachers,proto3" json:"teachers,omitempty"`
+	// The time grid most of the caller's students use (REQ-CUST-ACAD-038): her coachees, the students of the classes she is the class
+	// teacher of and those enrolled in her offerings of an epoch that has not ended; in the holidays the grid of their next enrolment. A
+	// tie goes to the default grid, then by name. Empty without such a student: the form of a new offering proposes a grid with it.
+	StudentsGridId string `protobuf:"bytes,4,opt,name=students_grid_id,json=studentsGridId,proto3" json:"students_grid_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ListMyOfferingsResponse) Reset() {
@@ -1851,6 +1855,13 @@ func (x *ListMyOfferingsResponse) GetTeachers() []*TeacherOption {
 		return x.Teachers
 	}
 	return nil
+}
+
+func (x *ListMyOfferingsResponse) GetStudentsGridId() string {
+	if x != nil {
+		return x.StudentsGridId
+	}
+	return ""
 }
 
 // Asks for one offering.
@@ -4675,11 +4686,12 @@ const file_schulkern_epochs_v1_catalog_proto_rawDesc = "" +
 	"groupLabel\x12#\n" +
 	"\rteacher_names\x18\x04 \x03(\tR\fteacherNames\x12\x16\n" +
 	"\x06reason\x18\x05 \x01(\tR\x06reason\"\x18\n" +
-	"\x16ListMyOfferingsRequest\"\xca\x01\n" +
+	"\x16ListMyOfferingsRequest\"\xf4\x01\n" +
 	"\x17ListMyOfferingsResponse\x12;\n" +
 	"\tofferings\x18\x01 \x03(\v2\x1d.schulkern.epochs.v1.OfferingR\tofferings\x122\n" +
 	"\x06epochs\x18\x02 \x03(\v2\x1a.schulkern.epochs.v1.EpochR\x06epochs\x12>\n" +
-	"\bteachers\x18\x03 \x03(\v2\".schulkern.epochs.v1.TeacherOptionR\bteachers\"5\n" +
+	"\bteachers\x18\x03 \x03(\v2\".schulkern.epochs.v1.TeacherOptionR\bteachers\x12(\n" +
+	"\x10students_grid_id\x18\x04 \x01(\tR\x0estudentsGridId\"5\n" +
 	"\x12GetOfferingRequest\x12\x1f\n" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
 	"offeringId\"\x9a\x01\n" +

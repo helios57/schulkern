@@ -156,8 +156,8 @@
     <fieldset class="sk-oe-set">
       <legend class="sk-label">{{ i18n.t('modules.offer.when') }}</legend>
       <div class="sk-vstack sk-vstack--tight">
-        @if (manyGrids() && !noFixedTime()) {
-          <sk-field [label]="i18n.t('modules.offer.timeGrid')">
+        @if (manyGrids()) {
+          <sk-field [label]="i18n.t('modules.offer.timeGrid')" [help]="gridHint()">
             <select skInput (change)="setGrid(value($event))" data-e2e="offeringEdit.timeGrid">
               @for (g of grids(); track g.id) {
                 <option [value]="g.id" [selected]="g.id === gridId()">{{ g.name }}</option>

@@ -92,8 +92,8 @@ export async function addGridOf(rpc: RawRpc, def: (typeof names.grids)[number]):
       expectedVersion: now.version,
       gridId: '',
       name: def.name,
-      siteId: now.sites.find((s) => s.name === def.site)!.id,
-      levelId: now.levels.find((l) => l.name === def.level)!.id,
+      siteId: def.site && now.sites.find((s) => s.name === def.site)!.id,
+      levelId: def.level && now.levels.find((l) => l.name === def.level)!.id,
     }),
   );
   await firstValueFrom(

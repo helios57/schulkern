@@ -530,6 +530,10 @@ message ListMyOfferingsResponse {
   // The school's accounts with the teacher role but the caller, by name: the choice of a second teacher
   // (slice 2A.6).
   repeated TeacherOption teachers = 3;
+  // The time grid most of the caller's students use (REQ-CUST-ACAD-038): her coachees, the students of the classes she is the class
+  // teacher of and those enrolled in her offerings of an epoch that has not ended; in the holidays the grid of their next enrolment. A
+  // tie goes to the default grid, then by name. Empty without such a student: the form of a new offering proposes a grid with it.
+  string students_grid_id = 4;
 }
 
 // Asks for one offering.

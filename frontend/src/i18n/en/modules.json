@@ -216,6 +216,7 @@
   "offer.kind.windows": "Time windows",
   "offer.kind.own": "Own time",
   "offer.timeGrid": "Time grid",
+  "offer.timeGrid.unused": "No class uses this time grid. A child sees the offering only if this grid is unlocked for them or visible to their grade.",
   "offer.own.day": "Weekday",
   "offer.own.from": "Start",
   "offer.own.to": "End",

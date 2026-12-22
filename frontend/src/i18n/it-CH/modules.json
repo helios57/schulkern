@@ -216,6 +216,7 @@
   "offer.kind.windows": "Fasce orarie",
   "offer.kind.own": "Orario proprio",
   "offer.timeGrid": "Griglia oraria",
+  "offer.timeGrid.unused": "Nessuna classe usa questa griglia oraria. Un bambino vede l’offerta solo se questa griglia è sbloccata per lui o visibile per il suo grado.",
   "offer.own.day": "Giorno",
   "offer.own.from": "Inizio",
   "offer.own.to": "Fine",

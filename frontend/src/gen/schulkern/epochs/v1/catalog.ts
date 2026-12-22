@@ -388,6 +388,12 @@ export interface ListMyOfferingsResponse {
    * (slice 2A.6).
    */
   teachers: TeacherOption[];
+  /**
+   * The time grid most of the caller's students use (REQ-CUST-ACAD-038): her coachees, the students of the classes she is the class
+   * teacher of and those enrolled in her offerings of an epoch that has not ended; in the holidays the grid of their next enrolment. A
+   * tie goes to the default grid, then by name. Empty without such a student: the form of a new offering proposes a grid with it.
+   */
+  studentsGridId: string;
 }
 
 /** Asks for one offering. */
@@ -3712,7 +3718,7 @@ export const ListMyOfferingsRequest: MessageFns<ListMyOfferingsRequest> = {
 };
 
 function createBaseListMyOfferingsResponse(): ListMyOfferingsResponse {
-  return { offerings: [], epochs: [], teachers: [] };
+  return { offerings: [], epochs: [], teachers: [], studentsGridId: "" };
 }
 
 export const ListMyOfferingsResponse: MessageFns<ListMyOfferingsResponse> = {
@@ -3725,6 +3731,9 @@ export const ListMyOfferingsResponse: MessageFns<ListMyOfferingsResponse> = {
     }
     for (const v of message.teachers) {
       TeacherOption.encode(v!, writer.uint32(26).fork()).join();
+    }
+    if (message.studentsGridId !== "") {
+      writer.uint32(34).string(message.studentsGridId);
     }
     return writer;
   },
@@ -3766,6 +3775,14 @@ export const ListMyOfferingsResponse: MessageFns<ListMyOfferingsResponse> = {
             message.teachers.push(TeacherOption.decode(reader, reader.uint32()));
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.studentsGridId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3787,6 +3804,11 @@ export const ListMyOfferingsResponse: MessageFns<ListMyOfferingsResponse> = {
       teachers: globalThis.Array.isArray(object?.teachers)
         ? object.teachers.map((e: any) => TeacherOption.fromJSON(e))
         : [],
+      studentsGridId: isSet(object.studentsGridId)
+        ? globalThis.String(object.studentsGridId)
+        : isSet(object.students_grid_id)
+        ? globalThis.String(object.students_grid_id)
+        : "",
     };
   },
 
@@ -3801,6 +3823,9 @@ export const ListMyOfferingsResponse: MessageFns<ListMyOfferingsResponse> = {
     if (message.teachers?.length) {
       obj.teachers = message.teachers.map((e) => TeacherOption.toJSON(e));
     }
+    if (message.studentsGridId !== "") {
+      obj.studentsGridId = message.studentsGridId;
+    }
     return obj;
   },
 
@@ -3812,6 +3837,7 @@ export const ListMyOfferingsResponse: MessageFns<ListMyOfferingsResponse> = {
     message.offerings = object.offerings?.map((e) => Offering.fromPartial(e)) || [];
     message.epochs = object.epochs?.map((e) => Epoch.fromPartial(e)) || [];
     message.teachers = object.teachers?.map((e) => TeacherOption.fromPartial(e)) || [];
+    message.studentsGridId = object.studentsGridId ?? "";
     return message;
   },
 };

@@ -10236,6 +10236,10 @@
             },
             "type": "array"
           },
+          "studentsGridId": {
+            "description": "The time grid most of the caller's students use: her coachees, the students of the classes she is the class teacher of and those enrolled in her offerings of an epoch that has not ended; in the holidays the grid of their next enrolment. A tie goes to the default grid, then by name. Empty without such a student: the form of a new offering proposes a grid with it.",
+            "type": "string"
+          },
           "teachers": {
             "description": "The school's accounts with the teacher role but the caller, by name: the choice of a second teacher.",
             "items": {

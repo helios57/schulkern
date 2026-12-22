@@ -216,6 +216,7 @@
   "offer.kind.windows": "Zeitfenster",
   "offer.kind.own": "Eigene Zeit",
   "offer.timeGrid": "Zeitraster",
+  "offer.timeGrid.unused": "Keine Klasse nutzt dieses Zeitraster. Ein Kind sieht das Angebot nur, wenn dieses Raster für es freigeschaltet oder für seine Klassenstufe sichtbar ist.",
   "offer.own.day": "Wochentag",
   "offer.own.from": "Beginn",
   "offer.own.to": "Ende",
