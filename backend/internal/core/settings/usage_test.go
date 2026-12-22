@@ -222,3 +222,44 @@ func TestUsages_windowChanges(t *testing.T) {
 		t.Error("a failing feature tells")
 	}
 }
+
+// kept is a WindowPast that records what it is given; its other effects are not called.
+type kept struct {
+	settings.WindowEffects
+	old []settings.OldTime
+	err error
+}
+
+func (k *kept) KeepPast(_ context.Context, _ settings.Querier, old []settings.OldTime, _ time.Time) error {
+	k.old = append(k.old, old...)
+	return k.err
+}
+
+// The past of a window is kept for each one with another start or end, in use or not: not for a removed, a new, a renumbered or a
+// moved one with the same time, and nothing is asked when no time changes.
+func TestUsages_keepPast(t *testing.T) {
+	ctx := context.Background()
+	window := func(id string, weekday, position int, start, end string) settings.TimeWindow {
+		return settings.TimeWindow{ID: id, Weekday: weekday, Position: position, Start: start, End: end}
+	}
+	before := []settings.TimeWindow{window("a", 1, 1, "08:00", "09:00"), window("b", 1, 2, "09:00", "10:00"), window("c", 1, 3, "10:00", "11:00"), window("d", 1, 4, "11:00", "12:00")}
+	after := []settings.TimeWindow{window("a", 1, 1, "08:15", "09:00"), window("b", 1, 2, "09:00", "09:45"), window("d", 1, 3, "11:00", "12:00"), window("e", 2, 1, "08:00", "09:00")}
+	k := &kept{}
+	u := &settings.Usages{}
+	u.AddEffects(struct{ settings.WindowEffects }{}) // one without a past of its own
+	u.AddEffects(k)
+	if err := u.KeepPast(ctx, nil, before, before, time.Time{}); err != nil || k.old != nil {
+		t.Fatalf("nothing changed: %v %v", k.old, err)
+	}
+	if err := u.KeepPast(ctx, nil, before, after, time.Time{}); err != nil || len(k.old) != 2 ||
+		k.old[0] != (settings.OldTime{WindowID: "a", Start: "08:00", End: "09:00"}) || k.old[1] != (settings.OldTime{WindowID: "b", Start: "09:00", End: "10:00"}) {
+		t.Errorf("the old times: %v %v", k.old, err)
+	}
+	k.err = errors.New("boom")
+	if err := u.KeepPast(ctx, nil, before, after, time.Time{}); err == nil {
+		t.Error("a failing feature is swallowed")
+	}
+	if err := (*settings.Usages)(nil).KeepPast(ctx, nil, before, after, time.Time{}); err != nil {
+		t.Errorf("no usages: %v", err)
+	}
+}

@@ -53,11 +53,48 @@ type WindowEffects interface {
 	Changed(ctx context.Context, tx Querier, changes []WindowChange, actorUserID, reason string, now time.Time) error
 }
 
+// OldTime is the time a window had before a save gave it another start or end.
+type OldTime struct{ WindowID, Start, End string }
+
+// WindowPast is what the WindowEffects of a feature also implement when its past must keep the time a window had: KeepPast runs in the transaction of the save, after
+// the windows are written and before anyone is told, for every window with a new time, in use or not.
+type WindowPast interface {
+	KeepPast(ctx context.Context, tx Querier, old []OldTime, now time.Time) error
+}
+
 // Usages are the Usage of the enabled features, registered once at start and read-only afterwards.
 // The zero value and nil count nothing.
 type Usages struct {
 	list    []Usage
 	effects []WindowEffects
+}
+
+// KeepPast lets every registered feature whose WindowEffects are a WindowPast keep the past of the windows of before that have another start or end in after.
+func (u *Usages) KeepPast(ctx context.Context, tx Querier, before, after []TimeWindow, now time.Time) error {
+	if u == nil {
+		return nil
+	}
+	is := map[string]TimeWindow{}
+	for _, w := range after {
+		is[w.ID] = w
+	}
+	var old []OldTime
+	for _, w := range before {
+		if n, ok := is[w.ID]; ok && (n.Start != w.Start || n.End != w.End) {
+			old = append(old, OldTime{WindowID: w.ID, Start: w.Start, End: w.End})
+		}
+	}
+	if len(old) == 0 {
+		return nil
+	}
+	for _, x := range u.effects {
+		if p, ok := x.(WindowPast); ok {
+			if err := p.KeepPast(ctx, tx, old, now); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // AddEffects registers a feature's WindowEffects (feature.Registrar, while the installation starts).

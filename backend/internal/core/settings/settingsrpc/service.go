@@ -184,7 +184,10 @@ func (s *Service) SaveTimeWindows(ctx context.Context, req *corev1.SaveTimeWindo
 	out := &corev1.SaveTimeWindowsResponse{}
 	err := s.commit(ctx, p, req.GetIdempotencyKey(), "SaveTimeWindows", req.GetExpectedVersion(),
 		func(ctx context.Context, tx pgx.Tx, now, _ time.Time) ([]settings.Change, error) {
-			uses, err := s.usages.Count(ctx, tx, s.clock.Now())
+			if err := settings.LockWindows(ctx, tx, req.GetGridId()); err != nil {
+				return nil, err
+			}
+			uses, err := s.usages.Count(ctx, tx, now)
 			if err != nil {
 				return nil, err
 			}
@@ -195,6 +198,9 @@ func (s *Service) SaveTimeWindows(ctx context.Context, req *corev1.SaveTimeWindo
 			was, is := settings.GridJSON(before), settings.GridJSON(after)
 			if was == is {
 				return nil, nil
+			}
+			if err := s.usages.KeepPast(ctx, tx, before, after, now); err != nil {
+				return nil, err
 			}
 			change := settings.Change{Field: SectionTimeWindows, Before: was, After: is}
 			if name, err := gridName(ctx, tx, req.GetGridId()); err != nil {

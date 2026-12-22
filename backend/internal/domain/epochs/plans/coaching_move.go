@@ -36,17 +36,16 @@ func leaveOldCoaches(ctx context.Context, tx people.Querier, now time.Time, acto
 		return err
 	}
 	if _, err := db.Exec(ctx, `
-		SELECT 1 FROM coaching_appointments a WHERE a.coach_user_id = ANY($2::uuid[]) AND EXISTS (SELECT 1 FROM coaching_appointment_students x
-		       WHERE x.appointment_id = a.appointment_id AND x.student_id = ANY($1::uuid[])
-		         AND a.coach_user_id IS DISTINCT FROM `+catalog.CoachSQL("x.student_id", "$3::date")+`)
-		ORDER BY a.appointment_id FOR UPDATE`, students, coaches, today.Format(time.DateOnly)); err != nil {
+		SELECT 1 FROM coaching_appointments a WHERE `+running+` AND a.coach_user_id = ANY($3::uuid[]) AND EXISTS (SELECT 1 FROM coaching_appointment_students x
+		       WHERE x.appointment_id = a.appointment_id AND x.student_id = ANY($2::uuid[])
+		         AND a.coach_user_id IS DISTINCT FROM `+catalog.CoachSQL("x.student_id", "$1::date")+`)
+		ORDER BY a.appointment_id FOR UPDATE`, today.Format(time.DateOnly), students, coaches); err != nil {
 		return err
 	}
 	for _, s := range students {
-		list, err := loadAppts(ctx, db, `EXISTS (SELECT 1 FROM coaching_appointment_students x WHERE x.appointment_id = a.appointment_id AND x.student_id = $1::uuid)
-			AND a.coach_user_id = ANY($3::uuid[]) AND a.coach_user_id IS DISTINCT FROM `+catalog.CoachSQL("$1::uuid", "$2::date")+`
-			AND coalesce(a.last_day, (SELECT upper(y.period) - 1 FROM academic_years y WHERE y.period @> a.first_day), a.first_day) >= $2::date`,
-			true, s, today.Format(time.DateOnly), coaches)
+		list, err := loadAppts(ctx, db, running+` AND EXISTS (SELECT 1 FROM coaching_appointment_students x WHERE x.appointment_id = a.appointment_id AND x.student_id = $2::uuid)
+			AND a.coach_user_id = ANY($3::uuid[]) AND a.coach_user_id IS DISTINCT FROM `+catalog.CoachSQL("$2::uuid", "$1::date"),
+			true, today.Format(time.DateOnly), s, coaches)
 		if err != nil {
 			return err
 		}
@@ -83,7 +82,7 @@ func leave(ctx context.Context, tx execQuerier, now time.Time, actor people.Acto
 		return left(ctx, tx, now, actor, a, view, student)
 	}
 	// The others keep the appointment as it is; she gets a copy that ends the day before.
-	if err := splitOff(ctx, tx, now, a, []string{student}, view.first); err != nil {
+	if _, err := splitOff(ctx, tx, now, a, []string{student}, view.first); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM coaching_appointment_students WHERE appointment_id = $1::uuid AND student_id = $2::uuid`, a.id, student); err != nil {

@@ -158,8 +158,15 @@ type resolved struct {
 // resolve checks the request against the data in the caller's transaction: the stored appointment, the students and the caller's
 // right to change them, the grid and its settings (coaching_off), the window. The students' rows are locked first, so two saves of
 // the maximum run one after the other, and so do a save and a coach move.
-func (c *CoachingService) resolve(ctx context.Context, tx querier, now time.Time, p session.Principal, d draft) (resolved, error) {
+func (c *CoachingService) resolve(ctx context.Context, tx execQuerier, now time.Time, p session.Principal, d draft) (resolved, error) {
 	var r resolved
+	if d.window != "" {
+		// The window first, and before any appointment (the settings lock it before they count its uses and write appointments): its kind
+		// and times stay until the commit.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM time_windows WHERE time_window_id = $1::uuid FOR SHARE`, d.window); err != nil {
+			return r, err
+		}
+	}
 	if d.id != "" {
 		var err error
 		if r.prev, err = lockAppointment(ctx, tx, d.id, d.students); err != nil {
@@ -508,7 +515,7 @@ func (c *CoachingService) SaveCoachingAppointment(ctx context.Context, req *epoc
 		}
 		if r.tail {
 			leavers := slices.DeleteFunc(slices.Clone(r.prev.students), func(x string) bool { return slices.Contains(next.students, x) })
-			if err := splitOff(ctx, tx, now, r.prev, leavers, r.view.first); err != nil {
+			if _, err := splitOff(ctx, tx, now, r.prev, leavers, r.view.first); err != nil {
 				return err
 			}
 		}
@@ -548,8 +555,8 @@ func (c *CoachingService) endStored(ctx context.Context, tx pgx.Tx, now time.Tim
 }
 
 // splitOff copies a stored appointment for the students that left it from a day on: the copy ends the day before, so they keep the
-// days before (the stored one goes on for the others, unchanged).
-func splitOff(ctx context.Context, tx execQuerier, now time.Time, stored *appt, leavers []string, from time.Time) error {
+// days before (the stored one goes on for the others, unchanged). It returns the ID of the copy.
+func splitOff(ctx context.Context, tx execQuerier, now time.Time, stored *appt, leavers []string, from time.Time) (string, error) {
 	var id string
 	err := tx.QueryRow(ctx, `
 		INSERT INTO coaching_appointments (coach_user_id, grid_id, weekday, window_id, starts_at, ends_at, repeat, first_day, last_day, note,
@@ -558,10 +565,10 @@ func splitOff(ctx context.Context, tx execQuerier, now time.Time, stored *appt, 
 		FROM coaching_appointments WHERE appointment_id = $1::uuid RETURNING appointment_id::text`,
 		stored.id, from.AddDate(0, 0, -1), now, now.UnixMicro()).Scan(&id)
 	if err != nil {
-		return err
+		return "", err
 	}
 	_, err = tx.Exec(ctx, `INSERT INTO coaching_appointment_students (appointment_id, student_id) SELECT $1::uuid, unnest($2::uuid[])`, id, leavers)
-	return err
+	return id, err
 }
 
 // execQuerier is the part of a transaction the appointment writes need: the follow-up of a coach move gets one from core.

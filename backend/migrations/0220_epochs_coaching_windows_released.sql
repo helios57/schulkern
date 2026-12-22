@@ -1,8 +1,8 @@
 -- 0220_epochs_coaching_windows_released: a time window that only ended coaching appointments name can be removed, moved to another weekday
 -- or made a fixed block (feature epochs; REQ-CUST-ACAD-054, REQ-CUST-ACAD-006; DATA-MODEL §4). The settings refuse that while an
--- appointment still takes place in it; the ended ones keep weekday and time as their own, so the past stays as it was. An appointment
--- that a save at the same moment put into the window keeps its time the same way. The previous binary refuses the change before it
--- reaches the triggers.
+-- appointment still takes place in it; the ended ones keep weekday and time as their own, so the past stays as it was. A new start or
+-- end on the same weekday is not seen here: which appointments have ended is business time, so plans.CoachingEffects.KeepPast
+-- keeps their time with the day of the save. The previous binary refuses the change before it reaches the triggers.
 
 CREATE FUNCTION coaching_appointments_release() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

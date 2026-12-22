@@ -643,6 +643,22 @@ func GridJSON(ws []TimeWindow) string {
 	return string(b)
 }
 
+// LockWindows locks the windows of a time grid ("" is the default grid) before their uses are counted: whoever puts something into a
+// window holds it FOR SHARE, so what is counted cannot change before the save commits. FOR NO KEY UPDATE lets a row that only
+// refers to a window be written.
+func LockWindows(ctx context.Context, tx Querier, gridID string) error {
+	rows, err := tx.Query(ctx, `SELECT 1 FROM time_windows WHERE grid_id = coalesce(nullif($1, '')::uuid, default_time_grid_id())
+		ORDER BY time_window_id FOR NO KEY UPDATE`, gridID)
+	if err != nil {
+		return fmt.Errorf("settings: locking the time windows: %w", err)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("settings: locking the time windows: %w", err)
+	}
+	return nil
+}
+
 // SaveWindows replaces the weekly windows of one time grid (gridID "" is the default grid; an unknown
 // one is ErrStale; CleanWindows first). An ID that is not saved (any more) means
 // the form is stale. A window in use (uses.Windows) keeps its weekday, position and kind: removing,
