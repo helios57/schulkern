@@ -58,6 +58,7 @@ export async function saveBands(
   await firstValueFrom(
     rpc.transport.request(catalog, catalog.methods.saveLevelWorkloadBands, {
       idempotencyKey: crypto.randomUUID(),
+      opened: undefined,
       levelId: await levelId(rpc, level),
       bands: bands.map(([fromTenths, toTenths]) => ({ fromTenths, toTenths })),
     }),
@@ -198,6 +199,7 @@ export async function saveRefusal(
     await firstValueFrom(
       rpc.transport.request(catalog, catalog.methods.saveLevelWorkloadBands, {
         idempotencyKey: crypto.randomUUID(),
+        opened: undefined,
         levelId: level,
         bands: bands.map(([fromTenths, toTenths]) => ({ fromTenths, toTenths })),
       }),

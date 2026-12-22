@@ -356,6 +356,9 @@ message SiteAssignment {
   string id = 1;
   // The ID of the saved site it moves to.
   string site_id = 2;
+  // The ID of its site when the form was opened. When it is at another site by now, nothing is saved: ABORTED "stale" (a class
+  // changes without a new version of the settings). Empty: not compared.
+  string from_site_id = 3;
 }
 
 // The travel time between two sites in minutes (slice 2E.9; REQ-CUST-ACAD-050). A gap on one day between two offerings at the two

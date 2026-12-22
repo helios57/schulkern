@@ -145,7 +145,7 @@ test.describe('UJ-17 classes and coaches', () => {
             $case: 'sites',
             sites: {
               sites: saved.settings!.sites,
-              classes: [{ id: basis.id, siteId: spielhausen.id }],
+              classes: [{ id: basis.id, siteId: spielhausen.id, fromSiteId: '' }],
               rooms: [],
               travel: [],
             },

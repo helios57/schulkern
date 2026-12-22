@@ -282,6 +282,9 @@ message SaveOfferingTypesRequest {
   string grid_id = 2;
   // The Arten to save: with an id it changes label and colour, without one it is added.
   repeated OfferingType types = 3;
+  // The Arten with an id in types as the form was opened with them (label and colour). When one of them has another label or
+  // colour by now, or is gone, nothing is saved: ABORTED "stale". An Art that is not listed here is not compared.
+  repeated OfferingType opened = 4;
 }
 
 // The Arten of the grid after the save.
@@ -341,6 +344,15 @@ message SaveGridGradeRulesRequest {
   string grid_id = 2;
   // The whole list: grade and site only.
   repeated GridGradeRule rules = 3;
+  // The list the form was opened with. When the stored list is another one by now, nothing is saved: ABORTED "stale".
+  // Unset: not compared.
+  OpenedGridGradeRules opened = 4;
+}
+
+// The rules a form was opened with (a message of its own, so that an empty list can be told from none).
+message OpenedGridGradeRules {
+  // Grade and site only.
+  repeated GridGradeRule rules = 1;
 }
 
 // The rules of the grid after the save.
@@ -384,6 +396,9 @@ message SaveCoachingSettingsRequest {
   string idempotency_key = 1;
   // The settings to store; grid_id names the grid.
   CoachingSettings settings = 2;
+  // The settings the form was opened with. When the stored ones are others by now, nothing is saved: ABORTED "stale".
+  // Unset: not compared.
+  CoachingSettings opened = 3;
 }
 
 // The settings of the grid after the save.
@@ -940,6 +955,9 @@ message SaveLevelWorkloadBandsRequest {
   string level_id = 2;
   // The bands in order, none to three; none returns the level to the defaults.
   repeated LevelBand bands = 3;
+  // The level as the form was opened with it (bands and own). When it has other bands by now, nothing is saved: ABORTED
+  // "stale". Unset: not compared.
+  LevelBands opened = 4;
 }
 
 // The bands of the level as saved.

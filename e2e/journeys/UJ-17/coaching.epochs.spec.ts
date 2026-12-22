@@ -184,6 +184,7 @@ test.describe('UJ-17 coaching settings of a time grid', () => {
           firstValueFrom(
             rpc.transport.request(catalog, catalog.methods.saveCoachingSettings, {
               idempotencyKey: crypto.randomUUID(),
+              opened: undefined,
               settings: { gridId: set.grid, enabled: true, windowIds, maxPerWeek: max, notifyGuardians: true },
             }),
           ),
@@ -205,6 +206,7 @@ test.describe('UJ-17 coaching settings of a time grid', () => {
           firstValueFrom(
             rpc.transport.request(catalog, catalog.methods.saveCoachingSettings, {
               idempotencyKey: crypto.randomUUID(),
+              opened: undefined,
               settings: { gridId: set.grid, enabled: false, windowIds: [], maxPerWeek: 0, notifyGuardians: true },
             }),
           ),

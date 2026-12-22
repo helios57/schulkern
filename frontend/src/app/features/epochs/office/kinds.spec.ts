@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { OfferingType } from '../../../../gen/schulkern/epochs/v1/offerings';
-import { GridDrafts, canEdit, isDirty, kindRefusal, mergeRows, rowsOf, toSave, withAdded } from './kinds';
+import { GridDrafts, canEdit, isDirty, kindRefusal, mergeRows, openedAfter, rowsOf, toSave, withAdded } from './kinds';
 
 const builtin = (k: ModuleKind) => `built-in ${k}`;
 const stored = (id: string, label: string, kind: ModuleKind, colour = 0, uses = 0) =>
@@ -87,7 +87,7 @@ describe('the kinds of a grid', () => {
     let rows = rowsOf(before, builtin).map((r) => (r.id === 'b' ? { ...r, label: 'Werkstatt neu' } : r));
     rows = withAdded(rows, guided).map((r) => (r.added ? { ...r, label: 'Neu' } : r));
     const left = [stored('b', 'Werkstatt', guided, 3, 1)];
-    const merged = mergeRows(rows, left, builtin);
+    const merged = mergeRows(rows, left, builtin, before);
     expect(merged.map((r) => `${r.id}:${r.label}`)).toEqual([
       'b:Werkstatt neu',
       `:built-in ${ModuleKind.MODULE_KIND_GUIDED_TASKS}`,
@@ -99,7 +99,7 @@ describe('the kinds of a grid', () => {
     ]);
     expect(merged[0]!.uses).toBe(1);
     // When the last Art of a kind goes, the kind falls back to its built-in row.
-    expect(mergeRows(rowsOf(left, builtin), [], builtin).map((r) => r.id)).toEqual(['', '', '', '', '', '']);
+    expect(mergeRows(rowsOf(left, builtin), [], builtin, left).map((r) => r.id)).toEqual(['', '', '', '', '', '']);
   });
 
   it('reads the refusals of the server', () => {
@@ -118,21 +118,22 @@ describe('the unsaved rows of the grids left behind', () => {
 
   it('keeps the rows of a loaded grid with changes and gives them back', () => {
     const drafts = new GridDrafts();
-    drafts.stash('g1', 'g1', true, rows);
-    expect(drafts.restore('g1')).toEqual(rows);
+    const opened = [stored('a', 'Input', guided)];
+    drafts.stash('g1', 'g1', true, rows, opened);
+    expect(drafts.restore('g1')).toEqual({ rows, opened });
     drafts.forget('g1');
     expect(drafts.restore('g1')).toBeUndefined();
   });
 
   it('keeps nothing of a grid whose load failed or has not finished, or that has no changes', () => {
     const drafts = new GridDrafts();
-    drafts.stash('g1', '', true, rows);
-    drafts.stash('g2', 'g1', true, rows);
-    drafts.stash('', '', true, rows);
+    drafts.stash('g1', '', true, rows, []);
+    drafts.stash('g2', 'g1', true, rows, []);
+    drafts.stash('', '', true, rows, []);
     expect(drafts.restore('g1')).toBeUndefined();
     expect(drafts.restore('g2')).toBeUndefined();
-    drafts.stash('g3', 'g3', true, rows);
-    drafts.stash('g3', 'g3', false, rows);
+    drafts.stash('g3', 'g3', true, rows, []);
+    drafts.stash('g3', 'g3', false, rows, []);
     expect(drafts.restore('g3')).toBeUndefined();
   });
 });
@@ -143,5 +144,17 @@ describe('when the rows may be changed', () => {
     expect(canEdit('g1', 'g2')).toBe(false);
     expect(canEdit('', 'g1')).toBe(false);
     expect(canEdit('', '')).toBe(false);
+  });
+
+  // Issue 364: somebody else renamed both Arten while this admin typed into one of them.
+  it('keep the opened state of a row that was typed in, and follow the server in the others', () => {
+    const before = [stored('a', 'Input', guided), stored('b', 'Werkstatt', guided)];
+    const rows = rowsOf(before, builtin).map((r) => (r.id === 'a' ? { ...r, label: 'Impuls' } : r));
+    const now = [stored('a', 'Auftakt', guided), stored('b', 'Atelier', guided)];
+    const opened = openedAfter(rows, now, builtin, before);
+    const merged = mergeRows(rows, now, builtin, before);
+    expect(opened.map((t) => t.label)).toEqual(['Input', 'Atelier']);
+    expect(merged.slice(0, 2).map((r) => r.label)).toEqual(['Impuls', 'Atelier']);
+    expect(toSave(merged, opened, builtin).map((t) => t.label)).toEqual(['Impuls']);
   });
 });

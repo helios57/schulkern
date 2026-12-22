@@ -3845,6 +3845,10 @@
             "description": "The name of the class; required, at most 40 characters, and no other class of the year has it.",
             "type": "string"
           },
+          "opened": {
+            "$ref": "#/components/schemas/schulkern.core.v1.SchoolClass",
+            "description": "The class as the form was opened with it (name, site and class teacher). When one of the three is another by now, nothing is saved: ABORTED \"stale\". Unset: not compared (a new class)."
+          },
           "siteId": {
             "description": "Empty leaves the site as it is; a new class is at the first site (a school without a site has none).",
             "type": "string"
@@ -4517,6 +4521,10 @@
       "schulkern.core.v1.SiteAssignment": {
         "description": "Puts a class (of the current school year) or a room on a saved site.",
         "properties": {
+          "fromSiteId": {
+            "description": "The ID of its site when the form was opened. When it is at another site by now, nothing is saved: ABORTED \"stale\" (a class changes without a new version of the settings). Empty: not compared.",
+            "type": "string"
+          },
           "id": {
             "description": "The ID of the class (of the current school year) or room that moves.",
             "type": "string"
@@ -10486,6 +10494,19 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.OpenedGridGradeRules": {
+        "description": "The rules a form was opened with (a message of its own, so that an empty list can be told from none).",
+        "properties": {
+          "rules": {
+            "description": "Grade and site only.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.GridGradeRule"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.OverlapInfo": {
         "description": "The offering that holds a student's window.",
         "properties": {
@@ -11622,6 +11643,10 @@
             "description": "A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice.",
             "type": "string"
           },
+          "opened": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.CoachingSettings",
+            "description": "The settings the form was opened with. When the stored ones are others by now, nothing is saved: ABORTED \"stale\". Unset: not compared."
+          },
           "settings": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.CoachingSettings",
             "description": "The settings to store; grid_id names the grid."
@@ -11709,6 +11734,10 @@
             "description": "A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice.",
             "type": "string"
           },
+          "opened": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.OpenedGridGradeRules",
+            "description": "The list the form was opened with. When the stored list is another one by now, nothing is saved: ABORTED \"stale\". Unset: not compared."
+          },
           "rules": {
             "description": "The whole list: grade and site only.",
             "items": {
@@ -11753,6 +11782,10 @@
           "levelId": {
             "description": "The level (UUID).",
             "type": "string"
+          },
+          "opened": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.LevelBands",
+            "description": "The level as the form was opened with it (bands and own). When it has other bands by now, nothing is saved: ABORTED \"stale\". Unset: not compared."
           }
         },
         "type": "object"
@@ -11848,6 +11881,13 @@
           "idempotencyKey": {
             "description": "A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice.",
             "type": "string"
+          },
+          "opened": {
+            "description": "The Arten with an id in types as the form was opened with them (label and colour). When one of them has another label or colour by now, or is gone, nothing is saved: ABORTED \"stale\". An Art that is not listed here is not compared.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.OfferingType"
+            },
+            "type": "array"
           },
           "types": {
             "description": "The Arten to save: with an id it changes label and colour, without one it is added.",
@@ -17647,7 +17687,19 @@
                 "name": "\u003cname\u003e",
                 "siteId": "\u003cid from a List... answer\u003e",
                 "classTeacherId": "\u003cid from a List... answer\u003e",
-                "confirmNoCoach": "\u003ctrue or false: ask the person\u003e"
+                "confirmNoCoach": "\u003ctrue or false: ask the person\u003e",
+                "opened": {
+                  "id": "\u003cid from a List... answer\u003e",
+                  "name": "\u003cname\u003e",
+                  "classTeacherId": "\u003cid from a List... answer\u003e",
+                  "classTeacherName": "\u003cclass teacher name\u003e",
+                  "siteId": "\u003cid from a List... answer\u003e",
+                  "importName": "\u003cimport name\u003e",
+                  "students": "\u003cnumber\u003e",
+                  "levels": [
+                    "\u003clevels\u003e"
+                  ]
+                }
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SaveClassRequest"
@@ -20742,6 +20794,15 @@
                   ],
                   "maxPerWeek": "\u003cnumber\u003e",
                   "notifyGuardians": "\u003ctrue or false: ask the person\u003e"
+                },
+                "opened": {
+                  "gridId": "\u003cid from a List... answer\u003e",
+                  "enabled": "\u003ctrue or false: ask the person\u003e",
+                  "windowIds": [
+                    "\u003cid from a List... answer\u003e"
+                  ],
+                  "maxPerWeek": "\u003cnumber\u003e",
+                  "notifyGuardians": "\u003ctrue or false: ask the person\u003e"
                 }
               },
               "schema": {
@@ -20959,7 +21020,20 @@
           "content": {
             "application/json": {
               "example": {
-                "gridId": "\u003cid from a List... answer\u003e"
+                "gridId": "\u003cid from a List... answer\u003e",
+                "opened": {
+                  "rules": [
+                    {
+                      "grade": "\u003cnumber\u003e",
+                      "siteId": "\u003cid from a List... answer\u003e",
+                      "siteName": "\u003csite name\u003e",
+                      "studentCount": "\u003cnumber\u003e",
+                      "students": [
+                        "\u003cstudents\u003e"
+                      ]
+                    }
+                  ]
+                }
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SaveGridGradeRulesRequest"
@@ -21053,7 +21127,18 @@
                     "fromTenths": "\u003cnumber\u003e",
                     "toTenths": "\u003cnumber\u003e"
                   }
-                ]
+                ],
+                "opened": {
+                  "levelId": "\u003cid from a List... answer\u003e",
+                  "name": "\u003cname\u003e",
+                  "bands": [
+                    {
+                      "fromTenths": "\u003cnumber\u003e",
+                      "toTenths": "\u003cnumber\u003e"
+                    }
+                  ],
+                  "own": "\u003ctrue or false: ask the person\u003e"
+                }
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.epochs.v1.SaveLevelWorkloadBandsRequest"
@@ -21239,6 +21324,16 @@
                     "gridId": "\u003cid from a List... answer\u003e",
                     "label": "\u003clabel\u003e",
                     "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e",
+                    "colour": "\u003cnumber\u003e",
+                    "uses": "\u003cnumber\u003e"
+                  }
+                ],
+                "opened": [
+                  {
+                    "id": "\u003cid from a List... answer\u003e",
+                    "gridId": "\u003cid from a List... answer\u003e",
+                    "label": "\u003clabel\u003e",
+                    "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME\u003e",
                     "colour": "\u003cnumber\u003e",
                     "uses": "\u003cnumber\u003e"
                   }

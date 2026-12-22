@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -143,6 +144,11 @@ func told(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, gr
 	})
 }
 
+// sameArt reports whether two Arten show the same: label and colour, all a save can change of a stored one.
+func sameArt(a, b *epochsv1.OfferingType) bool {
+	return a.GetLabel() == strings.TrimSpace(b.GetLabel()) && a.GetColour() == b.GetColour()
+}
+
 // SaveOfferingTypes adds the Arten without an id after the others of the grid and changes label and colour of those
 // with one, once per idempotency key: one audit row per change, a live event, no notice.
 func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOfferingTypesRequest) (*epochsv1.SaveOfferingTypesResponse, error) {
@@ -211,6 +217,12 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 		for _, t := range items {
 			if old := byID[t.GetId()]; old != nil {
 				delete(final, strings.ToLower(old.Label))
+			}
+		}
+		for _, o := range req.GetOpened() {
+			now := byID[o.GetId()]
+			if now == nil || !sameArt(now, o) && !slices.ContainsFunc(items, func(t *epochsv1.OfferingType) bool { return t.GetId() == now.Id && sameArt(now, t) }) {
+				return catalog.ErrStale
 			}
 		}
 		var changes []audit.Entry

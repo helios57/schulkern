@@ -28,6 +28,11 @@ func (s *site) asTeacher(userID string) context.Context {
 	return session.WithPrincipal(context.Background(), session.Principal{UserID: userID, SessionID: "s-" + userID, Roles: authz.RoleTeacher})
 }
 
+// asAdmin is the context of a call by a second school admin.
+func (s *site) asAdmin(userID string) context.Context {
+	return session.WithPrincipal(context.Background(), session.Principal{UserID: userID, SessionID: "s-" + userID, Roles: authz.RoleSchoolAdmin})
+}
+
 func (s *site) setLevel(ctx context.Context, n int, student, level string) (*corev1.SetStudentLevelResponse, error) {
 	return s.svc.SetStudentLevel(ctx, &corev1.SetStudentLevelRequest{IdempotencyKey: key(n), StudentId: student, LevelId: level})
 }

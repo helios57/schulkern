@@ -184,7 +184,9 @@
       okId="settings.class.formSaved"
       badId="settings.class.failed"
       [failed]="formError()"
-      [jump]="!!nameError()"
+      [jump]="!stale.is() && !!nameError()"
+      [stale]="stale.is()"
+      (reload)="reload()"
     />
   }
 </ng-template>

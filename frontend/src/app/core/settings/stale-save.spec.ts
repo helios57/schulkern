@@ -2,14 +2,20 @@ import { Type, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus, provideNgGoRpc } from 'nggorpc';
+import { NEVER, Subject } from 'rxjs';
+import { SaveClassRequest, SchoolClass } from '../../../gen/schulkern/core/v1/people';
 import { ApiAccess, SchoolSettings } from '../../../gen/schulkern/core/v1/settings';
 import { I18n } from '../i18n/i18n';
 import { peopleDictionary } from '../people/people.i18n';
+import { PEOPLE_EVENT } from '../people/people.api';
+import { EventStream } from '../rpc/events';
 import { SessionStore } from '../rpc/session.store';
 import { ApiAccessCard } from './api-access-card';
+import { ClassesCard } from './classes-card';
 import { LevelsCard } from './levels-card';
 import { SettingsApi } from './settings.api';
 import { settingsDictionary } from './settings.i18n';
+import { SettingsPage } from './settings.page';
 import { TimeWindowsPage } from './time-windows.page';
 
 // Issue 359, UJ-17.E100: a refused save never costs what was typed, and never says something that is not true.
@@ -19,6 +25,8 @@ describe('a save of the settings that is refused', () => {
     levels: [{ id: 'a', name: 'Primarschule', gradeFrom: 3, gradeTo: 8 }],
     timeGrids: [{ id: 'g', name: 'Standardraster', isDefault: true }],
   });
+  /** The live event of a change to a class. */
+  const people = new Subject<void>();
   const stale = () => Promise.reject(new GrpcError(GrpcStatus.ABORTED, 'stale'));
 
   async function render<T>(page: Type<T>, api: Record<string, unknown>) {
@@ -28,6 +36,10 @@ describe('a save of the settings that is refused', () => {
         provideNgGoRpc(),
         SessionStore,
         { provide: SettingsApi, useValue: { settings: signal(school), load: () => Promise.resolve(), ...api } },
+        {
+          provide: EventStream,
+          useValue: { of: (type: string) => (type === PEOPLE_EVENT ? people : NEVER), snapshots: NEVER },
+        },
       ],
     });
     const i18n = TestBed.inject(I18n);
@@ -40,6 +52,9 @@ describe('a save of the settings that is refused', () => {
     const at = (id: string) => el.querySelector<HTMLElement>(`[data-e2e="${id}"]`);
     return {
       at,
+      settle: async () => {
+        for (let turn = 0; turn < 10; turn++) await fixture.whenStable();
+      },
       text: (id: string) => at(id)?.textContent?.trim() ?? '',
       click: async (id: string) => {
         at(id)!.click();
@@ -133,5 +148,82 @@ describe('a save of the settings that is refused', () => {
     await page.click('tw.discard');
     expect(page.typed('tw.row.end')).toBe('09:30');
     expect(page.at('tw.error')).toBeNull();
+  });
+
+  // Issue 364, UJ-17.E116.
+  const listed = (name: string, siteId = 'a') => ({
+    classes: [SchoolClass.fromPartial({ id: 'k', name, siteId, classTeacherId: 't' })],
+    archived: [],
+    teachers: [],
+    sites: [
+      { id: 'a', name: 'Lernwil' },
+      { id: 'b', name: 'Spielhausen' },
+    ],
+  });
+
+  it('sends the class as its form was opened, again at the second save, until the new state is loaded', async () => {
+    let now = listed('OS 7/8');
+    const opened: (string | undefined)[] = [];
+    const page = await render(ClassesCard, {
+      classes: () => Promise.resolve(now),
+      saveClass: (request: SaveClassRequest) => {
+        opened.push(request.opened?.name);
+        return stale();
+      },
+    });
+    await page.click('settings.classes.item.edit');
+    await page.type('settings.class.name', 'Oberstufe 1');
+    now = listed('Oberstufe Lernwil');
+    await page.click('settings.class.save');
+    expect(page.text('settings.class.failed')).toContain('Die Eingaben stehen noch da.');
+    expect(page.typed('settings.class.name')).toBe('Oberstufe 1');
+    await page.click('settings.class.save');
+    expect(opened).toEqual(['OS 7/8', 'OS 7/8']);
+
+    await page.click('settings.class.failed.reload');
+    expect(page.at('settings.class.failed')).toBeNull();
+    expect(page.typed('settings.class.name')).toBe('Oberstufe Lernwil');
+    await page.type('settings.class.name', 'Oberstufe 1');
+    await page.click('settings.class.save');
+    expect(opened[2]).toBe('Oberstufe Lernwil');
+  });
+
+  it('opens the sites with the place a class has now, after the card of the classes moved it', async () => {
+    let now = listed('OS 7/8');
+    const page = await render(SettingsPage, {
+      settings: signal(SchoolSettings.fromPartial({ ...school, sites: now.sites })),
+      classes: () => Promise.resolve(now),
+    });
+    now = listed('OS 7/8', 'b');
+    people.next();
+    await page.settle();
+    await page.click('settings.sites.edit');
+    expect(page.typed('settings.sites.class.site')).toBe('b');
+  });
+
+  it('discards the typed windows to the marks of now when a window came into use meanwhile', async () => {
+    const window = { id: 'w', weekday: 1, position: 1, startsAt: '08:00', endsAt: '09:00', gridId: 'g', kind: 1 };
+    const settings = signal(SchoolSettings.fromPartial({ ...school, timeWindows: [window] }));
+    let refused = false;
+    const page = await render(TimeWindowsPage, {
+      settings,
+      load: () => {
+        settings.update((s) =>
+          SchoolSettings.fromPartial({ ...s, timeWindows: [{ ...window, inUse: refused, uses: refused ? 2 : 0 }] }),
+        );
+        return Promise.resolve();
+      },
+      saveTimeWindows: () => {
+        refused = true;
+        return Promise.resolve({ warnings: [{}] });
+      },
+    });
+    await page.type('tw.row.end', '09:15');
+    await page.click('tw.save');
+    expect(page.text('tw.error')).toContain('Die Eingaben stehen noch da.');
+    expect(page.typed('tw.row.end')).toBe('09:15');
+    await page.click('tw.discard');
+    expect(page.typed('tw.row.end')).toBe('09:00');
+    expect(page.text('tw.row.use')).toBe('2 Angebote');
   });
 });

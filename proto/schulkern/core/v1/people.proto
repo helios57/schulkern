@@ -970,6 +970,9 @@ message SaveClassRequest {
   // The school admin saw which students would be left without a coach and accepted it; needed to clear the
   // class teacher of a class whose students have no own coach.
   bool confirm_no_coach = 6;
+  // The class as the form was opened with it (name, site and class teacher). When one of the three is another by now, nothing
+  // is saved: ABORTED "stale". Unset: not compared (a new class).
+  SchoolClass opened = 7;
 }
 
 // The class as saved.

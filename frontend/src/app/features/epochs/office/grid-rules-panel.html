@@ -80,6 +80,14 @@
         {{ i18n.t('epochs.rules.save') }}
       </button>
     </div>
-    <sk-save-note okId="rules.note" badId="rules.error" [saved]="note()" [failed]="unsaved()" [jump]="atRow()" />
+    <sk-save-note
+      okId="rules.note"
+      badId="rules.error"
+      [saved]="note()"
+      [failed]="unsaved()"
+      [jump]="!stale.is() && atRow()"
+      [stale]="stale.is()"
+      (reload)="reload()"
+    />
   </section>
 }

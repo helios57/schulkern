@@ -109,6 +109,14 @@
         {{ i18n.t('epochs.kinds.save') }}
       </button>
     </div>
-    <sk-save-note okId="kinds.note" badId="kinds.error" [saved]="note()" [failed]="unsaved()" [jump]="atRow()" />
+    <sk-save-note
+      okId="kinds.note"
+      badId="kinds.error"
+      [saved]="note()"
+      [failed]="unsaved()"
+      [jump]="!stale.is() && atRow()"
+      [stale]="stale.is()"
+      (reload)="reload()"
+    />
   </section>
 }

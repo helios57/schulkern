@@ -5,6 +5,7 @@ import {
   ListClassesResponse,
   MasterDataServiceDefinition,
   SaveClassResponse,
+  SchoolClass,
 } from '../../../gen/schulkern/core/v1/people';
 import {
   SaveSchoolSettingsRequest,
@@ -60,30 +61,23 @@ export class SettingsApi {
     if (answer.settings) this.take(answer.settings);
   }
 
-  /**
-   * Saves one card; `opened` is the settings its form started from (see `fresh`). `classSites` is the site of each class
-   * (by ID) when the card *Standorte* opened: a class is no part of the settings and changes without a new version, so
-   * the classes this admin moves are read again before every send.
-   */
+  /** Saves one card; `opened` is the settings its form started from (see `fresh`). */
   async save(
     request: Omit<SaveSchoolSettingsRequest, 'expectedVersion'>,
     opened: SchoolSettings | null,
-    classSites: Readonly<Record<string, string>> = {},
   ): Promise<SaveSchoolSettingsResponse> {
     const section = request.section!;
     const answer = await this.fresh(
       opened,
       (now) => partOf(section, now),
-      async (expectedVersion, now) => {
-        if (section.$case === 'sites') await this.classesUnmoved(section.sites.classes, classSites);
-        return firstValueFrom(
+      (expectedVersion, now) =>
+        firstValueFrom(
           this.transport.request(this.service, this.service.methods.saveSchoolSettings, {
             ...request,
             section: now ? forNow(section, now) : section,
             expectedVersion,
           }),
-        );
-      },
+        ),
     );
     if (answer.settings) this.take(answer.settings);
     return answer;
@@ -159,6 +153,8 @@ export class SettingsApi {
     siteId: string;
     classTeacherId: string;
     confirmNoCoach: boolean;
+    /** The class as the form was opened with it; undefined for a new one. */
+    opened: SchoolClass | undefined;
   }): Promise<SaveClassResponse> {
     const people = MasterDataServiceDefinition;
     return firstValueFrom(this.transport.request(people, people.methods.saveClass, request));
@@ -176,16 +172,6 @@ export class SettingsApi {
     await firstValueFrom(
       this.transport.request(people, people.methods.restoreClass, { idempotencyKey: crypto.randomUUID(), classId }),
     );
-  }
-
-  /** Refuses as stale (ABORTED) when somebody else moved or archived one of the classes meanwhile. */
-  private async classesUnmoved(
-    moves: readonly { id: string }[],
-    opened: Readonly<Record<string, string>>,
-  ): Promise<void> {
-    if (moves.length === 0) return;
-    const now = new Map((await this.classes()).classes.map((c) => [c.id, c.siteId]));
-    if (moves.some((m) => now.get(m.id) !== opened[m.id])) throw new GrpcError(GrpcStatus.ABORTED, 'class_moved');
   }
 
   /**

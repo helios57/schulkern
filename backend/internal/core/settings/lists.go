@@ -84,8 +84,8 @@ type TimeWindow struct {
 	GridID string
 }
 
-// Assignment puts a class or a room on a site.
-type Assignment struct{ ID, SiteID string }
+// Assignment puts a class or a room on a site. From is its site when the form was opened; "" is not compared.
+type Assignment struct{ ID, SiteID, From string }
 
 // Change is one changed entry of a list, as the audit trail stores it: Before is empty for a new
 // entry, After for a removed one.
@@ -499,15 +499,18 @@ func SaveSites(ctx context.Context, tx Querier, sites []Site, classes, rooms []A
 			if !ok {
 				return nil, invalid("site_unknown")
 			}
-			var name, from string
+			var name, from, fromID string
 			err := tx.QueryRow(ctx, `
-				SELECT x.name, coalesce(s.name, '') FROM `+m.table+` x LEFT JOIN sites s ON s.site_id = x.site_id
-				WHERE x.`+m.key+` = $1::uuid FOR UPDATE OF x`, a.ID).Scan(&name, &from)
+				SELECT x.name, coalesce(s.name, ''), coalesce(x.site_id::text, '') FROM `+m.table+` x LEFT JOIN sites s ON s.site_id = x.site_id
+				WHERE x.`+m.key+` = $1::uuid FOR UPDATE OF x`, a.ID).Scan(&name, &from, &fromID)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return nil, ErrStale
 			}
 			if err != nil {
 				return nil, fmt.Errorf("settings: reading a site's %s: %w", m.table, err)
+			}
+			if a.From != "" && a.From != fromID && a.SiteID != fromID {
+				return nil, ErrStale // somebody else moved it since the form was opened
 			}
 			if from == to {
 				continue

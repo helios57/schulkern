@@ -47,8 +47,8 @@ export async function setUpSites(rpc: RawRpc): Promise<void> {
           sites: saved.settings!.sites,
           classes: classes
             .filter((c) => names.secondSiteClasses.some((p) => p.name === c.name))
-            .map((c) => ({ id: c.id, siteId: second.id })),
-          rooms: rooms.map((r) => ({ id: r.id, siteId: second.id })),
+            .map((c) => ({ id: c.id, siteId: second.id, fromSiteId: '' })),
+          rooms: rooms.map((r) => ({ id: r.id, siteId: second.id, fromSiteId: '' })),
           travel: [],
         },
       },

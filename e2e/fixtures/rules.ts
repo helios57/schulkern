@@ -36,6 +36,7 @@ export async function ruleRefusal(
     await firstValueFrom(
       rpc.transport.request(catalog, catalog.methods.saveGridGradeRules, {
         idempotencyKey: crypto.randomUUID(),
+        opened: undefined,
         gridId,
         rules: rules.map((r) => ({ ...r, siteName: '', studentCount: 0, students: [] })),
       }),
@@ -62,7 +63,12 @@ export async function moveClass(rpc: RawRpc, className: string, siteName: string
       expectedVersion: settings.version,
       section: {
         $case: 'sites',
-        sites: { sites: settings.sites, classes: [{ id: cls.id, siteId: site.id }], rooms: [], travel: [] },
+        sites: {
+          sites: settings.sites,
+          classes: [{ id: cls.id, siteId: site.id, fromSiteId: '' }],
+          rooms: [],
+          travel: [],
+        },
       },
     }),
   );

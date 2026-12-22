@@ -111,6 +111,11 @@ export interface SaveOfferingTypesRequest {
   gridId: string;
   /** The Arten to save: with an id it changes label and colour, without one it is added. */
   types: OfferingType[];
+  /**
+   * The Arten with an id in types as the form was opened with them (label and colour). When one of them has another label or
+   * colour by now, or is gone, nothing is saved: ABORTED "stale". An Art that is not listed here is not compared.
+   */
+  opened: OfferingType[];
 }
 
 /** The Arten of the grid after the save. */
@@ -172,6 +177,17 @@ export interface SaveGridGradeRulesRequest {
   gridId: string;
   /** The whole list: grade and site only. */
   rules: GridGradeRule[];
+  /**
+   * The list the form was opened with. When the stored list is another one by now, nothing is saved: ABORTED "stale".
+   * Unset: not compared.
+   */
+  opened: OpenedGridGradeRules | undefined;
+}
+
+/** The rules a form was opened with (a message of its own, so that an empty list can be told from none). */
+export interface OpenedGridGradeRules {
+  /** Grade and site only. */
+  rules: GridGradeRule[];
 }
 
 /** The rules of the grid after the save. */
@@ -216,7 +232,14 @@ export interface SaveCoachingSettingsRequest {
   /** A UUID that makes the command repeatable: a repeat with the same key returns the same result and does nothing twice. */
   idempotencyKey: string;
   /** The settings to store; grid_id names the grid. */
-  settings: CoachingSettings | undefined;
+  settings:
+    | CoachingSettings
+    | undefined;
+  /**
+   * The settings the form was opened with. When the stored ones are others by now, nothing is saved: ABORTED "stale".
+   * Unset: not compared.
+   */
+  opened: CoachingSettings | undefined;
 }
 
 /** The settings of the grid after the save. */
@@ -855,6 +878,11 @@ export interface SaveLevelWorkloadBandsRequest {
   levelId: string;
   /** The bands in order, none to three; none returns the level to the defaults. */
   bands: LevelBand[];
+  /**
+   * The level as the form was opened with it (bands and own). When it has other bands by now, nothing is saved: ABORTED
+   * "stale". Unset: not compared.
+   */
+  opened: LevelBands | undefined;
 }
 
 /** The bands of the level as saved. */
@@ -1048,7 +1076,7 @@ export const ListOfferingTypesResponse: MessageFns<ListOfferingTypesResponse> = 
 };
 
 function createBaseSaveOfferingTypesRequest(): SaveOfferingTypesRequest {
-  return { idempotencyKey: "", gridId: "", types: [] };
+  return { idempotencyKey: "", gridId: "", types: [], opened: [] };
 }
 
 export const SaveOfferingTypesRequest: MessageFns<SaveOfferingTypesRequest> = {
@@ -1061,6 +1089,9 @@ export const SaveOfferingTypesRequest: MessageFns<SaveOfferingTypesRequest> = {
     }
     for (const v of message.types) {
       OfferingType.encode(v!, writer.uint32(26).fork()).join();
+    }
+    for (const v of message.opened) {
+      OfferingType.encode(v!, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -1102,6 +1133,14 @@ export const SaveOfferingTypesRequest: MessageFns<SaveOfferingTypesRequest> = {
             message.types.push(OfferingType.decode(reader, reader.uint32()));
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.opened.push(OfferingType.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1127,6 +1166,7 @@ export const SaveOfferingTypesRequest: MessageFns<SaveOfferingTypesRequest> = {
         ? globalThis.String(object.grid_id)
         : "",
       types: globalThis.Array.isArray(object?.types) ? object.types.map((e: any) => OfferingType.fromJSON(e)) : [],
+      opened: globalThis.Array.isArray(object?.opened) ? object.opened.map((e: any) => OfferingType.fromJSON(e)) : [],
     };
   },
 
@@ -1141,6 +1181,9 @@ export const SaveOfferingTypesRequest: MessageFns<SaveOfferingTypesRequest> = {
     if (message.types?.length) {
       obj.types = message.types.map((e) => OfferingType.toJSON(e));
     }
+    if (message.opened?.length) {
+      obj.opened = message.opened.map((e) => OfferingType.toJSON(e));
+    }
     return obj;
   },
 
@@ -1152,6 +1195,7 @@ export const SaveOfferingTypesRequest: MessageFns<SaveOfferingTypesRequest> = {
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.gridId = object.gridId ?? "";
     message.types = object.types?.map((e) => OfferingType.fromPartial(e)) || [];
+    message.opened = object.opened?.map((e) => OfferingType.fromPartial(e)) || [];
     return message;
   },
 };
@@ -1693,7 +1737,7 @@ export const ListGridGradeRulesResponse: MessageFns<ListGridGradeRulesResponse> 
 };
 
 function createBaseSaveGridGradeRulesRequest(): SaveGridGradeRulesRequest {
-  return { idempotencyKey: "", gridId: "", rules: [] };
+  return { idempotencyKey: "", gridId: "", rules: [], opened: undefined };
 }
 
 export const SaveGridGradeRulesRequest: MessageFns<SaveGridGradeRulesRequest> = {
@@ -1706,6 +1750,9 @@ export const SaveGridGradeRulesRequest: MessageFns<SaveGridGradeRulesRequest> = 
     }
     for (const v of message.rules) {
       GridGradeRule.encode(v!, writer.uint32(26).fork()).join();
+    }
+    if (message.opened !== undefined) {
+      OpenedGridGradeRules.encode(message.opened, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -1747,6 +1794,14 @@ export const SaveGridGradeRulesRequest: MessageFns<SaveGridGradeRulesRequest> = 
             message.rules.push(GridGradeRule.decode(reader, reader.uint32()));
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.opened = OpenedGridGradeRules.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1772,6 +1827,7 @@ export const SaveGridGradeRulesRequest: MessageFns<SaveGridGradeRulesRequest> = 
         ? globalThis.String(object.grid_id)
         : "",
       rules: globalThis.Array.isArray(object?.rules) ? object.rules.map((e: any) => GridGradeRule.fromJSON(e)) : [],
+      opened: isSet(object.opened) ? OpenedGridGradeRules.fromJSON(object.opened) : undefined,
     };
   },
 
@@ -1786,6 +1842,9 @@ export const SaveGridGradeRulesRequest: MessageFns<SaveGridGradeRulesRequest> = 
     if (message.rules?.length) {
       obj.rules = message.rules.map((e) => GridGradeRule.toJSON(e));
     }
+    if (message.opened !== undefined) {
+      obj.opened = OpenedGridGradeRules.toJSON(message.opened);
+    }
     return obj;
   },
 
@@ -1796,6 +1855,78 @@ export const SaveGridGradeRulesRequest: MessageFns<SaveGridGradeRulesRequest> = 
     const message = createBaseSaveGridGradeRulesRequest();
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.gridId = object.gridId ?? "";
+    message.rules = object.rules?.map((e) => GridGradeRule.fromPartial(e)) || [];
+    message.opened = (object.opened !== undefined && object.opened !== null)
+      ? OpenedGridGradeRules.fromPartial(object.opened)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseOpenedGridGradeRules(): OpenedGridGradeRules {
+  return { rules: [] };
+}
+
+export const OpenedGridGradeRules: MessageFns<OpenedGridGradeRules> = {
+  encode(message: OpenedGridGradeRules, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.rules) {
+      GridGradeRule.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): OpenedGridGradeRules {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseOpenedGridGradeRules();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rules.push(GridGradeRule.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): OpenedGridGradeRules {
+    return {
+      rules: globalThis.Array.isArray(object?.rules) ? object.rules.map((e: any) => GridGradeRule.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: OpenedGridGradeRules): unknown {
+    const obj: any = {};
+    if (message.rules?.length) {
+      obj.rules = message.rules.map((e) => GridGradeRule.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<OpenedGridGradeRules>): OpenedGridGradeRules {
+    return OpenedGridGradeRules.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<OpenedGridGradeRules>): OpenedGridGradeRules {
+    const message = createBaseOpenedGridGradeRules();
     message.rules = object.rules?.map((e) => GridGradeRule.fromPartial(e)) || [];
     return message;
   },
@@ -2184,7 +2315,7 @@ export const ListCoachingSettingsResponse: MessageFns<ListCoachingSettingsRespon
 };
 
 function createBaseSaveCoachingSettingsRequest(): SaveCoachingSettingsRequest {
-  return { idempotencyKey: "", settings: undefined };
+  return { idempotencyKey: "", settings: undefined, opened: undefined };
 }
 
 export const SaveCoachingSettingsRequest: MessageFns<SaveCoachingSettingsRequest> = {
@@ -2194,6 +2325,9 @@ export const SaveCoachingSettingsRequest: MessageFns<SaveCoachingSettingsRequest
     }
     if (message.settings !== undefined) {
       CoachingSettings.encode(message.settings, writer.uint32(18).fork()).join();
+    }
+    if (message.opened !== undefined) {
+      CoachingSettings.encode(message.opened, writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -2227,6 +2361,14 @@ export const SaveCoachingSettingsRequest: MessageFns<SaveCoachingSettingsRequest
             message.settings = CoachingSettings.decode(reader, reader.uint32());
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.opened = CoachingSettings.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2247,6 +2389,7 @@ export const SaveCoachingSettingsRequest: MessageFns<SaveCoachingSettingsRequest
         ? globalThis.String(object.idempotency_key)
         : "",
       settings: isSet(object.settings) ? CoachingSettings.fromJSON(object.settings) : undefined,
+      opened: isSet(object.opened) ? CoachingSettings.fromJSON(object.opened) : undefined,
     };
   },
 
@@ -2257,6 +2400,9 @@ export const SaveCoachingSettingsRequest: MessageFns<SaveCoachingSettingsRequest
     }
     if (message.settings !== undefined) {
       obj.settings = CoachingSettings.toJSON(message.settings);
+    }
+    if (message.opened !== undefined) {
+      obj.opened = CoachingSettings.toJSON(message.opened);
     }
     return obj;
   },
@@ -2269,6 +2415,9 @@ export const SaveCoachingSettingsRequest: MessageFns<SaveCoachingSettingsRequest
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.settings = (object.settings !== undefined && object.settings !== null)
       ? CoachingSettings.fromPartial(object.settings)
+      : undefined;
+    message.opened = (object.opened !== undefined && object.opened !== null)
+      ? CoachingSettings.fromPartial(object.opened)
       : undefined;
     return message;
   },
@@ -7773,7 +7922,7 @@ export const ListLevelWorkloadBandsResponse: MessageFns<ListLevelWorkloadBandsRe
 };
 
 function createBaseSaveLevelWorkloadBandsRequest(): SaveLevelWorkloadBandsRequest {
-  return { idempotencyKey: "", levelId: "", bands: [] };
+  return { idempotencyKey: "", levelId: "", bands: [], opened: undefined };
 }
 
 export const SaveLevelWorkloadBandsRequest: MessageFns<SaveLevelWorkloadBandsRequest> = {
@@ -7786,6 +7935,9 @@ export const SaveLevelWorkloadBandsRequest: MessageFns<SaveLevelWorkloadBandsReq
     }
     for (const v of message.bands) {
       LevelBand.encode(v!, writer.uint32(26).fork()).join();
+    }
+    if (message.opened !== undefined) {
+      LevelBands.encode(message.opened, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -7827,6 +7979,14 @@ export const SaveLevelWorkloadBandsRequest: MessageFns<SaveLevelWorkloadBandsReq
             message.bands.push(LevelBand.decode(reader, reader.uint32()));
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.opened = LevelBands.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -7852,6 +8012,7 @@ export const SaveLevelWorkloadBandsRequest: MessageFns<SaveLevelWorkloadBandsReq
         ? globalThis.String(object.level_id)
         : "",
       bands: globalThis.Array.isArray(object?.bands) ? object.bands.map((e: any) => LevelBand.fromJSON(e)) : [],
+      opened: isSet(object.opened) ? LevelBands.fromJSON(object.opened) : undefined,
     };
   },
 
@@ -7866,6 +8027,9 @@ export const SaveLevelWorkloadBandsRequest: MessageFns<SaveLevelWorkloadBandsReq
     if (message.bands?.length) {
       obj.bands = message.bands.map((e) => LevelBand.toJSON(e));
     }
+    if (message.opened !== undefined) {
+      obj.opened = LevelBands.toJSON(message.opened);
+    }
     return obj;
   },
 
@@ -7877,6 +8041,9 @@ export const SaveLevelWorkloadBandsRequest: MessageFns<SaveLevelWorkloadBandsReq
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.levelId = object.levelId ?? "";
     message.bands = object.bands?.map((e) => LevelBand.fromPartial(e)) || [];
+    message.opened = (object.opened !== undefined && object.opened !== null)
+      ? LevelBands.fromPartial(object.opened)
+      : undefined;
     return message;
   },
 };

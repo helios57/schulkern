@@ -88,7 +88,9 @@
       badId="coaching.error"
       [saved]="note()"
       [failed]="unsaved()"
-      [jump]="!!maxError()"
+      [jump]="!stale.is() && !!maxError()"
+      [stale]="stale.is()"
+      (reload)="reload()"
     />
   </section>
 }

@@ -302,6 +302,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
         firstValueFrom(
           rpc.transport.request(catalog, catalog.methods.saveOfferingTypes, {
             idempotencyKey: crypto.randomUUID(),
+            opened: [],
             gridId: def,
             types: [{ id: '', gridId: def, label, kind: GUIDED, colour, uses: 0 }],
           }),

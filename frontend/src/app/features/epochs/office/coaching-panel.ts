@@ -7,6 +7,7 @@ import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
 import { CoachingNotes } from '../../../core/settings/coaching-notes';
 import { SaveNote } from '../../../core/settings/save-note';
+import { StaleSave } from '../../../core/settings/stale';
 import { DAY_LONG, WEEKDAYS } from '../../../core/settings/time-windows';
 import { Button } from '../../../ui/button';
 import { Field, Input } from '../../../ui/field';
@@ -57,7 +58,14 @@ export class CoachingPanel {
   protected readonly error = signal('');
   protected readonly maxError = signal('');
   /** What stands at the button when nothing was saved. */
-  protected readonly unsaved = computed(() => (this.maxError() ? this.i18n.t('settings.error.entry') : this.error()));
+  protected readonly unsaved = computed(() => {
+    const stale = this.stale.text();
+    if (stale) return this.i18n.t(stale);
+    return this.maxError() ? this.i18n.t('settings.error.entry') : this.error();
+  });
+  protected readonly stale = new StaleSave();
+  /** The settings the draft was typed on: a live change replaces `saved`, never this while something is typed. */
+  private opened: CoachingSettings | undefined;
   protected readonly dirty = computed(() => isDirty(this.draft(), draftOf(this.saved())));
   protected readonly rows = computed(() => windowRows(this.windows()));
   protected readonly days = computed(() =>
@@ -82,10 +90,9 @@ export class CoachingPanel {
         if (this.loadedGrid() !== grid) {
           this.loadedGrid.set('');
           this.saved.set(undefined);
-          this.draft.set(draftOf(undefined));
+          this.open(undefined);
           this.note.set('');
           this.error.set('');
-          this.maxError.set('');
         }
         void this.load(grid);
       });
@@ -100,13 +107,33 @@ export class CoachingPanel {
       const keep = this.loadedGrid() === grid && this.dirty();
       this.saved.set(stored);
       this.share();
-      if (!keep) this.draft.set(draftOf(stored));
+      if (!keep) this.open(stored);
       this.loadedGrid.set(grid);
       this.failed.set(false);
     } catch (error) {
       console.warn('the coaching settings did not load', error);
       this.failed.set(true);
     }
+  }
+
+  /** The form shows these settings, and a save is compared with them. */
+  private open(stored: CoachingSettings | undefined): void {
+    this.opened = stored;
+    this.draft.set(draftOf(stored));
+    this.maxError.set('');
+    this.stale.clear();
+  }
+
+  /** Drops what was typed and shows the settings as they are now. */
+  protected reload(): Promise<void> {
+    const grid = this.gridId();
+    return this.stale.reload(async () => {
+      const stored = await this.api.load(grid);
+      if (grid !== this.gridId()) return;
+      this.saved.set(stored);
+      this.share();
+      this.open(stored);
+    });
   }
 
   /** What the rows and the preview of the page show: the saved marks. */
@@ -188,16 +215,18 @@ export class CoachingPanel {
     this.saving.set(true);
     this.note.set('');
     this.error.set('');
+    this.stale.clear();
     try {
-      const { stored, savedAt } = await this.api.save(this.key, settings);
+      const { stored, savedAt } = await this.api.save(this.key, settings, this.opened);
       this.saved.set(stored);
-      this.draft.set(draftOf(stored));
+      this.open(stored);
       this.share();
       this.key = crypto.randomUUID();
       this.note.set(this.i18n.t('settings.saved', { time: savedAt ? zurichTime(savedAt.toISOString()) : '' }));
     } catch (error) {
       console.warn('saving the coaching settings failed', error);
       this.key = crypto.randomUUID();
+      if (this.stale.refused(error)) return;
       const code = error instanceof GrpcError && error.code === GrpcStatus.INVALID_ARGUMENT ? error.message : '';
       this.error.set(
         this.i18n.t(

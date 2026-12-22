@@ -34,6 +34,7 @@ export async function saveCoaching(rpc: RawRpc, value: CoachingSettings): Promis
   const saved = await firstValueFrom(
     rpc.transport.request(catalog, catalog.methods.saveCoachingSettings, {
       idempotencyKey: crypto.randomUUID(),
+      opened: undefined,
       settings: value,
     }),
   );

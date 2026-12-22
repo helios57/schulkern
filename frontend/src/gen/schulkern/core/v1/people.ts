@@ -1123,6 +1123,11 @@ export interface SaveClassRequest {
    * class teacher of a class whose students have no own coach.
    */
   confirmNoCoach: boolean;
+  /**
+   * The class as the form was opened with it (name, site and class teacher). When one of the three is another by now, nothing
+   * is saved: ABORTED "stale". Unset: not compared (a new class).
+   */
+  opened: SchoolClass | undefined;
 }
 
 /** The class as saved. */
@@ -8664,7 +8669,15 @@ export const RemoveCoachDeputyResponse: MessageFns<RemoveCoachDeputyResponse> = 
 };
 
 function createBaseSaveClassRequest(): SaveClassRequest {
-  return { idempotencyKey: "", classId: "", name: "", siteId: "", classTeacherId: "", confirmNoCoach: false };
+  return {
+    idempotencyKey: "",
+    classId: "",
+    name: "",
+    siteId: "",
+    classTeacherId: "",
+    confirmNoCoach: false,
+    opened: undefined,
+  };
 }
 
 export const SaveClassRequest: MessageFns<SaveClassRequest> = {
@@ -8686,6 +8699,9 @@ export const SaveClassRequest: MessageFns<SaveClassRequest> = {
     }
     if (message.confirmNoCoach !== false) {
       writer.uint32(48).bool(message.confirmNoCoach);
+    }
+    if (message.opened !== undefined) {
+      SchoolClass.encode(message.opened, writer.uint32(58).fork()).join();
     }
     return writer;
   },
@@ -8751,6 +8767,14 @@ export const SaveClassRequest: MessageFns<SaveClassRequest> = {
             message.confirmNoCoach = reader.bool();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.opened = SchoolClass.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -8791,6 +8815,7 @@ export const SaveClassRequest: MessageFns<SaveClassRequest> = {
         : isSet(object.confirm_no_coach)
         ? globalThis.Boolean(object.confirm_no_coach)
         : false,
+      opened: isSet(object.opened) ? SchoolClass.fromJSON(object.opened) : undefined,
     };
   },
 
@@ -8814,6 +8839,9 @@ export const SaveClassRequest: MessageFns<SaveClassRequest> = {
     if (message.confirmNoCoach !== false) {
       obj.confirmNoCoach = message.confirmNoCoach;
     }
+    if (message.opened !== undefined) {
+      obj.opened = SchoolClass.toJSON(message.opened);
+    }
     return obj;
   },
 
@@ -8828,6 +8856,9 @@ export const SaveClassRequest: MessageFns<SaveClassRequest> = {
     message.siteId = object.siteId ?? "";
     message.classTeacherId = object.classTeacherId ?? "";
     message.confirmNoCoach = object.confirmNoCoach ?? false;
+    message.opened = (object.opened !== undefined && object.opened !== null)
+      ? SchoolClass.fromPartial(object.opened)
+      : undefined;
     return message;
   },
 };

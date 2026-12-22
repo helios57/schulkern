@@ -18,17 +18,22 @@ export class KindsApi {
     return answer.types;
   }
 
-  /** Saves the given Arten of a grid (those with an ID change, those without are added); the list after the save and when the server saved it. */
+  /**
+   * Saves the given Arten of a grid (those with an ID change, those without are added); `opened` holds the changed ones as the
+   * form was opened with them. The list after the save and when the server saved it.
+   */
   async save(
     idempotencyKey: string,
     gridId: string,
     types: Pick<OfferingType, 'id' | 'label' | 'kind' | 'colour'>[],
+    opened: OfferingType[],
   ): Promise<{ types: OfferingType[]; savedAt: Date | undefined }> {
     const answer = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.saveOfferingTypes, {
         idempotencyKey,
         gridId,
         types: types.map((t) => ({ ...t, gridId, uses: 0 })),
+        opened,
       }),
     );
     return { types: answer.types, savedAt: answer.savedAt };

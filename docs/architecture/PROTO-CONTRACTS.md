@@ -48,7 +48,7 @@ One package per core area or feature. Feature packages are registered only when 
 | `PERMISSION_DENIED` | `authz` refusal, including an override by someone who does not own the rule |
 | `FAILED_PRECONDITION` | Hard rule only: `MFA_REQUIRED`, `STEP_UP_REQUIRED`, immutable voucher, prerequisite cycle |
 | `ALREADY_EXISTS` | Slot/seat race lost, duplicate run |
-| `ABORTED` | `row_version` conflict (`STALE`): reload and retry |
+| `ABORTED` | `row_version` conflict (`STALE`): reload and retry; `stale`: the settings moved on (`expected_version`), or somebody else changed what the form was opened with (`opened` in `SaveClass`, `SaveOfferingTypes`, `SaveGridGradeRules`, `SaveCoachingSettings` and `SaveLevelWorkloadBands`, `from_site_id` of a moved class or room; a request without it is not compared) |
 | `RESOURCE_EXHAUSTED` | Rate limit or slow-consumer reset (client resyncs) |
 | `UNAVAILABLE` | Server restart (client resumes) |
 

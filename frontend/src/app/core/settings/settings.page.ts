@@ -1,5 +1,15 @@
 import { NgComponentOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, Type, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  Type,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { SchoolClass } from '../../../gen/schulkern/core/v1/people';
@@ -25,6 +35,8 @@ import {
 } from './lists';
 import { SaveNote } from './save-note';
 import { SettingsApi } from './settings.api';
+import { PEOPLE_EVENT } from '../people/people.api';
+import { EventStream } from '../rpc/events';
 import { SessionStore } from '../rpc/session.store';
 import { DAY_SHORT, gridSummary } from './time-windows';
 import { PALETTE, PALETTE_NAMES } from './palette';
@@ -109,6 +121,7 @@ export class SettingsPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(SettingsApi);
   private readonly session = inject(SessionStore);
+  private readonly events = inject(EventStream);
 
   protected readonly value = value;
   protected readonly checked = checked;
@@ -276,7 +289,10 @@ export class SettingsPage {
     effect(() => {
       if (!this.hasNext() && !this.creatingNext()) untracked(() => this.yearView.set('current'));
     });
-    // The classes and their sites: again whenever the settings change (a site save moves classes).
+    // The classes and their sites: again whenever the settings change (a site save moves classes) and whenever a class does
+    // (the card *Klassen* moves one without a new version of the settings), so *Standorte* opens with the sites of now.
+    const live = this.events.of(PEOPLE_EVENT).subscribe(() => void this.loadClasses());
+    inject(DestroyRef).onDestroy(() => live.unsubscribe());
     effect(() => {
       if (!this.settings()) return;
       untracked(() => void this.loadClasses());
@@ -633,7 +649,7 @@ export class SettingsPage {
       const moved = (chosen: Readonly<Record<string, string>>, current: (id: string) => string) =>
         Object.entries(chosen)
           .filter(([id, site]) => site && saved.has(site) && kept.has(site) && site !== current(id))
-          .map(([id, siteId]) => ({ id, siteId }));
+          .map(([id, siteId]) => ({ id, siteId, fromSiteId: current(id) }));
       // What this admin moved: against the places the form opened with, not those another admin set meanwhile.
       const classSite = new Map(Object.entries(this.openedClassSites));
       const roomSite = new Map((this.opened?.rooms ?? []).map((r) => [r.id, r.siteId]));
@@ -679,7 +695,7 @@ export class SettingsPage {
     this.stale.set(null);
     try {
       const created = this.creatingNext();
-      const answer = await this.api.save(request, this.opened, this.openedClassSites);
+      const answer = await this.api.save(request, this.opened);
       this.editing.set(null);
       // The new year is in the settings now: show it, then the form no longer counts as creating.
       if (created) this.yearView.set('next');

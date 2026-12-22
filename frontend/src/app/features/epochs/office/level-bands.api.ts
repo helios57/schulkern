@@ -38,17 +38,19 @@ export class LevelBandsApi {
     return answer.levels;
   }
 
-  /** Saves the whole list of one level; the level after the save and when the server saved it. */
+  /** Saves the whole list of one level (`opened` is the level the form was opened with); the level after the save and when the server saved it. */
   async save(
     idempotencyKey: string,
     levelId: string,
     bands: readonly LevelBand[],
+    opened: LevelBands | undefined,
   ): Promise<{ level: LevelBands | undefined; savedAt: Date | undefined }> {
     const answer = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.saveLevelWorkloadBands, {
         idempotencyKey,
         levelId,
         bands: [...bands],
+        opened,
       }),
     );
     return { level: answer.level, savedAt: answer.savedAt };

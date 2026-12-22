@@ -6,6 +6,7 @@ import { I18n } from '../../../core/i18n/i18n';
 import { GRADES, gradePick, value } from '../../../core/people/labels';
 import { GridRuleNotes } from '../../../core/settings/grid-rule-notes';
 import { SaveNote } from '../../../core/settings/save-note';
+import { StaleSave } from '../../../core/settings/stale';
 import { Button } from '../../../ui/button';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
@@ -50,9 +51,12 @@ export class GridRulesPanel {
   /** A refusal that stands at one row, which may be far above the button. */
   protected readonly atRow = computed(() => Object.keys(this.errors()).some((k) => k !== '0'));
   /** What stands at the button when nothing was saved. */
-  protected readonly unsaved = computed(() =>
-    this.atRow() ? this.i18n.t('settings.error.entry') : (this.errors()[0] ?? ''),
-  );
+  protected readonly unsaved = computed(() => {
+    const stale = this.stale.text();
+    if (stale) return this.i18n.t(stale);
+    return this.atRow() ? this.i18n.t('settings.error.entry') : (this.errors()[0] ?? '');
+  });
+  protected readonly stale = new StaleSave();
   private key = crypto.randomUUID();
   /** The grid whose rules are on the page: set only after a successful load, so nothing can be changed while another grid is shown. */
   private readonly loadedGrid = signal('');
@@ -69,6 +73,7 @@ export class GridRulesPanel {
         this.saved.set([]);
         this.rows.set([]);
         this.errors.set({});
+        this.stale.clear();
         this.note.set('');
         void this.load(grid);
       });
@@ -86,6 +91,15 @@ export class GridRulesPanel {
       console.warn('the rules did not load', error);
       this.failed.set(true);
     }
+  }
+
+  /** Drops what was typed and shows the list as it is now. */
+  protected reload(): Promise<void> {
+    const grid = this.gridId();
+    return this.stale.reload(async () => {
+      const rules = await this.api.list(grid);
+      if (grid === this.gridId()) this.take(rules);
+    });
   }
 
   private take(rules: readonly GridGradeRule[]): void {
@@ -150,13 +164,16 @@ export class GridRulesPanel {
     }
     this.saving.set(true);
     this.note.set('');
+    this.errors.set({});
+    this.stale.clear();
     try {
-      const { rules, savedAt } = await this.api.save(this.key, this.gridId(), toSave(this.rows()));
+      const { rules, savedAt } = await this.api.save(this.key, this.gridId(), toSave(this.rows()), this.saved());
       this.take(rules);
       this.note.set(this.i18n.t('settings.saved', { time: savedAt ? zurichTime(savedAt.toISOString()) : '' }));
     } catch (error) {
       console.warn('saving the rules failed', error);
       this.key = crypto.randomUUID();
+      if (this.stale.refused(error)) return;
       const bad = error instanceof GrpcError && error.code === GrpcStatus.INVALID_ARGUMENT;
       this.errors.set({ 0: this.i18n.t(bad ? 'epochs.rules.error.invalid' : 'epochs.rules.error.failed') });
     } finally {

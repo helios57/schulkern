@@ -20,6 +20,7 @@ import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
 import { PALETTE, PALETTE_NAMES } from '../../../core/settings/palette';
 import { SaveNote } from '../../../core/settings/save-note';
+import { StaleSave } from '../../../core/settings/stale';
 import { Button } from '../../../ui/button';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
@@ -36,6 +37,7 @@ import {
   isDirty,
   kindRefusal,
   mergeRows,
+  openedAfter,
   rowsOf,
   toSave,
   withAdded,
@@ -84,9 +86,12 @@ export class KindsPanel {
   /** A refusal of one row, which may be far above the button. */
   protected readonly atRow = computed(() => Object.keys(this.errors()).some((k) => k !== '0'));
   /** What stands at the button when nothing was saved. */
-  protected readonly unsaved = computed(() =>
-    this.atRow() ? this.i18n.t('settings.error.entry') : (this.errors()[0] ?? ''),
-  );
+  protected readonly unsaved = computed(() => {
+    const stale = this.stale.text();
+    if (stale) return this.i18n.t(stale);
+    return this.atRow() ? this.i18n.t('settings.error.entry') : (this.errors()[0] ?? '');
+  });
+  protected readonly stale = new StaleSave();
   protected readonly dirty = computed(() => isDirty(this.rows(), this.saved(), this.builtin));
   private key = crypto.randomUUID();
   /** The unsaved rows of the grids left behind, so that choosing another grid drops nothing. */
@@ -112,6 +117,7 @@ export class KindsPanel {
       untracked(() => {
         this.stash();
         this.shown = grid;
+        this.stale.clear();
         void this.load(grid);
       });
     });
@@ -119,7 +125,7 @@ export class KindsPanel {
 
   /** Keeps the unsaved rows of the grid that is shown, before another one is loaded. */
   private stash(): void {
-    this.drafts.stash(this.shown, this.loadedGrid(), this.dirty(), this.rows());
+    this.drafts.stash(this.shown, this.loadedGrid(), this.dirty(), this.rows(), this.saved());
   }
 
   private async load(grid: string): Promise<void> {
@@ -130,12 +136,27 @@ export class KindsPanel {
       this.take(types);
       this.loadedGrid.set(grid);
       const draft = this.drafts.restore(grid);
-      if (draft) this.rows.set(draft);
+      if (draft) {
+        // Compared with, and sent as opened, is the list the draft was typed on.
+        this.saved.set(draft.opened);
+        this.rows.set(draft.rows);
+      }
       this.failed.set(false);
     } catch (error) {
       console.warn('the kinds did not load', error);
       this.failed.set(true);
     }
+  }
+
+  /** Drops what was typed and shows the Arten as they are now. */
+  protected reload(): Promise<void> {
+    const grid = this.gridId();
+    return this.stale.reload(async () => {
+      const types = await this.api.list(grid);
+      if (grid !== this.gridId()) return;
+      this.drafts.forget(grid);
+      this.take(types);
+    });
   }
 
   private take(types: readonly OfferingType[]): void {
@@ -147,8 +168,10 @@ export class KindsPanel {
   }
 
   private takeKeeping(types: readonly OfferingType[]): void {
-    this.saved.set(types);
-    this.rows.set(mergeRows(this.rows(), types, this.builtin));
+    const before = this.saved();
+    const draft = this.rows();
+    this.saved.set(openedAfter(draft, types, this.builtin, before));
+    this.rows.set(mergeRows(draft, types, this.builtin, before));
     this.errors.set({});
     this.blocked.set({});
     this.key = crypto.randomUUID();
@@ -216,8 +239,10 @@ export class KindsPanel {
     }
     this.saving.set(true);
     this.note.set('');
+    this.stale.clear();
+    const opened = this.saved().filter((t) => send.some((s) => s.id === t.id));
     try {
-      const { types, savedAt } = await this.api.save(this.key, this.gridId(), send);
+      const { types, savedAt } = await this.api.save(this.key, this.gridId(), send, opened);
       this.take(types);
       this.drafts.forget(this.gridId());
       this.note.set(this.i18n.t('settings.saved', { time: savedAt ? zurichTime(savedAt.toISOString()) : '' }));
@@ -232,6 +257,7 @@ export class KindsPanel {
   /** Puts a refusal next to the row it is about; the draft stays as it was typed. */
   private refused(error: unknown): void {
     this.key = crypto.randomUUID();
+    if (this.stale.refused(error)) return;
     const r =
       error instanceof GrpcError && error.code === GrpcStatus.INVALID_ARGUMENT ? kindRefusal(error.message) : null;
     if (r?.kind === 'taken') {

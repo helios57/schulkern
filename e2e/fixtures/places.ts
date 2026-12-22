@@ -24,6 +24,7 @@ export async function bandOf22(admin: RawRpc): Promise<void> {
     await firstValueFrom(
       admin.transport.request(catalog, catalog.methods.saveLevelWorkloadBands, {
         idempotencyKey: crypto.randomUUID(),
+        opened: undefined,
         levelId: level.levelId,
         bands: [
           { fromTenths: 220, toTenths: 240 },

@@ -15,6 +15,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 )
 
 // The school's classes as a setting (slice 1D.17; REQ-CUST-GOV-029, REQ-TECH-SYS-011; UJ-17.S72, S73, E47,
@@ -59,7 +60,12 @@ type ClassSave struct {
 	TeacherID string
 	// ConfirmNoCoach accepts that students are left without a coach.
 	ConfirmNoCoach bool
+	// Opened is the class as the form was opened with it; nil is not compared.
+	Opened *ClassOpened
 }
+
+// ClassOpened is what a form can change of a class, as it was when the form was opened.
+type ClassOpened struct{ Name, SiteID, TeacherID string }
 
 // ClassSaved is what a save changed, for the live pages and the follow-up of the service.
 type ClassSaved struct {
@@ -141,6 +147,10 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 	}
 	if over {
 		return ClassSaved{}, ErrClassYearOver
+	}
+	// The row is locked: what somebody else saved since the form was opened is never overwritten.
+	if in.Opened != nil && *in.Opened != (ClassOpened{Name: was.name, SiteID: was.site, TeacherID: was.teacher}) {
+		return ClassSaved{}, settings.ErrStale
 	}
 	// The class teacher is checked only when she changes: a class whose teacher was locked meanwhile can still be renamed or moved.
 	if in.TeacherID == was.teacher {

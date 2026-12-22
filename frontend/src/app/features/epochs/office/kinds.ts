@@ -71,20 +71,39 @@ export function rowsOf(types: readonly OfferingType[], builtin: (kind: ModuleKin
 /**
  * The rows after the server's list changed (an Art was removed) while the admin has typed more: the stored list gives
  * the rows and their counts, the draft keeps what was typed in the rows that are still there and the rows not yet saved.
+ * `before` is the list the draft was typed on: a row nobody typed in follows the server.
  */
 export function mergeRows(
   draft: readonly KindRow[],
   types: readonly OfferingType[],
   builtin: (kind: ModuleKind) => string,
+  before: readonly OfferingType[],
 ): KindRow[] {
   const now = rowsOf(types, builtin);
   const out = now.map((fresh) => {
     const mine = draft.find(
       (r) => !r.added && (fresh.id !== '' ? r.id === fresh.id : r.id === '' && r.kind === fresh.kind),
     );
-    return mine ? { ...mine, uses: fresh.uses } : fresh;
+    return mine && isEdited(mine, before, builtin) ? { ...mine, uses: fresh.uses } : fresh;
   });
   return [...out, ...draft.filter((r) => r.added)];
+}
+
+/**
+ * The list a draft is compared with and sent as opened after the server's list changed: a row the admin has typed in keeps the
+ * state she opened it with, so a change of the same Art by somebody else is never overwritten (issue 364).
+ */
+export function openedAfter(
+  draft: readonly KindRow[],
+  types: readonly OfferingType[],
+  builtin: (kind: ModuleKind) => string,
+  before: readonly OfferingType[],
+): OfferingType[] {
+  return types.map((t) => {
+    const mine = draft.find((r) => r.id === t.id);
+    const was = before.find((x) => x.id === t.id);
+    return mine && was && isEdited(mine, before, builtin) ? { ...was, uses: t.uses } : t;
+  });
 }
 
 /** The rows on the page are those of the grid shown: only then may they be changed, saved or removed (never grid A's rows into grid B). */
@@ -97,17 +116,26 @@ export function canEdit(loaded: string, grid: string): boolean {
  * failed or has not finished has no rows of its own to keep), and a grid without changes keeps nothing.
  */
 export class GridDrafts {
-  private readonly rows = new Map<string, KindRow[]>();
+  private readonly rows = new Map<string, { rows: KindRow[]; opened: readonly OfferingType[] }>();
 
-  /** Keeps the rows of `shown` when they are its loaded rows and differ from the saved list; else forgets that grid. */
-  stash(shown: string, loaded: string, dirty: boolean, rows: readonly KindRow[]): void {
+  /**
+   * Keeps the rows of `shown`, with the list they were typed on, when they are its loaded rows and differ from that list; else
+   * forgets that grid.
+   */
+  stash(
+    shown: string,
+    loaded: string,
+    dirty: boolean,
+    rows: readonly KindRow[],
+    opened: readonly OfferingType[],
+  ): void {
     if (shown === '' || loaded !== shown) return;
-    if (dirty) this.rows.set(shown, [...rows]);
+    if (dirty) this.rows.set(shown, { rows: [...rows], opened });
     else this.rows.delete(shown);
   }
 
-  /** The kept rows of a grid, if any. */
-  restore(grid: string): KindRow[] | undefined {
+  /** The kept rows of a grid and the list they were typed on, if any. */
+  restore(grid: string): { rows: KindRow[]; opened: readonly OfferingType[] } | undefined {
     return this.rows.get(grid);
   }
 
@@ -120,6 +148,14 @@ export class GridDrafts {
 /** A new row at the bottom of the list, where the button is (issue 359); once saved it stands with its kind. */
 export function withAdded(rows: readonly KindRow[], kind: ModuleKind): KindRow[] {
   return [...rows, { key: nextKey(), id: '', kind, label: '', colour: 0, uses: 0, added: true }];
+}
+
+/** Whether a row differs from the list it was typed on. */
+function isEdited(r: KindRow, saved: readonly OfferingType[], builtin: (kind: ModuleKind) => string): boolean {
+  const was = saved.find((t) => t.id === r.id && r.id !== '');
+  return was
+    ? (was.label || builtin(was.kind)) !== r.label.trim() || was.colour !== r.colour
+    : r.added || r.label.trim() !== builtin(r.kind) || r.colour !== 0;
 }
 
 /**
@@ -136,11 +172,7 @@ export function toSave(
   // label of its kind along, so the offerings that show the kind keep their label.
   const stored = new Set(saved.map((t) => t.kind));
   for (const r of grouped(rows)) {
-    const was = saved.find((t) => t.id === r.id && r.id !== '');
-    const edited = was
-      ? (was.label || builtin(was.kind)) !== r.label.trim() || was.colour !== r.colour
-      : r.added || r.label.trim() !== builtin(r.kind) || r.colour !== 0;
-    if (edited) {
+    if (isEdited(r, saved, builtin)) {
       // The built-in label, also typed out in full, is stored as no label at all.
       const label = r.label.trim() === builtin(r.kind) ? '' : r.label.trim();
       if (r.added && !stored.has(r.kind) && label !== '') out.push({ id: '', label: '', kind: r.kind, colour: 0 });

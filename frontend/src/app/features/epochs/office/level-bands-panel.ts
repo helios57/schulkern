@@ -5,6 +5,7 @@ import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
 import { BandDraft, bandDrafts, checkBands, formatWs } from '../../../core/settings/bands';
 import { SaveNote } from '../../../core/settings/save-note';
+import { StaleSave } from '../../../core/settings/stale';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
@@ -60,9 +61,14 @@ export class LevelBandsPanel {
   protected readonly wrong = computed(() => this.editing() !== '' && this.tried() && !this.check().bands);
   /** What stands at the button when nothing was saved. */
   protected readonly unsaved = computed(() => {
+    const stale = this.stale.text();
+    if (stale) return this.i18n.t(stale);
     if (this.wrong()) return this.i18n.t('settings.error.entry');
     return this.editing() !== '' && this.saveFailed() ? this.i18n.t('epochs.bands.failed.save') : '';
   });
+  protected readonly stale = new StaleSave();
+  /** The level as its form was opened with it; the server compares its bands (issue 364). */
+  private opened: LevelBands | undefined;
   private key = crypto.randomUUID();
 
   constructor() {
@@ -79,7 +85,7 @@ export class LevelBandsPanel {
       const levels = await this.api.list();
       this.levels.set(levels);
       this.failed.set(false);
-      if (this.editing() && !levels.some((l) => l.levelId === this.editing())) this.editing.set('');
+      if (this.editing() && !levels.some((l) => l.levelId === this.editing())) this.cancel();
     } catch (error) {
       console.warn('the bands did not load', error);
       this.failed.set(true);
@@ -112,6 +118,8 @@ export class LevelBandsPanel {
 
   protected open(level: LevelBands): void {
     this.editing.set(level.levelId);
+    this.opened = level;
+    this.stale.clear();
     this.drafts.set(bandDrafts(level.bands, this.locale()));
     this.tried.set(false);
     this.saveFailed.set(false);
@@ -119,7 +127,20 @@ export class LevelBandsPanel {
     this.key = crypto.randomUUID();
   }
 
+  /** Drops what was typed and opens the level as it is now; a level that is gone closes the form. */
+  protected reload(): Promise<void> {
+    const id = this.editing();
+    return this.stale.reload(async () => {
+      const levels = await this.api.list();
+      this.levels.set(levels);
+      const now = levels.find((l) => l.levelId === id);
+      if (now) this.open(now);
+      else this.cancel();
+    });
+  }
+
   protected cancel(): void {
+    this.stale.clear();
     this.editing.set('');
     this.tried.set(false);
     this.saveFailed.set(false);
@@ -143,8 +164,9 @@ export class LevelBandsPanel {
     const levelId = this.editing();
     if (!bands || !levelId || this.saving()) return;
     this.saving.set(true);
+    this.stale.clear();
     try {
-      const { level, savedAt } = await this.api.save(this.key, levelId, bands);
+      const { level, savedAt } = await this.api.save(this.key, levelId, bands, this.opened);
       if (level && !level.own) this.savedDefaults.set(level.bands);
       if (level) this.levels.update((all) => all.map((l) => (l.levelId === level.levelId ? level : l)));
       this.saved.set({
@@ -156,7 +178,7 @@ export class LevelBandsPanel {
       this.saveFailed.set(false);
     } catch (error) {
       console.warn('the bands were not saved', error);
-      this.saveFailed.set(true);
+      this.saveFailed.set(!this.stale.refused(error));
     } finally {
       this.saving.set(false);
     }

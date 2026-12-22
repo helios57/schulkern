@@ -14,14 +14,17 @@ describe('a save of the settings on a server that moved on', () => {
   ];
   const opened = SchoolSettings.fromPartial({ version: 4n, sites, rooms: [room('r1', 'a'), room('r2', 'a')] });
 
+  /** `classes` are the sites the classes are at now: the server refuses a move from another one (issue 364). */
   function server(now: SchoolSettings, classes: Record<string, string>) {
     const sent: SaveSchoolSettingsRequest[] = [];
+    const stale = () => throwError(() => new GrpcError(GrpcStatus.ABORTED, 'stale'));
     const answers: Record<string, (request: unknown) => Observable<unknown>> = {
       GetSchoolSettings: () => of({ settings: now }),
-      ListClasses: () => of({ classes: Object.entries(classes).map(([id, siteId]) => ({ id, siteId })) }),
       SaveSchoolSettings: (request) => {
         const save = request as SaveSchoolSettingsRequest;
-        if (save.expectedVersion !== now.version) return throwError(() => new GrpcError(GrpcStatus.ABORTED, 'stale'));
+        if (save.expectedVersion !== now.version) return stale();
+        const moves = save.section?.$case === 'sites' ? save.section.sites.classes : [];
+        if (moves.some((m) => m.fromSiteId !== classes[m.id])) return stale();
         sent.push(save);
         return of({ settings: now });
       },
@@ -39,7 +42,8 @@ describe('a save of the settings on a server that moved on', () => {
     return { api: TestBed.inject(SettingsApi), sent };
   }
 
-  const request = (classes: { id: string; siteId: string }[], rooms: { id: string; siteId: string }[] = []) => ({
+  type Move = { id: string; siteId: string; fromSiteId: string };
+  const request = (classes: Move[], rooms: Move[] = []) => ({
     idempotencyKey: 'k',
     section: {
       $case: 'sites' as const,
@@ -51,10 +55,10 @@ describe('a save of the settings on a server that moved on', () => {
     const now = SchoolSettings.fromPartial({ version: 5n, sites, rooms: [room('r2', 'a'), room('r3', 'a')] });
     const s = server(now, { k1: 'a' });
     const moves = [
-      { id: 'r1', siteId: 'b' },
-      { id: 'r2', siteId: 'b' },
+      { id: 'r1', siteId: 'b', fromSiteId: 'a' },
+      { id: 'r2', siteId: 'b', fromSiteId: 'a' },
     ];
-    await s.api.save(request([{ id: 'k1', siteId: 'b' }], moves), opened, { k1: 'a' });
+    await s.api.save(request([{ id: 'k1', siteId: 'b', fromSiteId: 'a' }], moves), opened);
     expect(s.sent).toHaveLength(1);
     expect(s.sent[0]!.section).toMatchObject({
       sites: { rooms: [{ id: 'r2', siteId: 'b' }], classes: [{ id: 'k1', siteId: 'b' }] },
@@ -65,11 +69,11 @@ describe('a save of the settings on a server that moved on', () => {
     for (const version of [4n, 5n]) {
       TestBed.resetTestingModule();
       const s = server(SchoolSettings.fromPartial({ ...opened, version }), { k1: 'b', k2: 'a' });
-      const save = s.api.save(request([{ id: 'k1', siteId: 'a' }]), opened, { k1: 'c', k2: 'a' });
+      const save = s.api.save(request([{ id: 'k1', siteId: 'a', fromSiteId: 'c' }]), opened);
       await expect(save).rejects.toMatchObject({ code: GrpcStatus.ABORTED });
       expect(s.sent).toHaveLength(0);
       // A class somebody else moved that this admin leaves alone is no reason to refuse.
-      await s.api.save(request([{ id: 'k2', siteId: 'b' }]), opened, { k1: 'c', k2: 'a' });
+      await s.api.save(request([{ id: 'k2', siteId: 'b', fromSiteId: 'a' }]), opened);
       expect(s.sent).toHaveLength(1);
     }
   });

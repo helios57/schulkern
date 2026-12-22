@@ -136,7 +136,7 @@ async function twoSites(page: Page, server: Server): Promise<void> {
           $case: 'sites',
           sites: {
             sites: saved.settings!.sites,
-            classes: [{ id: basis.id, siteId: spielhausen.id }],
+            classes: [{ id: basis.id, siteId: spielhausen.id, fromSiteId: '' }],
             rooms: [],
             travel: [],
           },
@@ -175,6 +175,7 @@ const saveClassRaw = (page: Page, server: Server, req: SaveClass) =>
     firstValueFrom(
       rpc.transport.request(people, people.methods.saveClass, {
         idempotencyKey: crypto.randomUUID(),
+        opened: undefined,
         classId: '',
         siteId: '',
         classTeacherId: '',
@@ -577,6 +578,7 @@ test.describe('UJ-17 the school keeps its classes in the settings', () => {
           firstValueFrom(
             rpc.transport.request(people, people.methods.saveClass, {
               idempotencyKey: crypto.randomUUID(),
+              opened: undefined,
               classId: '',
               name: 'Werkgruppe',
               siteId: '',

@@ -42,7 +42,7 @@ describe('what a save of the settings replaces', () => {
     const opened = at(4n, { sites, rooms: [room('r1', 'a'), room('r2', 'a')] });
     const moves = (...ids: string[]) => ({
       $case: 'sites' as const,
-      sites: { sites, classes: [], rooms: ids.map((id) => ({ id, siteId: 'b' })), travel: [] },
+      sites: { sites, classes: [], rooms: ids.map((id) => ({ id, siteId: 'b', fromSiteId: 'a' })), travel: [] },
     });
     // Another admin added a room and moved one this admin leaves alone.
     const more = at(5n, { sites, rooms: [room('r1', 'a'), room('r2', 'b'), room('r3', 'a')] });

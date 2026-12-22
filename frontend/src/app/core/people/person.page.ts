@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+  untracked,
+} from '@angular/core';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { map } from 'rxjs';
@@ -124,10 +133,13 @@ export class PersonPage {
   protected readonly student = computed(() => this.person()?.kind === PersonKind.PERSON_KIND_STUDENT);
   protected readonly guardian = computed(() => this.person()?.kind === PersonKind.PERSON_KIND_GUARDIAN);
   protected readonly staff = computed(() => this.person()?.kind === PersonKind.PERSON_KIND_STAFF);
-  /** The enrolments that stay in the old time grid after a level was saved on the page *Stufe ändern*. */
-  protected readonly levelStayed = signal(
-    Number(inject(Router).currentNavigation()?.extras.state?.['levelStayed'] ?? 0),
-  );
+  /** What the page *Stufe ändern* hands over with the navigation. */
+  private readonly handedOver = Number(inject(Router).currentNavigation()?.extras.state?.['levelStayed'] ?? 0);
+  /** The enrolments that stay in the old time grid after a level was saved there: of that person, never of the next one. */
+  protected readonly levelStayed = linkedSignal<string, number>({
+    source: this.id,
+    computation: (_, before) => (before ? 0 : this.handedOver),
+  });
   /** A level changed or reset: the page loads again at once (the live event follows). */
   protected levelSaved(): void {
     this.api.changes.update((n) => n + 1);

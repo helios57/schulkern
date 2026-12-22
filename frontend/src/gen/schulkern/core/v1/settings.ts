@@ -414,6 +414,11 @@ export interface SiteAssignment {
   id: string;
   /** The ID of the saved site it moves to. */
   siteId: string;
+  /**
+   * The ID of its site when the form was opened. When it is at another site by now, nothing is saved: ABORTED "stale" (a class
+   * changes without a new version of the settings). Empty: not compared.
+   */
+  fromSiteId: string;
 }
 
 /**
@@ -3070,7 +3075,7 @@ export const SubjectList: MessageFns<SubjectList> = {
 };
 
 function createBaseSiteAssignment(): SiteAssignment {
-  return { id: "", siteId: "" };
+  return { id: "", siteId: "", fromSiteId: "" };
 }
 
 export const SiteAssignment: MessageFns<SiteAssignment> = {
@@ -3080,6 +3085,9 @@ export const SiteAssignment: MessageFns<SiteAssignment> = {
     }
     if (message.siteId !== "") {
       writer.uint32(18).string(message.siteId);
+    }
+    if (message.fromSiteId !== "") {
+      writer.uint32(26).string(message.fromSiteId);
     }
     return writer;
   },
@@ -3113,6 +3121,14 @@ export const SiteAssignment: MessageFns<SiteAssignment> = {
             message.siteId = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.fromSiteId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3133,6 +3149,11 @@ export const SiteAssignment: MessageFns<SiteAssignment> = {
         : isSet(object.site_id)
         ? globalThis.String(object.site_id)
         : "",
+      fromSiteId: isSet(object.fromSiteId)
+        ? globalThis.String(object.fromSiteId)
+        : isSet(object.from_site_id)
+        ? globalThis.String(object.from_site_id)
+        : "",
     };
   },
 
@@ -3144,6 +3165,9 @@ export const SiteAssignment: MessageFns<SiteAssignment> = {
     if (message.siteId !== "") {
       obj.siteId = message.siteId;
     }
+    if (message.fromSiteId !== "") {
+      obj.fromSiteId = message.fromSiteId;
+    }
     return obj;
   },
 
@@ -3154,6 +3178,7 @@ export const SiteAssignment: MessageFns<SiteAssignment> = {
     const message = createBaseSiteAssignment();
     message.id = object.id ?? "";
     message.siteId = object.siteId ?? "";
+    message.fromSiteId = object.fromSiteId ?? "";
     return message;
   },
 };

@@ -33,6 +33,7 @@ async function withoutClassTeachers(page: Page, server: Server): Promise<void> {
         firstValueFrom(
           rpc.transport.request(people, people.methods.saveClass, {
             idempotencyKey: crypto.randomUUID(),
+            opened: undefined,
             classId: c.id,
             name: c.name,
             siteId: '',

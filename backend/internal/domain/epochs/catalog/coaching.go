@@ -160,6 +160,14 @@ func (s *Service) SaveCoachingSettings(ctx context.Context, req *epochsv1.SaveCo
 		if err != nil {
 			return err
 		}
+		prev, err := CoachingOf(ctx, tx, grid)
+		if err != nil {
+			return err
+		}
+		before := prev[0]
+		if req.GetOpened() != nil && !sameCoaching(before, req.GetOpened()) && !sameCoaching(before, want) {
+			return ErrStale
+		}
 		kinds, err := windowKinds(ctx, tx, grid)
 		if err != nil {
 			return err
@@ -172,11 +180,6 @@ func (s *Service) SaveCoachingSettings(ctx context.Context, req *epochsv1.SaveCo
 				return status.Error(codes.InvalidArgument, "coaching_fixed_block")
 			}
 		}
-		prev, err := CoachingOf(ctx, tx, grid)
-		if err != nil {
-			return err
-		}
-		before := prev[0]
 		after := &epochsv1.CoachingSettings{GridId: grid, Enabled: want.GetEnabled(), WindowIds: marked, MaxPerWeek: want.GetMaxPerWeek(), NotifyGuardians: want.GetNotifyGuardians()}
 		ordered, err := orderedWindows(ctx, tx, grid, marked)
 		if err != nil {

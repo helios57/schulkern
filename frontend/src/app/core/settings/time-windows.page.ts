@@ -536,7 +536,9 @@ export class TimeWindowsPage {
         this.opened,
       );
       if (answer.warnings.length > 0) {
-        // Another admin made a window in use meanwhile: the draft stays until she loads the new state.
+        // Another admin made a window in use meanwhile: the draft stays until she loads the new state; the page reads it
+        // now, so *Änderungen verwerfen* shows which windows are in use.
+        await this.api.load().catch(() => undefined);
         this.stale.set(true);
         this.saveError.set(this.i18n.t('settings.error.stale'));
         return;

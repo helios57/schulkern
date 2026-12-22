@@ -618,7 +618,7 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.Sav
 				if _, err := uuid.Parse(a.GetSiteId()); err != nil {
 					return nil, false
 				}
-				out = append(out, settings.Assignment{ID: a.GetId(), SiteID: a.GetSiteId()})
+				out = append(out, settings.Assignment{ID: a.GetId(), SiteID: a.GetSiteId(), From: a.GetFromSiteId()})
 			}
 			return out, true
 		}

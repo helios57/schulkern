@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import type { SchoolClass, SiteRef, StaffRef } from '../../../gen/schulkern/core/v1/people';
+import type { ListClassesResponse, SchoolClass, SiteRef, StaffRef } from '../../../gen/schulkern/core/v1/people';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
@@ -13,6 +13,7 @@ import { EventStream } from '../rpc/events';
 import { ClassRefusal, MAX_CLASS_NAME, classRefusal } from './classes';
 import { SaveNote } from './save-note';
 import { SettingsApi } from './settings.api';
+import { StaleSave } from './stale';
 
 /** The form of a class: a new one ('' as ID) or the one with that ID. */
 interface Draft {
@@ -58,6 +59,9 @@ export class ClassesCard {
   /** The refusal of an archiving, shown at the class. */
   protected readonly archiveRefusal = signal<{ id: string; text: string } | null>(null);
   private key = '';
+  /** The class as its form was opened with it; the server compares it (issue 364). */
+  private opened: SchoolClass | undefined;
+  protected readonly stale = new StaleSave();
 
   /** A name is required; the server's refusal of a name stands next to it. */
   protected readonly nameError = computed(() => {
@@ -73,6 +77,8 @@ export class ClassesCard {
   });
   /** What stands at the button when nothing was saved. */
   protected readonly formError = computed(() => {
+    const stale = this.stale.text();
+    if (stale) return this.i18n.t(stale);
     if (this.nameError()) return this.i18n.t('settings.error.entry');
     return this.refusal()?.kind === 'other' ? this.i18n.t('settings.error.save') : '';
   });
@@ -91,11 +97,7 @@ export class ClassesCard {
 
   private async load(): Promise<void> {
     try {
-      const answer = await this.api.classes();
-      this.classes.set(answer.classes);
-      this.archived.set(answer.archived);
-      this.teachers.set(answer.teachers);
-      this.sites.set(answer.sites);
+      this.show(await this.api.classes());
       this.failed.set(false);
     } catch (error) {
       console.warn('the classes did not load', error);
@@ -103,6 +105,24 @@ export class ClassesCard {
     } finally {
       this.loaded.set(true);
     }
+  }
+
+  private show(answer: ListClassesResponse): void {
+    this.classes.set(answer.classes);
+    this.archived.set(answer.archived);
+    this.teachers.set(answer.teachers);
+    this.sites.set(answer.sites);
+  }
+
+  /** Drops what was typed and opens the class as it is now; a class that is gone closes the form. */
+  protected reload(): Promise<void> {
+    const id = this.draft()?.id;
+    return this.stale.reload(async () => {
+      this.show(await this.api.classes());
+      const now = this.classes().find((c) => c.id === id);
+      if (now) this.edit(now);
+      else this.cancel();
+    });
   }
 
   protected siteName(id: string): string {
@@ -125,10 +145,13 @@ export class ClassesCard {
 
   protected edit(c: SchoolClass): void {
     this.open({ id: c.id, name: c.name, siteId: c.siteId, teacherId: c.classTeacherId });
+    this.opened = c;
   }
 
   private open(d: Draft): void {
     this.saved.set(null);
+    this.stale.clear();
+    this.opened = undefined;
     this.key = crypto.randomUUID();
     this.draft.set(d);
     this.tried.set(false);
@@ -138,6 +161,7 @@ export class ClassesCard {
   }
 
   protected cancel(): void {
+    this.stale.clear();
     this.draft.set(null);
     this.noCoach.set(null);
     this.refusal.set(null);
@@ -162,6 +186,7 @@ export class ClassesCard {
     const key = this.key;
     // Another form opened meanwhile: its key is new, and the answer of this one must not close it, mark it or scroll it away.
     const left = () => this.key !== key;
+    this.stale.clear();
     try {
       const answer = await this.api.saveClass({
         idempotencyKey: key,
@@ -170,6 +195,7 @@ export class ClassesCard {
         siteId: d.siteId,
         classTeacherId: d.teacherId,
         confirmNoCoach: confirm,
+        opened: this.opened,
       });
       if (!left()) {
         this.draft.set(null);
@@ -184,6 +210,10 @@ export class ClassesCard {
     } catch (error) {
       console.warn('saving the class failed', error);
       if (left()) return;
+      if (this.stale.refused(error)) {
+        this.noCoach.set(null);
+        return;
+      }
       const r = error instanceof GrpcError ? classRefusal(error.message) : ({ kind: 'other' } as const);
       if (r.kind === 'noCoach' && error instanceof GrpcError && error.code === GrpcStatus.FAILED_PRECONDITION) {
         this.noCoach.set(r.names);

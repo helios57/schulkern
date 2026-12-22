@@ -153,9 +153,18 @@ func (s *Service) SaveLevelWorkloadBands(ctx context.Context, req *epochsv1.Save
 		if err != nil {
 			return err
 		}
-		before, _, err := LevelBands(ctx, tx, req.GetLevelId())
+		before, own, err := LevelBands(ctx, tx, req.GetLevelId())
 		if err != nil {
 			return err
+		}
+		after := bands
+		if len(after) == 0 {
+			after = DefaultBands()
+		}
+		current := levelBandsProto("", "", before, own)
+		if o := req.GetOpened(); o != nil && !proto.Equal(current, &epochsv1.LevelBands{Bands: o.GetBands(), Own: o.GetOwn()}) &&
+			!proto.Equal(current, levelBandsProto("", "", after, len(bands) > 0)) {
+			return ErrStale
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM level_workload_bands WHERE level_id = $1::uuid`, req.GetLevelId()); err != nil {
 			return err
@@ -165,10 +174,6 @@ func (s *Service) SaveLevelWorkloadBands(ctx context.Context, req *epochsv1.Save
 				VALUES ($1::uuid, $2, $3::numeric(3,1), $4::numeric(3,1))`, req.GetLevelId(), i+1, tenthsText(b.From), tenthsText(b.To)); err != nil {
 				return err
 			}
-		}
-		after := bands
-		if len(after) == 0 {
-			after = DefaultBands()
 		}
 		if settings.BandsJSON(before) != settings.BandsJSON(after) {
 			if err := audit.Append(ctx, tx, now, audit.Entry{

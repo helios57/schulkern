@@ -40,6 +40,7 @@ export async function saveArten(
   const saved = await firstValueFrom(
     rpc.transport.request(catalog, catalog.methods.saveOfferingTypes, {
       idempotencyKey: crypto.randomUUID(),
+      opened: [],
       gridId: grid,
       types: list.map((t) => ({ id: '', gridId: grid, label: t.label, kind: t.kind, colour: t.colour, uses: 0 })),
     }),

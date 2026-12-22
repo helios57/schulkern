@@ -17,14 +17,20 @@ export class GridRulesApi {
     return answer.rules;
   }
 
-  /** Saves the whole list of a grid; the rules after the save and when the server saved them. */
+  /** Saves the whole list of a grid (`opened` is the list the form was opened with); the rules after the save and when the server saved them. */
   async save(
     idempotencyKey: string,
     gridId: string,
     rules: GridGradeRule[],
+    opened: readonly GridGradeRule[],
   ): Promise<{ rules: GridGradeRule[]; savedAt: Date | undefined }> {
     const answer = await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.saveGridGradeRules, { idempotencyKey, gridId, rules }),
+      this.transport.request(this.service, this.service.methods.saveGridGradeRules, {
+        idempotencyKey,
+        gridId,
+        rules,
+        opened: { rules: [...opened] },
+      }),
     );
     return { rules: answer.rules, savedAt: answer.savedAt };
   }

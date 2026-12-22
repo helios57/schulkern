@@ -24,6 +24,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -577,6 +578,8 @@ func (s *Service) commandError(err error, what string) error {
 		return status.Error(codes.InvalidArgument, strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "))
 	case errors.Is(err, ErrEmailTaken):
 		return status.Error(codes.AlreadyExists, "email")
+	case errors.Is(err, settings.ErrStale):
+		return status.Error(codes.Aborted, "stale")
 	case errors.Is(err, ErrConflict):
 		return status.Error(codes.Aborted, "conflict")
 	case errors.Is(err, ErrNotFound):

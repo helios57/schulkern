@@ -1534,7 +1534,10 @@ type SiteAssignment struct {
 	// The ID of the class (of the current school year) or room that moves.
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// The ID of the saved site it moves to.
-	SiteId        string `protobuf:"bytes,2,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
+	SiteId string `protobuf:"bytes,2,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
+	// The ID of its site when the form was opened. When it is at another site by now, nothing is saved: ABORTED "stale" (a class
+	// changes without a new version of the settings). Empty: not compared.
+	FromSiteId    string `protobuf:"bytes,3,opt,name=from_site_id,json=fromSiteId,proto3" json:"from_site_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1579,6 +1582,13 @@ func (x *SiteAssignment) GetId() string {
 func (x *SiteAssignment) GetSiteId() string {
 	if x != nil {
 		return x.SiteId
+	}
+	return ""
+}
+
+func (x *SiteAssignment) GetFromSiteId() string {
+	if x != nil {
+		return x.FromSiteId
 	}
 	return ""
 }
@@ -2943,10 +2953,12 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\bRoomList\x12-\n" +
 	"\x05rooms\x18\x01 \x03(\v2\x17.schulkern.core.v1.RoomR\x05rooms\"E\n" +
 	"\vSubjectList\x126\n" +
-	"\bsubjects\x18\x01 \x03(\v2\x1a.schulkern.core.v1.SubjectR\bsubjects\"9\n" +
+	"\bsubjects\x18\x01 \x03(\v2\x1a.schulkern.core.v1.SubjectR\bsubjects\"[\n" +
 	"\x0eSiteAssignment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
-	"\asite_id\x18\x02 \x01(\tR\x06siteId\"T\n" +
+	"\asite_id\x18\x02 \x01(\tR\x06siteId\x12 \n" +
+	"\ffrom_site_id\x18\x03 \x01(\tR\n" +
+	"fromSiteId\"T\n" +
 	"\n" +
 	"SiteTravel\x12\x15\n" +
 	"\x06site_a\x18\x01 \x01(\tR\x05siteA\x12\x15\n" +

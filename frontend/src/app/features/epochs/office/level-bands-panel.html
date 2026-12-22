@@ -109,7 +109,9 @@
       badId="settings.bands.failed"
       [saved]="savedText()"
       [failed]="unsaved()"
-      [jump]="wrong()"
+      [jump]="!stale.is() && wrong()"
+      [stale]="stale.is()"
+      (reload)="reload()"
     />
     @if (saved(); as s) {
       @if (s.defaults) {

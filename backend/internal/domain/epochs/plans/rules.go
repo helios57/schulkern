@@ -316,6 +316,15 @@ func (r *RuleService) SaveGridGradeRules(ctx context.Context, req *epochsv1.Save
 			out.Rules, err = ruleList(ctx, tx, now, grid)
 			return err
 		}
+		if req.GetOpened() != nil {
+			opened := map[key]bool{}
+			for _, x := range req.GetOpened().GetRules() {
+				opened[key{x.GetGrade(), x.GetSiteId()}] = true
+			}
+			if len(opened) != len(before) || slices.ContainsFunc(before, func(b ruleRow) bool { return !opened[key{b.grade, b.site}] }) {
+				return catalog.ErrStale
+			}
+		}
 		was, err := sightOf(ctx, tx, now, grid)
 		if err != nil {
 			return err
