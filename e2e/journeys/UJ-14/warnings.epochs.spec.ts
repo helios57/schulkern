@@ -292,6 +292,14 @@ test.describe('UJ-14 warnings wait for a decision', () => {
     await expect(page.getByTestId('browse.empty')).toContainText('Kein Modul passt zu deiner Suche.');
     await expect(page.getByTestId('browse.card')).toHaveCount(0);
     await shot('UJ-14.E11', 'Browse');
+    // The module pages are the staff's: every address of them that she types ends on her start page.
+    for (const path of ['/modules', '/modules/offerings', `/modules/offerings/${personal}`, '/modules/new']) {
+      await page.goto(path);
+      await expect(page).toHaveURL('/');
+    }
+    // Without an ID the office gets the list of the offerings.
+    await office.goto('/modules/offerings');
+    await expect(office).toHaveURL('/modules/catalog');
     const own = await rawRpc(page.request, server.url);
     try {
       const grid = await firstValueFrom(

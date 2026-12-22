@@ -53,6 +53,8 @@ const officeToCatalog: CanActivateFn = (route) =>
 export const epochsRoutes: Routes = [
   {
     path: '',
+    // The staff's area: for a family, whoever types the address, it matches nothing and ends on the start page (UJ-17.E7).
+    canMatch: [officeOrTeacher],
     providers: [
       EpochsApi,
       ModulesApi,
@@ -99,6 +101,8 @@ export const epochsRoutes: Routes = [
         canMatch: [officeOrTeacher],
         loadComponent: () => import('./office/day-sheet.page').then((m) => m.DaySheetPage),
       },
+      // Without an ID there is no offering: the list of them.
+      { path: 'offerings', pathMatch: 'full', redirectTo: 'catalog' },
       {
         path: 'offerings/:id',
         canMatch: [officeOnly],

@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanMatchFn, LoadChildren, Routes } from '@angular/router';
+import { CanMatchFn, Routes } from '@angular/router';
 import { familyOnly, teacherOnly } from '../people/office';
 import { SessionStore } from '../rpc/session.store';
 
@@ -7,7 +7,7 @@ import { SessionStore } from '../rpc/session.store';
 export interface FeatureEntry {
   /** The feature's name as WhoAmI lists it (SCHULKERN_FEATURES). */
   feature: string;
-  loadChildren: LoadChildren;
+  loadChildren: () => Promise<Routes>;
 }
 
 /**
@@ -64,12 +64,16 @@ export const featureOn =
     return session.features().includes(name);
   };
 
-/** The routes of the catalog's features, for the signed-in shell's children. */
+/**
+ * The routes of the catalog's features, for the signed-in shell's children. An address of a feature that is no page for the view ends on
+ * the start page. Without that last route the bare address of an area (/modules, /exports) would be an empty page for whoever has none
+ * there: the router takes a path as matched when nothing of the address is left, although no child matched.
+ */
 export function featureRoutes(catalog: Readonly<Record<string, FeatureEntry>> = featureCatalog): Routes {
   return Object.entries(catalog).map(([path, entry]) => ({
     path,
     canMatch: [featureOn(entry.feature)],
-    loadChildren: entry.loadChildren,
+    loadChildren: async () => [...(await entry.loadChildren()), { path: '**', redirectTo: '/' }],
   }));
 }
 

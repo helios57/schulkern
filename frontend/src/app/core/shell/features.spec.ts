@@ -48,6 +48,11 @@ describe('feature routes', () => {
                 return Promise.resolve([{ path: '', component: FixturePage }]);
               },
             },
+            // Pages of the staff only.
+            staff: {
+              feature: 'fixture',
+              loadChildren: () => Promise.resolve([{ path: '', component: FixturePage, canMatch: [() => false] }]),
+            },
           }),
           { path: '**', component: FallbackPage },
         ]),
@@ -107,5 +112,14 @@ describe('feature routes', () => {
     expect(harness.routeNativeElement?.querySelector('[data-e2e="fallback.page"]')).not.toBeNull();
     expect(TestBed.inject(Router).url).toBe('/fixture');
     expect(loads()).toBe(0);
+  });
+
+  it('ends on the start page, never on an empty one, at an address of a feature that has no page for the view', async () => {
+    const { harness } = await setUp(['fixture']);
+    for (const url of ['/staff', '/staff/offerings', '/fixture/nowhere']) {
+      await harness.navigateByUrl(url);
+      expect(harness.routeNativeElement?.querySelector('[data-e2e="fallback.page"]')).not.toBeNull();
+      expect(TestBed.inject(Router).url).toBe('/');
+    }
   });
 });
