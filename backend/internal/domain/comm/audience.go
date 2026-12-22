@@ -38,6 +38,9 @@ func audienceOf(name string) commv1.AudienceKind {
 	return commv1.AudienceKind_AUDIENCE_KIND_UNSPECIFIED
 }
 
+// maxNames is how long the names of the offerings of an announcement are at most.
+const maxNames = 600
+
 // maxNamed is how many levels, classes or children an audience names at most; a whole school is SCHOOL.
 const maxNamed = 200
 
@@ -73,12 +76,12 @@ func parseAudience(in *commv1.Audience) (audience, error) {
 }
 
 // mayWriteTo checks that the caller may write to the audience (PROFILES §3, row "Announcements"): the office to everyone, a teacher to
-// the classes she is the class teacher of, her coachees, or a group of these children.
-func mayWriteTo(ctx context.Context, db querier, p session.Principal, day time.Time, a audience) error {
+// the classes she is the class teacher of, her coachees, the participants of her offerings (Service.chosen), or a group of these children.
+func (s *Service) mayWriteTo(ctx context.Context, db querier, p session.Principal, day time.Time, a audience) error {
 	switch {
-	case isOffice(p) && a.kind != toCoachees:
+	case isOffice(p) && a.kind != toCoachees && a.kind != toOffering:
 		return nil
-	case a.kind == toCoachees && (p.Roles.Has(authz.RoleTeacher) || isAdmin(p)):
+	case (a.kind == toCoachees || a.kind == toOffering) && (p.Roles.Has(authz.RoleTeacher) || isAdmin(p)):
 		return nil
 	case a.kind == toClasses:
 		var foreign bool
@@ -90,7 +93,7 @@ func mayWriteTo(ctx context.Context, db querier, p session.Principal, day time.T
 			return nil
 		}
 	case a.kind == toGroup:
-		mine, err := ownStudents(ctx, db, day, p.UserID)
+		mine, err := s.ownStudents(ctx, db, day, p.UserID)
 		if err != nil {
 			return err
 		}
@@ -105,15 +108,22 @@ func mayWriteTo(ctx context.Context, db querier, p session.Principal, day time.T
 	return denied("audience")
 }
 
-// ownStudents are the children a teacher writes to one by one: her own coachees and those of the classes she is the class teacher of. A
-// deputy decides for the coachees of a colleague, but she does not write to them as if they were hers.
-func ownStudents(ctx context.Context, db querier, day time.Time, userID string) ([]string, error) {
+// ownStudents are the children a teacher writes to one by one: her own coachees, those of the classes she is the class teacher of and the
+// participants of her offerings. A deputy decides for the coachees of a colleague, but she does not write to them as if they were hers.
+func (s *Service) ownStudents(ctx context.Context, db querier, day time.Time, userID string) ([]string, error) {
 	own, err := people.OwnCoachees(ctx, db, day, userID)
 	if err != nil {
 		return nil, err
 	}
 	class, err := column(ctx, db, `
 		SELECT e.student_id::text FROM student_enrollments e JOIN classes c USING (class_id) WHERE e.active_period @> $2::date AND c.class_teacher_user_id = $1::uuid`, userID, iso(day))
+	if err != nil {
+		return nil, err
+	}
+	groups, err := s.People.Taught(ctx, db, day, userID)
+	for _, g := range groups {
+		class = append(class, g.Students...)
+	}
 	return append(own, class...), err
 }
 
@@ -123,9 +133,6 @@ func (a audience) known(ctx context.Context, db querier) error {
 		toLevels:  `SELECT count(*) FROM school_levels WHERE level_id = ANY($1::uuid[])`,
 		toClasses: `SELECT count(*) FROM classes WHERE class_id = ANY($1::uuid[])`,
 		toGroup:   `SELECT count(*) FROM students WHERE student_id = ANY($1::uuid[])`,
-	}
-	if a.kind == toOffering {
-		return invalid("audience") // the conferences alone, which ask the feature that knows it (addressed)
 	}
 	sql, named := tables[a.kind]
 	if !named {
@@ -160,8 +167,9 @@ func (a audience) students(ctx context.Context, db querier, day time.Time, autho
 	return people.OwnCoachees(ctx, db, day, author)
 }
 
-// reach checks an audience for the caller and resolves it; one without a child is INVALID_ARGUMENT.
-func reach(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, a audience, author string) ([]string, error) {
+// reach checks an audience for the caller and resolves it; one without a child is INVALID_ARGUMENT. Offerings are those of the author, and give
+// the audience their names.
+func (s *Service) reach(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, a *audience, author string) ([]string, error) {
 	day, err := schoolDay(ctx, tx, dayOf(now))
 	if err != nil {
 		return nil, err
@@ -169,10 +177,21 @@ func reach(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, a
 	if err := a.known(ctx, tx); err != nil {
 		return nil, err
 	}
-	if err := mayWriteTo(ctx, tx, p, day, a); err != nil {
+	if err := s.mayWriteTo(ctx, tx, p, day, *a); err != nil {
 		return nil, err
 	}
-	list, err := a.students(ctx, tx, day, author)
+	var list []string
+	if a.kind == toOffering {
+		var ok bool
+		if a.group, list, ok, err = s.chosen(ctx, tx, now, author, a.ids); err == nil && !ok {
+			err = denied("audience")
+		}
+		if long := []rune(a.group); len(long) > maxNames {
+			a.group = string(long[:maxNames-1]) + "…"
+		}
+	} else {
+		list, err = a.students(ctx, tx, day, author)
+	}
 	if err == nil && len(list) == 0 {
 		err = invalid("audience")
 	}
@@ -271,12 +290,22 @@ func (s AnnouncementService) GetAnnouncementForm(ctx context.Context, req *commv
 			return err
 		}
 		out.AttachmentTypes, out.AttachmentMaxMb = r.types, int32(r.maxMB)
-		return choices(ctx, tx, p.InView(req.GetView()), now, out)
+		p = p.InView(req.GetView())
+		if err := s.choices(ctx, tx, p, now, out); err != nil || !p.Roles.Has(authz.RoleTeacher) {
+			return err
+		}
+		groups, err := s.taught(ctx, tx, now, p.UserID)
+		if len(groups) > 0 {
+			// Before the group of her own, which is the last choice.
+			at := max(0, len(out.Kinds)-1)
+			out.Kinds, out.Offerings = slices.Insert(out.Kinds, at, toOffering), offeringOptions(groups)
+		}
+		return err
 	})
 }
 
 // choices fills the audiences the caller may choose.
-func choices(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, out *commv1.GetAnnouncementFormResponse) error {
+func (s *Service) choices(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, out *commv1.GetAnnouncementFormResponse) error {
 	day, err := schoolDay(ctx, tx, dayOf(now))
 	if err != nil {
 		return err
@@ -309,7 +338,7 @@ func choices(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time,
 		if len(own) > 0 {
 			out.Kinds = append(out.Kinds, toCoachees)
 		}
-		if mine, err = ownStudents(ctx, tx, day, p.UserID); err != nil {
+		if mine, err = s.ownStudents(ctx, tx, day, p.UserID); err != nil {
 			return err
 		}
 	}
@@ -364,7 +393,7 @@ func (s AnnouncementService) CountAudience(ctx context.Context, req *commv1.Coun
 			}
 			author = d.author
 		}
-		list, err := reach(ctx, tx, p, now, a, author)
+		list, err := s.reach(ctx, tx, p, now, &a, author)
 		if err != nil {
 			return err
 		}

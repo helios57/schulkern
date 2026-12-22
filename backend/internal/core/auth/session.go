@@ -60,7 +60,10 @@ func openSession(ctx context.Context, tx dbtx, now time.Time, userID, method str
 			return Tokens{}, "", errRecovering
 		}
 	}
-	if _, err := tx.Exec(ctx, `DELETE FROM auth_sessions WHERE user_id = $1::uuid AND refresh_expires_at <= $2`, userID, now); err != nil {
+	// One that ran out on a device with pushes stays, dead as it is, until the device comes back (push.Renew) or is signed out: every end of a
+	// session deletes the pushes with it, and running out is none.
+	if _, err := tx.Exec(ctx, `DELETE FROM auth_sessions s WHERE s.user_id = $1::uuid AND s.refresh_expires_at <= $2
+		AND NOT EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.session_id = s.session_id)`, userID, now); err != nil {
 		return Tokens{}, "", err
 	}
 	refresh := newToken()

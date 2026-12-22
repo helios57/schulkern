@@ -212,8 +212,8 @@
   "api.docs.errors.warningcodes": "Warnungen: {codes}",
   "api.docs.mark.nokey": "Ohne Idempotenz-Schlüssel: nicht blind wiederholen",
   "calendar.title": "Kalender exportieren",
-  "calendar.text.student": "Deine bestätigten Module mit festem Zeitpunkt für alle Wochen der laufenden und der kommenden Epochen. Die Einträge zeigen nur Titel, Zeit und Raum.",
-  "calendar.text.family": "Familienkalender für {names} mit den bestätigten Modulen. Jeder Eintrag beginnt mit dem Vornamen des Kindes und zeigt nur Titel, Zeit und Raum.",
+  "calendar.text.student": "Alles mit einem festen Tag für dich: deine bestätigten Module für alle Wochen der laufenden und der kommenden Epochen und was die Schule sonst einträgt. Die Einträge zeigen nur Titel, Zeit und Ort.",
+  "calendar.text.family": "Familienkalender für {names} mit allem, was die Schule für deine Kinder einträgt. Jeder Eintrag beginnt mit dem Vornamen des Kindes und zeigt nur Titel, Zeit und Ort.",
   "calendar.text.teacher": "Deine Angebote und die festen Blöcke (zum Beispiel Coaching) für alle Wochen der laufenden und der kommenden Epochen. Die Einträge zeigen nur Titel, Zeit und Raum.",
   "calendar.left": "Du bist zurzeit nicht eingeschrieben. Ein Abo-Link zeigt darum nichts an.",
   "calendar.download": ".ics herunterladen",
@@ -243,5 +243,15 @@
   "notify.help": "Sofort: eine kurze E-Mail pro Mitteilung. Täglich: eine Zusammenfassung um 18:00. Portal: keine E-Mail.",
   "notify.fixed": "Hinweise zu deinem Konto (Sperre, Rollen, Anmeldung), Notfall-Rundmails und Vermisstmeldungen kommen immer per E-Mail.",
   "notify.failed": "Die Wahl konnte nicht gespeichert werden. Versuche es noch einmal.",
-  "notify.demo": "In der Demo teilen alle Besucher dasselbe Konto, darum wird die Wahl hier nicht gespeichert."
+  "notify.demo": "In der Demo teilen alle Besucher dasselbe Konto, darum wird die Wahl hier nicht gespeichert.",
+  "push.title": "Push auf diesem Gerät",
+  "push.text": "Kurzer Hinweis ohne Namen und Details, zu allem, was du sofort per E-Mail bekommst. Er kommt auch, wenn du hier länger nicht angemeldet warst; ein Tipp darauf führt dann zuerst zur Anmeldung.",
+  "push.apple": "Auf iPhone und iPad geht das nur in der App auf dem Home-Bildschirm: in Safari auf «Teilen» tippen, dann auf «Zum Home-Bildschirm». In der App meldest du dich mit E-Mail-Adresse und Passwort an, denn der Anmeldelink öffnet Safari. Lege das Passwort vorher hier im Konto fest. E-Mails kommen weiterhin.",
+  "push.unsupported": "Dieser Browser kann kein Push.",
+  "push.denied": "Dein Browser blockiert Mitteilungen dieser Seite. Erlaube sie in seinen Einstellungen und lade die Seite neu.",
+  "push.saved.on": "Gespeichert: Push auf diesem Gerät ein. Er endet, wenn du dich hier abmeldest, wenn sich hier jemand anderes anmeldet, wenn dieses Gerät abgemeldet wird und nach 90 Tagen ohne Besuch.",
+  "push.saved.off": "Gespeichert: Push auf diesem Gerät aus.",
+  "push.failed": "Push konnte nicht umgestellt werden. Versuche es noch einmal.",
+  "push.dismissed": "Der Browser hat keine Erlaubnis bekommen. Schalte Push noch einmal ein und wähle in der Frage des Browsers «Zulassen».",
+  "push.refused": "Push ist aus, weil der Dienst deines Browsers nichts mehr angenommen hat. Du kannst ihn hier neu einschalten."
 }

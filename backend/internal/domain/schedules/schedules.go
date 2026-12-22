@@ -31,6 +31,9 @@ func Feature() feature.Feature {
 			if r.HalfDays != nil {
 				r.HalfDays.SetPresence(presence{})
 			}
+			if r.Calendar != nil {
+				r.Calendar.Add(CalendarSource{})
+			}
 			RegisterTopics()
 			if r.Topics != nil {
 				r.Topics.Register(Name, i18n.NoticeCategorySchedules)

@@ -22,11 +22,15 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/push"
 	"github.com/helios57/schulkern/backend/internal/crypto"
+	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/httpapi"
+	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
@@ -372,4 +376,55 @@ func callAPI(t *testing.T, base, secret, fullMethod string) (int, string) {
 	defer res.Body.Close()
 	body, _ := io.ReadAll(res.Body)
 	return res.StatusCode, string(body)
+}
+
+// A push is read on a locked phone, by anybody: its text is the topic of the kind and never what a renderer writes, which can name a child. A new
+// kind of notice needs a topic of its own (notify.RegisterTopic).
+func TestNotices_everyKindHasANeutralTopic(t *testing.T) {
+	var names []string
+	for _, f := range Catalog() {
+		names = append(names, f.Name)
+	}
+	x := startInstallation(t, testfx.NewPool(t), names, nil)
+	kinds := x.app.notices.Kinds()
+	if len(kinds) < 60 {
+		t.Fatalf("only %d kinds", len(kinds))
+	}
+	for kind := range kinds {
+		for _, l := range i18n.Locales {
+			topic, known := notify.NeutralTopic(l, kind)
+			if !known || topic == "" || strings.ContainsAny(topic, "{}·") {
+				t.Errorf("%s in %s: %q, known %v", kind, l, topic, known)
+			}
+			text, err := push.Text(l, kind, "01a29e53-d6f6-7d80-b6c7-47448ca07b82")
+			if err != nil || string(text) != `{"title":"`+topic+`","url":"/notifications/01a29e53-d6f6-7d80-b6c7-47448ca07b82","tag":"01a29e53-d6f6-7d80-b6c7-47448ca07b82"}` {
+				t.Errorf("%s in %s: %s, %v", kind, l, text, err)
+			}
+		}
+	}
+}
+
+// The calendar of a child holds what the enabled features know (ADR-24): core's holidays alone, and the half-days as soon as the school switches
+// them on.
+func TestCalendar_followsTheFeatures(t *testing.T) {
+	for _, c := range []struct {
+		features []string
+		kinds    string
+	}{{[]string{"comm"}, "holiday"}, {[]string{"comm", "schedules"}, "holiday lesson"}} {
+		in := startInstallation(t, testfx.NewPool(t), c.features, nil)
+		var got commv1.GetChildCalendarResponse
+		if code, msg := in.socket().Unary("/schulkern.comm.v1.ChildCalendarService/GetChildCalendar", &commv1.GetChildCalendarRequest{
+			From: &commonv1.LocalDate{Year: 2027, Month: 2, Day: 15}, Until: &commonv1.LocalDate{Year: 2027, Month: 2, Day: 28}}, &got); code != 0 {
+			t.Fatalf("%v: %d %s", c.features, code, msg)
+		}
+		var kinds []string
+		for _, e := range got.Entries {
+			kinds = append(kinds, e.Kind)
+		}
+		slices.Sort(kinds)
+		if text := strings.Join(slices.Compact(kinds), " "); text != c.kinds {
+			t.Errorf("%v: %s, want %s", c.features, text, c.kinds)
+		}
+		in.stop()
+	}
 }

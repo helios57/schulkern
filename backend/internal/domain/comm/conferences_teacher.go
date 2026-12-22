@@ -183,20 +183,26 @@ func (s ConferenceService) GetConferenceForm(ctx context.Context, req *commv1.Ge
 			return err
 		}
 		form := &commv1.GetAnnouncementFormResponse{}
-		if err := choices(ctx, tx, teacher, now, form); err != nil {
+		if err := s.choices(ctx, tx, teacher, now, form); err != nil {
 			return err
 		}
 		out.Kinds, out.Classes, out.Students = form.Kinds, form.Classes, form.Students
 		// Whom she teaches beyond them: a subject teacher without a class offers slots to these families.
 		groups, err := s.taught(ctx, tx, now, teacher.UserID)
-		for _, g := range groups {
-			out.Offerings = append(out.Offerings, &commv1.AudienceOption{Id: g.ID, Name: g.Name})
-		}
+		out.Offerings = offeringOptions(groups)
 		if len(groups) > 0 {
 			out.Kinds = append(out.Kinds, toOffering)
 		}
 		return err
 	})
+}
+
+func offeringOptions(groups []people.TaughtGroup) []*commv1.AudienceOption {
+	var out []*commv1.AudienceOption
+	for _, g := range groups {
+		out = append(out, &commv1.AudienceOption{Id: g.ID, Name: g.Name})
+	}
+	return out
 }
 
 // taught are the groups a feature with lessons knows of the teacher on the school day.
@@ -208,7 +214,7 @@ func (s *Service) taught(ctx context.Context, tx pgx.Tx, now time.Time, teacher 
 	return s.People.Taught(ctx, tx, day, teacher)
 }
 
-// chosen are the groups of the teacher that an audience names, with the name of the audience and the students; ok is false when one of
+// chosen are the groups of the teacher ("" for any teacher) that an audience names, with the name of the audience and the students; ok is false when one of
 // them is not hers.
 func (s *Service) chosen(ctx context.Context, tx pgx.Tx, now time.Time, teacher string, ids []string) (name string, students []string, ok bool, err error) {
 	groups, err := s.taught(ctx, tx, now, teacher)
@@ -273,15 +279,7 @@ func (s ConferenceService) PublishConferences(ctx context.Context, req *commv1.P
 		if err != nil {
 			return err
 		}
-		var students []string
-		if a.kind == toOffering {
-			var ok bool
-			if a.group, students, ok, err = s.chosen(ctx, tx, now, teacher.UserID, a.ids); err == nil && !ok {
-				err = denied("audience")
-			}
-		} else {
-			students, err = reach(ctx, tx, teacher, now, a, teacher.UserID)
-		}
+		students, err := s.reach(ctx, tx, teacher, now, &a, teacher.UserID)
 		if err != nil {
 			return err
 		}

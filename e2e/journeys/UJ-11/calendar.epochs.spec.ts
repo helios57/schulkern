@@ -11,6 +11,7 @@ import {
   feedEvents,
   parseIcs,
   shownLink,
+  timed,
 } from '../../fixtures/calendar';
 import { signInByLink } from '../../fixtures/login';
 import { NORA } from '../../fixtures/coach';
@@ -47,12 +48,12 @@ test.describe('UJ-11 the family calendar', () => {
     await expect(section).toHaveCount(1);
     await expect(section).toHaveAttribute('data-kind', 'family');
     await expect(mirjam.getByTestId('cal.text')).toHaveText(
-      `Familienkalender für Leo und ${NORA.firstName} mit den bestätigten Modulen. Jeder Eintrag beginnt mit dem Vornamen des Kindes und zeigt nur Titel, Zeit und Raum.`,
+      `Familienkalender für Leo und ${NORA.firstName} mit allem, was die Schule für deine Kinder einträgt. Jeder Eintrag beginnt mit dem Vornamen des Kindes und zeigt nur Titel, Zeit und Ort.`,
     );
     await shot('UJ-11.S11', 'Account', mirjam);
 
     const file = parseIcs(await downloadedFile(mirjam));
-    const titles = new Set(file.events.map((e) => e.summary));
+    const titles = new Set(timed(file.events).map((e) => e.summary));
     expect(titles).toEqual(
       new Set([
         'Leo: Holzwerkstatt I',
@@ -61,7 +62,9 @@ test.describe('UJ-11 the family calendar', () => {
         `${NORA.firstName}: Geografie: Alpen · G1`,
       ]),
     );
-    expect(file.events).toHaveLength(4 * 8);
+    expect(timed(file.events)).toHaveLength(4 * 8);
+    // The holidays of the school stand there once, without a name.
+    expect(datesOf(file.events, 'Herbstferien')).toEqual(['2026-10-12']);
     expect(datesOf(file.events, 'Leo: Holzwerkstatt I')).toEqual(epoch2Days(4));
     expect(datesOf(file.events, `${NORA.firstName}: Holzwerkstatt II`)).toEqual(epoch2Days(2));
     expect(file.events.find((e) => e.summary === `${NORA.firstName}: Holzwerkstatt II`)!.location).toBe(

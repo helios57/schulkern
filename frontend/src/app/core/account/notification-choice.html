@@ -1,4 +1,4 @@
-@if (ready() && (topics().length > 0 || failed() || demo())) {
+@if (ready() && (topics().length > 0 || failed() || demo() || push.offered())) {
   <section class="sk-card sk-vstack sk-notify" aria-labelledby="notify-title" data-e2e="account.notify">
     <div class="sk-vstack sk-notify-head">
       <h2 class="sk-h3" id="notify-title">{{ i18n.t('account.notify.title') }}</h2>
@@ -27,6 +27,9 @@
     <div class="sk-help sk-m0">{{ i18n.t('account.notify.help') }}</div>
     <p class="sk-xs sk-muted sk-m0">{{ i18n.t('account.notify.fixed') }}</p>
     <div class="sk-sm" role="status" data-e2e="account.notify.status">{{ status() }}</div>
+    @if (push.offered()) {
+      <sk-push-switch />
+    }
     @if (demo()) {
       <p class="sk-help sk-m0" role="alert" data-e2e="account.notify.demo">{{ i18n.t('account.notify.demo') }}</p>
     }

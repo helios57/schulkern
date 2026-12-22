@@ -41,15 +41,18 @@
 - /api/v1/schulkern.account.v1.AccountService/EndAllSessions  [browser only]: Signs every session of the caller out, the current one included: every socket closes with 1008 and the refresh cookies stop working.
 - /api/v1/schulkern.account.v1.AccountService/EndSession  [browser only]: Signs one of the caller's sessions out: its socket closes with 1008, and when it is not the current one she gets the email "Ein Gerät wurde abgemeldet".
 - /api/v1/schulkern.account.v1.AccountService/GetNotificationPreferences  [read only; every role]: The topics the caller can choose a way of being told by email for, with her choice: one entry for each topic of an enabled feature ("epochs": Module und Einschreibung), in the language asked for.
+- /api/v1/schulkern.account.v1.AccountService/GetPush  [browser only]: Whether the device of the caller's session gets pushes, and the key its browser subscribes with.
 - /api/v1/schulkern.account.v1.AccountService/GetSignInMethods  [browser only]: The caller's sign-in methods as the account page lists them (board Account, "Anmeldung").
 - /api/v1/schulkern.account.v1.AccountService/ListApiKeys  [browser only]: The caller's keys, newest first, the revoked and expired ones of the last 30 days included (marked), never a key's value; and whether the school's setting allows her keys now.
 - /api/v1/schulkern.account.v1.AccountService/ListNotifications  [read only; every role]: The caller's notification list: her own entries, newest first, read ones included, each with its text rendered on the server in the requested language through the renderer of its kind.
 - /api/v1/schulkern.account.v1.AccountService/ListSessions  [browser only]: The caller's sessions: device, browser and last activity, the current one first, and whether her account has a second factor.
 - /api/v1/schulkern.account.v1.AccountService/MarkNotificationsRead  [every role]: Marks the caller's own entries read: the given ones, or every listed one with all.
 - /api/v1/schulkern.account.v1.AccountService/RemovePasskey  [browser only]: Removes one of the caller's passkeys.
+- /api/v1/schulkern.account.v1.AccountService/RenewPush  [browser only]: Carries the pushes to this device on: the app calls it at every start on a device that has them.
 - /api/v1/schulkern.account.v1.AccountService/RevokeApiKey  [browser only]: Revokes one of the caller's keys at once; a call with it then answers 401.
 - /api/v1/schulkern.account.v1.AccountService/SetAppearance  [browser only]: Stores the caller's appearance and language (users.appearance, users.preferred_locale) and tells the caller's other open devices live (AppearanceChanged, scope user:<id>).
 - /api/v1/schulkern.account.v1.AccountService/SetNotificationPreference  [every role]: Saves the caller's own choice for one topic: IMMEDIATE (the neutral email at once), DAILY (one summary at 18:00 with everything collected, neutral too) or PORTAL (no email).
+- /api/v1/schulkern.account.v1.AccountService/SetPush  [browser only]: Switches the pushes to the device of the caller's session on (with the browser's subscription) or off (without).
 
 ### CalendarService
 
@@ -82,6 +85,10 @@
 - /api/v1/schulkern.comm.v1.AnnouncementService/SaveAnnouncement  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Creates a draft, changes it, publishes it, or changes a published announcement.
 - /api/v1/schulkern.comm.v1.AnnouncementService/WithdrawRequest  [roles GUARDIAN]: Takes back the caller's open request after the deadline.
 
+### ChildCalendarService
+
+- /api/v1/schulkern.comm.v1.ChildCalendarService/GetChildCalendar  [read only; roles GUARDIAN,STUDENT_OS]: The entries of one child on a range of days, at most 62.
+
 ### CommSettingsService
 
 - /api/v1/schulkern.comm.v1.CommSettingsService/GetCommSettings  [read only; roles SCHOOL_ADMIN]: Reads the settings.
@@ -108,6 +115,19 @@
 - /api/v1/schulkern.comm.v1.ConsentService/ListTakedowns  [read only; roles SECRETARY,SCHOOL_ADMIN]: The photos to take down outside Schulkern, because the consent for the public ended: by a no, by another text or with the right of whoever gave it; for the office.
 - /api/v1/schulkern.comm.v1.ConsentService/SetPhotoConsent  [roles GUARDIAN,SECRETARY,SCHOOL_ADMIN]: Gives, refuses or revokes the photo consent of a child for an audience.
 - /api/v1/schulkern.comm.v1.ConsentService/SettleTakedown  [roles SECRETARY,SCHOOL_ADMIN]: Notes that the office looked and took down what it could.
+
+### MessageService
+
+- /api/v1/schulkern.comm.v1.MessageService/GetOutOfOffice  [read only; roles TEACHER]: The caller's absences that run or come, and the teachers who can stand in for her.
+- /api/v1/schulkern.comm.v1.MessageService/GetQuietHours  [read only; roles TEACHER]: The quiet hours of the caller, who is a teacher, and those of the school.
+- /api/v1/schulkern.comm.v1.MessageService/GetThread  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: A conversation with its newest messages.
+- /api/v1/schulkern.comm.v1.MessageService/GetThreadForm  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Whom the caller can write to about a child, with when a message would arrive.
+- /api/v1/schulkern.comm.v1.MessageService/ListThreads  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: The caller's conversations, those with the newest message first.
+- /api/v1/schulkern.comm.v1.MessageService/MarkThreadRead  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Notes that the caller has read a conversation up to a message; an earlier one changes nothing.
+- /api/v1/schulkern.comm.v1.MessageService/SendMessage  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Writes in a conversation.
+- /api/v1/schulkern.comm.v1.MessageService/SetOutOfOffice  [roles TEACHER]: Enters or changes an absence of the caller, or takes it back; the delegate is told.
+- /api/v1/schulkern.comm.v1.MessageService/SetQuietHours  [roles TEACHER]: Sets the caller's own quiet hours, or takes those of the school again; messages that wait already keep their time.
+- /api/v1/schulkern.comm.v1.MessageService/StartThread  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Begins a conversation with its first message.
 
 ### PhoneListService
 

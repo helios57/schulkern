@@ -1,0 +1,113 @@
+<section class="sk-card sk-vstack" aria-labelledby="ms-new" data-e2e="messages.form">
+  <a
+    skButton
+    variant="ghost"
+    class="sk-btn--flush sk-self-start sk-below-desk"
+    routerLink="/post/messages"
+    data-e2e="messages.form.back"
+  >
+    <sk-icon name="back" />{{ i18n.t('comm.msg.all') }}
+  </a>
+  <h2 class="sk-h3" id="ms-new">{{ i18n.t('comm.msg.new') }}</h2>
+  @if (failed()) {
+    <p class="sk-error" role="alert" data-e2e="messages.form.failed">
+      <sk-icon name="alert" />{{ i18n.t('comm.msg.error.form') }}
+    </p>
+  }
+  @if (form(); as f) {
+    @if (f.students.length === 0) {
+      <p class="sk-m0" data-e2e="messages.form.nobody">
+        {{ i18n.t(own() ? 'comm.msg.noChild.own' : 'comm.msg.noChild') }}
+      </p>
+    } @else {
+      @if (!own()) {
+        <sk-field [label]="i18n.t('comm.msg.child')" [error]="errors().student">
+          <select skInput (change)="pickStudent(value($event))" data-e2e="messages.form.child">
+            @if (!student()) {
+              <option value="" selected>{{ i18n.t('comm.msg.choose') }}</option>
+            }
+            @for (s of f.students; track s.id) {
+              <option [value]="s.id" [selected]="s.id === student()">
+                {{ s.name }}
+                @if (s.className) {
+                  · {{ s.className }}
+                }
+              </option>
+            }
+          </select>
+        </sk-field>
+      }
+      @if (f.studentId && f.studentId === student()) {
+        @if (recipients().length > 0) {
+          <sk-field [label]="i18n.t('comm.msg.to')" [error]="errors().to">
+            <select skInput (change)="set({ to: value($event), co: '' })" data-e2e="messages.form.to">
+              @if (!to()) {
+                <option value="" selected>{{ i18n.t('comm.msg.choose') }}</option>
+              }
+              @for (r of recipients(); track keyOf(r)) {
+                <option [value]="keyOf(r)" [selected]="to() && keyOf(to()!) === keyOf(r)">{{ name(r) }}</option>
+              }
+            </select>
+          </sk-field>
+        }
+        @for (absent of f.withoutAccess; track absent) {
+          <p class="sk-sm sk-muted sk-m0" data-e2e="messages.form.absent">
+            {{ i18n.t('comm.msg.noAccess', { name: absent }) }}
+          </p>
+        }
+      }
+      @if (colleagues().length > 0) {
+        <sk-field [label]="i18n.t('comm.msg.co')">
+          <select skInput (change)="set({ co: value($event) })" data-e2e="messages.form.co">
+            <option value="" [selected]="co() === ''">{{ i18n.t('comm.msg.co.none') }}</option>
+            @for (r of colleagues(); track r.userId) {
+              <option [value]="r.userId" [selected]="co() === r.userId">{{ name(r) }}</option>
+            }
+          </select>
+        </sk-field>
+      }
+      @if (adminToo()) {
+        <label class="sk-check"
+          ><input
+            type="checkbox"
+            [checked]="withAdmin()"
+            (change)="set({ admin: checked($event) })"
+            data-e2e="messages.form.admin"
+          />{{ i18n.t('comm.msg.admin.along') }}</label
+        >
+      }
+      <sk-field [label]="i18n.t('comm.msg.topic')" [error]="errors().topic">
+        <input
+          skInput
+          type="text"
+          autocomplete="off"
+          [attr.maxlength]="maxTopic"
+          [value]="draft().topic()"
+          (input)="draft().topic.set(value($event))"
+          data-e2e="messages.form.topic"
+        />
+      </sk-field>
+      @if (note(); as text) {
+        @if (urgent()) {
+          <div class="sk-notice-line" role="note" data-e2e="messages.form.urgent">
+            <sk-icon name="alert" /><span
+              ><strong>{{ i18n.t('comm.msg.urgent') }}.</strong> {{ text }}</span
+            >
+          </div>
+        } @else {
+          <div class="sk-row sk-row--info" role="note" data-e2e="messages.form.quiet">
+            <sk-icon name="clock" /><span class="sk-grow">{{ text }}</span>
+          </div>
+        }
+      }
+      <sk-message-box
+        [draft]="draft()"
+        [label]="i18n.t('comm.msg.text')"
+        [types]="f.attachmentTypes"
+        [megabytes]="f.attachmentMaxMb"
+        [textError]="errors().text"
+        (send)="send()"
+      />
+    }
+  }
+</section>

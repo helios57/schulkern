@@ -1,0 +1,102 @@
+@if (ready()) {
+  <section class="sk-card sk-account-card" aria-labelledby="quiet-title" data-e2e="account.quiet">
+    <div>
+      <h2 class="sk-h3" id="quiet-title">{{ i18n.t('comm.quiet.title') }}</h2>
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('comm.quiet.help') }}</p>
+    </div>
+    @if (failed()) {
+      <p class="sk-error" role="alert" data-e2e="account.quiet.failed">
+        <sk-icon name="alert" />{{ i18n.t('comm.quiet.error.load') }}
+      </p>
+    }
+    @if (data()) {
+      <div class="sk-seg sk-cm-seg" role="group" aria-labelledby="quiet-title">
+        <button
+          type="button"
+          [attr.aria-pressed]="!own()"
+          [disabled]="busy()"
+          (click)="school()"
+          data-e2e="account.quiet.school"
+        >
+          {{ i18n.t('comm.quiet.school') }}
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="own()"
+          [disabled]="busy() || !!draft()"
+          (click)="open()"
+          data-e2e="account.quiet.own"
+        >
+          {{ i18n.t('comm.quiet.own') }}
+        </button>
+      </div>
+      @if (draft(); as d) {
+        <form class="sk-vstack" novalidate (submit)="save($event)">
+          <div class="sk-cm-times">
+            <sk-field [label]="i18n.t('comm.from')">
+              <input
+                skInput
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [placeholder]="i18n.t('comm.time.format')"
+                [value]="d.from"
+                (input)="set({ from: value($event) })"
+                data-e2e="account.quiet.from"
+              />
+            </sk-field>
+            <sk-field [label]="i18n.t('comm.to')">
+              <input
+                skInput
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [placeholder]="i18n.t('comm.time.format')"
+                [value]="d.until"
+                (input)="set({ until: value($event) })"
+                data-e2e="account.quiet.until"
+              />
+            </sk-field>
+          </div>
+          <label class="sk-check"
+            ><input
+              type="checkbox"
+              [checked]="d.weekend"
+              (change)="set({ weekend: checked($event) })"
+              data-e2e="account.quiet.weekend"
+            />{{ i18n.t('comm.quiet.weekend.all') }}</label
+          >
+          @if (bad()) {
+            <p class="sk-error sk-m0" role="alert" data-e2e="account.quiet.bad">
+              <sk-icon name="alert" />{{ i18n.t('comm.quiet.error.times') }}
+            </p>
+          }
+          <div class="sk-actions">
+            <button skButton [disabled]="busy()" (click)="cancel()" data-e2e="account.quiet.cancel">
+              {{ i18n.t('comm.cancel') }}
+            </button>
+            <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="account.quiet.save">
+              {{ i18n.t('comm.save') }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <p class="sk-num sk-m0" data-e2e="account.quiet.hours">{{ text() }}</p>
+        @if (own()) {
+          <button skButton class="sk-self-start" (click)="open()" data-e2e="account.quiet.edit">
+            {{ i18n.t('comm.quiet.edit') }}
+          </button>
+        }
+      }
+    }
+    @if (error(); as why) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="account.quiet.error"><sk-icon name="alert" />{{ why }}</p>
+      @if (stale()) {
+        <button skButton class="sk-self-start" (click)="reload()" data-e2e="account.quiet.reload">
+          <sk-icon name="refresh" />{{ i18n.t('comm.reload') }}
+        </button>
+      }
+    }
+    <div class="sk-xs sk-muted" role="status" data-e2e="account.quiet.said">{{ said() }}</div>
+  </section>
+}

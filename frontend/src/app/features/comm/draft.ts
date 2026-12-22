@@ -72,14 +72,16 @@ export function emptyDraft(form: GetAnnouncementFormResponse): Draft {
   };
 }
 
-/** The one class or level there is needs no choice. */
+/** The one class, level or offering there is needs no choice. */
 export function preset(form: GetAnnouncementFormResponse, audience: AudienceKind): string[] {
   const options =
     audience === AudienceKind.AUDIENCE_KIND_CLASSES
       ? form.classes
       : audience === AudienceKind.AUDIENCE_KIND_LEVELS
         ? form.levels
-        : [];
+        : audience === AudienceKind.AUDIENCE_KIND_OFFERING
+          ? form.offerings
+          : [];
   return options.length === 1 ? [options[0]!.id] : [];
 }
 
@@ -128,6 +130,7 @@ export function audienceOf(d: Draft): Audience {
     AudienceKind.AUDIENCE_KIND_LEVELS,
     AudienceKind.AUDIENCE_KIND_CLASSES,
     AudienceKind.AUDIENCE_KIND_GROUP,
+    AudienceKind.AUDIENCE_KIND_OFFERING,
   ].includes(d.audience);
   const group = d.audience === AudienceKind.AUDIENCE_KIND_GROUP;
   return { kind: d.audience, ids: named ? [...d.ids] : [], groupName: group ? d.group.trim() : '' };

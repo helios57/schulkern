@@ -177,7 +177,7 @@ describe('Shell', () => {
       [Role.ROLE_SCHOOL_ADMIN, ['overview', 'people', 'modules', 'meals'], ['exports', 'daysheet', 'post', 'settings']],
       [Role.ROLE_KITCHEN_STAFF, ['kitchen', 'menu'], []],
       [Role.ROLE_CARE_STAFF, ['start', 'reports'], []],
-      [Role.ROLE_FINANCE_ADMIN, ['start', 'meals', 'exports'], []],
+      [Role.ROLE_FINANCE_ADMIN, ['start', 'meals', 'exports', 'post'], []],
       [Role.ROLE_DPO_AUDITOR, ['start', 'access', 'audit'], []],
     ];
     for (const [role, bar, more] of views) {

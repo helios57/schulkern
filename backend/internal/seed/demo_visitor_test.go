@@ -59,6 +59,8 @@ var visitorSettings = [][2]string{
 		SELECT s.section_id, 9, 'MODULES', 'Neues Fach', 'SUBJECT', (SELECT subject_id FROM subjects ORDER BY name LIMIT 1), '', '', 'TEACHERS', now() FROM year_report_sections s LIMIT 1`},
 	{"year_report_sentences", `UPDATE year_report_sentences SET text = 'x' || md5(sentence_id::text)`},
 	{"schedule_level_halfdays", `INSERT INTO schedule_level_halfdays (level_id, mandatory_mask) SELECT level_id, B'1000000000' FROM school_levels LIMIT 1`},
+	{"quiet_hours", `UPDATE quiet_hours SET starts_at = '20:00', weekend = false`},
+	{"auto_replies", `UPDATE auto_replies SET body = body || ' x'`},
 	{"photo_audiences", `UPDATE photo_audiences SET name = name || ' neu', offered = false`},
 	{"comm_settings", `UPDATE comm_settings SET attachment_types = '{image/png}', attachment_max_mb = 1, separate_conferences = false, phone_list = false, row_version = row_version + 1`},
 }
@@ -74,7 +76,7 @@ var keptSettings = []struct{ name, reason, set, there string }{
 
 // noSettings are the tables that look like settings and are none.
 var noSettings = []string{
-	"backup_runs", "demo_personas", "demo_seed", "field_keys_in_use", "outbox_cursor", "schema_migrations", "unused_files", // the installation's own bookkeeping
+	"backup_runs", "demo_personas", "demo_seed", "field_keys_in_use", "outbox_cursor", "push_keys", "schema_migrations", "unused_files", // the installation's own bookkeeping
 	"module_code_numbers", "module_rules", // they belong to the modules of the catalog
 }
 

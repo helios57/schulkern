@@ -1,4 +1,4 @@
-/* The communication (feature comm, milestone 8A; boards Announcements, AnnouncementEdit, AnnouncementDetail, Conferences and their phone
+/* The communication (feature comm, milestone 8A; boards Announcements, Messages, AnnouncementEdit, AnnouncementDetail, Conferences and their phone
    wrappers): what
    the boards express with inline styles. Semantic tokens only, no colour literals. Phone first: one column. */
 
@@ -236,4 +236,133 @@
 }
 .sk-cm-under {
   padding: 0 12px 10px;
+}
+
+/* The messages (board Messages): the open conversation beside the list on a desktop, in its place on a phone. */
+.sk-cm-pane {
+  min-width: 0;
+}
+.sk-cm-detail {
+  display: block;
+  min-width: 0;
+  max-width: 860px;
+}
+@media (max-width: 1023px) {
+  .sk-cm-open > .sk-cm-inbox {
+    display: none;
+  }
+}
+.sk-cm-thread[aria-current='true'] {
+  box-shadow: inset 3px 0 0 var(--sk-primary);
+}
+.sk-cm-talk {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sk-cm-talk > li {
+  display: flex;
+  flex-direction: column;
+  align-self: flex-start;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: min(88%, 520px);
+  padding: 10px 12px;
+  border-radius: calc(var(--sk-r) + 4px);
+  background: var(--sk-sunken);
+}
+.sk-cm-talk > li.sk-cm-own {
+  align-self: flex-end;
+  background: var(--sk-primary-soft);
+}
+/* The cards of a teacher in the account stand among the other ones. */
+.sk-cm-cards {
+  display: contents;
+}
+.sk-cm-held {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.sk-cm-attached {
+  max-width: 100%;
+  text-align: start;
+}
+.sk-cm-answer {
+  padding-top: 12px;
+  border-top: 1px solid var(--sk-border);
+}
+.sk-cm-send {
+  justify-content: flex-end;
+}
+
+/* The calendar of a child: the days of a week beside each other, the month as a table of buttons. */
+.sk-cm-week {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 10px;
+  align-items: start;
+}
+.sk-cm-day {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sk-cm-day--today {
+  border-color: var(--sk-primary);
+}
+.sk-cm-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--sk-r);
+  background: var(--sk-primary-soft);
+}
+.sk-cm-entry[data-kind='event'],
+.sk-cm-entry[data-kind='conference'] {
+  background: var(--sk-accent-soft);
+}
+.sk-cm-entry[data-kind='holiday'] {
+  background: var(--sk-sunken);
+}
+.sk-cm-month {
+  flex: 2 1 340px;
+  min-width: 0;
+}
+.sk-cm-month table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.sk-cm-cell {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: var(--sk-r);
+  background: transparent;
+  color: var(--sk-text);
+  font: inherit;
+  cursor: pointer;
+}
+.sk-cm-cell[aria-current='date'] {
+  border-color: var(--sk-primary);
+}
+.sk-cm-cell[aria-pressed='true'] {
+  background: var(--sk-primary-soft);
+}
+.sk-cm-cell--faint {
+  color: var(--sk-muted);
+}
+.sk-cm-many {
+  color: var(--sk-muted);
 }

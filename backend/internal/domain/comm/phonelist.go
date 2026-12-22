@@ -285,6 +285,9 @@ func (s *Service) PeopleChanged(ctx context.Context, tx pgx.Tx, now time.Time, i
 	if err := s.consentsFollow(ctx, tx, now, ids); err != nil {
 		return err
 	}
+	if err := s.readersFollow(ctx, tx, now, ids); err != nil {
+		return err
+	}
 	var listed bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM phone_list_consents WHERE ended_on IS NULL AND `+ofPeople+`)`, ids).Scan(&listed); err != nil || !listed {
 		return err

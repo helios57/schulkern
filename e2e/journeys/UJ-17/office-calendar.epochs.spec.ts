@@ -6,7 +6,7 @@ import { CalendarGroup, OfficeCalendarServiceDefinition } from '../../../fronten
 import { MasterDataServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/people';
 import { SettingsServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/settings';
 import { expect, test } from '../../fixtures';
-import { allowClipboard, clipboardOf, createLink, feedEvents, fetchFeed, parseIcs } from '../../fixtures/calendar';
+import { allowClipboard, clipboardOf, createLink, feedEvents, fetchFeed, parseIcs, timed } from '../../fixtures/calendar';
 import { writeOfferings, withRpc } from '../../fixtures/catalog';
 import { bytesOf, downloadOf } from '../../fixtures/exports';
 import { signIn, storedFactor, useSession } from '../../fixtures/login';
@@ -186,7 +186,7 @@ test.describe('UJ-17 the calendars of other people', () => {
     // Between the two school years nobody is enrolled and nobody has left: Leo's link answers an empty calendar.
     await server.clock.set('2027-08-05T08:00:00+02:00');
     await server.quiesce();
-    expect(await feedEvents(second)).toEqual([]);
+    expect(timed(await feedEvents(second))).toEqual([]);
 
     // The new year has begun and he is not enrolled: the link is dead, and the office can still replace it.
     await server.clock.set('2027-08-16T08:00:00+02:00');

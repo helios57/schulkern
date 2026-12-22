@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+package schulkern.comm.v1;
+
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/session.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1;commv1";
+
+// The calendar of a child (slice 8A.7; REQ-CUST-COMM-008; UJ-04.S4): what every enabled feature knows about her days, with neutral titles.
+service ChildCalendarService {
+  // The entries of one child on a range of days, at most 62. A guardian reads the calendar of every child she is linked to, also for
+  // information only; a student reads her own. INVALID_ARGUMENT "days"; PERMISSION_DENIED "student" for a child that is not the caller's.
+  rpc GetChildCalendar(GetChildCalendarRequest) returns (GetChildCalendarResponse);
+}
+
+// Asks for a child's days.
+message GetChildCalendarRequest {
+  // The child; empty for the first one of the caller.
+  string student_id = 1;
+  // The first day.
+  schulkern.common.v1.LocalDate from = 2;
+  // The last day, included.
+  schulkern.common.v1.LocalDate until = 3;
+  // The role whose view the caller chose, for someone with several.
+  schulkern.core.v1.Role view = 4;
+}
+
+// A child whose calendar the caller reads.
+message CalendarChild {
+  // The student.
+  string id = 1;
+  // Her first name.
+  string first_name = 2;
+}
+
+// One entry of a calendar.
+message CalendarEntry {
+  // Stable for the same entry on the same day.
+  string id = 1;
+  // The title, neutral: never a reason, a note or a name.
+  string title = 2;
+  // The place; empty for none.
+  string place = 3;
+  // What it is, as the feature names it: "lesson", "module", "meal", "event", "conference", "holiday" or one the page does not know.
+  string kind = 4;
+  // The first day.
+  schulkern.common.v1.LocalDate first_day = 5;
+  // The last day, included; the first day but for holidays.
+  schulkern.common.v1.LocalDate last_day = 6;
+  // When it begins, "HH:MM"; empty for an entry without a time.
+  string starts_at = 7;
+  // When it ends, "HH:MM"; empty for an entry without a time.
+  string ends_at = 8;
+}
+
+// The days of a child.
+message GetChildCalendarResponse {
+  // The children of the caller, by name; the page offers them from two on.
+  repeated CalendarChild children = 1;
+  // The child whose entries these are; empty when the caller has none.
+  string student_id = 2;
+  // The entries that touch the days, by time.
+  repeated CalendarEntry entries = 3;
+  // The school's pages say nothing about this child to the caller: she asks the school by phone.
+  bool withheld = 4;
+  // The types of the live events after which the entries can be other ones: each enabled feature names its own.
+  repeated string live = 5;
+}

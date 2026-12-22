@@ -144,7 +144,18 @@ func Class(err error) string {
 	return "error"
 }
 
-// Runner runs the due jobs of one process.
+type later struct {
+	at    time.Time
+	class string
+}
+
+func (l *later) Error() string { return l.class + ": later" }
+
+// Later is what a handler returns for a job that has to wait until an instant because of something that is not its own fault, such as a service
+// that is left alone for a while: the run does not count as an attempt. The handler itself ends a wait that has lasted too long.
+func Later(class string, at time.Time) error { return &later{at: at, class: class} }
+
+// Runner runs the due jobs of one process, one after the other. What may take long because of somebody else has a lane beside it (Lane).
 type Runner struct {
 	pool  *pgxpool.Pool
 	clock clock.Clock
@@ -153,6 +164,8 @@ type Runner struct {
 	handlers map[string]Handler
 	limits   map[string]time.Duration // of the kinds with a limit of their own
 	kinds    []string
+
+	lanes []*Runner
 
 	batch sync.Mutex // one RunDue at a time: Quiesce waits for a batch of the loop
 	loop  Loop
@@ -180,10 +193,23 @@ func (r *Runner) RegisterWithin(kind string, limit time.Duration, h Handler) {
 	r.limits[kind] = min(limit, Lease/2)
 }
 
-// Run looks for due jobs until ctx is done: every PollInterval, and at once after Wake.
+// Lane returns a runner that goes beside this one: whoever registers there delays nobody here. It runs, wakes and ends with this one. Not safe for
+// use next to Run or RunDue.
+func (r *Runner) Lane() *Runner {
+	lane := NewRunner(r.pool, r.clock, r.log)
+	r.lanes = append(r.lanes, lane)
+	return lane
+}
+
+// Run looks for due jobs until ctx is done: every PollInterval, and at once after Wake. It returns when its lanes have ended too.
 func (r *Runner) Run(ctx context.Context) {
+	var lanes sync.WaitGroup
+	defer lanes.Wait()
+	for _, lane := range r.lanes {
+		lanes.Go(func() { lane.Run(ctx) })
+	}
 	r.loop.Run(ctx, PollInterval, func(ctx context.Context) {
-		if _, err := r.RunDue(ctx); err != nil && ctx.Err() == nil {
+		if _, err := r.runDue(ctx); err != nil && ctx.Err() == nil {
 			// The next look follows after the interval: that is the backoff while the database is down.
 			r.log.Warn("jobs: looking for due jobs failed", "class", "database")
 		}
@@ -194,13 +220,32 @@ func (r *Runner) Run(ctx context.Context) {
 }
 
 // Wake makes Run look now. Call it after a transaction that enqueued a job has committed.
-func (r *Runner) Wake() { r.loop.Wake() }
+func (r *Runner) Wake() {
+	r.loop.Wake()
+	for _, lane := range r.lanes {
+		lane.Wake()
+	}
+}
 
 // RunDue runs every job that is due at the clock's instant, one after the
-// other, and returns how many it ran. It returns when none is left, and it
-// waits for a batch that is under way: after RunDue nothing that was due is
-// still running in this process. The test build's quiesce calls it.
+// other, then those of the lanes, and returns how many it ran. It returns when
+// none is left, and it waits for a batch that is under way: after RunDue
+// nothing that was due is still running in this process. The test build's
+// quiesce calls it.
 func (r *Runner) RunDue(ctx context.Context) (int, error) {
+	ran, err := r.runDue(ctx)
+	for _, lane := range r.lanes {
+		if err != nil {
+			break
+		}
+		var n int
+		n, err = lane.RunDue(ctx)
+		ran += n
+	}
+	return ran, err
+}
+
+func (r *Runner) runDue(ctx context.Context) (int, error) {
 	r.batch.Lock()
 	defer r.batch.Unlock()
 
@@ -264,7 +309,13 @@ func (r *Runner) claim(ctx context.Context) (Job, bool, error) {
 func (r *Runner) finish(ctx context.Context, job Job, runErr error) error {
 	now := r.clock.Now()
 	var err error
+	var wait *later
 	switch {
+	case errors.As(runErr, &wait):
+		_, err = r.pool.Exec(ctx, `
+			UPDATE background_jobs
+			SET status = 'QUEUED', run_at = greatest($2, $3::timestamptz + interval '1 second'), locked_at = NULL, last_error = $4, attempts = attempts - 1
+			WHERE job_id = $1::uuid`, job.ID, wait.at, now, wait.class)
 	case runErr == nil:
 		_, err = r.pool.Exec(ctx, `
 			UPDATE background_jobs

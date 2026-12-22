@@ -138,5 +138,7 @@
   "loss.other.text.one": "1 entry of {name} has not been sent yet. It is lost if you go on.",
   "loss.other.text.other": "{n} entries of {name} have not been sent yet. They are lost if you go on.",
   "loss.other.leave": "Discard and go on",
-  "loss.other.stay": "Keep them"
+  "loss.other.stay": "Keep them",
+  "push.open": "Open",
+  "push.close": "Close the hint"
 }

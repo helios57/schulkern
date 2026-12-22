@@ -20,7 +20,7 @@ const Name = "comm"
 func Feature() feature.Feature {
 	return feature.Feature{
 		Name:     Name,
-		Services: []*grpc.ServiceDesc{&commv1.AnnouncementService_ServiceDesc, &commv1.ConferenceService_ServiceDesc, &commv1.ConsentService_ServiceDesc, &commv1.PhoneListService_ServiceDesc, &commv1.CommSettingsService_ServiceDesc},
+		Services: []*grpc.ServiceDesc{&commv1.AnnouncementService_ServiceDesc, &commv1.ConferenceService_ServiceDesc, &commv1.ConsentService_ServiceDesc, &commv1.MessageService_ServiceDesc, &commv1.ChildCalendarService_ServiceDesc, &commv1.PhoneListService_ServiceDesc, &commv1.CommSettingsService_ServiceDesc},
 		Register: func(r *feature.Registrar) error {
 			s := NewService(r.Deps)
 			r.Service(&commv1.AnnouncementService_ServiceDesc, AnnouncementService{Service: s})
@@ -28,6 +28,11 @@ func Feature() feature.Feature {
 			r.Service(&commv1.ConferenceService_ServiceDesc, ConferenceService{Service: s})
 			// The photo consent and the consent forms (slice 8A.8).
 			r.Service(&commv1.ConsentService_ServiceDesc, ConsentService{Service: s})
+			// The messages between a family and the school (slice 8A.3).
+			r.Service(&commv1.MessageService_ServiceDesc, MessageService{Service: s})
+			r.Service(&commv1.ChildCalendarService_ServiceDesc, ChildCalendarService{Service: s})
+			r.Job(JobDeliver, s.deliverJob)
+			r.Job(JobAbsence, s.absenceJob)
 			// The phone list of a class (slice 8A.10).
 			r.Service(&commv1.PhoneListService_ServiceDesc, PhoneListService{Service: s})
 			r.Service(&commv1.CommSettingsService_ServiceDesc, SettingsService{Service: s})
@@ -47,14 +52,17 @@ func Feature() feature.Feature {
 			if r.Calendar != nil {
 				r.Calendar.Add(CalendarSource{})
 			}
-			// The files of the announcements: uploaded and served by HTTP, streamed (REQ-TECH-SYS-005).
+			// The files of the announcements and messages: uploaded and served by HTTP, streamed (REQ-TECH-SYS-005).
 			if r.Blobs != nil && r.Person != nil {
-				r.Route("POST "+FilesPath, http.NewCrossOriginProtection().Handler(http.HandlerFunc(s.upload)))
-				r.Route("GET "+FilesPath+"/{id}", http.HandlerFunc(s.download))
+				r.Route("POST "+FilesPath, http.NewCrossOriginProtection().Handler(s.upload(letterFiles)))
+				r.Route("GET "+FilesPath+"/{id}", s.download(s.readableFile))
+				r.Route("POST "+MessageFilesPath, http.NewCrossOriginProtection().Handler(s.upload(messageFiles)))
+				r.Route("GET "+MessageFilesPath+"/{id}", s.download(s.messageFile))
 			}
 			RegisterTopics()
 			if r.Topics != nil {
 				r.Topics.Register(Name, i18n.NoticeTopicAnnouncement)
+				r.Topics.Register(CategoryMessages, i18n.NoticeTopicMessages)
 			}
 			if r.Notices != nil {
 				for kind, renderer := range Renderers() {

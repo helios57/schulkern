@@ -5,6 +5,8 @@ import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { accountDictionary } from './account.i18n';
 import { NotificationChoiceApi } from './notification-choice.api';
+import { PushDevice } from './push-device';
+import { PushSwitch } from './push-switch';
 
 /** The three ways, in the order of the buttons: the code of the data-e2e hook, the choice, the button's and the confirmation's text. */
 const CHOICES: readonly {
@@ -37,18 +39,20 @@ const CHOICES: readonly {
  * *Benachrichtigungen* (slice 2E.3; REQ-CUST-COMM-011; board Account; UJ-11.S10, E10): per topic of an enabled feature, how the
  * email comes: *Sofort*, *Täglich* (one summary at 18:00) or *Portal* (no email). The entry in the portal always comes, live.
  * Core's own notices (the account, a guardian link, a coach) are no topic and cannot be muted. Without a topic (no feature with
- * notices is on) the section does not show.
+ * notices is on) the section does not show, unless the school has push: its switch stands below the topics (slice 8A.5).
  */
 @Component({
   selector: 'sk-notification-choice',
-  imports: [Icon],
-  providers: [NotificationChoiceApi],
+  imports: [Icon, PushSwitch],
+  providers: [NotificationChoiceApi, PushDevice],
   templateUrl: './notification-choice.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotificationChoicePanel implements OnInit {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(NotificationChoiceApi);
+
+  protected readonly push = inject(PushDevice);
 
   protected readonly choices = CHOICES;
   protected readonly topics = signal<readonly NotificationTopic[]>([]);
@@ -73,6 +77,8 @@ export class NotificationChoicePanel implements OnInit {
       this.failed.set(true);
     }
     this.ready.set(true);
+    // An addition: without an answer the switch does not show, and the choices above still do.
+    await this.push.load().catch((error: unknown) => console.warn('the pushes of this device are unknown', error));
   }
 
   protected async choose(topic: NotificationTopic, choice: NotificationChoice): Promise<void> {

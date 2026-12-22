@@ -166,7 +166,8 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if err := blob.MarkUnused(ctx, tx, now, files); err != nil {
 			return err
 		}
-		for _, table := range []string{"announcements", "announcement_attachments", "comm_sendings", "conference_series", "phone_list_consents", "photo_consents", "photo_takedowns"} {
+		for _, table := range []string{"announcements", "announcement_attachments", "comm_sendings", "conference_series", "phone_list_consents", "photo_consents", "photo_takedowns",
+			"threads", "message_attachments", "out_of_office"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
 				return err
 			}
@@ -183,6 +184,11 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if _, err := tx.Exec(ctx, `
 			UPDATE comm_settings SET attachment_types = DEFAULT, attachment_max_mb = DEFAULT, separate_conferences = DEFAULT, phone_list = DEFAULT, row_version = row_version + 1`); err != nil {
 			return err
+		}
+		for _, sql := range []string{`DELETE FROM quiet_hours WHERE user_id IS NOT NULL`, defaultReplies, `UPDATE quiet_hours SET starts_at = '17:30', ends_at = '07:30', weekend = true`} {
+			if _, err := tx.Exec(ctx, sql); err != nil {
+				return err
+			}
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO meal_prices (valid_from, price_rappen, staff_price_rappen) VALUES ('0001-01-01', 950, 475)`); err != nil {
 			return err
@@ -400,9 +406,16 @@ func restore(ctx context.Context, tx pgx.Tx, now time.Time, p Person, id, email 
 	return id, err
 }
 
-// commFiles are the names of the files of the announcements, saved or still waiting.
+// defaultReplies are the automatic answers of a new school (migration 0302).
+const defaultReplies = `UPDATE auto_replies SET body = CASE locale
+	WHEN 'de-CH' THEN 'Ich bin bis {Datum} abwesend. {Vertretung} vertritt mich, liest mit und antwortet dir.'
+	WHEN 'fr-CH' THEN 'Je suis absent·e jusqu''au {Datum}. {Vertretung} me remplace, lit tes messages et te répond.'
+	WHEN 'it-CH' THEN 'Sono assente fino al {Datum}. {Vertretung} mi sostituisce, legge i messaggi e ti risponde.'
+	ELSE 'I am away until {Datum}. {Vertretung} stands in for me, reads along and answers you.' END`
+
+// commFiles are the names of the files of the announcements and messages, saved or still waiting.
 func commFiles(ctx context.Context, tx pgx.Tx) ([]string, error) {
-	rows, err := tx.Query(ctx, `SELECT DISTINCT sha256 FROM announcement_attachments`)
+	rows, err := tx.Query(ctx, `SELECT sha256 FROM announcement_attachments UNION SELECT sha256 FROM message_attachments`)
 	if err != nil {
 		return nil, err
 	}

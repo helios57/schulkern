@@ -229,7 +229,7 @@ func TestConferences_ofASubjectTeacher(t *testing.T) {
 		return out
 	}
 	f := form(daniel, "")
-	if len(f.Offerings) != 2 || f.Offerings[0].Name != "Holzwerkstatt II, E1" || !slices.Equal(f.Kinds, []commv1.AudienceKind{offering}) {
+	if len(f.Offerings) != 2 || f.Offerings[0].Name != "Holzwerkstatt II, E1" || !slices.Equal(f.Kinds, []commv1.AudienceKind{inGroup, offering}) || len(f.Students) != 3 {
 		t.Fatalf("his form: %v", f)
 	}
 	if got := form(lukas, "").Kinds; slices.Contains(got, offering) {
@@ -257,9 +257,6 @@ func TestConferences_ofASubjectTeacher(t *testing.T) {
 	if got := s.family(mirjam); len(got.Bookings) != 1 || len(got.Conferences) != 1 {
 		t.Errorf("after the epoch: %v", got)
 	}
-	// An announcement is not addressed to an offering.
-	_, err = s.save(s.as(karin), "", 0, letter("Brief", &commv1.Audience{Kind: offering, Ids: []string{holz}}), false, "")
-	s.want("a letter to an offering", err, codes.InvalidArgument, "audience")
 }
 
 // UJ-04.S50: the teacher is ill, and the office cancels her day in one step with one message; other days and what has begun stay.

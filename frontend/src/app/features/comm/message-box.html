@@ -1,0 +1,59 @@
+<sk-field [label]="label()" [error]="textError()">
+  <textarea
+    skInput
+    rows="4"
+    [attr.maxlength]="maxText"
+    [value]="draft().text()"
+    [readOnly]="draft().busy()"
+    (input)="draft().text.set(value($event))"
+    data-e2e="messages.text"
+  ></textarea>
+</sk-field>
+@for (f of draft().files(); track f.id) {
+  <div class="sk-row sk-cm-file" data-e2e="messages.file">
+    <sk-icon name="file" />
+    <span class="sk-grow">
+      <span class="sk-strong sk-block sk-wrap-anywhere">{{ f.name }}</span>
+      <span class="sk-xs sk-muted sk-num sk-block">{{ fileMeta(f) }}</span>
+    </span>
+    <button
+      skButton
+      variant="ghost"
+      class="sk-btn--icon"
+      [attr.aria-label]="i18n.t('comm.remove', { name: f.name })"
+      [disabled]="draft().busy()"
+      (click)="remove(f)"
+      data-e2e="messages.file.remove"
+    >
+      <sk-icon name="close" />
+    </button>
+  </div>
+}
+@if (draft().error(); as text) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="messages.error"><sk-icon name="error" />{{ text }}</p>
+}
+<div class="sk-actions sk-cm-send">
+  @if (room()) {
+    <label class="sk-btn sk-cm-upload" [class.sk-cm-busy]="draft().uploading() > 0">
+      <input
+        type="file"
+        class="sk-vh"
+        multiple
+        [accept]="accept()"
+        [disabled]="draft().uploading() > 0 || draft().busy()"
+        (change)="pick($event)"
+        data-e2e="messages.upload"
+      />
+      <sk-icon name="plus" />{{ i18n.t(draft().uploading() > 0 ? 'comm.file.uploading' : 'comm.file.add') }}
+    </label>
+  }
+  <button
+    skButton
+    variant="primary"
+    [disabled]="draft().busy() || draft().uploading() > 0 || closed()"
+    (click)="send.emit()"
+    data-e2e="messages.send"
+  >
+    <sk-icon name="send" />{{ i18n.t('comm.msg.send') }}
+  </button>
+</div>

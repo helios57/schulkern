@@ -60,7 +60,7 @@ a{color:inherit}
       <sc-if value="{{on_plist}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_new}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neue Nachricht</button></sc-if>
     </header>
 
-    <sc-if value="{{on_deputy}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Du vertrittst Lukas Meier vom 09.11. bis 12.11.2026. Seine neuen und laufenden Gespräche mit Eltern stehen hier, bis die Vertretung endet.</span></div></sc-if>
+    <sc-if value="{{on_deputy}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Du vertrittst Lukas Meier bis 12.11.2026. Die neuen und laufenden Gespräche mit den Familien stehen hier, bis die Vertretung endet.</span></div></sc-if>
     <sc-if value="{{on_duty}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Du bist im Dienst: Hort, heute bis 18:30. Dringende Nachrichten an den Hort kommen sofort hierher.</span></div></sc-if>
     <sc-if value="{{on_camp}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Du leitest das Klassenlager bis 25.09.2026. Dringende Nachrichten zum Lager kommen sofort hierher, auch in deiner Ruhezeit.</span></div></sc-if>
 
@@ -91,7 +91,7 @@ a{color:inherit}
           <h2 class="sk-h3" id="ms-n">Neue Nachricht</h2>
           <div class="sk-field"><label class="sk-label" for="ms-kid">Kind</label><select class="sk-input" id="ms-kid" value="{{kid}}"><option value="leo">Leo Keller</option><option value="nora">Nora Keller</option></select></div>
           <div class="sk-field"><label class="sk-label" for="ms-to">An</label><select class="sk-input" id="ms-to" value="{{to}}">
-            <option value="lukas">Lukas Meier (Klassenlehrperson, Coach)</option><option value="hort">Hort (Betreuung im Dienst)</option><option value="camp">Klassenlager (Lagerleitung)</option><option value="office">Sekretariat</option><option value="finance">Finanzen</option></select></div>
+            <option value="lukas">Lukas Meier (Klassenlehrperson, Coach)</option><option value="hort">Hort (im Dienst bis 18:30)</option><option value="camp">Klassenlager (im Dienst bis 20:00)</option><option value="office">Sekretariat</option><option value="finance">Finanzen</option></select></div>
           <sc-if value="{{on_new}}" hint-placeholder-val="{{ false }}">
             <label class="sk-check"><input type="checkbox">Ruth Ammann (Co-Lehrperson) liest mit</label>
             <label class="sk-check"><input type="checkbox">Schulleitung liest mit</label>
@@ -99,8 +99,7 @@ a{color:inherit}
           <div class="sk-field"><label class="sk-label" for="ms-topic">Thema</label><input class="sk-input" id="ms-topic" type="text" autocomplete="off" value="{{topic}}"></div>
           <div class="sk-field"><label class="sk-label" for="ms-body">Nachricht</label><textarea class="sk-input" id="ms-body" rows="4">{{draft}}</textarea></div>
           <sc-if value="{{on_urgent}}" hint-placeholder-val="{{ false }}">
-            <label class="sk-switch"><input type="checkbox" checked><span></span><span style="flex: 1; min-width: 0"><span class="sk-strong sk-sm" style="display: block">Dringend</span><span class="sk-xs sk-muted" style="display: block">Nur für Abholung, Ausflug und Lager</span></span></label>
-            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Nachricht geht sofort an Claudia Schmid, im Dienst bis 18:30. Im Notfall ruf an.</span></div>
+            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span><strong>Dringend.</strong> Die Nachricht geht sofort an Claudia Schmid, im Dienst bis 18:30. Im Notfall ruf an.</span></div>
           </sc-if>
           <sc-if value="{{on_new}}" hint-placeholder-val="{{ false }}">
             <div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span style="flex: 1; min-width: 0">Lukas Meier hat Ruhezeit. Er erhält die Nachricht morgen um 07:30.</span></div>
@@ -129,7 +128,6 @@ a{color:inherit}
               </li>
             </sc-for>
           </ol>
-          <sc-if value="{{on_back}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Du bist zurück. Die Vertretung durch Ruth Ammann ist am 12.11.2026 zu Ende gegangen. Der ganze Verlauf steht hier.</span></div></sc-if>
           <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--sk-border)">
             <div class="sk-field"><label class="sk-label" for="ms-answer">Antwort</label><textarea class="sk-input" id="ms-answer" rows="3"></textarea></div>
             <sc-if value="{{on_file}}" hint-placeholder-val="{{ false }}">
@@ -137,7 +135,7 @@ a{color:inherit}
               <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span>Diese Datei ist 25 MB gross und kein echtes PDF. Erlaubt sind PDF, JPEG und PNG bis 10 MB.</span></div>
             </sc-if>
             <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{attach}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12l6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l7-7"/></svg>Datei anhängen</button><button type="button" class="sk-btn sk-btn--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>Senden</button></div>
-            <sc-if value="{{pTeacher}}" hint-placeholder-val="{{ false }}"><p class="sk-xs sk-muted" style="margin: 0">Deine Ruhezeit und Abwesenheiten stellst du im <a href="Account.dc.html">Konto</a> ein.</p></sc-if>
+            <sc-if value="{{pTeacher}}" hint-placeholder-val="{{ false }}"><p class="sk-xs sk-muted" style="margin: 0"><a href="Account.dc.html">Ruhezeit und Abwesenheit im Konto einstellen</a></p></sc-if>
           </div>
         </section>
       </sc-if>
@@ -236,7 +234,6 @@ class Component extends DCLogic {
       on_new_urgent: on('new', 'urgent'),
       on_new: on('new'),
       on_urgent: on('urgent'),
-      on_back: on('back'),
       on_file: on('file'),
       go_new: go('new'),
       go_plist: go('plist'),

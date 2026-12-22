@@ -1,0 +1,152 @@
+@if (ready()) {
+  <section class="sk-card sk-account-card" aria-labelledby="away-title" data-e2e="account.away">
+    <div>
+      <h2 class="sk-h3" id="away-title">{{ i18n.t('comm.away.title') }}</h2>
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('comm.away.help') }}</p>
+    </div>
+    @if (failed()) {
+      <p class="sk-error" role="alert" data-e2e="account.away.failed">
+        <sk-icon name="alert" />{{ i18n.t('comm.away.error.load') }}
+      </p>
+    }
+    @if (data(); as all) {
+      @if (draft(); as d) {
+        <form class="sk-vstack" novalidate (submit)="save($event)">
+          <div class="sk-fieldrow">
+            <sk-field [label]="i18n.t('comm.away.first')" [error]="errors().first">
+              <input
+                skInput
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [placeholder]="i18n.t('comm.date.format')"
+                [value]="d.first"
+                (input)="set({ first: value($event) })"
+                data-e2e="account.away.first"
+              />
+            </sk-field>
+            <sk-field [label]="i18n.t('comm.away.last')" [error]="errors().last">
+              <input
+                skInput
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [placeholder]="i18n.t('comm.date.format')"
+                [value]="d.last"
+                (input)="set({ last: value($event) })"
+                data-e2e="account.away.last"
+              />
+            </sk-field>
+          </div>
+          <sk-field [label]="i18n.t('comm.away.delegate')" [error]="errors().delegate">
+            <select skInput (change)="set({ delegate: value($event) })" data-e2e="account.away.delegate">
+              @if (!d.delegate) {
+                <option value="" selected>{{ i18n.t('comm.msg.choose') }}</option>
+              }
+              @for (t of all.teachers; track t.id) {
+                <option [value]="t.id" [selected]="t.id === d.delegate">{{ t.name }}</option>
+              }
+            </select>
+          </sk-field>
+          <sk-field
+            [label]="i18n.t('comm.away.reply')"
+            [help]="i18n.t('comm.away.reply.help')"
+            [error]="errors().reply"
+          >
+            <textarea
+              skInput
+              rows="3"
+              maxlength="500"
+              [value]="d.reply ?? all.schoolReply"
+              (input)="set({ reply: value($event) })"
+              data-e2e="account.away.reply"
+            ></textarea>
+          </sk-field>
+          <div class="sk-sm">
+            <div class="sk-xs sk-muted">{{ i18n.t('comm.away.preview') }}</div>
+            <div class="sk-wrap-anywhere" data-e2e="account.away.preview">{{ preview() }}</div>
+          </div>
+          @if (told(); as text) {
+            <div class="sk-notice-line" role="note" data-e2e="account.away.told">
+              <sk-icon name="bell" /><span>{{ text }}</span>
+            </div>
+          }
+          @if (question(); as text) {
+            <div class="sk-banner" role="alert" data-e2e="account.away.question">
+              <sk-icon name="alert" />
+              <div class="sk-grow sk-vstack">
+                <span>{{ text }}</span>
+                <button
+                  skButton
+                  class="sk-self-start"
+                  [disabled]="busy()"
+                  (click)="save()"
+                  data-e2e="account.away.anyway"
+                >
+                  {{ i18n.t('comm.away.anyway') }}
+                </button>
+              </div>
+            </div>
+          }
+          <div class="sk-actions">
+            <button skButton [disabled]="busy()" (click)="cancel()" data-e2e="account.away.cancel">
+              {{ i18n.t('comm.cancel') }}
+            </button>
+            <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="account.away.save">
+              {{ i18n.t('comm.away.save') }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        @for (a of all.absences; track a.id) {
+          <div class="sk-vstack" data-e2e="account.away.now">
+            <dl class="sk-kv">
+              <dt>{{ i18n.t('comm.away.when') }}</dt>
+              <dd class="sk-num">{{ days(a) }}</dd>
+              <dt>{{ i18n.t('comm.away.delegate') }}</dt>
+              <dd>{{ a.delegateName || '–' }}</dd>
+            </dl>
+            @if (warning(a); as text) {
+              <div class="sk-notice-line" role="note" data-e2e="account.away.warning">
+                <sk-icon name="alert" /><span>{{ text }}</span>
+              </div>
+            }
+            <div class="sk-actions">
+              <button
+                skButton
+                [disabled]="busy()"
+                [attr.aria-label]="i18n.t('comm.away.edit.label', { days: days(a) })"
+                (click)="open(a)"
+                [attr.data-absence]="a.id"
+                data-e2e="account.away.edit"
+              >
+                {{ i18n.t('comm.edit') }}
+              </button>
+              <button
+                skButton
+                [disabled]="busy()"
+                [attr.aria-label]="i18n.t('comm.away.remove.label', { days: days(a) })"
+                (click)="remove(a)"
+                data-e2e="account.away.remove"
+              >
+                {{ i18n.t('comm.away.remove') }}
+              </button>
+            </div>
+          </div>
+        }
+        <button skButton class="sk-self-start" (click)="open()" data-e2e="account.away.new">
+          {{ i18n.t('comm.away.new') }}
+        </button>
+      }
+    }
+    @if (errors().other; as why) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="account.away.error"><sk-icon name="alert" />{{ why }}</p>
+      @if (stale()) {
+        <button skButton class="sk-self-start" (click)="reload()" data-e2e="account.away.reload">
+          <sk-icon name="refresh" />{{ i18n.t('comm.reload') }}
+        </button>
+      }
+    }
+    <div class="sk-xs sk-muted" role="status" data-e2e="account.away.said">{{ said() }}</div>
+  </section>
+}

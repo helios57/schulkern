@@ -45,6 +45,18 @@ service AccountService {
   // of an enabled feature), "choice" (unspecified), "locale"; FAILED_PRECONDITION "demo" in a demo session, whose persona the
   // visitors share.
   rpc SetNotificationPreference(SetNotificationPreferenceRequest) returns (SetNotificationPreferenceResponse);
+  // Whether the device of the caller's session gets pushes, and the key its browser subscribes with (slice 8A.5; REQ-CUST-COMM-012;
+  // UJ-04.S11). Raises no error of its own; a call with an API key is refused before it (PERMISSION_DENIED "browser_only").
+  rpc GetPush(GetPushRequest) returns (GetPushResponse);
+  // Switches the pushes to the device of the caller's session on (with the browser's subscription) or off (without). They end when this
+  // device is signed out, here or from elsewhere, when somebody else signs in on it, with the account, and 90 days after the last start of
+  // the app on it; not when the session runs out. A push says the topic of a notice that the person gets by email at once, and leads to the
+  // notice. INVALID_ARGUMENT "subscription" (not one of a browser's push service); FAILED_PRECONDITION "push_off" when the school has no
+  // push, and on a shared tablet.
+  rpc SetPush(SetPushRequest) returns (SetPushResponse);
+  // Carries the pushes to this device on: the app calls it at every start on a device that has them. They end when the browser holds no
+  // subscription any more or they belong to somebody else. INVALID_ARGUMENT "subscription".
+  rpc RenewPush(RenewPushRequest) returns (RenewPushResponse);
   // The caller's sign-in methods as the account page lists them (board Account, "Anmeldung"; slice
   // 1C.1). Raises no error of its own; a call with an API key is refused before it (PERMISSION_DENIED
   // "browser_only", as for every RPC of the account page). The password itself is set over plain HTTP
@@ -373,4 +385,58 @@ message SetNotificationPreferenceRequest {
 message SetNotificationPreferenceResponse {
   // The topic with its new choice.
   NotificationTopic saved = 1;
+}
+
+// Asks for the pushes to this device.
+message GetPushRequest {
+  // The address of the browser's subscription; empty when it holds none.
+  string endpoint = 1;
+}
+
+// The pushes to this device.
+message GetPushResponse {
+  // The public key of the school's server, 65 bytes; empty when the school has no push.
+  bytes public_key = 1;
+  // This device gets pushes.
+  bool on = 2;
+  // The browser's push service took nothing more for this device, so the pushes were switched off; they can be switched on anew.
+  bool refused = 3;
+}
+
+// What a browser hands out for the pushes to it.
+message PushSubscription {
+  // The address at the browser's push service, at most 1000 characters.
+  string endpoint = 1;
+  // The public key of the browser, 65 bytes.
+  bytes p256dh = 2;
+  // The shared secret of the subscription, 16 bytes.
+  bytes auth = 3;
+}
+
+// Switches the pushes to this device.
+message SetPushRequest {
+  // The subscription; unset to switch them off.
+  PushSubscription subscription = 1;
+  // The address the server knows from before; empty for none.
+  string endpoint = 2;
+}
+
+// The pushes to this device after the change.
+message SetPushResponse {
+  // As GetPush answers.
+  GetPushResponse push = 1;
+}
+
+// Says what the browser of a device with pushes holds now.
+message RenewPushRequest {
+  // The address the server knows.
+  string endpoint = 1;
+  // What the browser holds now, often the same; unset when it holds none.
+  PushSubscription subscription = 2;
+}
+
+// The pushes to this device from now on.
+message RenewPushResponse {
+  // As GetPush answers.
+  GetPushResponse push = 1;
 }

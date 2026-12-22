@@ -40,6 +40,11 @@ const SETTINGS_SECTIONS: Readonly<Record<string, I18nKey>> = {
   epoch: 'people.audit.settings.epoch',
   // Slice 8A.1: the settings of the communication (feature comm).
   comm: 'people.audit.settings.comm',
+  // Slice 8A.3: a teacher's own quiet hours.
+  quiet_hours: 'people.audit.settings.quiet_hours',
+  // Slice 8A.4: a teacher's absence with her delegate, and what a family reads then.
+  out_of_office: 'people.audit.settings.out_of_office',
+  auto_replies: 'people.audit.settings.auto_replies',
 };
 
 /** The parts of a template of the year report as the audit trail names them (slice 6B.2). */

@@ -4,6 +4,8 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"io"
 	"log/slog"
 	"net/http"
@@ -110,7 +112,7 @@ func TestCalendar_aFeedHoldsOnlyConfirmedEntriesAndTheLogHidesTheSecret(t *testi
 	if res.StatusCode != 200 || res.Header.Get("Cache-Control") != "private, no-store" || !strings.HasPrefix(res.Header.Get("Content-Type"), "text/calendar") {
 		t.Fatalf("%d %v", res.StatusCode, res.Header)
 	}
-	if n := strings.Count(body, "BEGIN:VEVENT"); n != 8 {
+	if n := strings.Count(body, "DTSTART;TZID="); n != 8 {
 		t.Errorf("%d events, want the 8 Mondays of the one confirmed module:\n%s", n, body)
 	}
 	for _, want := range []string{"SUMMARY:Werkstatt: Velo", "LOCATION:Zimmer 2", "BEGIN:VTIMEZONE", "TZID=Europe/Zurich"} {
@@ -148,5 +150,50 @@ func TestCalendar_aFeedHoldsOnlyConfirmedEntriesAndTheLogHidesTheSecret(t *testi
 	}
 	if cur, _ := get(renewed.Path); cur.StatusCode != 200 {
 		t.Errorf("the new link: %d", cur.StatusCode)
+	}
+}
+
+// @UJ-04.E2. The secret of a calendar link is nowhere in the database, only its hash, and the log shows the redacted path. Like the test above it
+// swaps the process-wide slog default.
+func TestCalendar_onlyTheHashOfALinkIsStored(t *testing.T) {
+	logs := &lockedBuffer{}
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
+	h := epochsHarness(t)
+	mirjam := h.rpcAs(seed.Mirjam)
+	var feed accountv1.CreateCalendarFeedResponse
+	unary(t, mirjam, calendarService+"CreateCalendarFeed", &accountv1.CreateCalendarFeedRequest{Kind: accountv1.CalendarKind_CALENDAR_KIND_FAMILY}, &feed)
+	secret := strings.TrimSuffix(strings.TrimPrefix(feed.Path, "/ical/v1/"), ".ics")
+	if len(secret) != 43 {
+		t.Fatalf("the link %d characters long", len(secret))
+	}
+	res, err := http.Get(h.ready.URL + feed.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = res.Body.Close()
+	if res.StatusCode != 200 {
+		t.Fatalf("the feed: %d", res.StatusCode)
+	}
+
+	want := sha256.Sum256([]byte(secret))
+	if got := h.text(`SELECT encode(token_hash, 'hex') FROM ical_feeds WHERE kind = 'FAMILY'`); got != hex.EncodeToString(want[:]) {
+		t.Error("the stored value is not the SHA-256 of the secret")
+	}
+	tables := strings.Fields(h.text(`SELECT string_agg(format('%I.%I', table_schema, table_name), ' ') FROM information_schema.tables
+		WHERE table_type = 'BASE TABLE' AND table_schema NOT IN ('pg_catalog', 'information_schema')`))
+	if len(tables) < 50 {
+		t.Fatalf("only %d tables", len(tables))
+	}
+	for _, table := range tables {
+		// The secret as text, and as the bytes that a bytea column shows in hexadecimal.
+		if n := h.count(`SELECT count(*) FROM `+table+` x WHERE strpos(x::text, $1) > 0 OR strpos(x::text, $2) > 0`, secret, hex.EncodeToString([]byte(secret))); n > 0 {
+			t.Errorf("%s holds the secret", table)
+		}
+	}
+	if log := logs.String(); !strings.Contains(log, `"path":"/ical/v1/[REDACTED].ics"`) || strings.Contains(log, secret) {
+		t.Error("the log does not hide the secret")
 	}
 }

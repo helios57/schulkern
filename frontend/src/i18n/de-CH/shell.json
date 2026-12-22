@@ -138,5 +138,7 @@
   "loss.other.text.one": "1 Haken von {name} ist noch nicht übertragen. Er geht verloren, wenn du weitermachst.",
   "loss.other.text.other": "{n} Haken von {name} sind noch nicht übertragen. Sie gehen verloren, wenn du weitermachst.",
   "loss.other.leave": "Verwerfen und weiter",
-  "loss.other.stay": "Behalten"
+  "loss.other.stay": "Behalten",
+  "push.open": "Öffnen",
+  "push.close": "Hinweis schliessen"
 }

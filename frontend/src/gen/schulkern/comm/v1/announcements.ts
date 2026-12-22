@@ -133,9 +133,9 @@ export enum AudienceKind {
   AUDIENCE_KIND_CLASSES = 3,
   /** AUDIENCE_KIND_COACHEES - The coachees of the author (teachers only). */
   AUDIENCE_KIND_COACHEES = 4,
-  /** AUDIENCE_KIND_GROUP - A named group of children; ids are student IDs. A teacher picks among her class and her coachees. */
+  /** AUDIENCE_KIND_GROUP - A named group of children; ids are student IDs. A teacher picks among her class, her coachees and the participants of her offerings. */
   AUDIENCE_KIND_GROUP = 5,
-  /** AUDIENCE_KIND_OFFERING - The confirmed participants of offerings the teacher teaches; only for conference slots and only with a feature that has lessons. */
+  /** AUDIENCE_KIND_OFFERING - The confirmed participants of offerings the author teaches; only with a feature that has lessons. */
   AUDIENCE_KIND_OFFERING = 6,
   UNRECOGNIZED = -1,
 }
@@ -630,12 +630,14 @@ export interface GetAnnouncementFormResponse {
   classes: AudienceOption[];
   /** The levels, for the office. */
   levels: AudienceOption[];
-  /** The children of a group: her class and her coachees for a teacher, all for the office. */
+  /** The children of a group: her class, her coachees and the participants of her offerings for a teacher, all for the office. */
   students: AudienceStudent[];
   /** The media types of files the school allows. */
   attachmentTypes: string[];
   /** The largest file in megabytes. */
   attachmentMaxMb: number;
+  /** The offerings the teacher teaches with confirmed participants; empty without a feature that has lessons. */
+  offerings: AudienceOption[];
 }
 
 /** Asks for the reach of an audience. */
@@ -4324,7 +4326,7 @@ export const AudienceStudent: MessageFns<AudienceStudent> = {
 };
 
 function createBaseGetAnnouncementFormResponse(): GetAnnouncementFormResponse {
-  return { kinds: [], classes: [], levels: [], students: [], attachmentTypes: [], attachmentMaxMb: 0 };
+  return { kinds: [], classes: [], levels: [], students: [], attachmentTypes: [], attachmentMaxMb: 0, offerings: [] };
 }
 
 export const GetAnnouncementFormResponse: MessageFns<GetAnnouncementFormResponse> = {
@@ -4350,6 +4352,9 @@ export const GetAnnouncementFormResponse: MessageFns<GetAnnouncementFormResponse
     }
     if (message.attachmentMaxMb !== 0) {
       writer.uint32(48).int32(message.attachmentMaxMb);
+    }
+    for (const v of message.offerings) {
+      AudienceOption.encode(v!, writer.uint32(58).fork()).join();
     }
     return writer;
   },
@@ -4425,6 +4430,14 @@ export const GetAnnouncementFormResponse: MessageFns<GetAnnouncementFormResponse
             message.attachmentMaxMb = reader.int32();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.offerings.push(AudienceOption.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4457,6 +4470,9 @@ export const GetAnnouncementFormResponse: MessageFns<GetAnnouncementFormResponse
         : isSet(object.attachment_max_mb)
         ? globalThis.Number(object.attachment_max_mb)
         : 0,
+      offerings: globalThis.Array.isArray(object?.offerings)
+        ? object.offerings.map((e: any) => AudienceOption.fromJSON(e))
+        : [],
     };
   },
 
@@ -4480,6 +4496,9 @@ export const GetAnnouncementFormResponse: MessageFns<GetAnnouncementFormResponse
     if (message.attachmentMaxMb !== 0) {
       obj.attachmentMaxMb = Math.round(message.attachmentMaxMb);
     }
+    if (message.offerings?.length) {
+      obj.offerings = message.offerings.map((e) => AudienceOption.toJSON(e));
+    }
     return obj;
   },
 
@@ -4494,6 +4513,7 @@ export const GetAnnouncementFormResponse: MessageFns<GetAnnouncementFormResponse
     message.students = object.students?.map((e) => AudienceStudent.fromPartial(e)) || [];
     message.attachmentTypes = object.attachmentTypes?.map((e) => e) || [];
     message.attachmentMaxMb = object.attachmentMaxMb ?? 0;
+    message.offerings = object.offerings?.map((e) => AudienceOption.fromPartial(e)) || [];
     return message;
   },
 };

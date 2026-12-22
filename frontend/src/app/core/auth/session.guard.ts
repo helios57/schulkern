@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { CanMatchFn, Router } from '@angular/router';
+import { PushNotice } from '../account/push-notice';
 import { School } from '../school';
 import { AuthService, NoAnswer, SESSION_WAIT_MS, SessionState, homeOf } from './auth.service';
 
@@ -16,8 +17,9 @@ import { AuthService, NoAnswer, SESSION_WAIT_MS, SessionState, homeOf } from './
  */
 export const sessionIn =
   (state: SessionState): CanMatchFn =>
-  async () => {
+  async (_, segments) => {
     const router = inject(Router);
+    const push = inject(PushNotice);
     const school = inject(School);
     const auth = inject(AuthService);
     let person;
@@ -29,6 +31,8 @@ export const sessionIn =
     }
     // A shared tablet whose pairing has ended shows a new code (UJ-11.S6, E27).
     if (!person && auth.deviceEnded()) return router.parseUrl('/device?ended=1');
+    // A tapped push leads to its notice after the sign-in.
+    if (!person) push.keep(segments.map((s) => s.path).join('/'));
     if (!person) return router.createUrlTree([school.testing()?.demo ? '/demo' : '/login']);
     return (person.state ?? 'FULL') === state ? true : router.parseUrl(homeOf(person));
   };

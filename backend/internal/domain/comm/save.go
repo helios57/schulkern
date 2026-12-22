@@ -19,6 +19,7 @@ import (
 
 const (
 	scopeOffice   = events.ScopeOffice
+	scopeFinance  = events.ScopeFinance
 	scopeTeachers = events.ScopeTeachers
 )
 
@@ -238,7 +239,7 @@ func (a record) reaches(x *commv1.Audience) bool {
 		return false
 	}
 	ids, own := slices.Sorted(slices.Values(to.ids)), slices.Sorted(slices.Values(a.ids))
-	return audienceNames[to.kind] == a.audience && to.group == a.group && slices.Equal(ids, own)
+	return audienceNames[to.kind] == a.audience && (to.kind != toGroup || to.group == a.group) && slices.Equal(ids, own)
 }
 
 // unsaved tells whether an announcement its author's page named has not been saved yet; else version is the one to change, which is hers
@@ -293,7 +294,7 @@ func (s *Service) write(ctx context.Context, tx pgx.Tx, p session.Principal, now
 	if err != nil {
 		return "", err
 	}
-	students, err := reach(ctx, tx, p, now, in.audience, old.author)
+	students, err := s.reach(ctx, tx, p, now, &in.audience, old.author)
 	if err != nil {
 		return "", err
 	}
@@ -333,12 +334,12 @@ func (s *Service) write(ctx context.Context, tx pgx.Tx, p session.Principal, now
 		return "", err
 	}
 	if _, err := tx.Exec(ctx, `
-		INSERT INTO announcement_audiences (announcement_id, level_id, class_id, student_id)
-		SELECT $1::uuid, CASE WHEN $3 = 'LEVELS' THEN x END, CASE WHEN $3 = 'CLASSES' THEN x END, CASE WHEN $3 = 'GROUP' THEN x END FROM unnest($2::uuid[]) x`,
+		INSERT INTO announcement_audiences (announcement_id, level_id, class_id, student_id, offering_id)
+		SELECT $1::uuid, CASE WHEN $3 = 'LEVELS' THEN x END, CASE WHEN $3 = 'CLASSES' THEN x END, CASE WHEN $3 = 'GROUP' THEN x END, CASE WHEN $3 = 'OFFERING' THEN x END FROM unnest($2::uuid[]) x`,
 		id, in.audience.ids, audienceNames[in.audience.kind]); err != nil {
 		return "", err
 	}
-	if err := in.attach(ctx, tx, now, p, id); err != nil {
+	if err := s.attachTo(ctx, tx, now, p, in, id); err != nil {
 		return "", err
 	}
 	if req.GetPublish() {
@@ -370,8 +371,8 @@ func orStop(err error, missing []*commv1.MissingConsent) error {
 	return stopped{missing: missing}
 }
 
-// attach makes the files and then the photos those of the announcement.
-func (in input) attach(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, id string) error {
+// attachTo makes the files and then the photos those of the announcement.
+func (s *Service) attachTo(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, in input, id string) error {
 	ids := slices.Clone(in.files)
 	for _, x := range in.photos {
 		ids = append(ids, x.id)
@@ -389,7 +390,7 @@ func (in input) attach(ctx context.Context, tx pgx.Tx, now time.Time, p session.
 	if err := attach(ctx, tx, now, p, id, ids); err != nil {
 		return err
 	}
-	return keepPhotos(ctx, tx, p, now, id, in.photos)
+	return s.keepPhotos(ctx, tx, p, now, id, in.photos)
 }
 
 // store writes the fields a draft and a published announcement may both change.
@@ -497,7 +498,7 @@ func (s *Service) change(ctx context.Context, tx pgx.Tx, p session.Principal, no
 	if err := in.store(ctx, tx, now, a.id); err != nil {
 		return err
 	}
-	if err := in.attach(ctx, tx, now, p, a.id); err != nil {
+	if err := s.attachTo(ctx, tx, now, p, in, a.id); err != nil {
 		return err
 	}
 	if missing, err := checkPhotos(ctx, tx, now, a.id, before); err != nil || len(missing) > 0 {

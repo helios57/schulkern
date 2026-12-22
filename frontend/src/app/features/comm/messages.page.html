@@ -1,0 +1,93 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1" data-e2e="messages.title">{{ i18n.t('comm.msg.title') }}</h1>
+    <sk-post-tabs />
+  </div>
+  @if (!writing()) {
+    <a skButton variant="primary" routerLink="/post/messages/new" data-e2e="messages.new">
+      <sk-icon name="plus" />{{ i18n.t('comm.msg.new') }}
+    </a>
+  }
+</header>
+@for (d of data()?.duties; track d.duty) {
+  <div class="sk-row sk-row--info" role="note" data-e2e="messages.duty">
+    <sk-icon name="info" /><span class="sk-grow">{{ duty(d) }}</span>
+  </div>
+}
+@for (a of data()?.standsInFor; track a.userId) {
+  <div class="sk-row sk-row--info" role="note" data-e2e="messages.deputy">
+    <sk-icon name="info" /><span class="sk-grow">{{ deputy(a) }}</span>
+  </div>
+}
+<div [class.sk-split]="open()" [class.sk-cm-open]="open()">
+  <section class="sk-vstack sk-cm-wide sk-cm-inbox" aria-labelledby="ms-list">
+    <div class="sk-cluster">
+      <h2 class="sk-h3 sk-grow" id="ms-list">{{ i18n.t('comm.msg.all') }}</h2>
+      <span class="sk-xs sk-muted sk-cluster"
+        ><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('comm.live') }}</span
+      >
+    </div>
+    @if (failed()) {
+      <p class="sk-error" role="alert" data-e2e="messages.failed">
+        <sk-icon name="alert" />{{ i18n.t('comm.msg.error.load') }}
+      </p>
+    }
+    @if (data(); as d) {
+      @if (d.threads.length > 0) {
+        <ul class="sk-list" data-e2e="messages.list">
+          @for (r of d.threads; track r.id) {
+            <li class="sk-cm-item">
+              <a
+                class="sk-cm-row sk-cm-thread"
+                [routerLink]="['/post/messages', r.id]"
+                routerLinkActive
+                [ariaCurrentWhenActive]="true"
+                [attr.data-unread]="r.unread"
+                data-e2e="messages.row"
+              >
+                <span aria-hidden="true" class="sk-dot sk-cm-dot" [class.sk-dot--read]="!r.unread"></span>
+                <span class="sk-list-main">
+                  <span class="sk-list-meta">
+                    {{ r.topic }} · {{ r.child }}
+                    @if (r.unread) {
+                      · <span class="sk-strong" data-e2e="messages.row.new">{{ i18n.t('comm.list.new') }}</span>
+                    }
+                  </span>
+                  <span class="sk-list-title">{{ withName(r) }}</span>
+                  <span class="sk-list-meta">{{ last(r) }}</span>
+                  @if (r.standsInFor) {
+                    <span
+                      ><span skChip data-e2e="messages.row.deputy"
+                        ><sk-icon name="people" />{{ i18n.t('comm.msg.standsIn', { name: r.standsInFor }) }}</span
+                      ></span
+                    >
+                  }
+                  @if (r.urgent) {
+                    <span
+                      ><span skChip tone="danger" data-e2e="messages.row.urgent"
+                        ><sk-icon name="alert" />{{ i18n.t('comm.msg.urgent') }}</span
+                      ></span
+                    >
+                  }
+                </span>
+                <span class="sk-xs sk-muted sk-num">{{ when(r) }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+        @if (d.more) {
+          <button skButton class="sk-self-start" [disabled]="loading()" (click)="more()" data-e2e="messages.more">
+            {{ i18n.t('comm.list.more') }}
+          </button>
+        }
+      } @else {
+        <div class="sk-card sk-empty" data-e2e="messages.empty">
+          <sk-icon name="message" />
+          <div class="sk-strong">{{ i18n.t('comm.msg.none') }}</div>
+          <div>{{ i18n.t(own() ? 'comm.msg.none.help.own' : 'comm.msg.none.help') }}</div>
+        </div>
+      }
+    }
+  </section>
+  <div class="sk-cm-pane"><router-outlet /></div>
+</div>

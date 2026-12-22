@@ -32,19 +32,21 @@ type stub struct {
 	teachers []string
 }
 
-func (s *stub) StudentEvents(_ context.Context, _ ical.DB, _ time.Time, id string) ([]ical.Event, error) {
+func (s *stub) StudentEvents(_ context.Context, _ ical.DB, _ ical.Asked, id string) ([]ical.Event, error) {
 	s.mu.Lock()
 	s.students = append(s.students, id)
 	s.mu.Unlock()
 	return []ical.Event{{UID: "u-" + id, Summary: "Modul", Location: "Raum", Start: day(10), End: day(11)}}, nil
 }
 
-func (s *stub) TeacherEvents(_ context.Context, _ ical.DB, _ time.Time, id string) ([]ical.Event, error) {
+func (s *stub) TeacherEvents(_ context.Context, _ ical.DB, _ ical.Asked, id string) ([]ical.Event, error) {
 	s.mu.Lock()
 	s.teachers = append(s.teachers, id)
 	s.mu.Unlock()
 	return []ical.Event{{UID: "t-" + id, Summary: "Angebot", Start: day(8), End: day(9)}}, nil
 }
+
+func (*stub) Live() []string { return []string{"stub.Changed"} }
 
 func day(h int) time.Time { return time.Date(2026, time.October, 27, h, 0, 0, 0, clock.Zurich) }
 
@@ -343,11 +345,13 @@ func TestTeacher_ownEventsAndEmptyWithoutASource(t *testing.T) {
 
 type failing struct{}
 
-func (failing) StudentEvents(context.Context, ical.DB, time.Time, string) ([]ical.Event, error) {
+func (failing) StudentEvents(context.Context, ical.DB, ical.Asked, string) ([]ical.Event, error) {
 	return nil, context.DeadlineExceeded
 }
 
-func (failing) TeacherEvents(context.Context, ical.DB, time.Time, string) ([]ical.Event, error) {
+func (failing) Live() []string { return nil }
+
+func (failing) TeacherEvents(context.Context, ical.DB, ical.Asked, string) ([]ical.Event, error) {
 	return nil, context.DeadlineExceeded
 }
 

@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // Event is one entry of a calendar: a title, a place and a time of the school's wall clock. It carries no note, warning or name
@@ -21,8 +22,14 @@ type Event struct {
 	Summary string
 	// Location is the room, empty for none.
 	Location string
-	// Start and End are the times of the day; the writer takes them in Europe/Zurich.
+	// Start and End are the times of the day; the writer takes them in Europe/Zurich. With AllDay they are the first and the last day (UTC
+	// midnight), both included.
 	Start, End time.Time
+	AllDay     bool
+	// Title is the neutral title in the reader's language, for an entry without a Summary of its own.
+	Title i18n.Key
+	// Kind is what the entry is, for the page (KindMeal …); the file does not hold it.
+	Kind string
 }
 
 // maxLine is the longest content line in octets without its line break (RFC 5545 §3.1).
@@ -73,13 +80,23 @@ func Write(name string, events []Event, stamp time.Time) []byte {
 		line("BEGIN:VEVENT")
 		line("UID:" + escape(e.UID))
 		line("DTSTAMP:" + stamp.UTC().Format("20060102T150405Z"))
-		line("DTSTART;TZID=Europe/Zurich:" + e.Start.In(clock.Zurich).Format("20060102T150405"))
-		line("DTEND;TZID=Europe/Zurich:" + e.End.In(clock.Zurich).Format("20060102T150405"))
+		if e.AllDay {
+			// The end of a day entry is the day after (RFC 5545 §3.6.1).
+			line("DTSTART;VALUE=DATE:" + e.Start.Format("20060102"))
+			line("DTEND;VALUE=DATE:" + e.End.AddDate(0, 0, 1).Format("20060102"))
+		} else {
+			line("DTSTART;TZID=Europe/Zurich:" + e.Start.In(clock.Zurich).Format("20060102T150405"))
+			line("DTEND;TZID=Europe/Zurich:" + e.End.In(clock.Zurich).Format("20060102T150405"))
+		}
 		line("SUMMARY:" + escape(e.Summary))
 		if e.Location != "" {
 			line("LOCATION:" + escape(e.Location))
 		}
-		line("TRANSP:OPAQUE")
+		if e.AllDay {
+			line("TRANSP:TRANSPARENT") // a day at school does not make her busy
+		} else {
+			line("TRANSP:OPAQUE")
+		}
 		line("END:VEVENT")
 	}
 	line("END:VCALENDAR")

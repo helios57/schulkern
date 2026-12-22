@@ -150,6 +150,24 @@
         </div>
       }
       <sk-not-opened [connected]="!lost()" />
+      @if (pushed.tapped(); as push) {
+        <div class="sk-sysbar" role="status" data-e2e="shell.push">
+          <sk-icon name="bell" /><span class="sk-grow">{{ push.title }}</span>
+          <a skButton variant="soft" [routerLink]="push.url" (click)="pushed.close()" data-e2e="shell.push.open">{{
+            i18n.t('shell.push.open')
+          }}</a>
+          <button
+            skButton
+            variant="ghost"
+            class="sk-btn--icon"
+            [attr.aria-label]="i18n.t('shell.push.close')"
+            (click)="pushed.close()"
+            data-e2e="shell.push.close"
+          >
+            <sk-icon name="close" />
+          </button>
+        </div>
+      }
       @if (school.testing(); as testing) {
         <div class="sk-testbar" data-e2e="shell.testbar">
           @if (testing.demo) {

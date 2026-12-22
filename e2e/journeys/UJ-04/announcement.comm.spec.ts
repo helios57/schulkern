@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { CalendarKind } from '../../../frontend/src/gen/schulkern/account/v1/calendar';
 import {
   auditOf,
@@ -133,12 +134,11 @@ test.describe('UJ-04 announcement with registration', () => {
     // The calendars have it: the family's for Leo, Sandra's while the answer for Mael is open, and the teacher's.
     const entry = { location: 'Haupteingang Spielhausen', start: '20261006T083000', end: '20261006T153000' };
     const has = (summary: string) => [expect.objectContaining({ ...entry, summary })];
-    expect(await calendarOf(page, server, CalendarKind.CALENDAR_KIND_FAMILY)).toEqual(
-      has(`${LEO.firstName}: ${EXCURSION}`),
-    );
-    expect(await calendarOf(sandra, server, CalendarKind.CALENDAR_KIND_FAMILY)).toEqual(
-      has(`${MAEL.firstName}: ${EXCURSION}`),
-    );
+    // The holidays of the school stand there too.
+    const events = async (who: Page) =>
+      (await calendarOf(who, server, CalendarKind.CALENDAR_KIND_FAMILY)).filter((e) => e.start.includes('T'));
+    expect(await events(page)).toEqual(has(`${LEO.firstName}: ${EXCURSION}`));
+    expect(await events(sandra)).toEqual(has(`${MAEL.firstName}: ${EXCURSION}`));
     expect(await calendarOf(teacher, server, CalendarKind.CALENDAR_KIND_TEACHER)).toEqual(has(EXCURSION));
 
     // Nothing is to do any more.

@@ -5,6 +5,7 @@ syntax = "proto3";
 package schulkern.comm.v1;
 
 import "schulkern/comm/v1/consents.proto";
+import "schulkern/comm/v1/messages.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1;commv1";
 
@@ -14,7 +15,7 @@ service CommSettingsService {
   // Reads the settings. PERMISSION_DENIED for everyone but the school admin.
   rpc GetCommSettings(GetCommSettingsRequest) returns (GetCommSettingsResponse);
   // Saves the settings; they hold for what is written from now on. INVALID_ARGUMENT names the field ("attachment_types",
-  // "attachment_max_mb"); ABORTED "stale" when someone else saved since the version was read; PERMISSION_DENIED.
+  // "attachment_max_mb", "quiet_hours", "auto_replies"); another time of the quiet hours tells the teachers without own ones; ABORTED "stale" when someone else saved since the version was read; PERMISSION_DENIED.
   // Another name or description of a photo audience answers with ending and stores nothing until end_consents, while consents hold.
   rpc SaveCommSettings(SaveCommSettingsRequest) returns (SaveCommSettingsResponse);
 }
@@ -33,6 +34,18 @@ message CommSettings {
   bool phone_list = 5;
   // The audiences of the photo consent, one for each reach.
   repeated PhotoAudience photo_audiences = 6;
+  // When messages to a teacher wait who chose no quiet hours of her own.
+  QuietHours quiet_hours = 7;
+  // The automatic answer of a teacher who is away, one for each language.
+  repeated AutoReply auto_replies = 8;
+}
+
+// The text a family reads at once when the teacher is away.
+message AutoReply {
+  // The language, "de-CH", "fr-CH", "it-CH" or "en".
+  string locale = 1;
+  // The text, 1 to 500 characters; {Datum} stands for her last day, {Vertretung} for her delegate.
+  string text = 2;
 }
 
 // An audience the families consent to for photos.

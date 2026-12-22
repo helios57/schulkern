@@ -176,11 +176,12 @@ func (r Relations) ActsFor(studentID string) bool {
 	return ok && !g.InfoOnly && (g.Custody || g.AcademicView)
 }
 
-// SeesCalendarOf reports whether the person's family calendar covers the student's modules (PROFILES §3, "View child schedule &
-// calendar": ✓ for guardians with custody or the academic view, ◐ for the info-only guardian, who reads it; REQ-CUST-GOV-010).
-// Every linked guardian reads the week, so every linked guardian gets the calendar; viewing is not acting, and `ActsFor` stays the
-// narrower rule for commands.
-func (r Relations) SeesCalendarOf(studentID string) bool { return r.GuardianOf(studentID) }
+// SeesCalendarOf reports whether the person reads the days of the student, in the family calendar and on the page of the child (PROFILES §3, "View
+// child schedule & calendar"): a guardian with custody or the academic view, and the one for information only (REQ-CUST-GOV-010). A link for
+// bills or pickups alone shows nothing. Viewing is not acting, and `ActsFor` stays the narrower rule for commands.
+func (r Relations) SeesCalendarOf(studentID string) bool {
+	return r.Guardian[studentID].SeesTimetable()
+}
 
 // CoachOf reports whether the person acts as the student's coach today: her coach, or that coach's deputy of today.
 func (r Relations) CoachOf(studentID string) bool { return r.Coachees[studentID] }
@@ -451,6 +452,20 @@ const (
 	ActionConsentsAnswer Action = "comm.consents.answer"
 )
 
+// ActionMessages is writing and reading messages between a family and the school (feature comm, MessageService, slice 8A.3): the PROFILES §3
+// row "1:1 threads", ◐ guardians and students, teachers, the office, finance, and the care and the drivers on duty; the service decides which
+// conversation. The kitchen and the DPO are denied. ActionQuietHours is a teacher's own quiet hours and absences (row "Quiet hours and out-of-office with a
+// delegate").
+const (
+	ActionMessages   Action = "comm.messages"
+	ActionQuietHours Action = "comm.quiet_hours"
+)
+
+// ActionChildCalendar is reading the calendar of a child (feature comm, ChildCalendarService, slice 8A.7): the PROFILES §3 row "View child
+// schedule & calendar", ◐ guardians for the children they are linked to, also for information only, and a student her own; the staff read the
+// timetable of a child, not this page.
+const ActionChildCalendar Action = "comm.calendar"
+
 // ActionPhoneList is reading the phone list of a class and sharing the own number (feature comm, PhoneListService, slice 8A.10): the
 // PROFILES §3 row "Class phone list", ◐ guardians for the classes of their own children (the service keeps out an information-only one).
 const ActionPhoneList Action = "comm.phones"
@@ -659,6 +674,12 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionConsentsRead, ActionConsentsAnswer:
 		return s.Roles&(RoleGuardian|Office) != 0
+	case ActionMessages:
+		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleFinanceAdmin|RoleCareStaff|RoleBusDriver|Office) != 0
+	case ActionChildCalendar:
+		return s.Roles&(RoleGuardian|RoleStudentOS) != 0
+	case ActionQuietHours:
+		return s.Roles.Has(RoleTeacher)
 	case ActionTakedowns:
 		return s.Roles&Office != 0
 	case ActionEventRegister, ActionConferenceBook, ActionPhoneList, ActionScheduleRequest:

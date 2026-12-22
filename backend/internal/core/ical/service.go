@@ -22,6 +22,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // CalendarName is the name of every calendar file (X-WR-CALNAME).
@@ -122,9 +123,14 @@ func (s *Service) scopeOf(ctx context.Context, today time.Time, userID string, r
 		if err != nil {
 			return scope{}, err
 		}
+		// Whom a pickup restriction names gets nothing about the child from the school's pages, and no link either (REQ-CUST-SAFE-012).
+		held, err := people.RestrictedFor(ctx, s.pool, people.Days{From: today}, userID)
+		if err != nil {
+			return scope{}, err
+		}
 		var ids []string
 		for id := range rel.Guardian {
-			if rel.SeesCalendarOf(id) {
+			if rel.SeesCalendarOf(id) && !held[id] {
 				ids = append(ids, id)
 			}
 		}
@@ -149,21 +155,34 @@ func (s *Service) scopeOf(ctx context.Context, today time.Time, userID string, r
 // render writes the calendar of a scope: the events of the sources as they stand now.
 func (s *Service) render(ctx context.Context, now time.Time, userID string, kind accountv1.CalendarKind, sc scope) ([]byte, int, error) {
 	today := day(now)
+	l, err := s.localeOf(ctx, userID)
+	if err != nil {
+		return nil, 0, err
+	}
 	var events []Event
 	switch kind {
 	case accountv1.CalendarKind_CALENDAR_KIND_STUDENT:
-		got, err := s.sources.student(ctx, s.pool, today, sc.student)
+		got, err := s.sources.Child(ctx, s.pool, Asked{From: today, Today: today}, sc.student, l)
 		if err != nil {
 			return nil, 0, err
 		}
 		events = got
 	case accountv1.CalendarKind_CALENDAR_KIND_FAMILY:
+		holidays := map[string]bool{}
 		for _, c := range sc.children {
-			got, err := s.sources.student(ctx, s.pool, today, c.id)
+			got, err := s.sources.Child(ctx, s.pool, Asked{From: today, Today: today, Reader: userID}, c.id, l)
 			if err != nil {
 				return nil, 0, err
 			}
 			for _, e := range got {
+				if e.Kind == KindHoliday {
+					// The holidays are the same for all the children: they stand there once, without a name.
+					if !holidays[e.UID] {
+						holidays[e.UID] = true
+						events = append(events, e)
+					}
+					continue
+				}
 				e.Summary = c.first + ": " + e.Summary
 				events = append(events, e)
 			}
@@ -186,6 +205,13 @@ func (s *Service) render(ctx context.Context, now time.Time, userID string, kind
 		return a.UID < b.UID
 	})
 	return Write(CalendarName, events, now), len(events), nil
+}
+
+// localeOf is the language of the neutral titles: the reader's; a student without an account reads the first one.
+func (s *Service) localeOf(ctx context.Context, userID string) (i18n.Locale, error) {
+	var locale string
+	err := s.pool.QueryRow(ctx, `SELECT coalesce((SELECT preferred_locale FROM users WHERE user_id = NULLIF($1, '')::uuid), '')`, userID).Scan(&locale)
+	return i18n.Parse(locale), err
 }
 
 // internal logs a failure without detail and answers INTERNAL.

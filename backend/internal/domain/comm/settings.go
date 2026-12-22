@@ -14,6 +14,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // fileTypes are the media types a school may allow, in the order the settings list them.
@@ -41,7 +42,20 @@ type rules struct {
 	separate  bool // conferences of separated parents
 	photos    []photoAudience
 	phoneList bool // the school offers phone lists
+	quiet     quiet
+	replies   []autoText // the automatic answers of teachers who are away
 	version   int64
+}
+
+// autoText is the automatic answer in one language.
+type autoText struct{ locale, body string }
+
+func readReplies(ctx context.Context, db querier) ([]autoText, error) {
+	rows, err := db.Query(ctx, `SELECT locale, body FROM auto_replies ORDER BY array_position(ARRAY['de-CH', 'fr-CH', 'it-CH', 'en'], locale)`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (a autoText, err error) { return a, r.Scan(&a.locale, &a.body) })
 }
 
 // photoAudience is an audience of the photo consent as the school offers it.
@@ -70,11 +84,20 @@ func readRules(ctx context.Context, db querier, lock string) (r rules, err error
 	if err == nil {
 		r.photos, err = readPhotoAudiences(ctx, db, lock)
 	}
+	if err == nil {
+		r.quiet, err = readSchoolQuiet(ctx, db)
+	}
+	if err == nil {
+		r.replies, err = readReplies(ctx, db)
+	}
 	return r, err
 }
 
 func (r rules) wire() *commv1.CommSettings {
-	out := &commv1.CommSettings{Version: r.version, AttachmentTypes: r.types, AttachmentMaxMb: int32(r.maxMB), SeparateConferences: r.separate, PhoneList: r.phoneList}
+	out := &commv1.CommSettings{Version: r.version, AttachmentTypes: r.types, AttachmentMaxMb: int32(r.maxMB), SeparateConferences: r.separate, PhoneList: r.phoneList, QuietHours: r.quiet.wire()}
+	for _, a := range r.replies {
+		out.AutoReplies = append(out.AutoReplies, &commv1.AutoReply{Locale: a.locale, Text: a.body})
+	}
 	for _, a := range r.photos {
 		out.PhotoAudiences = append(out.PhotoAudiences, &commv1.PhotoAudience{Reach: reaches[a.reach], Name: a.name, Description: a.description, Offered: a.offered, TextVersion: a.version})
 	}
@@ -91,7 +114,7 @@ func (r rules) text() string {
 	for i, a := range r.photos {
 		audiences[i] = a.name + " (" + a.description + ") " + strconv.FormatBool(a.offered)
 	}
-	return "files=" + strings.Join(short, ",") + "; mb=" + strconv.Itoa(r.maxMB) + "; separate=" + strconv.FormatBool(r.separate) + "; phones=" + strconv.FormatBool(r.phoneList) + "; photos=" + strings.Join(audiences, ", ")
+	return "files=" + strings.Join(short, ",") + "; mb=" + strconv.Itoa(r.maxMB) + "; separate=" + strconv.FormatBool(r.separate) + "; phones=" + strconv.FormatBool(r.phoneList) + "; photos=" + strings.Join(audiences, ", ") + "; quiet=" + r.quiet.text()
 }
 
 // GetCommSettings reads the settings.
@@ -119,7 +142,20 @@ func (s SettingsService) SaveCommSettings(ctx context.Context, req *commv1.SaveC
 		if old.version != req.GetSettings().GetVersion() {
 			return errStale()
 		}
-		if next.text() == old.text() {
+		if req.GetSettings().GetQuietHours() == nil {
+			next.quiet = old.quiet // a page from before the quiet hours
+		}
+		if len(req.GetSettings().GetAutoReplies()) == 0 {
+			next.replies = old.replies
+		}
+		words := func(r rules) string {
+			var list []string
+			for _, a := range r.replies {
+				list = append(list, a.locale+": "+a.body)
+			}
+			return strings.Join(list, " | ")
+		}
+		if next.text() == old.text() && words(next) == words(old) {
 			out.Settings = old.wire()
 			return nil
 		}
@@ -149,6 +185,14 @@ func (s SettingsService) SaveCommSettings(ctx context.Context, req *commv1.SaveC
 				return err
 			}
 		}
+		if err := schoolQuiet(ctx, tx, now, p, old.quiet, next.quiet); err != nil {
+			return err
+		}
+		for _, a := range next.replies {
+			if _, err := tx.Exec(ctx, `UPDATE auto_replies SET body = $2 WHERE locale = $1`, a.locale, a.body); err != nil {
+				return err
+			}
+		}
 		outside, err := column(ctx, tx, `SELECT student_id::text FROM photo_takedowns WHERE done_at IS NULL ORDER BY student_id`)
 		if err != nil {
 			return err
@@ -165,9 +209,14 @@ func (s SettingsService) SaveCommSettings(ctx context.Context, req *commv1.SaveC
 				return err
 			}
 		}
-		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged,
-			SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID, Field: "comm", Before: old.text(), After: next.text()}); err != nil {
-			return err
+		for _, change := range [][3]string{{"comm", old.text(), next.text()}, {"auto_replies", words(old), words(next)}} {
+			if change[1] == change[2] {
+				continue
+			}
+			if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged,
+				SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID, Field: change[0], Before: change[1], After: change[2]}); err != nil {
+				return err
+			}
 		}
 		if next, err = readRules(ctx, tx, ""); err != nil {
 			return err
@@ -207,6 +256,25 @@ func parseRules(in *commv1.CommSettings) (rules, error) {
 	}
 	if r.maxMB < 1 || r.maxMB > maxMegabytes {
 		return r, invalid("attachment_max_mb")
+	}
+	for i, l := range i18n.Locales {
+		if len(in.GetAutoReplies()) == 0 {
+			break // a page from before the absences
+		}
+		if len(in.GetAutoReplies()) != len(i18n.Locales) || in.GetAutoReplies()[i].GetLocale() != string(l) {
+			return r, invalid("auto_replies")
+		}
+		body := paragraphs(in.GetAutoReplies()[i].GetText())
+		if body == "" || tooLong(body, MaxMessage) {
+			return r, invalid("auto_replies")
+		}
+		r.replies = append(r.replies, autoText{locale: string(l), body: body})
+	}
+	if in.GetQuietHours() != nil {
+		var err error
+		if r.quiet, err = parseQuiet(in.GetQuietHours()); err != nil {
+			return r, err
+		}
 	}
 	for _, reach := range []string{reachClass, reachSchool, reachPublic} {
 		i := slices.IndexFunc(in.GetPhotoAudiences(), func(a *commv1.PhotoAudience) bool { return a.GetReach() == reaches[reach] })

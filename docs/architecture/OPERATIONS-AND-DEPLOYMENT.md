@@ -54,7 +54,7 @@ The export in every backup makes a change of the log detectable twice: by the ch
 | `SCHULKERN_METRICS_ADDR` | Opt | Loopback address for `/metrics` (Prometheus text); never exposed through the ingress. |
 | `SCHULKERN_DB_URL` | Yes | e.g. `postgres://schulkern_app@postgres:5432/schulkern` (own VM: `postgres:///schulkern?host=/run/postgresql`); the user is always `schulkern_app`. |
 | `SCHULKERN_BOOTSTRAP_DB_URL` | Bootstrap Job and backup jobs, never the app | The superuser's DSN for `schulkern bootstrap` (§4.4), `restore` and the restore test (§5.1), and `settle-access-log` (§5); same database as `SCHULKERN_DB_URL`. |
-| `SCHULKERN_FIELD_KEYS` | Yes | `v2:<64-hex>,v1:<64-hex>` for `AES-256-GCM` (health tier, TOTP). First encrypts, all decrypt. Kept in the secret store plus an offline copy (§5). |
+| `SCHULKERN_FIELD_KEYS` | Yes | `v2:<64-hex>,v1:<64-hex>` for `AES-256-GCM` (health tier, TOTP, the signing key of Web Push). First encrypts, all decrypt. Kept in the secret store plus an offline copy (§5). |
 | `SCHULKERN_BLOB_DIR` | Yes | e.g. `/data/blobs`. |
 | `SCHULKERN_BACKUP_DIR` | Yes | The backup volume, e.g. `/data/backups` (§5). |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` | Yes | Outgoing mail (Mailpit in tests). In `test` and `production`, mail to `@example.ch` and `@demo.schulkern.test` is recorded but never sent (`REQ-TECH-DB-007`). |
@@ -62,7 +62,6 @@ The export in every backup makes a change of the log detectable twice: by the ch
 | `SCHULKERN_ROSTER_URL` / `_ROSTER_TOKEN` | Opt | Scheduled HTTPS fetch of the roster CSVs (`RosterSource`, nightly); upload works without it. |
 | `GOOGLE_OAUTH_CLIENT_ID` / `_CLIENT_SECRET`, `MICROSOFT_OAUTH_CLIENT_ID` / `_CLIENT_SECRET` / `_TENANT_ID` | Opt | The school's OAuth clients (set together; the Microsoft tenant ID is the tenant's GUID, never `common`, `organizations` or `consumers`); redirect URIs `<SCHULKERN_BASE_URL>/auth/oauth/google/callback` and `…/microsoft/callback`. A configured provider is offered on the login page and the invitation once the school switches it on (`UJ-17.S22`); never on the demo instance. |
 | `M365_TENANT_ID` / `_CLIENT_ID` / `_SECRET` | Opt | Graph access for the `m365` feature (ADR-17). |
-| `SCHULKERN_VAPID_PRIVATE_KEY` | Opt | Web Push (`REQ-TECH-RPC-009`). |
 | `SCHULKERN_TESTERS` / `_FEEDBACK_TOKEN` | Test only | `email:persona,…` binding of real mailboxes to demo personas (one address per persona; a tester who plays several roles uses plus-addresses of one mailbox), and the bearer token for the feedback endpoints (§6; at least 32 characters, required when `SCHULKERN_ENV=test`). |
 | `SCHULKERN_DEMO` | Demo only | `1` turns the demo mode on (§6, `REQ-TECH-QA-012`): the demo start page `/demo` and the demo sign-in under `/auth/demo/`. Off by default; any value but empty, `0` or `1` and any value with `SCHULKERN_ENV=production` refuses the boot. Set by the kustomize component `deploy/k8s/components/demo`. |
 | `SCHULKERN_DEMO_VIDEOS_URL` | Opt (demo) | Absolute `https` URL of the hosting side's page of tutorial videos; the demo start page links *Wie entstand Schulkern?* there (same tab). Checked at start; without it no link. |

@@ -13,7 +13,10 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/ical"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 )
 
 // Source is the epochs feature's calendar source.
@@ -87,18 +90,23 @@ const teacherSQL = `
 	                          WHERE t.user_id = $1::uuid AND o.status = 'RELEASED')`
 
 // StudentEvents are the confirmed modules of the student with a fixed time, one event per date of the epochs that are not over.
-func (Source) StudentEvents(ctx context.Context, db ical.DB, today time.Time, studentID string) ([]ical.Event, error) {
-	return events(ctx, db, studentSQL, studentID, today, "s")
+func (Source) StudentEvents(ctx context.Context, db ical.DB, q ical.Asked, studentID string) ([]ical.Event, error) {
+	return events(ctx, db, studentSQL, studentID, q, "s")
 }
 
 // TeacherEvents are the released offerings of the teacher with a fixed time and the fixed blocks of her time grids.
-func (Source) TeacherEvents(ctx context.Context, db ical.DB, today time.Time, userID string) ([]ical.Event, error) {
-	return events(ctx, db, teacherSQL, userID, today, "t")
+func (Source) TeacherEvents(ctx context.Context, db ical.DB, q ical.Asked, userID string) ([]ical.Event, error) {
+	return events(ctx, db, teacherSQL, userID, q, "t")
 }
 
-// events runs the query and spreads each weekly entry over the dates of its epoch.
-func events(ctx context.Context, db ical.DB, query, owner string, today time.Time, scope string) ([]ical.Event, error) {
-	rows, err := db.Query(ctx, query, owner, today.Format(time.DateOnly))
+// Live: her plan, an offering, and the time windows and epochs of the settings.
+func (Source) Live() []string {
+	return []string{plans.PlanEventType, offerings.EventType}
+}
+
+// events runs the query and spreads each weekly entry over the school days of its epoch: a module on a holiday does not take place.
+func events(ctx context.Context, db ical.DB, query, owner string, q ical.Asked, scope string) ([]ical.Event, error) {
+	rows, err := db.Query(ctx, query, owner, q.From.Format(time.DateOnly))
 	if err != nil {
 		return nil, err
 	}
@@ -114,13 +122,27 @@ func events(ctx context.Context, db ical.DB, query, owner string, today time.Tim
 	if err != nil {
 		return nil, err
 	}
+	if len(list) == 0 {
+		return nil, nil
+	}
+	// An epoch that runs stands there from its first day on, as a subscription had it.
+	first := list[0].first
+	for _, e := range list {
+		if e.first.Before(first) {
+			first = e.first
+		}
+	}
+	school, err := duty.SchoolDays(ctx, db, first, q.Until)
+	if err != nil {
+		return nil, err
+	}
 	var out []ical.Event
 	for _, e := range list {
 		if e.to <= e.from {
 			continue
 		}
-		for d := e.first; !d.After(e.last); d = d.AddDate(0, 0, 1) {
-			if int(d.Weekday()+6)%7+1 != e.weekday {
+		for _, d := range school {
+			if int(d.Weekday()) != e.weekday || d.Before(e.first) || d.After(e.last) {
 				continue
 			}
 			out = append(out, ical.Event{
@@ -129,6 +151,7 @@ func events(ctx context.Context, db ical.DB, query, owner string, today time.Tim
 				Location: e.room,
 				Start:    at(d, e.from),
 				End:      at(d, e.to),
+				Kind:     ical.KindModule,
 			})
 		}
 	}

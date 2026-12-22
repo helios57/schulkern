@@ -2,9 +2,9 @@
 
 - **Actors:** `UP-04` (Teacher Lukas), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-07` (Care Claudia), `UP-08` (Finance Thomas), `UP-09` (School Admin), `UP-12` (Secretary), `UP-14` (Anna and info-only father Daniel Graf)
 - **Requirements:** `REQ-CUST-COMM-001`–`REQ-CUST-COMM-009`, `REQ-CUST-COMM-011`–`REQ-CUST-COMM-017`, `REQ-CUST-GOV-010`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-007`, `REQ-TECH-RPC-009`, `REQ-TECH-DB-002`, `REQ-TECH-DB-004`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-004`, `REQ-TECH-QA-010`
-- **Features:** `comm`: S1–S6, S8–S12 (S12: class phone list), S40–S42, S50–S56, E1, E3–E5, E7–E11, E40, E50–E55. Core: E2 (the iCal feed, like the token and the file of S4), S7, E6 (notifications). S4's calendar shows whatever enabled features feed it (here all).
-- **Preconditions:** teacher quiet hours `17:30–07:30` Mon–Fri and all weekend; *Hort* duty `15:30–18:30` (`UP-07`); a 3-day OS *Klassenlager* running with a duty leader; `UP-04` offers 6 conference slots from `16:00` in 30-minute steps; the school offers the class phone list, expects 12 volunteer hours per household and allows PDF, JPEG and PNG attachments up to 10 MB.
-- **Phone (390 px):** S1–S9, S11, S12, S40, S42, S50, S51, S53, S54 and S55 also run in the phone project (boards `Announcements`, `AnnouncementEdit`, `AnnouncementDetail`, `Messages`, `Conferences`, `ChildCalendar` (the agenda comes first), `Consents`, `Volunteers`, `PhoneList`, `Account`, `SettingsSchool`).
+- **Features:** `comm`: S1–S3, S5–S12 (S12: class phone list), S40–S42, S50–S56, E1, E3–E5, E7–E11, E40, E50–E55, E60. `comm` + `care`: S60. `comm` + `safety`: S61. `comm` + `epochs`: S62. `comm` + `epochs` + `meals` + `schedules`: S4. `comm` + `absences` + `bus` + `care`: S63. The calendar shows what the enabled features put into it. Core: E2 (the iCal feed, like the token and the file of S4), E6 (notifications).
+- **Preconditions:** teacher quiet hours `17:30–07:30` Mon–Fri and all weekend; for S60 the *Hort* duty `15:30–18:30` (`UP-07`), for S61 a 3-day OS *Klassenlager* running with a duty leader; `UP-04` offers 6 conference slots from `16:00` in 30-minute steps; the school offers the class phone list, expects 12 volunteer hours per household and allows PDF, JPEG and PNG attachments up to 10 MB.
+- **Phone (390 px):** S1–S9, S11, S12, S40, S42, S50, S51, S53, S54, S55, S60, S61, S62 and S63 also run in the phone project (boards `Announcements`, `AnnouncementEdit`, `AnnouncementDetail`, `Messages`, `Conferences`, `ChildCalendar` (the agenda comes first), `Consents`, `Volunteers`, `PhoneList`, `Account`, `SettingsSchool`).
 
 "Live" means within 2 s without reload (AGENTS.md §6).
 
@@ -14,17 +14,17 @@
 1. **Action:** `UP-04` publishes the event *Autumn Forest Excursion* (*Herbstwaldausflug*, `2026-10-06`) to his class *3./4. Klasse* with a packing-list PDF, registration deadline `2026-10-02` and the option *"Needs school rain boots? Yes/No"*. `UP-01` opens it from the list, registers Leo and answers *No* (screens: `Announcements`, `AnnouncementEdit`, `AnnouncementDetail`).
 2. **Expected:** Live for `UP-01` and `UP-02` and in Leo's and Mael's calendars; emails in Mailpit without sensitive content. For `UP-01` the announcement stands under *Zu erledigen* until she has answered. The registration list shows Leo with *No*, live.
 
-### `UJ-04.S2` — Quiet-Hours Hold vs. Duty (*Hort* / *Lager*) Bypass
-1. **Action:** Tuesday `20:15`, `UP-01` messages `UP-04` about Leo's reading. Wednesday `17:45` she sends an urgent *Hort pickup delay* and an urgent camp message for Nora (screens: `Messages`).
-2. **Expected:** The first shows *"Saved — will be delivered to Lukas Meier at 07:30 tomorrow (quiet hours)"* and reaches him at `07:30`. Before she sends it, the form already names the quiet hours. The urgent ones bypass quiet hours and appear live, marked *Dringend*, in the duty inbox on `UP-07`'s care tablet and in the camp duty inbox. *Dringend* is offered only for a duty that is running.
+### `UJ-04.S2` — Quiet Hours Hold a Message Until the Morning
+1. **Action:** Tuesday `20:15`, `UP-01` messages `UP-04` about Leo's reading (screens: `Messages`); on Wednesday he answers.
+2. **Expected:** Before she sends it, the form names the quiet hours. Then she reads *"Saved — will be delivered to Lukas Meier at 07:30 tomorrow (quiet hours)"*. He has no entry, no notice and no email until `07:30`; then the message stands live in his list as new, with one notice and one email that names only the topic *Neue Nachricht*, no child and no content, and her page no longer says that it waits. His answer reaches her live.
 
 ### `UJ-04.S3` — Conference Booking for Siblings
 1. **Action:** `UP-01` books `16:00` for Leo with `UP-04`, then `16:00` for Nora with another teacher (screens: `Conferences`).
 2. **Expected:** The first booking shows live on `UP-04`'s list. For the second she is warned *"you already have a conference at 16:00"* with `16:30` suggested and takes it (*Trotzdem 16:00 buchen* is allowed).
 
-### `UJ-04.S4` — Child Calendar & Redacted `.ics` Feed
-1. **Action:** `UP-01` opens Leo's calendar as agenda, week and month (screens: `ChildCalendar`), then creates her iCal link, fetches it and rotates it (screens: `Account`).
-2. **Expected:** Valid RFC 5545 (`CRLF`, 75-byte folding, `Europe/Zurich`, `Cache-Control: private, no-store`, `ETag`) with all 9 sources (schedule, epoch modules, meal, bus, care, absence, event, conference, holiday). Leo's fever reads `Leo – Abgemeldet`, in the feed and in the calendar. The calendar shows the same entries and follows a new entry live. The old link returns `404` after rotation.
+### `UJ-04.S4` — Child Calendar & `.ics` Feed
+1. **Action:** On `2026-10-06`, `UP-01` opens Leo's calendar as agenda, week and month (screens: `ChildCalendar`) and goes to the week of `2026-11-02`; there `UP-04` publishes an event for Friday. She looks at October, then at Nora's days. Then she creates her iCal link, fetches it twice and renews it (screens: `Account`).
+2. **Expected:** On a phone the agenda comes first. The week shows the entries of every enabled feature: the half-days he attends, the module *Holzwerkstatt I* with time and room, *Mittagstisch*, his mother's conference (*Elterngespräch*, without its topic or the teacher) and, live, the event; October shows the autumn holidays. The feed is valid RFC 5545 (`CRLF`, 75-byte folding, `Europe/Zurich`, `Cache-Control: private, no-store`, `ETag`) with the same entries, each with the child's first name, and the holidays once; an unchanged calendar answers `304`. The old link returns `404` after the renewal. Nora reads her own calendar only.
 
 ### `UJ-04.S5` — Photo Consent on Publication
 1. **Action:** `UP-01` gives Leo's photo consent for the audience *Klasse* (screens: `Consents`, reached from `Account`); Mael's is given. `UP-04` attaches 3 photos for the class, one of them as a file, tags Leo and Mael, publishes, and then tags a classmate without photo consent on the third and publishes again (screens: `AnnouncementEdit`, `AnnouncementDetail`).
@@ -34,13 +34,13 @@
 1. **Action:** `UP-09` publishes *Spring Cleaning* (`Sat 09:00–12:00`, 8 places, 3 h). `UP-01` signs up, then swaps to the afternoon garden shift (screens: `Volunteers`).
 2. **Expected:** Places update live (8 → 7 → 8, the garden shift one less); Keller shows `3 / 12 h`: the hours of a shift count from the sign-up. At year end `UP-08`'s report lists the households below target and creates draft lines for the ones he ticks (`REQ-CUST-COMM-015`); nothing is issued automatically, and no family is told.
 
-### `UJ-04.S7` — Notification Preferences: Digest and Unmutable Emergencies
-1. **Action:** `UP-01` sets *Mitteilungen der Schule* to *Täglich* and *Nachrichten* to *Sofort* (screens: `Account`). Three announcements, one teacher reply and one emergency broadcast follow.
-2. **Expected:** The reply and the emergency broadcast arrive by email at once; the three announcements come as one digest email at `18:00`. *Notfälle und Vermisstmeldungen* has no choice (*"Lassen sich nicht stummschalten."*).
+### `UJ-04.S7` — Notification Preferences: Announcements as a Digest, Messages at Once
+1. **Action:** `UP-01` sets *Mitteilungen der Schule* to *Täglich* and *Nachrichten* to *Sofort* (screens: `Account`). Three announcements and one teacher reply follow.
+2. **Expected:** The two topics have a choice each. The reply arrives by email at once; the three announcements come as one digest email at `18:00`. The page says that emergencies cannot be muted (that an emergency comes in spite of a digest: `UJ-09.S5`).
 
 ### `UJ-04.S8` — Out-of-Office Delegation
-1. **Action:** `UP-04` enters in his account that he is away from `2026-11-09` to `2026-11-12`, with the co-teacher Ruth Ammann as delegate and the school's auto-reply text (screens: `Account`); `UP-01` starts a thread about Leo (screens: `Messages`).
-2. **Expected:** Auto-reply to `UP-01` at once, marked *Automatische Antwort*; the delegate gets a notice, reads the thread live and answers with the mark *In Vertretung von Lukas Meier*; on `2026-11-13` `UP-04` sees the full history, the delegate gets a notice that the period ended and no longer reads his threads (`PERMISSION_DENIED` by raw RPC).
+1. **Action:** `UP-01` writes to `UP-04` about Leo; he has it. Then he enters in his account that he is away from `2026-11-09` to `2026-11-12`; without a delegate the form does not save. He chooses the co-teacher Ruth Ammann, leaves the school's text and reads it as a family will (screens: `Account`). On `2026-11-10` `UP-01` answers in the same thread, and starts another one with him (screens: `Messages`).
+2. **Expected:** The form names who reads until when. `UP-01` has the auto-reply at once, marked *Automatische Antwort*, with the last day and the delegate's name; the delegate got a notice, sees in her messages for whom she stands in, reads what arrived live and answers with the mark *In Vertretung von Lukas Meier*. In the thread from before she sees the new message and *"Frühere Nachrichten sieht nur Lukas Meier."*, and nothing of what was written to him alone. He gets no email about it. On `2026-11-13` `UP-04` sees the full history, both get a notice that the period ended, the delegate's open page empties, and she no longer reads his threads (`PERMISSION_DENIED` by raw RPC).
 
 ### `UJ-04.S9` — Read Receipts & Reminder to Unread Households
 1. **Action:** `UP-04` sends an announcement to the custom group *Waldgruppe* (Leo and Mael, so three households: Mirjam, Reto, Sandra). Only `UP-01` has opened it; `UP-04` clicks *Ungelesene erinnern* (screens: `AnnouncementEdit`, `AnnouncementDetail`, `Notifications`).
@@ -51,16 +51,16 @@
 2. **Expected:** Both bookings succeed and neither parent sees the other's booking details; `17:00` is free again for other families right after the cancellation, and `UP-04` gets a notice.
 
 ### `UJ-04.S11` — Web Push on One Device
-1. **Action:** `UP-01` switches *Push auf diesem Gerät* on in her home-screen iPhone app (screens: `Account`); a teacher replies in a thread.
-2. **Expected:** The reply triggers a push with only *"Neue Nachricht"* and a deep link (payload decrypted in the test, no child's name); the email still arrives. The account explains that iPhone and iPad need the app on the home screen. Her desktop, without the switch, gets no push.
+1. **Action:** `UP-01` switches *Push auf diesem Gerät* on on her phone (screens: `Account`). While she is writing to the office there, a teacher writes to her about Leo, and she taps the push (screens: `Messages`). Later she is no longer signed in on the phone, and he writes again. She signs in, switches the push off, and he writes a third time.
+2. **Expected:** The first message triggers one push with only *"Neue Nachricht"* and a deep link (payload decrypted in the test, no child's name, no word of the message); the phone shows it, and the email still arrives. After the tap the page stays with her half-written message and shows the notice with *Öffnen*, which leads to the thread; with no window of the portal open the tap opens one. The second push arrives although nobody is signed in, and the tap leads to the sign-in and after it to the thread; the switch is still on. The account explains that iPhone and iPad need the app on the home screen and how to sign in there. Her desktop, without the switch, gets no push. After switching off only the email comes.
 
 ### `UJ-04.S12` — Class Phone List with Consent
 1. **Action:** In her account `UP-01`, who has two numbers, chooses her mobile, reads what the list will show and who sees it, and then agrees for Leo; Sandra (`UP-02`) has not agreed; then `UP-01` opens *Telefonliste* of Leo's class (screens: `Account`, `PhoneList`).
 2. **Expected:** The number stands on the card before she agrees. The consent is for Leo's class alone; Nora's stays off until she agrees for her. The list shows the guardians who agreed, with name, child and the shared number (Mirjam's mobile); Sandra is not on it; no address or email appears. When Mirjam withdraws her consent, her row disappears from every open list live. A class without a shared number shows *Noch niemand teilt eine Nummer.*
 
 ### `UJ-04.S40` — Quiet Hours and Attachments: the School's Defaults, a Teacher's Own Hours
-1. **Action:** `UP-09` opens the card *Kommunikation* of the school settings, sets the teachers' quiet hours to `17:30–07:30` and the whole weekend and the attachments to PDF, JPEG and PNG up to 10 MB (screens: `SettingsSchool`). `UP-04` chooses *Eigene Zeit* `18:30–07:00` in his account (screens: `Account`). At `18:00` `UP-01` writes to him and tries to attach a 12 MB PDF (screens: `Messages`).
-2. **Expected:** The message reaches `UP-04` at once, because his own hours count. The file is refused at the field, naming the allowed types and *10 MB*; the text of the message stays. Teachers without own hours get a notice of the school's new hours, `UP-04` none. Both changes are audited.
+1. **Action:** `UP-09` opens the card *Kommunikation* of the school settings, sets the teachers' quiet hours to `17:30–07:30` and the whole weekend and the attachments to PDF, JPEG and PNG up to 10 MB, and changes the German text of the automatic answer during an absence (screens: `SettingsSchool`). `UP-04` chooses *Eigene Zeit* `18:30–07:00` in his account (screens: `Account`). At `18:00` `UP-01` writes to him and tries to attach a 12 MB PDF (screens: `Messages`).
+2. **Expected:** The message reaches `UP-04` at once, because his own hours count. The file is refused at the field, naming the allowed types and *10 MB*; the text of the message stays, and a PDF that is allowed goes with it and opens for him. Teachers without own hours get a notice of the school's new hours, `UP-04` none. Both changes are audited.
 
 ### `UJ-04.S41` — A Published Event Is Changed, Then Cancelled
 1. **Action:** `UP-04` moves the start of the excursion of `UJ-04.S1` from `08:30` to `09:00` with a message, and the day before cancels it with a message (screens: `AnnouncementEdit`, `AnnouncementDetail`, `Notifications`).
@@ -98,6 +98,22 @@
 1. **Action:** `UP-04` sends an event to *Meine Coachees*, Leo and Mael of his class, with a photo of each. Leo's family agreed to photos for *Klasse*, Mael's also for *Schule*. Then Ben of the *Basisstufe* gets `UP-04` as his coach, and the next morning the event reaches his family (screens: `AnnouncementDetail`).
 2. **Expected:** How far a photo goes is asked whenever it is shown: Leo's is hidden from everyone from then on, Mael's stays. `UP-04` reads that photo 1 is hidden because the event now also goes to a family of another class and a consent for that is missing, without a name. The families see one photo and no word about the other. When `UP-01` agrees for *Schule*, Leo's photo is back, live.
 
+### `UJ-04.S60` — An Urgent Message to the *Hort*
+1. **Action:** Wednesday `17:45`, `UP-01` chooses *Hort* as the recipient and writes that she comes later for Leo (screens: `Messages`).
+2. **Expected:** The *Hort* can be chosen only while its duty runs; the form names who is on duty and until when. The message is marked *Dringend* and appears live in the duty inbox on `UP-07`'s care tablet, whatever her quiet hours and notification choice are. After the duty she no longer reads it, and `UP-01` reads that the duty is over and whom she can write to.
+
+### `UJ-04.S61` — An Urgent Message to the Camp
+1. **Action:** Wednesday evening `UP-01` writes an urgent message for Nora to the running *Klassenlager* (screens: `Messages`).
+2. **Expected:** It bypasses the quiet hours of the teacher who leads the camp and appears live in the camp's duty inbox, marked *Dringend*.
+
+### `UJ-04.S62` — A Letter to the Participants of an Offering
+1. **Action:** Ruth Ammann teaches *Theater Mittelstufe* and is neither the class teacher nor the coach of its three children. She writes a letter, chooses *Meine Angebote* and publishes it (screens: `AnnouncementEdit`, `AnnouncementDetail`).
+2. **Expected:** The form ticks her only offering and counts `3 Kinder · 2 Haushalte`. The family of a participant reads the letter live, with the name of the offering; a family of the same class whose child does not take part has nothing. An event would also reach a child who joins the offering later.
+
+### `UJ-04.S63` — Bus, Care and Absences in the Child's Calendar
+1. **Action:** Leo rides the morning bus, has the *Hort* on Tuesday afternoon and is reported sick with fever for Wednesday. `UP-01` opens his calendar (screens: `ChildCalendar`) and fetches her iCal link.
+2. **Expected:** The bus with its time and stop, the *Hort* with its times, and *Abgemeldet* on Wednesday, in the calendar and as `Leo: Abgemeldet` in the feed, never the fever or another reason; on that day neither bus nor *Hort*. A guardian whom a pickup restriction names sees no bus and no *Hort*, in neither of the two (`REQ-CUST-SAFE-012`).
+
 ## Edge Cases
 
 | Case ID | Trigger | Expected |
@@ -105,9 +121,10 @@
 | `UJ-04.E1` | Two parents book the last `16:00` slot in the same millisecond (screens: `Conferences`). | One wins; the other gets `ALREADY_EXISTS` and reads *"16:00 wurde eben von jemand anderem gebucht"* with the next free slots; both UIs update live. |
 | `UJ-04.E2` | Inspect the stored iCal token and the access log after a fetch. | Only the hash is stored; the log shows `/ical/v1/[REDACTED].ics`. |
 | `UJ-04.E3` | The class teacher of the *Basisstufe* sends a consent form (screens: `AnnouncementEdit`). Anna consents for Lina; the info-only father Daniel (`UP-14`) opens it and answers it via raw RPC (screens: `AnnouncementDetail`, `Consents`). | `PERMISSION_DENIED`; he reads the form and what holds for Lina without any control, with the sentence why, and not who decided; only Anna's answer counts. Then the teacher takes the form back: it needs no answer any more, live. |
+| `UJ-04.E60` | Sandra (`UP-02`) writes to `UP-04` about Mael and to the office. She begins an answer in one thread and opens the other. Reto and a teacher who does not teach Mael ask for the thread by raw RPC. Then `UP-09` leaves her the information alone, while the thread is open. Anna's mother wrote to Anna's coach Ruth Ammann, with `UP-04`, the class teacher, reading along; `UP-09` gives Anna another coach (screens: `Messages`). | What she typed stays in its thread and never stands in the other. Reto and the teacher get `PERMISSION_DENIED`. Her open page says at once that there is no such conversation for her, and her list is empty; `UP-04` still reads the thread, with the note that she can no longer read here, and cannot answer. Anna's mother reads live that Ruth Ammann does not read here any more and that `UP-04` does, her list names him, and Ruth Ammann gets `PERMISSION_DENIED`. |
 | `UJ-04.E4` | A 25 MB `.exe` renamed to `.pdf` is uploaded to a thread. | Rejected before storage (magic bytes, allow-list, size). |
 | `UJ-04.E5` | Messages held over the DST weekends (`2026-10-25`, `2027-03-28`). | Delivered once at `07:30` local on Monday. |
-| `UJ-04.E6` | A push endpoint returns `410 Gone`. | Subscription deleted, no retries; other devices still get pushes. |
+| `UJ-04.E6` | A push endpoint returns `410 Gone`, another one `503`, a third one `403`, and a fourth one never answers. | The first subscription is deleted without a retry. The busy and the silent service are left alone for some minutes, or as long as they ask, and get their pushes when they answer again. The third one ends, and the switch says why. The other devices still get pushes, and a sign-in link sent meanwhile arrives as always. |
 | `UJ-04.E7` | The *Elternrat* messages all Grade 3 parents (`REQ-CUST-COMM-016`). | `PENDING_APPROVAL` until `UP-09` approves, then a one-way announcement; replies go 1:1 to the sender; no addresses exposed. |
 | `UJ-04.E8` | Sandra registers Mael for the excursion of `UJ-04.S1` on `2026-10-03`, one day after the deadline (screens: `AnnouncementDetail`, `Requests`, `Notifications`). | Warning *"deadline passed"*; the registration goes to `UP-04` (the event's author) as a request; he accepts it with a reason (badge, audit row) and Mael is on the list, or declines with a reason. The request shows the answers that hold and those asked for. Sandra and Reto are told the decision with its reason; had Reto asked for something else, he would have a request and a decision of his own. |
 | `UJ-04.E9` | `UP-09` switches *Getrennte Termine für getrennte Eltern* off, the default for new slots; Sandra books a second slot for Mael while Reto holds `17:00` (screens: `SettingsSchool`, `Conferences`). | Warning *"Mael already has a conference (17:00)"*; she is offered to join that slot, or to ask `UP-04`, who may enter her in a slot of her own; joining shows both parents on `UP-04`'s list, tells `UP-04` and Reto, and no second slot is taken. |

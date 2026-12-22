@@ -138,5 +138,7 @@
   "loss.other.text.one": "1 registrazione di {name} non è ancora trasmessa. Se continui, va persa.",
   "loss.other.text.other": "{n} registrazioni di {name} non sono ancora trasmesse. Se continui, vanno perse.",
   "loss.other.leave": "Scarta e continua",
-  "loss.other.stay": "Tieni"
+  "loss.other.stay": "Tieni",
+  "push.open": "Apri",
+  "push.close": "Chiudi l’avviso"
 }

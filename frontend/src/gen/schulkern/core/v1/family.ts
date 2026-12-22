@@ -65,6 +65,13 @@ export interface MyChild {
 export interface ChildrenChanged {
 }
 
+/**
+ * The live event of a change to who teaches a student (an enrolment in a lesson came or went; scopes: her family, her teachers and "teachers").
+ * It carries nothing; a page that shows who may write to whom loads again.
+ */
+export interface TeachingChanged {
+}
+
 function createBaseListMyChildrenRequest(): ListMyChildrenRequest {
   return {};
 }
@@ -517,6 +524,58 @@ export const ChildrenChanged: MessageFns<ChildrenChanged> = {
   },
   fromPartial(_: DeepPartial<ChildrenChanged>): ChildrenChanged {
     const message = createBaseChildrenChanged();
+    return message;
+  },
+};
+
+function createBaseTeachingChanged(): TeachingChanged {
+  return {};
+}
+
+export const TeachingChanged: MessageFns<TeachingChanged> = {
+  encode(_: TeachingChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): TeachingChanged {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseTeachingChanged();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): TeachingChanged {
+    return {};
+  },
+
+  toJSON(_: TeachingChanged): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<TeachingChanged>): TeachingChanged {
+    return TeachingChanged.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<TeachingChanged>): TeachingChanged {
+    const message = createBaseTeachingChanged();
     return message;
   },
 };

@@ -294,15 +294,18 @@ a{color:inherit}
             <div class="sk-xs sk-muted" role="status">{{quietStatus}}</div>
           </section>
           <section class="sk-card" aria-labelledby="ac-away" style="display: flex; flex-direction: column; gap: 12px">
-            <div><h2 class="sk-h3" id="ac-away">Abwesenheit</h2><p class="sk-sm sk-muted" style="margin: 4px 0 0">Eltern bekommen eine automatische Antwort. Deine Vertretung liest und beantwortet neue und laufende Nachrichten.</p></div>
+            <div><h2 class="sk-h3" id="ac-away">Abwesenheit</h2><p class="sk-sm sk-muted" style="margin: 4px 0 0">Familien bekommen eine automatische Antwort. Deine Vertretung liest und beantwortet neue und laufende Nachrichten.</p></div>
             <sc-if value="{{awaySet}}" hint-placeholder-val="{{ false }}">
               <dl class="sk-kv"><dt>Abwesend</dt><dd class="sk-num">09.11.2026 bis 12.11.2026</dd><dt>Vertretung</dt><dd>Ruth Ammann</dd></dl>
               <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{editAway}}">Ändern</button><button type="button" class="sk-btn">Entfernen</button></div>
+              <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5m0 3.5v.01M10.4 3.9 2.6 17.5a1.8 1.8 0 0 0 1.6 2.7h15.6a1.8 1.8 0 0 0 1.6-2.7L13.6 3.9a1.8 1.8 0 0 0-3.2 0z"/></svg><span>Ruth Ammann ist vom 10.11.2026 bis 10.11.2026 selbst abwesend. Dann warten die Nachrichten, bis jemand von euch zurück ist.</span></div>
+              <button type="button" class="sk-btn" style="align-self: flex-start" onClick="{{editAway}}">Abwesenheit eintragen</button>
             </sc-if>
             <sc-if value="{{awayForm}}" hint-placeholder-val="{{ true }}">
               <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ac-af">Erster Tag</label><input class="sk-input" id="ac-af" type="text" inputmode="numeric" autocomplete="off" value="09.11.2026"></div><div class="sk-field"><label class="sk-label" for="ac-at">Letzter Tag</label><input class="sk-input" id="ac-at" type="text" inputmode="numeric" autocomplete="off" value="12.11.2026"></div></div>
               <div class="sk-field"><label class="sk-label" for="ac-ad">Vertretung</label><select class="sk-input" id="ac-ad"><option selected>Ruth Ammann</option><option>Miriam Hofer</option><option>Daniel Ryser</option><option>Petra Lang</option><option>Simon Hunziker</option></select></div>
-              <div class="sk-field"><label class="sk-label" for="ac-ar">Automatische Antwort</label><textarea class="sk-input" id="ac-ar" rows="3">Ich bin bis 12.11.2026 abwesend. Ruth Ammann vertritt mich, liest mit und antwortet dir.</textarea><div class="sk-help">Vorschlag der Schule. Wer eine andere Sprache nutzt, bekommt den Text der Schule in seiner Sprache.</div></div>
+              <div class="sk-field"><label class="sk-label" for="ac-ar">Automatische Antwort</label><textarea class="sk-input" id="ac-ar" rows="3">Ich bin bis {Datum} abwesend. {Vertretung} vertritt mich, liest mit und antwortet dir.</textarea><div class="sk-help">Vorschlag der Schule. {Datum} und {Vertretung} füllen sich beim Senden. Wer eine andere Sprache nutzt, bekommt den Text der Schule in seiner Sprache.</div></div>
+              <div class="sk-sm"><div class="sk-xs sk-muted">So liest es die Familie:</div><div>Ich bin bis 12.11.2026 abwesend. Ruth Ammann vertritt mich, liest mit und antwortet dir.</div></div>
               <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Ruth Ammann wird informiert, jetzt und wenn die Vertretung endet.</span></div>
               <button type="button" class="sk-btn sk-btn--primary" style="align-self: flex-start" onClick="{{saveAway}}">Abwesenheit speichern</button>
             </sc-if>
@@ -411,7 +414,7 @@ class Component extends DCLogic {
       outAll: () => this.setState({ deviceStatus: 'Bestätige mit deinem Passkey. Danach sind alle Geräte abgemeldet, auch dieses.' }),
       categories: [cat('ann', 'Mitteilungen der Schule'), cat('msg', 'Nachrichten'), cat('mod', 'Module und Einschreibung')],
       push: st.push,
-      togglePush: () => this.setState({ push: !st.push, notifyStatus: st.push ? 'Gespeichert: Push auf diesem Gerät aus' : 'Gespeichert: Push auf diesem Gerät ein' }),
+      togglePush: () => this.setState({ push: !st.push, notifyStatus: st.push ? 'Gespeichert: Push auf diesem Gerät aus' : 'Gespeichert: Push auf diesem Gerät ein. Er endet, wenn du dich hier abmeldest, wenn sich hier jemand anderes anmeldet, wenn dieses Gerät abgemeldet wird und nach 90 Tagen ohne Besuch.' }),
       notifyStatus: st.notifyStatus,
       feedUrl: 'https://app.schulkern.test/ical/v1/' + st.token + '.ics',
       copyFeed: () => this.setState({ feedStatus: 'Link kopiert.' }),

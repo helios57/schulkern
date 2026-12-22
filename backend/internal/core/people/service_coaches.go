@@ -96,6 +96,9 @@ func (s *Service) MoveCoachees(ctx context.Context, req *corev1.MoveCoacheesRequ
 		if err := s.hooks.coachesMoved(ctx, tx, now, actorOf(p), m.From, m.To); err != nil {
 			return err
 		}
+		if err := s.hooks.PeopleChanged(ctx, tx, now, m.Moved...); err != nil {
+			return err
+		}
 		move = m
 		out.Moved = int32(len(m.Moved))
 		return nil
@@ -145,6 +148,9 @@ func (s *Service) SaveClass(ctx context.Context, req *corev1.SaveClassRequest) (
 			}
 		}
 		if err := s.hooks.coachChanged(ctx, tx, now, actorOf(p), r.Moved, r.Coaches); err != nil {
+			return err
+		}
+		if err := s.hooks.PeopleChanged(ctx, tx, now, r.Moved...); err != nil {
 			return err
 		}
 		active, _, _, err := Classes(ctx, tx, s.today())

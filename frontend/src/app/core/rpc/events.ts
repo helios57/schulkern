@@ -31,6 +31,9 @@ export class EventStream {
     inject(DestroyRef).onDestroy(() => this.stop());
   }
 
+  /** Every event, for a page that shows what all features know (the calendar of a child). */
+  readonly all: Observable<Event> = this.events.asObservable();
+
   /** The events of one type, in published order. */
   of(type: string): Observable<Event> {
     return this.events.pipe(filter((event) => event.type === type));

@@ -50,6 +50,19 @@ func TestICal_route(t *testing.T) {
 		!strings.HasPrefix(ok.Body.String(), "BEGIN:VCALENDAR") {
 		t.Fatalf("%d %v %q", ok.Code, ok.Header(), ok.Body.String())
 	}
+	again := httptest.NewRequest(http.MethodGet, "/ical/v1/good.ics", nil)
+	again.Header.Set("If-None-Match", ok.Header().Get("ETag"))
+	same := httptest.NewRecorder()
+	h.ServeHTTP(same, again)
+	if ok.Header().Get("ETag") == "" || same.Code != http.StatusNotModified || same.Body.Len() != 0 {
+		t.Errorf("the same calendar again: %d %q", same.Code, same.Header().Get("ETag"))
+	}
+	entry := func(at, title string) string {
+		return icalTag([]byte("BEGIN:VEVENT\r\nDTSTAMP:" + at + "\r\nSUMMARY:" + title + "\r\n"))
+	}
+	if entry("20261006T080000Z", "a") != entry("20261006T090000Z", "a") || entry("20261006T080000Z", "a") == entry("20261006T080000Z", "b") {
+		t.Error("the tag follows what stands in the calendar, not when it was written")
+	}
 	head := httptest.NewRecorder()
 	h.ServeHTTP(head, httptest.NewRequest(http.MethodHead, "/ical/v1/good.ics", nil))
 	if head.Code != 200 || head.Body.Len() != 0 {

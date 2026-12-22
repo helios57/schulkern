@@ -37,6 +37,9 @@ func Feature() feature.Feature {
 				r.HalfDays.AddEffects(HalfDays{})
 				r.HalfDays.AddFollower(HalfDays{})
 			}
+			if r.Calendar != nil {
+				r.Calendar.Add(CalendarSource{})
+			}
 			RegisterTopics()
 			if r.Topics != nil {
 				r.Topics.Register(Name, i18n.NoticeTopicMeals)

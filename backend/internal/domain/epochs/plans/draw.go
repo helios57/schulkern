@@ -20,6 +20,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -393,10 +394,14 @@ func coachOf(ctx context.Context, tx interface {
 	return *coach, err
 }
 
-// offeringChanged tells everyone who sees the offering that its places changed.
+// offeringChanged tells everyone who sees the offering that its places changed, and with them who teaches whom.
 func offeringChanged(ctx context.Context, tx pgx.Tx, now time.Time, id, module, epoch, personal string, version int64) error {
 	scopes, err := catalog.OfferingScopes(ctx, tx, now, id, false, personal)
 	if err != nil {
+		return err
+	}
+	// A place that came or went is a teacher who teaches a student or does not any more.
+	if err := people.TeachingChanged(ctx, tx, now, scopes); err != nil {
 		return err
 	}
 	payload, _ := proto.Marshal(&epochsv1.OfferingChanged{OfferingId: id, ModuleId: module, EpochId: epoch})

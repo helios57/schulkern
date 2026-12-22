@@ -525,3 +525,53 @@ func TestRegister_refusesASecondHandlerForAKind(t *testing.T) {
 	}()
 	runner.Register("test.note", func(context.Context, jobs.Job) error { return nil })
 }
+
+// A lane goes beside its runner: a handler there that waits for somebody else delays nobody, and both end together.
+func TestLane_delaysNobody(t *testing.T) {
+	pool := testfx.NewPool(t)
+	runner := jobs.NewRunner(pool, clocktest.NewFakeClock(start), quiet())
+	entered, mailed := make(chan struct{}), make(chan struct{})
+	runner.Lane().Register("test.slow", func(ctx context.Context, _ jobs.Job) error {
+		close(entered)
+		<-ctx.Done()
+		return ctx.Err()
+	})
+	runner.Register("test.mail", func(context.Context, jobs.Job) error { close(mailed); return nil })
+	enqueue(t, pool, start, jobs.New{Feature: jobs.FeatureCore, Kind: "test.slow"})
+	ctx, stop := context.WithCancel(context.Background())
+	over := make(chan struct{})
+	go func() { defer close(over); runner.Run(ctx) }()
+	<-entered
+	enqueue(t, pool, start, jobs.New{Feature: jobs.FeatureCore, Kind: "test.mail"})
+	runner.Wake()
+	<-mailed
+	stop()
+	<-over
+	if got := read(t, pool, "test.slow"); got.status != "QUEUED" || got.locked != nil {
+		t.Errorf("the interrupted job: %+v", got)
+	}
+}
+
+// RunDue includes the lanes; a job that has to wait goes back without an attempt.
+func TestLater_isNoAttempt(t *testing.T) {
+	pool := testfx.NewPool(t)
+	fake := clocktest.NewFakeClock(start)
+	runner := jobs.NewRunner(pool, fake, quiet())
+	runner.Lane().Register("test.wait", func(_ context.Context, job jobs.Job) error {
+		if job.Attempt != 1 {
+			t.Errorf("attempt %d", job.Attempt)
+		}
+		return jobs.Later("busy", fake.Now().Add(10*time.Minute))
+	})
+	enqueue(t, pool, start, jobs.New{Feature: jobs.FeatureCore, Kind: "test.wait"})
+	for i := range 2 * jobs.MaxAttempts {
+		if ran := runDue(t, runner); ran != 1 {
+			t.Fatalf("look %d: ran %d jobs", i, ran)
+		}
+		got := read(t, pool, "test.wait")
+		if got.status != "QUEUED" || got.attempts != 0 || !got.runAt.Equal(fake.Now().Add(10*time.Minute)) || got.lastError == nil || *got.lastError != "busy" {
+			t.Fatalf("look %d: %+v", i, got)
+		}
+		fake.Advance(10 * time.Minute)
+	}
+}

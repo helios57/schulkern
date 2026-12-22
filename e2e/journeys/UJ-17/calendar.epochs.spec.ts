@@ -2,7 +2,7 @@ import { firstValueFrom } from 'rxjs';
 import { CalendarKind } from '../../../frontend/src/gen/schulkern/account/v1/calendar';
 import { SettingsServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/settings';
 import { expect, test } from '../../fixtures';
-import { createLink, feedEvents } from '../../fixtures/calendar';
+import { createLink, feedEvents, timed } from '../../fixtures/calendar';
 import { withRpc } from '../../fixtures/catalog';
 import { useSession } from '../../fixtures/login';
 import { JOURNEY_DAY, enrolAll, noraAccepts } from '../../fixtures/planner';
@@ -43,7 +43,7 @@ test.describe('UJ-17 the calendar follows the office', () => {
     await shot('UJ-17.E39', 'MyWeek', nora);
     const link = await createLink(nora, server, CalendarKind.CALENDAR_KIND_STUDENT);
 
-    const before = await feedEvents(link);
+    const before = timed(await feedEvents(link));
     expect(before).toHaveLength(8);
     expect(new Set(before.map((e) => e.summary))).toEqual(new Set(['Holzwerkstatt I · G2']));
     expect(new Set(before.map((e) => e.location))).toEqual(new Set(['Werkraum']));
@@ -62,7 +62,7 @@ test.describe('UJ-17 the calendar follows the office', () => {
         }),
       );
     });
-    const after = await feedEvents(link);
+    const after = timed(await feedEvents(link));
     expect(after).toHaveLength(8);
     expect(new Set(after.map((e) => e.summary))).toEqual(new Set(['Holzwerkstatt I · G2']));
     expect(new Set(after.map((e) => e.location))).toEqual(new Set(['Holzwerkstatt']));

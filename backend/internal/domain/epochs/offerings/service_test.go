@@ -184,6 +184,10 @@ func TestOfferings(t *testing.T) {
 	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = $1 AND row_version = 3 AND 'office' = ANY(scopes) AND 'teachers' = ANY(scopes) AND scopes::text LIKE '%grid:%' AND NOT 'school' = ANY(scopes)`, offerings.EventType); n != 1 {
 		t.Errorf("%d grid events of the release", n)
 	}
+	// Only a released offering makes somebody a student's teacher: the draft and its changes told no other feature.
+	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = 'schulkern.core.v1.TeachingChanged' AND 'teachers' = ANY(scopes)`); n != 1 {
+		t.Errorf("%d events of who teaches whom", n)
+	}
 	for name, ctx := range map[string]context.Context{"student": student, "guardian": guardian, "Simon": simon} {
 		got, err := s.svc.GetOffering(ctx, &epochsv1.GetOfferingRequest{OfferingId: o.Id})
 		if err != nil || got.Offering.Status != epochsv1.OfferingStatus_OFFERING_STATUS_RELEASED || got.Offering.Editable {

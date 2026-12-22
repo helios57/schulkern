@@ -138,5 +138,7 @@
   "loss.other.text.one": "1 saisie de {name} n'est pas encore transmise. Elle est perdue si tu continues.",
   "loss.other.text.other": "{n} saisies de {name} ne sont pas encore transmises. Elles sont perdues si tu continues.",
   "loss.other.leave": "Abandonner et continuer",
-  "loss.other.stay": "Garder"
+  "loss.other.stay": "Garder",
+  "push.open": "Ouvrir",
+  "push.close": "Fermer l’avis"
 }

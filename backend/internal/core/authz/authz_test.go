@@ -105,10 +105,11 @@ func TestRelations(t *testing.T) {
 			t.Errorf("%s: guardian %t, acts %t, want %v", student, r.GuardianOf(student), r.ActsFor(student), want)
 		}
 	}
-	// The family calendar: every linked guardian sees it, also an info-only one (viewing is not acting); nobody else.
+	// The family calendar: a guardian with custody or the academic view, also an info-only one (viewing is not acting), and nobody else.
 	r.Guardian["pia"] = GuardianRights{Custody: true, InfoOnly: true}
 	r.Guardian["tom"] = GuardianRights{Custody: true}
-	for student, want := range map[string]bool{"leo": true, "elin": true, "mia": true, "pia": true, "tom": true, "nora": false} {
+	r.Guardian["ida"] = GuardianRights{} // for bills or pickups alone
+	for student, want := range map[string]bool{"leo": true, "elin": true, "mia": true, "pia": true, "tom": true, "ida": false, "nora": false} {
 		if r.SeesCalendarOf(student) != want {
 			t.Errorf("%s: sees calendar %t, want %t", student, r.SeesCalendarOf(student), want)
 		}

@@ -23,7 +23,7 @@ export interface IcsEvent {
   uid: string;
   summary: string;
   location: string;
-  /** "20261027T133000": the wall clock of Zurich. */
+  /** "20261027T133000": the wall clock of Zurich; "20261027" for an entry without a time, the end is then the day after. */
   start: string;
   end: string;
 }
@@ -68,11 +68,15 @@ export function parseIcs(text: string): { events: IcsEvent[]; lines: string[] } 
     } else if (current) {
       const [name, ...rest] = line.split(':');
       current[name!.split(';')[0]!] = rest.join(':');
-      if (name!.startsWith('DTSTART') || name!.startsWith('DTEND')) expect(name).toContain('TZID=Europe/Zurich');
+      if (name!.startsWith('DTSTART') || name!.startsWith('DTEND'))
+        expect(name).toMatch(/TZID=Europe\/Zurich$|VALUE=DATE$/);
     }
   }
   return { events: events.sort((a, b) => a.start.localeCompare(b.start) || a.summary.localeCompare(b.summary)), lines };
 }
+
+/** The entries with a time: without the holidays, which stand in every calendar of a student. */
+export const timed = (events: readonly IcsEvent[]): IcsEvent[] => events.filter((e) => e.start.includes('T'));
 
 /** The dates ("2026-10-27") of the events with a title, in order. */
 export const datesOf = (events: readonly IcsEvent[], summary: string): string[] =>

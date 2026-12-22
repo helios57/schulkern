@@ -283,6 +283,44 @@ func (*ChildrenChanged) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_family_proto_rawDescGZIP(), []int{3}
 }
 
+// The live event of a change to who teaches a student (an enrolment in a lesson came or went; scopes: her family, her teachers and "teachers").
+// It carries nothing; a page that shows who may write to whom loads again.
+type TeachingChanged struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TeachingChanged) Reset() {
+	*x = TeachingChanged{}
+	mi := &file_schulkern_core_v1_family_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TeachingChanged) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TeachingChanged) ProtoMessage() {}
+
+func (x *TeachingChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_family_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TeachingChanged.ProtoReflect.Descriptor instead.
+func (*TeachingChanged) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_family_proto_rawDescGZIP(), []int{4}
+}
+
 var File_schulkern_core_v1_family_proto protoreflect.FileDescriptor
 
 const file_schulkern_core_v1_family_proto_rawDesc = "" +
@@ -309,7 +347,8 @@ const file_schulkern_core_v1_family_proto_rawDesc = "" +
 	" \x01(\v2\x1e.schulkern.common.v1.LocalDateR\n" +
 	"coachSince\x12\x18\n" +
 	"\acustody\x18\v \x01(\bR\acustody\"\x11\n" +
-	"\x0fChildrenChanged2v\n" +
+	"\x0fChildrenChanged\"\x11\n" +
+	"\x0fTeachingChanged2v\n" +
 	"\rFamilyService\x12e\n" +
 	"\x0eListMyChildren\x12(.schulkern.core.v1.ListMyChildrenRequest\x1a).schulkern.core.v1.ListMyChildrenResponseBMZKgithub.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1b\x06proto3"
 
@@ -325,17 +364,18 @@ func file_schulkern_core_v1_family_proto_rawDescGZIP() []byte {
 	return file_schulkern_core_v1_family_proto_rawDescData
 }
 
-var file_schulkern_core_v1_family_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_schulkern_core_v1_family_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_schulkern_core_v1_family_proto_goTypes = []any{
 	(*ListMyChildrenRequest)(nil),  // 0: schulkern.core.v1.ListMyChildrenRequest
 	(*ListMyChildrenResponse)(nil), // 1: schulkern.core.v1.ListMyChildrenResponse
 	(*MyChild)(nil),                // 2: schulkern.core.v1.MyChild
 	(*ChildrenChanged)(nil),        // 3: schulkern.core.v1.ChildrenChanged
-	(*v1.LocalDate)(nil),           // 4: schulkern.common.v1.LocalDate
+	(*TeachingChanged)(nil),        // 4: schulkern.core.v1.TeachingChanged
+	(*v1.LocalDate)(nil),           // 5: schulkern.common.v1.LocalDate
 }
 var file_schulkern_core_v1_family_proto_depIdxs = []int32{
 	2, // 0: schulkern.core.v1.ListMyChildrenResponse.children:type_name -> schulkern.core.v1.MyChild
-	4, // 1: schulkern.core.v1.MyChild.coach_since:type_name -> schulkern.common.v1.LocalDate
+	5, // 1: schulkern.core.v1.MyChild.coach_since:type_name -> schulkern.common.v1.LocalDate
 	0, // 2: schulkern.core.v1.FamilyService.ListMyChildren:input_type -> schulkern.core.v1.ListMyChildrenRequest
 	1, // 3: schulkern.core.v1.FamilyService.ListMyChildren:output_type -> schulkern.core.v1.ListMyChildrenResponse
 	3, // [3:4] is the sub-list for method output_type
@@ -356,7 +396,7 @@ func file_schulkern_core_v1_family_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_core_v1_family_proto_rawDesc), len(file_schulkern_core_v1_family_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

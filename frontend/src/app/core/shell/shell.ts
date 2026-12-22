@@ -28,6 +28,8 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon, IconName } from '../../ui/icon';
 import { SchoolLogo } from '../school-logo';
+import { PushDevice } from '../account/push-device';
+import { PushNotice } from '../account/push-notice';
 import { AuthService } from '../auth/auth.service';
 import { FeedbackRoute } from '../feedback/feedback-route';
 import { I18n, I18nKey } from '../i18n/i18n';
@@ -103,6 +105,7 @@ const BAR_PLACES = 5;
     OtherAccount,
     StepUpSheet,
   ],
+  providers: [PushDevice],
   templateUrl: './shell.html',
   host: { '(document:keydown.escape)': 'escapeMore()', '(document:click)': 'clickedOutside($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -115,6 +118,9 @@ export class Shell {
   protected readonly notices = inject(NotificationStore);
   /** The step-up prompt of a sensitive action (slice 1C.3, board Totp "Step-up"). */
   protected readonly stepUp = inject(StepUp);
+  /** A push that was tapped while the portal is open (slice 8A.5). */
+  protected readonly pushed = inject(PushNotice);
+  private readonly push = inject(PushDevice);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly menu = viewChild<ElementRef<HTMLDetailsElement>>('menu');
@@ -138,6 +144,10 @@ export class Shell {
   private readonly address = signal('');
 
   constructor() {
+    this.pushed.begin();
+    inject(DestroyRef).onDestroy(() => this.pushed.end());
+    // The pushes of this device go on under the session of today.
+    void this.push.renew().catch((error: unknown) => console.warn('the pushes were not renewed', error));
     // A new page starts at the top of the content and takes the keyboard focus (so the arrow and page
     // keys scroll it, also after a reload or a deep link: the first navigation counts); a change of query parameters only (search, filters) keeps scroll and focus, and a
     // list that needs its place restores .sk-main.scrollTop itself (FRONTEND-AND-UX).
@@ -225,9 +235,11 @@ export class Shell {
   );
   /** A teacher's view has *Module* while epochs is on: her own modules and the catalog (slice 2A.2). */
   protected readonly teacher = computed(() => this.session.view() === Role.ROLE_TEACHER);
-  /** *Post* while the comm feature is on (slice 8A.1): the families, teachers and the office. */
+  /** *Post* while the comm feature is on (slice 8A.1): the families, teachers, the office, and finance for the messages (8A.3). */
   protected readonly post = computed(
-    () => this.session.features().includes('comm') && (this.planner() || this.teacher() || this.office()),
+    () =>
+      this.session.features().includes('comm') &&
+      (this.planner() || this.teacher() || this.office() || this.session.view() === Role.ROLE_FINANCE_ADMIN),
   );
   /** *Mittagstisch* while the meals feature is on (slice 3A.1): a guardian, a teacher, finance and the office. */
   protected readonly meals = computed(
@@ -434,6 +446,8 @@ export class Shell {
     await this.sessionEnd.end();
     this.leaving.set(true);
     try {
+      // Nothing is pushed to this device any more, also while the request waits for a network.
+      void this.push.forget();
       // Whatever becomes of the request, she is out of this page.
       if (await this.auth.signOut().catch(() => false)) this.document.location.assign('/');
       else await this.toSignIn();

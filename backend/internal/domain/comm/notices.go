@@ -1,6 +1,7 @@
 package comm
 
 import (
+	"maps"
 	"strings"
 	"time"
 
@@ -64,7 +65,7 @@ func Renderers() map[string]notify.Renderer {
 				What: i18n.T(l, key, map[string]string{"student": first(v), "when": readStamp(v.Params.After), "teacher": v.Params.Subject})}
 		}}
 	}
-	return map[string]notify.Renderer{
+	out := map[string]notify.Renderer{
 		KindPhotoConsentOff: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
 			key := i18n.NoticePhotoOffClass
 			switch {
@@ -166,6 +167,9 @@ func Renderers() map[string]notify.Renderer {
 				What: i18n.T(l, key, map[string]string{"decider": v.Params.Message, "student": first(v), "title": v.Params.After, "reason": v.Params.Subject})}
 		}},
 	}
+	maps.Copy(out, messageRenderers())
+	maps.Copy(out, absenceRenderers())
+	return out
 }
 
 // consentText is a notice about a consent: {student} the first name, {child} the whole name, {audience} or {title}, {name} who decided and
@@ -200,6 +204,7 @@ func RegisterTopics() {
 	for _, kind := range []string{KindConferencesOpen, KindConferenceBooked, KindConferenceJoined, KindConferenceLeft, KindConferenceMoved, KindConferenceOff, KindConferenceDayOff, KindConferenceEntered} {
 		notify.RegisterTopic(kind, i18n.NoticeTopicConference)
 	}
+	registerMessageTopics()
 }
 
 // readDay writes a stored day "2026-10-06" as "06.10.2026"; anything else stays as it is.

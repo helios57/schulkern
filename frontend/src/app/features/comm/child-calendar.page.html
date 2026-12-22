@@ -1,0 +1,188 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1" data-e2e="calendar.title">
+      {{ own() || !name() ? i18n.t('comm.cal.title') : i18n.t('comm.cal.of', { name: name() }) }}
+    </h1>
+    <sk-post-tabs />
+  </div>
+  @if (children().length > 1) {
+    <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('comm.cal.child')">
+      @for (c of children(); track c.id) {
+        <button type="button" [attr.aria-pressed]="c.id === childId()" (click)="choose(c.id)" data-e2e="calendar.child">
+          {{ c.firstName }}
+        </button>
+      }
+    </div>
+  }
+</header>
+<div class="sk-cluster">
+  <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('comm.cal.view')">
+    @for (m of modes; track m.mode) {
+      <button
+        type="button"
+        [attr.aria-pressed]="mode() === m.mode"
+        (click)="show(m.mode)"
+        [attr.data-e2e]="`calendar.${m.mode}`"
+      >
+        {{ i18n.t(m.key) }}
+      </button>
+    }
+  </div>
+  <div class="sk-cluster">
+    <button
+      skButton
+      variant="ghost"
+      class="sk-btn--icon"
+      [attr.aria-label]="i18n.t('comm.cal.back')"
+      (click)="move(-1)"
+      data-e2e="calendar.back"
+    >
+      <sk-icon name="back" />
+    </button>
+    <span class="sk-strong sk-num" role="status" data-e2e="calendar.span">{{ span() }}</span>
+    <button
+      skButton
+      variant="ghost"
+      class="sk-btn--icon"
+      [attr.aria-label]="i18n.t('comm.cal.next')"
+      (click)="move(1)"
+      data-e2e="calendar.next"
+    >
+      <sk-icon name="chevron" />
+    </button>
+    <button skButton (click)="now()" data-e2e="calendar.today">{{ i18n.t('comm.cal.today') }}</button>
+  </div>
+  <span class="sk-xs sk-muted sk-cluster"
+    ><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('comm.live') }}</span
+  >
+</div>
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="calendar.failed"><sk-icon name="alert" />{{ i18n.t('comm.cal.error') }}</p>
+  <button skButton class="sk-self-start" (click)="load()" data-e2e="calendar.retry">
+    <sk-icon name="refresh" />{{ i18n.t('comm.cal.retry') }}
+  </button>
+}
+@if (shown(); as s) {
+  @if (s.data.children.length === 0) {
+    <div class="sk-card sk-empty" data-e2e="calendar.nobody">
+      <sk-icon name="calendar" />
+      <div>{{ i18n.t('comm.cal.nobody') }}</div>
+    </div>
+  } @else if (s.data.withheld) {
+    <div class="sk-row sk-row--info" role="note" data-e2e="calendar.withheld">
+      <sk-icon name="info" /><span class="sk-grow">{{ i18n.t('comm.cal.withheld', { name: name() }) }}</span>
+    </div>
+  } @else if (s.mode === 'week') {
+    <div class="sk-cm-week" data-e2e="calendar.days">
+      @for (w of week(); track w.day.day) {
+        <section
+          class="sk-card sk-cm-day"
+          [class.sk-cm-day--today]="isToday(w.day)"
+          [attr.aria-label]="long(w.day)"
+          data-e2e="calendar.day"
+        >
+          <h2 class="sk-h3 sk-num">{{ long(w.day) }}</h2>
+          @for (e of w.entries; track e.id) {
+            <div class="sk-cm-entry" [attr.data-kind]="e.kind" data-e2e="calendar.entry">
+              <sk-icon [name]="icon(e)" />
+              <span class="sk-list-main">
+                <span class="sk-sm sk-strong sk-wrap-anywhere">{{ e.title }}</span>
+                @if (kind(e); as word) {
+                  <span class="sk-xs">{{ word }}</span>
+                }
+                <span class="sk-xs sk-num">{{ line(time(e), e.place) }}</span>
+              </span>
+            </div>
+          } @empty {
+            <p class="sk-sm sk-muted sk-m0">{{ i18n.t('comm.cal.empty') }}</p>
+          }
+        </section>
+      }
+    </div>
+  } @else if (s.mode === 'agenda') {
+    <div class="sk-vstack" data-e2e="calendar.days">
+      @for (a of agenda(); track a.day.month * 100 + a.day.day) {
+        <section [attr.aria-label]="long(a.day)" data-e2e="calendar.day">
+          <h2 class="sk-h3 sk-num" tabindex="-1" data-e2e="calendar.date">{{ long(a.day) }}</h2>
+          <ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ $implicit: a.entries }" />
+        </section>
+      } @empty {
+        <p class="sk-m0" data-e2e="calendar.none">{{ i18n.t('comm.cal.none') }}</p>
+      }
+      @if (more()) {
+        <button skButton class="sk-self-start" (click)="load28()" data-e2e="calendar.more">
+          {{ i18n.t('comm.cal.more') }}
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="sk-cols">
+      <section class="sk-card sk-cm-month" [attr.aria-label]="span()" data-e2e="calendar.days">
+        <table>
+          <thead>
+            <tr>
+              @for (h of heads(); track $index) {
+                <th scope="col" class="sk-xs sk-muted">{{ h }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (w of weeks(); track $index) {
+              <tr>
+                @for (c of w; track c.day.month * 100 + c.day.day) {
+                  <td>
+                    <button
+                      type="button"
+                      class="sk-cm-cell"
+                      [class.sk-cm-cell--faint]="faint(c)"
+                      [attr.aria-pressed]="pressed(c)"
+                      [attr.aria-current]="isToday(c.day) ? 'date' : null"
+                      (click)="pick(c)"
+                      data-e2e="calendar.cell"
+                    >
+                      <span class="sk-vh">{{ label(c) }}</span>
+                      <span class="sk-num sk-strong" aria-hidden="true">{{ c.day.day }}</span>
+                      @if (c.entries.length > 0) {
+                        <span class="sk-xs sk-num sk-cm-many" aria-hidden="true">{{ c.entries.length }}</span>
+                      }
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+      @if (day(); as chosen) {
+        <section class="sk-cm-wide" aria-labelledby="cc-day" data-e2e="calendar.chosen">
+          <h2 class="sk-h3 sk-num" id="cc-day">{{ long(chosen.day) }}</h2>
+          <ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ $implicit: chosen.entries }" />
+          @if (chosen.entries.length === 0) {
+            <p class="sk-sm sk-muted sk-m0">{{ i18n.t('comm.cal.empty') }}</p>
+          }
+        </section>
+      }
+    </div>
+  }
+  @if (s.data.children.length > 0 && !s.data.withheld) {
+    <p class="sk-help sk-m0">{{ i18n.t('comm.cal.neutral') }}</p>
+  }
+}
+<!-- It stays while the days are read, with a link that was just made. -->
+<sk-calendar-export [kind]="exportKind()" />
+<ng-template #list let-entries>
+  @if (entries.length > 0) {
+    <ul class="sk-list">
+      @for (e of entries; track e.id) {
+        <li [attr.data-kind]="e.kind" data-e2e="calendar.entry">
+          <sk-icon [name]="icon(e)" />
+          <span class="sk-list-main">
+            <span class="sk-list-title">{{ e.title }}</span>
+            <span class="sk-list-meta">{{ line(kind(e), e.place) }}</span>
+          </span>
+          <span class="sk-sm sk-num">{{ time(e) }}</span>
+        </li>
+      }
+    </ul>
+  }
+</ng-template>

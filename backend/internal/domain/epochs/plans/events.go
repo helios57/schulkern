@@ -20,6 +20,10 @@ func planChanged(ctx context.Context, tx pgx.Tx, now time.Time, scopes []string,
 	if err := planChangedFor(ctx, tx, now, scopes, student); err != nil {
 		return err
 	}
+	// Who teaches the student may be another one now, which other features show too.
+	if err := people.TeachingChanged(ctx, tx, now, scopes); err != nil {
+		return err
+	}
 	return officeFollows(ctx, tx, now, student)
 }
 

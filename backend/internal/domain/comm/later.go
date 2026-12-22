@@ -118,29 +118,45 @@ func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, a record
 		return err
 	}
 	moves := a.follows(today) && a.audience != audienceNames[toGroup]
+	// running: every offering it was sent to is still held. When one is over nobody can tell who left it, so nobody has.
+	running := true
 	var here []string
 	if moves {
 		day, err := schoolDay(ctx, tx, today)
 		if err != nil {
 			return err
 		}
-		if here, err = (audience{kind: audienceOf(a.audience), ids: a.ids}).students(ctx, tx, day, a.author); err != nil {
+		if a.audience != audienceNames[toOffering] {
+			here, err = (audience{kind: audienceOf(a.audience), ids: a.ids}).students(ctx, tx, day, a.author)
+		} else {
+			// Whoever teaches it: the event is the offering's until the offering is over, also when its author gave the lesson to a colleague.
+			_, here, running, err = s.chosen(ctx, tx, now, "", a.ids)
+		}
+		if err != nil {
 			return err
 		}
 	}
-	// Nobody at all means that the new school year is not set up yet, or that the author left: the event stays with the children it has. In the
+	// Nobody at all means that the new school year is not set up yet, or that a class lost its author: the event stays with the children it has. In the
 	// holidays the office may have entered some children of the new year and not the others: nobody has left the group yet.
 	free, err := holidays(ctx, tx, today)
 	if err != nil {
 		return err
 	}
-	if len(here) > 0 && !free {
+	if len(here) > 0 && !free && running {
 		coming, err := column(ctx, tx, `
 			SELECT student_id::text FROM announcement_responses WHERE announcement_id = $1::uuid AND coming`, a.id)
 		if err != nil {
 			return err
 		}
 		stay = slices.DeleteFunc(stay, func(id string) bool { return !slices.Contains(here, id) && !slices.Contains(coming, id) })
+	}
+	if !running {
+		// Whoever left it before stays away.
+		gone, err := column(ctx, tx, `SELECT student_id::text FROM announcement_students WHERE announcement_id = $1::uuid AND left_on IS NOT NULL`, a.id)
+		if err != nil {
+			return err
+		}
+		stay = slices.DeleteFunc(stay, func(id string) bool { return slices.Contains(gone, id) && !slices.Contains(here, id) })
 	}
 	if _, err := tx.Exec(ctx, `
 		UPDATE announcement_students SET left_on = CASE WHEN student_id = ANY($2::uuid[]) THEN NULL ELSE $3::date END

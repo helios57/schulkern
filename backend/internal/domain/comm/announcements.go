@@ -91,10 +91,10 @@ const selectRecord = `
 	       coalesce(u.first_name || ' ' || u.last_name, ''), a.audience_kind, coalesce(a.group_name, ''), a.event_day, a.register_until,
 	       coalesce(to_char(a.starts_at, 'HH24:MI'), ''), coalesce(to_char(a.ends_at, 'HH24:MI'), ''), coalesce(a.place, ''), a.registration, a.questions,
 	       a.updated_at, a.published_at, a.cancelled_at, coalesce(cu.first_name || ' ' || cu.last_name, ''), coalesce(a.cancel_message, ''), a.row_version,
-	       ARRAY(SELECT coalesce(x.level_id, x.class_id, x.student_id)::text FROM announcement_audiences x WHERE x.announcement_id = a.announcement_id ORDER BY 1),
+	       ARRAY(SELECT coalesce(x.level_id, x.class_id, x.student_id, x.offering_id)::text FROM announcement_audiences x WHERE x.announcement_id = a.announcement_id ORDER BY 1),
 	       ARRAY(SELECT coalesce(l.name, c.name) FROM announcement_audiences x LEFT JOIN school_levels l ON l.level_id = x.level_id
 	             LEFT JOIN classes c ON c.class_id = x.class_id
-	             WHERE x.announcement_id = a.announcement_id AND x.student_id IS NULL ORDER BY l.grade_from, c.name),
+	             WHERE x.announcement_id = a.announcement_id AND x.student_id IS NULL AND x.offering_id IS NULL ORDER BY l.grade_from, c.name),
 	       coalesce(a.consent_question, ''), a.answer_until, a.consent_version
 	FROM announcements a LEFT JOIN users u ON u.user_id = a.author_user_id LEFT JOIN users cu ON cu.user_id = a.cancelled_by`
 
@@ -171,10 +171,12 @@ type reader struct {
 	kids  map[string]kid
 	// charges are the students a teacher is responsible for.
 	charges map[string]bool
+	// teaches are the offerings she teaches; she reads what a colleague writes to their participants.
+	teaches []string
 }
 
 func (s *Service) readerOf(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time) (r reader, err error) {
-	r = reader{p: p, today: dayOf(now), charges: map[string]bool{}}
+	r = reader{p: p, today: dayOf(now), charges: map[string]bool{}, teaches: []string{}}
 	if r.kids, err = family(ctx, tx, r.today, p.UserID); err != nil {
 		return r, err
 	}
@@ -183,21 +185,28 @@ func (s *Service) readerOf(ctx context.Context, tx pgx.Tx, p session.Principal, 
 		if err != nil {
 			return r, err
 		}
-		r.charges, err = looksAfter(ctx, tx, day, p.UserID)
+		if r.charges, err = looksAfter(ctx, tx, day, p.UserID); err != nil {
+			return r, err
+		}
+		groups, err := s.People.Taught(ctx, tx, day, p.UserID)
 		if err != nil {
 			return r, err
+		}
+		for _, g := range groups {
+			r.teaches = append(r.teaches, g.ID)
 		}
 	}
 	return r, nil
 }
 
 // sees is the SQL condition on an announcement a that the reader may read it: a published one that reached a child of hers or a
-// student a teacher looks after, one to the whole school for every teacher, any for the office. Its arguments are args.
+// student a teacher looks after, one to an offering she teaches, one to the whole school for every teacher, any for the office. Its arguments are args.
 func (r reader) sees(first int) (string, []any) {
 	n := func(i int) string { return "$" + string(rune('0'+first+i)) }
 	return `a.state <> 'DRAFT' AND (` + n(0) + `::boolean OR (` + n(1) + `::boolean AND a.audience_kind = 'SCHOOL') OR EXISTS (
-			SELECT 1 FROM announcement_students x WHERE x.announcement_id = a.announcement_id AND x.student_id = ANY(` + n(2) + `::uuid[])))`,
-		[]any{isOffice(r.p), r.p.Roles.Has(authz.RoleTeacher), append(keys(r.kids), keys(r.charges)...)}
+			SELECT 1 FROM announcement_students x WHERE x.announcement_id = a.announcement_id AND x.student_id = ANY(` + n(2) + `::uuid[])) OR EXISTS (
+			SELECT 1 FROM announcement_audiences o WHERE o.announcement_id = a.announcement_id AND o.offering_id = ANY(` + n(3) + `::uuid[])))`,
+		[]any{isOffice(r.p), r.p.Roles.Has(authz.RoleTeacher), append(keys(r.kids), keys(r.charges)...), r.teaches}
 }
 
 // readable loads an announcement the reader may read or manages; any other answers like an unknown one.
@@ -378,7 +387,7 @@ func (s AnnouncementService) ListAnnouncements(ctx context.Context, req *commv1.
 			}
 		}
 		cond, args := r.sees(3)
-		got, more, err := collect(` WHERE NOT ($2 AND (a.author_user_id IS NOT DISTINCT FROM $1::uuid OR $6)) AND `+cond+` ORDER BY a.published_at DESC, a.announcement_id DESC LIMIT $7`,
+		got, more, err := collect(` WHERE NOT ($2 AND (a.author_user_id IS NOT DISTINCT FROM $1::uuid OR $7)) AND `+cond+` ORDER BY a.published_at DESC, a.announcement_id DESC LIMIT $8`,
 			append(append([]any{p.UserID, out.MayWrite}, args...), isAdmin(p), limit+1)...)
 		if err != nil {
 			return err

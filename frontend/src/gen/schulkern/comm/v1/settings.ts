@@ -7,6 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { PhotoReach, photoReachFromJSON, photoReachToJSON } from "./consents";
+import { QuietHours } from "./messages";
 
 export const protobufPackage = "schulkern.comm.v1";
 
@@ -31,6 +32,20 @@ export interface CommSettings {
   phoneList: boolean;
   /** The audiences of the photo consent, one for each reach. */
   photoAudiences: PhotoAudience[];
+  /** When messages to a teacher wait who chose no quiet hours of her own. */
+  quietHours:
+    | QuietHours
+    | undefined;
+  /** The automatic answer of a teacher who is away, one for each language. */
+  autoReplies: AutoReply[];
+}
+
+/** The text a family reads at once when the teacher is away. */
+export interface AutoReply {
+  /** The language, "de-CH", "fr-CH", "it-CH" or "en". */
+  locale: string;
+  /** The text, 1 to 500 characters; {Datum} stands for her last day, {Vertretung} for her delegate. */
+  text: string;
 }
 
 /** An audience the families consent to for photos. */
@@ -91,6 +106,8 @@ function createBaseCommSettings(): CommSettings {
     separateConferences: false,
     phoneList: false,
     photoAudiences: [],
+    quietHours: undefined,
+    autoReplies: [],
   };
 }
 
@@ -116,6 +133,12 @@ export const CommSettings: MessageFns<CommSettings> = {
     }
     for (const v of message.photoAudiences) {
       PhotoAudience.encode(v!, writer.uint32(50).fork()).join();
+    }
+    if (message.quietHours !== undefined) {
+      QuietHours.encode(message.quietHours, writer.uint32(58).fork()).join();
+    }
+    for (const v of message.autoReplies) {
+      AutoReply.encode(v!, writer.uint32(66).fork()).join();
     }
     return writer;
   },
@@ -181,6 +204,22 @@ export const CommSettings: MessageFns<CommSettings> = {
             message.photoAudiences.push(PhotoAudience.decode(reader, reader.uint32()));
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.quietHours = QuietHours.decode(reader, reader.uint32());
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.autoReplies.push(AutoReply.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -221,6 +260,16 @@ export const CommSettings: MessageFns<CommSettings> = {
         : globalThis.Array.isArray(object?.photo_audiences)
         ? object.photo_audiences.map((e: any) => PhotoAudience.fromJSON(e))
         : [],
+      quietHours: isSet(object.quietHours)
+        ? QuietHours.fromJSON(object.quietHours)
+        : isSet(object.quiet_hours)
+        ? QuietHours.fromJSON(object.quiet_hours)
+        : undefined,
+      autoReplies: globalThis.Array.isArray(object?.autoReplies)
+        ? object.autoReplies.map((e: any) => AutoReply.fromJSON(e))
+        : globalThis.Array.isArray(object?.auto_replies)
+        ? object.auto_replies.map((e: any) => AutoReply.fromJSON(e))
+        : [],
     };
   },
 
@@ -244,6 +293,12 @@ export const CommSettings: MessageFns<CommSettings> = {
     if (message.photoAudiences?.length) {
       obj.photoAudiences = message.photoAudiences.map((e) => PhotoAudience.toJSON(e));
     }
+    if (message.quietHours !== undefined) {
+      obj.quietHours = QuietHours.toJSON(message.quietHours);
+    }
+    if (message.autoReplies?.length) {
+      obj.autoReplies = message.autoReplies.map((e) => AutoReply.toJSON(e));
+    }
     return obj;
   },
 
@@ -258,6 +313,95 @@ export const CommSettings: MessageFns<CommSettings> = {
     message.separateConferences = object.separateConferences ?? false;
     message.phoneList = object.phoneList ?? false;
     message.photoAudiences = object.photoAudiences?.map((e) => PhotoAudience.fromPartial(e)) || [];
+    message.quietHours = (object.quietHours !== undefined && object.quietHours !== null)
+      ? QuietHours.fromPartial(object.quietHours)
+      : undefined;
+    message.autoReplies = object.autoReplies?.map((e) => AutoReply.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseAutoReply(): AutoReply {
+  return { locale: "", text: "" };
+}
+
+export const AutoReply: MessageFns<AutoReply> = {
+  encode(message: AutoReply, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.locale !== "") {
+      writer.uint32(10).string(message.locale);
+    }
+    if (message.text !== "") {
+      writer.uint32(18).string(message.text);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AutoReply {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseAutoReply();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.locale = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): AutoReply {
+    return {
+      locale: isSet(object.locale) ? globalThis.String(object.locale) : "",
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+    };
+  },
+
+  toJSON(message: AutoReply): unknown {
+    const obj: any = {};
+    if (message.locale !== "") {
+      obj.locale = message.locale;
+    }
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<AutoReply>): AutoReply {
+    return AutoReply.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<AutoReply>): AutoReply {
+    const message = createBaseAutoReply();
+    message.locale = object.locale ?? "";
+    message.text = object.text ?? "";
     return message;
   },
 };
@@ -790,7 +934,7 @@ export const CommSettingsServiceDefinition = {
     },
     /**
      * Saves the settings; they hold for what is written from now on. INVALID_ARGUMENT names the field ("attachment_types",
-     * "attachment_max_mb"); ABORTED "stale" when someone else saved since the version was read; PERMISSION_DENIED.
+     * "attachment_max_mb", "quiet_hours", "auto_replies"); another time of the quiet hours tells the teachers without own ones; ABORTED "stale" when someone else saved since the version was read; PERMISSION_DENIED.
      * Another name or description of a photo audience answers with ending and stores nothing until end_consents, while consents hold.
      */
     saveCommSettings: {

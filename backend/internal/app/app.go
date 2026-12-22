@@ -13,6 +13,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/url"
 	"slices"
 	"sync"
 	"time"
@@ -44,6 +45,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/push"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/core/settings/settingsrpc"
@@ -75,6 +77,8 @@ type Options struct {
 	// OAuth are the sign-in providers (Google, Microsoft); nil: the ones configured (Config.Google,
 	// Config.Microsoft) at their real endpoints. The test build passes its local providers.
 	OAuth []oidc.Provider
+	// PushAllowed decides which push services are called; nil: those of the browsers (push.KnownService). The test build passes its local one.
+	PushAllowed func(*url.URL) bool
 }
 
 // App is a running installation.
@@ -87,6 +91,7 @@ type App struct {
 	api        *httpapi.API
 	listener   net.Listener
 	jobs       *jobs.Runner
+	notices    *notify.Registry
 	stopJobs   context.CancelFunc
 	jobsDone   chan struct{}       // closed when the job runner has stopped
 	migrations []migrate.Migration // loaded once at start; /readyz compares the database with them
@@ -257,10 +262,14 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// The own account (slice 1C.2): appearance and language, read again by every WhoAmI.
 	// The notification list (slice 1A.9): the core's renderers; an enabled feature registers its own.
 	notices := notify.NewRegistry()
+	a.notices = notices
 	topics := notify.NewTopics() // the topics of the enabled features (slice 2E.3): the account page lists them
 	accounts := account.NewService(a.pool, a.clock, a.log).WithNotifications(notify.NewReader(notices)).WithTopics(topics).
 		WithSessions(sessions) // the session list and signing out (slice 1C.3)
-	accountv1.RegisterAccountServiceServer(rpc, accounts)
+	// Web Push (slice 8A.5), never on a demo instance: its personas are shared.
+	pushes := push.New(push.Options{Pool: a.pool, Clock: a.clock, Log: a.log, Keys: cfg.FieldKeys, Notices: notify.NewReader(notices), BaseURL: baseURL, Off: demo, Allowed: opts.PushAllowed})
+	pushes.Register(a.jobs)
+	accountv1.RegisterAccountServiceServer(rpc, accounts.WithPush(pushes))
 	// The shared tablets of the school (slice 3A.5), with the views of the enabled features.
 	devices := account.NewDeviceService(a.pool, a.clock, a.log, sessions, func() []string { return authz.DeviceViews(a.features.Enabled()) })
 	accountv1.RegisterDeviceServiceServer(rpc, devices)
@@ -392,6 +401,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 
 	// The calendar files and subscriptions (slice 2E.2): core's, filled by the sources of the enabled features.
 	calendar := &ical.Sources{}
+	calendar.Add(ical.Holidays{}) // the school's calendar is core's
 	calendars := ical.NewService(a.pool, a.clock, a.log, calendar)
 	accountv1.RegisterCalendarServiceServer(rpc, calendars)
 	corev1.RegisterOfficeCalendarServiceServer(rpc, ical.NewOffice(calendars, a.jobs.Wake))

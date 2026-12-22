@@ -230,6 +230,42 @@ func (x taught) TaughtGroups(context.Context, people.Querier, time.Time, string)
 	return []people.TaughtGroup{{ID: "a", Name: "Chor"}}, x.err
 }
 
+func (x taught) Teaching(context.Context, people.Querier, time.Time, string, string) ([]people.Teaches, error) {
+	return []people.Teaches{{Teacher: "t", Student: "s"}}, x.err
+}
+
+func (x taught) Duties(context.Context, people.Querier, time.Time, string) ([]people.Duty, error) {
+	return []people.Duty{{Key: "hort", Name: "Hort"}}, x.err
+}
+
+// Who teaches whom and who is on duty, of all features together; nobody without one, and the error of one is told.
+func TestHooks_teachingAndDuties(t *testing.T) {
+	ctx := context.Background()
+	var none *people.Hooks
+	pairs, err := none.Teaching(ctx, nil, time.Time{}, "", "")
+	duties, err2 := none.Duties(ctx, nil, time.Time{}, "")
+	if err != nil || err2 != nil || pairs != nil || duties != nil {
+		t.Errorf("without hooks: %v %v %v %v", pairs, duties, err, err2)
+	}
+	h := &people.Hooks{}
+	for range 2 {
+		h.AddTaught(taught{})
+		h.AddDuties(taught{})
+	}
+	pairs, err = h.Teaching(ctx, nil, time.Time{}, "", "")
+	duties, err2 = h.Duties(ctx, nil, time.Time{}, "")
+	if err != nil || err2 != nil || len(pairs) != 2 || len(duties) != 2 || pairs[0].Teacher != "t" || duties[1].Name != "Hort" {
+		t.Errorf("two features: %v %v %v %v", pairs, duties, err, err2)
+	}
+	broken := errors.New("broken")
+	h.AddTaught(taught{err: broken})
+	h.AddDuties(taught{err: broken})
+	_, err = h.Teaching(ctx, nil, time.Time{}, "", "")
+	if _, err2 = h.Duties(ctx, nil, time.Time{}, ""); !errors.Is(err, broken) || !errors.Is(err2, broken) {
+		t.Errorf("one fails: %v %v", err, err2)
+	}
+}
+
 // The groups of all features together; none without one, and the error of one is told.
 func TestHooks_taught(t *testing.T) {
 	var none *people.Hooks

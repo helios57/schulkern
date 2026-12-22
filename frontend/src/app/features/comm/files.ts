@@ -4,6 +4,9 @@ import { PageOwner } from '../../core/page-owner';
 
 const PATH = '/api/comm/attachments';
 
+/** Where the files of the messages are (slice 8A.3). */
+export const MESSAGE_FILES = '/api/comm/message-files';
+
 /** The longest side of a photo. */
 const MAX_PIXELS = 2000;
 
@@ -16,14 +19,14 @@ export class FileRefused extends Error {
   }
 }
 
-/** The files of the announcements: uploaded before the announcement is saved, and handed to the browser's download. */
+/** The files of the announcements and messages: uploaded before the text is saved, and handed to the browser's download. */
 @Injectable()
 export class Files {
   private readonly document = inject(DOCUMENT);
   private readonly owner = inject(PageOwner);
 
-  async upload(file: File): Promise<Attachment> {
-    const answer = await this.send(`${PATH}?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
+  async upload(file: File, path = PATH): Promise<Attachment> {
+    const answer = await this.send(`${path}?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
     if (answer.status === 201) {
       const f = (await answer.json()) as { id: string; name: string; content_type: string; size: number };
       return { id: f.id, name: f.name, contentType: f.content_type, size: BigInt(f.size) };
@@ -34,9 +37,9 @@ export class Files {
 
   /**
    * A photo is drawn again before it is sent, at most 2000 pixels wide or high: that drops everything the camera wrote into the file, such
-   * as the place, and keeps a letter small. `allowed` are the formats of the school.
+   * as the place, and keeps a letter small. `allowed` are the formats of the school; `name` is the one it gets, without its ending.
    */
-  async uploadPhoto(file: File, allowed: readonly string[]): Promise<Attachment> {
+  async uploadPhoto(file: File, allowed: readonly string[], path = PATH, name = 'photo'): Promise<Attachment> {
     const image = await createImageBitmap(file).catch(() => {
       throw new FileRefused('type');
     });
@@ -49,17 +52,17 @@ export class Files {
     const type = allowed.includes('image/jpeg') ? 'image/jpeg' : 'image/png';
     const drawn = await new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.85));
     if (!drawn) throw new FileRefused('other');
-    return this.upload(new File([drawn], type === 'image/jpeg' ? 'photo.jpg' : 'photo.png', { type }));
+    return this.upload(new File([drawn], name + (type === 'image/jpeg' ? '.jpg' : '.png'), { type }), path);
   }
 
-  async blob(id: string): Promise<Blob> {
-    const answer = await this.send(`${PATH}/${id}`, {});
+  async blob(id: string, path = PATH): Promise<Blob> {
+    const answer = await this.send(`${path}/${id}`, {});
     if (!answer.ok) throw new Error(`the file answered ${answer.status}`);
     return answer.blob();
   }
 
-  async open(file: Attachment): Promise<void> {
-    this.save(await this.blob(file.id), file.name);
+  async open(file: Attachment, path = PATH): Promise<void> {
+    this.save(await this.blob(file.id, path), file.name);
   }
 
   /** A request with the session cookie; when it has run out, the refresh cookie renews it once (as in core/rpc). */

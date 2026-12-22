@@ -1,6 +1,7 @@
 package comm_test
 
 import (
+	"cmp"
 	"context"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/wrapperspb"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/domain/comm"
@@ -127,6 +130,34 @@ func (s *site) every(ctx context.Context, id string) map[string]func() error {
 			_, err := s.phones.SetPhoneShare(ctx, &commv1.SetPhoneShareRequest{IdempotencyKey: key(), StudentId: id, Kind: mobile})
 			return err
 		},
+		"ListThreads": func() error { _, err := s.messages.ListThreads(ctx, &commv1.ListThreadsRequest{}); return err },
+		"GetThread":   func() error { _, err := s.messages.GetThread(ctx, &commv1.GetThreadRequest{ThreadId: id}); return err },
+		"GetThreadForm": func() error {
+			_, err := s.messages.GetThreadForm(ctx, &commv1.GetThreadFormRequest{StudentId: id})
+			return err
+		},
+		"StartThread": func() error {
+			_, err := s.messages.StartThread(ctx, &commv1.StartThreadRequest{IdempotencyKey: key(), StudentId: id, Topic: "x", Text: "x"})
+			return err
+		},
+		"SendMessage": func() error {
+			_, err := s.messages.SendMessage(ctx, &commv1.SendMessageRequest{IdempotencyKey: key(), ThreadId: id, Text: "x"})
+			return err
+		},
+		"MarkThreadRead": func() error {
+			_, err := s.messages.MarkThreadRead(ctx, &commv1.MarkThreadReadRequest{ThreadId: id, MessageId: id})
+			return err
+		},
+		"GetQuietHours":  func() error { _, err := s.messages.GetQuietHours(ctx, &commv1.GetQuietHoursRequest{}); return err },
+		"GetOutOfOffice": func() error { _, err := s.messages.GetOutOfOffice(ctx, &commv1.GetOutOfOfficeRequest{}); return err },
+		"SetOutOfOffice": func() error {
+			_, err := s.messages.SetOutOfOffice(ctx, &commv1.SetOutOfOfficeRequest{IdempotencyKey: key()})
+			return err
+		},
+		"SetQuietHours": func() error {
+			_, err := s.messages.SetQuietHours(ctx, &commv1.SetQuietHoursRequest{IdempotencyKey: key()})
+			return err
+		},
 		"ListConsents": func() error { _, err := s.consents.ListConsents(ctx, &commv1.ListConsentsRequest{}); return err },
 		"SetPhotoConsent": func() error {
 			_, err := s.consents.SetPhotoConsent(ctx, &commv1.SetPhotoConsentRequest{IdempotencyKey: key(), StudentId: id, Reach: forClass})
@@ -163,6 +194,7 @@ func TestFaults(t *testing.T) {
 	for _, r := range []*http.Request{
 		httptest.NewRequest(http.MethodPost, comm.FilesPath+"?name=a.pdf", strings.NewReader("%PDF-")),
 		httptest.NewRequest(http.MethodGet, comm.FilesPath+"/"+key(), nil),
+		httptest.NewRequest(http.MethodGet, comm.MessageFilesPath+"/"+key(), nil),
 	} {
 		w := httptest.NewRecorder()
 		s.mux.ServeHTTP(w, r)
@@ -191,7 +223,10 @@ const state = `SELECT concat_ws('|', (SELECT count(*) FROM announcements), (SELE
 	(SELECT count(*) FROM announcement_responses), (SELECT count(*) FROM announcement_changes), (SELECT count(*) FROM comm_sendings), (SELECT count(*) FROM read_receipts), (SELECT count(*) FROM override_requests WHERE status = 'PENDING'),
 	(SELECT count(*) FROM processed_commands), (SELECT count(*) FROM domain_events), (SELECT count(*) FROM notifications), (SELECT count(*) FROM admin_audit_log), (SELECT row_version FROM comm_settings),
 	(SELECT count(*) FROM comm_sending_recipients WHERE sent_at IS NOT NULL), (SELECT count(*) FROM conference_series), (SELECT count(*) FROM conference_slots WHERE NOT removed),
-	(SELECT count(*) FROM conference_bookings WHERE status = 'CONFIRMED'), (SELECT count(*) FROM conference_booking_attendees), (SELECT count(*) FROM phone_list_consents WHERE ended_on IS NULL), (SELECT count(*) FROM photo_consents WHERE granted), (SELECT count(*) FROM photo_tags))`
+	(SELECT count(*) FROM conference_bookings WHERE status = 'CONFIRMED'), (SELECT count(*) FROM conference_booking_attendees), (SELECT count(*) FROM phone_list_consents WHERE ended_on IS NULL), (SELECT count(*) FROM photo_consents WHERE granted), (SELECT count(*) FROM photo_tags),
+	(SELECT count(*) FROM threads), (SELECT count(*) FROM messages), (SELECT count(*) FROM message_deliveries WHERE told_at IS NOT NULL), (SELECT count(*) FROM thread_reads), (SELECT count(*) FROM quiet_hours), (SELECT count(*) FROM out_of_office), (SELECT coalesce(max(row_version), 0) FROM out_of_office),
+	(SELECT count(*) FROM out_of_office WHERE ended_told_at IS NOT NULL),
+	(SELECT count(*) FROM background_jobs))`
 
 // Whatever query of a command fails, the caller reads INTERNAL and nothing of the command is stored; the same command then runs.
 func TestCommands_areWholeOrNothing(t *testing.T) {
@@ -254,6 +289,46 @@ func TestCommands_areWholeOrNothing(t *testing.T) {
 		_, err := comm.SendSome(pool, s.clock)(context.Background())
 		return err
 	})
+	var thread string
+	try("a conversation", func() error {
+		out, err := x.messages.StartThread(guardian, &commv1.StartThreadRequest{IdempotencyKey: key(), StudentId: mael, Recipient: s.to(toTeacher, lukas), WithAdmin: true, Topic: "Lesen", Text: "Hallo"})
+		thread = out.GetThreadId()
+		return err
+	})
+	try("an answer", func() error {
+		_, err := x.messages.SendMessage(teacher, &commv1.SendMessageRequest{IdempotencyKey: key(), ThreadId: thread, Text: "Guten Tag"})
+		return err
+	})
+	try("reading it", func() error {
+		_, err := x.messages.MarkThreadRead(teacher, &commv1.MarkThreadReadRequest{ThreadId: thread, MessageId: get[string](s, `SELECT message_id::text FROM messages WHERE from_family`)})
+		return err
+	})
+	try("his quiet hours", func() error {
+		_, err := x.messages.SetQuietHours(teacher, &commv1.SetQuietHoursRequest{IdempotencyKey: key(), Own: &commv1.QuietHours{From: "18:00", Until: "07:00"}})
+		return err
+	})
+	stand := func(delegate string, first, last int) func() error {
+		return func() error {
+			a := &commv1.Absence{FirstDay: day(2026, 9, first), LastDay: day(2026, 9, last), DelegateId: s.user(delegate)}
+			if have := s.absent(lukas); len(have) > 0 {
+				a.Id, a.Version = have[0].Id, have[0].Version
+			}
+			_, err := x.messages.SetOutOfOffice(teacher, &commv1.SetOutOfOfficeRequest{IdempotencyKey: key(), Absence: a})
+			return err
+		}
+	}
+	try("his absence", stand(ruth, 21, 22))
+	try("another colleague", stand(hofer, 21, 21))
+	try("a message while he is away", func() error {
+		_, err := x.messages.SendMessage(guardian, &commv1.SendMessageRequest{IdempotencyKey: key(), ThreadId: thread, Text: "Noch etwas"})
+		return err
+	})
+	try("the list, the page and the form", func() error {
+		_, err := x.messages.ListThreads(teacher, &commv1.ListThreadsRequest{})
+		_, err2 := x.messages.GetThread(guardian, &commv1.GetThreadRequest{ThreadId: thread})
+		_, err3 := x.messages.GetThreadForm(teacher, &commv1.GetThreadFormRequest{StudentId: mael})
+		return cmp.Or(err, err2, err3)
+	})
 	try("the reminder", func() error {
 		_, err := x.announcements.RemindUnread(teacher, &commv1.RemindUnreadRequest{IdempotencyKey: key(), AnnouncementId: a.Id})
 		return err
@@ -273,6 +348,9 @@ func TestCommands_areWholeOrNothing(t *testing.T) {
 	moved.Event.StartsAt = "09:00"
 	try("a change", save(teacher, moved, false))
 	s.clock.Set(time.Date(2026, 10, 3, 9, 0, 0, 0, clock.Zurich))
+	absence := &wrapperspb.StringValue{Value: get[string](s, `SELECT absence_id::text FROM out_of_office`)}
+	payload, _ := proto.Marshal(absence)
+	try("the end of his absence", func() error { return comm.AbsenceJob(pool, s.clock, payload) })
 	try("asking", register(true, true))
 	try("taking it back", func() error {
 		_, err := x.announcements.WithdrawRequest(guardian, &commv1.WithdrawRequestRequest{IdempotencyKey: key(), AnnouncementId: a.Id, StudentId: mael})

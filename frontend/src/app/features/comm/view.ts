@@ -8,6 +8,16 @@ export interface PostTab {
   key: I18nKey;
 }
 
+/** Who writes messages (PROFILES §3, row "1:1 threads"); the care and the drivers get the page with their duties. */
+const WRITERS: readonly Role[] = [
+  Role.ROLE_GUARDIAN,
+  Role.ROLE_STUDENT_OS,
+  Role.ROLE_TEACHER,
+  Role.ROLE_SECRETARY,
+  Role.ROLE_SCHOOL_ADMIN,
+  Role.ROLE_FINANCE_ADMIN,
+];
+
 const STAFF: readonly Role[] = [Role.ROLE_TEACHER, Role.ROLE_SECRETARY, Role.ROLE_SCHOOL_ADMIN];
 
 /** Whether the view writes: a teacher's or the office's. */
@@ -17,9 +27,13 @@ export const staffView = (role: Role) => STAFF.includes(role);
 export function tabsOf(role: Role): PostTab[] {
   const announcements: PostTab = { path: 'announcements', key: 'comm.title.short' };
   const conferences: PostTab = { path: 'conferences', key: 'comm.conferences.short' };
-  if (role === Role.ROLE_GUARDIAN) return [announcements, conferences, { path: 'phones', key: 'comm.phones' }];
+  const calendar: PostTab = { path: 'calendar', key: 'comm.cal.title' };
+  const messages: PostTab = { path: 'messages', key: 'comm.msg.title' };
+  if (role === Role.ROLE_GUARDIAN)
+    return [announcements, calendar, messages, conferences, { path: 'phones', key: 'comm.phones' }];
   // Papers and photos outside Schulkern (UJ-04.S55); a guardian reaches her consents from the account.
-  if (officeView(role)) return [announcements, conferences, { path: 'consents', key: 'comm.consents' }];
-  if (staffView(role)) return [announcements, conferences];
-  return role === Role.ROLE_STUDENT_OS ? [announcements] : [];
+  if (officeView(role)) return [announcements, messages, conferences, { path: 'consents', key: 'comm.consents' }];
+  if (staffView(role)) return [announcements, messages, conferences];
+  if (role === Role.ROLE_STUDENT_OS) return [announcements, calendar, messages];
+  return WRITERS.includes(role) ? [messages] : [];
 }

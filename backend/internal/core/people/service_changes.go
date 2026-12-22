@@ -455,6 +455,9 @@ func (s *Service) SetRoles(ctx context.Context, req *corev1.SetRolesRequest) (*c
 			c.UserID); err != nil {
 			return err
 		}
+		if err := s.hooks.PeopleChanged(ctx, tx, now, c.UserID); err != nil {
+			return err
+		}
 		return changed(ctx, tx, now, req.GetId())
 	})
 	if err != nil {

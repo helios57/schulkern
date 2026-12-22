@@ -45,7 +45,7 @@ func parsePhotos(list []*commv1.Photo, files []string) ([]photo, error) {
 
 // keepPhotos stores the photos of an announcement with their children. A teacher tags the children she writes to, the office any; a child
 // that was tagged already stays taggable, also when she writes to it no more.
-func keepPhotos(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, id string, list []photo) error {
+func (s *Service) keepPhotos(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, id string, list []photo) error {
 	ids, tagged, empty := []string{}, []string{}, []string{}
 	for _, x := range list {
 		ids, tagged = append(ids, x.id), append(tagged, x.students...)
@@ -65,7 +65,7 @@ func keepPhotos(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Ti
 		if err != nil {
 			return err
 		}
-		mine, err := ownStudents(ctx, tx, day, p.UserID)
+		mine, err := s.ownStudents(ctx, tx, day, p.UserID)
 		if err != nil {
 			return err
 		}

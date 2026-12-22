@@ -79,12 +79,13 @@ export function typeNames(types: readonly string[]): string {
 }
 
 /** "Dienstag". */
-export function weekday(day: LocalDate | undefined, locale: string): string {
+export function weekday(day: LocalDate | undefined, locale: string, inSentence = false): string {
   if (!day) return '';
   const name = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'utc' }).format(
     new Date(Date.UTC(day.year, day.month - 1, day.day)),
   );
-  return name.charAt(0).toUpperCase() + name.slice(1);
+  // French and Italian write it small, but not at the beginning of a line.
+  return inSentence ? name : name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 const FIELDS: Readonly<Record<string, I18nKey>> = {

@@ -107,9 +107,9 @@ enum AudienceKind {
   AUDIENCE_KIND_CLASSES = 3;
   // The coachees of the author (teachers only).
   AUDIENCE_KIND_COACHEES = 4;
-  // A named group of children; ids are student IDs. A teacher picks among her class and her coachees.
+  // A named group of children; ids are student IDs. A teacher picks among her class, her coachees and the participants of her offerings.
   AUDIENCE_KIND_GROUP = 5;
-  // The confirmed participants of offerings the teacher teaches; only for conference slots and only with a feature that has lessons.
+  // The confirmed participants of offerings the author teaches; only with a feature that has lessons.
   AUDIENCE_KIND_OFFERING = 6;
 }
 
@@ -468,12 +468,14 @@ message GetAnnouncementFormResponse {
   repeated AudienceOption classes = 2;
   // The levels, for the office.
   repeated AudienceOption levels = 3;
-  // The children of a group: her class and her coachees for a teacher, all for the office.
+  // The children of a group: her class, her coachees and the participants of her offerings for a teacher, all for the office.
   repeated AudienceStudent students = 4;
   // The media types of files the school allows.
   repeated string attachment_types = 5;
   // The largest file in megabytes.
   int32 attachment_max_mb = 6;
+  // The offerings the teacher teaches with confirmed participants; empty without a feature that has lessons.
+  repeated AudienceOption offerings = 7;
 }
 
 // Asks for the reach of an audience.

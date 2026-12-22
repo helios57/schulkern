@@ -133,6 +133,12 @@ export class AnnouncementEditPage {
   protected readonly options = computed(() => {
     const [d, f] = [this.draft(), this.form()];
     if (d?.audience === AudienceKind.AUDIENCE_KIND_CLASSES) return f?.classes ?? [];
+    if (d?.audience === AudienceKind.AUDIENCE_KIND_OFFERING) {
+      // The offerings of a draft that are over, or those of the colleague whose draft the school admin opened, stay in the list by name.
+      const own = f?.offerings ?? [];
+      const others = d.ids.filter((id) => !own.some((o) => o.id === id));
+      return [...own, ...others.map((id) => ({ id, name: this.item()?.audienceNames.join(', ') ?? '' }))];
+    }
     return d?.audience === AudienceKind.AUDIENCE_KIND_LEVELS ? (f?.levels ?? []) : [];
   });
   /** The children of the group, and the ones the search finds that are not in it. */

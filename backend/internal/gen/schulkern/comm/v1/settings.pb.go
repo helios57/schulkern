@@ -39,8 +39,12 @@ type CommSettings struct {
 	PhoneList bool `protobuf:"varint,5,opt,name=phone_list,json=phoneList,proto3" json:"phone_list,omitempty"`
 	// The audiences of the photo consent, one for each reach.
 	PhotoAudiences []*PhotoAudience `protobuf:"bytes,6,rep,name=photo_audiences,json=photoAudiences,proto3" json:"photo_audiences,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// When messages to a teacher wait who chose no quiet hours of her own.
+	QuietHours *QuietHours `protobuf:"bytes,7,opt,name=quiet_hours,json=quietHours,proto3" json:"quiet_hours,omitempty"`
+	// The automatic answer of a teacher who is away, one for each language.
+	AutoReplies   []*AutoReply `protobuf:"bytes,8,rep,name=auto_replies,json=autoReplies,proto3" json:"auto_replies,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CommSettings) Reset() {
@@ -115,6 +119,75 @@ func (x *CommSettings) GetPhotoAudiences() []*PhotoAudience {
 	return nil
 }
 
+func (x *CommSettings) GetQuietHours() *QuietHours {
+	if x != nil {
+		return x.QuietHours
+	}
+	return nil
+}
+
+func (x *CommSettings) GetAutoReplies() []*AutoReply {
+	if x != nil {
+		return x.AutoReplies
+	}
+	return nil
+}
+
+// The text a family reads at once when the teacher is away.
+type AutoReply struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The language, "de-CH", "fr-CH", "it-CH" or "en".
+	Locale string `protobuf:"bytes,1,opt,name=locale,proto3" json:"locale,omitempty"`
+	// The text, 1 to 500 characters; {Datum} stands for her last day, {Vertretung} for her delegate.
+	Text          string `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AutoReply) Reset() {
+	*x = AutoReply{}
+	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AutoReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AutoReply) ProtoMessage() {}
+
+func (x *AutoReply) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AutoReply.ProtoReflect.Descriptor instead.
+func (*AutoReply) Descriptor() ([]byte, []int) {
+	return file_schulkern_comm_v1_settings_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *AutoReply) GetLocale() string {
+	if x != nil {
+		return x.Locale
+	}
+	return ""
+}
+
+func (x *AutoReply) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
 // An audience the families consent to for photos.
 type PhotoAudience struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -134,7 +207,7 @@ type PhotoAudience struct {
 
 func (x *PhotoAudience) Reset() {
 	*x = PhotoAudience{}
-	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[1]
+	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -146,7 +219,7 @@ func (x *PhotoAudience) String() string {
 func (*PhotoAudience) ProtoMessage() {}
 
 func (x *PhotoAudience) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[1]
+	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -159,7 +232,7 @@ func (x *PhotoAudience) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PhotoAudience.ProtoReflect.Descriptor instead.
 func (*PhotoAudience) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_settings_proto_rawDescGZIP(), []int{1}
+	return file_schulkern_comm_v1_settings_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *PhotoAudience) GetReach() PhotoReach {
@@ -206,7 +279,7 @@ type GetCommSettingsRequest struct {
 
 func (x *GetCommSettingsRequest) Reset() {
 	*x = GetCommSettingsRequest{}
-	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[2]
+	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -218,7 +291,7 @@ func (x *GetCommSettingsRequest) String() string {
 func (*GetCommSettingsRequest) ProtoMessage() {}
 
 func (x *GetCommSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[2]
+	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -231,7 +304,7 @@ func (x *GetCommSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCommSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetCommSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_settings_proto_rawDescGZIP(), []int{2}
+	return file_schulkern_comm_v1_settings_proto_rawDescGZIP(), []int{3}
 }
 
 // The settings.
@@ -245,7 +318,7 @@ type GetCommSettingsResponse struct {
 
 func (x *GetCommSettingsResponse) Reset() {
 	*x = GetCommSettingsResponse{}
-	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[3]
+	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -257,7 +330,7 @@ func (x *GetCommSettingsResponse) String() string {
 func (*GetCommSettingsResponse) ProtoMessage() {}
 
 func (x *GetCommSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[3]
+	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -270,7 +343,7 @@ func (x *GetCommSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCommSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetCommSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_settings_proto_rawDescGZIP(), []int{3}
+	return file_schulkern_comm_v1_settings_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetCommSettingsResponse) GetSettings() *CommSettings {
@@ -295,7 +368,7 @@ type SaveCommSettingsRequest struct {
 
 func (x *SaveCommSettingsRequest) Reset() {
 	*x = SaveCommSettingsRequest{}
-	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[4]
+	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -307,7 +380,7 @@ func (x *SaveCommSettingsRequest) String() string {
 func (*SaveCommSettingsRequest) ProtoMessage() {}
 
 func (x *SaveCommSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[4]
+	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -320,7 +393,7 @@ func (x *SaveCommSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveCommSettingsRequest.ProtoReflect.Descriptor instead.
 func (*SaveCommSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_settings_proto_rawDescGZIP(), []int{4}
+	return file_schulkern_comm_v1_settings_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *SaveCommSettingsRequest) GetIdempotencyKey() string {
@@ -357,7 +430,7 @@ type SaveCommSettingsResponse struct {
 
 func (x *SaveCommSettingsResponse) Reset() {
 	*x = SaveCommSettingsResponse{}
-	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[5]
+	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -369,7 +442,7 @@ func (x *SaveCommSettingsResponse) String() string {
 func (*SaveCommSettingsResponse) ProtoMessage() {}
 
 func (x *SaveCommSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[5]
+	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -382,7 +455,7 @@ func (x *SaveCommSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveCommSettingsResponse.ProtoReflect.Descriptor instead.
 func (*SaveCommSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_settings_proto_rawDescGZIP(), []int{5}
+	return file_schulkern_comm_v1_settings_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *SaveCommSettingsResponse) GetSettings() *CommSettings {
@@ -408,7 +481,7 @@ type CommSettingsChanged struct {
 
 func (x *CommSettingsChanged) Reset() {
 	*x = CommSettingsChanged{}
-	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[6]
+	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -420,7 +493,7 @@ func (x *CommSettingsChanged) String() string {
 func (*CommSettingsChanged) ProtoMessage() {}
 
 func (x *CommSettingsChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[6]
+	mi := &file_schulkern_comm_v1_settings_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -433,14 +506,14 @@ func (x *CommSettingsChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommSettingsChanged.ProtoReflect.Descriptor instead.
 func (*CommSettingsChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_comm_v1_settings_proto_rawDescGZIP(), []int{6}
+	return file_schulkern_comm_v1_settings_proto_rawDescGZIP(), []int{7}
 }
 
 var File_schulkern_comm_v1_settings_proto protoreflect.FileDescriptor
 
 const file_schulkern_comm_v1_settings_proto_rawDesc = "" +
 	"\n" +
-	" schulkern/comm/v1/settings.proto\x12\x11schulkern.comm.v1\x1a schulkern/comm/v1/consents.proto\"\x9c\x02\n" +
+	" schulkern/comm/v1/settings.proto\x12\x11schulkern.comm.v1\x1a schulkern/comm/v1/consents.proto\x1a schulkern/comm/v1/messages.proto\"\x9d\x03\n" +
 	"\fCommSettings\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\x03R\aversion\x12)\n" +
 	"\x10attachment_types\x18\x02 \x03(\tR\x0fattachmentTypes\x12*\n" +
@@ -448,7 +521,13 @@ const file_schulkern_comm_v1_settings_proto_rawDesc = "" +
 	"\x14separate_conferences\x18\x04 \x01(\bR\x13separateConferences\x12\x1d\n" +
 	"\n" +
 	"phone_list\x18\x05 \x01(\bR\tphoneList\x12I\n" +
-	"\x0fphoto_audiences\x18\x06 \x03(\v2 .schulkern.comm.v1.PhotoAudienceR\x0ephotoAudiences\"\xb7\x01\n" +
+	"\x0fphoto_audiences\x18\x06 \x03(\v2 .schulkern.comm.v1.PhotoAudienceR\x0ephotoAudiences\x12>\n" +
+	"\vquiet_hours\x18\a \x01(\v2\x1d.schulkern.comm.v1.QuietHoursR\n" +
+	"quietHours\x12?\n" +
+	"\fauto_replies\x18\b \x03(\v2\x1c.schulkern.comm.v1.AutoReplyR\vautoReplies\"7\n" +
+	"\tAutoReply\x12\x16\n" +
+	"\x06locale\x18\x01 \x01(\tR\x06locale\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\"\xb7\x01\n" +
 	"\rPhotoAudience\x123\n" +
 	"\x05reach\x18\x01 \x01(\x0e2\x1d.schulkern.comm.v1.PhotoReachR\x05reach\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -482,32 +561,36 @@ func file_schulkern_comm_v1_settings_proto_rawDescGZIP() []byte {
 	return file_schulkern_comm_v1_settings_proto_rawDescData
 }
 
-var file_schulkern_comm_v1_settings_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_schulkern_comm_v1_settings_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_schulkern_comm_v1_settings_proto_goTypes = []any{
 	(*CommSettings)(nil),             // 0: schulkern.comm.v1.CommSettings
-	(*PhotoAudience)(nil),            // 1: schulkern.comm.v1.PhotoAudience
-	(*GetCommSettingsRequest)(nil),   // 2: schulkern.comm.v1.GetCommSettingsRequest
-	(*GetCommSettingsResponse)(nil),  // 3: schulkern.comm.v1.GetCommSettingsResponse
-	(*SaveCommSettingsRequest)(nil),  // 4: schulkern.comm.v1.SaveCommSettingsRequest
-	(*SaveCommSettingsResponse)(nil), // 5: schulkern.comm.v1.SaveCommSettingsResponse
-	(*CommSettingsChanged)(nil),      // 6: schulkern.comm.v1.CommSettingsChanged
-	(PhotoReach)(0),                  // 7: schulkern.comm.v1.PhotoReach
+	(*AutoReply)(nil),                // 1: schulkern.comm.v1.AutoReply
+	(*PhotoAudience)(nil),            // 2: schulkern.comm.v1.PhotoAudience
+	(*GetCommSettingsRequest)(nil),   // 3: schulkern.comm.v1.GetCommSettingsRequest
+	(*GetCommSettingsResponse)(nil),  // 4: schulkern.comm.v1.GetCommSettingsResponse
+	(*SaveCommSettingsRequest)(nil),  // 5: schulkern.comm.v1.SaveCommSettingsRequest
+	(*SaveCommSettingsResponse)(nil), // 6: schulkern.comm.v1.SaveCommSettingsResponse
+	(*CommSettingsChanged)(nil),      // 7: schulkern.comm.v1.CommSettingsChanged
+	(*QuietHours)(nil),               // 8: schulkern.comm.v1.QuietHours
+	(PhotoReach)(0),                  // 9: schulkern.comm.v1.PhotoReach
 }
 var file_schulkern_comm_v1_settings_proto_depIdxs = []int32{
-	1, // 0: schulkern.comm.v1.CommSettings.photo_audiences:type_name -> schulkern.comm.v1.PhotoAudience
-	7, // 1: schulkern.comm.v1.PhotoAudience.reach:type_name -> schulkern.comm.v1.PhotoReach
-	0, // 2: schulkern.comm.v1.GetCommSettingsResponse.settings:type_name -> schulkern.comm.v1.CommSettings
-	0, // 3: schulkern.comm.v1.SaveCommSettingsRequest.settings:type_name -> schulkern.comm.v1.CommSettings
-	0, // 4: schulkern.comm.v1.SaveCommSettingsResponse.settings:type_name -> schulkern.comm.v1.CommSettings
-	2, // 5: schulkern.comm.v1.CommSettingsService.GetCommSettings:input_type -> schulkern.comm.v1.GetCommSettingsRequest
-	4, // 6: schulkern.comm.v1.CommSettingsService.SaveCommSettings:input_type -> schulkern.comm.v1.SaveCommSettingsRequest
-	3, // 7: schulkern.comm.v1.CommSettingsService.GetCommSettings:output_type -> schulkern.comm.v1.GetCommSettingsResponse
-	5, // 8: schulkern.comm.v1.CommSettingsService.SaveCommSettings:output_type -> schulkern.comm.v1.SaveCommSettingsResponse
-	7, // [7:9] is the sub-list for method output_type
-	5, // [5:7] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	2, // 0: schulkern.comm.v1.CommSettings.photo_audiences:type_name -> schulkern.comm.v1.PhotoAudience
+	8, // 1: schulkern.comm.v1.CommSettings.quiet_hours:type_name -> schulkern.comm.v1.QuietHours
+	1, // 2: schulkern.comm.v1.CommSettings.auto_replies:type_name -> schulkern.comm.v1.AutoReply
+	9, // 3: schulkern.comm.v1.PhotoAudience.reach:type_name -> schulkern.comm.v1.PhotoReach
+	0, // 4: schulkern.comm.v1.GetCommSettingsResponse.settings:type_name -> schulkern.comm.v1.CommSettings
+	0, // 5: schulkern.comm.v1.SaveCommSettingsRequest.settings:type_name -> schulkern.comm.v1.CommSettings
+	0, // 6: schulkern.comm.v1.SaveCommSettingsResponse.settings:type_name -> schulkern.comm.v1.CommSettings
+	3, // 7: schulkern.comm.v1.CommSettingsService.GetCommSettings:input_type -> schulkern.comm.v1.GetCommSettingsRequest
+	5, // 8: schulkern.comm.v1.CommSettingsService.SaveCommSettings:input_type -> schulkern.comm.v1.SaveCommSettingsRequest
+	4, // 9: schulkern.comm.v1.CommSettingsService.GetCommSettings:output_type -> schulkern.comm.v1.GetCommSettingsResponse
+	6, // 10: schulkern.comm.v1.CommSettingsService.SaveCommSettings:output_type -> schulkern.comm.v1.SaveCommSettingsResponse
+	9, // [9:11] is the sub-list for method output_type
+	7, // [7:9] is the sub-list for method input_type
+	7, // [7:7] is the sub-list for extension type_name
+	7, // [7:7] is the sub-list for extension extendee
+	0, // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_comm_v1_settings_proto_init() }
@@ -516,13 +599,14 @@ func file_schulkern_comm_v1_settings_proto_init() {
 		return
 	}
 	file_schulkern_comm_v1_consents_proto_init()
+	file_schulkern_comm_v1_messages_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_comm_v1_settings_proto_rawDesc), len(file_schulkern_comm_v1_settings_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

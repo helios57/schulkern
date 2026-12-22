@@ -27,7 +27,11 @@ func TestReset_theCommunicationOfAVisitorGoes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	settings := `SELECT (to_jsonb(s) - 'row_version')::text || (SELECT jsonb_agg(a ORDER BY position)::text FROM photo_audiences a) FROM comm_settings s`
+	second, err := blobs.Put([]byte("%PDF-1.4 von Besuchern, in einer Nachricht"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := `SELECT (to_jsonb(s) - 'row_version')::text || (SELECT jsonb_agg(a ORDER BY position)::text FROM photo_audiences a) || (SELECT jsonb_agg(to_jsonb(q) - 'row_version')::text FROM quiet_hours q) FROM comm_settings s`
 	before := scalar[string](t, pool, settings)
 	for _, sql := range []string{
 		`INSERT INTO announcements (kind, title, author_user_id, audience_kind, created_at, updated_at) SELECT 'LETTER', 'Brief', user_id, 'SCHOOL', now(), now() FROM demo_personas LIMIT 1`,
@@ -41,6 +45,15 @@ func TestReset_theCommunicationOfAVisitorGoes(t *testing.T) {
 		`INSERT INTO phone_list_consents (guardian_id, student_id, kind, number, text_version, granted_on) SELECT guardian_id, student_id, 'MOBILE', '+41790001122', 1, '2026-10-05' FROM student_guardians LIMIT 1`,
 		`INSERT INTO photo_consents (student_id, reach, user_id, granted, text_version, decided_at) SELECT student_id, 'CLASS', (SELECT user_id FROM demo_personas LIMIT 1), true, 1, now() FROM students LIMIT 1`,
 		`INSERT INTO photo_takedowns (student_id, asked_at) SELECT student_id, now() FROM students LIMIT 1`,
+		`INSERT INTO threads (student_id, family_user_id, kind, topic, created_at) SELECT (SELECT student_id FROM students LIMIT 1), user_id, 'TEACHER', 'Lesen', now() FROM demo_personas LIMIT 1`,
+		`INSERT INTO thread_participants (thread_id, user_id, leads) SELECT thread_id, family_user_id, true FROM threads`,
+		`INSERT INTO messages (thread_id, author_user_id, from_family, body, sent_at) SELECT thread_id, family_user_id, true, 'Hallo', now() FROM threads`,
+		`INSERT INTO message_deliveries (message_id, seat_user_id, user_id, deliver_at) SELECT message_id, author_user_id, author_user_id, now() FROM messages`,
+		`INSERT INTO thread_reads (thread_id, user_id, read_to, message) SELECT thread_id, author_user_id, now(), message_id FROM messages`,
+		`INSERT INTO message_attachments (message_id, file_name, content_type, size_bytes, sha256, uploaded_by, uploaded_at)
+			SELECT message_id, 'b.pdf', 'application/pdf', 22, '` + second + `', author_user_id, now() FROM messages`,
+		`INSERT INTO out_of_office (user_id, period, starts_at, delegate_user_id) SELECT min(user_id::text)::uuid, '[2026-11-09,2026-11-13)', now(), max(user_id::text)::uuid FROM demo_personas`,
+		`INSERT INTO quiet_hours (user_id, weekend) SELECT user_id, false FROM demo_personas LIMIT 1`,
 		`INSERT INTO consent_answers (announcement_id, student_id, user_id, agrees, version, answered_at) SELECT announcement_id, (SELECT student_id FROM students LIMIT 1), author_user_id, true, 1, now() FROM announcements`,
 	} {
 		if _, err := pool.Exec(ctx, sql); err != nil {
@@ -59,7 +72,8 @@ func TestReset_theCommunicationOfAVisitorGoes(t *testing.T) {
 		}
 	}
 	reset(townsDay)
-	for _, table := range []string{"announcements", "announcement_attachments", "comm_sendings", "conference_series", "photo_consents", "photo_takedowns", "consent_answers", "phone_list_consents"} {
+	for _, table := range []string{"announcements", "announcement_attachments", "comm_sendings", "conference_series", "photo_consents", "photo_takedowns", "consent_answers", "phone_list_consents",
+		"threads", "messages", "message_attachments", "message_deliveries", "thread_reads", "out_of_office"} {
 		if n := scalar[int](t, pool, `SELECT count(*)::int FROM `+table); n != 0 {
 			t.Errorf("%s: %d rows after the reset", table, n)
 		}
@@ -71,7 +85,9 @@ func TestReset_theCommunicationOfAVisitorGoes(t *testing.T) {
 		t.Errorf("the file of a visitor goes at once: %v", err)
 	}
 	reset(townsDay.Add(blob.Grace))
-	if _, err := blobs.Get(key); err != blob.ErrNotFound {
-		t.Errorf("the file of a visitor some days later: %v", err)
+	for _, k := range []string{key, second} {
+		if _, err := blobs.Get(k); err != blob.ErrNotFound {
+			t.Errorf("the file of a visitor some days later: %v", err)
+		}
 	}
 }

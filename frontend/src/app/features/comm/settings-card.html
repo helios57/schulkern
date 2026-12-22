@@ -20,6 +20,71 @@
     }
     @if (draft(); as d) {
       <form class="sk-form" novalidate (submit)="save($event)">
+        <fieldset class="sk-cm-set sk-vstack" data-e2e="settings.comm.quiet">
+          <legend class="sk-label">{{ i18n.t('comm.set.quiet') }}</legend>
+          <div class="sk-cm-times">
+            <sk-field [label]="i18n.t('comm.from')">
+              <input
+                skInput
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [placeholder]="i18n.t('comm.time.format')"
+                [value]="d.quietFrom"
+                (input)="set({ quietFrom: value($event) })"
+                data-e2e="settings.comm.quiet.from"
+              />
+            </sk-field>
+            <sk-field [label]="i18n.t('comm.to')">
+              <input
+                skInput
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [placeholder]="i18n.t('comm.time.format')"
+                [value]="d.quietUntil"
+                (input)="set({ quietUntil: value($event) })"
+                data-e2e="settings.comm.quiet.until"
+              />
+            </sk-field>
+          </div>
+          <label class="sk-check"
+            ><input
+              type="checkbox"
+              [checked]="d.quietWeekend"
+              (change)="set({ quietWeekend: checked($event) })"
+              data-e2e="settings.comm.quiet.weekend"
+            />{{ i18n.t('comm.quiet.weekend.all') }}</label
+          >
+          <p class="sk-help sk-m0">{{ i18n.t('comm.set.quiet.help') }}</p>
+          @if (badQuiet()) {
+            <p class="sk-error sk-m0" role="alert" data-e2e="settings.comm.quiet.bad">
+              <sk-icon name="alert" />{{ i18n.t('comm.quiet.error.times') }}
+            </p>
+          }
+        </fieldset>
+        <fieldset class="sk-cm-set sk-vstack" data-e2e="settings.comm.replies">
+          <legend class="sk-label">{{ i18n.t('comm.set.replies') }}</legend>
+          <p class="sk-help sk-m0">{{ i18n.t('comm.set.replies.help') }}</p>
+          @for (r of d.replies; track r.locale) {
+            <sk-field [label]="language(r.locale)">
+              <textarea
+                skInput
+                rows="3"
+                maxlength="500"
+                [attr.lang]="r.locale"
+                [value]="r.text"
+                (input)="setReply($index, value($event))"
+                data-e2e="settings.comm.reply"
+              ></textarea>
+            </sk-field>
+          }
+          @if (badReplies()) {
+            <p class="sk-error sk-m0" role="alert" data-e2e="settings.comm.replies.bad">
+              <sk-icon name="alert" />{{ i18n.t('comm.set.error.replies') }}
+            </p>
+          }
+        </fieldset>
         <fieldset class="sk-cm-set">
           <legend class="sk-label">{{ i18n.t('comm.set.files') }}</legend>
           <label class="sk-check"
@@ -145,6 +210,9 @@
             </button>
           }
         }
+        <div class="sk-notice-line" role="note">
+          <sk-icon name="bell" /><span>{{ i18n.t('comm.set.quiet.told') }}</span>
+        </div>
         <div class="sk-actions">
           <button skButton (click)="close()" data-e2e="settings.comm.cancel">{{ i18n.t('comm.cancel') }}</button>
           <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.comm.save">
@@ -154,6 +222,8 @@
       </form>
     } @else if (settings(); as s) {
       <dl class="sk-kv">
+        <dt>{{ i18n.t('comm.set.quiet') }}</dt>
+        <dd class="sk-num" data-e2e="settings.comm.quiet.value">{{ quietNow() }}</dd>
         <dt>{{ i18n.t('comm.field.attachments') }}</dt>
         <dd class="sk-num" data-e2e="settings.comm.files">
           {{ i18n.t('comm.set.files.value', { types: types(), mb: s.attachmentMaxMb }) }}

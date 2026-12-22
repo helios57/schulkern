@@ -316,6 +316,35 @@
         },
         "type": "object"
       },
+      "schulkern.account.v1.GetPushRequest": {
+        "description": "Asks for the pushes to this device.",
+        "properties": {
+          "endpoint": {
+            "description": "The address of the browser's subscription; empty when it holds none.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.account.v1.GetPushResponse": {
+        "description": "The pushes to this device.",
+        "properties": {
+          "on": {
+            "description": "This device gets pushes.",
+            "type": "boolean"
+          },
+          "publicKey": {
+            "contentEncoding": "base64",
+            "description": "The public key of the school's server, 65 bytes; empty when the school has no push.",
+            "type": "string"
+          },
+          "refused": {
+            "description": "The browser's push service took nothing more for this device, so the pushes were switched off; they can be switched on anew.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.account.v1.GetSignInMethodsRequest": {
         "description": "Asks for the caller's sign-in methods; carries no fields.",
         "properties": {},
@@ -718,6 +747,26 @@
         },
         "type": "object"
       },
+      "schulkern.account.v1.PushSubscription": {
+        "description": "What a browser hands out for the pushes to it.",
+        "properties": {
+          "auth": {
+            "contentEncoding": "base64",
+            "description": "The shared secret of the subscription, 16 bytes.",
+            "type": "string"
+          },
+          "endpoint": {
+            "description": "The address at the browser's push service, at most 1000 characters.",
+            "type": "string"
+          },
+          "p256dh": {
+            "contentEncoding": "base64",
+            "description": "The public key of the browser, 65 bytes.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.account.v1.RemovePasskeyRequest": {
         "description": "Asks to remove one of the caller's passkeys.",
         "properties": {
@@ -763,6 +812,30 @@
           "path": {
             "description": "The path of the new subscription URL, `/ical/v1/\u003csecret\u003e.ics`. Never returned again.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.account.v1.RenewPushRequest": {
+        "description": "Says what the browser of a device with pushes holds now.",
+        "properties": {
+          "endpoint": {
+            "description": "The address the server knows.",
+            "type": "string"
+          },
+          "subscription": {
+            "$ref": "#/components/schemas/schulkern.account.v1.PushSubscription",
+            "description": "What the browser holds now, often the same; unset when it holds none."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.account.v1.RenewPushResponse": {
+        "description": "The pushes to this device from now on.",
+        "properties": {
+          "push": {
+            "$ref": "#/components/schemas/schulkern.account.v1.GetPushResponse",
+            "description": "As GetPush answers."
           }
         },
         "type": "object"
@@ -886,6 +959,80 @@
           "saved": {
             "$ref": "#/components/schemas/schulkern.account.v1.NotificationTopic",
             "description": "The topic with its new choice."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.account.v1.SetPushRequest": {
+        "description": "Switches the pushes to this device.",
+        "properties": {
+          "endpoint": {
+            "description": "The address the server knows from before; empty for none.",
+            "type": "string"
+          },
+          "subscription": {
+            "$ref": "#/components/schemas/schulkern.account.v1.PushSubscription",
+            "description": "The subscription; unset to switch them off."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.account.v1.SetPushResponse": {
+        "description": "The pushes to this device after the change.",
+        "properties": {
+          "push": {
+            "$ref": "#/components/schemas/schulkern.account.v1.GetPushResponse",
+            "description": "As GetPush answers."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.Absence": {
+        "description": "A time a teacher is away.",
+        "properties": {
+          "delegateAwayFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The delegate is away herself from this day, within these days: messages wait then. Unset otherwise; ignored on input."
+          },
+          "delegateAwayUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Until this day."
+          },
+          "delegateGone": {
+            "description": "The delegate has no active account as a teacher any more: messages wait for the teacher. Ignored on input.",
+            "type": "boolean"
+          },
+          "delegateId": {
+            "description": "The teacher who reads and answers for her; empty once that account is deleted.",
+            "type": "string"
+          },
+          "delegateName": {
+            "description": "Her name; ignored on input.",
+            "type": "string"
+          },
+          "firstDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day."
+          },
+          "id": {
+            "description": "Its ID; empty for a new one.",
+            "type": "string"
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day, included."
+          },
+          "reply": {
+            "description": "The automatic answer in the teacher's own words, at most 500 characters, with {Datum} for the last day and {Vertretung} for the delegate; empty for the text of the school.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version that was read; 0 for a new one.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
           }
         },
         "type": "object"
@@ -1319,6 +1466,20 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.AutoReply": {
+        "description": "The text a family reads at once when the teacher is away.",
+        "properties": {
+          "locale": {
+            "description": "The language, \"de-CH\", \"fr-CH\", \"it-CH\" or \"en\".",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text, 1 to 500 characters; {Datum} stands for her last day, {Vertretung} for her delegate.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.BookConferenceRequest": {
         "description": "Books a slot.",
         "properties": {
@@ -1367,6 +1528,58 @@
               "CONFERENCE_WARNING_OVERLAP",
               "CONFERENCE_WARNING_CHILD_BOOKED"
             ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.CalendarChild": {
+        "description": "A child whose calendar the caller reads.",
+        "properties": {
+          "firstName": {
+            "description": "Her first name.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.CalendarEntry": {
+        "description": "One entry of a calendar.",
+        "properties": {
+          "endsAt": {
+            "description": "When it ends, \"HH:MM\"; empty for an entry without a time.",
+            "type": "string"
+          },
+          "firstDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day."
+          },
+          "id": {
+            "description": "Stable for the same entry on the same day.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "What it is, as the feature names it: \"lesson\", \"module\", \"meal\", \"event\", \"conference\", \"holiday\" or one the page does not know.",
+            "type": "string"
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day, included; the first day but for holidays."
+          },
+          "place": {
+            "description": "The place; empty for none.",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "When it begins, \"HH:MM\"; empty for an entry without a time.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The title, neutral: never a reason, a note or a name.",
             "type": "string"
           }
         },
@@ -1657,6 +1870,13 @@
             },
             "type": "array"
           },
+          "autoReplies": {
+            "description": "The automatic answer of a teacher who is away, one for each language.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.AutoReply"
+            },
+            "type": "array"
+          },
           "phoneList": {
             "description": "*Telefonliste anbieten*: guardians may share a number with the classes of their children.",
             "type": "boolean"
@@ -1667,6 +1887,10 @@
               "$ref": "#/components/schemas/schulkern.comm.v1.PhotoAudience"
             },
             "type": "array"
+          },
+          "quietHours": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.QuietHours",
+            "description": "When messages to a teacher wait who chose no quiet hours of her own."
           },
           "separateConferences": {
             "description": "*Getrennte Termine für getrennte Eltern*: the default for new conference slots.",
@@ -2252,8 +2476,15 @@
             },
             "type": "array"
           },
+          "offerings": {
+            "description": "The offerings the teacher teaches with confirmed participants; empty without a feature that has lessons.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.AudienceOption"
+            },
+            "type": "array"
+          },
           "students": {
-            "description": "The children of a group: her class and her coachees for a teacher, all for the office.",
+            "description": "The children of a group: her class, her coachees and the participants of her offerings for a teacher, all for the office.",
             "items": {
               "$ref": "#/components/schemas/schulkern.comm.v1.AudienceStudent"
             },
@@ -2295,6 +2526,76 @@
           "announcement": {
             "$ref": "#/components/schemas/schulkern.comm.v1.Announcement",
             "description": "The announcement."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetChildCalendarRequest": {
+        "description": "Asks for a child's days.",
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day."
+          },
+          "studentId": {
+            "description": "The child; empty for the first one of the caller.",
+            "type": "string"
+          },
+          "until": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day, included."
+          },
+          "view": {
+            "description": "The role whose view the caller chose, for someone with several.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetChildCalendarResponse": {
+        "description": "The days of a child.",
+        "properties": {
+          "children": {
+            "description": "The children of the caller, by name; the page offers them from two on.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.CalendarChild"
+            },
+            "type": "array"
+          },
+          "entries": {
+            "description": "The entries that touch the days, by time.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.CalendarEntry"
+            },
+            "type": "array"
+          },
+          "live": {
+            "description": "The types of the live events after which the entries can be other ones: each enabled feature names its own.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "studentId": {
+            "description": "The child whose entries these are; empty when the caller has none.",
+            "type": "string"
+          },
+          "withheld": {
+            "description": "The school's pages say nothing about this child to the caller: she asks the school by phone.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -2403,6 +2704,35 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.GetOutOfOfficeRequest": {
+        "description": "Asks for the caller's absences.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetOutOfOfficeResponse": {
+        "description": "The caller's absences.",
+        "properties": {
+          "absences": {
+            "description": "Those that run or come, by day.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.Absence"
+            },
+            "type": "array"
+          },
+          "schoolReply": {
+            "description": "The text of the school in her language, with {Datum} for the last day and {Vertretung} for the delegate.",
+            "type": "string"
+          },
+          "teachers": {
+            "description": "The teachers who can stand in for her.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.AudienceOption"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.GetPhoneListRequest": {
         "description": "Asks for the list of a class.",
         "properties": {
@@ -2483,6 +2813,33 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.GetQuietHoursRequest": {
+        "description": "Asks for the quiet hours.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetQuietHoursResponse": {
+        "description": "The quiet hours.",
+        "properties": {
+          "own": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.QuietHours",
+            "description": "The teacher's own; unset while those of the school hold for her."
+          },
+          "school": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.QuietHours",
+            "description": "Those of the school."
+          },
+          "version": {
+            "description": "The version to send with a change; 0 without own ones.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.GetReadReceiptsRequest": {
         "description": "Asks for the read receipts.",
         "properties": {
@@ -2499,6 +2856,174 @@
           "receipts": {
             "$ref": "#/components/schemas/schulkern.comm.v1.ReadReceipts",
             "description": "The receipts."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetThreadFormRequest": {
+        "description": "Asks whom the caller can write to.",
+        "properties": {
+          "studentId": {
+            "description": "The child; empty for the first one of a family.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view the person chose.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetThreadFormResponse": {
+        "description": "Whom the caller can write to.",
+        "properties": {
+          "attachmentMaxMb": {
+            "description": "The largest file in megabytes.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "attachmentTypes": {
+            "description": "The media types of the files the school allows.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "recipients": {
+            "description": "Whom she can write to about the child.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.Recipient"
+            },
+            "type": "array"
+          },
+          "studentId": {
+            "description": "The child the recipients are for; empty before the staff chose one.",
+            "type": "string"
+          },
+          "students": {
+            "description": "The children she can write about, by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.AudienceStudent"
+            },
+            "type": "array"
+          },
+          "withoutAccess": {
+            "description": "Guardians the staff cannot write to, because they were never invited.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetThreadRequest": {
+        "description": "Asks for a conversation.",
+        "properties": {
+          "limit": {
+            "description": "How many of the newest messages; 0 for 50, at most 500.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "threadId": {
+            "description": "The conversation.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view the person chose.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetThreadResponse": {
+        "description": "A conversation.",
+        "properties": {
+          "attachmentMaxMb": {
+            "description": "The largest file in megabytes.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "attachmentTypes": {
+            "description": "The media types of the files the school allows.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "closed": {
+            "description": "Nobody would read another message.",
+            "enum": [
+              "THREAD_CLOSED_UNSPECIFIED",
+              "THREAD_CLOSED_TEACHER",
+              "THREAD_CLOSED_DUTY",
+              "THREAD_CLOSED_FAMILY"
+            ],
+            "type": "string"
+          },
+          "earlier": {
+            "description": "There are earlier ones.",
+            "type": "boolean"
+          },
+          "earlierOnly": {
+            "description": "For a stand-in: the teacher who alone sees what was written before her absence; empty when there is nothing.",
+            "type": "string"
+          },
+          "formerTeacher": {
+            "description": "The teacher it was written to, when she does not read it any more and a colleague still does.",
+            "type": "string"
+          },
+          "messages": {
+            "description": "The messages, the oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.Message"
+            },
+            "type": "array"
+          },
+          "readsAlong": {
+            "description": "The other teachers who take part now, each with who reads for her and when.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.Recipient"
+            },
+            "type": "array"
+          },
+          "recipient": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.Recipient",
+            "description": "The other side as it would get the next message: the teacher it was written to, or whoever of its teachers still reads it."
+          },
+          "thread": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.ThreadRow",
+            "description": "The conversation, as in the list."
+          },
+          "withAdmin": {
+            "description": "The school admin reads along.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -2830,6 +3355,65 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.ListThreadsRequest": {
+        "description": "Asks for the conversations.",
+        "properties": {
+          "limit": {
+            "description": "How many; 0 for 50, at most 500.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "view": {
+            "description": "The view the person chose; it narrows somebody with several roles.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListThreadsResponse": {
+        "description": "The conversations.",
+        "properties": {
+          "duties": {
+            "description": "The duties the caller is on now.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.Recipient"
+            },
+            "type": "array"
+          },
+          "more": {
+            "description": "There are more.",
+            "type": "boolean"
+          },
+          "standsInFor": {
+            "description": "The colleagues the caller stands in for today: their name, and until when they are away.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.Recipient"
+            },
+            "type": "array"
+          },
+          "threads": {
+            "description": "The newest first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ThreadRow"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.MarkAnnouncementReadRequest": {
         "description": "Notes that the caller opened an announcement.",
         "properties": {
@@ -2843,6 +3427,98 @@
       "schulkern.comm.v1.MarkAnnouncementReadResponse": {
         "description": "It is noted.",
         "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.MarkThreadReadRequest": {
+        "description": "Notes what was read.",
+        "properties": {
+          "messageId": {
+            "description": "The newest message she saw.",
+            "type": "string"
+          },
+          "threadId": {
+            "description": "The conversation.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view the person chose.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.MarkThreadReadResponse": {
+        "description": "Noted.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.Message": {
+        "description": "A message as the caller reads it.",
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was sent; for whoever got it later, when it arrived."
+          },
+          "attachments": {
+            "description": "Its files.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.Attachment"
+            },
+            "type": "array"
+          },
+          "authorName": {
+            "description": "Who wrote it; empty when the account is gone.",
+            "type": "string"
+          },
+          "automatic": {
+            "description": "The automatic answer of a teacher who is away.",
+            "type": "boolean"
+          },
+          "fromFamily": {
+            "description": "The family wrote it; false: the school.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The message.",
+            "type": "string"
+          },
+          "own": {
+            "description": "The caller wrote it.",
+            "type": "boolean"
+          },
+          "standsInFor": {
+            "description": "The teacher its author stood in for; empty otherwise.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text.",
+            "type": "string"
+          },
+          "urgent": {
+            "description": "It went to whoever was on duty at once.",
+            "type": "boolean"
+          },
+          "waiting": {
+            "description": "To its author: whom it has not reached yet, because of their quiet hours.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.Waiting"
+            },
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "schulkern.comm.v1.MissingConsent": {
@@ -3198,6 +3874,24 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.QuietHours": {
+        "description": "When messages to a teacher wait.",
+        "properties": {
+          "from": {
+            "description": "The beginning at night, \"17:30\"; empty without quiet hours at night.",
+            "type": "string"
+          },
+          "until": {
+            "description": "The end, \"07:30\", on the next day when it is before the beginning; empty as the beginning.",
+            "type": "string"
+          },
+          "weekend": {
+            "description": "Saturday and Sunday are quiet all day.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.ReadReceipts": {
         "description": "Which households have opened an announcement.",
         "properties": {
@@ -3226,6 +3920,77 @@
             "description": "Of a consent form: the children nobody answered for yet, although a guardian with an account may; RemindUnread reminds these guardians.",
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.Recipient": {
+        "description": "Someone the caller can write to.",
+        "properties": {
+          "awayUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "She is away until this day, included; unset otherwise."
+          },
+          "deputy": {
+            "description": "Who reads and answers for her when a message arrives; quiet_until then is the end of this colleague's quiet hours.",
+            "type": "string"
+          },
+          "duty": {
+            "description": "The duty, as its feature names it.",
+            "type": "string"
+          },
+          "dutyUntil": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the duty ends."
+          },
+          "kind": {
+            "description": "What she is.",
+            "enum": [
+              "RECIPIENT_KIND_UNSPECIFIED",
+              "RECIPIENT_KIND_TEACHER",
+              "RECIPIENT_KIND_OFFICE",
+              "RECIPIENT_KIND_FINANCE",
+              "RECIPIENT_KIND_DUTY",
+              "RECIPIENT_KIND_FAMILY"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "Her name, or that of the duty; empty for the office and finance.",
+            "type": "string"
+          },
+          "onDuty": {
+            "description": "Who is on the duty.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "parts": {
+            "description": "What the teacher is to the child.",
+            "items": {
+              "description": "What a teacher is to the child.",
+              "enum": [
+                "TEACHER_PART_UNSPECIFIED",
+                "TEACHER_PART_CLASS",
+                "TEACHER_PART_COACH",
+                "TEACHER_PART_SUBJECT"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "quietUntil": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "Her quiet hours last until then; unset when a message arrives at once."
+          },
+          "userId": {
+            "description": "Her account, for a teacher and a family.",
+            "type": "string"
+          },
+          "waits": {
+            "description": "Nobody can read for her until she is back: a message waits until quiet_until.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -3476,6 +4241,94 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.SendMessageRequest": {
+        "description": "Writes in a conversation.",
+        "properties": {
+          "attachmentIds": {
+            "description": "The files, uploaded before, at most 5.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The message, 1 to 4000 characters.",
+            "type": "string"
+          },
+          "threadId": {
+            "description": "The conversation.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view the person chose.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SendMessageResponse": {
+        "description": "The message was stored.",
+        "properties": {
+          "messageId": {
+            "description": "The message.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SetOutOfOfficeRequest": {
+        "description": "Enters, changes or takes back an absence.",
+        "properties": {
+          "absence": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.Absence",
+            "description": "The absence."
+          },
+          "anyway": {
+            "description": "Save it although the delegate is away herself on some of the days.",
+            "type": "boolean"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "remove": {
+            "description": "Take it back: from now on she reads again.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SetOutOfOfficeResponse": {
+        "description": "The absences as saved.",
+        "properties": {
+          "delegateAway": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.Absence",
+            "description": "Nothing was saved: the delegate is away herself on these days. The same request with anyway saves it."
+          },
+          "outOfOffice": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.GetOutOfOfficeResponse",
+            "description": "As GetOutOfOffice answers."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.SetPhoneShareRequest": {
         "description": "Shares or withdraws a number for one child.",
         "properties": {
@@ -3582,6 +4435,38 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.SetQuietHoursRequest": {
+        "description": "Sets the quiet hours.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "own": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.QuietHours",
+            "description": "Her own; unset for those of the school."
+          },
+          "version": {
+            "description": "The version that was read.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SetQuietHoursResponse": {
+        "description": "The quiet hours as saved.",
+        "properties": {
+          "quietHours": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.GetQuietHoursResponse",
+            "description": "As GetQuietHours answers."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.comm.v1.SettleTakedownRequest": {
         "description": "Settles an entry.",
         "properties": {
@@ -3599,6 +4484,74 @@
       "schulkern.comm.v1.SettleTakedownResponse": {
         "description": "Done.",
         "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.StartThreadRequest": {
+        "description": "Begins a conversation.",
+        "properties": {
+          "attachmentIds": {
+            "description": "The files, uploaded before, at most 5.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "coTeacherId": {
+            "description": "A second teacher of the child who reads along; only with a teacher.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "recipient": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.Recipient",
+            "description": "Whom it goes to; the kind, with the account or the duty."
+          },
+          "studentId": {
+            "description": "The child it is about.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The message, 1 to 4000 characters.",
+            "type": "string"
+          },
+          "topic": {
+            "description": "What it is about, 1 to 80 characters.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The view the person chose.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          },
+          "withAdmin": {
+            "description": "The school admin reads along; only with a teacher.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.StartThreadResponse": {
+        "description": "The new conversation.",
+        "properties": {
+          "threadId": {
+            "description": "The conversation.",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "schulkern.comm.v1.TeacherConference": {
@@ -3695,6 +4648,86 @@
           "studentName": {
             "description": "The child, first and last name.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ThreadRow": {
+        "description": "A conversation in the list.",
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it reached the caller."
+          },
+          "child": {
+            "description": "The child's first name for the family, the whole name for the staff.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The conversation.",
+            "type": "string"
+          },
+          "last": {
+            "description": "The newest message, shortened.",
+            "type": "string"
+          },
+          "lastAuthor": {
+            "description": "Who wrote it; empty when the account is gone.",
+            "type": "string"
+          },
+          "lastOwn": {
+            "description": "The caller wrote it.",
+            "type": "boolean"
+          },
+          "standsInFor": {
+            "description": "The teacher the caller stands in for here; empty for her own conversations.",
+            "type": "string"
+          },
+          "topic": {
+            "description": "What it is about.",
+            "type": "string"
+          },
+          "unread": {
+            "description": "There is a message she has not read.",
+            "type": "boolean"
+          },
+          "urgent": {
+            "description": "The newest message is urgent.",
+            "type": "boolean"
+          },
+          "with": {
+            "description": "The other side: the teacher, the family's name, or that of the duty; empty for the office and finance.",
+            "type": "string"
+          },
+          "withKind": {
+            "description": "What the other side of a family is; RECIPIENT_KIND_FAMILY for the staff.",
+            "enum": [
+              "RECIPIENT_KIND_UNSPECIFIED",
+              "RECIPIENT_KIND_TEACHER",
+              "RECIPIENT_KIND_OFFICE",
+              "RECIPIENT_KIND_FINANCE",
+              "RECIPIENT_KIND_DUTY",
+              "RECIPIENT_KIND_FAMILY"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.Waiting": {
+        "description": "Somebody a message has not reached yet.",
+        "properties": {
+          "away": {
+            "description": "It waits for the end of her absence, because nobody can read for her.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Her name.",
+            "type": "string"
+          },
+          "until": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it reaches her."
           }
         },
         "type": "object"
@@ -28245,6 +29278,82 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.account.v1.AccountService/GetPush": {
+      "post": {
+        "description": "Whether the device of the caller's session gets pushes, and the key its browser subscribes with. Raises no error of its own; a call with an API key is refused before it (PERMISSION_DENIED \"browser_only\").\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own account and notifications\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it.",
+        "operationId": "AccountService_GetPush",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "endpoint": "Beispiel"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.account.v1.GetPushRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.account.v1.GetPushResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Whether the device of the caller's session gets pushes, and the key its browser subscribes with.",
+        "tags": [
+          "AccountService"
+        ],
+        "x-schulkern-action": "auth.session.own",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Own account and notifications",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "browser_only"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN",
+          "DPO_AUDITOR"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.account.v1.AccountService/GetSignInMethods": {
       "post": {
         "description": "The caller's sign-in methods as the account page lists them (board Account, \"Anmeldung\"). Raises no error of its own; a call with an API key is refused before it (PERMISSION_DENIED \"browser_only\", as for every RPC of the account page). The password itself is set over plain HTTP (POST /auth/password), because the invitation's method step sets it for a staff session that has no socket yet.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own account and notifications\" of PROFILES §3); a read-only key may call it; browser only: a key never calls it.",
@@ -28723,6 +29832,87 @@
         ]
       }
     },
+    "/api/v1/schulkern.account.v1.AccountService/RenewPush": {
+      "post": {
+        "description": "Carries the pushes to this device on: the app calls it at every start on a device that has them. They end when the browser holds no subscription any more or they belong to somebody else. INVALID_ARGUMENT \"subscription\".\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own account and notifications\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "AccountService_RenewPush",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "endpoint": "\u003cendpoint\u003e",
+                "subscription": {
+                  "endpoint": "\u003cendpoint\u003e",
+                  "p256dh": "\u003cbase64\u003e",
+                  "auth": "\u003cbase64\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.account.v1.RenewPushRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.account.v1.RenewPushResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Carries the pushes to this device on: the app calls it at every start on a device that has them.",
+        "tags": [
+          "AccountService"
+        ],
+        "x-schulkern-action": "auth.session.own",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Own account and notifications",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "subscription"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN",
+          "DPO_AUDITOR"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.account.v1.AccountService/RevokeApiKey": {
       "post": {
         "description": "Revokes one of the caller's keys at once; a call with it then answers 401. NOT_FOUND \"not found\" for a key that is not hers or whose id is not a UUID. INVALID_ARGUMENT \"idempotency_key\" (not a UUID, or already used for another command). A call with an API key answers PERMISSION_DENIED \"browser_only\". Revoking a revoked key changes nothing. Nobody is told (PROFILES §3).\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own API keys\" of PROFILES §3); browser only: a key never calls it.",
@@ -28959,6 +30149,89 @@
           "choice",
           "locale",
           "demo"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN",
+          "DPO_AUDITOR"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.account.v1.AccountService/SetPush": {
+      "post": {
+        "description": "Switches the pushes to the device of the caller's session on (with the browser's subscription) or off (without). They end when this device is signed out, here or from elsewhere, when somebody else signs in on it, with the account, and 90 days after the last start of the app on it; not when the session runs out. A push says the topic of a notice that the person gets by email at once, and leads to the notice. INVALID_ARGUMENT \"subscription\" (not one of a browser's push service); FAILED_PRECONDITION \"push_off\" when the school has no push, and on a shared tablet.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Own account and notifications\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "AccountService_SetPush",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "subscription": {
+                  "endpoint": "\u003cendpoint\u003e",
+                  "p256dh": "\u003cbase64\u003e",
+                  "auth": "\u003cbase64\u003e"
+                },
+                "endpoint": "\u003cendpoint\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.account.v1.SetPushRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.account.v1.SetPushResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Switches the pushes to the device of the caller's session on (with the browser's subscription) or off (without).",
+        "tags": [
+          "AccountService"
+        ],
+        "x-schulkern-action": "auth.session.own",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Own account and notifications",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "subscription",
+          "push_off"
         ],
         "x-schulkern-roles": [
           "GUARDIAN",
@@ -30732,6 +32005,88 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.comm.v1.ChildCalendarService/GetChildCalendar": {
+      "post": {
+        "description": "The entries of one child on a range of days, at most 62. A guardian reads the calendar of every child she is linked to, also for information only; a student reads her own. INVALID_ARGUMENT \"days\"; PERMISSION_DENIED \"student\" for a child that is not the caller's.\n\nRights: roles GUARDIAN, STUDENT_OS (row \"View child schedule \u0026 calendar\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ChildCalendarService_GetChildCalendar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "from": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                },
+                "until": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                },
+                "view": "ROLE_GUARDIAN"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.GetChildCalendarRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.GetChildCalendarResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The entries of one child on a range of days, at most 62.",
+        "tags": [
+          "ChildCalendarService"
+        ],
+        "x-schulkern-action": "comm.calendar",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "View child schedule \u0026 calendar",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "days",
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.comm.v1.CommSettingsService/GetCommSettings": {
       "post": {
         "description": "Reads the settings. PERMISSION_DENIED for everyone but the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
@@ -30798,7 +32153,7 @@
     },
     "/api/v1/schulkern.comm.v1.CommSettingsService/SaveCommSettings": {
       "post": {
-        "description": "Saves the settings; they hold for what is written from now on. INVALID_ARGUMENT names the field (\"attachment_types\", \"attachment_max_mb\"); ABORTED \"stale\" when someone else saved since the version was read; PERMISSION_DENIED. Another name or description of a photo audience answers with ending and stores nothing until end_consents, while consents hold.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "Saves the settings; they hold for what is written from now on. INVALID_ARGUMENT names the field (\"attachment_types\", \"attachment_max_mb\", \"quiet_hours\", \"auto_replies\"); another time of the quiet hours tells the teachers without own ones; ABORTED \"stale\" when someone else saved since the version was read; PERMISSION_DENIED. Another name or description of a photo audience answers with ending and stores nothing until end_consents, while consents hold.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "CommSettingsService_SaveCommSettings",
         "parameters": [
           {
@@ -30831,6 +32186,17 @@
                       "description": "\u003cdescription\u003e",
                       "offered": "\u003ctrue or false: ask the person\u003e",
                       "textVersion": "\u003cnumber\u003e"
+                    }
+                  ],
+                  "quietHours": {
+                    "from": "\u003cfrom\u003e",
+                    "until": "\u003cuntil\u003e",
+                    "weekend": "\u003ctrue or false: ask the person\u003e"
+                  },
+                  "autoReplies": [
+                    {
+                      "locale": "\u003clanguage: de-CH, fr-CH, it-CH or en\u003e",
+                      "text": "\u003ctext\u003e"
                     }
                   ]
                 },
@@ -30888,6 +32254,8 @@
         "x-schulkern-reasons": [
           "attachment_types",
           "attachment_max_mb",
+          "quiet_hours",
+          "auto_replies",
           "stale"
         ],
         "x-schulkern-roles": [
@@ -32246,6 +33614,864 @@
         ],
         "x-schulkern-roles": [
           "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.MessageService/GetOutOfOffice": {
+      "post": {
+        "description": "The caller's absences that run or come, and the teachers who can stand in for her. PERMISSION_DENIED for everyone but teachers.\n\nRights: roles TEACHER (row \"Quiet hours and out-of-office\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MessageService_GetOutOfOffice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.GetOutOfOfficeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.GetOutOfOfficeResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The caller's absences that run or come, and the teachers who can stand in for her.",
+        "tags": [
+          "MessageService"
+        ],
+        "x-schulkern-action": "comm.quiet_hours",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Quiet hours and out-of-office",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "TEACHER"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.MessageService/GetQuietHours": {
+      "post": {
+        "description": "The quiet hours of the caller, who is a teacher, and those of the school. PERMISSION_DENIED for everyone else.\n\nRights: roles TEACHER (row \"Quiet hours and out-of-office\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MessageService_GetQuietHours",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.GetQuietHoursRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.GetQuietHoursResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The quiet hours of the caller, who is a teacher, and those of the school.",
+        "tags": [
+          "MessageService"
+        ],
+        "x-schulkern-action": "comm.quiet_hours",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Quiet hours and out-of-office",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "TEACHER"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.MessageService/GetThread": {
+      "post": {
+        "description": "A conversation with its newest messages. A message that waits for the end of the caller's quiet hours is not in it. NOT_FOUND \"thread\"; PERMISSION_DENIED \"thread\" for whoever does not take part in it.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"1:1 threads\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MessageService_GetThread",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "threadId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.GetThreadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.GetThreadResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "A conversation with its newest messages.",
+        "tags": [
+          "MessageService"
+        ],
+        "x-schulkern-action": "comm.messages",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "1:1 threads",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "thread"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.MessageService/GetThreadForm": {
+      "post": {
+        "description": "Whom the caller can write to about a child, with when a message would arrive. PERMISSION_DENIED \"student\".\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"1:1 threads\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MessageService_GetThreadForm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "view": "ROLE_GUARDIAN",
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.GetThreadFormRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.GetThreadFormResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Whom the caller can write to about a child, with when a message would arrive.",
+        "tags": [
+          "MessageService"
+        ],
+        "x-schulkern-action": "comm.messages",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "1:1 threads",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.MessageService/ListThreads": {
+      "post": {
+        "description": "The caller's conversations, those with the newest message first. PERMISSION_DENIED for a role without messages.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"1:1 threads\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MessageService_ListThreads",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "view": "ROLE_GUARDIAN"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.ListThreadsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.ListThreadsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The caller's conversations, those with the newest message first.",
+        "tags": [
+          "MessageService"
+        ],
+        "x-schulkern-action": "comm.messages",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "1:1 threads",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.MessageService/MarkThreadRead": {
+      "post": {
+        "description": "Notes that the caller has read a conversation up to a message; an earlier one changes nothing. PERMISSION_DENIED \"thread\".\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"1:1 threads\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MessageService_MarkThreadRead",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "threadId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e",
+                "messageId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.MarkThreadReadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.MarkThreadReadResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Notes that the caller has read a conversation up to a message; an earlier one changes nothing.",
+        "tags": [
+          "MessageService"
+        ],
+        "x-schulkern-action": "comm.messages",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "1:1 threads",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "thread"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.MessageService/SendMessage": {
+      "post": {
+        "description": "Writes in a conversation. PERMISSION_DENIED \"thread\"; INVALID_ARGUMENT \"text\", \"attachments\"; FAILED_PRECONDITION with the reason nobody would read it: \"teacher_gone\", \"duty_over\", \"family_gone\".\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"1:1 threads\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MessageService_SendMessage",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "threadId": "\u003cid from a List... answer\u003e",
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e",
+                "text": "\u003ctext\u003e",
+                "attachmentIds": [
+                  "\u003cid from a List... answer\u003e"
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.SendMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.SendMessageResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Writes in a conversation.",
+        "tags": [
+          "MessageService"
+        ],
+        "x-schulkern-action": "comm.messages",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "1:1 threads",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "thread",
+          "text",
+          "attachments",
+          "teacher_gone",
+          "duty_over",
+          "family_gone"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.MessageService/SetOutOfOffice": {
+      "post": {
+        "description": "Enters or changes an absence of the caller, or takes it back; the delegate is told. A delegate who is away herself on some of the days is a question (delegate_away) and no refusal. INVALID_ARGUMENT names the field (\"first_day\", \"last_day\", \"delegate_id\", \"reply\") or \"overlap\" (two absences on one day); ABORTED \"stale\" when she saved in another tab since; PERMISSION_DENIED for everyone but teachers.\n\nRights: roles TEACHER (row \"Quiet hours and out-of-office\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MessageService_SetOutOfOffice",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "absence": {
+                  "firstDay": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  },
+                  "lastDay": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  },
+                  "delegateId": "\u003cid from a List... answer\u003e",
+                  "delegateName": "\u003cdelegate name\u003e",
+                  "reply": "\u003creply\u003e",
+                  "id": "\u003cid from a List... answer\u003e",
+                  "version": "\u003cnumber\u003e",
+                  "delegateGone": "\u003ctrue or false: ask the person\u003e",
+                  "delegateAwayFrom": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  },
+                  "delegateAwayUntil": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  }
+                },
+                "remove": "\u003ctrue or false: ask the person\u003e",
+                "anyway": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.SetOutOfOfficeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.SetOutOfOfficeResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Enters or changes an absence of the caller, or takes it back; the delegate is told.",
+        "tags": [
+          "MessageService"
+        ],
+        "x-schulkern-action": "comm.quiet_hours",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ABORTED",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Quiet hours and out-of-office",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "first_day",
+          "last_day",
+          "delegate_id",
+          "reply",
+          "overlap",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.MessageService/SetQuietHours": {
+      "post": {
+        "description": "Sets the caller's own quiet hours, or takes those of the school again; messages that wait already keep their time. INVALID_ARGUMENT \"quiet_hours\"; ABORTED \"stale\" when she saved in another tab since; PERMISSION_DENIED for everyone but teachers.\n\nRights: roles TEACHER (row \"Quiet hours and out-of-office\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MessageService_SetQuietHours",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "version": "\u003cnumber\u003e",
+                "own": {
+                  "from": "\u003cfrom\u003e",
+                  "until": "\u003cuntil\u003e",
+                  "weekend": "\u003ctrue or false: ask the person\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.SetQuietHoursRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.SetQuietHoursResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Sets the caller's own quiet hours, or takes those of the school again; messages that wait already keep their time.",
+        "tags": [
+          "MessageService"
+        ],
+        "x-schulkern-action": "comm.quiet_hours",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ABORTED",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Quiet hours and out-of-office",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "quiet_hours",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.MessageService/StartThread": {
+      "post": {
+        "description": "Begins a conversation with its first message. INVALID_ARGUMENT names the field (\"topic\", \"text\", \"attachments\", \"recipient\", \"co_teacher_id\"); PERMISSION_DENIED \"student\" or \"recipient\"; FAILED_PRECONDITION \"duty_over\" when the duty has ended meanwhile.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"1:1 threads\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MessageService_StartThread",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "view": "\u003cone of: ROLE_GUARDIAN, ROLE_STUDENT_OS, ROLE_TEACHER, ROLE_SECRETARY, ROLE_KITCHEN_STAFF, ROLE_CARE_STAFF, ROLE_BUS_DRIVER, ROLE_FINANCE_ADMIN, ROLE_SCHOOL_ADMIN, ROLE_DPO_AUDITOR\u003e",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "recipient": {
+                  "kind": "\u003cone of: RECIPIENT_KIND_TEACHER, RECIPIENT_KIND_OFFICE, RECIPIENT_KIND_FINANCE, RECIPIENT_KIND_DUTY, RECIPIENT_KIND_FAMILY\u003e",
+                  "userId": "\u003cid from a List... answer\u003e",
+                  "duty": "\u003cduty\u003e",
+                  "name": "\u003cname\u003e",
+                  "parts": [
+                    "\u003cone of: TEACHER_PART_CLASS, TEACHER_PART_COACH, TEACHER_PART_SUBJECT\u003e"
+                  ],
+                  "quietUntil": "\u003ctime, RFC 3339\u003e",
+                  "dutyUntil": "\u003ctime, RFC 3339\u003e",
+                  "onDuty": [
+                    "\u003con duty\u003e"
+                  ],
+                  "awayUntil": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  },
+                  "deputy": "\u003cdeputy\u003e",
+                  "waits": "\u003ctrue or false: ask the person\u003e"
+                },
+                "coTeacherId": "\u003cid from a List... answer\u003e",
+                "withAdmin": "\u003ctrue or false: ask the person\u003e",
+                "topic": "\u003ctopic\u003e",
+                "text": "\u003ctext\u003e",
+                "attachmentIds": [
+                  "\u003cid from a List... answer\u003e"
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.StartThreadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.StartThreadResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Begins a conversation with its first message.",
+        "tags": [
+          "MessageService"
+        ],
+        "x-schulkern-action": "comm.messages",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "1:1 threads",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "topic",
+          "text",
+          "attachments",
+          "recipient",
+          "co_teacher_id",
+          "student",
+          "duty_over"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -58523,6 +60749,10 @@
       "name": "CatalogService"
     },
     {
+      "description": "The RPCs of schulkern.comm.v1.ChildCalendarService.",
+      "name": "ChildCalendarService"
+    },
+    {
       "description": "The RPCs of schulkern.core.v1.ChoreService.",
       "name": "ChoreService"
     },
@@ -58617,6 +60847,10 @@
     {
       "description": "The RPCs of schulkern.meals.v1.MenuService.",
       "name": "MenuService"
+    },
+    {
+      "description": "The RPCs of schulkern.comm.v1.MessageService.",
+      "name": "MessageService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.ModuleService.",

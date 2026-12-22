@@ -104,7 +104,7 @@ func (s *site) enrol(ctx context.Context, offering string) *epochsv1.Enrolment {
 
 func (s *site) events(student string, today time.Time) []ical.Event {
 	s.t.Helper()
-	got, err := calendar.Source{}.StudentEvents(context.Background(), s.pool, today, student)
+	got, err := calendar.Source{}.StudentEvents(context.Background(), s.pool, ical.Asked{From: today, Today: today}, student)
 	if err != nil {
 		s.t.Fatal(err)
 	}
@@ -169,6 +169,16 @@ func TestStudentEvents_onlyConfirmedWithAFixedTime(t *testing.T) {
 			t.Errorf("%+v", e)
 		}
 	}
+	// A day without school in the middle of the epoch: the module does not take place, for her and for her teacher.
+	s.exec(`INSERT INTO school_holidays (academic_year_id, name, first_day, last_day) SELECT academic_year_id, 'Lehrpersonentagung', '2026-11-03', '2026-11-04' FROM academic_years WHERE period @> '2026-11-03'::date`)
+	off := func(events []ical.Event) bool {
+		return slices.ContainsFunc(events, func(e ical.Event) bool { return e.Start.Format(time.DateOnly) == "2026-11-03" })
+	}
+	hers, err := calendar.Source{}.TeacherEvents(context.Background(), s.pool, ical.Asked{From: today}, s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Holzwerkstatt II'`))
+	if left := s.events(student, today); err != nil || len(left) != 7 || off(left) || len(hers) == 0 || off(hers) {
+		t.Errorf("on a day without school: %d events, %v", len(left), err)
+	}
+	s.exec(`DELETE FROM school_holidays WHERE name = 'Lehrpersonentagung'`)
 	// The UIDs are stable and differ per date.
 	again := s.events(student, today)
 	for i := range got {
@@ -241,7 +251,7 @@ func TestTeacherEvents_offeringsAndFixedBlocks(t *testing.T) {
 	nora := s.as(s.id(`SELECT user_id::text FROM students WHERE user_id IS NOT NULL ORDER BY user_id LIMIT 1`))
 	s.enrol(nora, holz)
 
-	got, err := calendar.Source{}.TeacherEvents(context.Background(), s.pool, today, teacher)
+	got, err := calendar.Source{}.TeacherEvents(context.Background(), s.pool, ical.Asked{From: today, Today: today}, teacher)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -269,7 +279,7 @@ func TestTeacherEvents_offeringsAndFixedBlocks(t *testing.T) {
 		t.Errorf("%d offering events, %d coaching blocks", holzEvents, coaching)
 	}
 	// Someone who teaches nothing has the fixed blocks of the default grid and nothing of another teacher.
-	none, err := calendar.Source{}.TeacherEvents(context.Background(), s.pool, today, s.id(`SELECT user_id::text FROM users WHERE user_id <> $1::uuid AND roles & $2 <> 0 ORDER BY user_id LIMIT 1`, teacher, int32(authz.RoleTeacher)))
+	none, err := calendar.Source{}.TeacherEvents(context.Background(), s.pool, ical.Asked{From: today, Today: today}, s.id(`SELECT user_id::text FROM users WHERE user_id <> $1::uuid AND roles & $2 <> 0 ORDER BY user_id LIMIT 1`, teacher, int32(authz.RoleTeacher)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -285,14 +295,14 @@ func TestEvents_aFailingDatabaseIsAnError(t *testing.T) {
 	s := newSite(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := (calendar.Source{}).StudentEvents(ctx, s.pool, today, uuid.New().String()); err == nil {
+	if _, err := (calendar.Source{}).StudentEvents(ctx, s.pool, ical.Asked{From: today, Today: today}, uuid.New().String()); err == nil {
 		t.Error("student: no error")
 	}
-	if _, err := (calendar.Source{}).TeacherEvents(ctx, s.pool, today, uuid.New().String()); err == nil {
+	if _, err := (calendar.Source{}).TeacherEvents(ctx, s.pool, ical.Asked{From: today, Today: today}, uuid.New().String()); err == nil {
 		t.Error("teacher: no error")
 	}
 	// A malformed ID is a scan or query error too, not a panic.
-	if _, err := (calendar.Source{}).StudentEvents(context.Background(), s.pool, today, "no-uuid"); err == nil {
+	if _, err := (calendar.Source{}).StudentEvents(context.Background(), s.pool, ical.Asked{From: today, Today: today}, "no-uuid"); err == nil {
 		t.Error("a malformed ID: no error")
 	}
 }

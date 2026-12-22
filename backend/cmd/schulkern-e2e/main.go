@@ -64,6 +64,7 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"net/url"
 	"os"
 	"os/signal"
 	"slices"
@@ -425,7 +426,8 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		return err
 	}
 	defer func() { _ = idp.Close(context.Background()) }()
-	a, err := app.Start(ctx, cfg, app.Options{Clock: fake, Listener: listener, DB: db, Mailer: mailer, OAuth: []oidc.Provider{idp.Microsoft(), idp.Google()}})
+	a, err := app.Start(ctx, cfg, app.Options{Clock: fake, Listener: listener, DB: db, Mailer: mailer, OAuth: []oidc.Provider{idp.Microsoft(), idp.Google()},
+		PushAllowed: func(u *url.URL) bool { return u.Hostname() == "127.0.0.1" }})
 	if err != nil {
 		return err
 	}

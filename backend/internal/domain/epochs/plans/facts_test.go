@@ -2,6 +2,7 @@ package plans_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -305,7 +306,28 @@ func TestFacts_taughtGroups(t *testing.T) {
 	ctx := context.Background()
 	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
 	leo := s.id(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
-	if _, err := s.svc.Enrol(s.as(s.user("mirjam@example.ch")), &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: leo, OfferingId: math}); err != nil {
+	// An open page that shows who may write to whom hears of a place that comes and of one that goes.
+	told := func(what string, do func() error) {
+		t.Helper()
+		before := s.id(`SELECT count(*)::text FROM domain_events WHERE type = 'schulkern.core.v1.TeachingChanged'`)
+		if err := do(); err != nil {
+			t.Fatal(err)
+		}
+		if n := s.id(`SELECT (count(*) - $1::text::bigint)::text FROM domain_events WHERE type = 'schulkern.core.v1.TeachingChanged' AND 'teachers' = ANY(scopes) AND scopes::text ~ ('user:' || $2::text || '|grid:')`, before, s.user("mirjam@example.ch")); n != "1" {
+			t.Errorf("%s: her family and the teachers get %s events", what, n)
+		}
+	}
+	var place *epochsv1.EnrolResponse
+	enrol := func() (err error) {
+		place, err = s.svc.Enrol(s.as(s.user("mirjam@example.ch")), &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: leo, OfferingId: math})
+		return err
+	}
+	told("an enrolment", enrol)
+	told("a removal", func() error {
+		_, err := s.svc.Withdraw(s.as(s.user("mirjam@example.ch")), &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: leo, EnrolmentId: place.Enrolment.Id})
+		return err
+	})
+	if err := enrol(); err != nil {
 		t.Fatal(err)
 	}
 	teacher := s.id(`SELECT user_id::text FROM module_offering_teachers WHERE offering_id = $1::uuid LIMIT 1`, math)
@@ -321,21 +343,53 @@ func TestFacts_taughtGroups(t *testing.T) {
 	if got := groups(now, teacher); len(got) != 1 || got[0].ID != math || got[0].Name != "Mathematik: Prozentrechnen, E2" || len(got[0].Students) != 1 || got[0].Students[0] != leo {
 		t.Errorf("the teacher's groups: %v", got)
 	}
+	if got := groups(now, ""); len(got) != 1 || got[0].ID != math {
+		t.Errorf("the groups of all teachers: %v", got)
+	}
 	if got := groups(now, leo); len(got) != 0 {
 		t.Errorf("somebody who teaches none: %v", got)
 	}
 	last := s.id(`SELECT (upper(active_period) - 1)::text FROM epochs WHERE number = 2`)
 	over, _ := time.Parse(time.DateOnly, last)
+	// Who teaches whom holds for the whole school year, narrowed by either side.
+	teaches := func(at time.Time, who, whom string) []people.Teaches {
+		t.Helper()
+		got, err := plans.Facts{}.Teaching(ctx, s.pool, at, who, whom)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	pair := []people.Teaches{{Teacher: teacher, Student: leo}}
+	nextYear, _ := time.Parse(time.DateOnly, s.id(`SELECT upper(period)::text FROM academic_years ORDER BY period LIMIT 1`))
+	for what, got := range map[string][]people.Teaches{"by teacher": teaches(now, teacher, ""), "by student": teaches(now, "", leo), "after the epoch": teaches(over.AddDate(0, 0, 1), teacher, leo)} {
+		if !slices.Equal(got, pair) {
+			t.Errorf("who teaches whom, %s: %v", what, got)
+		}
+	}
+	if a, b, c := teaches(now, leo, ""), teaches(now, "", teacher), teaches(nextYear, teacher, ""); len(a)+len(b)+len(c) != 0 {
+		t.Errorf("nobody teaches here: %v %v %v", a, b, c)
+	}
 	if len(groups(over, teacher)) != 1 || len(groups(over.AddDate(0, 0, 1), teacher)) != 0 {
 		t.Error("the group ends with the epoch")
 	}
+	// A child who left the school is taught by nobody any more, although her place in the plan stands.
+	kept := s.id(`SELECT active_period::text FROM student_enrollments WHERE student_id = $1::uuid`, leo)
+	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), $2::date) WHERE student_id = $1::uuid`, leo, now.Format(time.DateOnly))
+	if got := teaches(now, "", leo); len(got) != 0 || len(groups(now, teacher)) != 0 {
+		t.Errorf("after she left: %v %v", got, groups(now, teacher))
+	}
+	s.exec(`UPDATE student_enrollments SET active_period = $2::daterange WHERE student_id = $1::uuid`, leo, kept)
 	s.exec(`UPDATE enrolments SET status = 'WAITLISTED' WHERE offering_id = $1::uuid`, math)
-	if got := groups(now, teacher); len(got) != 0 {
+	if got := groups(now, teacher); len(got) != 0 || len(teaches(now, teacher, "")) != 0 {
 		t.Errorf("a place on the waitlist is none: %v", got)
 	}
 	gone, cancel := context.WithCancel(ctx)
 	cancel()
 	if _, err := (plans.Facts{}).TaughtGroups(gone, s.pool, now, teacher); err == nil {
 		t.Error("without a database")
+	}
+	if _, err := (plans.Facts{}).Teaching(gone, s.pool, now, teacher, ""); err == nil {
+		t.Error("who teaches whom without a database")
 	}
 }

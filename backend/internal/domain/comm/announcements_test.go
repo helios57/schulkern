@@ -17,6 +17,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/ical"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/comm"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
@@ -82,7 +83,8 @@ func (s *site) events(student string) []string {
 	s.t.Helper()
 	var out []string
 	z := s.clock.Now().In(clock.Zurich)
-	list, err := comm.CalendarSource{}.StudentEvents(context.Background(), s.pool, time.Date(z.Year(), z.Month(), z.Day(), 0, 0, 0, 0, time.UTC), student)
+	today := time.Date(z.Year(), z.Month(), z.Day(), 0, 0, 0, 0, time.UTC)
+	list, err := comm.CalendarSource{}.StudentEvents(context.Background(), s.pool, ical.Asked{From: today, Today: today}, student)
 	if err != nil {
 		s.t.Fatal(err)
 	}
@@ -559,7 +561,7 @@ func TestEvent_withoutRegistrationTellsEveryone(t *testing.T) {
 	}
 	s.run()
 	s.wantTold(sandra, "Neuer Anlass am 06.10.2026: «Herbstwaldausflug»", "Mael: «Herbstwaldausflug» wurde geändert. Datum: 06.10.2026 → 13.10.2026, Treffpunkt: Haupteingang → –")
-	entries, err := comm.CalendarSource{}.TeacherEvents(context.Background(), s.pool, time.Date(2026, 10, 13, 0, 0, 0, 0, time.UTC), s.user(lukas))
+	entries, err := comm.CalendarSource{}.TeacherEvents(context.Background(), s.pool, ical.Asked{From: time.Date(2026, 10, 13, 0, 0, 0, 0, time.UTC)}, s.user(lukas))
 	if err != nil || len(entries) != 1 {
 		t.Errorf("Lukas's calendar: %v %v", entries, err)
 	}
@@ -818,7 +820,8 @@ func TestSettings(t *testing.T) {
 	_, err = save(func(c *commv1.CommSettings) { c.AttachmentMaxMb = 7 })
 	s.want("the stale save", err, codes.Aborted, "stale")
 	const audiences = "Klasse (Familien und Lehrpersonen der eigenen Klasse) true, Schule (Alle Familien und Mitarbeitenden) true, Öffentlich (Website, Flyer und Zeitung) true"
-	if text := get[string](s, `SELECT before_value || ' | ' || after_value FROM admin_audit_log WHERE action = 'SETTINGS_CHANGED' AND field = 'comm'`); text != "files=pdf,jpeg,png; mb=10; separate=true; phones=true; photos="+audiences+" | files=pdf; mb=5; separate=false; phones=false; photos="+audiences {
+	const hours = "; quiet=17:30-07:30 weekend"
+	if text := get[string](s, `SELECT before_value || ' | ' || after_value FROM admin_audit_log WHERE action = 'SETTINGS_CHANGED' AND field = 'comm'`); text != "files=pdf,jpeg,png; mb=10; separate=true; phones=true; photos="+audiences+hours+" | files=pdf; mb=5; separate=false; phones=false; photos="+audiences+hours {
 		t.Errorf("the audit row: %q", text)
 	}
 }

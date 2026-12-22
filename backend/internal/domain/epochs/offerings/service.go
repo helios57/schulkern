@@ -40,6 +40,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/override"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
@@ -644,6 +645,12 @@ func changed(ctx context.Context, tx pgx.Tx, now time.Time, o *epochsv1.Offering
 	scopes, err := catalog.OfferingScopes(ctx, tx, now, o.Id, o.Status == epochsv1.OfferingStatus_OFFERING_STATUS_DRAFT, o.PersonalStudentId, formerGrids...)
 	if err != nil {
 		return err
+	}
+	if o.Status != epochsv1.OfferingStatus_OFFERING_STATUS_DRAFT {
+		// Other teachers, or no lesson any more: other features show who teaches whom.
+		if err := people.TeachingChanged(ctx, tx, now, scopes); err != nil {
+			return err
+		}
 	}
 	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: EventType, EntityID: o.Id, RowVersion: o.RowVersion, Payload: payload})
 }

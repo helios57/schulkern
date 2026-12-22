@@ -54,3 +54,7 @@ message MyChild {
 // The live event of a change to a guardian's children (scope "user:<the guardian's account>"): a
 // link, its rights or a child's master data changed. It carries nothing; the start page loads again.
 message ChildrenChanged {}
+
+// The live event of a change to who teaches a student (an enrolment in a lesson came or went; scopes: her family, her teachers and "teachers").
+// It carries nothing; a page that shows who may write to whom loads again.
+message TeachingChanged {}

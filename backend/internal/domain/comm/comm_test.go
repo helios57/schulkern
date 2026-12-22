@@ -47,7 +47,9 @@ type services struct {
 	conferences   commv1.ConferenceServiceServer
 	phones        commv1.PhoneListServiceServer
 	consents      commv1.ConsentServiceServer
+	messages      commv1.MessageServiceServer
 	settings      commv1.CommSettingsServiceServer
+	childCalendar commv1.ChildCalendarServiceServer
 }
 
 // RegisterService takes the feature's services from its registration.
@@ -63,6 +65,12 @@ func (s *services) RegisterService(_ *grpc.ServiceDesc, impl any) {
 	}
 	if x, ok := impl.(commv1.ConsentServiceServer); ok {
 		s.consents = x
+	}
+	if x, ok := impl.(commv1.ChildCalendarServiceServer); ok {
+		s.childCalendar = x
+	}
+	if x, ok := impl.(commv1.MessageServiceServer); ok {
+		s.messages = x
 	}
 	if x, ok := impl.(commv1.CommSettingsServiceServer); ok {
 		s.settings = x
@@ -84,6 +92,8 @@ type site struct {
 	people    *people.Service
 	// groups are whom a teacher teaches beyond her class, as a feature with lessons would tell it, by teacher.
 	groups map[string][]people.TaughtGroup
+	// onDuty are the duties, as the care or a camp would tell them.
+	onDuty []people.Duty
 	// person is who the HTTP requests come from.
 	person session.Principal
 	woken  atomic.Int32
@@ -108,6 +118,7 @@ func wire(t *testing.T, pool *pgxpool.Pool, c *clocktest.FakeClock) *site {
 	registry := override.NewRegistry()
 	hooks := &people.Hooks{}
 	hooks.AddTaught(s)
+	hooks.AddDuties(s)
 	s.hooks = hooks
 	s.people = people.NewService(pool, c, log, "").WithHooks(hooks)
 	reg, err := feature.New([]feature.Feature{comm.Feature()}, []string{comm.Name})
@@ -124,9 +135,40 @@ func wire(t *testing.T, pool *pgxpool.Pool, c *clocktest.FakeClock) *site {
 	return s
 }
 
+// Teaching follows from the groups, whoever asks for a teacher or a student.
+func (s *site) Teaching(_ context.Context, _ people.Querier, _ time.Time, teacher, student string) ([]people.Teaches, error) {
+	var out []people.Teaches
+	for t, groups := range s.groups {
+		for _, g := range groups {
+			for _, x := range g.Students {
+				if (teacher == "" || teacher == t) && (student == "" || student == x) {
+					out = append(out, people.Teaches{Teacher: t, Student: x})
+				}
+			}
+		}
+	}
+	return out, nil
+}
+
+// Duties makes the site the feature with duties: those of the test that run at the moment, for every child.
+func (s *site) Duties(_ context.Context, _ people.Querier, now time.Time, _ string) ([]people.Duty, error) {
+	return slices.DeleteFunc(slices.Clone(s.onDuty), func(d people.Duty) bool { return !now.Before(d.Until) }), nil
+}
+
 // TaughtGroups makes the site the feature with lessons.
 func (s *site) TaughtGroups(_ context.Context, _ people.Querier, _ time.Time, teacher string) ([]people.TaughtGroup, error) {
-	return s.groups[teacher], nil
+	if teacher != "" {
+		return s.groups[teacher], nil
+	}
+	var all []people.TaughtGroup
+	for _, groups := range s.groups {
+		for _, g := range groups {
+			if !slices.ContainsFunc(all, func(x people.TaughtGroup) bool { return x.ID == g.ID }) {
+				all = append(all, g)
+			}
+		}
+	}
+	return all, nil
 }
 
 func (s *site) exec(sql string, args ...any) {

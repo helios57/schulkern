@@ -28,6 +28,9 @@ const (
 	AccountService_MarkNotificationsRead_FullMethodName      = "/schulkern.account.v1.AccountService/MarkNotificationsRead"
 	AccountService_GetNotificationPreferences_FullMethodName = "/schulkern.account.v1.AccountService/GetNotificationPreferences"
 	AccountService_SetNotificationPreference_FullMethodName  = "/schulkern.account.v1.AccountService/SetNotificationPreference"
+	AccountService_GetPush_FullMethodName                    = "/schulkern.account.v1.AccountService/GetPush"
+	AccountService_SetPush_FullMethodName                    = "/schulkern.account.v1.AccountService/SetPush"
+	AccountService_RenewPush_FullMethodName                  = "/schulkern.account.v1.AccountService/RenewPush"
 	AccountService_GetSignInMethods_FullMethodName           = "/schulkern.account.v1.AccountService/GetSignInMethods"
 	AccountService_RemovePasskey_FullMethodName              = "/schulkern.account.v1.AccountService/RemovePasskey"
 	AccountService_ListSessions_FullMethodName               = "/schulkern.account.v1.AccountService/ListSessions"
@@ -76,6 +79,18 @@ type AccountServiceClient interface {
 	// of an enabled feature), "choice" (unspecified), "locale"; FAILED_PRECONDITION "demo" in a demo session, whose persona the
 	// visitors share.
 	SetNotificationPreference(ctx context.Context, in *SetNotificationPreferenceRequest, opts ...grpc.CallOption) (*SetNotificationPreferenceResponse, error)
+	// Whether the device of the caller's session gets pushes, and the key its browser subscribes with (slice 8A.5; REQ-CUST-COMM-012;
+	// UJ-04.S11). Raises no error of its own; a call with an API key is refused before it (PERMISSION_DENIED "browser_only").
+	GetPush(ctx context.Context, in *GetPushRequest, opts ...grpc.CallOption) (*GetPushResponse, error)
+	// Switches the pushes to the device of the caller's session on (with the browser's subscription) or off (without). They end when this
+	// device is signed out, here or from elsewhere, when somebody else signs in on it, with the account, and 90 days after the last start of
+	// the app on it; not when the session runs out. A push says the topic of a notice that the person gets by email at once, and leads to the
+	// notice. INVALID_ARGUMENT "subscription" (not one of a browser's push service); FAILED_PRECONDITION "push_off" when the school has no
+	// push, and on a shared tablet.
+	SetPush(ctx context.Context, in *SetPushRequest, opts ...grpc.CallOption) (*SetPushResponse, error)
+	// Carries the pushes to this device on: the app calls it at every start on a device that has them. They end when the browser holds no
+	// subscription any more or they belong to somebody else. INVALID_ARGUMENT "subscription".
+	RenewPush(ctx context.Context, in *RenewPushRequest, opts ...grpc.CallOption) (*RenewPushResponse, error)
 	// The caller's sign-in methods as the account page lists them (board Account, "Anmeldung"; slice
 	// 1C.1). Raises no error of its own; a call with an API key is refused before it (PERMISSION_DENIED
 	// "browser_only", as for every RPC of the account page). The password itself is set over plain HTTP
@@ -182,6 +197,36 @@ func (c *accountServiceClient) SetNotificationPreference(ctx context.Context, in
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SetNotificationPreferenceResponse)
 	err := c.cc.Invoke(ctx, AccountService_SetNotificationPreference_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) GetPush(ctx context.Context, in *GetPushRequest, opts ...grpc.CallOption) (*GetPushResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPushResponse)
+	err := c.cc.Invoke(ctx, AccountService_GetPush_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) SetPush(ctx context.Context, in *SetPushRequest, opts ...grpc.CallOption) (*SetPushResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetPushResponse)
+	err := c.cc.Invoke(ctx, AccountService_SetPush_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) RenewPush(ctx context.Context, in *RenewPushRequest, opts ...grpc.CallOption) (*RenewPushResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RenewPushResponse)
+	err := c.cc.Invoke(ctx, AccountService_RenewPush_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -306,6 +351,18 @@ type AccountServiceServer interface {
 	// of an enabled feature), "choice" (unspecified), "locale"; FAILED_PRECONDITION "demo" in a demo session, whose persona the
 	// visitors share.
 	SetNotificationPreference(context.Context, *SetNotificationPreferenceRequest) (*SetNotificationPreferenceResponse, error)
+	// Whether the device of the caller's session gets pushes, and the key its browser subscribes with (slice 8A.5; REQ-CUST-COMM-012;
+	// UJ-04.S11). Raises no error of its own; a call with an API key is refused before it (PERMISSION_DENIED "browser_only").
+	GetPush(context.Context, *GetPushRequest) (*GetPushResponse, error)
+	// Switches the pushes to the device of the caller's session on (with the browser's subscription) or off (without). They end when this
+	// device is signed out, here or from elsewhere, when somebody else signs in on it, with the account, and 90 days after the last start of
+	// the app on it; not when the session runs out. A push says the topic of a notice that the person gets by email at once, and leads to the
+	// notice. INVALID_ARGUMENT "subscription" (not one of a browser's push service); FAILED_PRECONDITION "push_off" when the school has no
+	// push, and on a shared tablet.
+	SetPush(context.Context, *SetPushRequest) (*SetPushResponse, error)
+	// Carries the pushes to this device on: the app calls it at every start on a device that has them. They end when the browser holds no
+	// subscription any more or they belong to somebody else. INVALID_ARGUMENT "subscription".
+	RenewPush(context.Context, *RenewPushRequest) (*RenewPushResponse, error)
 	// The caller's sign-in methods as the account page lists them (board Account, "Anmeldung"; slice
 	// 1C.1). Raises no error of its own; a call with an API key is refused before it (PERMISSION_DENIED
 	// "browser_only", as for every RPC of the account page). The password itself is set over plain HTTP
@@ -382,6 +439,15 @@ func (UnimplementedAccountServiceServer) GetNotificationPreferences(context.Cont
 }
 func (UnimplementedAccountServiceServer) SetNotificationPreference(context.Context, *SetNotificationPreferenceRequest) (*SetNotificationPreferenceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetNotificationPreference not implemented")
+}
+func (UnimplementedAccountServiceServer) GetPush(context.Context, *GetPushRequest) (*GetPushResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetPush not implemented")
+}
+func (UnimplementedAccountServiceServer) SetPush(context.Context, *SetPushRequest) (*SetPushResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetPush not implemented")
+}
+func (UnimplementedAccountServiceServer) RenewPush(context.Context, *RenewPushRequest) (*RenewPushResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RenewPush not implemented")
 }
 func (UnimplementedAccountServiceServer) GetSignInMethods(context.Context, *GetSignInMethodsRequest) (*GetSignInMethodsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSignInMethods not implemented")
@@ -514,6 +580,60 @@ func _AccountService_SetNotificationPreference_Handler(srv interface{}, ctx cont
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AccountServiceServer).SetNotificationPreference(ctx, req.(*SetNotificationPreferenceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_GetPush_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPushRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).GetPush(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_GetPush_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).GetPush(ctx, req.(*GetPushRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_SetPush_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetPushRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).SetPush(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_SetPush_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).SetPush(ctx, req.(*SetPushRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_RenewPush_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RenewPushRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).RenewPush(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_RenewPush_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).RenewPush(ctx, req.(*RenewPushRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -688,6 +808,18 @@ var AccountService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetNotificationPreference",
 			Handler:    _AccountService_SetNotificationPreference_Handler,
+		},
+		{
+			MethodName: "GetPush",
+			Handler:    _AccountService_GetPush_Handler,
+		},
+		{
+			MethodName: "SetPush",
+			Handler:    _AccountService_SetPush_Handler,
+		},
+		{
+			MethodName: "RenewPush",
+			Handler:    _AccountService_RenewPush_Handler,
 		},
 		{
 			MethodName: "GetSignInMethods",

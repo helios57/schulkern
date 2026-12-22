@@ -44,9 +44,26 @@ const DigestHour = 18
 // JobDigestEmail is the job that mails one person the daily summary of her collected notices.
 const JobDigestEmail = "notify.digest_email"
 
-// CategoryOf is the topic of a notice kind: the feature that owns it ("epochs.plan_confirmed" is "epochs"), core's kinds are
-// CategoryPeople.
+// categories are the kinds of a feature that belong to another topic than its own (RegisterCategory), guarded by topicsMu.
+var categories = map[string]string{}
+
+// RegisterCategory puts a feature's notice kind under a topic of its own, "<feature>.<topic>", so a person chooses its way apart from the rest
+// of the feature; CategoryPeople makes it one that nobody mutes. An enabled feature calls it at start, before the server serves.
+func RegisterCategory(kind, category string) {
+	topicsMu.Lock()
+	defer topicsMu.Unlock()
+	categories[kind] = category
+}
+
+// CategoryOf is the topic of a notice kind: the one it was registered for, else the feature that owns it ("epochs.plan_confirmed" is
+// "epochs"); core's kinds are CategoryPeople.
 func CategoryOf(kind string) string {
+	topicsMu.RLock()
+	category, ok := categories[kind]
+	topicsMu.RUnlock()
+	if ok {
+		return category
+	}
 	owner, _, found := strings.Cut(kind, ".")
 	if !found || owner == "" || owner == "core" {
 		return CategoryPeople

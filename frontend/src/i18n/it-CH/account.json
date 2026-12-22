@@ -212,8 +212,8 @@
   "api.docs.errors.warningcodes": "Avvisi: {codes}",
   "api.docs.mark.nokey": "Senza chiave di idempotenza: non ripetere alla cieca",
   "calendar.title": "Esporta il calendario",
-  "calendar.text.student": "I tuoi moduli confermati con orario fisso per tutte le settimane delle epoche in corso e future. Le voci mostrano solo titolo, ora e aula.",
-  "calendar.text.family": "Calendario della famiglia per {names} con i moduli confermati. Ogni voce inizia con il nome del figlio e mostra solo titolo, ora e aula.",
+  "calendar.text.student": "Tutto ciò che ha una data fissa per te: i tuoi moduli confermati per tutte le settimane delle epoche in corso e future e ciò che la scuola inserisce d’altro. Le voci mostrano solo titolo, ora e luogo.",
+  "calendar.text.family": "Calendario della famiglia per {names} con tutto ciò che la scuola inserisce per i tuoi figli. Ogni voce inizia con il nome del figlio e mostra solo titolo, ora e luogo.",
   "calendar.text.teacher": "Le tue offerte e i blocchi fissi (per esempio Coaching) per tutte le settimane delle epoche in corso e future. Le voci mostrano solo titolo, ora e aula.",
   "calendar.left": "Al momento non risulti iscritto. Un link di abbonamento quindi non mostra nulla.",
   "calendar.download": "Scarica il .ics",
@@ -243,5 +243,15 @@
   "notify.help": "Subito: una breve e-mail per messaggio. Ogni giorno: un riepilogo alle 18:00. Portale: nessuna e-mail.",
   "notify.fixed": "Gli avvisi sul tuo account (blocco, ruoli, accesso), le circolari d'emergenza e gli avvisi di scomparsa arrivano sempre per e-mail.",
   "notify.failed": "La scelta non è stata salvata. Riprova.",
-  "notify.demo": "Nella demo tutti i visitatori condividono lo stesso account, quindi la scelta non viene salvata qui."
+  "notify.demo": "Nella demo tutti i visitatori condividono lo stesso account, quindi la scelta non viene salvata qui.",
+  "push.title": "Push su questo dispositivo",
+  "push.text": "Breve avviso senza nomi né dettagli, per tutto ciò che ricevi subito per e-mail. Arriva anche se qui non accedi da tempo; toccandolo arrivi allora prima all’accesso.",
+  "push.apple": "Su iPhone e iPad funziona solo nell’app nella schermata Home: in Safari tocca «Condividi», poi «Aggiungi alla schermata Home». Nell’app accedi con indirizzo e-mail e password, perché il link di accesso apre Safari. Imposta prima la password qui nel conto. Le e-mail continuano ad arrivare.",
+  "push.unsupported": "Questo browser non supporta il push.",
+  "push.denied": "Il tuo browser blocca le notifiche di questo sito. Consentile nelle impostazioni e ricarica la pagina.",
+  "push.saved.on": "Salvato: push attivo su questo dispositivo. Termina quando esci da qui, quando qui accede un’altra persona, quando questo dispositivo viene disconnesso e dopo 90 giorni senza visite.",
+  "push.saved.off": "Salvato: push disattivato su questo dispositivo.",
+  "push.failed": "Impossibile modificare il push. Riprova.",
+  "push.dismissed": "Il browser non ha ricevuto il permesso. Attiva di nuovo il push e scegli «Consenti» nella domanda del browser.",
+  "push.refused": "Il push è disattivato perché il servizio del tuo browser non accettava più nulla. Puoi riattivarlo qui."
 }

@@ -372,6 +372,62 @@ export interface SetNotificationPreferenceResponse {
   saved: NotificationTopic | undefined;
 }
 
+/** Asks for the pushes to this device. */
+export interface GetPushRequest {
+  /** The address of the browser's subscription; empty when it holds none. */
+  endpoint: string;
+}
+
+/** The pushes to this device. */
+export interface GetPushResponse {
+  /** The public key of the school's server, 65 bytes; empty when the school has no push. */
+  publicKey: Uint8Array;
+  /** This device gets pushes. */
+  on: boolean;
+  /** The browser's push service took nothing more for this device, so the pushes were switched off; they can be switched on anew. */
+  refused: boolean;
+}
+
+/** What a browser hands out for the pushes to it. */
+export interface PushSubscription {
+  /** The address at the browser's push service, at most 1000 characters. */
+  endpoint: string;
+  /** The public key of the browser, 65 bytes. */
+  p256dh: Uint8Array;
+  /** The shared secret of the subscription, 16 bytes. */
+  auth: Uint8Array;
+}
+
+/** Switches the pushes to this device. */
+export interface SetPushRequest {
+  /** The subscription; unset to switch them off. */
+  subscription:
+    | PushSubscription
+    | undefined;
+  /** The address the server knows from before; empty for none. */
+  endpoint: string;
+}
+
+/** The pushes to this device after the change. */
+export interface SetPushResponse {
+  /** As GetPush answers. */
+  push: GetPushResponse | undefined;
+}
+
+/** Says what the browser of a device with pushes holds now. */
+export interface RenewPushRequest {
+  /** The address the server knows. */
+  endpoint: string;
+  /** What the browser holds now, often the same; unset when it holds none. */
+  subscription: PushSubscription | undefined;
+}
+
+/** The pushes to this device from now on. */
+export interface RenewPushResponse {
+  /** As GetPush answers. */
+  push: GetPushResponse | undefined;
+}
+
 function createBaseCreateApiKeyRequest(): CreateApiKeyRequest {
   return { idempotencyKey: "", name: "", expiresInDays: 0, mode: 0, roles: [] };
 }
@@ -3233,6 +3289,591 @@ export const SetNotificationPreferenceResponse: MessageFns<SetNotificationPrefer
   },
 };
 
+function createBaseGetPushRequest(): GetPushRequest {
+  return { endpoint: "" };
+}
+
+export const GetPushRequest: MessageFns<GetPushRequest> = {
+  encode(message: GetPushRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.endpoint !== "") {
+      writer.uint32(10).string(message.endpoint);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetPushRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetPushRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.endpoint = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetPushRequest {
+    return { endpoint: isSet(object.endpoint) ? globalThis.String(object.endpoint) : "" };
+  },
+
+  toJSON(message: GetPushRequest): unknown {
+    const obj: any = {};
+    if (message.endpoint !== "") {
+      obj.endpoint = message.endpoint;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetPushRequest>): GetPushRequest {
+    return GetPushRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetPushRequest>): GetPushRequest {
+    const message = createBaseGetPushRequest();
+    message.endpoint = object.endpoint ?? "";
+    return message;
+  },
+};
+
+function createBaseGetPushResponse(): GetPushResponse {
+  return { publicKey: new Uint8Array(0), on: false, refused: false };
+}
+
+export const GetPushResponse: MessageFns<GetPushResponse> = {
+  encode(message: GetPushResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.publicKey.length !== 0) {
+      writer.uint32(10).bytes(message.publicKey);
+    }
+    if (message.on !== false) {
+      writer.uint32(16).bool(message.on);
+    }
+    if (message.refused !== false) {
+      writer.uint32(24).bool(message.refused);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetPushResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetPushResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.publicKey = reader.bytes();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.on = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.refused = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetPushResponse {
+    return {
+      publicKey: isSet(object.publicKey)
+        ? bytesFromBase64(object.publicKey)
+        : isSet(object.public_key)
+        ? bytesFromBase64(object.public_key)
+        : new Uint8Array(0),
+      on: isSet(object.on) ? globalThis.Boolean(object.on) : false,
+      refused: isSet(object.refused) ? globalThis.Boolean(object.refused) : false,
+    };
+  },
+
+  toJSON(message: GetPushResponse): unknown {
+    const obj: any = {};
+    if (message.publicKey.length !== 0) {
+      obj.publicKey = base64FromBytes(message.publicKey);
+    }
+    if (message.on !== false) {
+      obj.on = message.on;
+    }
+    if (message.refused !== false) {
+      obj.refused = message.refused;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetPushResponse>): GetPushResponse {
+    return GetPushResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetPushResponse>): GetPushResponse {
+    const message = createBaseGetPushResponse();
+    message.publicKey = object.publicKey ?? new Uint8Array(0);
+    message.on = object.on ?? false;
+    message.refused = object.refused ?? false;
+    return message;
+  },
+};
+
+function createBasePushSubscription(): PushSubscription {
+  return { endpoint: "", p256dh: new Uint8Array(0), auth: new Uint8Array(0) };
+}
+
+export const PushSubscription: MessageFns<PushSubscription> = {
+  encode(message: PushSubscription, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.endpoint !== "") {
+      writer.uint32(10).string(message.endpoint);
+    }
+    if (message.p256dh.length !== 0) {
+      writer.uint32(18).bytes(message.p256dh);
+    }
+    if (message.auth.length !== 0) {
+      writer.uint32(26).bytes(message.auth);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PushSubscription {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePushSubscription();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.endpoint = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.p256dh = reader.bytes();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.auth = reader.bytes();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PushSubscription {
+    return {
+      endpoint: isSet(object.endpoint) ? globalThis.String(object.endpoint) : "",
+      p256dh: isSet(object.p256dh) ? bytesFromBase64(object.p256dh) : new Uint8Array(0),
+      auth: isSet(object.auth) ? bytesFromBase64(object.auth) : new Uint8Array(0),
+    };
+  },
+
+  toJSON(message: PushSubscription): unknown {
+    const obj: any = {};
+    if (message.endpoint !== "") {
+      obj.endpoint = message.endpoint;
+    }
+    if (message.p256dh.length !== 0) {
+      obj.p256dh = base64FromBytes(message.p256dh);
+    }
+    if (message.auth.length !== 0) {
+      obj.auth = base64FromBytes(message.auth);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<PushSubscription>): PushSubscription {
+    return PushSubscription.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<PushSubscription>): PushSubscription {
+    const message = createBasePushSubscription();
+    message.endpoint = object.endpoint ?? "";
+    message.p256dh = object.p256dh ?? new Uint8Array(0);
+    message.auth = object.auth ?? new Uint8Array(0);
+    return message;
+  },
+};
+
+function createBaseSetPushRequest(): SetPushRequest {
+  return { subscription: undefined, endpoint: "" };
+}
+
+export const SetPushRequest: MessageFns<SetPushRequest> = {
+  encode(message: SetPushRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.subscription !== undefined) {
+      PushSubscription.encode(message.subscription, writer.uint32(10).fork()).join();
+    }
+    if (message.endpoint !== "") {
+      writer.uint32(18).string(message.endpoint);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetPushRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetPushRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.subscription = PushSubscription.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.endpoint = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetPushRequest {
+    return {
+      subscription: isSet(object.subscription) ? PushSubscription.fromJSON(object.subscription) : undefined,
+      endpoint: isSet(object.endpoint) ? globalThis.String(object.endpoint) : "",
+    };
+  },
+
+  toJSON(message: SetPushRequest): unknown {
+    const obj: any = {};
+    if (message.subscription !== undefined) {
+      obj.subscription = PushSubscription.toJSON(message.subscription);
+    }
+    if (message.endpoint !== "") {
+      obj.endpoint = message.endpoint;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetPushRequest>): SetPushRequest {
+    return SetPushRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetPushRequest>): SetPushRequest {
+    const message = createBaseSetPushRequest();
+    message.subscription = (object.subscription !== undefined && object.subscription !== null)
+      ? PushSubscription.fromPartial(object.subscription)
+      : undefined;
+    message.endpoint = object.endpoint ?? "";
+    return message;
+  },
+};
+
+function createBaseSetPushResponse(): SetPushResponse {
+  return { push: undefined };
+}
+
+export const SetPushResponse: MessageFns<SetPushResponse> = {
+  encode(message: SetPushResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.push !== undefined) {
+      GetPushResponse.encode(message.push, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetPushResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetPushResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.push = GetPushResponse.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetPushResponse {
+    return { push: isSet(object.push) ? GetPushResponse.fromJSON(object.push) : undefined };
+  },
+
+  toJSON(message: SetPushResponse): unknown {
+    const obj: any = {};
+    if (message.push !== undefined) {
+      obj.push = GetPushResponse.toJSON(message.push);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SetPushResponse>): SetPushResponse {
+    return SetPushResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SetPushResponse>): SetPushResponse {
+    const message = createBaseSetPushResponse();
+    message.push = (object.push !== undefined && object.push !== null)
+      ? GetPushResponse.fromPartial(object.push)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseRenewPushRequest(): RenewPushRequest {
+  return { endpoint: "", subscription: undefined };
+}
+
+export const RenewPushRequest: MessageFns<RenewPushRequest> = {
+  encode(message: RenewPushRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.endpoint !== "") {
+      writer.uint32(10).string(message.endpoint);
+    }
+    if (message.subscription !== undefined) {
+      PushSubscription.encode(message.subscription, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RenewPushRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRenewPushRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.endpoint = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.subscription = PushSubscription.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RenewPushRequest {
+    return {
+      endpoint: isSet(object.endpoint) ? globalThis.String(object.endpoint) : "",
+      subscription: isSet(object.subscription) ? PushSubscription.fromJSON(object.subscription) : undefined,
+    };
+  },
+
+  toJSON(message: RenewPushRequest): unknown {
+    const obj: any = {};
+    if (message.endpoint !== "") {
+      obj.endpoint = message.endpoint;
+    }
+    if (message.subscription !== undefined) {
+      obj.subscription = PushSubscription.toJSON(message.subscription);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RenewPushRequest>): RenewPushRequest {
+    return RenewPushRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RenewPushRequest>): RenewPushRequest {
+    const message = createBaseRenewPushRequest();
+    message.endpoint = object.endpoint ?? "";
+    message.subscription = (object.subscription !== undefined && object.subscription !== null)
+      ? PushSubscription.fromPartial(object.subscription)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseRenewPushResponse(): RenewPushResponse {
+  return { push: undefined };
+}
+
+export const RenewPushResponse: MessageFns<RenewPushResponse> = {
+  encode(message: RenewPushResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.push !== undefined) {
+      GetPushResponse.encode(message.push, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RenewPushResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRenewPushResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.push = GetPushResponse.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RenewPushResponse {
+    return { push: isSet(object.push) ? GetPushResponse.fromJSON(object.push) : undefined };
+  },
+
+  toJSON(message: RenewPushResponse): unknown {
+    const obj: any = {};
+    if (message.push !== undefined) {
+      obj.push = GetPushResponse.toJSON(message.push);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RenewPushResponse>): RenewPushResponse {
+    return RenewPushResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RenewPushResponse>): RenewPushResponse {
+    const message = createBaseRenewPushResponse();
+    message.push = (object.push !== undefined && object.push !== null)
+      ? GetPushResponse.fromPartial(object.push)
+      : undefined;
+    return message;
+  },
+};
+
 /**
  * Authorization row: "Own account and notifications" (PROFILES §3): every signed-in person, for the
  * own account only. The account is always the caller's; no request names another person.
@@ -3315,6 +3956,45 @@ export const AccountServiceDefinition = {
       requestType: SetNotificationPreferenceRequest as typeof SetNotificationPreferenceRequest,
       requestStream: false,
       responseType: SetNotificationPreferenceResponse as typeof SetNotificationPreferenceResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Whether the device of the caller's session gets pushes, and the key its browser subscribes with (slice 8A.5; REQ-CUST-COMM-012;
+     * UJ-04.S11). Raises no error of its own; a call with an API key is refused before it (PERMISSION_DENIED "browser_only").
+     */
+    getPush: {
+      name: "GetPush",
+      requestType: GetPushRequest as typeof GetPushRequest,
+      requestStream: false,
+      responseType: GetPushResponse as typeof GetPushResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Switches the pushes to the device of the caller's session on (with the browser's subscription) or off (without). They end when this
+     * device is signed out, here or from elsewhere, when somebody else signs in on it, with the account, and 90 days after the last start of
+     * the app on it; not when the session runs out. A push says the topic of a notice that the person gets by email at once, and leads to the
+     * notice. INVALID_ARGUMENT "subscription" (not one of a browser's push service); FAILED_PRECONDITION "push_off" when the school has no
+     * push, and on a shared tablet.
+     */
+    setPush: {
+      name: "SetPush",
+      requestType: SetPushRequest as typeof SetPushRequest,
+      requestStream: false,
+      responseType: SetPushResponse as typeof SetPushResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Carries the pushes to this device on: the app calls it at every start on a device that has them. They end when the browser holds no
+     * subscription any more or they belong to somebody else. INVALID_ARGUMENT "subscription".
+     */
+    renewPush: {
+      name: "RenewPush",
+      requestType: RenewPushRequest as typeof RenewPushRequest,
+      requestStream: false,
+      responseType: RenewPushResponse as typeof RenewPushResponse,
       responseStream: false,
       options: {},
     },
@@ -3444,6 +4124,23 @@ export const AccountServiceDefinition = {
     },
   },
 } as const;
+
+function bytesFromBase64(b64: string): Uint8Array {
+  const bin = globalThis.atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; ++i) {
+    arr[i] = bin.charCodeAt(i);
+  }
+  return arr;
+}
+
+function base64FromBytes(arr: Uint8Array): string {
+  const bin: string[] = [];
+  arr.forEach((byte) => {
+    bin.push(globalThis.String.fromCharCode(byte));
+  });
+  return globalThis.btoa(bin.join(""));
+}
 
 type Builtin = Date | Function | Uint8Array | string | number | boolean | bigint | undefined;
 

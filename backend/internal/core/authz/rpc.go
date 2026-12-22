@@ -78,6 +78,10 @@ var rpcRules = map[string]Action{
 	// The own choice how a topic reaches her by email (slice 2E.3): every signed-in person, her own choice only.
 	"/schulkern.account.v1.AccountService/GetNotificationPreferences": ActionOwnSession,
 	"/schulkern.account.v1.AccountService/SetNotificationPreference":  ActionOwnSession,
+	// The pushes to the device of the own session (slice 8A.5).
+	"/schulkern.account.v1.AccountService/GetPush":   ActionOwnSession,
+	"/schulkern.account.v1.AccountService/SetPush":   ActionOwnSession,
+	"/schulkern.account.v1.AccountService/RenewPush": ActionOwnSession,
 	// The own sign-in methods (slice 1C.1): always the caller's own account.
 	"/schulkern.account.v1.AccountService/GetSignInMethods": ActionOwnSession,
 	// The own sessions (slice 1C.3): always the caller's own; signing all out needs a step-up.
@@ -434,6 +438,18 @@ var rpcRules = map[string]Action{
 	"/schulkern.comm.v1.ConsentService/AnswerConsent":   ActionConsentsAnswer,
 	"/schulkern.comm.v1.ConsentService/ListTakedowns":   ActionTakedowns,
 	"/schulkern.comm.v1.ConsentService/SettleTakedown":  ActionTakedowns,
+	// The messages between a family and the school (slice 8A.3): the service decides which conversation.
+	"/schulkern.comm.v1.ChildCalendarService/GetChildCalendar": ActionChildCalendar,
+	"/schulkern.comm.v1.MessageService/ListThreads":            ActionMessages,
+	"/schulkern.comm.v1.MessageService/GetThread":              ActionMessages,
+	"/schulkern.comm.v1.MessageService/GetThreadForm":          ActionMessages,
+	"/schulkern.comm.v1.MessageService/StartThread":            ActionMessages,
+	"/schulkern.comm.v1.MessageService/SendMessage":            ActionMessages,
+	"/schulkern.comm.v1.MessageService/MarkThreadRead":         ActionMessages,
+	"/schulkern.comm.v1.MessageService/GetQuietHours":          ActionQuietHours,
+	"/schulkern.comm.v1.MessageService/GetOutOfOffice":         ActionQuietHours,
+	"/schulkern.comm.v1.MessageService/SetOutOfOffice":         ActionQuietHours,
+	"/schulkern.comm.v1.MessageService/SetQuietHours":          ActionQuietHours,
 	// The phone list of a class (slice 8A.10): the guardians of its children.
 	"/schulkern.comm.v1.PhoneListService/GetPhoneList":  ActionPhoneList,
 	"/schulkern.comm.v1.PhoneListService/GetPhoneShare": ActionPhoneList,

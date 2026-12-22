@@ -41,6 +41,14 @@ const LANGUAGE_NAMES: Readonly<Record<Locale, I18nKey>> = {
 /** Roles for which the second factor is optional (AUTH-AND-SECURITY §1). */
 const GUARDIAN_OR_STUDENT = [Role.ROLE_GUARDIAN, Role.ROLE_STUDENT_OS];
 
+/** The card of the feature comm for a view, with its stylesheet. */
+const COMM_PANELS: Partial<Record<Role, () => Promise<Type<unknown>>>> = {
+  [Role.ROLE_GUARDIAN]: () =>
+    Promise.all([import('../../features/comm/phone-share-card'), loadStyles(commCss)]).then(([m]) => m.PhoneShareCard),
+  [Role.ROLE_TEACHER]: () =>
+    Promise.all([import('../../features/comm/teacher-cards'), loadStyles(commCss)]).then(([m]) => m.TeacherCards),
+};
+
 type Problem = 'too_short' | 'too_long' | 'current_required' | 'sign_in_again' | 'wrong_current' | 'limited' | 'failed';
 
 /**
@@ -154,19 +162,25 @@ export class AccountPage {
     }
   });
 
-  /** What the feature comm shows a guardian here (its phone list): loaded only when it is on (slice 8A.10; ADR-24). */
-  private readonly commPanel = signal<Type<unknown> | null>(null);
-  private readonly wantsComm = computed(
-    () => this.session.features().includes('comm') && this.session.view() === Role.ROLE_GUARDIAN,
-  );
-  protected readonly phonePanel = computed(() => (this.wantsComm() ? this.commPanel() : null));
+  /**
+   * What the feature comm shows here, by view: a guardian its phone list (slice 8A.10), a teacher her quiet hours (8A.3). Loaded only when it is
+   * on (ADR-24).
+   */
+  private readonly commPanels = signal<Partial<Record<Role, Type<unknown>>>>({});
+  private readonly wantsComm = computed(() => {
+    const view = this.session.view();
+    return this.session.features().includes('comm') && COMM_PANELS[view] ? view : undefined;
+  });
+  protected readonly commPanel = computed(() => {
+    const view = this.wantsComm();
+    return view === undefined ? null : (this.commPanels()[view] ?? null);
+  });
 
   constructor() {
     effect(() => {
-      if (this.wantsComm() && !untracked(this.commPanel))
-        void Promise.all([import('../../features/comm/phone-share-card'), loadStyles(commCss)]).then(([m]) =>
-          this.commPanel.set(m.PhoneShareCard),
-        );
+      const view = this.wantsComm();
+      if (view === undefined || untracked(this.commPanels)[view]) return;
+      void COMM_PANELS[view]!().then((panel) => this.commPanels.update((all) => ({ ...all, [view]: panel })));
     });
     void this.load();
     void this.loadSessions();

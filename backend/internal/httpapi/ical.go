@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -120,11 +121,28 @@ func serveICal(w http.ResponseWriter, r *http.Request, src ICalSource, clk clock
 	h.Set("Content-Disposition", `inline; filename="kalender.ics"`)
 	h.Set("X-Robots-Tag", "noindex")
 	h.Set("Referrer-Policy", "no-referrer")
+	tag := icalTag(body)
+	h.Set("ETag", tag)
+	if r.Header.Get("If-None-Match") == tag {
+		w.WriteHeader(http.StatusNotModified)
+		return http.StatusNotModified
+	}
 	w.WriteHeader(http.StatusOK)
 	if !strings.EqualFold(r.Method, http.MethodHead) {
 		_, _ = w.Write(body)
 	}
 	return http.StatusOK
+}
+
+// icalTag names a calendar by what stands in it. The time it was written (DTSTAMP) is in every entry and says nothing about a change.
+func icalTag(body []byte) string {
+	sum := sha256.New()
+	for line := range bytes.Lines(body) {
+		if !bytes.HasPrefix(line, []byte("DTSTAMP:")) {
+			sum.Write(line)
+		}
+	}
+	return `"` + hex.EncodeToString(sum.Sum(nil)[:16]) + `"`
 }
 
 func tooManyICal(w http.ResponseWriter) int {

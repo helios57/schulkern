@@ -180,6 +180,10 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.account.v1.AccountService/GetNotificationPreferences": everyone,
 	"/schulkern.account.v1.AccountService/SetNotificationPreference":  everyone,
 	"/schulkern.account.v1.AccountService/GetSignInMethods":           everyone,
+	// The pushes to the device of the own session (slice 8A.5), every signed-in person (account/push_test.go).
+	"/schulkern.account.v1.AccountService/GetPush":   everyone,
+	"/schulkern.account.v1.AccountService/SetPush":   everyone,
+	"/schulkern.account.v1.AccountService/RenewPush": everyone,
 	// Own account: devices and sessions (slice 1C.3), every signed-in person, her own sessions only
 	// (another person's session answers NOT_FOUND: account_test.go).
 	"/schulkern.account.v1.AccountService/ListSessions":   everyone,
@@ -505,11 +509,22 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.comm.v1.ConsentService/ListTakedowns":   office,
 	"/schulkern.comm.v1.ConsentService/SettleTakedown":  office,
 	// The phone list (slice 8A.10): ◐ guardians alone.
-	"/schulkern.comm.v1.PhoneListService/GetPhoneList":        guardians,
-	"/schulkern.comm.v1.PhoneListService/GetPhoneShare":       guardians,
-	"/schulkern.comm.v1.PhoneListService/SetPhoneShare":       guardians,
-	"/schulkern.comm.v1.CommSettingsService/GetCommSettings":  schoolAdmin,
-	"/schulkern.comm.v1.CommSettingsService/SaveCommSettings": schoolAdmin,
+	"/schulkern.comm.v1.ChildCalendarService/GetChildCalendar": calendarReaders,
+	"/schulkern.comm.v1.MessageService/ListThreads":            messageWriters,
+	"/schulkern.comm.v1.MessageService/GetThread":              messageWriters,
+	"/schulkern.comm.v1.MessageService/GetThreadForm":          messageWriters,
+	"/schulkern.comm.v1.MessageService/StartThread":            messageWriters,
+	"/schulkern.comm.v1.MessageService/SendMessage":            messageWriters,
+	"/schulkern.comm.v1.MessageService/MarkThreadRead":         messageWriters,
+	"/schulkern.comm.v1.MessageService/GetOutOfOffice":         teachersOnly,
+	"/schulkern.comm.v1.MessageService/SetOutOfOffice":         teachersOnly,
+	"/schulkern.comm.v1.MessageService/GetQuietHours":          teachersOnly,
+	"/schulkern.comm.v1.MessageService/SetQuietHours":          teachersOnly,
+	"/schulkern.comm.v1.PhoneListService/GetPhoneList":         guardians,
+	"/schulkern.comm.v1.PhoneListService/GetPhoneShare":        guardians,
+	"/schulkern.comm.v1.PhoneListService/SetPhoneShare":        guardians,
+	"/schulkern.comm.v1.CommSettingsService/GetCommSettings":   schoolAdmin,
+	"/schulkern.comm.v1.CommSettingsService/SaveCommSettings":  schoolAdmin,
 	// The lunch (slice 3A.1): "Meal / bus / care bookings" ◐ guardian (the service checks the child), ✓ finance, secretary, school admin;
 	// the count R kitchen, ✓ school admin; "Meals: percentage reduction, *Kulanz*" ✓ finance and school admin.
 	"/schulkern.meals.v1.MealService/GetFamilyMeals":            mealBookers,
@@ -557,6 +572,18 @@ var consentReaders = map[string]bool{
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
+// messageWriters write messages: the families, teachers, the office, finance, and the care and the drivers for their duty (the service decides which).
+var messageWriters = map[string]bool{
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": true,
+	"UP-07": true, "UP-08": true, "UP-09": true, "UP-10": false, "UP-12": true,
+}
+
+// teachersOnly is what only a teacher has: her quiet hours.
+var teachersOnly = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
+}
+
 // conferenceCancellers cancel a conference: its guardian, its teacher and the office (the service decides which).
 var conferenceCancellers = map[string]bool{
 	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
@@ -596,6 +623,12 @@ var yearReportWriters = map[string]bool{
 // guardians is the row of what only a guardian does (the service checks custody of the child).
 var guardians = map[string]bool{
 	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
+}
+
+// calendarReaders read the calendar of a child: her guardians and she herself.
+var calendarReaders = map[string]bool{
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": false, "UP-05": false, "UP-06": false,
 	"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
 }
 

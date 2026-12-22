@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"slices"
 	"time"
+	"uuid"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/helios57/schulkern/backend/internal/core/outbox"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
 
@@ -40,6 +42,7 @@ type Hooks struct {
 	taught     []TaughtGroups
 	contacts   []ContactObserver
 	reports    []ReportFollower
+	duties     []Duties
 }
 
 // ContactObserver hears, in the transaction of the change, what a feature that shows the numbers of guardians to each other has to follow
@@ -83,8 +86,41 @@ func (h *Hooks) PeopleChanged(ctx context.Context, tx pgx.Tx, now time.Time, ids
 // TaughtGroups is what a feature with lessons tells about whom a teacher teaches beyond her class and her coachees (REQ-CUST-COMM-006;
 // ADR-24): a subject teacher without a class can offer conferences to these families. Without such a feature nobody has any.
 type TaughtGroups interface {
-	// TaughtGroups are the groups of the teacher on the day, by name.
+	// TaughtGroups are the groups of the teacher on the day, by name; "" for those of all teachers.
 	TaughtGroups(ctx context.Context, db Querier, day time.Time, teacher string) ([]TaughtGroup, error)
+	// Teaching is who teaches whom in the school year of the day, whether a lesson is still to come or over: a family writes to a teacher
+	// about what was, too (REQ-CUST-COMM-003). teacher and student narrow it ("" for all).
+	Teaching(ctx context.Context, db Querier, day time.Time, teacher, student string) ([]Teaches, error)
+}
+
+// TeachingEventType is the type of the live event of a change to who teaches whom.
+var TeachingEventType = string((&corev1.TeachingChanged{}).ProtoReflect().Descriptor().FullName())
+
+// TeachingChanged tells the open pages in the scopes and those of every teacher that who teaches a student may be another one now. A feature
+// with lessons calls it in the transaction of the change.
+func TeachingChanged(ctx context.Context, tx outbox.DB, now time.Time, scopes []string) error {
+	if !slices.Contains(scopes, outbox.ScopeTeachers) {
+		scopes = append(slices.Clone(scopes), outbox.ScopeTeachers)
+	}
+	return outbox.Append(ctx, tx, now, outbox.New{Scopes: scopes, Type: TeachingEventType, EntityID: uuid.New().String(), RowVersion: 1, Payload: []byte{}})
+}
+
+// Teaches says that a teacher teaches a student.
+type Teaches struct{ Teacher, Student string }
+
+// Duty is a duty that is running: whoever is on it is reached at once, whatever her quiet hours are (REQ-CUST-COMM-004).
+type Duty struct {
+	// Key names the duty for its feature and stays the same from day to day; Name is what the families read ("Hort").
+	Key, Name string
+	Until     time.Time
+	// People are the accounts on duty now.
+	People []string
+}
+
+// Duties is what a feature with duties (the care, a camp) tells: ADR-24, core declares the need. Without such a feature nobody is on duty.
+type Duties interface {
+	// Duties are the duties running at now that have the student in their care; "" for every running duty.
+	Duties(ctx context.Context, db Querier, now time.Time, student string) ([]Duty, error)
 }
 
 // TaughtGroup is one group a teacher teaches, for example the participants of an offering.
@@ -95,6 +131,41 @@ type TaughtGroup struct {
 
 // AddTaught registers a feature's TaughtGroups.
 func (h *Hooks) AddTaught(x TaughtGroups) { h.taught = append(h.taught, x) }
+
+// AddDuties registers a feature's Duties.
+func (h *Hooks) AddDuties(x Duties) { h.duties = append(h.duties, x) }
+
+// Duties are the running duties of all enabled features.
+func (h *Hooks) Duties(ctx context.Context, db Querier, now time.Time, student string) ([]Duty, error) {
+	if h == nil {
+		return nil, nil
+	}
+	var out []Duty
+	for _, x := range h.duties {
+		got, err := x.Duties(ctx, db, now, student)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, got...)
+	}
+	return out, nil
+}
+
+// Teaching is who teaches whom in the school year of the day, of all enabled features.
+func (h *Hooks) Teaching(ctx context.Context, db Querier, day time.Time, teacher, student string) ([]Teaches, error) {
+	if h == nil {
+		return nil, nil
+	}
+	var out []Teaches
+	for _, x := range h.taught {
+		got, err := x.Teaching(ctx, db, day, teacher, student)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, got...)
+	}
+	return out, nil
+}
 
 // Taught are the groups of all enabled features.
 func (h *Hooks) Taught(ctx context.Context, db Querier, day time.Time, teacher string) ([]TaughtGroup, error) {
@@ -201,6 +272,22 @@ func CoachesOf(ctx context.Context, db Querier, day time.Time) (map[string]strin
 	if _, err := pgx.ForEachRow(rows, []any{&student, &coach}, func() error { out[student] = coach; return nil }); err != nil {
 		return nil, fmt.Errorf("people: reading the coaches: %w", err)
 	}
+	return out, nil
+}
+
+// MovedSince are the students whose coach in effect is another one than before (CoachesOf, read before the writes of the same transaction).
+func MovedSince(ctx context.Context, db Querier, day time.Time, before map[string]string) ([]string, error) {
+	after, err := CoachesOf(ctx, db, day)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for student, coach := range before {
+		if after[student] != coach {
+			out = append(out, student)
+		}
+	}
+	slices.Sort(out)
 	return out, nil
 }
 

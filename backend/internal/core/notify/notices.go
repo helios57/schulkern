@@ -204,6 +204,8 @@ type Batch struct {
 	daily []string
 	// tellActor: the actor is told like anybody else (TellActor).
 	tellActor bool
+	// pushed are the devices that hear of the change at once, each with the first notice of its person (push.go).
+	pushed []pushTo
 }
 
 type mailTo struct{ userID, kind string }
@@ -256,13 +258,20 @@ func (b *Batch) Add(ctx context.Context, db DB, n Notice, recipients ...string) 
 		FROM users u LEFT JOIN notification_preferences p ON p.user_id = u.user_id AND p.category = $3
 		WHERE u.user_id = ANY($1::uuid[]) AND u.status <> 'NOT_INVITED' AND ($11::boolean OR u.user_id IS DISTINCT FROM NULLIF($8, '')::uuid)
 		ORDER BY u.user_id
-		RETURNING user_id::text, mail_state`,
-		ids, b.now, category, n.Kind, n.SubjectKind, n.SubjectID, n.RelatedID, b.actor, n.Params.Marshal(), category == CategoryPeople || n.Quiet, b.tellActor)
+		RETURNING user_id::text, mail_state, notification_id::text, ARRAY(SELECT s.subscription_id::text FROM push_subscriptions s JOIN auth_sessions a USING (session_id)
+			WHERE a.user_id = notifications.user_id AND s.refused_at IS NULL AND s.seen_at > $12 ORDER BY s.subscription_id)`,
+		ids, b.now, category, n.Kind, n.SubjectKind, n.SubjectID, n.RelatedID, b.actor, n.Params.Marshal(), category == CategoryPeople || n.Quiet, b.tellActor, b.now.Add(-PushVisit))
 	if err != nil {
 		return nil, fmt.Errorf("notify: writing notices: %w", err)
 	}
-	type written struct{ user, state string }
-	got, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (w written, err error) { err = r.Scan(&w.user, &w.state); return })
+	type written struct {
+		user, state, id string
+		devices         []string
+	}
+	got, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (w written, err error) {
+		err = r.Scan(&w.user, &w.state, &w.id, &w.devices)
+		return
+	})
 	if err != nil {
 		return nil, fmt.Errorf("notify: writing notices: %w", err)
 	}
@@ -283,12 +292,15 @@ func (b *Batch) Add(ctx context.Context, db DB, n Notice, recipients ...string) 
 			}
 		case !slices.ContainsFunc(b.mailed, func(m mailTo) bool { return m.userID == w.user }):
 			b.mailed = append(b.mailed, mailTo{userID: w.user, kind: n.Kind})
+			for _, d := range w.devices {
+				b.pushed = append(b.pushed, pushTo{subscription: d, notice: w.id})
+			}
 		}
 	}
 	return told, nil
 }
 
-// Close queues the neutral email of every person told, in the change's transaction. Wake the job
+// Close queues the neutral email of every person told, and the push to her devices, in the change's transaction. Wake the job
 // runner after the commit.
 func (b *Batch) Close(ctx context.Context, db jobs.DB) error {
 	for _, m := range b.mailed {
@@ -299,6 +311,12 @@ func (b *Batch) Close(ctx context.Context, db jobs.DB) error {
 		}
 	}
 	b.mailed = nil
+	for _, d := range b.pushed {
+		if err := d.enqueue(ctx, db, b.now); err != nil {
+			return err
+		}
+	}
+	b.pushed = nil
 	// The summary of 18:00 for whoever chose it: one job per person and day, however many notices she got. The job of the day
 	// after is queued too: a notice that commits after the summary job ran or claimed its rows is then caught by it.
 	at := NextDigest(b.now)
@@ -367,6 +385,8 @@ var topics = map[string]i18n.Key{
 	KindClassTeacherChanged:    i18n.NoticeTopicClassTeacher,
 	KindStudentLevel:           i18n.NoticeTopicLevel,
 	KindAPIAccessNarrowed:      i18n.NoticeTopicAPI,
+	KindAPIKeyRevoked:          i18n.NoticeTopicAPI,
+	KindProviderOff:            i18n.NoticeTopicOther,
 	KindCoachDeputy:            i18n.NoticeTopicDeputy,
 	KindCoachDeputyFamily:      i18n.NoticeTopicDeputy,
 	KindRecoveryOpened:         i18n.NoticeTopicRecovery,
@@ -421,12 +441,9 @@ func (s *Sender) send(ctx context.Context, job jobs.Job) error {
 	if err != nil {
 		return jobs.Classify("database", err)
 	}
-	topic, ok := topicOf(m.kind)
-	if !ok {
-		topic = i18n.NoticeTopicOther
-	}
 	l := i18n.Parse(locale)
-	params := map[string]string{"first_name": firstName, "school": school.Name, "topic": i18n.T(l, topic, nil),
+	topic, _ := NeutralTopic(l, m.kind)
+	params := map[string]string{"first_name": firstName, "school": school.Name, "topic": topic,
 		"link": s.baseURL + NotificationsPath}
 	return s.mailer.Send(ctx, Message{To: []string{email}, Subject: i18n.T(l, i18n.MailNoticeSubject, params),
 		Text: i18n.T(l, i18n.MailNoticeBody, params)})
@@ -443,6 +460,16 @@ func RegisterTopic(kind string, key i18n.Key) {
 	topicsMu.Lock()
 	defer topicsMu.Unlock()
 	topics[kind] = key
+}
+
+// NeutralTopic is what may be said about a kind of notice where anybody can read it, on a locked phone or in the subject of an email: never who or
+// which child. known is false for a kind that has none of its own; it is then called by the general one.
+func NeutralTopic(l i18n.Locale, kind string) (text string, known bool) {
+	topic, known := topicOf(kind)
+	if !known {
+		topic = i18n.NoticeTopicOther
+	}
+	return i18n.T(l, topic, nil), known
 }
 
 // topicOf reads the topic of a kind. The lock matters where several servers start in one process (the Go tests of the

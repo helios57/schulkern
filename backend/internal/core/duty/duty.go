@@ -52,18 +52,31 @@ func DayOf(at time.Time) time.Time {
 	return time.Date(at.Year(), at.Month(), at.Day(), 0, 0, 0, 0, time.UTC)
 }
 
-// SchoolDay reports whether the day is one: Monday to Friday, in a school year, no holiday.
+// SchoolDays are the days with school from one day to another, both included; until zero: to the end of the last school year there is. A school day
+// is a Monday to Friday in a school year that is no holiday.
+func SchoolDays(ctx context.Context, db Querier, from, until time.Time) ([]time.Time, error) {
+	last := "9999-12-31"
+	if !until.IsZero() {
+		last = until.Format(time.DateOnly)
+	}
+	rows, err := db.Query(ctx, `
+		SELECT d::date FROM academic_years y, generate_series(greatest(lower(y.period), $1::date), least(upper(y.period) - 1, $2::date), interval '1 day') d
+		WHERE extract(isodow FROM d) < 6 AND NOT EXISTS (SELECT 1 FROM school_holidays h WHERE d::date BETWEEN h.first_day AND h.last_day) ORDER BY 1`,
+		from.Format(time.DateOnly), last)
+	if err != nil {
+		return nil, fmt.Errorf("duty: reading the calendar: %w", err)
+	}
+	days, err := pgx.CollectRows(rows, pgx.RowTo[time.Time])
+	if err != nil {
+		return nil, fmt.Errorf("duty: reading the calendar: %w", err)
+	}
+	return days, nil
+}
+
+// SchoolDay reports whether the day is one.
 func SchoolDay(ctx context.Context, db Querier, day time.Time) (bool, error) {
-	if w := day.Weekday(); w == time.Saturday || w == time.Sunday {
-		return false, nil
-	}
-	var ok bool
-	if err := db.QueryRow(ctx, `
-		SELECT EXISTS (SELECT 1 FROM academic_years WHERE period @> $1::date)
-		   AND NOT EXISTS (SELECT 1 FROM school_holidays WHERE $1::date BETWEEN first_day AND last_day)`, day.Format(time.DateOnly)).Scan(&ok); err != nil {
-		return false, fmt.Errorf("duty: reading the calendar: %w", err)
-	}
-	return ok, nil
+	days, err := SchoolDays(ctx, db, day, day)
+	return len(days) > 0, err
 }
 
 // StandsInFor returns the students of those the person stands in for now.

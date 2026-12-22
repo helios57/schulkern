@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { PushNotice } from './core/account/push-notice';
 import { SessionEnd } from './core/session-end';
 import { LossSheet } from './core/shell/loss.sheet';
 
@@ -20,4 +21,9 @@ import { LossSheet } from './core/shell/loss.sheet';
 })
 export class App {
   protected readonly sessionEnd = inject(SessionEnd);
+
+  constructor() {
+    // A tapped push finds the page also before the sign-in.
+    inject(PushNotice);
+  }
 }

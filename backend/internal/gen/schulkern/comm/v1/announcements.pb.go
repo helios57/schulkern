@@ -157,9 +157,9 @@ const (
 	AudienceKind_AUDIENCE_KIND_CLASSES AudienceKind = 3
 	// The coachees of the author (teachers only).
 	AudienceKind_AUDIENCE_KIND_COACHEES AudienceKind = 4
-	// A named group of children; ids are student IDs. A teacher picks among her class and her coachees.
+	// A named group of children; ids are student IDs. A teacher picks among her class, her coachees and the participants of her offerings.
 	AudienceKind_AUDIENCE_KIND_GROUP AudienceKind = 5
-	// The confirmed participants of offerings the teacher teaches; only for conference slots and only with a feature that has lessons.
+	// The confirmed participants of offerings the author teaches; only with a feature that has lessons.
 	AudienceKind_AUDIENCE_KIND_OFFERING AudienceKind = 6
 )
 
@@ -2169,14 +2169,16 @@ type GetAnnouncementFormResponse struct {
 	Classes []*AudienceOption `protobuf:"bytes,2,rep,name=classes,proto3" json:"classes,omitempty"`
 	// The levels, for the office.
 	Levels []*AudienceOption `protobuf:"bytes,3,rep,name=levels,proto3" json:"levels,omitempty"`
-	// The children of a group: her class and her coachees for a teacher, all for the office.
+	// The children of a group: her class, her coachees and the participants of her offerings for a teacher, all for the office.
 	Students []*AudienceStudent `protobuf:"bytes,4,rep,name=students,proto3" json:"students,omitempty"`
 	// The media types of files the school allows.
 	AttachmentTypes []string `protobuf:"bytes,5,rep,name=attachment_types,json=attachmentTypes,proto3" json:"attachment_types,omitempty"`
 	// The largest file in megabytes.
 	AttachmentMaxMb int32 `protobuf:"varint,6,opt,name=attachment_max_mb,json=attachmentMaxMb,proto3" json:"attachment_max_mb,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// The offerings the teacher teaches with confirmed participants; empty without a feature that has lessons.
+	Offerings     []*AudienceOption `protobuf:"bytes,7,rep,name=offerings,proto3" json:"offerings,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetAnnouncementFormResponse) Reset() {
@@ -2249,6 +2251,13 @@ func (x *GetAnnouncementFormResponse) GetAttachmentMaxMb() int32 {
 		return x.AttachmentMaxMb
 	}
 	return 0
+}
+
+func (x *GetAnnouncementFormResponse) GetOfferings() []*AudienceOption {
+	if x != nil {
+		return x.Offerings
+	}
+	return nil
 }
 
 // Asks for the reach of an audience.
@@ -4002,14 +4011,15 @@ const file_schulkern_comm_v1_announcements_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
 	"\n" +
-	"class_name\x18\x03 \x01(\tR\tclassName\"\xe3\x02\n" +
+	"class_name\x18\x03 \x01(\tR\tclassName\"\xa4\x03\n" +
 	"\x1bGetAnnouncementFormResponse\x125\n" +
 	"\x05kinds\x18\x01 \x03(\x0e2\x1f.schulkern.comm.v1.AudienceKindR\x05kinds\x12;\n" +
 	"\aclasses\x18\x02 \x03(\v2!.schulkern.comm.v1.AudienceOptionR\aclasses\x129\n" +
 	"\x06levels\x18\x03 \x03(\v2!.schulkern.comm.v1.AudienceOptionR\x06levels\x12>\n" +
 	"\bstudents\x18\x04 \x03(\v2\".schulkern.comm.v1.AudienceStudentR\bstudents\x12)\n" +
 	"\x10attachment_types\x18\x05 \x03(\tR\x0fattachmentTypes\x12*\n" +
-	"\x11attachment_max_mb\x18\x06 \x01(\x05R\x0fattachmentMaxMb\"x\n" +
+	"\x11attachment_max_mb\x18\x06 \x01(\x05R\x0fattachmentMaxMb\x12?\n" +
+	"\tofferings\x18\a \x03(\v2!.schulkern.comm.v1.AudienceOptionR\tofferings\"x\n" +
 	"\x14CountAudienceRequest\x127\n" +
 	"\baudience\x18\x01 \x01(\v2\x1b.schulkern.comm.v1.AudienceR\baudience\x12'\n" +
 	"\x0fannouncement_id\x18\x02 \x01(\tR\x0eannouncementId\"S\n" +
@@ -4275,55 +4285,56 @@ var file_schulkern_comm_v1_announcements_proto_depIdxs = []int32{
 	23, // 42: schulkern.comm.v1.GetAnnouncementFormResponse.classes:type_name -> schulkern.comm.v1.AudienceOption
 	23, // 43: schulkern.comm.v1.GetAnnouncementFormResponse.levels:type_name -> schulkern.comm.v1.AudienceOption
 	24, // 44: schulkern.comm.v1.GetAnnouncementFormResponse.students:type_name -> schulkern.comm.v1.AudienceStudent
-	4,  // 45: schulkern.comm.v1.CountAudienceRequest.audience:type_name -> schulkern.comm.v1.Audience
-	6,  // 46: schulkern.comm.v1.SaveAnnouncementRequest.content:type_name -> schulkern.comm.v1.AnnouncementContent
-	16, // 47: schulkern.comm.v1.SaveAnnouncementResponse.announcement:type_name -> schulkern.comm.v1.Announcement
-	10, // 48: schulkern.comm.v1.SaveAnnouncementResponse.missing:type_name -> schulkern.comm.v1.MissingConsent
-	16, // 49: schulkern.comm.v1.CancelAnnouncementResponse.announcement:type_name -> schulkern.comm.v1.Announcement
-	12, // 50: schulkern.comm.v1.RegisterChildResponse.child:type_name -> schulkern.comm.v1.ChildRegistration
-	12, // 51: schulkern.comm.v1.WithdrawRequestResponse.child:type_name -> schulkern.comm.v1.ChildRegistration
-	3,  // 52: schulkern.comm.v1.RegistrationRow.state:type_name -> schulkern.comm.v1.RegistrationState
-	53, // 53: schulkern.comm.v1.RegistrationRow.at:type_name -> google.protobuf.Timestamp
-	13, // 54: schulkern.comm.v1.RegistrationRow.requests:type_name -> schulkern.comm.v1.LateRequest
-	39, // 55: schulkern.comm.v1.ListRegistrationsResponse.rows:type_name -> schulkern.comm.v1.RegistrationRow
-	53, // 56: schulkern.comm.v1.HouseholdReceipt.read_at:type_name -> google.protobuf.Timestamp
-	45, // 57: schulkern.comm.v1.ReadReceipts.households:type_name -> schulkern.comm.v1.HouseholdReceipt
-	53, // 58: schulkern.comm.v1.ReadReceipts.reminded_at:type_name -> google.protobuf.Timestamp
-	46, // 59: schulkern.comm.v1.GetReadReceiptsResponse.receipts:type_name -> schulkern.comm.v1.ReadReceipts
-	46, // 60: schulkern.comm.v1.RemindUnreadResponse.receipts:type_name -> schulkern.comm.v1.ReadReceipts
-	18, // 61: schulkern.comm.v1.AnnouncementService.ListAnnouncements:input_type -> schulkern.comm.v1.ListAnnouncementsRequest
-	20, // 62: schulkern.comm.v1.AnnouncementService.GetAnnouncement:input_type -> schulkern.comm.v1.GetAnnouncementRequest
-	22, // 63: schulkern.comm.v1.AnnouncementService.GetAnnouncementForm:input_type -> schulkern.comm.v1.GetAnnouncementFormRequest
-	26, // 64: schulkern.comm.v1.AnnouncementService.CountAudience:input_type -> schulkern.comm.v1.CountAudienceRequest
-	28, // 65: schulkern.comm.v1.AnnouncementService.SaveAnnouncement:input_type -> schulkern.comm.v1.SaveAnnouncementRequest
-	30, // 66: schulkern.comm.v1.AnnouncementService.CancelAnnouncement:input_type -> schulkern.comm.v1.CancelAnnouncementRequest
-	32, // 67: schulkern.comm.v1.AnnouncementService.DeleteAnnouncement:input_type -> schulkern.comm.v1.DeleteAnnouncementRequest
-	34, // 68: schulkern.comm.v1.AnnouncementService.RegisterChild:input_type -> schulkern.comm.v1.RegisterChildRequest
-	36, // 69: schulkern.comm.v1.AnnouncementService.WithdrawRequest:input_type -> schulkern.comm.v1.WithdrawRequestRequest
-	38, // 70: schulkern.comm.v1.AnnouncementService.ListRegistrations:input_type -> schulkern.comm.v1.ListRegistrationsRequest
-	41, // 71: schulkern.comm.v1.AnnouncementService.ExportRegistrations:input_type -> schulkern.comm.v1.ExportRegistrationsRequest
-	43, // 72: schulkern.comm.v1.AnnouncementService.MarkAnnouncementRead:input_type -> schulkern.comm.v1.MarkAnnouncementReadRequest
-	47, // 73: schulkern.comm.v1.AnnouncementService.GetReadReceipts:input_type -> schulkern.comm.v1.GetReadReceiptsRequest
-	49, // 74: schulkern.comm.v1.AnnouncementService.RemindUnread:input_type -> schulkern.comm.v1.RemindUnreadRequest
-	19, // 75: schulkern.comm.v1.AnnouncementService.ListAnnouncements:output_type -> schulkern.comm.v1.ListAnnouncementsResponse
-	21, // 76: schulkern.comm.v1.AnnouncementService.GetAnnouncement:output_type -> schulkern.comm.v1.GetAnnouncementResponse
-	25, // 77: schulkern.comm.v1.AnnouncementService.GetAnnouncementForm:output_type -> schulkern.comm.v1.GetAnnouncementFormResponse
-	27, // 78: schulkern.comm.v1.AnnouncementService.CountAudience:output_type -> schulkern.comm.v1.CountAudienceResponse
-	29, // 79: schulkern.comm.v1.AnnouncementService.SaveAnnouncement:output_type -> schulkern.comm.v1.SaveAnnouncementResponse
-	31, // 80: schulkern.comm.v1.AnnouncementService.CancelAnnouncement:output_type -> schulkern.comm.v1.CancelAnnouncementResponse
-	33, // 81: schulkern.comm.v1.AnnouncementService.DeleteAnnouncement:output_type -> schulkern.comm.v1.DeleteAnnouncementResponse
-	35, // 82: schulkern.comm.v1.AnnouncementService.RegisterChild:output_type -> schulkern.comm.v1.RegisterChildResponse
-	37, // 83: schulkern.comm.v1.AnnouncementService.WithdrawRequest:output_type -> schulkern.comm.v1.WithdrawRequestResponse
-	40, // 84: schulkern.comm.v1.AnnouncementService.ListRegistrations:output_type -> schulkern.comm.v1.ListRegistrationsResponse
-	42, // 85: schulkern.comm.v1.AnnouncementService.ExportRegistrations:output_type -> schulkern.comm.v1.ExportRegistrationsResponse
-	44, // 86: schulkern.comm.v1.AnnouncementService.MarkAnnouncementRead:output_type -> schulkern.comm.v1.MarkAnnouncementReadResponse
-	48, // 87: schulkern.comm.v1.AnnouncementService.GetReadReceipts:output_type -> schulkern.comm.v1.GetReadReceiptsResponse
-	50, // 88: schulkern.comm.v1.AnnouncementService.RemindUnread:output_type -> schulkern.comm.v1.RemindUnreadResponse
-	75, // [75:89] is the sub-list for method output_type
-	61, // [61:75] is the sub-list for method input_type
-	61, // [61:61] is the sub-list for extension type_name
-	61, // [61:61] is the sub-list for extension extendee
-	0,  // [0:61] is the sub-list for field type_name
+	23, // 45: schulkern.comm.v1.GetAnnouncementFormResponse.offerings:type_name -> schulkern.comm.v1.AudienceOption
+	4,  // 46: schulkern.comm.v1.CountAudienceRequest.audience:type_name -> schulkern.comm.v1.Audience
+	6,  // 47: schulkern.comm.v1.SaveAnnouncementRequest.content:type_name -> schulkern.comm.v1.AnnouncementContent
+	16, // 48: schulkern.comm.v1.SaveAnnouncementResponse.announcement:type_name -> schulkern.comm.v1.Announcement
+	10, // 49: schulkern.comm.v1.SaveAnnouncementResponse.missing:type_name -> schulkern.comm.v1.MissingConsent
+	16, // 50: schulkern.comm.v1.CancelAnnouncementResponse.announcement:type_name -> schulkern.comm.v1.Announcement
+	12, // 51: schulkern.comm.v1.RegisterChildResponse.child:type_name -> schulkern.comm.v1.ChildRegistration
+	12, // 52: schulkern.comm.v1.WithdrawRequestResponse.child:type_name -> schulkern.comm.v1.ChildRegistration
+	3,  // 53: schulkern.comm.v1.RegistrationRow.state:type_name -> schulkern.comm.v1.RegistrationState
+	53, // 54: schulkern.comm.v1.RegistrationRow.at:type_name -> google.protobuf.Timestamp
+	13, // 55: schulkern.comm.v1.RegistrationRow.requests:type_name -> schulkern.comm.v1.LateRequest
+	39, // 56: schulkern.comm.v1.ListRegistrationsResponse.rows:type_name -> schulkern.comm.v1.RegistrationRow
+	53, // 57: schulkern.comm.v1.HouseholdReceipt.read_at:type_name -> google.protobuf.Timestamp
+	45, // 58: schulkern.comm.v1.ReadReceipts.households:type_name -> schulkern.comm.v1.HouseholdReceipt
+	53, // 59: schulkern.comm.v1.ReadReceipts.reminded_at:type_name -> google.protobuf.Timestamp
+	46, // 60: schulkern.comm.v1.GetReadReceiptsResponse.receipts:type_name -> schulkern.comm.v1.ReadReceipts
+	46, // 61: schulkern.comm.v1.RemindUnreadResponse.receipts:type_name -> schulkern.comm.v1.ReadReceipts
+	18, // 62: schulkern.comm.v1.AnnouncementService.ListAnnouncements:input_type -> schulkern.comm.v1.ListAnnouncementsRequest
+	20, // 63: schulkern.comm.v1.AnnouncementService.GetAnnouncement:input_type -> schulkern.comm.v1.GetAnnouncementRequest
+	22, // 64: schulkern.comm.v1.AnnouncementService.GetAnnouncementForm:input_type -> schulkern.comm.v1.GetAnnouncementFormRequest
+	26, // 65: schulkern.comm.v1.AnnouncementService.CountAudience:input_type -> schulkern.comm.v1.CountAudienceRequest
+	28, // 66: schulkern.comm.v1.AnnouncementService.SaveAnnouncement:input_type -> schulkern.comm.v1.SaveAnnouncementRequest
+	30, // 67: schulkern.comm.v1.AnnouncementService.CancelAnnouncement:input_type -> schulkern.comm.v1.CancelAnnouncementRequest
+	32, // 68: schulkern.comm.v1.AnnouncementService.DeleteAnnouncement:input_type -> schulkern.comm.v1.DeleteAnnouncementRequest
+	34, // 69: schulkern.comm.v1.AnnouncementService.RegisterChild:input_type -> schulkern.comm.v1.RegisterChildRequest
+	36, // 70: schulkern.comm.v1.AnnouncementService.WithdrawRequest:input_type -> schulkern.comm.v1.WithdrawRequestRequest
+	38, // 71: schulkern.comm.v1.AnnouncementService.ListRegistrations:input_type -> schulkern.comm.v1.ListRegistrationsRequest
+	41, // 72: schulkern.comm.v1.AnnouncementService.ExportRegistrations:input_type -> schulkern.comm.v1.ExportRegistrationsRequest
+	43, // 73: schulkern.comm.v1.AnnouncementService.MarkAnnouncementRead:input_type -> schulkern.comm.v1.MarkAnnouncementReadRequest
+	47, // 74: schulkern.comm.v1.AnnouncementService.GetReadReceipts:input_type -> schulkern.comm.v1.GetReadReceiptsRequest
+	49, // 75: schulkern.comm.v1.AnnouncementService.RemindUnread:input_type -> schulkern.comm.v1.RemindUnreadRequest
+	19, // 76: schulkern.comm.v1.AnnouncementService.ListAnnouncements:output_type -> schulkern.comm.v1.ListAnnouncementsResponse
+	21, // 77: schulkern.comm.v1.AnnouncementService.GetAnnouncement:output_type -> schulkern.comm.v1.GetAnnouncementResponse
+	25, // 78: schulkern.comm.v1.AnnouncementService.GetAnnouncementForm:output_type -> schulkern.comm.v1.GetAnnouncementFormResponse
+	27, // 79: schulkern.comm.v1.AnnouncementService.CountAudience:output_type -> schulkern.comm.v1.CountAudienceResponse
+	29, // 80: schulkern.comm.v1.AnnouncementService.SaveAnnouncement:output_type -> schulkern.comm.v1.SaveAnnouncementResponse
+	31, // 81: schulkern.comm.v1.AnnouncementService.CancelAnnouncement:output_type -> schulkern.comm.v1.CancelAnnouncementResponse
+	33, // 82: schulkern.comm.v1.AnnouncementService.DeleteAnnouncement:output_type -> schulkern.comm.v1.DeleteAnnouncementResponse
+	35, // 83: schulkern.comm.v1.AnnouncementService.RegisterChild:output_type -> schulkern.comm.v1.RegisterChildResponse
+	37, // 84: schulkern.comm.v1.AnnouncementService.WithdrawRequest:output_type -> schulkern.comm.v1.WithdrawRequestResponse
+	40, // 85: schulkern.comm.v1.AnnouncementService.ListRegistrations:output_type -> schulkern.comm.v1.ListRegistrationsResponse
+	42, // 86: schulkern.comm.v1.AnnouncementService.ExportRegistrations:output_type -> schulkern.comm.v1.ExportRegistrationsResponse
+	44, // 87: schulkern.comm.v1.AnnouncementService.MarkAnnouncementRead:output_type -> schulkern.comm.v1.MarkAnnouncementReadResponse
+	48, // 88: schulkern.comm.v1.AnnouncementService.GetReadReceipts:output_type -> schulkern.comm.v1.GetReadReceiptsResponse
+	50, // 89: schulkern.comm.v1.AnnouncementService.RemindUnread:output_type -> schulkern.comm.v1.RemindUnreadResponse
+	76, // [76:90] is the sub-list for method output_type
+	62, // [62:76] is the sub-list for method input_type
+	62, // [62:62] is the sub-list for extension type_name
+	62, // [62:62] is the sub-list for extension extendee
+	0,  // [0:62] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_comm_v1_announcements_proto_init() }

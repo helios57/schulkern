@@ -3,12 +3,14 @@ import { Routes } from '@angular/router';
 import commCss from '../../../styles/comm.css' with { loader: 'file' };
 import { I18n } from '../../core/i18n/i18n';
 import { asGuardian, guardianOnly, officeOnly, officeOrTeacher, officeView, viewIs } from '../../core/people/office';
+import { SessionStore } from '../../core/rpc/session.store';
 import { loadStyles } from '../../core/styles';
 import { CommApi } from './comm.api';
 import { commDictionary } from './comm.i18n';
 import { ConferencesApi } from './conferences.api';
 import { Files } from './files';
 import { ConsentsApi } from './consents.api';
+import { MessagesApi } from './messages.api';
 import { PhoneApi } from './phone.api';
 import { staffView, tabsOf } from './view';
 
@@ -18,7 +20,10 @@ const postOnly = viewIs((role) => tabsOf(role).length > 0);
 /** The conferences: the families book, the staff keep the slots. */
 const conferences = viewIs((role) => tabsOf(role).some((t) => t.path === 'conferences'));
 
-/** *Post* under /post (feature comm; boards Announcements, AnnouncementEdit, AnnouncementDetail, Conferences, PhoneList, Consents). */
+/** The announcements: the families, teachers and the office. */
+const announcements = viewIs((role) => tabsOf(role).some((t) => t.path === 'announcements'));
+
+/** *Post* under /post (feature comm; boards Announcements, AnnouncementEdit, AnnouncementDetail, Messages, Conferences, PhoneList, Consents). */
 export const commRoutes: Routes = [
   // Where a notice about one's own child leads, also from a view that has no *Post*.
   {
@@ -35,8 +40,23 @@ export const commRoutes: Routes = [
       styles: () => loadStyles(commCss),
     },
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'announcements' },
-      { path: 'announcements', loadComponent: () => import('./list.page').then((m) => m.AnnouncementsPage) },
+      // The first page the view has: finance has the messages alone.
+      { path: '', pathMatch: 'full', redirectTo: () => tabsOf(inject(SessionStore).view())[0]!.path },
+      {
+        path: 'messages',
+        providers: [MessagesApi],
+        loadComponent: () => import('./messages.page').then((m) => m.MessagesPage),
+        children: [
+          { path: '', pathMatch: 'full', loadComponent: () => import('./messages.page').then((m) => m.NoThread) },
+          { path: 'new', loadComponent: () => import('./new-message.page').then((m) => m.NewMessagePage) },
+          { path: ':id', loadComponent: () => import('./thread.page').then((m) => m.ThreadPage) },
+        ],
+      },
+      {
+        path: 'announcements',
+        canMatch: [announcements],
+        loadComponent: () => import('./list.page').then((m) => m.AnnouncementsPage),
+      },
       {
         path: 'announcements/new',
         canMatch: [officeOrTeacher],
@@ -47,7 +67,11 @@ export const commRoutes: Routes = [
         canMatch: [officeOrTeacher],
         loadComponent: () => import('./edit.page').then((m) => m.AnnouncementEditPage),
       },
-      { path: 'announcements/:id', loadComponent: () => import('./detail.page').then((m) => m.AnnouncementPage) },
+      {
+        path: 'announcements/:id',
+        canMatch: [announcements],
+        loadComponent: () => import('./detail.page').then((m) => m.AnnouncementPage),
+      },
       {
         path: 'conferences',
         canMatch: [viewIs(staffView)],
@@ -76,6 +100,11 @@ export const commRoutes: Routes = [
         path: 'consents',
         canMatch: [officeOnly],
         loadComponent: () => import('./office-consents.page').then((m) => m.OfficeConsentsPage),
+      },
+      {
+        path: 'calendar',
+        canMatch: [viewIs((role) => tabsOf(role).some((t) => t.path === 'calendar'))],
+        loadComponent: () => import('./child-calendar.page').then((m) => m.ChildCalendarPage),
       },
       {
         path: 'phones',

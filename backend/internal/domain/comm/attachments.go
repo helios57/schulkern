@@ -23,17 +23,33 @@ import (
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 )
 
-// The files of the announcements (REQ-CUST-COMM-014, REQ-TECH-SYS-005): POST /api/comm/attachments?name=… takes one file as the body
-// and streams it into the blob store after its magic bytes were checked; GET /api/comm/attachments/{id} streams it to whoever reads
-// the announcement. Everything under /api/ is not found while the feature is off.
+// The files of the announcements and the messages (REQ-CUST-COMM-014, REQ-TECH-SYS-005): POST /api/comm/attachments?name=… takes one file as
+// the body and streams it into the blob store after its magic bytes were checked; GET /api/comm/attachments/{id} streams it to whoever reads
+// the announcement. /api/comm/message-files does the same for the messages. Everything under /api/ is not found while the feature is off.
 
-// FilesPath is where files are uploaded and served.
-const FilesPath = "/api/comm/attachments"
+// FilesPath and MessageFilesPath are where files are uploaded and served.
+const (
+	FilesPath        = "/api/comm/attachments"
+	MessageFilesPath = "/api/comm/message-files"
+)
 
-// maxPending is how many uploaded files a person may have that no announcement holds yet.
+// shelf is a table of files that belong to one kind of record.
+type shelf struct {
+	// table holds the files; owner is its column with the record they belong to, empty between the upload and the save.
+	table, owner string
+	// write is the action of whoever may upload.
+	write authz.Action
+}
+
+var (
+	letterFiles  = shelf{table: "announcement_attachments", owner: "announcement_id", write: authz.ActionAnnouncementsWrite}
+	messageFiles = shelf{table: "message_attachments", owner: "message_id", write: authz.ActionMessages}
+)
+
+// maxPending is how many uploaded files a person may have that no record holds yet.
 const maxPending = 30
 
-// pendingFor is how long an uploaded file waits for its announcement to be saved.
+// pendingFor is how long an uploaded file waits for its record to be saved.
 const pendingFor = 24 * time.Hour
 
 // extensions are the file name endings of the allowed media types.
@@ -84,7 +100,7 @@ func attachments(ctx context.Context, tx pgx.Tx, today time.Time, announcement s
 // attach makes the files, in their order, those of the announcement: ones it has already, or ones the caller uploaded for it. A file
 // left out is removed.
 func attach(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, announcement string, ids []string) error {
-	if err := forget(ctx, tx, now, ` WHERE announcement_id = $1::uuid AND NOT (attachment_id = ANY($2::uuid[]))`, announcement, append([]string{}, ids...)); err != nil {
+	if err := letterFiles.forget(ctx, tx, now, ` WHERE announcement_id = $1::uuid AND NOT (attachment_id = ANY($2::uuid[]))`, announcement, append([]string{}, ids...)); err != nil {
 		return err
 	}
 	tag, err := tx.Exec(ctx, `
@@ -100,12 +116,63 @@ func attach(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, 
 	return nil
 }
 
+// of reads what a page shows of the files of records, by record.
+func (h shelf) of(ctx context.Context, tx pgx.Tx, records []string) (map[string][]file, error) {
+	rows, err := tx.Query(ctx, `SELECT attachment_id::text, `+h.owner+`::text, file_name, content_type, size_bytes FROM `+h.table+`
+		WHERE `+h.owner+` = ANY($1::uuid[]) ORDER BY position, attachment_id`, records)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]file{}
+	var f file
+	var record string
+	_, err = pgx.ForEachRow(rows, []any{&f.id, &record, &f.name, &f.kind, &f.size}, func() error { out[record] = append(out[record], f); return nil })
+	return out, err
+}
+
+// give makes files the caller uploaded those of a new record, in their order.
+func (h shelf) give(ctx context.Context, tx pgx.Tx, p session.Principal, record string, ids []string) error {
+	if len(ids) > filesPerMessage || slices.ContainsFunc(ids, func(id string) bool { return !isUUID(id) }) {
+		return invalid("attachments")
+	}
+	tag, err := tx.Exec(ctx, `
+		UPDATE `+h.table+` f SET `+h.owner+` = $1::uuid, position = x.n FROM unnest($2::uuid[]) WITH ORDINALITY x(id, n)
+		WHERE f.attachment_id = x.id AND f.`+h.owner+` IS NULL AND f.uploaded_by = $3::uuid`, record, append([]string{}, ids...), p.UserID)
+	if err == nil && int(tag.RowsAffected()) != len(ids) {
+		err = invalid("attachments")
+	}
+	return err
+}
+
+// messageFile finds a file of a message that has reached the caller, or one she has not sent yet.
+func (s *Service) messageFile(ctx context.Context, p session.Principal, id string) (f file, err error) {
+	if !isUUID(id) || !authz.Allow(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.ActionMessages) {
+		return f, missing("file")
+	}
+	err = pgx.BeginTxFunc(ctx, s.Pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+		b, err := s.inboxOf(ctx, tx, p, s.Clock.Now())
+		if err != nil {
+			return err
+		}
+		err = tx.QueryRow(ctx, `
+			SELECT f.file_name, f.content_type, f.size_bytes, f.sha256 FROM message_attachments f
+			WHERE f.attachment_id = $13::uuid AND ((f.message_id IS NULL AND f.uploaded_by = $1::uuid)
+			   OR EXISTS (SELECT 1 FROM threads t CROSS JOIN LATERAL `+arrived+` x WHERE x.message_id = f.message_id AND `+readable+`))`, append(b.args(), id)...).
+			Scan(&f.name, &f.kind, &f.size, &f.sha)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return missing("file")
+		}
+		return err
+	})
+	return f, err
+}
+
 // JobFile cleans the store up once the files of a removed attachment have waited their time (blob.Grace).
 const JobFile = "comm.file"
 
 // forget removes attachments and marks their files for the clean-up, which leaves alone what something else shows.
-func forget(ctx context.Context, tx pgx.Tx, now time.Time, where string, args ...any) error {
-	shas, err := column(ctx, tx, `DELETE FROM announcement_attachments`+where+` RETURNING sha256`, args...)
+func (h shelf) forget(ctx context.Context, tx pgx.Tx, now time.Time, where string, args ...any) error {
+	shas, err := column(ctx, tx, `DELETE FROM `+h.table+where+` RETURNING sha256`, args...)
 	if err != nil || len(shas) == 0 {
 		return err
 	}
@@ -142,14 +209,18 @@ func (s *Service) fail(w http.ResponseWriter, what, class string) {
 
 var errType = errors.New("comm: the file is not of an allowed type")
 
-// upload takes one file of a person who writes announcements.
-func (s *Service) upload(w http.ResponseWriter, r *http.Request) {
+// upload takes one file of a person who writes what the shelf belongs to.
+func (s *Service) upload(h shelf) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) { s.take(h, w, r) }
+}
+
+func (s *Service) take(h shelf, w http.ResponseWriter, r *http.Request) {
 	p, ok := s.Person(r)
 	if !ok {
 		problem(w, http.StatusUnauthorized, "no_session")
 		return
 	}
-	if !authz.Allow(authz.Subject{UserID: p.UserID, Roles: p.Roles}, authz.ActionAnnouncementsWrite) {
+	if !authz.Allow(authz.Subject{UserID: p.UserID, Roles: p.Roles}, h.write) {
 		problem(w, http.StatusForbidden, "forbidden")
 		return
 	}
@@ -171,13 +242,13 @@ func (s *Service) upload(w http.ResponseWriter, r *http.Request) {
 		problem(w, http.StatusRequestEntityTooLarge, "size")
 		return
 	}
-	// Files that no announcement took are forgotten after a day, and a person has only so many waiting.
+	// Files that no record took are forgotten after a day, and a person has only so many waiting.
 	var waiting int
 	if err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
-		if err := forget(ctx, tx, now, ` WHERE announcement_id IS NULL AND uploaded_at < $1`, now.Add(-pendingFor)); err != nil {
+		if err := h.forget(ctx, tx, now, ` WHERE `+h.owner+` IS NULL AND uploaded_at < $1`, now.Add(-pendingFor)); err != nil {
 			return err
 		}
-		return tx.QueryRow(ctx, `SELECT count(*) FROM announcement_attachments WHERE announcement_id IS NULL AND uploaded_by = $1::uuid`, p.UserID).Scan(&waiting)
+		return tx.QueryRow(ctx, `SELECT count(*) FROM `+h.table+` WHERE `+h.owner+` IS NULL AND uploaded_by = $1::uuid`, p.UserID).Scan(&waiting)
 	}); err != nil {
 		s.fail(w, "counting the files", "database")
 		return
@@ -186,7 +257,8 @@ func (s *Service) upload(w http.ResponseWriter, r *http.Request) {
 		problem(w, http.StatusTooManyRequests, "too_many")
 		return
 	}
-	received, err := s.Blobs.Receive(http.MaxBytesReader(w, r.Body, most+1), most, func(head []byte) error {
+	// What the camera wrote into a picture stays outside (clean).
+	received, err := s.Blobs.Receive(clean(want, http.MaxBytesReader(w, r.Body, most+1)), most, func(head []byte) error {
 		if typeOf(head) != want {
 			return errType
 		}
@@ -194,7 +266,7 @@ func (s *Service) upload(w http.ResponseWriter, r *http.Request) {
 	})
 	var cut *http.MaxBytesError
 	switch {
-	case errors.Is(err, errType):
+	case errors.Is(err, errType) || errors.Is(err, errPicture):
 		problem(w, http.StatusUnsupportedMediaType, "type")
 		return
 	case errors.Is(err, blob.ErrTooLarge) || errors.As(err, &cut):
@@ -219,9 +291,11 @@ func (s *Service) upload(w http.ResponseWriter, r *http.Request) {
 		if err := received.Store(); err != nil {
 			return err
 		}
-		return tx.QueryRow(ctx, `
-			INSERT INTO announcement_attachments (file_name, content_type, size_bytes, sha256, uploaded_by, uploaded_at) VALUES ($1, $2, $3, $4, $5::uuid, $6)
-			RETURNING attachment_id::text`, name, want, received.Size, received.Key, p.UserID, now).Scan(&f.id)
+		add := `INSERT INTO announcement_attachments (file_name, content_type, size_bytes, sha256, uploaded_by, uploaded_at) VALUES ($1, $2, $3, $4, $5::uuid, $6) RETURNING attachment_id::text`
+		if h == messageFiles {
+			add = `INSERT INTO message_attachments (file_name, content_type, size_bytes, sha256, uploaded_by, uploaded_at) VALUES ($1, $2, $3, $4, $5::uuid, $6) RETURNING attachment_id::text`
+		}
+		return tx.QueryRow(ctx, add, name, want, received.Size, received.Key, p.UserID, now).Scan(&f.id)
 	}); err != nil {
 		s.fail(w, "storing a file", "database")
 		return
@@ -232,15 +306,22 @@ func (s *Service) upload(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(map[string]any{"id": f.id, "name": f.name, "content_type": f.kind, "size": f.size})
 }
 
-// download serves a file to whoever may read its announcement; a file that is not saved yet only to whoever uploaded it. Any other
+// finder finds a file the caller may read; NOT_FOUND for any other.
+type finder func(ctx context.Context, p session.Principal, id string) (file, error)
+
+// download serves a file to whoever may read its record; a file that is not saved yet only to whoever uploaded it. Any other
 // request answers 404, so no ID can be probed.
-func (s *Service) download(w http.ResponseWriter, r *http.Request) {
+func (s *Service) download(find finder) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) { s.serve(find, w, r) }
+}
+
+func (s *Service) serve(find finder, w http.ResponseWriter, r *http.Request) {
 	p, ok := s.Person(r)
 	if !ok {
 		problem(w, http.StatusUnauthorized, "no_session")
 		return
 	}
-	f, err := s.readableFile(r.Context(), p, r.PathValue("id"))
+	f, err := find(r.Context(), p, r.PathValue("id"))
 	if status.Code(err) == codes.NotFound || status.Code(err) == codes.InvalidArgument {
 		problem(w, http.StatusNotFound, "not_found")
 		return

@@ -31,6 +31,7 @@ const (
 // Entry is one listed entry, rendered for its reader.
 type Entry struct {
 	ID        string
+	Kind      string
 	CreatedAt time.Time
 	Read      bool
 	Text
@@ -162,7 +163,7 @@ func (rd *Reader) render(l i18n.Locale, reader authz.Subject, r row) (Entry, boo
 		message = ""
 	}
 	return Entry{
-		ID: r.id, CreatedAt: r.createdAt, Read: r.read, Text: renderer.Render(l, v),
+		ID: r.id, Kind: r.kind, CreatedAt: r.createdAt, Read: r.read, Text: renderer.Render(l, v),
 		By: v.By, Message: message, View: viewOf(renderer, v),
 	}, true
 }
@@ -293,6 +294,20 @@ func (rd *Reader) MarkRead(ctx context.Context, tx pgx.Tx, reader authz.Subject,
 		return nil, 0, err
 	}
 	return marked, unread, nil
+}
+
+// MarkSeen marks the person's entries of these kinds about a record read, because she has just seen the record itself, and tells her open
+// devices. It runs in the caller's transaction.
+func MarkSeen(ctx context.Context, tx pgx.Tx, now time.Time, userID, relatedID string, kinds ...string) error {
+	tag, err := tx.Exec(ctx, `
+		UPDATE notifications SET read_at = $3 WHERE user_id = $1::uuid AND related_id = $2::uuid AND kind = ANY($4::text[]) AND read_at IS NULL`, userID, relatedID, now, kinds)
+	if err != nil {
+		return fmt.Errorf("notify: marking entries read: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return nil
+	}
+	return changed(ctx, tx, now, userID)
 }
 
 // changed tells the open devices of each account that her list changed: one event per account, on

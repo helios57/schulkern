@@ -6,6 +6,9 @@
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <!-- The portal as an app on the home screen: iPhone and iPad have push only there. -->
+    <link rel="manifest" href="app.webmanifest" />
+    <link rel="apple-touch-icon" href="app-icon-192.png" />
     <!-- The person's appearance and language from the local mirror, before the first paint. -->
     <script src="boot.js"></script>
     <!-- The school theme, served by the server (GET /theme.css); it wins over the layered defaults. -->

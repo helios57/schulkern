@@ -36,7 +36,7 @@ type CommSettingsServiceClient interface {
 	// Reads the settings. PERMISSION_DENIED for everyone but the school admin.
 	GetCommSettings(ctx context.Context, in *GetCommSettingsRequest, opts ...grpc.CallOption) (*GetCommSettingsResponse, error)
 	// Saves the settings; they hold for what is written from now on. INVALID_ARGUMENT names the field ("attachment_types",
-	// "attachment_max_mb"); ABORTED "stale" when someone else saved since the version was read; PERMISSION_DENIED.
+	// "attachment_max_mb", "quiet_hours", "auto_replies"); another time of the quiet hours tells the teachers without own ones; ABORTED "stale" when someone else saved since the version was read; PERMISSION_DENIED.
 	// Another name or description of a photo audience answers with ending and stores nothing until end_consents, while consents hold.
 	SaveCommSettings(ctx context.Context, in *SaveCommSettingsRequest, opts ...grpc.CallOption) (*SaveCommSettingsResponse, error)
 }
@@ -79,7 +79,7 @@ type CommSettingsServiceServer interface {
 	// Reads the settings. PERMISSION_DENIED for everyone but the school admin.
 	GetCommSettings(context.Context, *GetCommSettingsRequest) (*GetCommSettingsResponse, error)
 	// Saves the settings; they hold for what is written from now on. INVALID_ARGUMENT names the field ("attachment_types",
-	// "attachment_max_mb"); ABORTED "stale" when someone else saved since the version was read; PERMISSION_DENIED.
+	// "attachment_max_mb", "quiet_hours", "auto_replies"); another time of the quiet hours tells the teachers without own ones; ABORTED "stale" when someone else saved since the version was read; PERMISSION_DENIED.
 	// Another name or description of a photo audience answers with ending and stores nothing until end_consents, while consents hold.
 	SaveCommSettings(context.Context, *SaveCommSettingsRequest) (*SaveCommSettingsResponse, error)
 	mustEmbedUnimplementedCommSettingsServiceServer()

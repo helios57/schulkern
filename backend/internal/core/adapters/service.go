@@ -344,7 +344,11 @@ func applyRun(ctx context.Context, tx pgx.Tx, id string, actor Actor, domain not
 			return nil, err
 		}
 	}
-	if err := hooks.PeopleChanged(ctx, tx, now, run.changedStudents...); err != nil {
+	moved, err := people.MovedSince(ctx, tx, today, coaches)
+	if err != nil {
+		return nil, err
+	}
+	if err := hooks.PeopleChanged(ctx, tx, now, append(moved, run.changedStudents...)...); err != nil {
 		return nil, err
 	}
 	if err := people.AnnounceChanged(ctx, tx, now, id); err != nil {

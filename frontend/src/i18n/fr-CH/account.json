@@ -212,8 +212,8 @@
   "api.docs.errors.warningcodes": "Avertissements : {codes}",
   "api.docs.mark.nokey": "Sans clé d'idempotence : ne pas répéter à l'aveugle",
   "calendar.title": "Exporter le calendrier",
-  "calendar.text.student": "Tes modules confirmés avec un horaire fixe pour toutes les semaines des époques en cours et à venir. Les entrées n’indiquent que le titre, l’heure et la salle.",
-  "calendar.text.family": "Calendrier familial pour {names} avec les modules confirmés. Chaque entrée commence par le prénom de l’enfant et n’indique que le titre, l’heure et la salle.",
+  "calendar.text.student": "Tout ce qui a une date fixe pour toi : tes modules confirmés pour toutes les semaines des époques en cours et à venir et ce que l’école inscrit d’autre. Les entrées n’indiquent que le titre, l’heure et le lieu.",
+  "calendar.text.family": "Calendrier familial pour {names} avec tout ce que l’école inscrit pour tes enfants. Chaque entrée commence par le prénom de l’enfant et n’indique que le titre, l’heure et le lieu.",
   "calendar.text.teacher": "Tes offres et les blocs fixes (par exemple Coaching) pour toutes les semaines des époques en cours et à venir. Les entrées n’indiquent que le titre, l’heure et la salle.",
   "calendar.left": "Tu n’es pas inscrit actuellement. Un lien d’abonnement ne montre donc rien.",
   "calendar.download": "Télécharger le .ics",
@@ -243,5 +243,15 @@
   "notify.help": "Tout de suite : un court e-mail par message. Chaque jour : un résumé à 18:00. Portail : pas d'e-mail.",
   "notify.fixed": "Les avis sur ton compte (blocage, rôles, connexion), les circulaires d'urgence et les alertes de disparition arrivent toujours par e-mail.",
   "notify.failed": "Le choix n'a pas pu être enregistré. Réessaie.",
-  "notify.demo": "Dans la démo, tous les visiteurs partagent le même compte, le choix n'est donc pas enregistré ici."
+  "notify.demo": "Dans la démo, tous les visiteurs partagent le même compte, le choix n'est donc pas enregistré ici.",
+  "push.title": "Push sur cet appareil",
+  "push.text": "Bref avis sans nom ni détail, pour tout ce que tu reçois tout de suite par e-mail. Il arrive aussi quand tu n’étais plus connecté·e ici depuis longtemps ; un appui mène alors d’abord à la connexion.",
+  "push.apple": "Sur iPhone et iPad, cela ne marche que dans l’app de l’écran d’accueil : dans Safari, touche « Partager », puis « Sur l’écran d’accueil ». Dans l’app, tu te connectes avec ton adresse e-mail et ton mot de passe, car le lien de connexion ouvre Safari. Définis d’abord le mot de passe ici dans le compte. Les e-mails arrivent toujours.",
+  "push.unsupported": "Ce navigateur ne connaît pas le push.",
+  "push.denied": "Ton navigateur bloque les notifications de ce site. Autorise-les dans ses réglages, puis recharge la page.",
+  "push.saved.on": "Enregistré : push activé sur cet appareil. Il prend fin quand tu te déconnectes ici, quand quelqu’un d’autre se connecte ici, quand cet appareil est déconnecté et après 90 jours sans visite.",
+  "push.saved.off": "Enregistré : push désactivé sur cet appareil.",
+  "push.failed": "Le push n’a pas pu être modifié. Réessaie.",
+  "push.dismissed": "Le navigateur n’a pas reçu d’autorisation. Active encore une fois le push et choisis « Autoriser » dans la question du navigateur.",
+  "push.refused": "Le push est désactivé, car le service de ton navigateur n’acceptait plus rien. Tu peux le réactiver ici."
 }

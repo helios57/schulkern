@@ -93,7 +93,7 @@ func (s *site) given(email, student string) string {
 // taken is a photo with the children on it, or the word that there are none, uploaded by the person.
 func (s *site) taken(email string, students ...string) *commv1.Photo {
 	s.t.Helper()
-	return &commv1.Photo{AttachmentId: s.uploaded(email, "Foto.png", "\x89PNG\r\n\x1a\n"+key()), StudentIds: students, Nobody: len(students) == 0}
+	return &commv1.Photo{AttachmentId: s.uploaded(email, "Foto.png", anyPNG()), StudentIds: students, Nobody: len(students) == 0}
 }
 
 // fetch asks for a file at its direct address.
@@ -238,7 +238,7 @@ func TestPhotos_reach(t *testing.T) {
 	// among the files.
 	other := letter("Fotos", s.klasse("3./4. Klasse"))
 	photo := s.taken(lukas, ben)
-	picture := s.uploaded(lukas, "Bild.png", "\x89PNG\r\n\x1a\n"+key())
+	picture := s.uploaded(lukas, "Bild.png", anyPNG())
 	pdf := s.uploaded(lukas, "Liste.pdf", "%PDF-1.4 Liste")
 	for what, x := range map[string]struct {
 		change  func(*commv1.AnnouncementContent)

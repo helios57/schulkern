@@ -23,6 +23,10 @@ const KindWindowChanged = "epochs.window_changed"
 
 // RegisterTopics names the topic of the neutral email of the notice (*Plan geändert*).
 func RegisterTopics() {
+	for _, kind := range []string{KindTeacherAdded, KindTeacherRemoved, KindTeacherLead, KindTeacherSecond, KindOfferingCancelled, KindPersonalOffering, KindOfferingsCreated,
+		KindOfferingsCopied, KindOfferingsImported} {
+		notify.RegisterTopic(kind, i18n.NoticeTopicOfferings)
+	}
 	notify.RegisterTopic(KindWindowChanged, i18n.NoticeTopicPlanChanged)
 	notify.RegisterTopic(KindOfferingChanged, i18n.NoticeTopicPlanChanged)
 	notify.RegisterTopic(KindCancelRequested, i18n.NoticeTopicRequest)

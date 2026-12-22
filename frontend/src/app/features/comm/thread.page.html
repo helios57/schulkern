@@ -1,0 +1,134 @@
+<section class="sk-card sk-vstack" data-e2e="thread">
+  <a
+    skButton
+    variant="ghost"
+    class="sk-btn--flush sk-self-start sk-below-desk"
+    routerLink="/post/messages"
+    data-e2e="thread.back"
+  >
+    <sk-icon name="back" />{{ i18n.t('comm.msg.all') }}
+  </a>
+  @if (failed()) {
+    <p class="sk-error" role="alert" data-e2e="thread.failed">
+      <sk-icon name="alert" />{{ i18n.t('comm.msg.error.load') }}
+    </p>
+  }
+  @if (gone()) {
+    <div class="sk-empty" role="status" data-e2e="thread.gone">
+      <sk-icon name="lock" />
+      <div class="sk-strong">{{ i18n.t('comm.msg.gone') }}</div>
+      <div>{{ i18n.t('comm.msg.gone.help') }}</div>
+    </div>
+  }
+  @if (data(); as d) {
+    <div>
+      <div class="sk-over" data-e2e="thread.child">{{ i18n.t('comm.msg.about', { name: d.thread!.child }) }}</div>
+      <h2 class="sk-h2 sk-wrap-anywhere" data-e2e="thread.topic">{{ d.thread!.topic }}</h2>
+      <div class="sk-sm sk-muted" data-e2e="thread.with">{{ with() }}</div>
+    </div>
+    @if (d.earlierOnly && !d.earlier) {
+      <p class="sk-sm sk-muted sk-m0" data-e2e="thread.earlierOnly">
+        {{ i18n.t('comm.msg.earlierOnly', { name: d.earlierOnly }) }}
+      </p>
+    }
+    @if (d.earlier) {
+      <button skButton class="sk-self-start" [disabled]="loading()" (click)="earlier()" data-e2e="thread.earlier">
+        {{ i18n.t('comm.msg.earlier') }}
+      </button>
+    }
+    <div role="log" [attr.aria-label]="i18n.t('comm.msg.history')" data-e2e="thread.log">
+      <ol class="sk-cm-talk">
+        @for (m of d.messages; track m.id) {
+          <li [class.sk-cm-own]="m.own" [attr.data-newest]="$last ? '' : null" data-e2e="thread.message">
+            <div class="sk-xs sk-muted sk-num">
+              <span class="sk-strong" data-e2e="thread.message.by">{{
+                m.own ? i18n.t('comm.msg.you') : m.authorName || i18n.t('comm.msg.nobody')
+              }}</span>
+              · {{ at(m.at) }}
+            </div>
+            <sk-plain-text [text]="m.text" />
+            @for (f of m.attachments; track f.id) {
+              <button
+                skButton
+                class="sk-cm-attached"
+                [attr.aria-label]="i18n.t('comm.file.open', { name: f.name })"
+                (click)="open(f)"
+                data-e2e="thread.message.file"
+              >
+                <sk-icon name="download" /><span class="sk-wrap-anywhere">{{ f.name }}</span>
+                <span class="sk-xs sk-muted sk-num">{{ fileMeta(f) }}</span>
+              </button>
+            }
+            @if (m.urgent) {
+              <span
+                ><span skChip tone="danger" data-e2e="thread.message.urgent"
+                  ><sk-icon name="alert" />{{ i18n.t('comm.msg.urgent') }}</span
+                ></span
+              >
+            }
+            @if (m.automatic) {
+              <span
+                ><span skChip data-e2e="thread.message.automatic">{{ i18n.t('comm.msg.automatic') }}</span></span
+              >
+            }
+            @if (m.standsInFor) {
+              <span
+                ><span skChip data-e2e="thread.message.deputy"
+                  ><sk-icon name="people" />{{ i18n.t('comm.msg.standsIn', { name: m.standsInFor }) }}</span
+                ></span
+              >
+            }
+            @for (text of held(m); track $index) {
+              <div class="sk-xs sk-strong sk-cm-held" data-e2e="thread.message.held">
+                <sk-icon name="clock" /><span>{{ text }}</span>
+              </div>
+            }
+          </li>
+        }
+      </ol>
+    </div>
+    @if (fileFailed()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="thread.file.failed">
+        <sk-icon name="alert" />{{ i18n.t('comm.error.file') }}
+      </p>
+    }
+    <div class="sk-vstack sk-cm-answer">
+      @if (closed(); as key) {
+        <div class="sk-row sk-row--info" role="note" data-e2e="thread.closed">
+          <sk-icon name="info" /><span class="sk-grow">{{ i18n.t(key) }}</span>
+        </div>
+      }
+      @if (former(); as text) {
+        <div class="sk-row sk-row--info" role="note" data-e2e="thread.former">
+          <sk-icon name="info" /><span class="sk-grow">{{ text }}</span>
+        </div>
+      }
+      @if (duty() && !closed()) {
+        <div class="sk-notice-line" role="note" data-e2e="thread.duty">
+          <sk-icon name="alert" /><span>{{ i18n.t('comm.msg.duty.note') }}</span>
+        </div>
+      }
+      @if (quiet(); as text) {
+        <div class="sk-row sk-row--info" role="note" data-e2e="thread.quiet">
+          <sk-icon name="clock" /><span class="sk-grow">{{ text }}</span>
+        </div>
+      }
+      @if (!closed() || draft().text() !== '') {
+        <sk-message-box
+          [draft]="draft()"
+          [label]="i18n.t('comm.msg.answer')"
+          [types]="d.attachmentTypes"
+          [megabytes]="d.attachmentMaxMb"
+          [closed]="!!closed()"
+          [textError]="textError()"
+          (send)="send()"
+        />
+      }
+      @if (teacher()) {
+        <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/account" data-e2e="thread.account">
+          {{ i18n.t('comm.msg.account') }}
+        </a>
+      }
+    </div>
+  }
+</section>

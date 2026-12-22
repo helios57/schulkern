@@ -16,6 +16,7 @@ import {
   parseIcs,
   shownLink,
   timeOf,
+  timed,
 } from '../../fixtures/calendar';
 import { NORA } from '../../fixtures/coach';
 
@@ -24,7 +25,7 @@ import { NORA } from '../../fixtures/coach';
 // for the draw and her self module has no fixed time. Epoch 2 runs from Monday 26.10. to Friday 18.12.2026: eight weeks.
 
 const TEXT =
-  'Deine bestätigten Module mit festem Zeitpunkt für alle Wochen der laufenden und der kommenden Epochen. Die Einträge zeigen nur Titel, Zeit und Raum.';
+  'Alles mit einem festen Tag für dich: deine bestätigten Module für alle Wochen der laufenden und der kommenden Epochen und was die Schule sonst einträgt. Die Einträge zeigen nur Titel, Zeit und Ort.';
 
 test.describe('UJ-15 calendar of the week plan', () => {
   test('.ics herunterladen: Holzwerkstatt II on eight Tuesdays with its room; the request, the self module and every note are missing; the next file shows a change @UJ-15.S18 @phone', async ({
@@ -47,7 +48,9 @@ test.describe('UJ-15 calendar of the week plan', () => {
     await expect(nora.getByTestId('cal.link')).toHaveCount(0);
     await shot('UJ-15.S18', 'MyWeek', nora);
 
-    const first = parseIcs(await downloadedFile(nora));
+    const all = parseIcs(await downloadedFile(nora));
+    expect(datesOf(all.events, 'Herbstferien')).toEqual(['2026-10-12']);
+    const first = { lines: all.lines, events: timed(all.events) };
     // Three confirmed modules, each on eight dates of the epoch: Mon W4, Tue W2, Tue W4-W5.
     expect(first.events).toHaveLength(24);
     expect(new Set(first.events.map((e) => e.summary))).toEqual(

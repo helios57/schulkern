@@ -1,0 +1,419 @@
+// MessageService: messages between a family and the school (feature comm, slice 8A.3; REQ-CUST-COMM-003, -004, -014; UJ-04.S2, S7, S40, E4,
+// E5; boards Messages, Account). One conversation per child, person and topic, never a group; messages to a teacher wait for the end of her
+// quiet hours.
+syntax = "proto3";
+
+package schulkern.comm.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/comm/v1/announcements.proto";
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/session.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1;commv1";
+
+// Authorization (PROFILES §3, row "1:1 threads"): a guardian who looks after the child (never an information-only one) and a student for
+// herself; the teachers it was written to while they teach the child; the school admin where the writer lets her read along; the office,
+// finance and whoever is on duty the conversations addressed to them. It is asked at every call: whose right ended reads nothing any more.
+service MessageService {
+  // The caller's conversations, those with the newest message first. PERMISSION_DENIED for a role without messages.
+  rpc ListThreads(ListThreadsRequest) returns (ListThreadsResponse);
+  // A conversation with its newest messages. A message that waits for the end of the caller's quiet hours is not in it. NOT_FOUND
+  // "thread"; PERMISSION_DENIED "thread" for whoever does not take part in it.
+  rpc GetThread(GetThreadRequest) returns (GetThreadResponse);
+  // Whom the caller can write to about a child, with when a message would arrive. PERMISSION_DENIED "student".
+  rpc GetThreadForm(GetThreadFormRequest) returns (GetThreadFormResponse);
+  // Begins a conversation with its first message. INVALID_ARGUMENT names the field ("topic", "text", "attachments", "recipient",
+  // "co_teacher_id"); PERMISSION_DENIED "student" or "recipient"; FAILED_PRECONDITION "duty_over" when the duty has ended meanwhile.
+  rpc StartThread(StartThreadRequest) returns (StartThreadResponse);
+  // Writes in a conversation. PERMISSION_DENIED "thread"; INVALID_ARGUMENT "text", "attachments"; FAILED_PRECONDITION with the reason
+  // nobody would read it: "teacher_gone", "duty_over", "family_gone".
+  rpc SendMessage(SendMessageRequest) returns (SendMessageResponse);
+  // Notes that the caller has read a conversation up to a message; an earlier one changes nothing. PERMISSION_DENIED "thread".
+  rpc MarkThreadRead(MarkThreadReadRequest) returns (MarkThreadReadResponse);
+  // The quiet hours of the caller, who is a teacher, and those of the school. PERMISSION_DENIED for everyone else.
+  rpc GetQuietHours(GetQuietHoursRequest) returns (GetQuietHoursResponse);
+  // Sets the caller's own quiet hours, or takes those of the school again; messages that wait already keep their time.
+  // INVALID_ARGUMENT "quiet_hours"; ABORTED "stale" when she saved in another tab since; PERMISSION_DENIED for everyone but teachers.
+  rpc SetQuietHours(SetQuietHoursRequest) returns (SetQuietHoursResponse);
+  // The caller's absences that run or come, and the teachers who can stand in for her. PERMISSION_DENIED for everyone but teachers.
+  rpc GetOutOfOffice(GetOutOfOfficeRequest) returns (GetOutOfOfficeResponse);
+  // Enters or changes an absence of the caller, or takes it back; the delegate is told. A delegate who is away herself on some of the days is a
+  // question (delegate_away) and no refusal. INVALID_ARGUMENT names the field ("first_day", "last_day", "delegate_id", "reply") or "overlap"
+  // (two absences on one day); ABORTED "stale" when she saved in another tab since; PERMISSION_DENIED for everyone but teachers.
+  rpc SetOutOfOffice(SetOutOfOfficeRequest) returns (SetOutOfOfficeResponse);
+}
+
+// When messages to a teacher wait.
+message QuietHours {
+  // The beginning at night, "17:30"; empty without quiet hours at night.
+  string from = 1;
+  // The end, "07:30", on the next day when it is before the beginning; empty as the beginning.
+  string until = 2;
+  // Saturday and Sunday are quiet all day.
+  bool weekend = 3;
+}
+
+// Whom a family writes to.
+enum RecipientKind {
+  // Not said.
+  RECIPIENT_KIND_UNSPECIFIED = 0;
+  // A teacher of the child.
+  RECIPIENT_KIND_TEACHER = 1;
+  // The office, for everything administrative.
+  RECIPIENT_KIND_OFFICE = 2;
+  // Finance, for invoices.
+  RECIPIENT_KIND_FINANCE = 3;
+  // Whoever is on a duty that is running; the message is urgent and reaches them at once.
+  RECIPIENT_KIND_DUTY = 4;
+  // A guardian, or the student herself: the staff write to her.
+  RECIPIENT_KIND_FAMILY = 5;
+}
+
+// What a teacher is to the child.
+enum TeacherPart {
+  // Not said.
+  TEACHER_PART_UNSPECIFIED = 0;
+  // The class teacher.
+  TEACHER_PART_CLASS = 1;
+  // The coach.
+  TEACHER_PART_COACH = 2;
+  // She teaches the child in this school year.
+  TEACHER_PART_SUBJECT = 3;
+}
+
+// Someone the caller can write to.
+message Recipient {
+  // What she is.
+  RecipientKind kind = 1;
+  // Her account, for a teacher and a family.
+  string user_id = 2;
+  // The duty, as its feature names it.
+  string duty = 3;
+  // Her name, or that of the duty; empty for the office and finance.
+  string name = 4;
+  // What the teacher is to the child.
+  repeated TeacherPart parts = 5;
+  // Her quiet hours last until then; unset when a message arrives at once.
+  google.protobuf.Timestamp quiet_until = 6;
+  // When the duty ends.
+  google.protobuf.Timestamp duty_until = 7;
+  // Who is on the duty.
+  repeated string on_duty = 8;
+  // She is away until this day, included; unset otherwise.
+  schulkern.common.v1.LocalDate away_until = 9;
+  // Who reads and answers for her when a message arrives; quiet_until then is the end of this colleague's quiet hours.
+  string deputy = 10;
+  // Nobody can read for her until she is back: a message waits until quiet_until.
+  bool waits = 11;
+}
+
+// A message as the caller reads it.
+message Message {
+  // The message.
+  string id = 1;
+  // Who wrote it; empty when the account is gone.
+  string author_name = 2;
+  // The caller wrote it.
+  bool own = 3;
+  // The family wrote it; false: the school.
+  bool from_family = 4;
+  // The text.
+  string text = 5;
+  // Its files.
+  repeated Attachment attachments = 6;
+  // It went to whoever was on duty at once.
+  bool urgent = 7;
+  // When it was sent; for whoever got it later, when it arrived.
+  google.protobuf.Timestamp at = 8;
+  // To its author: whom it has not reached yet, because of their quiet hours.
+  repeated Waiting waiting = 9;
+  // The automatic answer of a teacher who is away.
+  bool automatic = 10;
+  // The teacher its author stood in for; empty otherwise.
+  string stands_in_for = 11;
+}
+
+// Somebody a message has not reached yet.
+message Waiting {
+  // Her name.
+  string name = 1;
+  // When it reaches her.
+  google.protobuf.Timestamp until = 2;
+  // It waits for the end of her absence, because nobody can read for her.
+  bool away = 3;
+}
+
+// A conversation in the list.
+message ThreadRow {
+  // The conversation.
+  string id = 1;
+  // What it is about.
+  string topic = 2;
+  // The child's first name for the family, the whole name for the staff.
+  string child = 3;
+  // The other side: the teacher, the family's name, or that of the duty; empty for the office and finance.
+  string with = 4;
+  // What the other side of a family is; RECIPIENT_KIND_FAMILY for the staff.
+  RecipientKind with_kind = 5;
+  // The newest message, shortened.
+  string last = 6;
+  // Who wrote it; empty when the account is gone.
+  string last_author = 7;
+  // The caller wrote it.
+  bool last_own = 8;
+  // When it reached the caller.
+  google.protobuf.Timestamp at = 9;
+  // There is a message she has not read.
+  bool unread = 10;
+  // The newest message is urgent.
+  bool urgent = 11;
+  // The teacher the caller stands in for here; empty for her own conversations.
+  string stands_in_for = 12;
+}
+
+// Asks for the conversations.
+message ListThreadsRequest {
+  // The view the person chose; it narrows somebody with several roles.
+  schulkern.core.v1.Role view = 1;
+  // How many; 0 for 50, at most 500.
+  int32 limit = 2;
+}
+
+// The conversations.
+message ListThreadsResponse {
+  // The newest first.
+  repeated ThreadRow threads = 1;
+  // There are more.
+  bool more = 2;
+  // The duties the caller is on now.
+  repeated Recipient duties = 3;
+  // The colleagues the caller stands in for today: their name, and until when they are away.
+  repeated Recipient stands_in_for = 4;
+}
+
+// Asks for a conversation.
+message GetThreadRequest {
+  // The conversation.
+  string thread_id = 1;
+  // The view the person chose.
+  schulkern.core.v1.Role view = 2;
+  // How many of the newest messages; 0 for 50, at most 500.
+  int32 limit = 3;
+}
+
+// Why nobody would read another message.
+enum ThreadClosed {
+  // It is open.
+  THREAD_CLOSED_UNSPECIFIED = 0;
+  // The teacher does not teach the child any more, or has left.
+  THREAD_CLOSED_TEACHER = 1;
+  // The duty is over.
+  THREAD_CLOSED_DUTY = 2;
+  // The guardian may not write about the child any more, or the account is locked.
+  THREAD_CLOSED_FAMILY = 3;
+}
+
+// A conversation.
+message GetThreadResponse {
+  // The conversation, as in the list.
+  ThreadRow thread = 1;
+  // The messages, the oldest first.
+  repeated Message messages = 2;
+  // There are earlier ones.
+  bool earlier = 3;
+  // The other teachers who take part now, each with who reads for her and when.
+  repeated Recipient reads_along = 4;
+  // The school admin reads along.
+  bool with_admin = 5;
+  // Nobody would read another message.
+  ThreadClosed closed = 6;
+  // The other side as it would get the next message: the teacher it was written to, or whoever of its teachers still reads it.
+  Recipient recipient = 7;
+  // The media types of the files the school allows.
+  repeated string attachment_types = 8;
+  // The largest file in megabytes.
+  int32 attachment_max_mb = 9;
+  // The teacher it was written to, when she does not read it any more and a colleague still does.
+  string former_teacher = 10;
+  // For a stand-in: the teacher who alone sees what was written before her absence; empty when there is nothing.
+  string earlier_only = 11;
+}
+
+// Asks whom the caller can write to.
+message GetThreadFormRequest {
+  // The view the person chose.
+  schulkern.core.v1.Role view = 1;
+  // The child; empty for the first one of a family.
+  string student_id = 2;
+}
+
+// Whom the caller can write to.
+message GetThreadFormResponse {
+  // The children she can write about, by name.
+  repeated AudienceStudent students = 1;
+  // The child the recipients are for; empty before the staff chose one.
+  string student_id = 2;
+  // Whom she can write to about the child.
+  repeated Recipient recipients = 3;
+  // Guardians the staff cannot write to, because they were never invited.
+  repeated string without_access = 4;
+  // The media types of the files the school allows.
+  repeated string attachment_types = 5;
+  // The largest file in megabytes.
+  int32 attachment_max_mb = 6;
+}
+
+// Begins a conversation.
+message StartThreadRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The view the person chose.
+  schulkern.core.v1.Role view = 2;
+  // The child it is about.
+  string student_id = 3;
+  // Whom it goes to; the kind, with the account or the duty.
+  Recipient recipient = 4;
+  // A second teacher of the child who reads along; only with a teacher.
+  string co_teacher_id = 5;
+  // The school admin reads along; only with a teacher.
+  bool with_admin = 6;
+  // What it is about, 1 to 80 characters.
+  string topic = 7;
+  // The message, 1 to 4000 characters.
+  string text = 8;
+  // The files, uploaded before, at most 5.
+  repeated string attachment_ids = 9;
+}
+
+// The new conversation.
+message StartThreadResponse {
+  // The conversation.
+  string thread_id = 1;
+}
+
+// Writes in a conversation.
+message SendMessageRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The conversation.
+  string thread_id = 2;
+  // The view the person chose.
+  schulkern.core.v1.Role view = 3;
+  // The message, 1 to 4000 characters.
+  string text = 4;
+  // The files, uploaded before, at most 5.
+  repeated string attachment_ids = 5;
+}
+
+// The message was stored.
+message SendMessageResponse {
+  // The message.
+  string message_id = 1;
+}
+
+// Notes what was read.
+message MarkThreadReadRequest {
+  // The conversation.
+  string thread_id = 1;
+  // The view the person chose.
+  schulkern.core.v1.Role view = 2;
+  // The newest message she saw.
+  string message_id = 3;
+}
+
+// Noted.
+message MarkThreadReadResponse {}
+
+// Asks for the quiet hours.
+message GetQuietHoursRequest {}
+
+// The quiet hours.
+message GetQuietHoursResponse {
+  // Those of the school.
+  QuietHours school = 1;
+  // The teacher's own; unset while those of the school hold for her.
+  QuietHours own = 2;
+  // The version to send with a change; 0 without own ones.
+  int64 version = 3;
+}
+
+// Sets the quiet hours.
+message SetQuietHoursRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The version that was read.
+  int64 version = 2;
+  // Her own; unset for those of the school.
+  QuietHours own = 3;
+}
+
+// The quiet hours as saved.
+message SetQuietHoursResponse {
+  // As GetQuietHours answers.
+  GetQuietHoursResponse quiet_hours = 1;
+}
+
+// A time a teacher is away.
+message Absence {
+  // The first day.
+  schulkern.common.v1.LocalDate first_day = 1;
+  // The last day, included.
+  schulkern.common.v1.LocalDate last_day = 2;
+  // The teacher who reads and answers for her; empty once that account is deleted.
+  string delegate_id = 3;
+  // Her name; ignored on input.
+  string delegate_name = 4;
+  // The automatic answer in the teacher's own words, at most 500 characters, with {Datum} for the last day and {Vertretung} for the delegate;
+  // empty for the text of the school.
+  string reply = 5;
+  // Its ID; empty for a new one.
+  string id = 6;
+  // The version that was read; 0 for a new one.
+  int64 version = 7;
+  // The delegate has no active account as a teacher any more: messages wait for the teacher. Ignored on input.
+  bool delegate_gone = 8;
+  // The delegate is away herself from this day, within these days: messages wait then. Unset otherwise; ignored on input.
+  schulkern.common.v1.LocalDate delegate_away_from = 9;
+  // Until this day.
+  schulkern.common.v1.LocalDate delegate_away_until = 10;
+}
+
+// Asks for the caller's absences.
+message GetOutOfOfficeRequest {}
+
+// The caller's absences.
+message GetOutOfOfficeResponse {
+  // Those that run or come, by day.
+  repeated Absence absences = 1;
+  // The teachers who can stand in for her.
+  repeated AudienceOption teachers = 2;
+  // The text of the school in her language, with {Datum} for the last day and {Vertretung} for the delegate.
+  string school_reply = 3;
+}
+
+// Enters, changes or takes back an absence.
+message SetOutOfOfficeRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The absence.
+  Absence absence = 2;
+  // Take it back: from now on she reads again.
+  bool remove = 3;
+  // Save it although the delegate is away herself on some of the days.
+  bool anyway = 4;
+}
+
+// The absences as saved.
+message SetOutOfOfficeResponse {
+  // As GetOutOfOffice answers.
+  GetOutOfOfficeResponse out_of_office = 1;
+  // Nothing was saved: the delegate is away herself on these days. The same request with anyway saves it.
+  Absence delegate_away = 2;
+}
+
+// Live event: a conversation of the person changed, or who may read one.
+message MessagesChanged {
+  // The conversation; empty when it may be any.
+  string thread_id = 1;
+}

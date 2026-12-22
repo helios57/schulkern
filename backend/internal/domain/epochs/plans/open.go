@@ -59,6 +59,7 @@ func RegisterTopic() {
 	for _, kind := range []string{KindSelfProposed, KindSelfResubmitted, KindSelfApproved, KindSelfRevision} {
 		notify.RegisterTopic(kind, i18n.NoticeTopicSelfModule)
 	}
+	notify.RegisterTopic(KindGridRule, i18n.NoticeTopicUnlock)
 	notify.RegisterTopic(KindGridUnlock, i18n.NoticeTopicUnlock)
 	notify.RegisterTopic(KindGridUnlocks, i18n.NoticeTopicUnlock)
 	notify.RegisterTopic(KindPlanReminder, i18n.NoticeTopicPlanReminder)
