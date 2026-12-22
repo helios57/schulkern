@@ -294,7 +294,7 @@ const ActionEnrolmentsRead Action = "epochs.enrolments.read"
 const ActionEnrolmentsWrite Action = "epochs.enrolments.write"
 
 // ActionStudentLevel is setting a student's level by hand and resetting it (MasterDataService.SetStudentLevel, slice
-// 2D.15): the PROFILES §3 row "A student's level by hand for the school year", ◐ own coachees for a teacher (only with
+// 2D.15): the PROFILES §3 row "A student's level by hand from a day of the school year on", ◐ own coachees for a teacher (only with
 // the feature epochs on, the service decides both), ✓ school admin. The secretary and everyone else are denied.
 const ActionStudentLevel Action = "people.student_level"
 

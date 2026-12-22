@@ -4660,7 +4660,7 @@
    "warnings": false,
    "rights": {
     "action": "people.student_level",
-    "row": "A student's level by hand for the school year",
+    "row": "A student's level by hand from a day of the school year on",
     "roles": [
      "TEACHER",
      "SCHOOL_ADMIN"

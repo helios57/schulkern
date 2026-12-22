@@ -17991,7 +17991,7 @@
     },
     "/api/v1/schulkern.core.v1.MasterDataService/SetStudentLevel": {
       "post": {
-        "description": "Sets a student's level by hand from from_day on until the end of the current school year, or, with an empty level_id, resets it from that day on to the level of her grade (issue #361). It takes the place of everything set for that day or later; what held before stays, and an epoch that began before the day keeps its level. Her coach (with `epochs` on) and the school admin; everyone else, a teacher who is not her coach and the coach with `epochs` off get PERMISSION_DENIED. NOT_FOUND for a student not enrolled today, INVALID_ARGUMENT \"level_id\" for an unknown level and \"from_day\" for a day outside the current school year, FAILED_PRECONDITION \"same_level\" when nothing would change; the reasons of PERMISSION_DENIED are \"not allowed\", \"only the school admin\" (a coach while `epochs` is off) and \"not her coachee\". One audit row; the family is told, and the coach when someone else acted; her grid, and with it her live scopes, follow.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"A student's level by hand for the school year\" of PROFILES §3).",
+        "description": "Sets a student's level by hand from from_day on until the end of the current school year, or, with an empty level_id, resets it from that day on to the level of her grade (issue #361). It takes the place of everything set for that day or later; what held before stays, and an epoch that began before the day keeps its level. Her coach (with `epochs` on) and the school admin; everyone else, a teacher who is not her coach and the coach with `epochs` off get PERMISSION_DENIED. NOT_FOUND for a student not enrolled today, INVALID_ARGUMENT \"level_id\" for an unknown level and \"from_day\" for a day outside the current school year, FAILED_PRECONDITION \"same_level\" when nothing would change; the reasons of PERMISSION_DENIED are \"not allowed\", \"only the school admin\" (a coach while `epochs` is off) and \"not her coachee\". One audit row; the family is told, and the coach when someone else acted; her grid, and with it her live scopes, follow.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"A student's level by hand from a day of the school year on\" of PROFILES §3).",
         "operationId": "MasterDataService_SetStudentLevel",
         "parameters": [
           {
@@ -18065,7 +18065,7 @@
           "FAILED_PRECONDITION"
         ],
         "x-schulkern-command": true,
-        "x-schulkern-profiles-row": "A student's level by hand for the school year",
+        "x-schulkern-profiles-row": "A student's level by hand from a day of the school year on",
         "x-schulkern-read-only": false,
         "x-schulkern-reasons": [
           "level_id",
