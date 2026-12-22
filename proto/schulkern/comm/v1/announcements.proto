@@ -185,10 +185,12 @@ message Photo {
   repeated string student_names = 3;
   // It is hidden from everyone, because a child on it has no consent any more; the families get no hidden photo at all. Ignored on input.
   bool hidden = 4;
-  // Since when it is hidden. Ignored on input.
+  // Since when a consent is revoked; unset for another reason. Ignored on input.
   google.protobuf.Timestamp hidden_since = 5;
   // The author looked, and one recognises nobody. A photo is published only with this or with children.
   bool nobody = 6;
+  // It is hidden because a family of another class reads the announcement now, and the consent for the school is missing. Ignored on input.
+  bool hidden_wider = 7;
 }
 
 // What a consent form asks.
@@ -291,9 +293,10 @@ message LateRequest {
 
 // One field of a published announcement that was changed.
 message FieldChange {
-  // The field: "title", "text", "day", "starts_at", "ends_at", "place", "register_until", "attachments", "questions", "registration".
+  // The field: "title", "text", "day", "starts_at", "ends_at", "place", "register_until", "attachments", "questions", "registration",
+  // "photos", "consent_question", "answer_until".
   string field = 1;
-  // The old value; days as "2026-10-06"; empty for a text, a file or the questions.
+  // The old value; days as "2026-10-06"; empty for a text, a file, the photos or a question.
   string before = 2;
   // The new value, as before.
   string after = 3;
@@ -349,8 +352,6 @@ message Announcement {
   bool answered = 17;
   // The children of the group of a draft, for whoever may change it; also those who can no longer be chosen.
   repeated AudienceStudent group = 18;
-  // The name of the photo audience of the published photos; empty without photos.
-  string photo_audience = 19;
 }
 
 // An announcement in a list.

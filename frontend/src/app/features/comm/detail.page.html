@@ -72,7 +72,7 @@
         </ul>
         <p class="sk-xs sk-muted sk-m0">{{ i18n.t('comm.photos.private') }}</p>
       }
-      @if (hidden(); as text) {
+      @for (text of hidden(); track $index) {
         <div class="sk-row sk-row--info" role="note" data-e2e="comm.item.hidden">
           <sk-icon name="info" /><span class="sk-grow">{{ text }}</span>
         </div>

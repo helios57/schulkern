@@ -12,7 +12,7 @@ import (
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 )
 
-// The photos of a letter (REQ-CUST-COMM-013): each with the children one recognises. A letter with a photo of a child whose family did not
+// The photos of an announcement (REQ-CUST-COMM-013): each with the children one recognises. A letter with a photo of a child whose family did not
 // consent to its audience is not published, and only the author reads which child it is.
 
 const (
@@ -96,25 +96,11 @@ func keepPhotos(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Ti
 	return nil
 }
 
-// checkPhotos fixes how far the photos of an announcement go and returns the children without consent for that. A letter to one class
-// stays in it for the children of that class; any other goes to the school.
+// checkPhotos returns the children on photos without consent for whoever reads the announcement (photo_reach).
 //
 // A photo without a word about who is on it is refused. What was published before with the same children is not asked again: such a photo
 // is hidden, and a change of the text need not name anybody.
 func checkPhotos(ctx context.Context, tx pgx.Tx, now time.Time, id string, before []photo) ([]*commv1.MissingConsent, error) {
-	day, err := schoolDay(ctx, tx, dayOf(now))
-	if err != nil {
-		return nil, err
-	}
-	if _, err := tx.Exec(ctx, `
-		UPDATE announcements a SET photo_reach = CASE WHEN (
-			SELECT count(DISTINCT e.class_id) FROM (
-				SELECT student_id FROM announcement_students WHERE announcement_id = a.announcement_id AND left_on IS NULL
-				UNION SELECT t.student_id FROM photo_tags t JOIN announcement_attachments f USING (attachment_id) WHERE f.announcement_id = a.announcement_id) x
-			JOIN student_enrollments e ON e.student_id = x.student_id AND e.active_period @> $2::date) = 1 AND a.audience_kind NOT IN ('SCHOOL', 'LEVELS') THEN coalesce(a.photo_reach, 'CLASS') ELSE 'SCHOOL' END
-		WHERE announcement_id = $1::uuid`, id, iso(day)); err != nil {
-		return nil, err
-	}
 	var open bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM announcement_attachments f WHERE f.announcement_id = $1::uuid AND f.photo AND NOT f.nobody
 		AND NOT EXISTS (SELECT 1 FROM photo_tags t WHERE t.attachment_id = f.attachment_id))`, id).Scan(&open); err != nil {
@@ -130,10 +116,10 @@ func checkPhotos(ctx context.Context, tx pgx.Tx, now time.Time, id string, befor
 		}
 	}
 	rows, err := tx.Query(ctx, `
-		SELECT f.attachment_id::text, (SELECT count(*) FROM announcement_attachments x WHERE x.announcement_id = f.announcement_id AND x.photo AND x.position <= f.position), s.first_name || ' ' || s.last_name, coalesce(p.name, '')
+		SELECT f.attachment_id::text, (SELECT count(*) FROM announcement_attachments x WHERE x.announcement_id = f.announcement_id AND x.photo AND x.position <= f.position), s.first_name || ' ' || s.last_name, p.name
 		FROM announcements a JOIN announcement_attachments f USING (announcement_id) JOIN photo_tags t USING (attachment_id) JOIN students s USING (student_id)
-		LEFT JOIN photo_audiences p ON p.reach = a.photo_reach
-		WHERE a.announcement_id = $1::uuid AND photo_consent(t.student_id, a.photo_reach, $2::date) IS NOT TRUE
+		JOIN photo_audiences p ON p.reach = photo_reach(a.announcement_id, t.student_id, $2::date)
+		WHERE a.announcement_id = $1::uuid AND photo_consent(t.student_id, p.reach, $2::date) IS NOT TRUE
 		  AND NOT EXISTS (SELECT 1 FROM unnest($3::uuid[], $4::uuid[]) k(photo, student) WHERE k.photo = t.attachment_id AND k.student = t.student_id)
 		ORDER BY f.position, s.last_name, s.first_name`, id, iso(dayOf(now)), known, whom)
 	if err != nil {
@@ -145,21 +131,26 @@ func checkPhotos(ctx context.Context, tx pgx.Tx, now time.Time, id string, befor
 	})
 }
 
-// photosOf reads the photos of an announcement: everybody who reads it gets those that are shown; its author also reads who is on them
-// and how many are hidden, never because of whom.
+// photosOf reads the photos of an announcement: everybody who reads it gets those that are shown; its author also reads who is on them,
+// which are hidden and why (since when a consent is revoked, or that somebody of another class reads them now), never because of whom.
 func photosOf(ctx context.Context, tx pgx.Tx, today time.Time, id string, manages bool) ([]*commv1.Photo, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT f.attachment_id::text, photo_hidden(f.attachment_id, $2::date), (SELECT max(c.decided_at) FROM photo_tags t JOIN photo_consents c ON c.student_id = t.student_id AND c.reach = a.photo_reach AND NOT c.granted
-		        WHERE t.attachment_id = f.attachment_id), ARRAY(SELECT t.student_id::text FROM photo_tags t JOIN students s USING (student_id) WHERE t.attachment_id = f.attachment_id ORDER BY s.last_name, s.first_name),
-		       ARRAY(SELECT s.first_name || ' ' || s.last_name FROM photo_tags t JOIN students s USING (student_id) WHERE t.attachment_id = f.attachment_id ORDER BY s.last_name, s.first_name), f.nobody
-		FROM announcement_attachments f JOIN announcements a USING (announcement_id) WHERE f.announcement_id = $1::uuid AND f.photo ORDER BY f.position, f.attachment_id`, id, iso(today))
+		SELECT f.attachment_id::text, photo_hidden(f.attachment_id, $2::date), x.since, coalesce(x.wider, false), coalesce(x.ids, '{}'), coalesce(x.names, '{}'), f.nobody
+		FROM announcement_attachments f LEFT JOIN LATERAL (
+			SELECT array_agg(s.student_id::text ORDER BY s.last_name, s.first_name) AS ids, array_agg(s.first_name || ' ' || s.last_name ORDER BY s.last_name, s.first_name) AS names,
+			       bool_or(t.reach = 'SCHOOL' AND photo_consent(t.student_id, 'SCHOOL', $2::date) IS NULL AND photo_consent(t.student_id, 'CLASS', $2::date)) AS wider,
+			       max((SELECT max(c.decided_at) FROM photo_consents c WHERE c.student_id = t.student_id AND c.reach = t.reach AND NOT c.granted)) AS since
+			FROM (SELECT student_id, photo_reach(f.announcement_id, student_id, $2::date) AS reach FROM photo_tags WHERE attachment_id = f.attachment_id) t
+			JOIN students s USING (student_id)) x ON true
+		WHERE f.announcement_id = $1::uuid AND f.photo ORDER BY f.position, f.attachment_id`, id, iso(today))
 	if err != nil {
 		return nil, err
 	}
 	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*commv1.Photo, error) {
 		x := &commv1.Photo{}
 		var since *time.Time
-		err := r.Scan(&x.AttachmentId, &x.Hidden, &since, &x.StudentIds, &x.StudentNames, &x.Nobody)
+		err := r.Scan(&x.AttachmentId, &x.Hidden, &since, &x.HiddenWider, &x.StudentIds, &x.StudentNames, &x.Nobody)
+		x.HiddenWider = x.Hidden && x.HiddenWider
 		if x.Hidden && since != nil {
 			x.HiddenSince = timestamppb.New(*since)
 		}
@@ -173,4 +164,23 @@ func photosOf(ctx context.Context, tx pgx.Tx, today time.Time, id string, manage
 		x.StudentIds, x.StudentNames, x.Nobody = nil, nil, false
 	}
 	return list, nil
+}
+
+// photosLive tells the open pages of the announcements whose photos show one of the students that something may be hidden or shown now.
+func (s *Service) photosLive(ctx context.Context, tx pgx.Tx, now time.Time, students []string) error {
+	rows, err := tx.Query(ctx, selectRecord+` WHERE a.state = 'PUBLISHED' AND EXISTS (
+		SELECT 1 FROM announcement_attachments f JOIN photo_tags t USING (attachment_id) WHERE f.announcement_id = a.announcement_id AND t.student_id = ANY($1::uuid[]))`, students)
+	if err != nil {
+		return err
+	}
+	shown, err := pgx.CollectRows(rows, scanRecord)
+	if err != nil {
+		return err
+	}
+	for _, a := range shown {
+		if err := s.changed(ctx, tx, now, a); err != nil {
+			return err
+		}
+	}
+	return nil
 }

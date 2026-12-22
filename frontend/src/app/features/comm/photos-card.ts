@@ -24,6 +24,8 @@ export class PhotosCard {
   readonly photos = input.required<readonly DraftPhoto[]>();
   readonly students = input.required<readonly AudienceStudent[]>();
   readonly missing = input<readonly MissingConsent[]>([]);
+  /** The formats the school allows. */
+  readonly types = input.required<readonly string[]>();
   readonly changed = output<readonly DraftPhoto[]>();
   protected readonly i18n = inject(I18n);
   private readonly files = inject(Files);
@@ -104,7 +106,7 @@ export class PhotosCard {
     const added: DraftPhoto[] = [];
     for (const file of chosen) {
       try {
-        added.push({ id: (await this.files.uploadPhoto(file)).id, nobody: false, children: [] });
+        added.push({ id: (await this.files.uploadPhoto(file, this.types())).id, nobody: false, children: [] });
       } catch (error) {
         this.refused.set({ name: file.name, type: error instanceof FileRefused && error.problem === 'type' });
       }

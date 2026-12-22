@@ -52,8 +52,8 @@ type ConsentServiceClient interface {
 	// PERMISSION_DENIED "student" without consent authority or for a child the form did not reach; NOT_FOUND "announcement";
 	// FAILED_PRECONDITION "no_consent" for another kind of announcement and for a cancelled one; INVALID_ARGUMENT as SetPhotoConsent.
 	AnswerConsent(ctx context.Context, in *AnswerConsentRequest, opts ...grpc.CallOption) (*AnswerConsentResponse, error)
-	// The photos to take down outside Schulkern, because the consent for the public was revoked; for the office. The open ones first, at most
-	// 100. PERMISSION_DENIED for everybody else.
+	// The photos to take down outside Schulkern, because the consent for the public ended: by a no, by another text or with the right of whoever
+	// gave it; for the office. The open ones first, at most 100. PERMISSION_DENIED for everybody else.
 	ListTakedowns(ctx context.Context, in *ListTakedownsRequest, opts ...grpc.CallOption) (*ListTakedownsResponse, error)
 	// Notes that the office looked and took down what it could. FAILED_PRECONDITION "done" when a colleague was faster or the consent holds
 	// again; INVALID_ARGUMENT "takedown_id".
@@ -139,8 +139,8 @@ type ConsentServiceServer interface {
 	// PERMISSION_DENIED "student" without consent authority or for a child the form did not reach; NOT_FOUND "announcement";
 	// FAILED_PRECONDITION "no_consent" for another kind of announcement and for a cancelled one; INVALID_ARGUMENT as SetPhotoConsent.
 	AnswerConsent(context.Context, *AnswerConsentRequest) (*AnswerConsentResponse, error)
-	// The photos to take down outside Schulkern, because the consent for the public was revoked; for the office. The open ones first, at most
-	// 100. PERMISSION_DENIED for everybody else.
+	// The photos to take down outside Schulkern, because the consent for the public ended: by a no, by another text or with the right of whoever
+	// gave it; for the office. The open ones first, at most 100. PERMISSION_DENIED for everybody else.
 	ListTakedowns(context.Context, *ListTakedownsRequest) (*ListTakedownsResponse, error)
 	// Notes that the office looked and took down what it could. FAILED_PRECONDITION "done" when a colleague was faster or the consent holds
 	// again; INVALID_ARGUMENT "takedown_id".

@@ -557,10 +557,12 @@ type Photo struct {
 	StudentNames []string `protobuf:"bytes,3,rep,name=student_names,json=studentNames,proto3" json:"student_names,omitempty"`
 	// It is hidden from everyone, because a child on it has no consent any more; the families get no hidden photo at all. Ignored on input.
 	Hidden bool `protobuf:"varint,4,opt,name=hidden,proto3" json:"hidden,omitempty"`
-	// Since when it is hidden. Ignored on input.
+	// Since when a consent is revoked; unset for another reason. Ignored on input.
 	HiddenSince *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=hidden_since,json=hiddenSince,proto3" json:"hidden_since,omitempty"`
 	// The author looked, and one recognises nobody. A photo is published only with this or with children.
-	Nobody        bool `protobuf:"varint,6,opt,name=nobody,proto3" json:"nobody,omitempty"`
+	Nobody bool `protobuf:"varint,6,opt,name=nobody,proto3" json:"nobody,omitempty"`
+	// It is hidden because a family of another class reads the announcement now, and the consent for the school is missing. Ignored on input.
+	HiddenWider   bool `protobuf:"varint,7,opt,name=hidden_wider,json=hiddenWider,proto3" json:"hidden_wider,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -633,6 +635,13 @@ func (x *Photo) GetHiddenSince() *timestamppb.Timestamp {
 func (x *Photo) GetNobody() bool {
 	if x != nil {
 		return x.Nobody
+	}
+	return false
+}
+
+func (x *Photo) GetHiddenWider() bool {
+	if x != nil {
+		return x.HiddenWider
 	}
 	return false
 }
@@ -1195,9 +1204,10 @@ func (x *LateRequest) GetAnswers() []bool {
 // One field of a published announcement that was changed.
 type FieldChange struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The field: "title", "text", "day", "starts_at", "ends_at", "place", "register_until", "attachments", "questions", "registration".
+	// The field: "title", "text", "day", "starts_at", "ends_at", "place", "register_until", "attachments", "questions", "registration",
+	// "photos", "consent_question", "answer_until".
 	Field string `protobuf:"bytes,1,opt,name=field,proto3" json:"field,omitempty"`
-	// The old value; days as "2026-10-06"; empty for a text, a file or the questions.
+	// The old value; days as "2026-10-06"; empty for a text, a file, the photos or a question.
 	Before string `protobuf:"bytes,2,opt,name=before,proto3" json:"before,omitempty"`
 	// The new value, as before.
 	After         string `protobuf:"bytes,3,opt,name=after,proto3" json:"after,omitempty"`
@@ -1367,9 +1377,7 @@ type Announcement struct {
 	// A family has answered: the questions and the registration are fixed. Only for whoever manages it.
 	Answered bool `protobuf:"varint,17,opt,name=answered,proto3" json:"answered,omitempty"`
 	// The children of the group of a draft, for whoever may change it; also those who can no longer be chosen.
-	Group []*AudienceStudent `protobuf:"bytes,18,rep,name=group,proto3" json:"group,omitempty"`
-	// The name of the photo audience of the published photos; empty without photos.
-	PhotoAudience string `protobuf:"bytes,19,opt,name=photo_audience,json=photoAudience,proto3" json:"photo_audience,omitempty"`
+	Group         []*AudienceStudent `protobuf:"bytes,18,rep,name=group,proto3" json:"group,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1528,13 +1536,6 @@ func (x *Announcement) GetGroup() []*AudienceStudent {
 		return x.Group
 	}
 	return nil
-}
-
-func (x *Announcement) GetPhotoAudience() string {
-	if x != nil {
-		return x.PhotoAudience
-	}
-	return ""
 }
 
 // An announcement in a list.
@@ -3859,7 +3860,7 @@ const file_schulkern_comm_v1_announcements_proto_rawDesc = "" +
 	"\x05event\x18\x05 \x01(\v2\x1f.schulkern.comm.v1.EventDetailsR\x05event\x12%\n" +
 	"\x0eattachment_ids\x18\x06 \x03(\tR\rattachmentIds\x120\n" +
 	"\x06photos\x18\a \x03(\v2\x18.schulkern.comm.v1.PhotoR\x06photos\x12;\n" +
-	"\aconsent\x18\b \x01(\v2!.schulkern.comm.v1.ConsentDetailsR\aconsent\"\xe1\x01\n" +
+	"\aconsent\x18\b \x01(\v2!.schulkern.comm.v1.ConsentDetailsR\aconsent\"\x84\x02\n" +
 	"\x05Photo\x12#\n" +
 	"\rattachment_id\x18\x01 \x01(\tR\fattachmentId\x12\x1f\n" +
 	"\vstudent_ids\x18\x02 \x03(\tR\n" +
@@ -3867,7 +3868,8 @@ const file_schulkern_comm_v1_announcements_proto_rawDesc = "" +
 	"\rstudent_names\x18\x03 \x03(\tR\fstudentNames\x12\x16\n" +
 	"\x06hidden\x18\x04 \x01(\bR\x06hidden\x12=\n" +
 	"\fhidden_since\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\vhiddenSince\x12\x16\n" +
-	"\x06nobody\x18\x06 \x01(\bR\x06nobody\"\x89\x01\n" +
+	"\x06nobody\x18\x06 \x01(\bR\x06nobody\x12!\n" +
+	"\fhidden_wider\x18\a \x01(\bR\vhiddenWider\"\x89\x01\n" +
 	"\x0eConsentDetails\x12\x1a\n" +
 	"\bquestion\x18\x01 \x01(\tR\bquestion\x12A\n" +
 	"\fanswer_until\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\vanswerUntil\x12\x18\n" +
@@ -3928,7 +3930,7 @@ const file_schulkern_comm_v1_announcements_proto_rawDesc = "" +
 	"\x02at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x12\x17\n" +
 	"\aby_name\x18\x02 \x01(\tR\x06byName\x126\n" +
 	"\x06fields\x18\x03 \x03(\v2\x1e.schulkern.comm.v1.FieldChangeR\x06fields\x12\x18\n" +
-	"\amessage\x18\x04 \x01(\tR\amessage\"\xdc\x06\n" +
+	"\amessage\x18\x04 \x01(\tR\amessage\"\xb5\x06\n" +
 	"\fAnnouncement\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x03R\aversion\x12:\n" +
@@ -3949,8 +3951,7 @@ const file_schulkern_comm_v1_announcements_proto_rawDesc = "" +
 	"\x04over\x18\x0f \x01(\bR\x04over\x12\x18\n" +
 	"\amanages\x18\x10 \x01(\bR\amanages\x12\x1a\n" +
 	"\banswered\x18\x11 \x01(\bR\banswered\x128\n" +
-	"\x05group\x18\x12 \x03(\v2\".schulkern.comm.v1.AudienceStudentR\x05group\x12%\n" +
-	"\x0ephoto_audience\x18\x13 \x01(\tR\rphotoAudience\"\xe2\x05\n" +
+	"\x05group\x18\x12 \x03(\v2\".schulkern.comm.v1.AudienceStudentR\x05group\"\xe2\x05\n" +
 	"\x0fAnnouncementRow\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x127\n" +
 	"\x04kind\x18\x02 \x01(\x0e2#.schulkern.comm.v1.AnnouncementKindR\x04kind\x12:\n" +

@@ -2892,7 +2892,8 @@
        ],
        "hidden": "\u003ctrue or false: ask the person\u003e",
        "hiddenSince": "\u003ctime, RFC 3339\u003e",
-       "nobody": "\u003ctrue or false: ask the person\u003e"
+       "nobody": "\u003ctrue or false: ask the person\u003e",
+       "hiddenWider": "\u003ctrue or false: ask the person\u003e"
       }
      ],
      "consent": {
@@ -2904,7 +2905,7 @@
     "message": "\u003cfree text from the person\u003e",
     "askAgain": "\u003ctrue or false: ask the person\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"announcementId\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\",\"content\":{\"kind\":\"\u003cone of: ANNOUNCEMENT_KIND_LETTER, ANNOUNCEMENT_KIND_EVENT, ANNOUNCEMENT_KIND_CONSENT\u003e\",\"title\":\"\u003ctitle\u003e\",\"text\":\"\u003ctext\u003e\",\"audience\":{\"kind\":\"\u003cone of: AUDIENCE_KIND_SCHOOL, AUDIENCE_KIND_LEVELS, AUDIENCE_KIND_CLASSES, AUDIENCE_KIND_COACHEES, AUDIENCE_KIND_GROUP, AUDIENCE_KIND_OFFERING\u003e\",\"ids\":[\"\u003cid from a List... answer\u003e\"],\"groupName\":\"\u003cgroup name\u003e\"},\"event\":{\"startsAt\":\"\u003cstarts at\u003e\",\"endsAt\":\"\u003cends at\u003e\",\"place\":\"\u003cplace\u003e\",\"registration\":\"\u003ctrue or false: ask the person\u003e\",\"questions\":[\"\u003cquestions\u003e\"]},\"attachmentIds\":[\"\u003cid from a List... answer\u003e\"],\"photos\":[{\"attachmentId\":\"\u003cid from a List... answer\u003e\",\"studentIds\":[\"\u003cid from a List... answer\u003e\"],\"studentNames\":[\"\u003cstudent names\u003e\"],\"hidden\":\"\u003ctrue or false: ask the person\u003e\",\"hiddenSince\":\"\u003ctime, RFC 3339\u003e\",\"nobody\":\"\u003ctrue or false: ask the person\u003e\"}],\"consent\":{\"question\":\"\u003cquestion\u003e\",\"version\":\"\u003cnumber\u003e\"}},\"publish\":\"\u003ctrue or false: ask the person\u003e\",\"message\":\"\u003cfree text from the person\u003e\",\"askAgain\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.AnnouncementService/SaveAnnouncement"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"announcementId\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\",\"content\":{\"kind\":\"\u003cone of: ANNOUNCEMENT_KIND_LETTER, ANNOUNCEMENT_KIND_EVENT, ANNOUNCEMENT_KIND_CONSENT\u003e\",\"title\":\"\u003ctitle\u003e\",\"text\":\"\u003ctext\u003e\",\"audience\":{\"kind\":\"\u003cone of: AUDIENCE_KIND_SCHOOL, AUDIENCE_KIND_LEVELS, AUDIENCE_KIND_CLASSES, AUDIENCE_KIND_COACHEES, AUDIENCE_KIND_GROUP, AUDIENCE_KIND_OFFERING\u003e\",\"ids\":[\"\u003cid from a List... answer\u003e\"],\"groupName\":\"\u003cgroup name\u003e\"},\"event\":{\"startsAt\":\"\u003cstarts at\u003e\",\"endsAt\":\"\u003cends at\u003e\",\"place\":\"\u003cplace\u003e\",\"registration\":\"\u003ctrue or false: ask the person\u003e\",\"questions\":[\"\u003cquestions\u003e\"]},\"attachmentIds\":[\"\u003cid from a List... answer\u003e\"],\"photos\":[{\"attachmentId\":\"\u003cid from a List... answer\u003e\",\"studentIds\":[\"\u003cid from a List... answer\u003e\"],\"studentNames\":[\"\u003cstudent names\u003e\"],\"hidden\":\"\u003ctrue or false: ask the person\u003e\",\"hiddenSince\":\"\u003ctime, RFC 3339\u003e\",\"nobody\":\"\u003ctrue or false: ask the person\u003e\",\"hiddenWider\":\"\u003ctrue or false: ask the person\u003e\"}],\"consent\":{\"question\":\"\u003cquestion\u003e\",\"version\":\"\u003cnumber\u003e\"}},\"publish\":\"\u003ctrue or false: ask the person\u003e\",\"message\":\"\u003cfree text from the person\u003e\",\"askAgain\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.AnnouncementService/SaveAnnouncement"
   },
   {
    "service": "AnnouncementService",
@@ -4447,8 +4448,8 @@
    "name": "ListTakedowns",
    "path": "/api/v1/schulkern.comm.v1.ConsentService/ListTakedowns",
    "feature": "comm",
-   "summary": "The photos to take down outside Schulkern, because the consent for the public was revoked; for the office.",
-   "description": "The photos to take down outside Schulkern, because the consent for the public was revoked; for the office. The open ones first, at most 100. PERMISSION_DENIED for everybody else.",
+   "summary": "The photos to take down outside Schulkern, because the consent for the public ended: by a no, by another text or with the right of whoever gave it; for the office.",
+   "description": "The photos to take down outside Schulkern, because the consent for the public ended: by a no, by another text or with the right of whoever gave it; for the office. The open ones first, at most 100. PERMISSION_DENIED for everybody else.",
    "command": false,
    "template": false,
    "notes": [],

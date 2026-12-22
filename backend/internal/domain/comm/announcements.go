@@ -83,8 +83,7 @@ type record struct {
 	ids, names                   []string // of the audience
 	question                     string   // of a consent form
 	answerUntil                  *time.Time
-	photoAudience                string // its name, once photos are published
-	edition                      int32  // the version of a consent form
+	edition                      int32 // the version of a consent form
 }
 
 const selectRecord = `
@@ -96,12 +95,12 @@ const selectRecord = `
 	       ARRAY(SELECT coalesce(l.name, c.name) FROM announcement_audiences x LEFT JOIN school_levels l ON l.level_id = x.level_id
 	             LEFT JOIN classes c ON c.class_id = x.class_id
 	             WHERE x.announcement_id = a.announcement_id AND x.student_id IS NULL ORDER BY l.grade_from, c.name),
-	       coalesce(a.consent_question, ''), a.answer_until, coalesce((SELECT pa.name FROM photo_audiences pa WHERE pa.reach = a.photo_reach), ''), a.consent_version
+	       coalesce(a.consent_question, ''), a.answer_until, a.consent_version
 	FROM announcements a LEFT JOIN users u ON u.user_id = a.author_user_id LEFT JOIN users cu ON cu.user_id = a.cancelled_by`
 
 func scanRecord(r pgx.CollectableRow) (a record, err error) {
 	err = r.Scan(&a.id, &a.kind, &a.state, &a.title, &a.body, &a.author, &a.authorName, &a.audience, &a.group, &a.day, &a.until, &a.from, &a.to, &a.place,
-		&a.registration, &a.questions, &a.updated, &a.publishedAt, &a.cancelledAt, &a.cancelledBy, &a.cancelMessage, &a.version, &a.ids, &a.names, &a.question, &a.answerUntil, &a.photoAudience, &a.edition)
+		&a.registration, &a.questions, &a.updated, &a.publishedAt, &a.cancelledAt, &a.cancelledBy, &a.cancelMessage, &a.version, &a.ids, &a.names, &a.question, &a.answerUntil, &a.edition)
 	return a, err
 }
 
@@ -220,7 +219,7 @@ func (r reader) readable(ctx context.Context, tx pgx.Tx, id, lock string) (recor
 }
 
 // answers reads the registrations of the reader's children in the announcements, by announcement: one entry per child it reached, with
-// what holds and the open requests of its guardians.
+// what holds and the open requests of its guardians. Who answered a consent form stands in its decisions, for whoever may consent.
 func (r reader) answers(ctx context.Context, tx pgx.Tx, list []record) (map[string][]*commv1.ChildRegistration, error) {
 	byID := map[string]record{}
 	for _, a := range list {
@@ -231,9 +230,9 @@ func (r reader) answers(ctx context.Context, tx pgx.Tx, list []record) (map[stri
 		return nil, err
 	}
 	rows, err := tx.Query(ctx, `
-		SELECT s.announcement_id::text, s.student_id::text, st.first_name, r.coming, coalesce(r.answers, '{}'), coalesce(u.first_name || ' ' || u.last_name, ''), r.answered_at,
-		       s.left_on IS NOT NULL
-		FROM announcement_students s JOIN students st USING (student_id)
+		SELECT s.announcement_id::text, s.student_id::text, st.first_name, r.coming, coalesce(r.answers, '{}'), CASE WHEN a.kind = 'CONSENT' THEN '' ELSE coalesce(u.first_name || ' ' || u.last_name, '') END,
+		       CASE WHEN a.kind = 'CONSENT' THEN NULL ELSE r.answered_at END, s.left_on IS NOT NULL
+		FROM announcement_students s JOIN announcements a USING (announcement_id) JOIN students st USING (student_id)
 		LEFT JOIN announcement_responses r ON r.announcement_id = s.announcement_id AND r.student_id = s.student_id
 		LEFT JOIN users u ON u.user_id = r.answered_by
 		WHERE s.announcement_id = ANY($1::uuid[]) AND s.student_id = ANY($2::uuid[])
@@ -528,7 +527,6 @@ func (r reader) wire(ctx context.Context, tx pgx.Tx, a record) (*commv1.Announce
 		out.Attachments = append(out.Attachments, f.wire())
 		out.Content.AttachmentIds = append(out.Content.AttachmentIds, f.id)
 	}
-	out.PhotoAudience = a.photoAudience
 	if out.Content.Photos, err = photosOf(ctx, tx, r.today, a.id, manages); err != nil {
 		return nil, err
 	}

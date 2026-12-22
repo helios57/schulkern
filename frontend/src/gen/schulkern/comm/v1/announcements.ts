@@ -315,12 +315,14 @@ export interface Photo {
   studentNames: string[];
   /** It is hidden from everyone, because a child on it has no consent any more; the families get no hidden photo at all. Ignored on input. */
   hidden: boolean;
-  /** Since when it is hidden. Ignored on input. */
+  /** Since when a consent is revoked; unset for another reason. Ignored on input. */
   hiddenSince:
     | Date
     | undefined;
   /** The author looked, and one recognises nobody. A photo is published only with this or with children. */
   nobody: boolean;
+  /** It is hidden because a family of another class reads the announcement now, and the consent for the school is missing. Ignored on input. */
+  hiddenWider: boolean;
 }
 
 /** What a consent form asks. */
@@ -431,9 +433,12 @@ export interface LateRequest {
 
 /** One field of a published announcement that was changed. */
 export interface FieldChange {
-  /** The field: "title", "text", "day", "starts_at", "ends_at", "place", "register_until", "attachments", "questions", "registration". */
+  /**
+   * The field: "title", "text", "day", "starts_at", "ends_at", "place", "register_until", "attachments", "questions", "registration",
+   * "photos", "consent_question", "answer_until".
+   */
   field: string;
-  /** The old value; days as "2026-10-06"; empty for a text, a file or the questions. */
+  /** The old value; days as "2026-10-06"; empty for a text, a file, the photos or a question. */
   before: string;
   /** The new value, as before. */
   after: string;
@@ -497,8 +502,6 @@ export interface Announcement {
   answered: boolean;
   /** The children of the group of a draft, for whoever may change it; also those who can no longer be chosen. */
   group: AudienceStudent[];
-  /** The name of the photo audience of the published photos; empty without photos. */
-  photoAudience: string;
 }
 
 /** An announcement in a list. */
@@ -1384,7 +1387,15 @@ export const AnnouncementContent: MessageFns<AnnouncementContent> = {
 };
 
 function createBasePhoto(): Photo {
-  return { attachmentId: "", studentIds: [], studentNames: [], hidden: false, hiddenSince: undefined, nobody: false };
+  return {
+    attachmentId: "",
+    studentIds: [],
+    studentNames: [],
+    hidden: false,
+    hiddenSince: undefined,
+    nobody: false,
+    hiddenWider: false,
+  };
 }
 
 export const Photo: MessageFns<Photo> = {
@@ -1406,6 +1417,9 @@ export const Photo: MessageFns<Photo> = {
     }
     if (message.nobody !== false) {
       writer.uint32(48).bool(message.nobody);
+    }
+    if (message.hiddenWider !== false) {
+      writer.uint32(56).bool(message.hiddenWider);
     }
     return writer;
   },
@@ -1471,6 +1485,14 @@ export const Photo: MessageFns<Photo> = {
             message.nobody = reader.bool();
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.hiddenWider = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1507,6 +1529,11 @@ export const Photo: MessageFns<Photo> = {
         ? fromJsonTimestamp(object.hidden_since)
         : undefined,
       nobody: isSet(object.nobody) ? globalThis.Boolean(object.nobody) : false,
+      hiddenWider: isSet(object.hiddenWider)
+        ? globalThis.Boolean(object.hiddenWider)
+        : isSet(object.hidden_wider)
+        ? globalThis.Boolean(object.hidden_wider)
+        : false,
     };
   },
 
@@ -1530,6 +1557,9 @@ export const Photo: MessageFns<Photo> = {
     if (message.nobody !== false) {
       obj.nobody = message.nobody;
     }
+    if (message.hiddenWider !== false) {
+      obj.hiddenWider = message.hiddenWider;
+    }
     return obj;
   },
 
@@ -1544,6 +1574,7 @@ export const Photo: MessageFns<Photo> = {
     message.hidden = object.hidden ?? false;
     message.hiddenSince = object.hiddenSince ?? undefined;
     message.nobody = object.nobody ?? false;
+    message.hiddenWider = object.hiddenWider ?? false;
     return message;
   },
 };
@@ -2832,7 +2863,6 @@ function createBaseAnnouncement(): Announcement {
     manages: false,
     answered: false,
     group: [],
-    photoAudience: "",
   };
 }
 
@@ -2894,9 +2924,6 @@ export const Announcement: MessageFns<Announcement> = {
     }
     for (const v of message.group) {
       AudienceStudent.encode(v!, writer.uint32(146).fork()).join();
-    }
-    if (message.photoAudience !== "") {
-      writer.uint32(154).string(message.photoAudience);
     }
     return writer;
   },
@@ -3058,14 +3085,6 @@ export const Announcement: MessageFns<Announcement> = {
             message.group.push(AudienceStudent.decode(reader, reader.uint32()));
             continue;
           }
-          case 19: {
-            if (tag !== 154) {
-              break;
-            }
-
-            message.photoAudience = reader.string();
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3134,11 +3153,6 @@ export const Announcement: MessageFns<Announcement> = {
       group: globalThis.Array.isArray(object?.group)
         ? object.group.map((e: any) => AudienceStudent.fromJSON(e))
         : [],
-      photoAudience: isSet(object.photoAudience)
-        ? globalThis.String(object.photoAudience)
-        : isSet(object.photo_audience)
-        ? globalThis.String(object.photo_audience)
-        : "",
     };
   },
 
@@ -3198,9 +3212,6 @@ export const Announcement: MessageFns<Announcement> = {
     if (message.group?.length) {
       obj.group = message.group.map((e) => AudienceStudent.toJSON(e));
     }
-    if (message.photoAudience !== "") {
-      obj.photoAudience = message.photoAudience;
-    }
     return obj;
   },
 
@@ -3229,7 +3240,6 @@ export const Announcement: MessageFns<Announcement> = {
     message.manages = object.manages ?? false;
     message.answered = object.answered ?? false;
     message.group = object.group?.map((e) => AudienceStudent.fromPartial(e)) || [];
-    message.photoAudience = object.photoAudience ?? "";
     return message;
   },
 };

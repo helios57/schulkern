@@ -329,8 +329,8 @@ func (s ConsentService) SetPhotoConsent(ctx context.Context, req *commv1.SetPhot
 			return err
 		}
 		if err := tx.QueryRow(ctx, `
-			SELECT (SELECT granted FROM photo_consents WHERE student_id = $1::uuid AND reach = $2 AND user_id = $3::uuid AND (NOT granted OR text_version = $4)), photo_consent($1::uuid, $2, $5::date)`,
-			student, reach, d.user, a.version, iso(dayOf(now))).Scan(&own, &a.held); err != nil {
+			SELECT (SELECT granted FROM photo_consents WHERE student_id = $1::uuid AND reach = $2 AND user_id = $3::uuid AND (NOT granted OR text_version = $4))`,
+			student, reach, d.user, a.version).Scan(&own); err != nil {
 			return err
 		}
 		switch {
@@ -367,12 +367,11 @@ func (s ConsentService) SetPhotoConsent(ctx context.Context, req *commv1.SetPhot
 	})
 }
 
-// audienceText is an audience as it is asked for now, and what held for a child before a decision.
+// audienceText is an audience as it is asked for now.
 type audienceText struct {
 	reach, name string
 	offered     bool
 	version     int32
-	held        *bool
 }
 
 func (s *Service) setPhotoConsent(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, d decider, student string, a audienceText, own *bool, granted bool) error {
@@ -404,51 +403,41 @@ func (s *Service) setPhotoConsent(ctx context.Context, tx pgx.Tx, p session.Prin
 			return err
 		}
 	}
-	if a.reach == reachPublic {
-		if err := takedown(ctx, tx, now, student, a.held != nil && *a.held && !granted, granted); err != nil {
-			return err
-		}
+	if err := publicPhotos(ctx, tx, now, []string{student}); err != nil {
+		return err
 	}
 	if err := consentsLive(ctx, tx, now, student); err != nil {
 		return err
 	}
 	// The open pages of the announcements that show the child follow at once.
-	rows, err := tx.Query(ctx, selectRecord+` WHERE a.state = 'PUBLISHED' AND a.photo_reach = $2 AND EXISTS (
-		SELECT 1 FROM announcement_attachments f JOIN photo_tags t USING (attachment_id) WHERE f.announcement_id = a.announcement_id AND t.student_id = $1::uuid)`, student, a.reach)
-	if err != nil {
-		return err
-	}
-	shown, err := pgx.CollectRows(rows, scanRecord)
-	if err != nil {
-		return err
-	}
-	for _, x := range shown {
-		if err := s.changed(ctx, tx, now, x); err != nil {
-			return err
-		}
-	}
-	return nil
+	return s.photosLive(ctx, tx, now, []string{student})
 }
 
-// takedown asks the office to take the photos of a child down outside Schulkern (began), or forgets the open question when the consent holds
-// again before anybody looked.
-func takedown(ctx context.Context, tx pgx.Tx, now time.Time, student string, began, granted bool) error {
-	if granted {
-		_, err := tx.Exec(ctx, `
-			DELETE FROM photo_takedowns WHERE student_id = $1::uuid AND done_at IS NULL AND photo_consent($1::uuid, 'PUBLIC', $2::date)`, student, iso(dayOf(now)))
+// publicPhotos keeps which children may stand outside Schulkern: while the consent for the public holds, photos may be out there, and when it ends,
+// by a no, another text or a lost right, the office gets the task to look, once per child, until it is done or the consent holds again.
+func publicPhotos(ctx context.Context, tx pgx.Tx, now time.Time, students []string) error {
+	today := iso(dayOf(now))
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO photo_takedowns (student_id) SELECT s FROM unnest($1::uuid[]) s WHERE photo_consent(s, 'PUBLIC', $2::date) ORDER BY s
+		ON CONFLICT (student_id) WHERE done_at IS NULL DO UPDATE SET asked_at = NULL`, students, today); err != nil {
 		return err
 	}
-	if !began {
-		return nil
-	}
-	if _, err := tx.Exec(ctx, `INSERT INTO photo_takedowns (student_id, asked_at) VALUES ($1::uuid, $2) ON CONFLICT DO NOTHING`, student, now); err != nil {
+	ended, err := column(ctx, tx, `
+		UPDATE photo_takedowns SET asked_at = $3 WHERE student_id = ANY($1::uuid[]) AND done_at IS NULL AND asked_at IS NULL AND photo_consent(student_id, 'PUBLIC', $2::date) IS NOT TRUE
+		RETURNING student_id::text`, students, today, now)
+	if err != nil || len(ended) == 0 {
 		return err
 	}
 	office, err := column(ctx, tx, `SELECT user_id::text FROM users WHERE status = 'ACTIVE' AND roles & $1 <> 0`, int32(authz.Office))
 	if err != nil {
 		return err
 	}
-	return one(ctx, tx, now, "", notify.Notice{Kind: KindTakedown, SubjectKind: notify.SubjectStudent, SubjectID: student}, office...)
+	for _, student := range ended {
+		if err := one(ctx, tx, now, "", notify.Notice{Kind: KindTakedown, SubjectKind: notify.SubjectStudent, SubjectID: student}, office...); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // decided is a consent as the audit trail stores it.
@@ -483,7 +472,8 @@ func (s ConsentService) AnswerConsent(ctx context.Context, req *commv1.AnswerCon
 		if err != nil {
 			return err
 		}
-		a, err := r.readable(ctx, tx, req.GetAnnouncementId(), " FOR SHARE OF a")
+		// One answer to a form at a time: what the answers of all children come to is written as a whole.
+		a, err := r.readable(ctx, tx, req.GetAnnouncementId(), " FOR UPDATE OF a")
 		if err != nil {
 			return err
 		}
@@ -494,12 +484,10 @@ func (s ConsentService) AnswerConsent(ctx context.Context, req *commv1.AnswerCon
 		if err != nil {
 			return err
 		}
-		today := iso(dayOf(now))
-		var own, held *bool
+		var own *bool
 		if err := tx.QueryRow(ctx, `
-			SELECT (SELECT agrees FROM consent_answers c WHERE c.announcement_id = s.announcement_id AND c.student_id = s.student_id AND c.user_id = $3::uuid AND c.version = $4),
-			       form_consent(s.announcement_id, s.student_id, $5::date)
-			FROM announcement_students s WHERE s.announcement_id = $1::uuid AND s.student_id = $2::uuid AND s.left_on IS NULL`, a.id, student, d.user, a.edition, today).Scan(&own, &held); err != nil {
+			SELECT (SELECT agrees FROM consent_answers c WHERE c.announcement_id = s.announcement_id AND c.student_id = s.student_id AND c.user_id = $3::uuid AND c.version = $4)
+			FROM announcement_students s WHERE s.announcement_id = $1::uuid AND s.student_id = $2::uuid AND s.left_on IS NULL`, a.id, student, d.user, a.edition).Scan(&own); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				err = denied("student")
 			}
@@ -510,7 +498,7 @@ func (s ConsentService) AnswerConsent(ctx context.Context, req *commv1.AnswerCon
 			return errStale()
 		}
 		if own == nil || *own != req.GetAgrees() {
-			if err := s.answerForm(ctx, tx, p, now, d, a, student, own, held, req.GetAgrees()); err != nil {
+			if err := s.answerForm(ctx, tx, p, now, d, a, student, own, req.GetAgrees()); err != nil {
 				return err
 			}
 		}
@@ -526,7 +514,7 @@ func (s ConsentService) AnswerConsent(ctx context.Context, req *commv1.AnswerCon
 	})
 }
 
-func (s *Service) answerForm(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, d decider, a record, student string, own, held *bool, agrees bool) error {
+func (s *Service) answerForm(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, d decider, a record, student string, own *bool, agrees bool) error {
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO consent_answers (announcement_id, student_id, user_id, agrees, version, answered_at, entered_by, note)
 		VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, NULLIF($7, '')::uuid, NULLIF($8, ''))
@@ -534,7 +522,7 @@ func (s *Service) answerForm(ctx context.Context, tx pgx.Tx, p session.Principal
 		       entered_by = EXCLUDED.entered_by, note = EXCLUDED.note`, a.id, student, d.user, agrees, a.edition, now, d.office, d.note); err != nil {
 		return err
 	}
-	if err := settleForm(ctx, tx, now, a.id); err != nil {
+	if err := settleForm(ctx, tx, now, a, true); err != nil {
 		return err
 	}
 	if err := d.audit(ctx, tx, p, now, student, a.id, a.title, own, agrees); err != nil {
@@ -543,25 +531,23 @@ func (s *Service) answerForm(ctx context.Context, tx pgx.Tx, p session.Principal
 	if err := d.tell(ctx, tx, now, KindFormConsent, student, a.id, a.title, agrees); err != nil {
 		return err
 	}
-	if held != nil && *held && !agrees && a.answerUntil.Before(dayOf(now)) {
-		// The author counted on it: she planned with the answers of the last day.
-		if err := one(ctx, tx, now, d.user, notify.Notice{Kind: KindFormLate, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: a.id,
-			Params: notify.Params{Subject: a.title}}, a.author); err != nil {
-			return err
-		}
-	}
 	if err := consentsLive(ctx, tx, now, student); err != nil {
 		return err
 	}
 	return answeredLive(ctx, tx, now, a, student)
 }
 
-// settleForms brings the forms that these students' or guardians' answers belong to up to date, after a link, its rights or an account
+// consentsFollow brings what the consents of these students or guardians come to up to date, after a link, its rights, an account or a class
 // changed: a guardian who may not consent any more decides nothing any more.
-func (s *Service) settleForms(ctx context.Context, tx pgx.Tx, now time.Time, ids []string) error {
-	rows, err := tx.Query(ctx, selectRecord+` WHERE a.state = 'PUBLISHED' AND a.announcement_id IN (SELECT announcement_id FROM consent_answers
-		WHERE student_id = ANY($1::uuid[]) OR user_id = ANY($1::uuid[]) OR user_id IN (SELECT user_id FROM guardians WHERE guardian_id = ANY($1::uuid[])))
-		ORDER BY a.announcement_id`, ids)
+func (s *Service) consentsFollow(ctx context.Context, tx pgx.Tx, now time.Time, ids []string) error {
+	students, err := column(ctx, tx, `
+		SELECT unnest($1::uuid[])::text UNION SELECT student_id::text FROM student_guardians JOIN guardians USING (guardian_id)
+		WHERE guardian_id = ANY($1::uuid[]) OR user_id = ANY($1::uuid[])`, ids)
+	if err != nil {
+		return err
+	}
+	rows, err := tx.Query(ctx, selectRecord+` WHERE a.state = 'PUBLISHED' AND a.announcement_id IN (SELECT announcement_id FROM consent_answers WHERE student_id = ANY($1::uuid[]))
+		ORDER BY a.announcement_id FOR UPDATE OF a`, students)
 	if err != nil {
 		return err
 	}
@@ -570,32 +556,55 @@ func (s *Service) settleForms(ctx context.Context, tx pgx.Tx, now time.Time, ids
 		return err
 	}
 	for _, a := range forms {
-		if err := settleForm(ctx, tx, now, a.id); err != nil {
+		if err := settleForm(ctx, tx, now, a, true); err != nil {
 			return err
 		}
 		if err := s.changed(ctx, tx, now, a); err != nil {
 			return err
 		}
 	}
-	return nil
+	if err := publicPhotos(ctx, tx, now, students); err != nil {
+		return err
+	}
+	return s.photosLive(ctx, tx, now, students)
 }
 
 // settleForm writes what the answers to a form come to into the registrations, which every list and counter reads: a yes when nobody who may
-// consent said no, a no with whoever said it, no row while nobody answered this version.
-func settleForm(ctx context.Context, tx pgx.Tx, now time.Time, id string) error {
+// consent said no, a no with whoever said it, no row while nobody answered this version. The caller holds the lock of the form. After the last
+// day the author planned with the answers: with late she is told of every consent that ends.
+func settleForm(ctx context.Context, tx pgx.Tx, now time.Time, a record, late bool) error {
 	today := iso(dayOf(now))
-	if _, err := tx.Exec(ctx, `
-		DELETE FROM announcement_responses r WHERE r.announcement_id = $1::uuid AND form_consent(r.announcement_id, r.student_id, $2::date) IS NULL`, id, today); err != nil {
+	had, err := column(ctx, tx, `SELECT student_id::text FROM announcement_responses WHERE announcement_id = $1::uuid AND coming ORDER BY student_id`, a.id)
+	if err != nil {
 		return err
 	}
-	_, err := tx.Exec(ctx, `
+	if _, err := tx.Exec(ctx, `
+		DELETE FROM announcement_responses r WHERE r.announcement_id = $1::uuid AND form_consent(r.announcement_id, r.student_id, $2::date) IS NULL`, a.id, today); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `
 		INSERT INTO announcement_responses (announcement_id, student_id, coming, answers, answered_by, answered_at)
 		SELECT DISTINCT ON (c.student_id) c.announcement_id, c.student_id, c.agrees, '{}', c.user_id, c.answered_at
 		FROM consent_answers c JOIN announcements a USING (announcement_id)
 		WHERE c.announcement_id = $1::uuid AND c.version = a.consent_version AND may_consent(c.user_id, c.student_id, $2::date)
 		ORDER BY c.student_id, c.agrees, c.answered_at
-		ON CONFLICT (announcement_id, student_id) DO UPDATE SET coming = EXCLUDED.coming, answered_by = EXCLUDED.answered_by, answered_at = EXCLUDED.answered_at`, id, today)
-	return err
+		ON CONFLICT (announcement_id, student_id) DO UPDATE SET coming = EXCLUDED.coming, answered_by = EXCLUDED.answered_by, answered_at = EXCLUDED.answered_at`, a.id, today); err != nil {
+		return err
+	}
+	if !late || !a.answerUntil.Before(dayOf(now)) {
+		return nil
+	}
+	ended, err := column(ctx, tx, `SELECT s::text FROM unnest($2::uuid[]) s WHERE form_consent($1::uuid, s, $3::date) IS NOT TRUE`, a.id, had, today)
+	if err != nil {
+		return err
+	}
+	for _, student := range ended {
+		if err := one(ctx, tx, now, "", notify.Notice{Kind: KindFormLate, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: a.id,
+			Params: notify.Params{Subject: a.title}}, a.author); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // consenting are the guardians who may consent for the students and get notices.
@@ -626,12 +635,15 @@ func unanswered(ctx context.Context, tx pgx.Tx, now time.Time, id string) ([]rec
 // ListTakedowns lists the photos the office takes down outside Schulkern, the open ones first.
 func (s ConsentService) ListTakedowns(ctx context.Context, _ *commv1.ListTakedownsRequest) (*commv1.ListTakedownsResponse, error) {
 	out := &commv1.ListTakedownsResponse{}
-	return out, s.read(ctx, "listing the photos to take down", func(tx pgx.Tx, _ session.Principal, now time.Time) error {
+	return out, s.read(ctx, "listing the photos to take down", func(tx pgx.Tx, p session.Principal, now time.Time) error {
+		if !isOffice(p) {
+			return denied("takedowns")
+		}
 		rows, err := tx.Query(ctx, `
 			SELECT t.takedown_id::text, s.first_name || ' ' || s.last_name, coalesce(c.name, ''), t.asked_at, t.done_at, coalesce(u.first_name || ' ' || u.last_name, '')
 			FROM photo_takedowns t JOIN students s USING (student_id) LEFT JOIN student_enrollments e ON e.student_id = s.student_id AND e.active_period @> $1::date
 			LEFT JOIN classes c ON c.class_id = e.class_id LEFT JOIN users u ON u.user_id = t.done_by
-			ORDER BY t.done_at IS NOT NULL, t.asked_at DESC, t.takedown_id LIMIT 100`, iso(dayOf(now)))
+			WHERE t.asked_at IS NOT NULL ORDER BY t.done_at IS NOT NULL, t.asked_at DESC, t.takedown_id LIMIT 100`, iso(dayOf(now)))
 		if err != nil {
 			return err
 		}
@@ -654,11 +666,14 @@ func (s ConsentService) ListTakedowns(ctx context.Context, _ *commv1.ListTakedow
 func (s ConsentService) SettleTakedown(ctx context.Context, req *commv1.SettleTakedownRequest) (*commv1.SettleTakedownResponse, error) {
 	out := &commv1.SettleTakedownResponse{}
 	return out, s.command(ctx, req.GetIdempotencyKey(), "SettleTakedown", out, func(tx pgx.Tx, p session.Principal, now time.Time) error {
+		if !isOffice(p) {
+			return denied("takedowns")
+		}
 		if !isUUID(req.GetTakedownId()) {
 			return invalid("takedown_id")
 		}
 		var student string
-		err := tx.QueryRow(ctx, `UPDATE photo_takedowns SET done_at = $2, done_by = $3::uuid WHERE takedown_id = $1::uuid AND done_at IS NULL RETURNING student_id::text`,
+		err := tx.QueryRow(ctx, `UPDATE photo_takedowns SET done_at = $2, done_by = $3::uuid WHERE takedown_id = $1::uuid AND done_at IS NULL AND asked_at IS NOT NULL RETURNING student_id::text`,
 			req.GetTakedownId(), now, p.UserID).Scan(&student)
 		if errors.Is(err, pgx.ErrNoRows) {
 			// A colleague was faster, or the consent holds again.

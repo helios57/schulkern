@@ -169,7 +169,7 @@ test.describe('UJ-04 photo consent', () => {
     expect((await sandra.request.get(address(maels!.attachmentId))).status()).toBe(200);
     await expect(sandra.getByTestId('comm.item.hidden')).toHaveCount(0);
     await expect(teacher.getByTestId('comm.item.hidden')).toHaveText(
-      'Ein Foto ist seit 21.09.2026 ausgeblendet: Eine Foto-Einwilligung wurde widerrufen.',
+      'Foto 1 ist seit 21.09.2026 ausgeblendet: Eine Foto-Einwilligung wurde widerrufen.',
     );
     await shot('UJ-04.E10', 'AnnouncementDetail', teacher);
 

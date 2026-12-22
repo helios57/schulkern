@@ -27,6 +27,7 @@ import { CommApi, Save } from './comm.api';
 import { commDictionary } from './comm.i18n';
 import { ConferenceCard } from './conference-card';
 import { ConferencesApi } from './conferences.api';
+import { AnnouncementPage } from './detail.page';
 import { AnnouncementEditPage } from './edit.page';
 import { Files } from './files';
 import { AnnouncementsPage } from './list.page';
@@ -64,7 +65,8 @@ async function setUp(
   conferences: object = {},
 ): Promise<{ view: ReturnType<typeof signal<Role>> }> {
   const view = signal(Role.ROLE_GUARDIAN);
-  const route = { snapshot: { paramMap: new Map([['id', id]]) }, queryParamMap: of(new Map()) };
+  const paramMap = new Map([['id', id]]);
+  const route = { snapshot: { paramMap }, paramMap: of(paramMap), queryParamMap: of(new Map()) };
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
@@ -498,5 +500,36 @@ describe('the slots of a teacher', () => {
     await settle(f);
     expect(joined).toEqual([false, true]);
     expect(said).toBe('Du bist beim Gespräch um 17:00 dabei. Lukas Meier wird informiert.');
+  });
+});
+
+describe('the page of an announcement with hidden photos', () => {
+  it('names each photo of the author that fell away and why, and never because of whom', async () => {
+    const since = new Date('2026-09-21T08:12:00Z');
+    const item = Announcement.fromPartial({
+      id: 'a',
+      state: AnnouncementState.ANNOUNCEMENT_STATE_PUBLISHED,
+      authorName: 'Lukas Meier',
+      publishedAt: since,
+      content: {
+        kind: AnnouncementKind.ANNOUNCEMENT_KIND_LETTER,
+        title: 'Fotos',
+        audience: { kind: AudienceKind.AUDIENCE_KIND_COACHEES },
+        photos: [
+          { attachmentId: 'p1', hidden: true, hiddenSince: since, studentNames: ['Leo Keller'] },
+          { attachmentId: 'p2', hidden: true, hiddenWider: true, studentNames: ['Mael Wyss'] },
+          { attachmentId: 'p3', hidden: true, studentNames: ['Leo Keller'] },
+        ],
+      },
+    });
+    await setUp({ get: () => Promise.resolve(item), read: () => Promise.resolve() }, 'a');
+    const f = TestBed.createComponent(AnnouncementPage);
+    await settle(f);
+    expect(all(f, 'comm.item.hidden').map(words)).toEqual([
+      'Foto 1 ist seit 21.09.2026 ausgeblendet: Eine Foto-Einwilligung wurde widerrufen.',
+      'Foto 2 ist ausgeblendet: Die Mitteilung geht jetzt auch an eine Familie aus einer anderen Klasse, und dafür fehlt eine Foto-Einwilligung.',
+      'Foto 3 ist ausgeblendet: Eine Foto-Einwilligung gilt nicht mehr.',
+    ]);
+    expect(words(f.nativeElement as HTMLElement)).not.toContain('Keller');
   });
 });

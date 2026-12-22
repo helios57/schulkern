@@ -105,7 +105,7 @@
 
 - /api/v1/schulkern.comm.v1.ConsentService/AnswerConsent  [roles GUARDIAN,SECRETARY,SCHOOL_ADMIN]: Answers a consent form for a child, or changes the answer.
 - /api/v1/schulkern.comm.v1.ConsentService/ListConsents  [read only; roles GUARDIAN,SECRETARY,SCHOOL_ADMIN]: The consents of the caller's children, or for the office those of one student.
-- /api/v1/schulkern.comm.v1.ConsentService/ListTakedowns  [read only; roles SECRETARY,SCHOOL_ADMIN]: The photos to take down outside Schulkern, because the consent for the public was revoked; for the office.
+- /api/v1/schulkern.comm.v1.ConsentService/ListTakedowns  [read only; roles SECRETARY,SCHOOL_ADMIN]: The photos to take down outside Schulkern, because the consent for the public ended: by a no, by another text or with the right of whoever gave it; for the office.
 - /api/v1/schulkern.comm.v1.ConsentService/SetPhotoConsent  [roles GUARDIAN,SECRETARY,SCHOOL_ADMIN]: Gives, refuses or revokes the photo consent of a child for an audience.
 - /api/v1/schulkern.comm.v1.ConsentService/SettleTakedown  [roles SECRETARY,SCHOOL_ADMIN]: Notes that the office looked and took down what it could.
 

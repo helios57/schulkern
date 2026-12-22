@@ -217,10 +217,7 @@ func isClock(s string) bool {
 // schoolDay is the day whose classes the staff write to: today within a school year. Between two school years, in the summer, that is
 // the first day of the year that comes, and before the office has entered it the last day of the last one, so a letter can always be sent.
 func schoolDay(ctx context.Context, db querier, today time.Time) (d time.Time, err error) {
-	err = db.QueryRow(ctx, `
-		SELECT CASE WHEN EXISTS (SELECT 1 FROM academic_years WHERE period @> $1::date) THEN $1::date
-		            ELSE coalesce((SELECT min(lower(period)) FROM academic_years WHERE lower(period) > $1::date),
-		                          (SELECT max(upper(period)) - 1 FROM academic_years), $1::date) END`, iso(today)).Scan(&d)
+	err = db.QueryRow(ctx, `SELECT school_day($1::date)`, iso(today)).Scan(&d)
 	return d, err
 }
 

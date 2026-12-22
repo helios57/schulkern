@@ -968,10 +968,6 @@
             "description": "The day of the event is over.",
             "type": "boolean"
           },
-          "photoAudience": {
-            "description": "The name of the photo audience of the published photos; empty without photos.",
-            "type": "string"
-          },
           "publishedAt": {
             "$ref": "#/components/schemas/google.protobuf.Timestamp",
             "description": "When it was published; unset for a draft."
@@ -2160,11 +2156,11 @@
             "type": "string"
           },
           "before": {
-            "description": "The old value; days as \"2026-10-06\"; empty for a text, a file or the questions.",
+            "description": "The old value; days as \"2026-10-06\"; empty for a text, a file, the photos or a question.",
             "type": "string"
           },
           "field": {
-            "description": "The field: \"title\", \"text\", \"day\", \"starts_at\", \"ends_at\", \"place\", \"register_until\", \"attachments\", \"questions\", \"registration\".",
+            "description": "The field: \"title\", \"text\", \"day\", \"starts_at\", \"ends_at\", \"place\", \"register_until\", \"attachments\", \"questions\", \"registration\", \"photos\", \"consent_question\", \"answer_until\".",
             "type": "string"
           }
         },
@@ -2968,7 +2964,11 @@
           },
           "hiddenSince": {
             "$ref": "#/components/schemas/google.protobuf.Timestamp",
-            "description": "Since when it is hidden. Ignored on input."
+            "description": "Since when a consent is revoked; unset for another reason. Ignored on input."
+          },
+          "hiddenWider": {
+            "description": "It is hidden because a family of another class reads the announcement now, and the consent for the school is missing. Ignored on input.",
+            "type": "boolean"
           },
           "nobody": {
             "description": "The author looked, and one recognises nobody. A photo is published only with this or with children.",
@@ -26692,7 +26692,8 @@
                       ],
                       "hidden": "\u003ctrue or false: ask the person\u003e",
                       "hiddenSince": "\u003ctime, RFC 3339\u003e",
-                      "nobody": "\u003ctrue or false: ask the person\u003e"
+                      "nobody": "\u003ctrue or false: ask the person\u003e",
+                      "hiddenWider": "\u003ctrue or false: ask the person\u003e"
                     }
                   ],
                   "consent": {
@@ -28145,7 +28146,7 @@
     },
     "/api/v1/schulkern.comm.v1.ConsentService/ListTakedowns": {
       "post": {
-        "description": "The photos to take down outside Schulkern, because the consent for the public was revoked; for the office. The open ones first, at most 100. PERMISSION_DENIED for everybody else.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Photo consent and consent forms\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "description": "The photos to take down outside Schulkern, because the consent for the public ended: by a no, by another text or with the right of whoever gave it; for the office. The open ones first, at most 100. PERMISSION_DENIED for everybody else.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Photo consent and consent forms\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
         "operationId": "ConsentService_ListTakedowns",
         "requestBody": {
           "content": {
@@ -28185,7 +28186,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "The photos to take down outside Schulkern, because the consent for the public was revoked; for the office.",
+        "summary": "The photos to take down outside Schulkern, because the consent for the public ended: by a no, by another text or with the right of whoever gave it; for the office.",
         "tags": [
           "ConsentService"
         ],

@@ -147,6 +147,13 @@ func (s SettingsService) SaveCommSettings(ctx context.Context, req *commv1.SaveC
 				return err
 			}
 		}
+		outside, err := column(ctx, tx, `SELECT student_id::text FROM photo_takedowns WHERE done_at IS NULL ORDER BY student_id`)
+		if err != nil {
+			return err
+		}
+		if err := publicPhotos(ctx, tx, now, outside); err != nil {
+			return err
+		}
 		if err := send(ctx, tx, now, p.UserID, KindPhotoAsk, audit.SchoolID, notify.Params{}, asked); err != nil {
 			return err
 		}

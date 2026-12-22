@@ -400,6 +400,7 @@
           [photos]="d.photos"
           [students]="form()!.students"
           [missing]="without()"
+          [types]="form()!.attachmentTypes"
           [unsaid]="unsaid()"
           (changed)="set({ photos: $event })"
         />

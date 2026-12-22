@@ -108,7 +108,7 @@ export class AnnouncementEditPage {
   protected readonly event = computed(() => !!this.draft() && isEvent(this.draft()!));
   protected readonly consent = computed(() => !!this.draft() && isConsent(this.draft()!));
   /** Every announcement may have photos, unless the school allows no images. */
-  protected readonly photos = computed(() => !!this.form()?.attachmentTypes.includes('image/jpeg'));
+  protected readonly photos = computed(() => !!this.form()?.attachmentTypes.some((t) => t.startsWith('image/')));
   /** Publishing was tried and a photo says nothing about who is on it. */
   protected readonly unsaid = signal(false);
   /** The children on photos for whom publishing stopped. */

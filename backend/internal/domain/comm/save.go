@@ -376,10 +376,11 @@ func (in input) attach(ctx context.Context, tx pgx.Tx, now time.Time, p session.
 	for _, x := range in.photos {
 		ids = append(ids, x.id)
 	}
-	// A picture is a photo wherever it is added: the author says who is on it. One that stood among the files before stays there.
+	// A picture is a photo wherever it is added, and never stops being one: the author says who is on it. Only one that stood among the files
+	// before there were photos stays there.
 	var pictures bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM announcement_attachments WHERE attachment_id = ANY($1::uuid[]) AND content_type LIKE 'image/%'
-		AND announcement_id IS DISTINCT FROM $2::uuid)`, append([]string{}, in.files...), id).Scan(&pictures); err != nil {
+		AND (photo OR announcement_id IS DISTINCT FROM $2::uuid))`, append([]string{}, in.files...), id).Scan(&pictures); err != nil {
 		return err
 	}
 	if pictures {
@@ -557,7 +558,7 @@ func (s *Service) renew(ctx context.Context, tx pgx.Tx, p session.Principal, now
 	if _, err := tx.Exec(ctx, `UPDATE announcements SET consent_version = consent_version + 1 WHERE announcement_id = $1::uuid`, a.id); err != nil {
 		return err
 	}
-	if err := settleForm(ctx, tx, now, a.id); err != nil {
+	if err := settleForm(ctx, tx, now, a, false); err != nil {
 		return err
 	}
 	to, err := unanswered(ctx, tx, now, a.id)

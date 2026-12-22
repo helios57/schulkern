@@ -41,9 +41,9 @@ export class Files {
 
   /**
    * A photo is drawn again before it is sent, at most 2000 pixels wide or high: that drops everything the camera wrote into the file, such
-   * as the place, and keeps a letter small.
+   * as the place, and keeps a letter small. `allowed` are the formats of the school.
    */
-  async uploadPhoto(file: File): Promise<Attachment> {
+  async uploadPhoto(file: File, allowed: readonly string[]): Promise<Attachment> {
     const image = await createImageBitmap(file).catch(() => {
       throw new FileRefused('type');
     });
@@ -53,9 +53,10 @@ export class Files {
     canvas.height = Math.max(1, Math.round(image.height * scale));
     canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
     image.close();
-    const drawn = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.85));
+    const type = allowed.includes('image/jpeg') ? 'image/jpeg' : 'image/png';
+    const drawn = await new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.85));
     if (!drawn) throw new FileRefused('other');
-    return this.upload(new File([drawn], 'photo.jpg', { type: 'image/jpeg' }));
+    return this.upload(new File([drawn], type === 'image/jpeg' ? 'photo.jpg' : 'photo.png', { type }));
   }
 
   async blob(id: string): Promise<Blob> {

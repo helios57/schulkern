@@ -149,7 +149,7 @@ func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, a record
 	}
 	if a.kind == consent {
 		// A guardian who may not consent any more decides nothing any more.
-		if err := settleForm(ctx, tx, now, a.id); err != nil {
+		if err := settleForm(ctx, tx, now, a, true); err != nil {
 			return err
 		}
 	}

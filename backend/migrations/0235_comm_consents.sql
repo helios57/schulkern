@@ -9,9 +9,7 @@
 ALTER TABLE announcements
     ADD COLUMN consent_question text CHECK (btrim(consent_question) <> '' AND char_length(consent_question) <= 300),
     ADD COLUMN answer_until     date,
-    ADD COLUMN consent_version  integer NOT NULL DEFAULT 1 CHECK (consent_version > 0),
-    -- How far the photos of the announcement go, fixed when it is published.
-    ADD COLUMN photo_reach      text CHECK (photo_reach IN ('CLASS', 'SCHOOL'));
+    ADD COLUMN consent_version  integer NOT NULL DEFAULT 1 CHECK (consent_version > 0);
 ALTER TABLE announcements DROP CONSTRAINT announcements_kind_check;
 ALTER TABLE announcements ADD CONSTRAINT announcements_kind_check CHECK (kind IN ('LETTER', 'EVENT', 'CONSENT'));
 -- Only an event has a day, a place and a registration; an event and a consent form can be taken back.
@@ -22,7 +20,7 @@ ALTER TABLE announcements ADD CONSTRAINT announcements_cancelled_check CHECK (st
 ALTER TABLE announcements ADD CONSTRAINT announcements_consent_check
     CHECK ((kind = 'CONSENT') = (consent_question IS NOT NULL) AND (kind = 'CONSENT') = (answer_until IS NOT NULL));
 
--- What each guardian answered to which version for a child. announcement_responses holds what follows from it: a yes, a no, or no row.
+-- What each guardian answered to which version for a child; the retention begins when the child leaves the school. announcement_responses holds what follows from it: a yes, a no, or no row.
 CREATE TABLE consent_answers (
     announcement_id uuid        NOT NULL REFERENCES announcements (announcement_id) ON DELETE CASCADE,
     student_id      uuid        NOT NULL REFERENCES students (student_id) ON DELETE CASCADE,
@@ -68,7 +66,8 @@ INSERT INTO photo_audiences (reach, position, name, description) VALUES
     ('SCHOOL', 2, 'Schule', 'Alle Familien und Mitarbeitenden'),
     ('PUBLIC', 3, 'Öffentlich', 'Website, Flyer und Zeitung');
 
--- What each guardian decided for a child and an audience, with the version of the text she read. What was before is in the audit trail.
+-- What each guardian decided for a child and an audience, with the version of the text she read; the retention begins when the child leaves the
+-- school. What was before is in the audit trail.
 CREATE TABLE photo_consents (
     student_id   uuid        NOT NULL REFERENCES students (student_id) ON DELETE CASCADE,
     reach        text        NOT NULL REFERENCES photo_audiences (reach),
@@ -82,13 +81,15 @@ CREATE TABLE photo_consents (
 );
 COMMENT ON TABLE photo_consents IS 'retention: OPERATIONAL';
 
--- A photo that left the school (the website, a flyer) cannot be hidden here: the office looks at it and ticks it off.
+-- While the consent for the public holds, photos of the child may stand outside Schulkern (the website, a flyer), where nothing can be hidden: a
+-- row without asked_at. When it ends, whatever the reason, the office is asked to look and ticks it off.
 CREATE TABLE photo_takedowns (
     takedown_id uuid        PRIMARY KEY DEFAULT uuidv7(),
     student_id  uuid        NOT NULL REFERENCES students (student_id) ON DELETE CASCADE,
-    asked_at    timestamptz NOT NULL,
+    asked_at    timestamptz,
     done_at     timestamptz,
-    done_by     uuid        REFERENCES users (user_id) ON DELETE SET NULL
+    done_by     uuid        REFERENCES users (user_id) ON DELETE SET NULL,
+    CHECK (done_at IS NULL OR asked_at IS NOT NULL)
 );
 CREATE UNIQUE INDEX photo_takedowns_open_idx ON photo_takedowns (student_id) WHERE done_at IS NULL;
 COMMENT ON TABLE photo_takedowns IS 'retention: OPERATIONAL';
@@ -107,13 +108,33 @@ CREATE FUNCTION photo_consent(student uuid, for_reach text, today date) RETURNS 
     WHERE c.student_id = student AND c.reach = for_reach AND (NOT c.granted OR c.text_version = a.text_version) AND may_consent(c.user_id, student, today)
 $$;
 
+-- The day whose classes hold: today within a school year. Between two school years, in the summer, that is the first day of the year that comes,
+-- and before the office has entered it the last day of the last one.
+CREATE FUNCTION school_day(today date) RETURNS date LANGUAGE sql STABLE AS $$
+    SELECT CASE WHEN EXISTS (SELECT 1 FROM academic_years WHERE period @> today) THEN today
+                ELSE coalesce((SELECT min(lower(period)) FROM academic_years WHERE lower(period) > today),
+                              (SELECT max(upper(period)) - 1 FROM academic_years), today) END
+$$;
+
+-- How far a photo of a child goes in an announcement, from who can read it now: it stays in her class while every child it reached was in one
+-- class with her at some time since it was published, and goes to the school as soon as one was not, also one who joined later.
+CREATE FUNCTION photo_reach(announcement uuid, student uuid, today date) RETURNS text LANGUAGE sql STABLE AS $$
+    SELECT CASE WHEN a.audience_kind = 'SCHOOL' OR EXISTS (
+        SELECT 1 FROM announcement_students r WHERE r.announcement_id = a.announcement_id AND NOT EXISTS (
+            SELECT 1 FROM student_enrollments x JOIN student_enrollments y USING (class_id)
+            WHERE x.student_id = student AND y.student_id = r.student_id
+              AND x.active_period * y.active_period && daterange(school_day((a.published_at AT TIME ZONE 'Europe/Zurich')::date), school_day(today), '[]')))
+        THEN 'SCHOOL' ELSE 'CLASS' END
+    FROM announcements a WHERE a.announcement_id = announcement
+$$;
+
 -- A photo is shown while every child on it has the consent for its reach: a revoked one hides it at once, everywhere, and a child who was
 -- deleted hides it for good.
 CREATE FUNCTION photo_hidden(attachment uuid, today date) RETURNS boolean LANGUAGE sql STABLE AS $$
     SELECT EXISTS (
         SELECT 1 FROM photo_tags t JOIN announcement_attachments f USING (attachment_id) JOIN announcements a USING (announcement_id)
         WHERE t.attachment_id = attachment AND a.state <> 'DRAFT'
-          AND (t.student_id IS NULL OR photo_consent(t.student_id, a.photo_reach, today) IS NOT TRUE))
+          AND (t.student_id IS NULL OR photo_consent(t.student_id, photo_reach(a.announcement_id, t.student_id, today), today) IS NOT TRUE))
 $$;
 
 -- What the answers of the guardians of a child to a consent form come to on the day: true, false or NULL.

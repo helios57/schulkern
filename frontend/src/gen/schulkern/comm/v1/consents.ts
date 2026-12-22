@@ -2116,8 +2116,8 @@ export const ConsentServiceDefinition = {
       options: {},
     },
     /**
-     * The photos to take down outside Schulkern, because the consent for the public was revoked; for the office. The open ones first, at most
-     * 100. PERMISSION_DENIED for everybody else.
+     * The photos to take down outside Schulkern, because the consent for the public ended: by a no, by another text or with the right of whoever
+     * gave it; for the office. The open ones first, at most 100. PERMISSION_DENIED for everybody else.
      */
     listTakedowns: {
       name: "ListTakedowns",

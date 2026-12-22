@@ -66,15 +66,15 @@ export class AnnouncementPage {
   protected readonly event = computed(() => this.item()?.content?.event);
   protected readonly consent = computed(() => this.item()?.content?.consent);
   protected readonly photos = computed(() => (this.item()?.content?.photos ?? []).filter((p) => !p.hidden));
-  /** Since when photos of hers are hidden, without a word because of whom; the latest day counts. */
-  protected readonly hidden = computed(() => {
-    const all = (this.item()?.content?.photos ?? []).filter((p) => p.hidden);
-    if (all.length === 0) return '';
-    // The school changed what the consent is for: nobody revoked it, so there is no day.
-    if (all.some((p) => !p.hiddenSince)) return this.i18n.t('comm.photo.hidden.now', { n: all.length });
-    const day = zurichDay(new Date(Math.max(...all.map((p) => p.hiddenSince?.getTime() ?? 0))));
-    return this.i18n.t(all.length === 1 ? 'comm.photo.hidden.one' : 'comm.photo.hidden.many', { n: all.length, day });
-  });
+  /** Which of her photos are hidden and why, without a word because of whom. */
+  protected readonly hidden = computed(() =>
+    (this.item()?.content?.photos ?? []).flatMap((p, i) => {
+      if (!p.hidden) return [];
+      const n = i + 1;
+      if (p.hiddenSince) return [this.i18n.t('comm.photo.hidden.revoked', { n, day: zurichDay(p.hiddenSince) })];
+      return [this.i18n.t(p.hiddenWider ? 'comm.photo.hidden.wider' : 'comm.photo.hidden.ended', { n })];
+    }),
+  );
   protected readonly cancelled = computed(() => this.item()?.state === AnnouncementState.ANNOUNCEMENT_STATE_CANCELLED);
   protected readonly over = computed(() => {
     const c = this.item()?.content;

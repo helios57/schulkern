@@ -303,6 +303,7 @@ describe('the consents for the office', () => {
     [photos]="photos()"
     [students]="students"
     [missing]="missing()"
+    [types]="['image/jpeg']"
     (changed)="photos.set($event)"
   />`,
 })
@@ -413,12 +414,18 @@ describe('the photo before the upload', () => {
     const block = new Uint8Array([0, 0, 0, note.length, ...new TextEncoder().encode('tEXt'), ...note, 0, 0, 0, 0]);
     const photo = new File([bytes.slice(0, 33), block, bytes.slice(33)], 'IMG_2026.png', { type: 'image/png' });
     expect(new TextDecoder('latin1').decode(await photo.arrayBuffer())).toContain('GPS');
-    await files.uploadPhoto(photo);
+    await files.uploadPhoto(photo, ['image/jpeg', 'image/png']);
     expect(sent[0]!.name).toBe('photo.jpg');
     expect(new TextDecoder('latin1').decode(await sent[0]!.arrayBuffer())).not.toContain('GPS');
     const drawn = await createImageBitmap(sent[0]!);
     expect([drawn.width, drawn.height]).toEqual([2000, 1000]);
-    await expect(files.uploadPhoto(new File(['no image'], 'x.png'))).rejects.toMatchObject({ problem: 'type' });
+    // A school that allows no JPEG gets a PNG.
+    await files.uploadPhoto(photo, ['application/pdf', 'image/png']);
+    expect([sent[1]!.name, sent[1]!.type]).toEqual(['photo.png', 'image/png']);
+    expect(new TextDecoder('latin1').decode(await sent[1]!.arrayBuffer())).not.toContain('GPS');
+    await expect(files.uploadPhoto(new File(['no image'], 'x.png'), ['image/png'])).rejects.toMatchObject({
+      problem: 'type',
+    });
   });
 });
 
