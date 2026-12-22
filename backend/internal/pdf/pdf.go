@@ -5,8 +5,7 @@
 //
 // The content of a page is compressed; a test reads it with pdftest.Plain.
 //
-// Text is set in the standard fonts Helvetica and Helvetica-Bold with WinAnsiEncoding: the PDF
-// carries no font file, and a character outside Windows-1252 prints as "?".
+// Text is set in the standard fonts Helvetica and Helvetica-Bold, so the PDF carries no font file; letters.go says which letters they set.
 package pdf
 
 import (
@@ -15,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -80,6 +80,9 @@ type Letterhead struct {
 // factWidth is the width reserved for the labels of the facts.
 const factWidth = 70.0
 
+// About is what a document says about itself: its title for the window of a reader, and the language a screen reader speaks it in.
+type About struct{ Title, Language string }
+
 // ErrNoColumns is the error of a table without columns or with a weight that is not positive.
 var ErrNoColumns = errors.New("pdf: a table needs columns with positive weights")
 
@@ -90,7 +93,11 @@ func (t Table) Render() ([]byte, error) {
 		return nil, err
 	}
 	drawFooters(pages, t.Letterhead)
-	return assemble(pages, t.Letterhead.Logo), nil
+	logos := make([]image.Image, len(pages))
+	for i := range logos {
+		logos[i] = t.Letterhead.Logo
+	}
+	return assemble(pages, logos, About{}), nil
 }
 
 // Pages returns the table's pages without the footer, to be put into a document with other pages (Compose).
@@ -207,7 +214,32 @@ func text(b *bytes.Buffer, font string, size, x, y float64, s string) {
 	if s == "" {
 		return
 	}
-	fmt.Fprintf(b, "BT /%s %s Tf %s %s Td (%s) Tj ET\n", font, num(size), num(x), num(y), escape(encode(s)))
+	fmt.Fprintf(b, "BT %s %s Td ", setFont(font, false, size), num(x)+" "+num(y))
+	show(b, font, size, s)
+	fmt.Fprint(b, " ET\n")
+}
+
+// setFont is the operator that chooses a face: F1 and F2 set Windows-1252, F3 and F4 the other letters.
+func setFont(font string, extra bool, size float64) string {
+	if extra {
+		font = map[string]string{"F1": "F3", "F2": "F4"}[font]
+	}
+	return "/" + font + " " + num(size) + " Tf"
+}
+
+// show writes a line where the text position stands, with the face already chosen.
+func show(b *bytes.Buffer, font string, size float64, s string) {
+	other := false
+	for i, r := range runs(s) {
+		if i > 0 {
+			b.WriteByte(' ')
+		}
+		if r.extra != other {
+			other = r.extra
+			b.WriteString(setFont(font, other, size) + " ")
+		}
+		fmt.Fprintf(b, "(%s) Tj", escape(r.b))
+	}
 }
 
 // num writes a number with at most two decimals and no trailing zeros.
@@ -233,15 +265,21 @@ func fit(s string, width float64) string {
 // Width is the width of a line of Helvetica at the size, in points.
 func Width(s string, size float64) float64 {
 	units := 0
-	for _, c := range encode(s) {
-		units += helvetica(c)
+	for _, r := range runs(s) {
+		for _, c := range r.b {
+			if r.extra {
+				units += extra[c-firstExtra].width
+			} else {
+				units += helvetica(c)
+			}
+		}
 	}
 	return float64(units) * size / 1000
 }
 
 // assemble writes the document: catalog, pages, the two fonts, then each page and its content, and at the end the logo (nil
 // for none).
-func assemble(pages []*bytes.Buffer, logo image.Image) []byte {
+func assemble(pages []*bytes.Buffer, logos []image.Image, about About) []byte {
 	var out bytes.Buffer
 	var offsets []int
 	obj := func(body string) {
@@ -253,35 +291,68 @@ func assemble(pages []*bytes.Buffer, logo image.Image) []byte {
 	for i := range pages {
 		kids[i] = strconv.Itoa(5+2*i) + " 0 R"
 	}
-	obj("<< /Type /Catalog /Pages 2 0 R >>")
+	// Behind the pages and the logos: the two faces for other letters, and what the document says about itself.
+	wide := slices.ContainsFunc(pages, func(p *bytes.Buffer) bool {
+		return bytes.Contains(p.Bytes(), []byte("/F3 ")) || bytes.Contains(p.Bytes(), []byte("/F4 "))
+	})
+	var seen []image.Image
+	for _, l := range logos {
+		if l != nil && !slices.Contains(seen, l) {
+			seen = append(seen, l)
+		}
+	}
+	behind := 5 + 2*len(pages) + 2*len(seen)
+	fonts, catalog := "", ""
+	if wide {
+		fonts = fmt.Sprintf(" /F3 %d 0 R /F4 %d 0 R", behind, behind+1)
+	}
+	if about.Language != "" {
+		catalog = " /Lang (" + escape([]byte(about.Language)) + ") /ViewerPreferences << /DisplayDocTitle true >>"
+	}
+	obj("<< /Type /Catalog /Pages 2 0 R" + catalog + " >>")
 	obj(fmt.Sprintf("<< /Type /Pages /Kids [%s] /Count %d >>", strings.Join(kids, " "), len(pages)))
 	obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
 	obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")
 	picture := 5 + 2*len(pages) // the object after the last page's content
-	xobject := ""
-	if logo != nil {
-		xobject = fmt.Sprintf(" /XObject << /L1 %d 0 R >>", picture)
-	}
+	var pictures []image.Image  // every logo once, each with the object of its transparency behind it
 	for i, p := range pages {
-		obj(fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>%s >> /Contents %d 0 R >>",
-			num(PageWidth), num(PageHeight), xobject, 6+2*i))
+		xobject := ""
+		if logos[i] != nil {
+			n := slices.Index(pictures, logos[i])
+			if n < 0 {
+				n, pictures = len(pictures), append(pictures, logos[i])
+			}
+			xobject = fmt.Sprintf(" /XObject << /L1 %d 0 R >>", picture+2*n)
+		}
+		obj(fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources << /Font << /F1 3 0 R /F2 4 0 R%s >>%s >> /Contents %d 0 R >>",
+			num(PageWidth), num(PageHeight), fonts, xobject, 6+2*i))
 		var z bytes.Buffer
 		w := zlib.NewWriter(&z)
 		_, _ = w.Write(p.Bytes()) // a bytes.Buffer never fails
 		_ = w.Close()
 		obj(fmt.Sprintf("<< /Length %d /Filter /FlateDecode >>\nstream\n%s\nendstream", z.Len(), z.String()))
 	}
-	if logo != nil {
-		img, mask := logoObjects(logo, picture+1)
+	for n, logo := range pictures {
+		img, mask := logoObjects(logo, picture+2*n+1)
 		obj(img)
 		obj(mask)
+	}
+	if wide {
+		for _, face := range []string{"Helvetica", "Helvetica-Bold"} {
+			obj("<< /Type /Font /Subtype /Type1 /BaseFont /" + face + " /Encoding " + differences() + " >>")
+		}
+	}
+	info := ""
+	if about.Title != "" {
+		obj("<< /Title " + utf16(compose(about.Title)) + " >>")
+		info = fmt.Sprintf(" /Info %d 0 R", len(offsets))
 	}
 	xref := out.Len()
 	fmt.Fprintf(&out, "xref\n0 %d\n0000000000 65535 f \n", len(offsets)+1)
 	for _, o := range offsets {
 		fmt.Fprintf(&out, "%010d 00000 n \n", o)
 	}
-	fmt.Fprintf(&out, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(offsets)+1, xref)
+	fmt.Fprintf(&out, "trailer\n<< /Size %d /Root 1 0 R%s >>\nstartxref\n%d\n%%%%EOF\n", len(offsets)+1, info, xref)
 	return out.Bytes()
 }
 
@@ -295,31 +366,6 @@ func escape(b []byte) string {
 		s.WriteByte(c)
 	}
 	return s.String()
-}
-
-// cp1252 are the characters of Windows-1252 between 0x80 and 0x9F; 0xA0–0xFF are Latin-1.
-var cp1252 = map[rune]byte{
-	'€': 0x80, '‚': 0x82, '„': 0x84, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97,
-}
-
-// encode writes s in WinAnsiEncoding; a character outside it becomes "?", a control character a space.
-func encode(s string) []byte {
-	out := make([]byte, 0, len(s))
-	for _, r := range s {
-		switch {
-		case r < 0x20:
-			out = append(out, ' ')
-		case r < 0x7f, r >= 0xa0 && r <= 0xff:
-			out = append(out, byte(r))
-		default:
-			if c, ok := cp1252[r]; ok {
-				out = append(out, c)
-			} else {
-				out = append(out, '?')
-			}
-		}
-	}
-	return out
 }
 
 // ascii are the Helvetica widths (AFM, units of 1/1000 em) of 0x20–0x7E.
@@ -357,9 +403,13 @@ func helvetica(c byte) int {
 }
 
 // Literal is a line of text as a content stream holds it, "(…)" in WinAnsiEncoding: a test finds a
-// printed line with it in the document of pdftest.Plain.
+// printed line with it in the document of pdftest.Plain, whatever letters it has.
 func Literal(s string) []byte {
-	return []byte("(" + escape(encode(s)) + ")")
+	var b []byte
+	for _, r := range runs(s) {
+		b = append(b, r.b...)
+	}
+	return []byte("(" + escape(b) + ")")
 }
 
 // drawHeader draws the title block of a printout on its first page (the school's mark in the theme colour, the title, the

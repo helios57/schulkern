@@ -12,7 +12,7 @@ const Margin = margin
 
 // Page is one A4 portrait page that a layout draws on with absolute coordinates in points, the origin at the
 // bottom left (slice 2E.5: control sheet, week plan, week overview and catalogue). Text is Helvetica or
-// Helvetica-Bold in WinAnsiEncoding, as in Table.
+// Helvetica-Bold, as in Table.
 type Page struct {
 	b *bytes.Buffer
 	// logo is the logo a header on the page draws; nil for none.
@@ -58,7 +58,19 @@ func (p *Page) TextUp(bold bool, size, x, y, length float64, s string) {
 	if s == "" {
 		return
 	}
-	fmt.Fprintf(p.b, "BT /%s %s Tf 0 1 -1 0 %s %s Tm (%s) Tj ET\n", font(bold), num(size), num(x), num(y), escape(encode(s)))
+	fmt.Fprintf(p.b, "BT %s 0 1 -1 0 %s %s Tm ", setFont(font(bold), false, size), num(x), num(y))
+	show(p.b, font(bold), size, s)
+	fmt.Fprint(p.b, " ET\n")
+}
+
+// Stamp sets a word in light grey from the bottom left to the top right across the page, as the first thing on it, so the text stands on top.
+func (p *Page) Stamp(s string) {
+	const size, cos, sin = 110.0, 0.5736, 0.8192 // 55 degrees
+	w := Measure(s, size, true)
+	x, y := PageWidth/2-w/2*cos+size*0.35*sin, PageHeight/2-w/2*sin-size*0.35*cos
+	fmt.Fprintf(p.b, "0.900 g BT %s %.4f %.4f %.4f %.4f %s %s Tm ", setFont("F2", false, size), cos, sin, -sin, cos, num(x), num(y))
+	show(p.b, "F2", size, s)
+	fmt.Fprint(p.b, " ET 0 g\n")
 }
 
 // Fill paints a rectangle (x, y is its bottom left corner).
@@ -99,16 +111,26 @@ func (p *Page) Footer(lh Letterhead, n, m int) {
 }
 
 // Compose returns the pages as a PDF document.
-func Compose(pages []*Page) []byte {
-	bufs := make([]*bytes.Buffer, len(pages))
-	var logo image.Image // every page of a document has the school's one logo
+func Compose(pages []*Page) []byte { return ComposeAbout(pages, About{}) }
+
+// ComposeAbout returns the pages as a document that says its title and its language.
+func ComposeAbout(pages []*Page, about About) []byte {
+	bufs, logos := make([]*bytes.Buffer, len(pages)), make([]image.Image, len(pages))
+	// A page without a header has the logo of the one before it, the pages before the first header that of the header.
+	var logo image.Image
+	for _, p := range pages {
+		if p.logo != nil {
+			logo = p.logo
+			break
+		}
+	}
 	for i, p := range pages {
-		bufs[i] = p.b
 		if p.logo != nil {
 			logo = p.logo
 		}
+		bufs[i], logos[i] = p.b, logo
 	}
-	return assemble(bufs, logo)
+	return assemble(bufs, logos, about)
 }
 
 func font(bold bool) string {

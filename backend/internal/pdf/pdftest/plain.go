@@ -11,13 +11,15 @@ import (
 )
 
 var (
-	page     = regexp.MustCompile(`<< /Length (\d+) /Filter /FlateDecode >>\nstream\n`)
-	entry    = regexp.MustCompile(`(?m)^\d{10} 00000 n `)
+	page  = regexp.MustCompile(`<< /Length (\d+) /Filter /FlateDecode >>\nstream\n`)
+	entry = regexp.MustCompile(`(?m)^\d{10} 00000 n `)
+	// A letter outside Windows-1252 stands in a string of its own, in another face; no other string follows one without a new position.
+	faces    = regexp.MustCompile(`\) Tj /F[1-4] [\d.]+ Tf \(`)
 	startRef = regexp.MustCompile(`startxref\n(\d+)\n`)
 )
 
 // Plain is the document with its pages not compressed and every offset set right, as a golden file holds it: the bytes of a
-// compressed page depend on the Go version, and its text cannot be read in a difference. It panics
+// compressed page depend on the Go version, and its text cannot be read in a difference. A line is one string whatever its letters are, as pdf.Literal gives it. It panics
 // for a document with a wrong length or offset.
 func Plain(doc []byte) []byte {
 	at := startRef.FindSubmatch(doc)
@@ -39,6 +41,7 @@ func Plain(doc []byte) []byte {
 		if err != nil {
 			panic(err)
 		}
+		content = faces.ReplaceAll(content, nil)
 		end := m[1] + n + len("\n")
 		if !bytes.HasPrefix(doc[end:], []byte("endstream")) {
 			panic(fmt.Sprintf("pdftest: no page ends after /Length %d", n))

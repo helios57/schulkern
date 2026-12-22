@@ -133,10 +133,10 @@ func TestText(t *testing.T) {
 	if got := fit("kurz", 100); got != "kurz" {
 		t.Fatalf("fit of a short line: %q", got)
 	}
-	if got := escape(encode("a(b)c\\d")); got != `a\(b\)c\\d` {
+	if got := escape(runs("a(b)c\\d")[0].b); got != `a\(b\)c\\d` {
 		t.Fatalf("escape: %q", got)
 	}
-	if got := encode("é€–\t✓\x7f"); !bytes.Equal(got, []byte{0xe9, 0x80, 0x96, ' ', '?', '?'}) {
+	if got := runs("é€–\t✓\x7f")[0].b; !bytes.Equal(got, []byte{0xe9, 0x80, 0x96, ' ', '?', '?'}) {
 		t.Fatalf("encode: % x", got)
 	}
 	if got := string(Literal("Rüegg (2)")); got != "(R\xfcegg \\(2\\))" {
