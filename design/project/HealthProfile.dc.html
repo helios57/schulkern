@@ -95,8 +95,8 @@ a{color:inherit}
             <form class="sk-form">
               <div class="sk-field"><label class="sk-label" for="hp-tag">Allergie oder Unverträglichkeit</label><select class="sk-input" id="hp-tag"><option selected>Erdnüsse</option><option>Milch</option><option>Weizen</option><option>Andere</option></select><div class="sk-help">Sehen auch Küche und Betreuung.</div></div>
               <label class="sk-check"><input type="checkbox" checked><span>Lebensbedrohlich (Anaphylaxie)</span></label>
-              <div class="sk-field"><label class="sk-label" for="hp-hint">Notfallhinweis</label><input class="sk-input" id="hp-hint" type="text" autocomplete="off" value="EpiPen im Rucksack"><div class="sk-help">Steht auf der Notfallkarte für Leos Lehrpersonen.</div></div>
-              <div class="sk-field"><label class="sk-label" for="hp-note">Notiz (freiwillig)</label><textarea class="sk-input" id="hp-note" value="Kinderallergologe, jährliche Kontrolle"></textarea><div class="sk-help">Lesen nur Leos Klassenlehrperson und Coach. Wird verschlüsselt gespeichert.</div></div>
+              <div class="sk-field"><label class="sk-label" for="hp-hint">Notfallhinweis</label><input class="sk-input" id="hp-hint" type="text" autocomplete="off" value="EpiPen im Rucksack"><div class="sk-help">Nur was Helfende im Notfall brauchen: welches Medikament, wo es ist, wen sie anrufen. Lesen können ihn Leos Klassenlehrperson und Coach, der Hort, die Leitung eines Ausflugs und das Sekretariat, wenn es die Notfallkarten druckt.</div></div>
+              <div class="sk-field"><label class="sk-label" for="hp-note">Notiz (freiwillig)</label><textarea class="sk-input" id="hp-note" value="Kinderallergologe, jährliche Kontrolle"></textarea><div class="sk-help">Lesen nur Leos Klassenlehrperson und Coach, nie Hort, Ausflug oder Sekretariat. Wird verschlüsselt gespeichert.</div></div>
               <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{keep}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{keep}}">Speichern</button></div>
             </form>
           </sc-if>
@@ -131,8 +131,10 @@ a{color:inherit}
           <dt>Eltern mit Sorgerecht</dt><dd>alles</dd>
           <dt>Klassenlehrperson und Coach</dt><dd>Notfallkarte und Notiz</dd>
           <dt>Vertretung</dt><dd>Notfallkarte, während ihres Einsatzes</dd>
-          <dt>Küche und Betreuung</dt><dd>nur die Allergie</dd>
-          <dt>Sekretariat</dt><dd>Allergie und Notfallkontakte</dd>
+          <dt>Hort</dt><dd>Notfallkarte, an den Tagen, an denen Leo dort ist</dd>
+          <dt>Leitung eines Ausflugs</dt><dd>Notfallkarte, bis der Ausflug beendet ist</dd>
+          <dt>Sekretariat</dt><dd>Notfallkarte, um sie für den Notfall zu drucken</dd>
+          <dt>Andere Lehrpersonen und Küche</dt><dd>nur die Allergie</dd>
           <dt>Schulleitung</dt><dd>nur im Einzelfall, mit Grund</dd>
           <dt>Finanzen und alle anderen</dt><dd>nichts</dd>
         </dl>
@@ -144,7 +146,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Ausgefüllt","options":["Ausgefüllt","Ohne Einwilligung","Angabe erfassen","Kontakt hinzufügen","Einwilligung zurückziehen","Zurückgezogen","Hinweis geklärt","Nicht lesbar"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1420}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Ausgefüllt","options":["Ausgefüllt","Ohne Einwilligung","Angabe erfassen","Kontakt hinzufügen","Einwilligung zurückziehen","Zurückgezogen","Hinweis geklärt","Nicht lesbar"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1440}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -170,7 +172,7 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1420px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1440px',
       who: me.who, ini: me.ini, roleName: me.roleName, menu: me.menu.map((x) => Object.assign({ cur: x.href === (me.menu[0].href) ? 'page' : 'false' }, x)),
       given: is('Ausgefüllt', 'Angabe erfassen', 'Kontakt hinzufügen', 'Einwilligung zurückziehen', 'Nicht lesbar'),
       never: is('Ohne Einwilligung'),
@@ -187,7 +189,7 @@ class Component extends DCLogic {
       consMeta: is('Ohne Einwilligung') ? 'Allergien, Notfallhinweise und Notizen' : (is('Zurückgezogen', 'Hinweis geklärt') ? 'zurückgezogen am 18.11.2026 von Mirjam Keller' : 'erteilt am 16.11.2026 von Mirjam Keller'),
       data: [
         { k: 'Allergie', v: 'Erdnüsse (Anaphylaxie)', danger: true, who: 'Leos Lehrpersonen, Küche, Betreuung, Sekretariat' },
-        { k: 'Notfallhinweis', v: 'EpiPen im Rucksack', danger: false, who: 'Notfallkarte: Leos Klassenlehrperson, Coach und ihre Vertretung' },
+        { k: 'Notfallhinweis', v: 'EpiPen im Rucksack', danger: false, who: 'Notfallkarte: Klassenlehrperson, Coach, Vertretung, Hort, Leitung eines Ausflugs, Sekretariat' },
         { k: 'Notiz', v: 'Kinderallergologe, jährliche Kontrolle', danger: false, who: 'Leos Klassenlehrperson und Coach' }
       ],
       contacts: list.map((c, i) => Object.assign({ n: String(i + 1), down: i > 0, removable: list.length > 1, upLabel: c.name + ' nach oben', rmLabel: c.name + ' entfernen' }, c)),

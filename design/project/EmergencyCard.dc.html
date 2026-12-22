@@ -54,7 +54,7 @@ a{color:inherit}
 
     <sc-if value="{{card}}" hint-placeholder-val="{{ false }}">
       <header class="sk-pagehead"><div><a href="#liste" onClick="{{toList}}" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Notfallkarten</a>
-        <h1 class="sk-h1">Leo Keller</h1><p class="sk-sm sk-muted sk-num" style="margin: 0">3. Klasse · geboren 22.05.2018 · Coach Lukas Meier</p></div></header>
+        <h1 class="sk-h1">Leo Keller</h1><p class="sk-sm sk-muted sk-num" style="margin: 0">3. Klasse · geboren 15.03.2017 · Coach Lukas Meier</p></div></header>
       <div class="sk-cols">
         <div class="sk-vstack" style="flex: 3 1 340px; gap: 14px">
           <sc-if value="{{full}}" hint-placeholder-val="{{ false }}">
@@ -81,7 +81,7 @@ a{color:inherit}
           <sc-if value="{{full}}" hint-placeholder-val="{{ false }}">
             <section class="sk-card sk-vstack" aria-labelledby="ec-t-note">
               <h2 class="sk-h3" id="ec-t-note">Notiz der Eltern</h2>
-              <sc-if value="{{noteClosed}}" hint-placeholder-val="{{ false }}"><p class="sk-sm sk-muted" style="margin: 0">Für den Notfall brauchst du sie nicht. Lesen dürfen sie nur Klassenlehrperson und Coach; das gibt einen eigenen Eintrag im Protokoll.</p><button type="button" class="sk-btn" style="align-self: flex-start" onClick="{{readNote}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Notiz lesen</button></sc-if>
+              <sc-if value="{{noteClosed}}" hint-placeholder-val="{{ false }}"><p class="sk-sm sk-muted" style="margin: 0">Für den Notfall brauchst du sie nicht. Lesen dürfen sie nur Klassenlehrperson und Coach, die Schulleitung im Einzelfall; das gibt einen eigenen Eintrag im Protokoll.</p><button type="button" class="sk-btn" style="align-self: flex-start" onClick="{{readNote}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Notiz lesen</button></sc-if>
               <sc-if value="{{noteOpen}}" hint-placeholder-val="{{ false }}"><p style="margin: 0">«Kinderallergologe, jährliche Kontrolle»</p></sc-if>
             </section>
           </sc-if>
@@ -92,6 +92,15 @@ a{color:inherit}
       </div>
     </sc-if>
 
+<sc-if value="{{one}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><a href="PersonDetail.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Leo Keller</a><h1 class="sk-h1">Gesundheitsangaben im Einzelfall</h1></div></header><sc-if value="{{oneAsk}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="ec-t-one" style="max-width: 640px"><h2 class="sk-h3" id="ec-t-one">Wozu brauchst du sie?</h2><p class="sk-sm" style="margin: 0">Die Schulleitung liest Gesundheitsangaben nur, wenn ein Fall es verlangt. Der Grund steht mit deinem Namen im Zugriffsprotokoll, das der Datenschutz prüft.</p><div class="sk-field"><label class="sk-label" for="ec-why">Grund</label><input class="sk-input" id="ec-why" type="text" autocomplete="off" value="{{why}}" aria-invalid="{{whyErr}}" onChange="{{setWhy}}"><sc-if value="{{whyErr}}" hint-placeholder-val="{{ true }}">
+<div class="sk-error" id="ec-why-err"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Bitte einen Grund angeben.</span></div>
+</sc-if><div class="sk-help">Zum Beispiel: Gespräch mit dem Rettungsdienst. Keine Diagnose hineinschreiben.</div></div><div class="sk-field" style="max-width: 240px"><label class="sk-label" for="ec-code">6-stelliger Code</label><input class="sk-input sk-num" id="ec-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div><div class="sk-actions" style="justify-content: flex-end"><a class="sk-btn" href="PersonDetail.dc.html">Abbrechen</a><button type="button" class="sk-btn sk-btn--primary" onClick="{{openOne}}">Bestätigen und lesen</button></div></section>
+</sc-if><sc-if value="{{oneRead}}" hint-placeholder-val="{{ true }}">
+<div class="sk-vstack" style="max-width: 640px; gap: 14px"><section class="sk-card sk-vstack" aria-labelledby="ec-t-oner"><h2 class="sk-h3" id="ec-t-oner">Leo Keller, 3. Klasse</h2><dl class="sk-kv"><dt>Allergie</dt><dd class="sk-strong">Erdnüsse (Anaphylaxie), lebensbedrohlich</dd><dt>Notfallhinweis</dt><dd>EpiPen im Rucksack</dd><dt>Notiz der Eltern</dt><dd>«Kinderallergologe, jährliche Kontrolle»</dd></dl></section><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Protokolliert: 18.11.2026, 11:20, Karin Tobler, Einzelfall: «Gespräch mit dem Rettungsdienst». Nach 10 Minuten fragt die Seite wieder nach dem Grund.</span></div></div>
+</sc-if>
+</sc-if>
     <sc-if value="{{admin}}" hint-placeholder-val="{{ false }}">
       <header class="sk-pagehead"><div><a href="Dashboard.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Übersicht</a><h1 class="sk-h1">Sicherheitshinweis klären</h1><p class="sk-sm sk-muted" style="margin: 0">Leo Keller, 3. Klasse</p></div></header>
       <sc-if value="{{task}}" hint-placeholder-val="{{ false }}">
@@ -113,7 +122,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Notfallkarte","options":["Notfallkarte","Liste","Zweiter Faktor","Notiz gelesen","Nur Sicherheitshinweis","Schulleitung: Folgeaufgabe","Schulleitung: erledigt"],"section":"Board state"},"installation":{"editor":"enum","default":"Nur Gesundheit","options":["Nur Gesundheit","Mit Modulen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":860}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Notfallkarte","options":["Notfallkarte","Liste","Zweiter Faktor","Notiz gelesen","Nur Sicherheitshinweis","Schulleitung: Folgeaufgabe","Schulleitung: erledigt","Schulleitung: Einzelfall","Schulleitung: Einzelfall gelesen"],"section":"Board state"},"installation":{"editor":"enum","default":"Nur Gesundheit","options":["Nur Gesundheit","Mit Modulen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":860}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -153,7 +162,8 @@ class Component extends DCLogic {
       noteOpen: is('Notiz gelesen'),
       task: is('Schulleitung: Folgeaufgabe'),
       taskDone: is('Schulleitung: erledigt'),
-      admin: admin, tabs: (this.props.installation ?? 'Nur Gesundheit') === 'Mit Modulen', readAt: is('Nur Sicherheitshinweis') ? '13:20' : '08:05',
+      one: st.stand.indexOf('Schulleitung: Einzelfall') === 0, oneAsk: is('Schulleitung: Einzelfall'), oneRead: is('Schulleitung: Einzelfall gelesen'), why: st.why || '', whyErr: !!st.whyErr, setWhy: (e) => this.setState({ why: e.target.value, whyErr: false }), openOne: () => (st.why ? this.setState({ stand: 'Schulleitung: Einzelfall gelesen' }) : this.setState({ whyErr: true })),
+      admin: admin && st.stand.indexOf('Schulleitung: Einzelfall') !== 0, tabs: (this.props.installation ?? 'Nur Gesundheit') === 'Mit Modulen', readAt: is('Nur Sicherheitshinweis') ? '13:20' : '08:05',
       q: st.q || '', search: (e) => this.setState({ q: e.target.value }), noHit: KIDS.length === 0,
       kids: KIDS.map((k) => ({ name: k[0], meta: k[1], tag: k[2] || '', open: go('Zweiter Faktor') })),
       contacts: [{ n: '1', name: 'Mirjam Keller', rel: 'Mutter', phone: '+41 79 000 11 22', tel: 'tel:+41790001122' }, { n: '2', name: 'Ruth Keller', rel: 'Grossmutter · darf abholen', phone: '+41 44 000 33 44', tel: 'tel:+41440003344' }],
