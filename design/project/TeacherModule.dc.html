@@ -40,8 +40,8 @@ a{color:inherit}
 
     <header class="sk-pagehead">
       <div>
-        <div class="sk-over">Epoche 2 · Di 13:30–15:45 · Werkraum · 2 WS</div>
-        <h1 class="sk-h1">Holzwerkstatt II</h1>
+        <div class="sk-over">{{over}}</div>
+        <h1 class="sk-h1">{{heading}}</h1>
         <div style="display: flex; align-items: center; gap: 12px; max-width: 360px">
           <div class="sk-meter" style="flex: 1"><span style="width: {{placesPct}}"></span></div>
           <span class="sk-sm sk-strong sk-num">{{places}}</span>
@@ -169,7 +169,8 @@ a{color:inherit}
     <div style="display: flex">
       <div class="sk-seg" role="group" aria-label="Ansicht" style="flex: 0 1 360px; min-width: 0">
         <button type="button" aria-pressed="{{viewList}}" onClick="{{showList}}">Teilnehmende</button>
-        <button type="button" aria-pressed="{{viewDone}}" onClick="{{showDone}}">Abschluss</button>
+        <sc-if value="{{sheetTab}}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="{{viewDone}}" onClick="{{showDone}}">Abschluss</button></sc-if>
+        <sc-if value="{{fbTab}}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="{{viewFb}}" onClick="{{showFb}}">Rückmeldung</button></sc-if>
       </div>
     </div>
 
@@ -319,11 +320,57 @@ a{color:inherit}
         </div>
       </section>
     </sc-if>
+
+    <sc-if value="{{viewFb}}" hint-placeholder-val="{{ false }}">
+      <section aria-labelledby="tm-fb" style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+          <h2 class="sk-h2" id="tm-fb" style="flex: 1 1 200px">Rückmeldung</h2>
+          <span class="sk-chip sk-num">{{fbProgress}}</span>
+        </div>
+        <p class="sk-sm sk-muted" style="margin: 0">Diese Kinder sind auf einer Stufe mit Rückmeldung und haben kein Abschlussblatt. Beide Teile sind freiwillig. Der Coach und alle Lehrpersonen lesen sie, das Kind und die Eltern nicht.</p>
+        <div class="sk-card" style="display: flex; flex-direction: column; gap: 6px">
+          <label class="sk-label" for="tm-fb-all">Allgemeiner Teil, für alle Kinder gleich</label>
+          <textarea class="sk-input" id="tm-fb-all" rows="3" aria-invalid="{{fbAllBad}}" aria-describedby="tm-fb-all-help" onChange="{{setFbAll}}">{{fbAll}}</textarea>
+          <sc-if value="{{fbAllBad}}" hint-placeholder-val="{{ false }}"><div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Höchstens 1000 Zeichen.</div></sc-if>
+          <span class="sk-help" id="tm-fb-all-help">Was das Angebot war und was gemacht wurde, höchstens 1000 Zeichen.</span>
+          <sc-if value="{{fbAllSaved}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted" role="status">Gespeichert.</span></sc-if>
+        </div>
+        <sc-for list="{{fbRows}}" as="f" hint-placeholder-count="3">
+          <div class="sk-card" role="group" aria-label="{{f.group}}" style="display: flex; flex-direction: column; gap: 6px">
+            <div class="sk-cluster"><span class="sk-strong sk-grow">{{f.name}}</span><span class="sk-xs sk-muted">{{f.cls}}</span></div>
+            <label class="sk-label" for="{{f.id}}">Ein, zwei Sätze zu {{f.first}}</label>
+            <textarea class="sk-input" id="{{f.id}}" rows="2" aria-invalid="{{f.bad}}" onChange="{{f.set}}">{{f.text}}</textarea>
+            <sc-if value="{{f.bad}}" hint-placeholder-val="{{ false }}"><div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Höchstens 400 Zeichen.</div></sc-if>
+            <sc-if value="{{f.saved}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted" role="status">Gespeichert.</span></sc-if>
+            <sc-if value="{{f.year}}" hint-placeholder-val="{{ false }}">
+              <button type="button" class="sk-btn sk-btn--ghost" aria-expanded="{{f.open}}" onClick="{{f.toggle}}" style="align-self: flex-start">Jahreszusammenfassung</button>
+              <sc-if value="{{f.open}}" hint-placeholder-val="{{ false }}">
+                <div style="{{yearCols}}">
+                  <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+                    <h3 class="sk-over" style="margin: 0">Rückmeldungen der Epochen</h3>
+                    <sc-for list="{{f.epochs}}" as="e" hint-placeholder-count="2">
+                      <div class="sk-sm"><span class="sk-strong">{{e.title}}</span><br>{{e.text}}</div>
+                    </sc-for>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+                    <label class="sk-label" for="tm-year">Jahreszusammenfassung für {{f.first}}</label>
+                    <textarea class="sk-input" id="tm-year" rows="4" onChange="{{f.setYear}}">{{f.yearText}}</textarea>
+                    <span class="sk-help">Höchstens 1000 Zeichen. Der Text steht im Jahresbericht unter den Anmerkungen des Coaches. Der Coach kann ihn anpassen.</span>
+                    <span class="sk-xs sk-muted" role="status">{{f.yearState}}</span>
+                  </div>
+                </div>
+              </sc-if>
+            </sc-if>
+          </div>
+        </sc-for>
+        <div class="sk-notice-line" role="note"><span>Jeder Text wird beim Schreiben gespeichert. Das Speichern benachrichtigt niemanden.</span></div>
+      </section>
+    </sc-if>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Anfrage über dem Maximum","Nach der Abschlusswoche"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2400}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Anfrage über dem Maximum","Nach der Abschlusswoche","Rückmeldung","Jahreszusammenfassung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2400}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -351,6 +398,15 @@ class Component extends DCLogic {
     const phone = this.props.frame === 'phone';
     const st = this.state;
     const accepted = st.dec === 'ok';
+    // Tweak «stand» *Rückmeldung* (15.12.2026) and *Jahreszusammenfassung* (28.06.2027): an offering whose children are on a feedback
+    // level (REQ-CUST-ACAD-051, -052): the tab *Rückmeldung* replaces *Abschluss*; an offering with children of both kinds shows both
+    const stand = this.props.stand ?? 'Normal';
+    const yearCase = stand === 'Jahreszusammenfassung';
+    const fbCase = stand === 'Rückmeldung' || yearCase;
+    const fbView = fbCase && st.view === 'done';
+    const fbTexts = Object.assign({ lea: 'Lea hat sich getraut, eine Hauptrolle zu übernehmen. Sie hat ihren Text sicher gelernt.', leo: '', mael: '' }, st.fb || {});
+    const fbKids = [['lea', 'Lea Studer', '5./6. Klasse'], ['leo', 'Leo Keller', '3./4. Klasse'], ['mael', 'Mael Wyss', '3./4. Klasse']];
+    const fbAll = st.fbAll ?? 'Wir haben ein kurzes Stück geprobt und vor den Eltern aufgeführt.';
     const people = [
       ['david', 'David Gashi', 'OS 8', 'Petra Lang'],
       ['elin', 'Elin Bucher', 'OS 7', 'Lukas Meier'],
@@ -431,7 +487,28 @@ class Component extends DCLogic {
       dComment: st.comment, setComment: (e) => this.setState({ comment: e.target.value, err: false }),
       dInvalid: st.err ? 'true' : 'false', dErr: st.err,
       accept: decide('ok'), reject: decide('no'), dStatus: dStatus,
-      viewList: st.view === 'list', viewDone: st.view === 'done',
+      over: fbCase ? (yearCase ? 'Epoche 4 · Do 13:30–15:45 · Aula · 2 WS' : 'Epoche 2 · Do 13:30–15:45 · Aula · 2 WS') : 'Epoche 2 · Di 13:30–15:45 · Werkraum · 2 WS',
+      heading: fbCase ? 'Theater Mittelstufe' : 'Holzwerkstatt II',
+      sheetTab: !fbCase, fbTab: fbCase, viewFb: fbView, showFb: () => this.setState({ view: 'done' }),
+      fbProgress: fbKids.filter((k) => fbTexts[k[0]].trim()).length + ' von 3 Rückmeldungen geschrieben',
+      fbAll: fbAll, fbAllBad: fbAll.length > 1000, fbAllSaved: st.fbSaved === 'all' && fbAll.length <= 1000,
+      setFbAll: (e) => this.setState({ fbAll: e.target.value, fbSaved: 'all' }),
+      yearCols: phone ? 'display: flex; flex-direction: column; gap: 12px' : 'display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px',
+      fbRows: fbKids.map((k) => ({
+        id: 'tm-fb-' + k[0], name: k[1], first: k[1].split(' ')[0], cls: k[2], group: 'Rückmeldung für ' + k[1], text: fbTexts[k[0]],
+        bad: fbTexts[k[0]].length > 400, saved: st.fbSaved === k[0] && fbTexts[k[0]].length <= 400,
+        set: (e) => this.setState({ fb: Object.assign({}, st.fb, { [k[0]]: e.target.value }), fbSaved: k[0] }),
+        year: yearCase, open: yearCase && (st.yearOpen ?? 'lea') === k[0],
+        toggle: () => this.setState({ yearOpen: (st.yearOpen ?? 'lea') === k[0] ? '' : k[0] }),
+        epochs: k[0] === 'lea' ? [
+          { title: 'Epoche 2 · Theater Mittelstufe', text: 'Lea hat sich getraut, eine Hauptrolle zu übernehmen. Sie hat ihren Text sicher gelernt.' },
+          { title: 'Epoche 4 · Theater Mittelstufe', text: 'Lea hat eine zweite Rolle übernommen und den anderen beim Text geholfen.' }
+        ] : [{ title: 'Epoche 4 · Theater Mittelstufe', text: 'Noch keine Rückmeldung.' }],
+        yearText: (st.years || {})[k[0]] ?? (k[0] === 'lea' ? 'Lea hat im Theater viel Mut gezeigt und ihre Rollen sicher gespielt.' : ''),
+        setYear: (e) => this.setState({ years: Object.assign({}, st.years, { [k[0]]: e.target.value }) }),
+        yearState: k[0] === 'lea' ? 'Gespeichert. Zuletzt geändert von Ruth Ammann.' : ''
+      })),
+      viewList: st.view === 'list', viewDone: st.view === 'done' && !fbCase,
       showList: () => this.setState({ view: 'list' }), showDone: () => this.setState({ view: 'done' }),
       manyOpen: st.panel === 'many', manyChev: st.panel === 'many' ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
       classOpen: st.panel === 'class', classChev: st.panel === 'class' ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',

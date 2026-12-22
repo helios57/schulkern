@@ -801,6 +801,23 @@ Notizen</textarea><div class="sk-help">Eine Zeile pro Feld.</div></div>
           <sc-if value="{{savedMeals}}" hint-placeholder-val="{{ false }}">
             <div class="sk-xs sk-muted" role="status">Gespeichert um 14:02</div>
           </sc-if>
+          <div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--sk-border); padding-top: 12px">
+            <h3 class="sk-strong" id="ss-t-eval" style="margin: 0">Auswertung</h3>
+            <p class="sk-help" style="margin: 0">Wie die Module der Kinder einer Stufe ausgewertet werden: mit einem Abschlussblatt oder mit einer Rückmeldung, die der Coach für das Elterngespräch liest. Gespeicherte Blätter und Rückmeldungen bleiben bei einem Wechsel erhalten.</p>
+            <sc-for list="{{evals}}" as="v" hint-placeholder-count="3">
+              <div class="sk-field">
+                <label class="sk-label" for="{{v.id}}">{{v.name}}</label>
+                <select class="sk-input" id="{{v.id}}" onChange="{{v.set}}">
+                  <sc-for list="{{v.options}}" as="o" hint-placeholder-count="3"><option value="{{o.value}}" selected="{{o.on}}">{{o.value}}</option></sc-for>
+                </select>
+              </div>
+            </sc-for>
+            <sc-if value="{{evalDirty}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{cancelEval}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{saveEval}}">Speichern</button></div>
+            </sc-if>
+            <div class="sk-xs sk-muted" role="status">{{evalStatus}}</div>
+          </div>
+
         </section>
 
         <section class="sk-card sk-vstack" aria-labelledby="ss-t-half">
@@ -1235,6 +1252,14 @@ class Component extends DCLogic {
         reflList('Aussagen pro Woche', 'Aussage', 2, reflStatements.slice(0, 3).concat([''])),
         reflList('Fragen am Ende der Epoche', 'Frage', 2, reflQuestions.slice(0, 2))
       ] : [],
+      evals: ['Unterstufe', 'Mittelstufe', 'Oberstufe'].map((n, i) => {
+        const held = Object.assign({ Unterstufe: 'Rückmeldung', Mittelstufe: 'Rückmeldung, im Jahresbericht', Oberstufe: 'Abschlussblatt' }, st.evalSaved, st.evalDraft);
+        return { id: 'ss-eval-' + i, name: n, set: (e) => this.setState({ evalDraft: Object.assign({}, st.evalDraft, { [n]: e.target.value }), evalStatus: '' }),
+          options: ['Abschlussblatt', 'Rückmeldung', 'Rückmeldung, im Jahresbericht'].map((o) => ({ value: o, on: held[n] === o })) };
+      }),
+      evalDirty: !!st.evalDraft, evalStatus: st.evalStatus || '',
+      cancelEval: () => this.setState({ evalDraft: null }),
+      saveEval: () => this.setState({ evalSaved: Object.assign({}, st.evalSaved, st.evalDraft), evalDraft: null, evalStatus: 'Gespeichert um 14:02' }),
       viewRem: !is('rem'), editRem: is('rem'), savedRem: st.saved === 'rem', openRem: open('rem'),
       remRows: [{ k: 'Anzahl', v: st.rem.n === 0 ? 'keine Erinnerungen' : String(st.rem.n) }].concat(REM.slice(0, st.rem.n).map((r, i) => ({ k: r[0], v: st.rem.days[i] + ' ' + r[1] }))),
       remCounts: [0, 1, 2, 3].map((n) => ({ label: n === 0 ? 'Keine' : String(n), on: is('rem') && d.n === n, pick: only('rem', () => setD({ n: n })) })),

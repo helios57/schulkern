@@ -219,6 +219,38 @@ a{color:inherit}
               <div class="sk-sm" role="status">{{doneStatus}}</div>
             </section>
           </sc-if>
+          <sc-if value="{{hasFeedback}}" hint-placeholder-val="{{ false }}">
+            <section class="sk-card" aria-labelledby="cp-fb" style="display: flex; flex-direction: column; gap: 10px">
+              <h3 class="sk-h3" id="cp-fb">Rückmeldungen Epoche {{fbEpoch}}</h3>
+              <sc-for list="{{feedback}}" as="f" hint-placeholder-count="1">
+                <div class="sk-sm" style="display: flex; flex-direction: column; gap: 4px">
+                  <span class="sk-strong">{{f.title}}</span>
+                  <span>{{f.general}}</span>
+                  <span>{{f.own}}</span>
+                </div>
+              </sc-for>
+              <p class="sk-xs sk-muted" style="margin: 0">Nur für den Coach und die Lehrpersonen, als Grundlage für das Elterngespräch. {{fbFirst}} und die Eltern lesen sie nicht.</p>
+            </section>
+          </sc-if>
+          <sc-if value="{{hasYear}}" hint-placeholder-val="{{ false }}">
+            <section class="sk-card" aria-labelledby="cp-year" style="display: flex; flex-direction: column; gap: 10px">
+              <h3 class="sk-h3" id="cp-year">Jahreszusammenfassungen 2026/27</h3>
+              <span class="sk-sm sk-strong">Theater Mittelstufe</span>
+              <sc-if value="{{yearView}}" hint-placeholder-val="{{ true }}">
+                <p class="sk-sm" style="margin: 0">{{yearText}}</p>
+                <p class="sk-xs sk-muted" style="margin: 0">{{yearBy}}</p>
+                <sc-if value="{{yearCanEdit}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn sk-btn--ghost" aria-label="Jahreszusammenfassung Theater Mittelstufe bearbeiten" onClick="{{yearEdit}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button></sc-if>
+              </sc-if>
+              <sc-if value="{{yearEditing}}" hint-placeholder-val="{{ false }}">
+                <label class="sk-label" for="cp-year-text">Text für den Jahresbericht</label>
+                <textarea class="sk-input" id="cp-year-text" rows="4" onChange="{{setYear}}">{{yearDraft}}</textarea>
+                <span class="sk-help">Höchstens 1000 Zeichen. Er steht im Jahresbericht unter deinen Anmerkungen.</span>
+                <div class="sk-notice-line" role="note"><span>Ruth Ammann, die den Text geschrieben hat, wird informiert (Portal und neutrale E-Mail).</span></div>
+                <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{yearCancel}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{yearSave}}">Speichern</button></div>
+              </sc-if>
+            </section>
+          </sc-if>
+
 
           <sc-if value="{{hasDecision}}" hint-placeholder-val="{{ false }}">
             <section aria-labelledby="cp-dec" style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--sk-accent); border-radius: calc(var(--sk-r) + 4px); background: var(--sk-accent-soft)">
@@ -493,7 +525,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Schnuppern","Angebot verschoben","Anfrage Modul abgeben","Bitte abmelden","Ausserhalb der Halbtage","Abschlüsse eingetragen","Abschlüsse offen"],"section":"Board state"},"ansicht":{"editor":"enum","default":"Coach","options":["Coach","Nur lesen"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Pläne und Auswertungen","options":["Pläne und Auswertungen","Mit Berichten und Notfallkarten"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2280}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Schnuppern","Angebot verschoben","Anfrage Modul abgeben","Bitte abmelden","Ausserhalb der Halbtage","Abschlüsse eingetragen","Abschlüsse offen","Rückmeldungen","Jahreszusammenfassung"],"section":"Board state"},"ansicht":{"editor":"enum","default":"Coach","options":["Coach","Nur lesen"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Pläne und Auswertungen","options":["Pläne und Auswertungen","Mit Berichten und Notfallkarten"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2280}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -596,8 +628,10 @@ class Component extends DCLogic {
     // *Abschlüsse Epoche 2* with *Eltern benachrichtigen* (Nora: every module recorded) or unavailable (Elin: one open)
     const doneCase = this.props.stand === 'Abschlüsse eingetragen';
     const openDoneCase = this.props.stand === 'Abschlüsse offen';
+    // Tweak «stand» *Rückmeldungen* (15.12.2026) and *Jahreszusammenfassung* (28.06.2027): a coachee on a feedback level
+    const fbCase = this.props.stand === 'Rückmeldungen', yearCase = this.props.stand === 'Jahreszusammenfassung';
     const sKey = this.props.stand ?? 'Normal';
-    if (this._s !== sKey) { this._s = sKey; if (openDoneCase) st.sel = 'elin'; if (doneCase) st.sel = 'nora'; if (doneCase || openDoneCase) st.open = true; }
+    if (this._s !== sKey) { this._s = sKey; if (openDoneCase) st.sel = 'elin'; if (fbCase || yearCase) { st.sel = 'leo'; st.open = true; } if (doneCase) st.sel = 'nora'; if (doneCase || openDoneCase) st.open = true; }
     if (doneCase || openDoneCase) {
       people.forEach((p) => { if (p.state === 'sub') { p.state = 'ok'; p.when = 'bestätigt am 09.10.'; } p.dec = null; });
     }
@@ -736,6 +770,14 @@ class Component extends DCLogic {
       sendBack: () => this.setState({ done: Object.assign({}, st.done, { [sel.id]: 'back' }) }),
       backLabel: 'Zurückgeben an ' + first,
       status: status,
+      hasFeedback: (fbCase || yearCase) && sel.id === 'leo', fbEpoch: yearCase ? 5 : 2, fbFirst: 'Leo',
+      feedback: [{ title: 'Theater Mittelstufe · Ruth Ammann', general: 'Wir haben ein kurzes Stück geprobt und vor den Eltern aufgeführt.', own: 'Leo hat das Bühnenbild mitgebaut und beim Aufbau geholfen.' }],
+      hasYear: yearCase && sel.id === 'leo', yearView: !st.yearEdit, yearEditing: !!st.yearEdit && !ro, yearCanEdit: !ro,
+      yearText: st.yearText ?? 'Leo hat im Theater viel Mut gezeigt und das Bühnenbild mitgebaut.',
+      yearBy: st.yearText ? 'geändert von Lukas Meier' : 'geschrieben von Ruth Ammann',
+      yearDraft: st.yearDraft ?? '', setYear: (e) => this.setState({ yearDraft: e.target.value }),
+      yearEdit: () => this.setState({ yearEdit: true, yearDraft: st.yearText ?? 'Leo hat im Theater viel Mut gezeigt und das Bühnenbild mitgebaut.' }),
+      yearCancel: () => this.setState({ yearEdit: false }), yearSave: () => this.setState({ yearEdit: false, yearText: st.yearDraft }),
       hasDone: (doneCase && sel.id === 'nora' || openDoneCase && sel.id === 'elin') && !ro,
       doneAll: doneCase && sel.id === 'nora', doneOpen: openDoneCase && sel.id === 'elin', doneOpenChip: '1 offen',
       doneLine: openDoneCase ? 'Noch 1 Abschluss offen.' : (st.parentsSent ? 'Eltern benachrichtigt am 18.12.2026 von Lukas Meier' : 'Abschlüsse eingetragen · Eltern noch nicht benachrichtigt'),
