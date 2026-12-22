@@ -279,6 +279,13 @@ func TestRenderers(t *testing.T) {
 		{evaluation.KindSelfCompletionOpen, view(coach, notify.Params{Before: "2", After: "Solar"}), reminder,
 			"1 Abschluss offen: Selbstmodul «Solar» von Nora Keller (Epoche 2)", "/coachees/self-modules/r1"},
 		{evaluation.KindSelfCompletionOpen, notify.View{}, reminder, "", "/coachees"},
+		{evaluation.KindFeedbackOpen, notify.View{RelatedID: "o1", Params: notify.Params{Before: "2", After: "Theater", Message: "2"}}, "Erinnerung an offene Rückmeldungen",
+			"2 Rückmeldungen offen: Theater (Epoche 2)", "/modules/offering/o1?tab=feedback"},
+		{evaluation.KindYearSummaryChanged, view(coach, notify.Params{Before: "Theater", Subject: "Daniel Ryser"}), "Jahreszusammenfassung",
+			"Daniel Ryser hat deine Jahreszusammenfassung für Nora Keller (Theater) geändert.", "/modules/offering/r1?tab=feedback"},
+		{evaluation.KindYearSummaryChanged, notify.View{Params: notify.Params{Before: "Theater"}, Student: &notify.Student{ID: "s1", FirstName: "Nora", LastName: "Keller"}}, "Jahreszusammenfassung",
+			" hat deine Jahreszusammenfassung für Nora Keller (Theater) geändert.", "/coachees?student=s1"},
+		{evaluation.KindYearSummaryChanged, notify.View{}, "Jahreszusammenfassung", "", "/coachees"},
 	} {
 		if got := r[c.kind].Render(i18n.DeCH, c.v); got.Topic != c.topic || got.What != c.what || got.Link != c.link {
 			t.Errorf("%s: %+v", c.kind, got)

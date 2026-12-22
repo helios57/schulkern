@@ -1,11 +1,23 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, untracked } from '@angular/core';
-import { FeedbackRow, OfferingFeedback } from '../../../../gen/schulkern/epochs/v1/evaluation';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
+import { FeedbackRow, LevelEvaluationMode, OfferingFeedback } from '../../../../gen/schulkern/epochs/v1/evaluation';
 import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
+import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { EffectLine } from '../../../ui/effect-line';
 import { Field, Input } from '../../../ui/field';
 import { EvaluationApi } from '../evaluation/evaluation.api';
+import { YearSummaryEditor } from '../evaluation/year-summary';
 import { DraftField } from './draft-field';
 
 /** The limits of the two parts, in characters (REQ-CUST-ACAD-051). */
@@ -19,7 +31,7 @@ const MAX_PERSONAL = 400;
  */
 @Component({
   selector: 'sk-feedback-panel',
-  imports: [Chip, EffectLine, Field, Input],
+  imports: [Button, Chip, EffectLine, Field, Input, YearSummaryEditor],
   templateUrl: './feedback.panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -31,6 +43,10 @@ export class FeedbackPanel {
   readonly saved = output<OfferingFeedback>();
 
   protected readonly value = value;
+  /** A child whose level prints the year summary in the *Jahresbericht* offers it (slice 2F.13). */
+  protected readonly yearReport = LevelEvaluationMode.LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT;
+  /** The child whose *Jahreszusammenfassung* is open; empty for none. */
+  protected readonly opened = signal('');
   protected readonly general = new DraftField(MAX_GENERAL, async (text) => {
     const f = await this.api.saveFeedback(this.feedback().offeringId, text, []);
     this.saved.emit(f);
@@ -62,6 +78,10 @@ export class FeedbackPanel {
       this.fields.set(row.studentId, field);
     }
     return field;
+  }
+
+  protected toggle(studentId: string): void {
+    this.opened.set(this.opened() === studentId ? '' : studentId);
   }
 
   protected status(field: DraftField): string {

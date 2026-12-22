@@ -1,129 +1,210 @@
 /* Generated from design/project/sk.css by frontend/scripts/port-sk-css.mjs. Do not edit: change the
    design source and run the script. Theme values and semantic tokens; the only stylesheet that may hold colour literals. The school theme defaults sit in @layer sk-defaults, so the unlayered /theme.css wins. */
 
-@layer sk-defaults{:root{--sk-h:220; --sk-c:.11; --sk-ah:70; --sk-r:10px; --sk-font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}}
-:root{
-  --sk-scale:1;
+@layer sk-defaults {
+  :root {
+    --sk-h: 220;
+    --sk-c: 0.11;
+    --sk-ah: 70;
+    --sk-r: 10px;
+    --sk-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+}
+:root {
+  --sk-scale: 1;
   /* spacing scale and derived radii: use these, not raw px */
-  --sk-space-1:4px; --sk-space-2:8px; --sk-space-3:12px; --sk-space-4:16px; --sk-space-5:20px; --sk-space-6:24px; --sk-space-8:32px;
-  --sk-r-card:calc(var(--sk-r) + 4px); --sk-r-sheet:calc(var(--sk-r) + 8px); --sk-r-pill:99px;
+  --sk-space-1: 4px;
+  --sk-space-2: 8px;
+  --sk-space-3: 12px;
+  --sk-space-4: 16px;
+  --sk-space-5: 20px;
+  --sk-space-6: 24px;
+  --sk-space-8: 32px;
+  --sk-r-card: calc(var(--sk-r) + 4px);
+  --sk-r-sheet: calc(var(--sk-r) + 8px);
+  --sk-r-pill: 99px;
 
-  --sk-fs-xs:calc(12px*var(--sk-scale)); --sk-fs-sm:calc(14px*var(--sk-scale)); --sk-fs-md:calc(16px*var(--sk-scale));
-  --sk-fs-lg:calc(18px*var(--sk-scale)); --sk-fs-xl:calc(22px*var(--sk-scale)); --sk-fs-2xl:calc(28px*var(--sk-scale));
-  --sk-fs-3xl:calc(36px*var(--sk-scale));
+  --sk-fs-xs: calc(12px * var(--sk-scale));
+  --sk-fs-sm: calc(14px * var(--sk-scale));
+  --sk-fs-md: calc(16px * var(--sk-scale));
+  --sk-fs-lg: calc(18px * var(--sk-scale));
+  --sk-fs-xl: calc(22px * var(--sk-scale));
+  --sk-fs-2xl: calc(28px * var(--sk-scale));
+  --sk-fs-3xl: calc(36px * var(--sk-scale));
 
-  --sk-bg:oklch(.975 .006 var(--sk-h));
-  --sk-surface:oklch(1 0 0);
-  --sk-sunken:oklch(.955 .009 var(--sk-h));
-  --sk-border:oklch(.885 .012 var(--sk-h));
-  --sk-border-strong:oklch(.6 .02 var(--sk-h));
-  --sk-text:oklch(.25 .025 var(--sk-h));
-  --sk-muted:oklch(.46 .025 var(--sk-h));
-  --sk-primary:oklch(.5 var(--sk-c) var(--sk-h));
-  --sk-primary-hover:oklch(.44 var(--sk-c) var(--sk-h));
-  --sk-on-primary:oklch(.99 0 0);
-  --sk-primary-soft:oklch(.94 calc(var(--sk-c)*.35) var(--sk-h));
-  --sk-primary-text:oklch(.42 var(--sk-c) var(--sk-h));
-  --sk-accent:oklch(.8 .14 var(--sk-ah));
-  --sk-on-accent:oklch(.26 .05 var(--sk-ah));
-  --sk-accent-soft:oklch(.95 .05 var(--sk-ah));
-  --sk-accent-text:oklch(.4 .09 var(--sk-ah));
-  --sk-ok:oklch(.46 .11 155);      --sk-ok-soft:oklch(.95 .04 155);
-  --sk-warn:oklch(.47 .1 65);      --sk-warn-soft:oklch(.95 .06 85);
-  --sk-danger:oklch(.5 .17 27);    --sk-danger-soft:oklch(.95 .03 27);
+  --sk-bg: oklch(0.975 0.006 var(--sk-h));
+  --sk-surface: oklch(1 0 0);
+  --sk-sunken: oklch(0.955 0.009 var(--sk-h));
+  --sk-border: oklch(0.885 0.012 var(--sk-h));
+  --sk-border-strong: oklch(0.6 0.02 var(--sk-h));
+  --sk-text: oklch(0.25 0.025 var(--sk-h));
+  --sk-muted: oklch(0.46 0.025 var(--sk-h));
+  --sk-primary: oklch(0.5 var(--sk-c) var(--sk-h));
+  --sk-primary-hover: oklch(0.44 var(--sk-c) var(--sk-h));
+  --sk-on-primary: oklch(0.99 0 0);
+  --sk-primary-soft: oklch(0.94 calc(var(--sk-c) * 0.35) var(--sk-h));
+  --sk-primary-text: oklch(0.42 var(--sk-c) var(--sk-h));
+  --sk-accent: oklch(0.8 0.14 var(--sk-ah));
+  --sk-on-accent: oklch(0.26 0.05 var(--sk-ah));
+  --sk-accent-soft: oklch(0.95 0.05 var(--sk-ah));
+  --sk-accent-text: oklch(0.4 0.09 var(--sk-ah));
+  --sk-ok: oklch(0.46 0.11 155);
+  --sk-ok-soft: oklch(0.95 0.04 155);
+  --sk-warn: oklch(0.47 0.1 65);
+  --sk-warn-soft: oklch(0.95 0.06 85);
+  --sk-danger: oklch(0.5 0.17 27);
+  --sk-danger-soft: oklch(0.95 0.03 27);
   /* subject colours (REQ-CUST-ACAD-036): the palette of 12; text on them is --sk-text */
-  --sk-subject-1:oklch(.92 .07 25); --sk-subject-2:oklch(.92 .07 55); --sk-subject-3:oklch(.92 .07 95);
-  --sk-subject-4:oklch(.92 .07 125); --sk-subject-5:oklch(.92 .07 155); --sk-subject-6:oklch(.92 .07 190);
-  --sk-subject-7:oklch(.92 .07 225); --sk-subject-8:oklch(.92 .07 255); --sk-subject-9:oklch(.92 .07 295);
-  --sk-subject-10:oklch(.92 .07 325); --sk-subject-11:oklch(.92 .07 350); --sk-subject-12:oklch(.84 .06 70);
-  --sk-focus:oklch(.58 .17 var(--sk-h));
-  --sk-shadow-1:0 1px 2px oklch(.2 .02 var(--sk-h)/.1);
-  --sk-shadow-2:0 2px 6px oklch(.2 .02 var(--sk-h)/.1),0 12px 32px oklch(.2 .02 var(--sk-h)/.12);
+  --sk-subject-1: oklch(0.92 0.07 25);
+  --sk-subject-2: oklch(0.92 0.07 55);
+  --sk-subject-3: oklch(0.92 0.07 95);
+  --sk-subject-4: oklch(0.92 0.07 125);
+  --sk-subject-5: oklch(0.92 0.07 155);
+  --sk-subject-6: oklch(0.92 0.07 190);
+  --sk-subject-7: oklch(0.92 0.07 225);
+  --sk-subject-8: oklch(0.92 0.07 255);
+  --sk-subject-9: oklch(0.92 0.07 295);
+  --sk-subject-10: oklch(0.92 0.07 325);
+  --sk-subject-11: oklch(0.92 0.07 350);
+  --sk-subject-12: oklch(0.84 0.06 70);
+  --sk-focus: oklch(0.58 0.17 var(--sk-h));
+  --sk-shadow-1: 0 1px 2px oklch(0.2 0.02 var(--sk-h)/0.1);
+  --sk-shadow-2: 0 2px 6px oklch(0.2 0.02 var(--sk-h)/0.1), 0 12px 32px oklch(0.2 0.02 var(--sk-h)/0.12);
 
-  font-family:var(--sk-font); font-size:var(--sk-fs-md); line-height:1.45;
-  color:var(--sk-text); background:var(--sk-bg);
-  -webkit-font-smoothing:antialiased; box-sizing:border-box;
+  font-family: var(--sk-font);
+  font-size: var(--sk-fs-md);
+  line-height: 1.45;
+  color: var(--sk-text);
+  background: var(--sk-bg);
+  -webkit-font-smoothing: antialiased;
+  box-sizing: border-box;
 }
-*,*::before,*::after{box-sizing:border-box}
-:root[data-text="112"]{--sk-scale:1.125}
-:root[data-text="125"]{--sk-scale:1.25}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+:root[data-text='112'] {
+  --sk-scale: 1.125;
+}
+:root[data-text='125'] {
+  --sk-scale: 1.25;
+}
 
-:root[data-scheme="dark"]{
-  --sk-bg:oklch(.18 .012 var(--sk-h));
-  --sk-surface:oklch(.225 .014 var(--sk-h));
-  --sk-sunken:oklch(.15 .012 var(--sk-h));
-  --sk-border:oklch(.33 .016 var(--sk-h));
-  --sk-border-strong:oklch(.56 .02 var(--sk-h));
-  --sk-text:oklch(.95 .008 var(--sk-h));
-  --sk-muted:oklch(.75 .018 var(--sk-h));
-  --sk-primary:oklch(.78 calc(var(--sk-c)*.9) var(--sk-h));
-  --sk-primary-hover:oklch(.84 calc(var(--sk-c)*.9) var(--sk-h));
-  --sk-on-primary:oklch(.18 .03 var(--sk-h));
-  --sk-primary-soft:oklch(.3 calc(var(--sk-c)*.5) var(--sk-h));
-  --sk-primary-text:oklch(.84 calc(var(--sk-c)*.8) var(--sk-h));
-  --sk-accent:oklch(.8 .13 var(--sk-ah));
-  --sk-on-accent:oklch(.22 .05 var(--sk-ah));
-  --sk-accent-soft:oklch(.32 .05 var(--sk-ah));
-  --sk-accent-text:oklch(.86 .1 var(--sk-ah));
-  --sk-ok:oklch(.82 .12 155);      --sk-ok-soft:oklch(.29 .05 155);
-  --sk-warn:oklch(.84 .12 80);     --sk-warn-soft:oklch(.3 .05 80);
-  --sk-danger:oklch(.8 .12 27);    --sk-danger-soft:oklch(.3 .07 27);
+:root[data-scheme='dark'] {
+  --sk-bg: oklch(0.18 0.012 var(--sk-h));
+  --sk-surface: oklch(0.225 0.014 var(--sk-h));
+  --sk-sunken: oklch(0.15 0.012 var(--sk-h));
+  --sk-border: oklch(0.33 0.016 var(--sk-h));
+  --sk-border-strong: oklch(0.56 0.02 var(--sk-h));
+  --sk-text: oklch(0.95 0.008 var(--sk-h));
+  --sk-muted: oklch(0.75 0.018 var(--sk-h));
+  --sk-primary: oklch(0.78 calc(var(--sk-c) * 0.9) var(--sk-h));
+  --sk-primary-hover: oklch(0.84 calc(var(--sk-c) * 0.9) var(--sk-h));
+  --sk-on-primary: oklch(0.18 0.03 var(--sk-h));
+  --sk-primary-soft: oklch(0.3 calc(var(--sk-c) * 0.5) var(--sk-h));
+  --sk-primary-text: oklch(0.84 calc(var(--sk-c) * 0.8) var(--sk-h));
+  --sk-accent: oklch(0.8 0.13 var(--sk-ah));
+  --sk-on-accent: oklch(0.22 0.05 var(--sk-ah));
+  --sk-accent-soft: oklch(0.32 0.05 var(--sk-ah));
+  --sk-accent-text: oklch(0.86 0.1 var(--sk-ah));
+  --sk-ok: oklch(0.82 0.12 155);
+  --sk-ok-soft: oklch(0.29 0.05 155);
+  --sk-warn: oklch(0.84 0.12 80);
+  --sk-warn-soft: oklch(0.3 0.05 80);
+  --sk-danger: oklch(0.8 0.12 27);
+  --sk-danger-soft: oklch(0.3 0.07 27);
   /* subject colours (REQ-CUST-ACAD-036): the palette of 12; text on them is --sk-text */
-  --sk-subject-1:oklch(.34 .07 25); --sk-subject-2:oklch(.34 .07 55); --sk-subject-3:oklch(.34 .07 95);
-  --sk-subject-4:oklch(.34 .07 125); --sk-subject-5:oklch(.34 .07 155); --sk-subject-6:oklch(.34 .07 190);
-  --sk-subject-7:oklch(.34 .07 225); --sk-subject-8:oklch(.34 .07 255); --sk-subject-9:oklch(.34 .07 295);
-  --sk-subject-10:oklch(.34 .07 325); --sk-subject-11:oklch(.34 .07 350); --sk-subject-12:oklch(.42 .06 70);
-  --sk-focus:oklch(.8 .14 var(--sk-h));
-  --sk-shadow-1:0 1px 2px oklch(0 0 0/.4);
-  --sk-shadow-2:0 2px 6px oklch(0 0 0/.4),0 12px 32px oklch(0 0 0/.45);
+  --sk-subject-1: oklch(0.34 0.07 25);
+  --sk-subject-2: oklch(0.34 0.07 55);
+  --sk-subject-3: oklch(0.34 0.07 95);
+  --sk-subject-4: oklch(0.34 0.07 125);
+  --sk-subject-5: oklch(0.34 0.07 155);
+  --sk-subject-6: oklch(0.34 0.07 190);
+  --sk-subject-7: oklch(0.34 0.07 225);
+  --sk-subject-8: oklch(0.34 0.07 255);
+  --sk-subject-9: oklch(0.34 0.07 295);
+  --sk-subject-10: oklch(0.34 0.07 325);
+  --sk-subject-11: oklch(0.34 0.07 350);
+  --sk-subject-12: oklch(0.42 0.06 70);
+  --sk-focus: oklch(0.8 0.14 var(--sk-h));
+  --sk-shadow-1: 0 1px 2px oklch(0 0 0/0.4);
+  --sk-shadow-2: 0 2px 6px oklch(0 0 0/0.4), 0 12px 32px oklch(0 0 0/0.45);
 }
-:root[data-contrast="high"]{
-  --sk-bg:oklch(1 0 0); --sk-sunken:oklch(.95 0 0);
-  --sk-border:oklch(.45 .01 var(--sk-h)); --sk-border-strong:oklch(.22 .01 var(--sk-h));
-  --sk-text:oklch(.1 0 0); --sk-muted:oklch(.3 .01 var(--sk-h));
-  --sk-primary:oklch(.36 var(--sk-c) var(--sk-h)); --sk-primary-hover:oklch(.3 var(--sk-c) var(--sk-h));
-  --sk-primary-text:oklch(.3 var(--sk-c) var(--sk-h));
-  --sk-ok:oklch(.34 .1 155); --sk-warn:oklch(.34 .09 65); --sk-danger:oklch(.36 .15 27);
+:root[data-contrast='high'] {
+  --sk-bg: oklch(1 0 0);
+  --sk-sunken: oklch(0.95 0 0);
+  --sk-border: oklch(0.45 0.01 var(--sk-h));
+  --sk-border-strong: oklch(0.22 0.01 var(--sk-h));
+  --sk-text: oklch(0.1 0 0);
+  --sk-muted: oklch(0.3 0.01 var(--sk-h));
+  --sk-primary: oklch(0.36 var(--sk-c) var(--sk-h));
+  --sk-primary-hover: oklch(0.3 var(--sk-c) var(--sk-h));
+  --sk-primary-text: oklch(0.3 var(--sk-c) var(--sk-h));
+  --sk-ok: oklch(0.34 0.1 155);
+  --sk-warn: oklch(0.34 0.09 65);
+  --sk-danger: oklch(0.36 0.15 27);
 }
-:root[data-scheme="dark"][data-contrast="high"]{
-  --sk-bg:oklch(.08 0 0); --sk-surface:oklch(.13 0 0); --sk-sunken:oklch(.05 0 0);
-  --sk-border:oklch(.62 .01 var(--sk-h)); --sk-border-strong:oklch(.85 .01 var(--sk-h));
-  --sk-text:oklch(1 0 0); --sk-muted:oklch(.9 .01 var(--sk-h));
-  --sk-primary:oklch(.9 calc(var(--sk-c)*.7) var(--sk-h)); --sk-primary-hover:oklch(.95 calc(var(--sk-c)*.6) var(--sk-h));
-  --sk-on-primary:oklch(.08 0 0); --sk-primary-text:oklch(.92 calc(var(--sk-c)*.6) var(--sk-h));
-  --sk-ok:oklch(.9 .1 155); --sk-warn:oklch(.92 .1 85); --sk-danger:oklch(.88 .09 27);
+:root[data-scheme='dark'][data-contrast='high'] {
+  --sk-bg: oklch(0.08 0 0);
+  --sk-surface: oklch(0.13 0 0);
+  --sk-sunken: oklch(0.05 0 0);
+  --sk-border: oklch(0.62 0.01 var(--sk-h));
+  --sk-border-strong: oklch(0.85 0.01 var(--sk-h));
+  --sk-text: oklch(1 0 0);
+  --sk-muted: oklch(0.9 0.01 var(--sk-h));
+  --sk-primary: oklch(0.9 calc(var(--sk-c) * 0.7) var(--sk-h));
+  --sk-primary-hover: oklch(0.95 calc(var(--sk-c) * 0.6) var(--sk-h));
+  --sk-on-primary: oklch(0.08 0 0);
+  --sk-primary-text: oklch(0.92 calc(var(--sk-c) * 0.6) var(--sk-h));
+  --sk-ok: oklch(0.9 0.1 155);
+  --sk-warn: oklch(0.92 0.1 85);
+  --sk-danger: oklch(0.88 0.09 27);
 }
 
 /* print (REQ-TECH-RPC-013): a printout is always light, whatever the personal scheme */
-@media print{
-  :root[data-scheme="dark"],:root[data-scheme="dark"][data-contrast="normal"],:root[data-scheme="dark"][data-contrast="high"]{
-  color-scheme:light;
-    --sk-bg:oklch(.975 .006 var(--sk-h));
-    --sk-surface:oklch(1 0 0);
-    --sk-sunken:oklch(.955 .009 var(--sk-h));
-    --sk-border:oklch(.885 .012 var(--sk-h));
-    --sk-border-strong:oklch(.6 .02 var(--sk-h));
-    --sk-text:oklch(.25 .025 var(--sk-h));
-    --sk-muted:oklch(.46 .025 var(--sk-h));
-    --sk-primary:oklch(.5 var(--sk-c) var(--sk-h));
-    --sk-primary-hover:oklch(.44 var(--sk-c) var(--sk-h));
-    --sk-on-primary:oklch(.99 0 0);
-    --sk-primary-soft:oklch(.94 calc(var(--sk-c)*.35) var(--sk-h));
-    --sk-primary-text:oklch(.42 var(--sk-c) var(--sk-h));
-    --sk-accent:oklch(.8 .14 var(--sk-ah));
-    --sk-on-accent:oklch(.26 .05 var(--sk-ah));
-    --sk-accent-soft:oklch(.95 .05 var(--sk-ah));
-    --sk-accent-text:oklch(.4 .09 var(--sk-ah));
-    --sk-ok:oklch(.46 .11 155);      --sk-ok-soft:oklch(.95 .04 155);
-    --sk-warn:oklch(.47 .1 65);      --sk-warn-soft:oklch(.95 .06 85);
-    --sk-danger:oklch(.5 .17 27);    --sk-danger-soft:oklch(.95 .03 27);
+@media print {
+  :root[data-scheme='dark'],
+  :root[data-scheme='dark'][data-contrast='normal'],
+  :root[data-scheme='dark'][data-contrast='high'] {
+    color-scheme: light;
+    --sk-bg: oklch(0.975 0.006 var(--sk-h));
+    --sk-surface: oklch(1 0 0);
+    --sk-sunken: oklch(0.955 0.009 var(--sk-h));
+    --sk-border: oklch(0.885 0.012 var(--sk-h));
+    --sk-border-strong: oklch(0.6 0.02 var(--sk-h));
+    --sk-text: oklch(0.25 0.025 var(--sk-h));
+    --sk-muted: oklch(0.46 0.025 var(--sk-h));
+    --sk-primary: oklch(0.5 var(--sk-c) var(--sk-h));
+    --sk-primary-hover: oklch(0.44 var(--sk-c) var(--sk-h));
+    --sk-on-primary: oklch(0.99 0 0);
+    --sk-primary-soft: oklch(0.94 calc(var(--sk-c) * 0.35) var(--sk-h));
+    --sk-primary-text: oklch(0.42 var(--sk-c) var(--sk-h));
+    --sk-accent: oklch(0.8 0.14 var(--sk-ah));
+    --sk-on-accent: oklch(0.26 0.05 var(--sk-ah));
+    --sk-accent-soft: oklch(0.95 0.05 var(--sk-ah));
+    --sk-accent-text: oklch(0.4 0.09 var(--sk-ah));
+    --sk-ok: oklch(0.46 0.11 155);
+    --sk-ok-soft: oklch(0.95 0.04 155);
+    --sk-warn: oklch(0.47 0.1 65);
+    --sk-warn-soft: oklch(0.95 0.06 85);
+    --sk-danger: oklch(0.5 0.17 27);
+    --sk-danger-soft: oklch(0.95 0.03 27);
     /* subject colours (REQ-CUST-ACAD-036): the palette of 12; text on them is --sk-text */
-    --sk-subject-1:oklch(.92 .07 25); --sk-subject-2:oklch(.92 .07 55); --sk-subject-3:oklch(.92 .07 95);
-    --sk-subject-4:oklch(.92 .07 125); --sk-subject-5:oklch(.92 .07 155); --sk-subject-6:oklch(.92 .07 190);
-    --sk-subject-7:oklch(.92 .07 225); --sk-subject-8:oklch(.92 .07 255); --sk-subject-9:oklch(.92 .07 295);
-    --sk-subject-10:oklch(.92 .07 325); --sk-subject-11:oklch(.92 .07 350); --sk-subject-12:oklch(.84 .06 70);
-    --sk-focus:oklch(.58 .17 var(--sk-h));
-    --sk-shadow-1:0 1px 2px oklch(.2 .02 var(--sk-h)/.1);
-    --sk-shadow-2:0 2px 6px oklch(.2 .02 var(--sk-h)/.1),0 12px 32px oklch(.2 .02 var(--sk-h)/.12);
+    --sk-subject-1: oklch(0.92 0.07 25);
+    --sk-subject-2: oklch(0.92 0.07 55);
+    --sk-subject-3: oklch(0.92 0.07 95);
+    --sk-subject-4: oklch(0.92 0.07 125);
+    --sk-subject-5: oklch(0.92 0.07 155);
+    --sk-subject-6: oklch(0.92 0.07 190);
+    --sk-subject-7: oklch(0.92 0.07 225);
+    --sk-subject-8: oklch(0.92 0.07 255);
+    --sk-subject-9: oklch(0.92 0.07 295);
+    --sk-subject-10: oklch(0.92 0.07 325);
+    --sk-subject-11: oklch(0.92 0.07 350);
+    --sk-subject-12: oklch(0.84 0.06 70);
+    --sk-focus: oklch(0.58 0.17 var(--sk-h));
+    --sk-shadow-1: 0 1px 2px oklch(0.2 0.02 var(--sk-h)/0.1);
+    --sk-shadow-2: 0 2px 6px oklch(0.2 0.02 var(--sk-h)/0.1), 0 12px 32px oklch(0.2 0.02 var(--sk-h)/0.12);
   }
 }

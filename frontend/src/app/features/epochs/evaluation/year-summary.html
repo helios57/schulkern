@@ -1,0 +1,40 @@
+@if (failed()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="ys.failed">{{ i18n.t('epochs.ys.failed') }}</p>
+}
+@if (data(); as d) {
+  <div class="sk-ys-cols">
+    <div class="sk-vstack" data-e2e="ys.epochs">
+      <h4 class="sk-over sk-m0">{{ i18n.t('epochs.ys.epochs') }}</h4>
+      @for (e of d.epochs; track $index) {
+        <div class="sk-sm" data-e2e="ys.epoch">
+          <span class="sk-strong sk-block">{{ i18n.t('epochs.ys.epoch', { n: e.epochNumber, title: e.title }) }}</span>
+          <span class="sk-pre" [class.sk-muted]="!e.text">{{ e.text || i18n.t('epochs.fb.none') }}</span>
+        </div>
+      }
+    </div>
+    <div class="sk-vstack">
+      @if (d.canEdit) {
+        <sk-field
+          [label]="i18n.t('epochs.ys.label', { first: firstName() })"
+          [help]="i18n.t('epochs.ys.help')"
+          [error]="field.tooLong() ? i18n.t('epochs.fb.tooLong', { n: field.max }) : undefined"
+        >
+          <textarea
+            skInput
+            rows="5"
+            [value]="field.text()"
+            (input)="field.type(value($event))"
+            data-e2e="ys.text"
+          ></textarea>
+        </sk-field>
+        <span class="sk-xs sk-muted sk-status-line" role="status" data-e2e="ys.status">{{ status() }}</span>
+      } @else {
+        <p class="sk-sm sk-pre sk-m0" data-e2e="ys.read">{{ d.text || i18n.t('epochs.fb.none') }}</p>
+        <p class="sk-xs sk-muted sk-m0" data-e2e="ys.time">{{ time() }}</p>
+      }
+      @if (by()) {
+        <span class="sk-xs sk-muted" data-e2e="ys.by">{{ by() }}</span>
+      }
+    </div>
+  </div>
+}

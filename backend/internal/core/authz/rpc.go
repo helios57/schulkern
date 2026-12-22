@@ -299,6 +299,9 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.EvaluationService/GetOfferingFeedback":  ActionStudentPlansRead,
 	"/schulkern.epochs.v1.EvaluationService/SaveOfferingFeedback": ActionCompletionRecord,
 	"/schulkern.epochs.v1.EvaluationService/GetStudentFeedback":   ActionStudentPlansRead,
+	// The year summary (slice 2F.13): the same readers; the module's teachers, the coach and the school admin write (the service decides).
+	"/schulkern.epochs.v1.EvaluationService/GetYearSummary":  ActionStudentPlansRead,
+	"/schulkern.epochs.v1.EvaluationService/SaveYearSummary": ActionCompletionRecord,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

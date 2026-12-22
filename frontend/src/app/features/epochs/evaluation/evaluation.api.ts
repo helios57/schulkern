@@ -9,6 +9,7 @@ import {
   GetStudentFeedbackResponse,
   LevelEvaluation,
   OfferingFeedback,
+  YearSummary,
 } from '../../../../gen/schulkern/epochs/v1/evaluation';
 import { EventStream } from '../../../core/rpc/events';
 
@@ -20,6 +21,7 @@ const EVENTS = [
   'schulkern.epochs.v1.CompletionRemindersChanged',
   'schulkern.epochs.v1.LevelEvaluationsChanged',
   'schulkern.epochs.v1.OfferingFeedbackChanged',
+  'schulkern.epochs.v1.YearSummaryChanged',
 ];
 
 /**
@@ -125,5 +127,25 @@ export class EvaluationApi {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.getStudentFeedback, { studentId, epochId }),
     );
+  }
+
+  /** The year summary of a participant of an offering, for the offering's module and school year (slice 2F.13). */
+  summary(studentId: string, offeringId: string): Promise<YearSummary> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.getYearSummary, { studentId, offeringId }),
+    ).then((r) => r.summary!);
+  }
+
+  /** Saves a year summary. */
+  saveSummary(studentId: string, moduleId: string, academicYearId: string, text: string): Promise<YearSummary> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.saveYearSummary, {
+        idempotencyKey: crypto.randomUUID(),
+        studentId,
+        moduleId,
+        academicYearId,
+        text,
+      }),
+    ).then((r) => r.summary!);
   }
 }

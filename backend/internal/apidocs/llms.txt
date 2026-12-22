@@ -233,11 +233,13 @@
 - /api/v1/schulkern.epochs.v1.EvaluationService/GetMyEvaluation  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Whether a student has completions (*Meine Abschlüsse*): false on a feedback level.
 - /api/v1/schulkern.epochs.v1.EvaluationService/GetOfferingFeedback  [read only; roles TEACHER,SCHOOL_ADMIN]: The feedback of a released offering: the general part and one row per participant on a feedback level, for every teacher and the school admin; can_write is set for the offering's teachers and the school admin.
 - /api/v1/schulkern.epochs.v1.EvaluationService/GetStudentFeedback  [read only; roles TEACHER,SCHOOL_ADMIN]: The feedback of the offerings a student attends in an epoch, read-only, for her coach, every teacher and the school admin; none while her level has completion sheets.
+- /api/v1/schulkern.epochs.v1.EvaluationService/GetYearSummary  [read only; roles TEACHER,SCHOOL_ADMIN]: The year summary (*Jahreszusammenfassung*) of a participant of an offering, for the offering's module and school year, with the feedback of the epochs she attended it in: for every teacher and the school admin.
 - /api/v1/schulkern.epochs.v1.EvaluationService/ListLevelEvaluations  [read only; roles SCHOOL_ADMIN]: How the modules of each level's students are evaluated, in the order of the levels' grades (the school admin).
 - /api/v1/schulkern.epochs.v1.EvaluationService/NotifyParents  [roles TEACHER,SCHOOL_ADMIN]: *Eltern benachrichtigen*: tells the guardians with custody or academic view (never an information-only one) that the completions of the epoch are recorded, at most once per epoch (once per idempotency key).
 - /api/v1/schulkern.epochs.v1.EvaluationService/SaveCompletionReminders  [roles SCHOOL_ADMIN]: Saves the reminders (the school admin; once per idempotency key): how many there are and their days.
 - /api/v1/schulkern.epochs.v1.EvaluationService/SaveLevelEvaluation  [roles SCHOOL_ADMIN]: Saves the evaluation of one or several levels in one step (the school admin; once per idempotency key).
 - /api/v1/schulkern.epochs.v1.EvaluationService/SaveOfferingFeedback  [roles TEACHER,SCHOOL_ADMIN]: Saves the parts of a feedback a request carries (once per idempotency key; the screen saves as the teacher types); the others stay.
+- /api/v1/schulkern.epochs.v1.EvaluationService/SaveYearSummary  [roles TEACHER,SCHOOL_ADMIN]: Saves a year summary (once per idempotency key): a teacher of an offering of the module in the school year, the student's coach (and her deputy during her period) and the school admin, from the first day of the year's...
 
 ### ExportService
 

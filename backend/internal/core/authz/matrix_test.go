@@ -322,6 +322,8 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.EvaluationService/GetOfferingFeedback":  planReaders,
 	"/schulkern.epochs.v1.EvaluationService/SaveOfferingFeedback": moduleWriters,
 	"/schulkern.epochs.v1.EvaluationService/GetStudentFeedback":   planReaders,
+	"/schulkern.epochs.v1.EvaluationService/GetYearSummary":       planReaders,
+	"/schulkern.epochs.v1.EvaluationService/SaveYearSummary":      moduleWriters,
 }
 
 // offeringReaders is the row of reading one offering: UP-01 (guardian) and UP-03 (student) read

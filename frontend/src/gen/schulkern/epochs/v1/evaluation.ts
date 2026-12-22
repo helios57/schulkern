@@ -19,7 +19,8 @@ export const protobufFileName = "schulkern/epochs/v1/evaluation.proto";
  * completions of an epoch (slice 2F.10; REQ-CUST-ACAD-018; UJ-16.S52, S55, E45, UJ-15.S46, E32, UJ-17.S91, E91; boards SettingsSchool
  * and CoachPlans): the reminders of open completions as a setting of the school, how far the completions of a coachee's epoch are, and
  * *Eltern benachrichtigen*. Slice 2F.12 adds the evaluation of each level and the feedback of an offering (REQ-CUST-ACAD-051;
- * UJ-17.S89, E73, UJ-16.S53, E42, E43; boards SettingsSchool, TeacherModule and CoachPlans).
+ * UJ-17.S89, E73, UJ-16.S53, E42, E43; boards SettingsSchool, TeacherModule and CoachPlans), slice 2F.13 the year summary of a module
+ * that the *Jahresbericht* prints (REQ-CUST-ACAD-052; UJ-16.S54, E44).
  */
 
 /** How the modules of a level's students are evaluated. */
@@ -357,6 +358,94 @@ export interface GetStudentFeedbackResponse {
   mode: LevelEvaluationMode;
   /** Her offerings in the order of the week; none while her level has completion sheets. */
   offerings: StudentFeedback[];
+  /** The year summaries written for her in the epoch's school year, by title (slice 2F.13); none unless her level prints them. */
+  summaries: YearSummary[];
+}
+
+/** The feedback of one epoch beside the editor of a year summary. */
+export interface EpochFeedback {
+  /** The number of the epoch. */
+  epochNumber: number;
+  /** The title of the module with the group. */
+  title: string;
+  /** The general part; empty while none is written. */
+  generalText: string;
+  /** The personal sentences; empty while none are written. */
+  text: string;
+}
+
+/** The year summary of a module for one student. */
+export interface YearSummary {
+  /** The ID of the student (UUID). */
+  studentId: string;
+  /** The ID of the module (UUID). */
+  moduleId: string;
+  /** The ID of the school year (UUID). */
+  academicYearId: string;
+  /** The title of the module. */
+  title: string;
+  /** The text, at most 1000 characters; empty while none is written. */
+  text: string;
+  /** The display name of the person who wrote it first; empty for none. */
+  writtenByName: string;
+  /** The display name of the person who changed it last; empty for none. */
+  updatedByName: string;
+  /** True when another person than the first writer changed it last. */
+  changed: boolean;
+  /** True when a change by the caller tells its last writer. */
+  informs: boolean;
+  /** True when the caller may write it today. */
+  canEdit: boolean;
+  /** The first day it can be written: that of the year's last epoch; unset while the year has no epoch. */
+  firstDay:
+    | LocalDate
+    | undefined;
+  /** The last day it can be written: that of the school year. */
+  lastDay:
+    | LocalDate
+    | undefined;
+  /** The feedback of the epochs she attended the module in that have started, in their order. */
+  epochs: EpochFeedback[];
+}
+
+/** Asks for the year summary of a participant of an offering. */
+export interface GetYearSummaryRequest {
+  /** The ID of the student (UUID). */
+  studentId: string;
+  /** The ID of an offering of the module in the school year (UUID). */
+  offeringId: string;
+}
+
+/** The year summary of a participant. */
+export interface GetYearSummaryResponse {
+  /** The summary; its text is empty while none is written. */
+  summary: YearSummary | undefined;
+}
+
+/** Asks to save a year summary. */
+export interface SaveYearSummaryRequest {
+  /** UUID that makes the command repeatable: a repeat with the same key returns the same result and tells nobody twice. */
+  idempotencyKey: string;
+  /** The ID of the student (UUID). */
+  studentId: string;
+  /** The ID of the module (UUID). */
+  moduleId: string;
+  /** The ID of the school year (UUID). */
+  academicYearId: string;
+  /** The text, at most 1000 characters after trimming spaces. */
+  text: string;
+}
+
+/** The year summary after the call. */
+export interface SaveYearSummaryResponse {
+  /** The summary. */
+  summary: YearSummary | undefined;
+}
+
+/** The live event of a year summary saved (scopes: the office and every teacher, never the family): the student only. */
+export interface YearSummaryChanged {
+  /** The ID of the student (UUID). */
+  studentId: string;
 }
 
 function createBaseCompletionReminders(): CompletionReminders {
@@ -3329,7 +3418,7 @@ export const StudentFeedback: MessageFns<StudentFeedback> = {
 };
 
 function createBaseGetStudentFeedbackResponse(): GetStudentFeedbackResponse {
-  return { mode: 0, offerings: [] };
+  return { mode: 0, offerings: [], summaries: [] };
 }
 
 export const GetStudentFeedbackResponse: MessageFns<GetStudentFeedbackResponse> = {
@@ -3339,6 +3428,9 @@ export const GetStudentFeedbackResponse: MessageFns<GetStudentFeedbackResponse> 
     }
     for (const v of message.offerings) {
       StudentFeedback.encode(v!, writer.uint32(18).fork()).join();
+    }
+    for (const v of message.summaries) {
+      YearSummary.encode(v!, writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -3372,6 +3464,14 @@ export const GetStudentFeedbackResponse: MessageFns<GetStudentFeedbackResponse> 
             message.offerings.push(StudentFeedback.decode(reader, reader.uint32()));
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.summaries.push(YearSummary.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3390,6 +3490,9 @@ export const GetStudentFeedbackResponse: MessageFns<GetStudentFeedbackResponse> 
       offerings: globalThis.Array.isArray(object?.offerings)
         ? object.offerings.map((e: any) => StudentFeedback.fromJSON(e))
         : [],
+      summaries: globalThis.Array.isArray(object?.summaries)
+        ? object.summaries.map((e: any) => YearSummary.fromJSON(e))
+        : [],
     };
   },
 
@@ -3401,6 +3504,9 @@ export const GetStudentFeedbackResponse: MessageFns<GetStudentFeedbackResponse> 
     if (message.offerings?.length) {
       obj.offerings = message.offerings.map((e) => StudentFeedback.toJSON(e));
     }
+    if (message.summaries?.length) {
+      obj.summaries = message.summaries.map((e) => YearSummary.toJSON(e));
+    }
     return obj;
   },
 
@@ -3411,6 +3517,898 @@ export const GetStudentFeedbackResponse: MessageFns<GetStudentFeedbackResponse> 
     const message = createBaseGetStudentFeedbackResponse();
     message.mode = object.mode ?? 0;
     message.offerings = object.offerings?.map((e) => StudentFeedback.fromPartial(e)) || [];
+    message.summaries = object.summaries?.map((e) => YearSummary.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseEpochFeedback(): EpochFeedback {
+  return { epochNumber: 0, title: "", generalText: "", text: "" };
+}
+
+export const EpochFeedback: MessageFns<EpochFeedback> = {
+  encode(message: EpochFeedback, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.epochNumber !== 0) {
+      writer.uint32(8).int32(message.epochNumber);
+    }
+    if (message.title !== "") {
+      writer.uint32(18).string(message.title);
+    }
+    if (message.generalText !== "") {
+      writer.uint32(26).string(message.generalText);
+    }
+    if (message.text !== "") {
+      writer.uint32(34).string(message.text);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EpochFeedback {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseEpochFeedback();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.epochNumber = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.generalText = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): EpochFeedback {
+    return {
+      epochNumber: isSet(object.epochNumber)
+        ? globalThis.Number(object.epochNumber)
+        : isSet(object.epoch_number)
+        ? globalThis.Number(object.epoch_number)
+        : 0,
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      generalText: isSet(object.generalText)
+        ? globalThis.String(object.generalText)
+        : isSet(object.general_text)
+        ? globalThis.String(object.general_text)
+        : "",
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+    };
+  },
+
+  toJSON(message: EpochFeedback): unknown {
+    const obj: any = {};
+    if (message.epochNumber !== 0) {
+      obj.epochNumber = Math.round(message.epochNumber);
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.generalText !== "") {
+      obj.generalText = message.generalText;
+    }
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<EpochFeedback>): EpochFeedback {
+    return EpochFeedback.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<EpochFeedback>): EpochFeedback {
+    const message = createBaseEpochFeedback();
+    message.epochNumber = object.epochNumber ?? 0;
+    message.title = object.title ?? "";
+    message.generalText = object.generalText ?? "";
+    message.text = object.text ?? "";
+    return message;
+  },
+};
+
+function createBaseYearSummary(): YearSummary {
+  return {
+    studentId: "",
+    moduleId: "",
+    academicYearId: "",
+    title: "",
+    text: "",
+    writtenByName: "",
+    updatedByName: "",
+    changed: false,
+    informs: false,
+    canEdit: false,
+    firstDay: undefined,
+    lastDay: undefined,
+    epochs: [],
+  };
+}
+
+export const YearSummary: MessageFns<YearSummary> = {
+  encode(message: YearSummary, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.moduleId !== "") {
+      writer.uint32(18).string(message.moduleId);
+    }
+    if (message.academicYearId !== "") {
+      writer.uint32(26).string(message.academicYearId);
+    }
+    if (message.title !== "") {
+      writer.uint32(34).string(message.title);
+    }
+    if (message.text !== "") {
+      writer.uint32(42).string(message.text);
+    }
+    if (message.writtenByName !== "") {
+      writer.uint32(50).string(message.writtenByName);
+    }
+    if (message.updatedByName !== "") {
+      writer.uint32(58).string(message.updatedByName);
+    }
+    if (message.changed !== false) {
+      writer.uint32(64).bool(message.changed);
+    }
+    if (message.informs !== false) {
+      writer.uint32(72).bool(message.informs);
+    }
+    if (message.canEdit !== false) {
+      writer.uint32(80).bool(message.canEdit);
+    }
+    if (message.firstDay !== undefined) {
+      LocalDate.encode(message.firstDay, writer.uint32(90).fork()).join();
+    }
+    if (message.lastDay !== undefined) {
+      LocalDate.encode(message.lastDay, writer.uint32(98).fork()).join();
+    }
+    for (const v of message.epochs) {
+      EpochFeedback.encode(v!, writer.uint32(106).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): YearSummary {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseYearSummary();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.moduleId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.academicYearId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.writtenByName = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.updatedByName = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.changed = reader.bool();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.informs = reader.bool();
+            continue;
+          }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.canEdit = reader.bool();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.firstDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.lastDay = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.epochs.push(EpochFeedback.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): YearSummary {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      moduleId: isSet(object.moduleId)
+        ? globalThis.String(object.moduleId)
+        : isSet(object.module_id)
+        ? globalThis.String(object.module_id)
+        : "",
+      academicYearId: isSet(object.academicYearId)
+        ? globalThis.String(object.academicYearId)
+        : isSet(object.academic_year_id)
+        ? globalThis.String(object.academic_year_id)
+        : "",
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+      writtenByName: isSet(object.writtenByName)
+        ? globalThis.String(object.writtenByName)
+        : isSet(object.written_by_name)
+        ? globalThis.String(object.written_by_name)
+        : "",
+      updatedByName: isSet(object.updatedByName)
+        ? globalThis.String(object.updatedByName)
+        : isSet(object.updated_by_name)
+        ? globalThis.String(object.updated_by_name)
+        : "",
+      changed: isSet(object.changed) ? globalThis.Boolean(object.changed) : false,
+      informs: isSet(object.informs) ? globalThis.Boolean(object.informs) : false,
+      canEdit: isSet(object.canEdit)
+        ? globalThis.Boolean(object.canEdit)
+        : isSet(object.can_edit)
+        ? globalThis.Boolean(object.can_edit)
+        : false,
+      firstDay: isSet(object.firstDay)
+        ? LocalDate.fromJSON(object.firstDay)
+        : isSet(object.first_day)
+        ? LocalDate.fromJSON(object.first_day)
+        : undefined,
+      lastDay: isSet(object.lastDay)
+        ? LocalDate.fromJSON(object.lastDay)
+        : isSet(object.last_day)
+        ? LocalDate.fromJSON(object.last_day)
+        : undefined,
+      epochs: globalThis.Array.isArray(object?.epochs)
+        ? object.epochs.map((e: any) => EpochFeedback.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: YearSummary): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.moduleId !== "") {
+      obj.moduleId = message.moduleId;
+    }
+    if (message.academicYearId !== "") {
+      obj.academicYearId = message.academicYearId;
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    if (message.writtenByName !== "") {
+      obj.writtenByName = message.writtenByName;
+    }
+    if (message.updatedByName !== "") {
+      obj.updatedByName = message.updatedByName;
+    }
+    if (message.changed !== false) {
+      obj.changed = message.changed;
+    }
+    if (message.informs !== false) {
+      obj.informs = message.informs;
+    }
+    if (message.canEdit !== false) {
+      obj.canEdit = message.canEdit;
+    }
+    if (message.firstDay !== undefined) {
+      obj.firstDay = LocalDate.toJSON(message.firstDay);
+    }
+    if (message.lastDay !== undefined) {
+      obj.lastDay = LocalDate.toJSON(message.lastDay);
+    }
+    if (message.epochs?.length) {
+      obj.epochs = message.epochs.map((e) => EpochFeedback.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<YearSummary>): YearSummary {
+    return YearSummary.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<YearSummary>): YearSummary {
+    const message = createBaseYearSummary();
+    message.studentId = object.studentId ?? "";
+    message.moduleId = object.moduleId ?? "";
+    message.academicYearId = object.academicYearId ?? "";
+    message.title = object.title ?? "";
+    message.text = object.text ?? "";
+    message.writtenByName = object.writtenByName ?? "";
+    message.updatedByName = object.updatedByName ?? "";
+    message.changed = object.changed ?? false;
+    message.informs = object.informs ?? false;
+    message.canEdit = object.canEdit ?? false;
+    message.firstDay = (object.firstDay !== undefined && object.firstDay !== null)
+      ? LocalDate.fromPartial(object.firstDay)
+      : undefined;
+    message.lastDay = (object.lastDay !== undefined && object.lastDay !== null)
+      ? LocalDate.fromPartial(object.lastDay)
+      : undefined;
+    message.epochs = object.epochs?.map((e) => EpochFeedback.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseGetYearSummaryRequest(): GetYearSummaryRequest {
+  return { studentId: "", offeringId: "" };
+}
+
+export const GetYearSummaryRequest: MessageFns<GetYearSummaryRequest> = {
+  encode(message: GetYearSummaryRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.offeringId !== "") {
+      writer.uint32(18).string(message.offeringId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetYearSummaryRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetYearSummaryRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetYearSummaryRequest {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetYearSummaryRequest): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetYearSummaryRequest>): GetYearSummaryRequest {
+    return GetYearSummaryRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetYearSummaryRequest>): GetYearSummaryRequest {
+    const message = createBaseGetYearSummaryRequest();
+    message.studentId = object.studentId ?? "";
+    message.offeringId = object.offeringId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetYearSummaryResponse(): GetYearSummaryResponse {
+  return { summary: undefined };
+}
+
+export const GetYearSummaryResponse: MessageFns<GetYearSummaryResponse> = {
+  encode(message: GetYearSummaryResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.summary !== undefined) {
+      YearSummary.encode(message.summary, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetYearSummaryResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetYearSummaryResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.summary = YearSummary.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetYearSummaryResponse {
+    return { summary: isSet(object.summary) ? YearSummary.fromJSON(object.summary) : undefined };
+  },
+
+  toJSON(message: GetYearSummaryResponse): unknown {
+    const obj: any = {};
+    if (message.summary !== undefined) {
+      obj.summary = YearSummary.toJSON(message.summary);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<GetYearSummaryResponse>): GetYearSummaryResponse {
+    return GetYearSummaryResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<GetYearSummaryResponse>): GetYearSummaryResponse {
+    const message = createBaseGetYearSummaryResponse();
+    message.summary = (object.summary !== undefined && object.summary !== null)
+      ? YearSummary.fromPartial(object.summary)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSaveYearSummaryRequest(): SaveYearSummaryRequest {
+  return { idempotencyKey: "", studentId: "", moduleId: "", academicYearId: "", text: "" };
+}
+
+export const SaveYearSummaryRequest: MessageFns<SaveYearSummaryRequest> = {
+  encode(message: SaveYearSummaryRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    if (message.moduleId !== "") {
+      writer.uint32(26).string(message.moduleId);
+    }
+    if (message.academicYearId !== "") {
+      writer.uint32(34).string(message.academicYearId);
+    }
+    if (message.text !== "") {
+      writer.uint32(42).string(message.text);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveYearSummaryRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveYearSummaryRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.moduleId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.academicYearId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveYearSummaryRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      moduleId: isSet(object.moduleId)
+        ? globalThis.String(object.moduleId)
+        : isSet(object.module_id)
+        ? globalThis.String(object.module_id)
+        : "",
+      academicYearId: isSet(object.academicYearId)
+        ? globalThis.String(object.academicYearId)
+        : isSet(object.academic_year_id)
+        ? globalThis.String(object.academic_year_id)
+        : "",
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+    };
+  },
+
+  toJSON(message: SaveYearSummaryRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.moduleId !== "") {
+      obj.moduleId = message.moduleId;
+    }
+    if (message.academicYearId !== "") {
+      obj.academicYearId = message.academicYearId;
+    }
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveYearSummaryRequest>): SaveYearSummaryRequest {
+    return SaveYearSummaryRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveYearSummaryRequest>): SaveYearSummaryRequest {
+    const message = createBaseSaveYearSummaryRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.moduleId = object.moduleId ?? "";
+    message.academicYearId = object.academicYearId ?? "";
+    message.text = object.text ?? "";
+    return message;
+  },
+};
+
+function createBaseSaveYearSummaryResponse(): SaveYearSummaryResponse {
+  return { summary: undefined };
+}
+
+export const SaveYearSummaryResponse: MessageFns<SaveYearSummaryResponse> = {
+  encode(message: SaveYearSummaryResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.summary !== undefined) {
+      YearSummary.encode(message.summary, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveYearSummaryResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveYearSummaryResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.summary = YearSummary.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SaveYearSummaryResponse {
+    return { summary: isSet(object.summary) ? YearSummary.fromJSON(object.summary) : undefined };
+  },
+
+  toJSON(message: SaveYearSummaryResponse): unknown {
+    const obj: any = {};
+    if (message.summary !== undefined) {
+      obj.summary = YearSummary.toJSON(message.summary);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SaveYearSummaryResponse>): SaveYearSummaryResponse {
+    return SaveYearSummaryResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SaveYearSummaryResponse>): SaveYearSummaryResponse {
+    const message = createBaseSaveYearSummaryResponse();
+    message.summary = (object.summary !== undefined && object.summary !== null)
+      ? YearSummary.fromPartial(object.summary)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseYearSummaryChanged(): YearSummaryChanged {
+  return { studentId: "" };
+}
+
+export const YearSummaryChanged: MessageFns<YearSummaryChanged> = {
+  encode(message: YearSummaryChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): YearSummaryChanged {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseYearSummaryChanged();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): YearSummaryChanged {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+    };
+  },
+
+  toJSON(message: YearSummaryChanged): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<YearSummaryChanged>): YearSummaryChanged {
+    return YearSummaryChanged.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<YearSummaryChanged>): YearSummaryChanged {
+    const message = createBaseYearSummaryChanged();
+    message.studentId = object.studentId ?? "";
     return message;
   },
 };
@@ -3555,6 +4553,36 @@ export const EvaluationServiceDefinition = {
       requestType: GetStudentFeedbackRequest as typeof GetStudentFeedbackRequest,
       requestStream: false,
       responseType: GetStudentFeedbackResponse as typeof GetStudentFeedbackResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The year summary (*Jahreszusammenfassung*) of a participant of an offering, for the offering's module and school year, with the feedback
+     * of the epochs she attended it in: for every teacher and the school admin. Errors: INVALID_ARGUMENT "student_id" or "offering_id";
+     * NOT_FOUND "offering", or "summary" for a student who did not attend the module that year; FAILED_PRECONDITION "no_year_summary" for a
+     * student whose level does not print it; PERMISSION_DENIED "permission denied".
+     */
+    getYearSummary: {
+      name: "GetYearSummary",
+      requestType: GetYearSummaryRequest as typeof GetYearSummaryRequest,
+      requestStream: false,
+      responseType: GetYearSummaryResponse as typeof GetYearSummaryResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Saves a year summary (once per idempotency key): a teacher of an offering of the module in the school year, the student's coach (and
+     * her deputy during her period) and the school admin, from the first day of the year's last epoch to the year's last day. When another
+     * person changes the text, its last writer is told in the same transaction; the family never is. Errors: INVALID_ARGUMENT
+     * "idempotency_key", "student_id", "module_id", "academic_year_id" or "text" (more than 1000 characters after trimming spaces);
+     * NOT_FOUND "summary"; PERMISSION_DENIED "summary" for another teacher and "permission denied" for every other role;
+     * FAILED_PRECONDITION "no_year_summary" and "summary_closed" outside its time.
+     */
+    saveYearSummary: {
+      name: "SaveYearSummary",
+      requestType: SaveYearSummaryRequest as typeof SaveYearSummaryRequest,
+      requestStream: false,
+      responseType: SaveYearSummaryResponse as typeof SaveYearSummaryResponse,
       responseStream: false,
       options: {},
     },

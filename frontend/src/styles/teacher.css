@@ -221,3 +221,19 @@
   padding: 12px 0;
   border-top: 1px solid var(--sk-border);
 }
+
+/* *Jahreszusammenfassung* of a child (slice 2F.13): the feedback of the epochs beside the text, one below the other on a phone. */
+.sk-ys {
+  display: block;
+}
+
+.sk-ys-cols {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 900px) {
+  .sk-ys-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

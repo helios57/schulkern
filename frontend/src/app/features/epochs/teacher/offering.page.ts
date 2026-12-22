@@ -31,7 +31,17 @@ import { TeacherApi } from './teacher.api';
  */
 @Component({
   selector: 'sk-teacher-offering-page',
-  imports: [Chip, CompletionPanel, DecisionCard, FeedbackPanel, Icon, ListDownloads, RequestList, RouterLink, SeveralPanel],
+  imports: [
+    Chip,
+    CompletionPanel,
+    DecisionCard,
+    FeedbackPanel,
+    Icon,
+    ListDownloads,
+    RequestList,
+    RouterLink,
+    SeveralPanel,
+  ],
   providers: [EvaluationApi],
   templateUrl: './offering.page.html',
   host: { class: 'sk-page' },

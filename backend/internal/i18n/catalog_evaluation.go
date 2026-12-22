@@ -24,6 +24,9 @@ const (
 	NoticeTopicFeedbackReminder Key = "notice.topic.feedback_reminder"
 	NoticeFeedbackOpen          Key = "notice.feedback_open"
 	NoticeFeedbackOpenOne       Key = "notice.feedback_open.one"
+	// NoticeTopicYearSummary is the topic of a changed year summary; NoticeYearSummaryChanged takes {by}, {student} and {module} (slice 2F.13).
+	NoticeTopicYearSummary   Key = "notice.topic.year_summary"
+	NoticeYearSummaryChanged Key = "notice.year_summary_changed"
 )
 
 func init() {
@@ -51,6 +54,8 @@ var evaluationCatalogs = map[Locale]map[Key]string{
 		NoticeTopicFeedbackReminder:    "Erinnerung an offene Rückmeldungen",
 		NoticeFeedbackOpen:             "{n} Rückmeldungen offen: {module} (Epoche {epoch})",
 		NoticeFeedbackOpenOne:          "1 Rückmeldung offen: {module} (Epoche {epoch})",
+		NoticeTopicYearSummary:         "Jahreszusammenfassung",
+		NoticeYearSummaryChanged:       "{by} hat deine Jahreszusammenfassung für {student} ({module}) geändert.",
 	},
 	FrCH: {
 		NoticeTopicCompletionReminder:  "Rappel des validations en suspens",
@@ -67,6 +72,8 @@ var evaluationCatalogs = map[Locale]map[Key]string{
 		NoticeTopicFeedbackReminder:    "Rappel des retours en suspens",
 		NoticeFeedbackOpen:             "{n} retours en suspens : {module} (époque {epoch})",
 		NoticeFeedbackOpenOne:          "1 retour en suspens : {module} (époque {epoch})",
+		NoticeTopicYearSummary:         "Synthèse annuelle",
+		NoticeYearSummaryChanged:       "{by} a modifié ta synthèse annuelle pour {student} ({module}).",
 	},
 	ItCH: {
 		NoticeTopicCompletionReminder:  "Promemoria delle conclusioni aperte",
@@ -83,6 +90,8 @@ var evaluationCatalogs = map[Locale]map[Key]string{
 		NoticeTopicFeedbackReminder:    "Promemoria dei riscontri aperti",
 		NoticeFeedbackOpen:             "{n} riscontri aperti: {module} (epoca {epoch})",
 		NoticeFeedbackOpenOne:          "1 riscontro aperto: {module} (epoca {epoch})",
+		NoticeTopicYearSummary:         "Sintesi annuale",
+		NoticeYearSummaryChanged:       "{by} ha modificato la tua sintesi annuale per {student} ({module}).",
 	},
 	En: {
 		NoticeTopicCompletionReminder:  "Reminder of open completions",
@@ -99,5 +108,7 @@ var evaluationCatalogs = map[Locale]map[Key]string{
 		NoticeTopicFeedbackReminder:    "Reminder of open feedback",
 		NoticeFeedbackOpen:             "{n} feedback entries open: {module} (epoch {epoch})",
 		NoticeFeedbackOpenOne:          "1 feedback entry open: {module} (epoch {epoch})",
+		NoticeTopicYearSummary:         "Year summary",
+		NoticeYearSummaryChanged:       "{by} changed your year summary for {student} ({module}).",
 	},
 }

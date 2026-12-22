@@ -132,6 +132,7 @@ var reads = map[string]bool{
 	"/schulkern.epochs.v1.EvaluationService/GetMyEvaluation":           true,
 	"/schulkern.epochs.v1.EvaluationService/GetOfferingFeedback":       true,
 	"/schulkern.epochs.v1.EvaluationService/GetStudentFeedback":        true,
+	"/schulkern.epochs.v1.EvaluationService/GetYearSummary":            true,
 }
 
 // ReadOnlyRPC reports whether the RPC only reads.

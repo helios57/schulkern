@@ -16,4 +16,70 @@
       <p class="sk-xs sk-muted sk-m0">{{ i18n.t('epochs.sf.note', { first: firstName() }) }}</p>
     </section>
   }
+  @if (d.summaries.length > 0) {
+    <section class="sk-card sk-vstack" aria-labelledby="sf-year" data-e2e="coach.summaries">
+      <h3 class="sk-h3 sk-m0" id="sf-year">{{ i18n.t('epochs.ys.titles') }}</h3>
+      @for (y of d.summaries; track y.moduleId) {
+        <div class="sk-vstack sk-vstack--tight" data-e2e="coach.summary">
+          <span class="sk-sm sk-strong" data-e2e="coach.summary.title">{{ y.title }}</span>
+          @if (editing() === y.moduleId) {
+            <sk-field
+              [label]="i18n.t('epochs.ys.edit.label')"
+              [help]="i18n.t('epochs.ys.edit.help')"
+              [error]="tooLong() ? i18n.t('epochs.fb.tooLong', { n: max }) : undefined"
+            >
+              <textarea
+                skInput
+                rows="5"
+                [value]="draft()"
+                (input)="draft.set(value($event))"
+                data-e2e="coach.summary.input"
+              ></textarea>
+            </sk-field>
+            @if (y.informs) {
+              <sk-effect-line data-e2e="coach.summary.tells">{{
+                i18n.t('epochs.ys.tells', { name: y.updatedByName })
+              }}</sk-effect-line>
+            }
+            @if (failed()) {
+              <p class="sk-error sk-m0" role="alert" data-e2e="coach.summary.failed">
+                {{ i18n.t('epochs.ys.failed.save') }}
+              </p>
+            }
+            <div class="sk-actions">
+              <button skButton type="button" (click)="editing.set('')" data-e2e="coach.summary.cancel">
+                {{ i18n.t('epochs.ys.cancel') }}
+              </button>
+              <button
+                skButton
+                variant="primary"
+                type="button"
+                [disabled]="saving() || tooLong()"
+                (click)="save(y)"
+                data-e2e="coach.summary.save"
+              >
+                {{ i18n.t('epochs.ys.save') }}
+              </button>
+            </div>
+          } @else {
+            <p class="sk-sm sk-pre sk-m0" data-e2e="coach.summary.text">{{ y.text }}</p>
+            <span class="sk-xs sk-muted" data-e2e="coach.summary.by">{{ by(y) }}</span>
+            @if (y.canEdit) {
+              <button
+                skButton
+                variant="ghost"
+                type="button"
+                class="sk-self-start"
+                [attr.aria-label]="i18n.t('epochs.ys.edit.of', { title: y.title })"
+                (click)="edit(y)"
+                data-e2e="coach.summary.edit"
+              >
+                <sk-icon name="edit" />{{ i18n.t('epochs.ys.edit') }}
+              </button>
+            }
+          }
+        </div>
+      }
+    </section>
+  }
 }

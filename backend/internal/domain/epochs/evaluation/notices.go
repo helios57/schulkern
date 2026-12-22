@@ -16,6 +16,9 @@ const (
 	KindCompletionsOpen = "epochs.completions_open"
 	// KindFeedbackOpen: the same for participants on a feedback level without personal sentences (slice 2F.12).
 	KindFeedbackOpen = "epochs.feedback_open"
+	// KindYearSummaryChanged: another person changed a year summary, to its last writer (slice 2F.13; subject the student, related the
+	// reader's latest offering of the module or "" for a coach; Params.Before the module's title, Subject who changed it).
+	KindYearSummaryChanged = "epochs.year_summary_changed"
 	// KindSelfCompletionOpen: a coach's reminder of an open self module (subject the student, related the self module; Params.Before the
 	// number of the epoch, After the title).
 	KindSelfCompletionOpen = "epochs.self_completion_open"
@@ -26,6 +29,7 @@ func RegisterTopics() {
 	notify.RegisterTopic(KindCompletionsDone, i18n.NoticeTopicCompletion)
 	notify.RegisterTopic(KindCompletionsOpen, i18n.NoticeTopicCompletionReminder)
 	notify.RegisterTopic(KindFeedbackOpen, i18n.NoticeTopicFeedbackReminder)
+	notify.RegisterTopic(KindYearSummaryChanged, i18n.NoticeTopicYearSummary)
 	notify.RegisterTopic(KindSelfCompletionOpen, i18n.NoticeTopicCompletionReminder)
 }
 
@@ -43,6 +47,7 @@ func Renderers() map[string]notify.Renderer {
 		KindCompletionsDone:    {AboutStudent: true, Render: renderDone},
 		KindCompletionsOpen:    {Render: renderOpen},
 		KindFeedbackOpen:       {Render: renderFeedbackOpen},
+		KindYearSummaryChanged: {AboutStudent: true, Render: renderSummaryChanged},
 		KindSelfCompletionOpen: {AboutStudent: true, Render: renderSelfOpen},
 	}
 }
@@ -87,6 +92,19 @@ func renderFeedbackOpen(l i18n.Locale, v notify.View) notify.Text {
 	return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicFeedbackReminder, nil), Link: "/modules/offering/" + v.RelatedID + "?tab=feedback",
 		What: i18n.T(l, counted(v.Params.Message, i18n.NoticeFeedbackOpenOne, i18n.NoticeFeedbackOpen),
 			map[string]string{"n": v.Params.Message, "module": v.Params.After, "epoch": v.Params.Before})}
+}
+
+func renderSummaryChanged(l i18n.Locale, v notify.View) notify.Text {
+	t := notify.Text{Topic: i18n.T(l, i18n.NoticeTopicYearSummary, nil), Link: "/coachees"}
+	if v.Student == nil {
+		return t
+	}
+	t.Link = "/coachees?student=" + v.Student.ID
+	if v.RelatedID != "" {
+		t.Link = "/modules/offering/" + v.RelatedID + "?tab=feedback"
+	}
+	t.What = i18n.T(l, i18n.NoticeYearSummaryChanged, map[string]string{"by": v.Params.Subject, "student": v.Student.Name(), "module": v.Params.Before})
+	return t
 }
 
 func renderSelfOpen(l i18n.Locale, v notify.View) notify.Text {

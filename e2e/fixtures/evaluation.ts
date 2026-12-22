@@ -1,6 +1,9 @@
 import type { Page } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
-import { EvaluationServiceDefinition, LevelEvaluationMode } from '../../frontend/src/gen/schulkern/epochs/v1/evaluation';
+import {
+  EvaluationServiceDefinition,
+  LevelEvaluationMode,
+} from '../../frontend/src/gen/schulkern/epochs/v1/evaluation';
 import { ModuleKind } from '../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { withRpc } from './catalog';
 import { setUpLevels } from './grids';
@@ -235,3 +238,24 @@ export async function theaterWorld(
     return w;
   });
 }
+
+/** The ID of the running school year, as the epochs name it. */
+export async function schoolYearOf(rpc: RawRpc): Promise<string> {
+  const svc = CatalogServiceDefinition;
+  return (await firstValueFrom(rpc.transport.request(svc, svc.methods.listEpochs, { yearId: '' }))).yearId;
+}
+
+/** SaveYearSummary as the person of the page (slice 2F.13). */
+export const saveSummary = (
+  page: Page,
+  server: Server,
+  summary: { studentId: string; moduleId: string; academicYearId: string; text: string },
+) =>
+  answerOf(page, server, (rpc) =>
+    firstValueFrom(
+      rpc.transport.request(evaluation, evaluation.methods.saveYearSummary, {
+        idempotencyKey: crypto.randomUUID(),
+        ...summary,
+      }),
+    ),
+  );

@@ -1,0 +1,79 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it } from 'vitest';
+import { LevelEvaluation, LevelEvaluationMode } from '../../../../gen/schulkern/epochs/v1/evaluation';
+import { I18n } from '../../../core/i18n/i18n';
+import { epochsDictionary } from '../epochs.i18n';
+import { EvaluationApi } from '../evaluation/evaluation.api';
+import { LevelEvaluationPanel } from './level-evaluation';
+
+// *Auswertung* of the levels (slice 2F.12): one save carries only what was changed.
+
+const SHEET = LevelEvaluationMode.LEVEL_EVALUATION_MODE_COMPLETION_SHEET;
+const FEEDBACK = LevelEvaluationMode.LEVEL_EVALUATION_MODE_FEEDBACK;
+const levels: LevelEvaluation[] = [
+  { levelId: 'a', name: 'Mittelstufe', mode: SHEET },
+  { levelId: 'b', name: 'Oberstufe', mode: SHEET },
+];
+
+async function panel(save: (l: LevelEvaluation[]) => Promise<{ levels: LevelEvaluation[]; savedAt: Date }>) {
+  const api = {
+    changes: signal(0),
+    levels: () => Promise.resolve(levels),
+    saveLevels: (_: string, l: LevelEvaluation[]) => save(l),
+  };
+  TestBed.overrideComponent(LevelEvaluationPanel, { set: { providers: [{ provide: EvaluationApi, useValue: api }] } });
+  const i18n = TestBed.inject(I18n);
+  await i18n.use('de-CH');
+  await i18n.register('epochs', epochsDictionary);
+  const fixture = TestBed.createComponent(LevelEvaluationPanel);
+  const settle = async () => {
+    for (let round = 0; round < 6; round++) {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+    }
+    fixture.detectChanges();
+  };
+  await settle();
+  const el = fixture.nativeElement as HTMLElement;
+  const at = (id: string) => el.querySelector<HTMLElement>(`[data-e2e="settings.evaluation.${id}"]`);
+  const choose = async (index: number, mode: LevelEvaluationMode) => {
+    const select = el.querySelectorAll<HTMLSelectElement>('[data-e2e="settings.evaluation.mode"]')[index]!;
+    select.value = String(mode);
+    select.dispatchEvent(new Event('change'));
+    await settle();
+  };
+  return { at, choose, settle };
+}
+
+describe('the evaluation of the levels', () => {
+  it('offers a save only for a change and sends only the changed level', async () => {
+    const sent: LevelEvaluation[][] = [];
+    const p = await panel((l) => {
+      sent.push(l);
+      return Promise.resolve({ levels: [{ ...levels[0]!, mode: FEEDBACK }, levels[1]!], savedAt: new Date(0) });
+    });
+    expect(p.at('save')).toBeNull();
+    await p.choose(0, FEEDBACK);
+    await p.choose(1, FEEDBACK);
+    await p.choose(1, SHEET);
+    p.at('save')!.click();
+    await p.settle();
+    expect(sent).toEqual([[{ levelId: 'a', name: 'Mittelstufe', mode: FEEDBACK }]]);
+    expect(p.at('saved')!.textContent).toContain('settings.saved');
+    expect(p.at('save')).toBeNull();
+  });
+
+  it('keeps the choice and says so when the save fails', async () => {
+    const p = await panel(() => Promise.reject(new Error('offline')));
+    await p.choose(0, FEEDBACK);
+    p.at('save')!.click();
+    await p.settle();
+    expect(p.at('failed')).not.toBeNull();
+    expect(p.at('save')).not.toBeNull();
+    p.at('cancel')!.click();
+    await p.settle();
+    expect(p.at('save')).toBeNull();
+  });
+});

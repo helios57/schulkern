@@ -52,6 +52,27 @@
       } @else {
         <p class="sk-sm sk-pre sk-m0" data-e2e="fb.row.read">{{ r.row.text || i18n.t('epochs.fb.none') }}</p>
       }
+      @if (r.row.mode === yearReport) {
+        <button
+          skButton
+          variant="ghost"
+          type="button"
+          class="sk-self-start"
+          [attr.aria-expanded]="opened() === r.row.studentId"
+          (click)="toggle(r.row.studentId)"
+          data-e2e="fb.summary"
+        >
+          {{ i18n.t('epochs.ys.title') }}
+        </button>
+        @if (opened() === r.row.studentId) {
+          <sk-year-summary
+            [studentId]="r.row.studentId"
+            [offeringId]="f.offeringId"
+            [firstName]="r.row.firstName"
+            data-e2e="ys"
+          />
+        }
+      }
     </li>
   }
 </ul>

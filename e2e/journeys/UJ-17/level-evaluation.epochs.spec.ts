@@ -5,14 +5,7 @@ import { LevelEvaluationMode } from '../../../frontend/src/gen/schulkern/epochs/
 import { ModuleKind } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { expect, test } from '../../fixtures';
 import { withRpc } from '../../fixtures/catalog';
-import {
-  EVALUATIONS,
-  FINN,
-  PERMISSION_DENIED,
-  onTheDay,
-  saveLevel,
-  setEvaluations,
-} from '../../fixtures/evaluation';
+import { EVALUATIONS, FINN, PERMISSION_DENIED, onTheDay, saveLevel, setEvaluations } from '../../fixtures/evaluation';
 import { setUpLevels } from '../../fixtures/grids';
 import type { Server } from '../../fixtures/harness';
 import { LEVELS } from '../../fixtures/level-bands';
@@ -138,9 +131,9 @@ test.describe('UJ-17 the evaluation of each level', () => {
     await andrea.goto('/settings');
     await expect(andrea).not.toHaveURL(/settings/);
     for (const other of [andrea, lukas])
-      expect(
-        await saveLevel(other, server, oberstufe, LevelEvaluationMode.LEVEL_EVALUATION_MODE_FEEDBACK),
-      ).toContain(`${PERMISSION_DENIED}:`);
+      expect(await saveLevel(other, server, oberstufe, LevelEvaluationMode.LEVEL_EVALUATION_MODE_FEEDBACK)).toContain(
+        `${PERMISSION_DENIED}:`,
+      );
     expect((await chosen(page)).at(-1)).toBe(SHEET);
     await shot('UJ-17.E73', 'SettingsSchool');
     expect(await newestAudit(page)).toBe(audit);

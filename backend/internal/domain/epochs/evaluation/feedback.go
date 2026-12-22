@@ -291,6 +291,9 @@ func (s *Service) GetStudentFeedback(ctx context.Context, req *epochsv1.GetStude
 	if out.Offerings, err = studentFeedback(ctx, s.pool, req.GetStudentId(), e.ID); err != nil {
 		return nil, s.done("reading the feedback of a student", err)
 	}
+	if out.Summaries, err = summariesOf(ctx, s.pool, p, now, req.GetStudentId(), e.YearID); err != nil {
+		return nil, s.done("reading the year summaries of a student", err)
+	}
 	return out, nil
 }
 

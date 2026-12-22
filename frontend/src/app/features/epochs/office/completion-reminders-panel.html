@@ -52,11 +52,7 @@
           </div>
         </fieldset>
         @for (f of form(); track f.index) {
-          <sk-field
-            [label]="f.label"
-            [help]="f.help"
-            [error]="f.bad ? i18n.t('epochs.rem.error') : ''"
-          >
+          <sk-field [label]="f.label" [help]="f.help" [error]="f.bad ? i18n.t('epochs.rem.error') : ''">
             <input
               skInput
               type="text"

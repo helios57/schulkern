@@ -22,6 +22,7 @@ import { coachingFeed, overlappedOfferings, placedIn, unplaced } from '../coachi
 import { Cell, PlanModel, WEEKDAYS, offeringTitle, tenths, weekdayOf } from './plan';
 import { SchoolGrids } from './school-grids';
 import { MyGoalField } from './my-goal';
+import { EvaluationApi } from '../evaluation/evaluation.api';
 import { NoFixedBlock, noFixedTenths } from './nofixed-block';
 import { PlanApi } from './plan.api';
 import { stateKey } from './self-module';

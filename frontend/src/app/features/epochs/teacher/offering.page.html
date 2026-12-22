@@ -75,31 +75,16 @@
 
   <div class="sk-tm-tabs">
     <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('epochs.tm.view')" data-e2e="tm.tabs">
-      <button
-        type="button"
-        [attr.aria-pressed]="!completionTab()"
-        (click)="show('people')"
-        data-e2e="tm.tab.people"
-      >
+      <button type="button" [attr.aria-pressed]="!completionTab()" (click)="show('people')" data-e2e="tm.tab.people">
         {{ i18n.t('epochs.tm.participants') }}
       </button>
       @if (hasSheets()) {
-        <button
-          type="button"
-          [attr.aria-pressed]="sheetTab()"
-          (click)="show('sheet')"
-          data-e2e="tm.tab.completion"
-        >
+        <button type="button" [attr.aria-pressed]="sheetTab()" (click)="show('sheet')" data-e2e="tm.tab.completion">
           {{ i18n.t('epochs.cmp.tab') }}
         </button>
       }
       @if (hasFeedback()) {
-        <button
-          type="button"
-          [attr.aria-pressed]="feedbackTab()"
-          (click)="show('feedback')"
-          data-e2e="tm.tab.feedback"
-        >
+        <button type="button" [attr.aria-pressed]="feedbackTab()" (click)="show('feedback')" data-e2e="tm.tab.feedback">
           {{ i18n.t('epochs.fb.title') }}
         </button>
       }
