@@ -425,7 +425,7 @@ test.describe('UJ-19 the survey on the offerings', () => {
     await theirs.getByTestId('survey.settings.save').click();
     await expect(theirs.getByTestId('survey.settings.shown.scaleHigh')).toHaveText('prima');
     await card.getByTestId('survey.settings.save').click();
-    const stale = 'Nicht gespeichert: Jemand anderes hat inzwischen gespeichert. Ihre Eingaben stehen noch da.';
+    const stale = 'Nicht gespeichert: Jemand anderes hat inzwischen gespeichert. Deine Eingaben stehen noch da.';
     await expect(card.getByTestId('survey.settings.failed')).toHaveText(stale);
     await expect(card.getByTestId('survey.settings.scaleHigh')).toHaveValue('super');
     await shot('UJ-19.E40', 'SurveyAdmin');

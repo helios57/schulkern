@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/png"
 	"io"
+	"math/rand/v2"
 	"mime"
 	"mime/multipart"
 	"net/mail"
@@ -128,6 +129,27 @@ func TestBranded_theTextAndTheSchoolsLook(t *testing.T) {
 	picture, err := base64.StdEncoding.DecodeString(strings.ReplaceAll(got["image/png"], "\r\n", ""))
 	if err != nil || !bytes.Equal(picture, logo) {
 		t.Errorf("the picture: %d bytes, %v; want %d", len(picture), err, len(logo))
+	}
+
+	// A detailed logo of a megabyte does not travel with every email: it is as small as in the printouts, and still the picture.
+	dice := rand.New(rand.NewPCG(5, 6))
+	noise := image.NewNRGBA(image.Rect(0, 0, 500, 250))
+	for i := range noise.Pix {
+		noise.Pix[i] = uint8(dice.IntN(256))
+	}
+	raw.Reset()
+	if err := png.Encode(&raw, noise); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, err := settings.SaveTheme(ctx, pool, testfx.FixtureStart(), 1, theme, settings.LogoChange{New: raw.Bytes()}); err != nil {
+		t.Fatal(err)
+	}
+	picture, err = base64.StdEncoding.DecodeString(strings.ReplaceAll(send()["image/png"], "\r\n", ""))
+	if err != nil || raw.Len() < 200<<10 || len(picture) > 64<<10 {
+		t.Errorf("a logo of %d bytes travels with %d, %v", raw.Len(), len(picture), err)
+	}
+	if small, err := png.DecodeConfig(bytes.NewReader(picture)); err != nil || small.Width < 100 || small.Width != 2*small.Height {
+		t.Errorf("the small logo: %+v, %v", small, err)
 	}
 
 	// Without the database the email waits for the next attempt.

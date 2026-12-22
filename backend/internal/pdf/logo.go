@@ -32,6 +32,22 @@ const (
 	maxLogoPDF = 64 << 10
 )
 
+// MaxSmallLogo is the size of SmallLogo's file in bytes at most.
+const MaxSmallLogo = maxLogoPDF
+
+// SmallLogo is the logo as a PNG for a place where it is shown small and travels with every copy, such as an email: no more pixels and
+// bytes than in a document.
+func SmallLogo(logo image.Image) []byte {
+	enc := png.Encoder{CompressionLevel: png.BestCompression}
+	for side := logoSide; ; side = side * 3 / 4 {
+		var file bytes.Buffer
+		_ = enc.Encode(&file, shrink(logo, side)) // a bytes.Buffer never fails, and the picture has at least one pixel
+		if file.Len() <= MaxSmallLogo {
+			return file.Bytes()
+		}
+	}
+}
+
 // logoObjects are the two objects of the logo: the picture in RGB, which names the object of its transparency as its soft
 // mask, and that mask. The logo gets smaller until both fit into maxLogoPDF.
 func logoObjects(logo image.Image, maskObject int) (picture, mask string) {

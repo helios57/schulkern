@@ -510,7 +510,8 @@ export interface Plan {
   moduleCount: number;
   /**
    * The half-days in which something of the plan lies although the student does not attend them (milestone 5B; REQ-CUST-ACAD-008):
-   * a hint that stops nothing. Empty while no feature keeps half-days; the answer of a call that changes the plan holds it too.
+   * a hint that stops nothing. Set where a plan is read as a week (GetPlan, GetCoacheePlan, GetStudentWeekPlan) and in the
+   * answer of a call that changes it; empty while no feature keeps half-days, and in the plan of a search list or an offering's page.
    */
   outsideHalfDays: OutsideHalfDay[];
 }

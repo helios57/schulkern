@@ -41,7 +41,9 @@ type demoModule struct {
 	Requires    string
 	Agreement   bool
 	Own         bool
-	Max, Min    int
+	// NotCounted marks it *Zählt nicht in der Auswertung*.
+	NotCounted bool
+	Max, Min   int
 }
 
 // demoModules are the modules added to the catalog, in the order of creation (the codes continue the
@@ -110,7 +112,7 @@ var demoModules = []demoModule{
 		Goals: []string{"Hygiene und Sicherheit in der Küche", "Rezepte umsetzen"}, Agreement: true, Max: 8, Min: 4},
 	{Title: "Projekt: Schülerfirma", Subject: "", Kind: guidedTasks, Workload: 20, Owner: "Hofer", Description: "Ein Produkt entwickeln, herstellen und am Markt verkaufen.",
 		Grades: [2]int{9, 11}},
-	{Title: StudyTimeTitle, Subject: "", Kind: studyTime, Workload: 0, Owner: "Hofer", Description: "Ruhige Zeit zum Üben, Lesen und Aufholen."},
+	{Title: StudyTimeTitle, Subject: "", Kind: studyTime, Workload: 0, Owner: "Hofer", Description: "Ruhige Zeit zum Üben, Lesen und Aufholen.", NotCounted: true},
 }
 
 // demoRules are the rules of modules of Modules (the 16 of the fixtures stay without any there).
@@ -181,7 +183,7 @@ func writeDemoModules(ctx context.Context, tx pgx.Tx, now time.Time) (map[string
 		}
 		id, err := modules.Create(ctx, tx, now, ownerID, modules.Fields{
 			Title: m.Title, SubjectID: subjectID, Kind: m.Kind, Workload: m.Workload, Description: m.Description, LearningGoals: m.Goals,
-			CompletionCriteria: completion(m),
+			CompletionCriteria: completion(m), Excluded: &m.NotCounted,
 		})
 		if err != nil {
 			return nil, fmt.Errorf("module %s: %w", m.Title, err)

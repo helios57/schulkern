@@ -872,3 +872,9 @@
 .sk-pl-open:hover .sk-strong {
   text-decoration: underline;
 }
+
+/* Hosts that have nothing to say take no gap between their neighbours. */
+sk-half-days-hint:empty,
+sk-survey-todo:empty {
+  display: none;
+}

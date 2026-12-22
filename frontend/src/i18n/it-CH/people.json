@@ -939,9 +939,11 @@
   "trail.change.completionLate": "Conclusione in «{offering}» registrata dopo la settimana di chiusura",
   "audit.coaching": "«{grid}»: appuntamenti di coaching {after} (prima: {before})",
   "audit.surveys": "Sondaggi: {before} → {after}",
-  "audit.surveys.state": "rispondono {who}, proposta {weeks} sett., promemoria {days} giorni prima",
+  "audit.surveys.state": "rispondono {who}, proposta {weeks} sett., promemoria {days} giorni prima, chi manca: {missing}",
   "audit.surveys.students": "allieve e allievi",
   "audit.surveys.guardians": "genitori",
+  "audit.surveys.names": "con i nomi",
+  "audit.surveys.counts": "solo il numero",
   "audit.reflection": "Riflessione: {before} → {after}",
   "audit.reflection.size": "{statements} affermazioni, {scale} risposte, {questions} domande",
   "audit.reflection.new": " · nuovo: {texts}",
@@ -961,5 +963,7 @@
   "audit.evaluation": "Valutazione dei livelli: {after} (prima {before})",
   "audit.evaluation.sheet": "scheda di conclusione",
   "audit.evaluation.feedback": "riscontro",
-  "audit.evaluation.year": "riscontro, nel rapporto annuale"
+  "audit.evaluation.year": "riscontro, nel rapporto annuale",
+  "audit.evaluation.excluded": "moduli che non contano mostrati nella valutazione",
+  "audit.evaluation.excludedNot": "moduli che non contano non mostrati nella valutazione"
 }

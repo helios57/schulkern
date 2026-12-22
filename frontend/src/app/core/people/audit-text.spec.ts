@@ -115,6 +115,16 @@ describe('the texts of the audit trail', () => {
       'people.audit.evaluation{"before":"Mittelstufe: people.audit.evaluation.sheet","after":"Mittelstufe: people.audit.evaluation.year"}',
     );
     expect(text.change({ ...change, before: 'x' })).toContain('"before":""');
+    // Slice 2G.6: a row that only says whether the reports list the modules that do not count, and one that says both.
+    expect(
+      text.change({
+        ...change,
+        before: '[{"level":"Oberstufe","shows_excluded_modules":false}]',
+        after: '[{"level":"Oberstufe","mode":"FEEDBACK","shows_excluded_modules":true}]',
+      }),
+    ).toBe(
+      'people.audit.evaluation{"before":"Oberstufe: people.audit.evaluation.excludedNot","after":"Oberstufe: people.audit.evaluation.feedback, people.audit.evaluation.excluded"}',
+    );
   });
 
   it('names the epochs of a series before and after, none as people.none (slice 2D.22)', () => {
@@ -172,10 +182,14 @@ describe('the texts of the audit trail', () => {
     const e = entry({
       action: 'SETTINGS_CHANGED',
       field: 'surveys',
-      before: '{"students":true,"guardians":true,"weeks":1,"reminder_days":0,"texts":["Wie war es?","gut"]}',
-      after: '{"students":false,"guardians":true,"weeks":2,"reminder_days":3,"texts":["Was war gut?","gut"]}',
+      before:
+        '{"students":true,"guardians":true,"weeks":1,"reminder_days":0,"show_missing":true,"texts":["Wie war es?","gut"]}',
+      after:
+        '{"students":false,"guardians":true,"weeks":2,"reminder_days":3,"show_missing":false,"texts":["Was war gut?","gut"]}',
     });
     expect(text.change(e)).toContain('people.audit.surveys{');
+    expect(text.change(e).split('people.audit.surveys.names')).toHaveLength(2);
+    expect(text.change(e).split('people.audit.surveys.counts')).toHaveLength(2);
     expect(text.change(e)).toMatch(/people\.audit\.reflection\.new\{"texts":"«Was war gut\?»"\}$/);
   });
 

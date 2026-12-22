@@ -1368,7 +1368,8 @@ type Plan struct {
 	// every approved self module. The planner and the search list show this number.
 	ModuleCount int32 `protobuf:"varint,20,opt,name=module_count,json=moduleCount,proto3" json:"module_count,omitempty"`
 	// The half-days in which something of the plan lies although the student does not attend them (milestone 5B; REQ-CUST-ACAD-008):
-	// a hint that stops nothing. Empty while no feature keeps half-days; the answer of a call that changes the plan holds it too.
+	// a hint that stops nothing. Set where a plan is read as a week (GetPlan, GetCoacheePlan, GetStudentWeekPlan) and in the
+	// answer of a call that changes it; empty while no feature keeps half-days, and in the plan of a search list or an offering's page.
 	OutsideHalfDays []*OutsideHalfDay `protobuf:"bytes,24,rep,name=outside_half_days,json=outsideHalfDays,proto3" json:"outside_half_days,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache

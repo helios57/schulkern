@@ -1,4 +1,3 @@
-import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { describe, expect, it } from 'vitest';
@@ -7,6 +6,7 @@ import { I18n } from '../../../core/i18n/i18n';
 import { epochsDictionary } from '../epochs.i18n';
 import { EvaluationApi } from '../evaluation/evaluation.api';
 import { LevelEvaluationPanel } from './level-evaluation';
+import { LevelEvaluations } from './level-evaluations';
 
 // *Auswertung* of the levels (slice 2F.12): one save carries only what was changed.
 
@@ -23,15 +23,15 @@ async function panel(
   stored = () => levels,
 ) {
   const api = {
-    changes: signal(0),
     levels: () => Promise.resolve(stored()),
     saveLevels: (_: string, l: LevelEvaluation[], opened: LevelEvaluation[]) => save(l, opened),
   };
-  TestBed.overrideComponent(LevelEvaluationPanel, { set: { providers: [{ provide: EvaluationApi, useValue: api }] } });
+  TestBed.configureTestingModule({ providers: [LevelEvaluations, { provide: EvaluationApi, useValue: api }] });
   const i18n = TestBed.inject(I18n);
   await i18n.use('de-CH');
   await i18n.register('epochs', epochsDictionary);
   const fixture = TestBed.createComponent(LevelEvaluationPanel);
+  await TestBed.inject(LevelEvaluations).refresh();
   const settle = async () => {
     for (let round = 0; round < 6; round++) {
       fixture.detectChanges();
@@ -50,7 +50,7 @@ async function panel(
     await settle();
   };
   const changed = async () => {
-    api.changes.update((n) => n + 1);
+    await TestBed.inject(LevelEvaluations).refresh();
     await settle();
   };
   const modes = () =>
@@ -85,6 +85,36 @@ describe('the evaluation of the levels', () => {
     expect(p.at('save')).not.toBeNull();
     p.at('cancel')!.click();
     await p.settle();
+    expect(p.at('save')).toBeNull();
+  });
+
+  it('keeps a choice made while the save runs, and saves it next on the state that is stored then', async () => {
+    let answer: () => void = () => undefined;
+    const calls: { sent: LevelEvaluation[]; opened: LevelEvaluation[] }[] = [];
+    const p = await panel(async (sent, opened) => {
+      calls.push({ sent, opened });
+      if (calls.length === 1) await new Promise<void>((resolve) => (answer = resolve));
+      return { levels: levels.map((l) => sent.find((s) => s.levelId === l.levelId) ?? l), savedAt: new Date(0) };
+    });
+    await p.choose(0, FEEDBACK);
+    p.at('save')!.click();
+    await p.settle();
+    // Back to the sheet, which is stored until the answer comes, and another level.
+    await p.choose(0, SHEET);
+    await p.choose(1, YEAR);
+    answer();
+    await p.settle();
+    expect(p.modes()).toEqual([SHEET, YEAR]);
+    p.at('save')!.click();
+    await p.settle();
+    expect(calls[1]!.sent.map((l) => [l.levelId, l.mode])).toEqual([
+      ['a', SHEET],
+      ['b', YEAR],
+    ]);
+    expect(calls[1]!.opened.map((l) => [l.levelId, l.mode])).toEqual([
+      ['a', FEEDBACK],
+      ['b', SHEET],
+    ]);
     expect(p.at('save')).toBeNull();
   });
 

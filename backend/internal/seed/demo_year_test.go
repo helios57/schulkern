@@ -191,6 +191,10 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 				JOIN epochs e ON e.epoch_id = o.epoch_id WHERE m.kind = 'STUDY_TIME' AND e.number = 2`); n != 25 {
 				t.Errorf("study time in %d windows", n)
 			}
+			// The study time, and only it, does not count in the evaluation (the wish of the head of the partner school).
+			if got := one[string](t, pool, `SELECT string_agg(title, ', ') FROM modules WHERE excluded_from_evaluation`); got != seed.StudyTimeTitle {
+				t.Errorf("not counted: %s", got)
+			}
 			if n := one[int](t, pool, `SELECT min(c) FROM (SELECT count(*) c FROM time_windows w JOIN module_offerings o ON o.weekday = w.weekday
 				AND w.position BETWEEN o.first_window AND o.last_window AND o.grid_id = w.grid_id
 				JOIN time_grids g ON g.time_grid_id = w.grid_id AND g.name = $1 JOIN epochs e ON e.epoch_id = o.epoch_id AND e.number = 2

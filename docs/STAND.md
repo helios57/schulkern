@@ -22,7 +22,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 
 ### Epochen: Module und Angebote (Lehrpersonen, Schulleitung)
 
-- Module erfassen mit Beschreibung, Lernzielen und Wochenlektionen.
+- Module erfassen mit Beschreibung, Lernzielen und Wochenstunden (WS).
 - Regeln setzen, zum Beispiel Stufe oder Voraussetzung. Regeln warnen nur, sie blockieren nie.
 - Angebote für eine Epoche mit Zeit, Raum, Lehrpersonen und Platzzahl erstellen, freigeben und in die nächste Epoche kopieren.
 - Ein freigegebenes Angebot bleibt änderbar: Wird Zeit, Raum oder Lehrperson geändert, werden alle Eingeschriebenen, ihre Eltern und Coaches automatisch informiert.
@@ -56,14 +56,14 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 
 ### Epochen: Auswertungen und Statistiken
 
-- **Epochen- und Jahresauswertung:** Wochenlektionen und Module eines Kindes, abgeschlossen und offen, im Vergleich zum Ziel, dazu die Summen pro Fach. Kind, Eltern, Coach und Lehrpersonen lesen sie, auch als PDF.
+- **Epochen- und Jahresauswertung:** Wochenstunden (WS) und Module eines Kindes, abgeschlossen und offen, im Vergleich zum Ziel, dazu die Summen pro Fach. Kind, Eltern, Coach und Lehrpersonen lesen sie, auch als PDF.
 - **Statistik für Coaches:** eine Zeile pro Coachee, wer unter dem Ziel ist, eine Bemerkung des Coachs zur Auswertung und die ganze Gruppe als PDF.
 - **Statistik der Schule** pro Schüler:in und pro Fach, für alle oder einzelne Klassenstufen, und die Schüler:innen einer Lehrperson im Schuljahr, auch als Datei.
 - **Module, die nicht zählen**, zum Beispiel der Klassenrat, stehen auf keiner Auswertung und in keiner Summe. Die Schule kann pro Stufe einstellen, dass die Auswertung sie trotzdem aufführt.
 
-### Epochen: Umfragen
+### Epochen: Befragungen
 
-- **Umfrage zu den Angeboten:** Die Schulleitung öffnet sie am Ende einer Epoche; Kinder mit eigenem Zugang, sonst ihre Eltern, bewerten und kommentieren. Nach dem Schluss lesen Lehrpersonen die Ergebnisse ihrer Angebote, die Schulleitung alle.
+- **Befragung Angebote:** Die Schulleitung öffnet sie am Ende einer Epoche; Kinder mit eigenem Zugang, sonst ihre Eltern, bewerten und kommentieren. Nach dem Schluss lesen Lehrpersonen die Ergebnisse ihrer Angebote, die Schulleitung alle.
 - **Umfrage zum Coaching** mit eigenen Aussagen der Schule; der Coach und die Schulleitung lesen das Ergebnis.
 - Eine Antwort ist ohne Namen und ohne Zeit gespeichert. Das Formular sagt vorher, wer was liest und wann eine Antwort erkennbar sein kann.
 

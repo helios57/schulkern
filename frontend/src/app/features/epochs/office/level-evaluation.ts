@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { LevelEvaluation, LevelEvaluationMode } from '../../../../gen/schulkern/epochs/v1/evaluation';
 import { zurichTime } from '../../../core/format/zurich-time';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
@@ -7,7 +7,7 @@ import { SaveNote } from '../../../core/settings/save-note';
 import { StaleSave } from '../../../core/settings/stale';
 import { Button } from '../../../ui/button';
 import { Field, Input } from '../../../ui/field';
-import { EvaluationApi } from '../evaluation/evaluation.api';
+import { LevelEvaluations } from './level-evaluations';
 
 /** The three evaluations with their word, in the order of the choice. */
 const MODES: readonly { mode: LevelEvaluationMode; key: I18nKey }[] = [
@@ -24,19 +24,18 @@ const MODES: readonly { mode: LevelEvaluationMode; key: I18nKey }[] = [
 @Component({
   selector: 'sk-level-evaluation',
   imports: [Button, Field, Input, SaveNote],
-  providers: [EvaluationApi],
   templateUrl: './level-evaluation.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LevelEvaluationPanel {
   protected readonly i18n = inject(I18n);
-  private readonly api = inject(EvaluationApi);
+  private readonly store = inject(LevelEvaluations);
 
   protected readonly modes = MODES;
-  protected readonly levels = signal<readonly LevelEvaluation[]>([]);
+  protected readonly levels = this.store.levels;
   /** What was chosen and not saved yet, by level. */
   protected readonly drafts = signal<ReadonlyMap<string, LevelEvaluationMode>>(new Map());
-  protected readonly loadFailed = signal(false);
+  protected readonly loadFailed = this.store.loadFailed;
   private readonly saveFailed = signal(false);
   protected readonly stale = new StaleSave();
   protected readonly saving = signal(false);
@@ -54,23 +53,6 @@ export class LevelEvaluationPanel {
   private readonly opened = new Map<string, LevelEvaluation>();
   private key = crypto.randomUUID();
 
-  constructor() {
-    effect(() => {
-      this.api.changes();
-      untracked(() => void this.load());
-    });
-  }
-
-  private async load(): Promise<void> {
-    try {
-      this.levels.set(await this.api.levels());
-      this.loadFailed.set(false);
-    } catch (error) {
-      console.warn('the evaluations did not load', error);
-      this.loadFailed.set(true);
-    }
-  }
-
   protected modeOf(l: LevelEvaluation): LevelEvaluationMode {
     return this.drafts().get(l.levelId) ?? l.mode;
   }
@@ -79,8 +61,8 @@ export class LevelEvaluationPanel {
     const mode = Number(value(event)) as LevelEvaluationMode;
     const opened = this.opened.get(l.levelId) ?? l;
     const drafts = new Map(this.drafts());
-    // Chosen back to what is stored: nothing of hers is left on this level.
-    if (mode === l.mode) {
+    // Chosen back to what is stored: nothing of hers is left on this level. While a save runs, what is stored is about to change.
+    if (mode === l.mode && !this.saving()) {
       drafts.delete(l.levelId);
       this.opened.delete(l.levelId);
     } else {
@@ -101,7 +83,7 @@ export class LevelEvaluationPanel {
   /** Drops what was chosen and shows the levels as they are now. */
   protected reload(): Promise<void> {
     return this.stale.reload(async () => {
-      this.levels.set(await this.api.levels());
+      await this.store.load();
       this.cancel();
     });
   }
@@ -110,15 +92,21 @@ export class LevelEvaluationPanel {
     if (this.saving() || this.changed().length === 0) return;
     this.saving.set(true);
     this.stale.clear();
+    const sent = this.changed();
     try {
-      const saved = await this.api.saveLevels(
+      const savedAt = await this.store.save(
         this.key,
-        this.changed().map((l) => ({ ...l, mode: this.modeOf(l), showsExcludedModules: undefined })),
-        this.changed().flatMap((l) => this.opened.get(l.levelId) ?? []),
+        sent.map((l) => ({ ...l, mode: this.modeOf(l), showsExcludedModules: undefined })),
+        sent.flatMap((l) => this.opened.get(l.levelId) ?? []),
       );
-      this.levels.set(saved.levels);
-      this.cancel();
-      this.savedAt.set(saved.savedAt ? zurichTime(saved.savedAt.toISOString()) : '');
+      // What was chosen while the save ran and is not stored now stays and can be saved next: a level this save changed on the state
+      // stored now, another one on the state it was chosen on.
+      const stored = new Map(this.levels().map((l) => [l.levelId, l]));
+      this.drafts.update((d) => new Map([...d].filter(([id, mode]) => stored.get(id)?.mode !== mode)));
+      for (const { levelId } of sent) if (stored.has(levelId)) this.opened.set(levelId, stored.get(levelId)!);
+      for (const id of [...this.opened.keys()]) if (!this.drafts().has(id)) this.opened.delete(id);
+      this.savedAt.set(savedAt ? zurichTime(savedAt.toISOString()) : '');
+      this.saveFailed.set(false);
     } catch (error) {
       console.warn('the evaluations were not saved', error);
       this.saveFailed.set(!this.stale.refused(error));

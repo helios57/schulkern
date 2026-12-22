@@ -58,7 +58,7 @@
   "e.closes": "Der letzte Tag liegt vor dem ersten oder vor heute.",
   "e.entry": "Nicht gespeichert: Eine Angabe fehlt oder stimmt nicht.",
   "e.save": "Nicht gespeichert. Bitte nochmals versuchen.",
-  "e.stale": "Nicht gespeichert: Jemand anderes hat inzwischen gespeichert. Ihre Eingaben stehen noch da.",
+  "e.stale": "Nicht gespeichert: Jemand anderes hat inzwischen gespeichert. Deine Eingaben stehen noch da.",
   "e.closed": "Nicht gespeichert: Die Befragung ist abgeschlossen.",
   "set.title": "Fragen und Einstellungen",
   "set.lead": "Gelten für jede Befragung, die ab jetzt öffnet. Eine offene Befragung behält ihre Fragen.",

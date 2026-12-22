@@ -263,11 +263,21 @@ const EVALUATIONS: Readonly<Record<string, I18nKey>> = {
   FEEDBACK_YEAR_REPORT: 'people.audit.evaluation.year',
 };
 
-/** The levels of a change of the evaluations; none for a value it cannot read. */
-function evaluated(value: string): { level: string; mode: string }[] {
+/**
+ * The levels of a change of the evaluations; none for a value it cannot read. A row names only what changed: the evaluation, whether the
+ * reports list the modules that do not count (slice 2G.6), or both.
+ */
+function evaluated(value: string): { level: string; words: I18nKey[] }[] {
   try {
-    const list = JSON.parse(value) as { level?: string; mode?: string }[];
-    return list.map((l) => ({ level: String(l.level ?? ''), mode: String(l.mode ?? '') }));
+    const list = JSON.parse(value) as { level?: string; mode?: string; shows_excluded_modules?: boolean }[];
+    return list.map((l) => {
+      const words: I18nKey[] = l.mode ? [EVALUATIONS[l.mode] ?? 'people.audit.evaluation.sheet'] : [];
+      if (l.shows_excluded_modules !== undefined)
+        words.push(
+          l.shows_excluded_modules ? 'people.audit.evaluation.excluded' : 'people.audit.evaluation.excludedNot',
+        );
+      return { level: String(l.level ?? ''), words };
+    });
   } catch {
     return [];
   }
@@ -309,6 +319,8 @@ interface SurveysAudit {
   guardians: boolean;
   weeks: number;
   reminder: number;
+  /** Who has not answered is shown by name. */
+  names: boolean;
   texts: string[];
 }
 
@@ -320,10 +332,11 @@ function surveyed(raw: string): SurveysAudit {
       guardians: v['guardians'] === true,
       weeks: Number(v['weeks']) || 0,
       reminder: Number(v['reminder_days']) || 0,
+      names: v['show_missing'] === true,
       texts: Array.isArray(v['texts']) ? v['texts'].map(String) : [],
     };
   } catch {
-    return { students: false, guardians: false, weeks: 0, reminder: 0, texts: [] };
+    return { students: false, guardians: false, weeks: 0, reminder: 0, names: false, texts: [] };
   }
 }
 
@@ -668,6 +681,7 @@ export class AuditText {
           ].join(', '),
           weeks: s.weeks,
           days: s.reminder,
+          missing: this.i18n.t(s.names ? 'people.audit.surveys.names' : 'people.audit.surveys.counts'),
         });
       const added = is.texts.filter((t) => !was.texts.includes(t));
       const text = this.i18n.t('people.audit.surveys', { before: state(was), after: state(is) });
@@ -713,7 +727,7 @@ export class AuditText {
     if (entry.field === 'level_evaluations') {
       const words = (stored: string) =>
         evaluated(stored)
-          .map((l) => `${l.level}: ${this.i18n.t(EVALUATIONS[l.mode] ?? 'people.audit.evaluation.sheet')}`)
+          .map((l) => `${l.level}: ${l.words.map((w) => this.i18n.t(w)).join(', ')}`)
           .join(', ');
       return this.i18n.t('people.audit.evaluation', { before: words(entry.before), after: words(entry.after) });
     }

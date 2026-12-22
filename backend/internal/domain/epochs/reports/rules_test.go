@@ -261,6 +261,15 @@ func TestTwoHundredStudents(t *testing.T) {
 	if n := s.n(`SELECT count(*) FROM export_runs WHERE kind = 'TEACHER_YEAR_CSV'`); n != 2 {
 		t.Errorf("%d rows in the history for two downloads", n)
 	}
+	// Who asks for a later part alone leaves a row too, once.
+	for range 2 {
+		if _, err := s.svc.ExportTeacherYear(admin, &epochsv1.ExportTeacherYearRequest{TeacherUserId: petra, EpochId: s.epoch(2), Offset: 1}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := s.n(`SELECT count(*) FROM export_runs WHERE kind = 'TEACHER_YEAR_CSV' AND subject_id = $1::uuid AND exported_by <> $1::uuid`, petra); n != 1 {
+		t.Errorf("%d rows for a later part alone", n)
+	}
 	for want, req := range map[string]*epochsv1.ListTeacherYearRequest{"InvalidArgument epoch_id": {TeacherUserId: petra, EpochId: "x"}, "NotFound epoch": {TeacherUserId: petra, EpochId: newKey()},
 		"InvalidArgument offset": {TeacherUserId: petra, Offset: -1}} {
 		if _, err := s.svc.ListTeacherYear(admin, req); says(err) != want {

@@ -939,9 +939,11 @@
   "trail.change.completionLate": "Validation dans « {offering} » saisie après la semaine de clôture",
   "audit.coaching": "« {grid} » : rendez-vous de coaching {after} (avant : {before})",
   "audit.surveys": "Enquêtes : {before} → {after}",
-  "audit.surveys.state": "répondent {who}, proposition {weeks} sem., rappel {days} jours avant",
+  "audit.surveys.state": "répondent {who}, proposition {weeks} sem., rappel {days} jours avant, qui manque : {missing}",
   "audit.surveys.students": "élèves",
   "audit.surveys.guardians": "parents",
+  "audit.surveys.names": "avec les noms",
+  "audit.surveys.counts": "seulement le nombre",
   "audit.reflection": "Réflexion : {before} → {after}",
   "audit.reflection.size": "{statements} affirmations, {scale} réponses, {questions} questions",
   "audit.reflection.new": " · nouveau : {texts}",
@@ -961,5 +963,7 @@
   "audit.evaluation": "Évaluation des niveaux : {after} (avant : {before})",
   "audit.evaluation.sheet": "fiche de validation",
   "audit.evaluation.feedback": "retour",
-  "audit.evaluation.year": "retour, dans le rapport annuel"
+  "audit.evaluation.year": "retour, dans le rapport annuel",
+  "audit.evaluation.excluded": "modules qui ne comptent pas affichés sur le bilan",
+  "audit.evaluation.excludedNot": "modules qui ne comptent pas absents du bilan"
 }

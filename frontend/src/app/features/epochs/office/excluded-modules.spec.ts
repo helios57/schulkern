@@ -1,11 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LevelEvaluation, LevelEvaluationMode } from '../../../../gen/schulkern/epochs/v1/evaluation';
 import { I18n } from '../../../core/i18n/i18n';
 import { EvaluationApi } from '../evaluation/evaluation.api';
 import { ExcludedModulesPanel } from './excluded-modules';
+import { LevelEvaluations } from './level-evaluations';
 
 const SHEET = LevelEvaluationMode.LEVEL_EVALUATION_MODE_COMPLETION_SHEET;
 const FEEDBACK = LevelEvaluationMode.LEVEL_EVALUATION_MODE_FEEDBACK;
@@ -18,7 +18,6 @@ describe('the levels that show modules that do not count', () => {
   const saveLevels = vi.fn((_key: string, sent: LevelEvaluation[]) =>
     Promise.resolve({ levels: levels(!!sent[0]!.showsExcludedModules), savedAt: new Date(0) }),
   );
-  const changes = signal(0);
   /** What the server holds for the Oberstufe. */
   let shown = false;
   let panel: HTMLElement;
@@ -29,19 +28,14 @@ describe('the levels that show modules that do not count', () => {
     shown = false;
     TestBed.configureTestingModule({
       imports: [ExcludedModulesPanel],
-      providers: [{ provide: I18n, useValue: { t: (k: string) => k, locale: () => 'de-CH' } }],
-    });
-    TestBed.overrideComponent(ExcludedModulesPanel, {
-      set: {
-        providers: [
-          {
-            provide: EvaluationApi,
-            useValue: { changes, levels: () => Promise.resolve(levels(shown)), saveLevels },
-          },
-        ],
-      },
+      providers: [
+        { provide: I18n, useValue: { t: (k: string) => k, locale: () => 'de-CH' } },
+        LevelEvaluations,
+        { provide: EvaluationApi, useValue: { levels: () => Promise.resolve(levels(shown)), saveLevels } },
+      ],
     });
     const fixture = TestBed.createComponent(ExcludedModulesPanel);
+    await TestBed.inject(LevelEvaluations).refresh();
     settle = async () => {
       await fixture.whenStable();
       fixture.detectChanges();
@@ -128,7 +122,7 @@ describe('the levels that show modules that do not count', () => {
     await settle();
     expect(all('save')).toHaveLength(0);
     shown = true;
-    changes.update((n) => n + 1);
+    await TestBed.inject(LevelEvaluations).refresh();
     await settle();
     await settle();
     expect((all('box')[0] as HTMLInputElement).checked).toBe(true);

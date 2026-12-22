@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
@@ -296,7 +297,20 @@ func (s *Service) ExportTeacherYear(ctx context.Context, req *epochsv1.ExportTea
 		}
 		out.File.Data, out.File.Rows = append(out.File.Data, piece...), out.File.Rows+int32(len(rows[i]))
 	}
-	if offset == 0 && list.head.Teacher != nil {
+	if list.head.Teacher != nil {
+		// One download is one row, however many parts it has. A later part writes it when the first one was not asked for just before:
+		// nobody reads the list without a trace.
+		known := false
+		if offset > 0 {
+			if err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM export_runs WHERE kind = $1 AND subject_id = $2::uuid AND subject_label = $3
+				AND exported_by = $4::uuid AND exported_at > $5)`, adapters.ExportTeacherYearCSV, list.head.Teacher.UserId, list.label, p.UserID,
+				s.clock.Now().Add(-time.Hour)).Scan(&known); err != nil {
+				return nil, s.done("reading the export history", err)
+			}
+		}
+		if known {
+			return out, nil
+		}
 		if err := adapters.RecordExport(ctx, s.db, s.clock.Now(), adapters.ExportRun{Kind: adapters.ExportTeacherYearCSV, Subject: list.head.Teacher.UserId,
 			Label: list.label, Rows: total, By: p.UserID}); err != nil {
 			return nil, s.done("writing the export history", err)

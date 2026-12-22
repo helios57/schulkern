@@ -14,7 +14,9 @@ import { epochsDictionary } from '../epochs.i18n';
 import { lowest, rangesText } from './level-bands';
 import { LevelBandsApi } from './level-bands.api';
 import { ExcludedModulesPanel } from './excluded-modules';
+import { EvaluationApi } from '../evaluation/evaluation.api';
 import { LevelEvaluationPanel } from './level-evaluation';
+import { LevelEvaluations } from './level-evaluations';
 
 /** The most bands a level has. */
 const MAX_BANDS = 3;
@@ -29,12 +31,16 @@ const MAX_BANDS = 3;
   selector: 'sk-level-bands-panel',
   imports: [Button, Chip, Field, Icon, Input, SaveNote, LevelEvaluationPanel, ExcludedModulesPanel],
   templateUrl: './level-bands-panel.html',
-  providers: [LevelBandsApi],
+  providers: [LevelBandsApi, EvaluationApi, LevelEvaluations],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LevelBandsPanel {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(LevelBandsApi);
+  private readonly evaluationApi = inject(EvaluationApi);
+  private readonly evaluations = inject(LevelEvaluations);
+  /** `changes` of the bands at their last load. */
+  private bandsLoaded = -1;
 
   protected readonly value = value;
   protected readonly maxBands = MAX_BANDS;
@@ -75,11 +81,21 @@ export class LevelBandsPanel {
 
   constructor() {
     void this.i18n.register('epochs', epochsDictionary).then(() => this.ready.set(true));
-    // The levels or their bands changed somewhere (another window, the levels card): the list follows.
+    // The levels, their bands or their evaluation changed somewhere (another window, the levels card): the lists follow, first the
+    // bands, then the evaluations of the two cards below.
     effect(() => {
-      this.api.changes();
-      if (this.ready()) untracked(() => void this.load());
+      const bands = this.api.changes();
+      this.evaluationApi.changes();
+      if (this.ready()) untracked(() => void this.loadBoth(bands));
     });
+  }
+
+  private async loadBoth(bands: number): Promise<void> {
+    if (bands !== this.bandsLoaded) {
+      this.bandsLoaded = bands;
+      await this.load();
+    }
+    await this.evaluations.refresh();
   }
 
   private async load(): Promise<void> {

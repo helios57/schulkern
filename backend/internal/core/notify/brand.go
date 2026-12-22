@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"html"
+	"image/png"
 	"mime/multipart"
 	"mime/quotedprintable"
 	"net/textproto"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
+	"github.com/helios57/schulkern/backend/internal/pdf"
 )
 
 // The emails in the school's design (slice 5A.1; REQ-CUST-GOV-022, UJ-11.S7): next to the plain text, which stays as it is,
@@ -48,6 +50,14 @@ func (b Branded) Send(ctx context.Context, msg Message) error {
 	logo, err := settings.ReadLogo(ctx, b.DB)
 	if err != nil {
 		return jobs.Classify("database", err)
+	}
+	// Every copy of the email carries the logo: a large one gets as small as in the printouts.
+	if len(logo) > pdf.MaxSmallLogo {
+		picture, err := png.Decode(bytes.NewReader(logo))
+		if err != nil {
+			return jobs.Classify("logo", err)
+		}
+		logo = pdf.SmallLogo(picture)
 	}
 	msg.Brand = &Brand{School: school.ShortName, Colour: settings.PrimaryHex(theme.GetTheme()), Logo: logo}
 	return b.Next.Send(ctx, msg)

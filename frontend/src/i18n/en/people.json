@@ -939,9 +939,11 @@
   "trail.change.completionLate": "Completion in “{offering}” recorded after the closing week",
   "audit.coaching": "«{grid}»: coaching appointments {after} (was {before})",
   "audit.surveys": "Surveys: {before} → {after}",
-  "audit.surveys.state": "answered by {who}, proposal {weeks} wk, reminder {days} days before",
+  "audit.surveys.state": "answered by {who}, proposal {weeks} wk, reminder {days} days before, who is missing: {missing}",
   "audit.surveys.students": "students",
   "audit.surveys.guardians": "parents",
+  "audit.surveys.names": "by name",
+  "audit.surveys.counts": "only the number",
   "audit.reflection": "Reflection: {before} → {after}",
   "audit.reflection.size": "{statements} statements, {scale} answers, {questions} questions",
   "audit.reflection.new": " · new: {texts}",
@@ -961,5 +963,7 @@
   "audit.evaluation": "Evaluation of the levels: {after} (before {before})",
   "audit.evaluation.sheet": "completion sheet",
   "audit.evaluation.feedback": "feedback",
-  "audit.evaluation.year": "feedback, in the year report"
+  "audit.evaluation.year": "feedback, in the year report",
+  "audit.evaluation.excluded": "modules that do not count on the reports",
+  "audit.evaluation.excludedNot": "modules that do not count not on the reports"
 }

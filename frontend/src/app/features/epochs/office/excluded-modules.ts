@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { LevelEvaluation, LevelEvaluationMode } from '../../../../gen/schulkern/epochs/v1/evaluation';
 import { zurichTime } from '../../../core/format/zurich-time';
 import { I18n } from '../../../core/i18n/i18n';
 import { SaveNote } from '../../../core/settings/save-note';
 import { StaleSave } from '../../../core/settings/stale';
 import { Button } from '../../../ui/button';
-import { EvaluationApi } from '../evaluation/evaluation.api';
+import { LevelEvaluations } from './level-evaluations';
 
 const SHEET = LevelEvaluationMode.LEVEL_EVALUATION_MODE_COMPLETION_SHEET;
 
@@ -17,18 +17,17 @@ const SHEET = LevelEvaluationMode.LEVEL_EVALUATION_MODE_COMPLETION_SHEET;
 @Component({
   selector: 'sk-excluded-modules',
   imports: [Button, SaveNote],
-  providers: [EvaluationApi],
   templateUrl: './excluded-modules.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ExcludedModulesPanel {
   protected readonly i18n = inject(I18n);
-  private readonly api = inject(EvaluationApi);
+  private readonly store = inject(LevelEvaluations);
 
-  protected readonly levels = signal<readonly LevelEvaluation[]>([]);
+  protected readonly levels = this.store.levels;
   /** What was ticked and not saved yet, by level. */
   private readonly drafts = signal<ReadonlyMap<string, boolean>>(new Map());
-  protected readonly loadFailed = signal(false);
+  protected readonly loadFailed = this.store.loadFailed;
   private readonly saveFailed = signal(false);
   protected readonly stale = new StaleSave();
   /** What stands at the button when nothing was saved. */
@@ -56,23 +55,6 @@ export class ExcludedModulesPanel {
   );
   private key = crypto.randomUUID();
 
-  constructor() {
-    effect(() => {
-      this.api.changes();
-      untracked(() => void this.load());
-    });
-  }
-
-  private async load(): Promise<void> {
-    try {
-      this.levels.set(await this.api.levels());
-      this.loadFailed.set(false);
-    } catch (error) {
-      console.warn('the levels did not load', error);
-      this.loadFailed.set(true);
-    }
-  }
-
   protected toggle(id: string, shown: boolean): void {
     const level = this.levels().find((l) => l.levelId === id);
     const drafts = new Map(this.drafts());
@@ -98,7 +80,7 @@ export class ExcludedModulesPanel {
   /** Drops what was ticked and shows the levels as they are now. */
   protected reload(): Promise<void> {
     return this.stale.reload(async () => {
-      this.levels.set(await this.api.levels());
+      await this.store.load();
       this.cancel();
     });
   }
@@ -109,7 +91,7 @@ export class ExcludedModulesPanel {
     this.stale.clear();
     const sent = new Map(this.changed().map((l) => [l.levelId, this.drafts().get(l.levelId)!]));
     try {
-      const saved = await this.api.saveLevels(
+      const savedAt = await this.store.save(
         this.key,
         [...sent].map(([levelId, showsExcludedModules]) => ({
           levelId,
@@ -119,14 +101,13 @@ export class ExcludedModulesPanel {
         })),
         [...sent.keys()].flatMap((id) => this.opened.get(id) ?? []),
       );
-      this.levels.set(saved.levels);
       // What was ticked while the save ran and is not stored now stays, and can be saved next.
-      const stored = new Map(saved.levels.map((l) => [l.levelId, !!l.showsExcludedModules]));
+      const stored = new Map(this.levels().map((l) => [l.levelId, !!l.showsExcludedModules]));
       this.drafts.update((d) => new Map([...d].filter(([id, shown]) => stored.get(id) !== shown)));
-      // What is still ticked was ticked on the state that is stored now.
-      this.opened.clear();
-      for (const l of saved.levels) if (this.drafts().has(l.levelId)) this.opened.set(l.levelId, l);
-      this.savedAt.set(saved.savedAt ? zurichTime(saved.savedAt.toISOString()) : '');
+      // A level this save changed goes on from the state stored now, another one from the state it was ticked on.
+      for (const l of this.levels()) if (sent.has(l.levelId)) this.opened.set(l.levelId, l);
+      for (const id of [...this.opened.keys()]) if (!this.drafts().has(id)) this.opened.delete(id);
+      this.savedAt.set(savedAt ? zurichTime(savedAt.toISOString()) : '');
       this.saveFailed.set(false);
     } catch (error) {
       console.warn('the setting was not saved', error);

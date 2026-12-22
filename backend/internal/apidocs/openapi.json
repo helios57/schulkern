@@ -12732,7 +12732,7 @@
             "type": "integer"
           },
           "outsideHalfDays": {
-            "description": "The half-days in which something of the plan lies although the student does not attend them (milestone 5B): a hint that stops nothing. Empty while no feature keeps half-days; the answer of a call that changes the plan holds it too.",
+            "description": "The half-days in which something of the plan lies although the student does not attend them (milestone 5B): a hint that stops nothing. Set where a plan is read as a week (GetPlan, GetCoacheePlan, GetStudentWeekPlan) and in the answer of a call that changes it; empty while no feature keeps half-days, and in the plan of a search list or an offering's page.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.OutsideHalfDay"
             },
