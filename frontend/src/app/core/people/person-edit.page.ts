@@ -85,8 +85,8 @@ export class PersonEditPage {
   protected readonly levelOpen = this.route.snapshot.queryParamMap.get('stufe') === '1';
 
   /** A level set or reset: back to the person page. */
-  protected levelDone(): void {
-    void this.router.navigate(['/people', this.id]);
+  protected levelDone(levelStayed = 0): void {
+    void this.router.navigate(['/people', this.id], { state: { levelStayed } });
   }
 
   protected readonly languages = LANGUAGES;

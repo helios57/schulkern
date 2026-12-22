@@ -264,6 +264,7 @@
             [level]="p.level"
             [canAct]="admin()"
             [changeLink]="['/people', p.id, 'edit']"
+            [(stayed)]="levelStayed"
             (saved)="levelSaved()"
             data-e2e="people.person.level"
           />

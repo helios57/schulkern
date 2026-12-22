@@ -511,7 +511,7 @@ export class SettingsPage {
     const creating = this.creatingNext();
     try {
       await this.api.load();
-      if (section === 'sites') await this.loadClasses();
+      if (section === 'sites') this.classes.set((await this.api.classes()).classes);
     } catch (error) {
       console.warn('the new settings did not load', error);
       this.reloadFailed.set(true);
@@ -679,7 +679,7 @@ export class SettingsPage {
     this.stale.set(null);
     try {
       const created = this.creatingNext();
-      const answer = await this.api.save(request, this.opened);
+      const answer = await this.api.save(request, this.opened, this.openedClassSites);
       this.editing.set(null);
       // The new year is in the settings now: show it, then the form no longer counts as creating.
       if (created) this.yearView.set('next');

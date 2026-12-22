@@ -1,6 +1,9 @@
 import { StudentLevel } from '../../../gen/schulkern/common/v1/types';
 import { I18n } from '../i18n/i18n';
-import { levelLine, nextLine } from './student-level';
+import { TestBed } from '@angular/core/testing';
+import { GrpcError, GrpcStatus, NG_GO_RPC_CLIENT } from 'nggorpc';
+import { of, throwError } from 'rxjs';
+import { StudentLevelApi, levelLine, nextLine } from './student-level';
 
 /** The key and its parameters, so a test sees which text a level gets. */
 const keys = {
@@ -48,5 +51,31 @@ describe('a student level line (UJ-17.S76)', () => {
   it('says there is none for a grade no level holds', () => {
     expect(levelLine(keys, level({ levelId: '', name: '' }))).toBe('people.level.none');
     expect(levelLine(keys, undefined)).toBe('people.level.none');
+  });
+});
+
+describe('the enrolments that stay in the old grid (UJ-17.S101)', () => {
+  const day = { year: 2026, month: 12, day: 8 };
+  const api = (answer: () => unknown) => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        StudentLevelApi,
+        { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => ({ request: answer }) } },
+      ],
+    });
+    return TestBed.inject(StudentLevelApi);
+  };
+  const fails = (code: GrpcStatus) => () => throwError(() => new GrpcError(code, 'x'));
+
+  it('are unknown when the server does not answer, and none for a change it refuses', async () => {
+    expect(await api(() => of({ oldGridEnrolments: 2 })).staying('s', 'l', day)).toBe(2);
+    expect(await api(fails(GrpcStatus.UNAVAILABLE)).staying('s', 'l', day)).toBeNull();
+    expect(await api(fails(GrpcStatus.FAILED_PRECONDITION)).staying('s', 'l', day)).toBe(0);
+  });
+
+  it('are counted by the save itself', async () => {
+    const saved = await api(() => of({ level: undefined, oldGridEnrolments: 3 })).set('s', 'l', day);
+    expect(saved.stayed).toBe(3);
   });
 });

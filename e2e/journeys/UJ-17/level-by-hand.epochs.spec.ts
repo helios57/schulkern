@@ -356,6 +356,9 @@ test.describe('UJ-17 a child moves to the next level during the year', () => {
     await lukas.getByTestId('level.save').click();
     await expect(line).toContainText(`Stufe Mittelstufe · von Hand ab ${FROM}, bis Ende Schuljahr ${YEAR}`);
     await expect(inEpoch).toHaveText('In dieser Epoche gilt die Stufe Unterstufe.');
+    await expect(lukas.getByTestId('level.stayed')).toHaveText(
+      '1 Einschreibung ist im bisherigen Raster geblieben. Bitte den Epochenplan ansehen.',
+    );
     await expect(grid).toContainText('Standardraster');
     await shot('UJ-17.S101', 'CoachPlans', lukas);
 

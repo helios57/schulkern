@@ -35,7 +35,7 @@
         [level]="p.level"
         [canAct]="admin()"
         [startOpen]="levelOpen"
-        (saved)="levelDone()"
+        (saved)="levelDone($event)"
         (cancelled)="levelDone()"
         data-e2e="people.edit.levelPanel"
       />

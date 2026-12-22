@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { ApiKey } from '../../../gen/schulkern/core/v1/api_keys';
-import { ApiAccess } from '../../../gen/schulkern/core/v1/settings';
+import { ApiAccess, SchoolSettings } from '../../../gen/schulkern/core/v1/settings';
 import { Button } from '../../ui/button';
 import { ApiKeysApi, apiKeyLine, usedKey } from '../account/api-keys';
 import { zurichTime } from '../format/zurich-time';
@@ -48,6 +48,8 @@ export class ApiAccessCard {
   protected readonly failed = signal(false);
   protected readonly confirming = signal<string | null>(null);
   private key = '';
+  /** The settings at the first click of a choice: a later change of the access by somebody else is never overwritten. */
+  private opened: SchoolSettings | null = null;
 
   protected readonly saved = computed(() => this.settings.settings()?.apiAccess || ApiAccess.API_ACCESS_OFF);
   protected readonly current = computed(() => this.choice() ?? this.saved());
@@ -71,7 +73,10 @@ export class ApiAccessCard {
   }
 
   protected pick(value: ApiAccess): void {
-    if (this.choice() === null) this.key = crypto.randomUUID();
+    if (this.choice() === null) {
+      this.key = crypto.randomUUID();
+      this.opened = this.settings.settings();
+    }
     this.choice.set(value);
     this.status.set('');
     this.error.set('');
@@ -87,7 +92,7 @@ export class ApiAccessCard {
     try {
       const answer = await this.settings.save(
         { idempotencyKey: this.key, section: { $case: 'apiAccess', apiAccess: value } },
-        this.settings.settings(),
+        this.opened,
       );
       this.choice.set(null);
       this.status.set(

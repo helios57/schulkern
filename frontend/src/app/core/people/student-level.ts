@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   input,
+  model,
   output,
   signal,
   untracked,
@@ -58,7 +59,11 @@ export class StudentLevelApi {
   }
 
   /** Sets the level by hand from a day of the school year on; an empty level resets it to the level of her grade. */
-  async set(studentId: string, levelId: string, fromDay: LocalDate): Promise<StudentLevel | undefined> {
+  async set(
+    studentId: string,
+    levelId: string,
+    fromDay: LocalDate,
+  ): Promise<{ level: StudentLevel | undefined; stayed: number }> {
     const service = MasterDataServiceDefinition;
     const answer = await firstValueFrom(
       this.transport.request(service, service.methods.setStudentLevel, {
@@ -69,11 +74,14 @@ export class StudentLevelApi {
         preview: false,
       }),
     );
-    return answer.level;
+    return { level: answer.level, stayed: answer.oldGridEnrolments };
   }
 
-  /** How many enrolments the change would leave in the old time grid; 0 for a change the server would refuse. */
-  async staying(studentId: string, levelId: string, fromDay: LocalDate): Promise<number> {
+  /**
+   * How many enrolments the change would leave in the old time grid: 0 for a change the server refuses (it says why on
+   * saving), null when the number could not be read.
+   */
+  async staying(studentId: string, levelId: string, fromDay: LocalDate): Promise<number | null> {
     const service = MasterDataServiceDefinition;
     try {
       const answer = await firstValueFrom(
@@ -86,8 +94,12 @@ export class StudentLevelApi {
         }),
       );
       return answer.oldGridEnrolments;
-    } catch {
-      return 0;
+    } catch (error) {
+      const refused =
+        error instanceof GrpcError &&
+        (error.code === GrpcStatus.FAILED_PRECONDITION || error.code === GrpcStatus.INVALID_ARGUMENT);
+      if (!refused) console.warn('the enrolments that stay were not read', error);
+      return refused ? 0 : null;
     }
   }
 }
@@ -115,6 +127,15 @@ export class StudentLevelApi {
       @if (level()?.epochLevelName; as name) {
         <p class="sk-sm sk-m0" data-e2e="level.epoch">{{ i18n.t('people.level.inEpoch', { level: name }) }}</p>
       }
+      <div role="status" data-e2e="level.stayed">
+        @if (open() === null && stayed()) {
+          <p class="sk-notice-line sk-m0">
+            <sk-icon name="alert" /><span>{{
+              i18n.t(stayed() === 1 ? 'people.level.stayed.one' : 'people.level.stayed.other', { n: stayed()! })
+            }}</span>
+          </p>
+        }
+      </div>
       @if (canAct() && open() === null) {
         <p class="sk-notice-line sk-m0" data-e2e="level.hint">
           <sk-icon name="people" /><span>{{ i18n.t('people.level.hint') }}</span>
@@ -183,6 +204,11 @@ export class StudentLevelApi {
             />
           </sk-field>
           <div role="status" data-e2e="level.stay">
+            @if (staying() === null) {
+              <p class="sk-notice-line sk-m0">
+                <sk-icon name="alert" /><span>{{ i18n.t('people.level.stay.unknown') }}</span>
+              </p>
+            }
             @if (staying(); as n) {
               <p class="sk-notice-line sk-m0">
                 <sk-icon name="alert" /><span>{{
@@ -229,8 +255,10 @@ export class StudentLevelPanel {
   readonly changeLink = input<readonly string[] | null>(null);
   /** The choice is open from the start (the page *Stufe ändern* leads to). */
   readonly startOpen = input(false);
-  /** The level after a change; the page loads again. */
-  readonly saved = output<StudentLevel | undefined>();
+  /** The enrolments the last save left in the old time grid, as its answer said; a page that comes after the form sets it. */
+  readonly stayed = model(0);
+  /** How many enrolments a save left in the old time grid; the page loads again. */
+  readonly saved = output<number>();
   readonly cancelled = output<void>();
 
   /** The open form: the choice of a level, or the reset; null for none. */
@@ -257,7 +285,7 @@ export class StudentLevelPanel {
   });
 
   /** The enrolments that stay in the old grid with the level and the day of the form. */
-  protected readonly staying = signal(0);
+  protected readonly staying = signal<number | null>(0);
   /** The newest question wins. */
   private asked = 0;
 
@@ -273,7 +301,7 @@ export class StudentLevelPanel {
     });
   }
 
-  private async ask(question: (() => Promise<number>) | null): Promise<void> {
+  private async ask(question: (() => Promise<number | null>) | null): Promise<void> {
     const mine = ++this.asked;
     const n = question ? await question() : 0;
     if (mine === this.asked) this.staying.set(n);
@@ -294,6 +322,7 @@ export class StudentLevelPanel {
     this.from.set(numericDate(this.session.me()?.today));
     this.fromError.set('');
     this.failed.set(null);
+    this.stayed.set(0);
     this.open.set(what);
   }
 
@@ -313,10 +342,11 @@ export class StudentLevelPanel {
     this.busy.set(true);
     this.failed.set(null);
     try {
-      const level = await this.api.set(this.studentId(), levelId, from);
+      const { level, stayed } = await this.api.set(this.studentId(), levelId, from);
       this.open.set(null);
       this.choice.set(level?.levelId ?? '');
-      this.saved.emit(level);
+      this.stayed.set(stayed);
+      this.saved.emit(stayed);
     } catch (error) {
       if (error instanceof GrpcError && error.message === 'from_day') {
         this.fromError.set(this.i18n.t('people.level.fromError'));

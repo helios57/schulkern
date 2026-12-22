@@ -2,10 +2,11 @@ import { Type, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus, provideNgGoRpc } from 'nggorpc';
-import { SchoolSettings } from '../../../gen/schulkern/core/v1/settings';
+import { ApiAccess, SchoolSettings } from '../../../gen/schulkern/core/v1/settings';
 import { I18n } from '../i18n/i18n';
 import { peopleDictionary } from '../people/people.i18n';
 import { SessionStore } from '../rpc/session.store';
+import { ApiAccessCard } from './api-access-card';
 import { LevelsCard } from './levels-card';
 import { SettingsApi } from './settings.api';
 import { settingsDictionary } from './settings.i18n';
@@ -88,5 +89,49 @@ describe('a save of the settings that is refused', () => {
     );
     expect(page.at('tw.grid.error.scope')).toBeNull();
     expect(page.typed('tw.grid.name')).toBe('Oberstufe Lernwil');
+  });
+
+  it('sends the API access with the state of the first choice, also after a refusal and a live change', async () => {
+    const settings = signal(SchoolSettings.fromPartial({ ...school, apiAccess: ApiAccess.API_ACCESS_OFF }));
+    const versions: (bigint | undefined)[] = [];
+    const page = await render(ApiAccessCard, {
+      settings,
+      save: (_: unknown, opened: SchoolSettings | null) => {
+        versions.push(opened?.version);
+        // Another admin was faster; her change is on the page now.
+        settings.set(SchoolSettings.fromPartial({ ...school, version: 5n, apiAccess: ApiAccess.API_ACCESS_ALL }));
+        return stale();
+      },
+    });
+    await page.click('settings.api.staff');
+    await page.click('settings.api.save');
+    await page.click('settings.api.staff');
+    await page.click('settings.api.save');
+    expect(versions).toEqual([4n, 4n]);
+    await page.click('settings.api.error.reload');
+    await page.click('settings.api.staff');
+    await page.click('settings.api.save');
+    expect(versions[2]).toBe(5n);
+  });
+
+  it('keeps the typed windows of a refused save, and discards them to the new state', async () => {
+    const window = { id: 'w', weekday: 1, position: 1, startsAt: '08:00', gridId: 'g', kind: 1 };
+    const settings = signal(SchoolSettings.fromPartial({ ...school, timeWindows: [{ ...window, endsAt: '09:00' }] }));
+    const page = await render(TimeWindowsPage, {
+      settings,
+      saveTimeWindows: () => {
+        settings.set(
+          SchoolSettings.fromPartial({ ...school, version: 5n, timeWindows: [{ ...window, endsAt: '09:30' }] }),
+        );
+        return stale();
+      },
+    });
+    await page.type('tw.row.end', '09:15');
+    await page.click('tw.save');
+    expect(page.text('tw.error')).toContain('Die Eingaben stehen noch da.');
+    expect(page.typed('tw.row.end')).toBe('09:15');
+    await page.click('tw.discard');
+    expect(page.typed('tw.row.end')).toBe('09:30');
+    expect(page.at('tw.error')).toBeNull();
   });
 });

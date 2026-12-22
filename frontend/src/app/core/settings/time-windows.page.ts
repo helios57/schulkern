@@ -487,14 +487,12 @@ export class TimeWindowsPage {
       : this.i18n.t('settings.tw.row.window', { n });
   }
 
+  /** Back to the saved grid as the page knows it now, also after a refused save. */
   protected discard(): void {
-    this.draft.set(this.base());
+    this.reset();
     this.copyTo.set(new Set());
     this.copyNote.set('');
     this.saveError.set('');
-    this.stale.set(false);
-    this.reason.set('');
-    this.reasonMissing.set(false);
     this.saveNote.set(this.i18n.t('settings.tw.discarded'));
   }
 
