@@ -9,6 +9,16 @@
 @if (failed()) {
   <p class="sk-error" role="alert" data-e2e="kitchen.failed">{{ i18n.t('meals.error.load') }}</p>
 }
+<div role="status">
+  @if (!connected() && data() && asOf()) {
+    <p class="sk-row sk-row--info sk-m0" data-e2e="kitchen.asOf">
+      {{ i18n.t('meals.kitchen.asOf', { time: asOf() }) }}
+    </p>
+  }
+</div>
+@if (!connected() && notKept()) {
+  <p class="sk-error" role="alert" data-e2e="kitchen.notKept">{{ i18n.t('meals.kitchen.notKept') }}</p>
+}
 <div class="sk-ml-bar">
   <div class="sk-actions" role="group" [attr.aria-label]="i18n.t('meals.kitchen.pick')">
     <button
@@ -32,7 +42,9 @@
     >
       <sk-icon name="chevron" />
     </button>
-    <span skChip><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('meals.kitchen.live') }}</span>
+    @if (connected()) {
+      <span skChip><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('meals.kitchen.live') }}</span>
+    }
   </div>
   @if (sites().length > 0) {
     <div class="sk-seg sk-ml-sites" role="group" [attr.aria-label]="i18n.t('meals.site')">
@@ -40,7 +52,7 @@
         <button
           type="button"
           [attr.aria-pressed]="site() === s.siteId"
-          (click)="site.set(s.siteId)"
+          (click)="choose(s.siteId)"
           data-e2e="kitchen.site"
         >
           {{ s.name }}

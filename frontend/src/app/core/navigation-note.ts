@@ -31,8 +31,7 @@ export class NavigationNote {
   readonly note = signal<NotOpenedPage | null>(null);
 
   constructor() {
-    // A service of the root lives as long as its router.
-    // eslint-disable-next-line @angular-eslint/no-implicit-take-until-destroyed
+    // It lives as long as the router does.
     this.router.events.subscribe((event) => {
       if (event instanceof NavigationStart) this.note.set(null);
     });

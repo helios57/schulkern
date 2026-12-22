@@ -96,6 +96,8 @@
   "kitchen.after": "Day after",
   "kitchen.now": "Today",
   "kitchen.live": "Live",
+  "kitchen.asOf": "As of {time}. What has changed since is missing here.",
+  "kitchen.notKept": "This list is not on the device. It opens when the connection is back and you choose it again.",
   "kitchen.closed": "No lunch is cooked on this day.",
   "kitchen.totals": "Number of meals",
   "kitchen.total": "Total",

@@ -39,8 +39,13 @@ describe('sessionIn', () => {
     }
   });
 
+  it('lets a paired tablet move between its pages', async () => {
+    const tablet: Person = { id: 'device:1', name: 'Küchentablet', email: '', locale: 'de-CH', device: 'kitchen' };
+    await expect(move(noNetwork, tablet).guard()).resolves.toBe(true);
+  });
+
   it('holds everyone else without an answer', async () => {
-    const others = [{ state: 'MFA_REQUIRED' as const }, { idle_minutes: 5 }, { device: 'kitchen' }];
+    const others = [{ state: 'MFA_REQUIRED' as const }, { idle_minutes: 5 }];
     for (const person of [null, ...others.map((o) => ({ ...simon, ...o }))]) {
       TestBed.resetTestingModule();
       const { auth, guard } = move(noNetwork, person);

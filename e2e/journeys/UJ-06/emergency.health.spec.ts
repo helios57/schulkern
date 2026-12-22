@@ -12,6 +12,7 @@ import {
   withRpc,
 } from '../../fixtures/health';
 import { asPageOf, signIn, signInByLink, simonEmail, useSession } from '../../fixtures/login';
+import { loadedAhead } from '../../fixtures/nav';
 import { seed } from '../../fixtures/seed';
 import { lostConnection } from '../../fixtures/slow-answers';
 
@@ -233,9 +234,7 @@ test.describe('UJ-06 a single case and an emergency', () => {
       await expect(lost).toHaveCount(on ? 0 : 1);
     };
     // *Notfall* is loaded ahead: its code arrives although he has not opened it.
-    const ahead = page.waitForResponse(
-      async (r) => new URL(r.url()).pathname.endsWith('.js') && (await r.text()).includes('emergency.search'),
-    );
+    const ahead = loadedAhead(page, 'emergency.search');
     await signIn(page, server, mail, simonEmail());
     await ahead;
     const notOpened = page.getByTestId('shell.notOpened.why');

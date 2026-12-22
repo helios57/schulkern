@@ -22,6 +22,8 @@ describe('Passkeys', () => {
     };
     const window = {
       location: { hostname },
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
       navigator: { credentials: { create: prompt, get: prompt } },
       PublicKeyCredential: {
         parseCreationOptionsFromJSON: (o: unknown) => ({ create: o }),

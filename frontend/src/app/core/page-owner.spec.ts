@@ -120,9 +120,12 @@ describe('PageOwner', () => {
       await expect(owner.signOut()).rejects.toThrow();
       network = true;
       window.dispatchEvent(new Event('online'));
+      // Whoever asks at the same moment waits for the one that is on its way.
+      void owner.fetch('/auth/session');
       expect(stored.size).toBe(1);
       await vi.waitUntil(() => stored.size === 0);
-      expect(paths).toEqual(['/auth/logout']);
+      await vi.waitUntil(() => paths.length === 2);
+      expect(paths).toEqual(['/auth/logout', '/auth/session']);
     } finally {
       fetched.mockRestore();
     }

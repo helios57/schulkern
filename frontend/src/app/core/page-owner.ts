@@ -46,6 +46,7 @@ export class PageOwner {
   private name = '';
   /** See signOut(); also in the browser's storage, for the other tabs and the next page. */
   private due: string | null = null;
+  private leavingNow: Promise<Response> | undefined;
 
   constructor() {
     const back = () => {
@@ -136,7 +137,13 @@ export class PageOwner {
     }
   }
 
-  private async finishSignOut(): Promise<Response> {
+  /** One at a time: the answer of a second one could take away the cookies of whoever has signed in after the first. */
+  private finishSignOut(): Promise<Response> {
+    this.leavingNow ??= this.sendSignOut().finally(() => (this.leavingNow = undefined));
+    return this.leavingNow;
+  }
+
+  private async sendSignOut(): Promise<Response> {
     const account = this.dueSignOut();
     const response = await fetch('/auth/logout', {
       method: 'POST',

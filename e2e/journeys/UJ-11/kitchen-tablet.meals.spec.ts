@@ -4,6 +4,7 @@ import { expect, test } from '../../fixtures';
 import type { Server } from '../../fixtures/harness';
 import { signInByLink, storedFactor, useSession } from '../../fixtures/login';
 import { LEO, at, childId, day, key, mealCall } from '../../fixtures/meals';
+import { loadedAhead } from '../../fixtures/nav';
 import { seed } from '../../fixtures/seed';
 import { lostConnection } from '../../fixtures/slow-answers';
 import { currentCode } from '../../fixtures/totp';
@@ -140,7 +141,7 @@ test.describe('UJ-11 the kitchen tablet', () => {
       await expect(page.getByText(text, { exact: true })).toBeVisible();
   });
 
-  test('without a connection the tablet stays on its list, and goes on when it is back @UJ-11.E51', async ({
+  test('without a connection the tablet keeps its list, also after a look at Darstellung, and goes on when it is back @UJ-11.E51', async ({
     page,
     server,
     newPage,
@@ -152,25 +153,36 @@ test.describe('UJ-11 the kitchen tablet', () => {
     const tablet = await newPage({ userAgent: IPAD });
     const socket = await lostConnection(tablet);
     await tablet.goto('/device');
+    // *Darstellung* is loaded ahead: its code arrives although nobody has opened it.
+    const ahead = loadedAhead(tablet, 'account.appearance.title');
     await enter(page, server, await shown(tablet));
     await expect(tablet.getByTestId('kitchen.day')).toHaveText('Montag, 11.01.2027');
-    const total = await tablet.getByTestId('kitchen.total').textContent();
+    const total = (await tablet.getByTestId('kitchen.total').textContent())!;
+    await ahead;
 
     await tablet.context().setOffline(true);
     await socket.drop();
     await expect(tablet.getByTestId('device.lost')).toBeVisible();
     await tablet.getByTestId('device.appearance').click();
-    await expect(tablet.getByTestId('shell.notOpened.why')).toContainText('Diese Seite braucht eine Verbindung.');
+    await expect(tablet.getByTestId('account.appearance.title')).toBeVisible();
+    await tablet.getByTestId('device.view').click();
     await expect(tablet.getByTestId('kitchen.day')).toHaveText('Montag, 11.01.2027');
-    await expect(tablet.getByTestId('kitchen.total')).toHaveText(total!);
+    await expect(tablet.getByTestId('kitchen.total')).toHaveText(total);
+    await expect(tablet.getByTestId('kitchen.asOf')).toHaveText(
+      /^Stand \d\d:\d\d\. Was seither geändert wurde, fehlt hier noch\.$/,
+    );
+    // Tomorrow was never looked at: today's list stays, and the page says why.
+    await tablet.getByTestId('kitchen.after').click();
+    await expect(tablet.getByTestId('kitchen.notKept')).toContainText('Diese Liste ist nicht auf dem Gerät.');
+    await expect(tablet.getByTestId('kitchen.day')).toHaveText('Montag, 11.01.2027');
     await shot('UJ-11.E51', 'Kitchen', tablet);
 
     socket.restore();
     await tablet.context().setOffline(false);
     await expect(tablet.getByTestId('device.lost')).toHaveCount(0);
-    await expect(tablet.getByTestId('shell.notOpened')).toHaveCount(0);
-    await tablet.getByTestId('device.appearance').click();
-    await expect(tablet.getByTestId('account.appearance.mode.dark')).toBeVisible();
+    await expect(tablet.getByTestId('kitchen.asOf')).toHaveCount(0);
+    await tablet.getByTestId('kitchen.after').click();
+    await expect(tablet.getByTestId('kitchen.day')).toHaveText('Dienstag, 12.01.2027');
   });
 
   test('a wrong code, and one that has expired @UJ-11.E26', async ({ page, server, newPage, shot }) => {

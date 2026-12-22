@@ -96,6 +96,8 @@
   "kitchen.after": "Jour suivant",
   "kitchen.now": "Aujourd’hui",
   "kitchen.live": "En direct",
+  "kitchen.asOf": "État à {time}. Ce qui a changé depuis manque encore ici.",
+  "kitchen.notKept": "Cette liste n’est pas sur l’appareil. Elle s’ouvre dès que la connexion est revenue et que tu la choisis à nouveau.",
   "kitchen.closed": "On ne cuisine pas ce jour-là.",
   "kitchen.totals": "Nombre de repas",
   "kitchen.total": "Total",

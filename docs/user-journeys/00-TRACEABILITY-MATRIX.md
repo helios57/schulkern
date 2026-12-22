@@ -258,7 +258,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-RPC-007` | MUST | Graceful shutdown | `UJ-12.S2` + Go integration test (SIGTERM drain) |
 | `REQ-TECH-RPC-008` | MUST | UX baseline | `UJ-07.S1`, `UJ-01.S12`, `UJ-11.S8` + `axe-core` on every E2E page + the 390 px runs of `REQ-TECH-QA-003` |
 | `REQ-TECH-RPC-009` | SHOULD | Web Push | `UJ-04.S11`, `UJ-04.E6`, `UJ-11.S1`, `UJ-03.S46` |
-| `REQ-TECH-RPC-010` | SHOULD | Offline vault | `UJ-09.S6`, `UJ-09.S9`, `UJ-03.S3`, `UJ-09.S42`, `UJ-09.E43`, `UJ-09.E46`, `UJ-09.S55` |
+| `REQ-TECH-RPC-010` | SHOULD | Offline vault | `UJ-09.S6`, `UJ-09.S9`, `UJ-03.S3`, `UJ-09.S42`, `UJ-09.E43`, `UJ-09.E46`, `UJ-09.S55`, `UJ-11.E51` |
 | `REQ-TECH-RPC-011` | SHOULD | New-version reload | `UJ-12.S7` |
 | `REQ-TECH-RPC-012` | MUST | Design tokens & theme delivery | `UJ-11.S7`, `UJ-11.S8`, `UJ-11.S15`, `UJ-11.E7`, `UJ-11.E8` + CI token lint (no raw colours outside `tokens.css`), `UJ-11.E16`, `UJ-11.E17` |
 | `REQ-TECH-RPC-013` | MUST | Print view of every screen | `UJ-17.S61`, `UJ-17.S67` |

@@ -506,14 +506,11 @@ export class AuthService {
 
   /**
    * Whether the person of this page moves on between its pages while the server cannot be asked (#399): the page was opened for her in this very
-   * state, and her session has not ended here. Whoever has a short session on a shared tablet waits: nobody would end it. The tablet itself
-   * stays on its list, which would be empty when it comes back.
+   * state, and her session has not ended here. Whoever has a short session on a shared tablet waits: nobody would end it.
    */
   movesOn(state: SessionState): boolean {
     const person = this.person();
-    return (
-      !!person && !this.sessionEnd.ended && !person.idle_minutes && !person.device && (person.state ?? 'FULL') === state
-    );
+    return !!person && !this.sessionEnd.ended && !person.idle_minutes && (person.state ?? 'FULL') === state;
   }
 
   /** The JSON of a good answer; AuthError UNAVAILABLE for any other. */

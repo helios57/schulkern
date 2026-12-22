@@ -98,6 +98,8 @@ describe('the pages of the lunch', () => {
     await i18n.use('de-CH');
     await i18n.register('meals', mealsDictionary);
     await i18n.register('settings', settingsDictionary);
+    const connected = signal(true);
+    Object.defineProperty(TestBed.inject(SessionStore), 'connected', { value: connected });
     const fixture: ComponentFixture<T> = TestBed.createComponent(page);
     for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
     const el: HTMLElement = fixture.nativeElement;
@@ -117,7 +119,7 @@ describe('the pages of the lunch', () => {
       await settle();
     };
     await settle();
-    return { fixture, el, at, press, type, settle, events };
+    return { fixture, el, at, press, type, settle, events, connected };
   }
 
   it('keeps the form of a subscription as typed when the lunch is read again, and changes the one it was opened with', async () => {
@@ -340,6 +342,69 @@ describe('the pages of the lunch', () => {
     arrive();
     await settle();
     expect(at('kitchen.day')!.textContent).toContain('18.11.2026');
+  });
+
+  it('shows the lists it has read without a connection, says from when, and takes them away at midnight', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-17T10:12:00+01:00') });
+    const asked: string[] = [];
+    let total = 40;
+    const kitchen = async (d?: { day: number }) => {
+      asked.push(d ? String(d.day) : 'today');
+      return GetKitchenDayResponse.fromPartial({
+        day: day(d?.day ?? 17),
+        currentDay: day(17),
+        served: true,
+        totals: [{ menu: MealMenu.MEAL_MENU_VEGETARIAN, count: total }],
+      });
+    };
+    const api = { kitchen, changes: signal(0) };
+    const first = await render(KitchenPage, MealsApi, api);
+    await first.press('kitchen.after');
+    await first.press('kitchen.before');
+    expect(asked).toEqual(['today', '18', '17']);
+    // Another page and back, without a connection: the page is new, the lists are not.
+    first.connected.set(false);
+    first.fixture.destroy();
+    const fixture = TestBed.createComponent(KitchenPage);
+    const at = (id: string) => (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`[data-e2e="${id}"]`);
+    const settle = async () => {
+      // The effect asks the vault, then the page is drawn.
+      await fixture.whenStable();
+      for (let i = 0; i < 40; i++) await Promise.resolve();
+      await fixture.whenStable();
+    };
+    const press = async (id: string) => {
+      at(id)!.click();
+      await settle();
+    };
+    await settle();
+    expect(at('kitchen.day')!.textContent).toContain('17.11.2026');
+    expect(at('kitchen.total')!.textContent).toBe('40');
+    expect(at('kitchen.asOf')!.textContent!.trim()).toBe('Stand 10:12. Was seither geändert wurde, fehlt hier noch.');
+    await press('kitchen.after');
+    expect(at('kitchen.day')!.textContent).toContain('18.11.2026');
+    // Never looked at: the list on the screen stays, and the page says why.
+    await press('kitchen.after');
+    expect(at('kitchen.day')!.textContent).toContain('18.11.2026');
+    expect(at('kitchen.notKept')!.textContent).toContain('Diese Liste ist nicht auf dem Gerät.');
+    await press('kitchen.before');
+    expect(at('kitchen.notKept')).toBeNull();
+    expect(asked).toHaveLength(3);
+
+    // The connection is back: the list is asked for again, and nothing stands beside it any more.
+    total = 41;
+    first.connected.set(true);
+    await settle();
+    expect([asked.length, at('kitchen.total')!.textContent, at('kitchen.asOf')]).toEqual([4, '41', null]);
+
+    first.connected.set(false);
+    await settle();
+    expect(at('kitchen.total')!.textContent).toBe('41');
+    vi.setSystemTime(new Date('2026-11-18T00:00:01+01:00'));
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settle();
+    expect([at('kitchen.total'), at('kitchen.notKept') === null]).toEqual([null, false]);
+    vi.useRealTimers();
   });
 
   it('holds the kitchen back while typed dishes are not saved', async () => {
