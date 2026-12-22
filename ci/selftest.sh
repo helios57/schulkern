@@ -479,7 +479,7 @@ sed 's|"outputHashing": "all"|"outputHashing": "all", "scripts": [{ "input": "sr
 must_fail "a script in a configuration of angular.json" 'schulkern\.build\.production\.scripts must be \[\]' node "$T/ci/check-deps.mjs"
 sed 's|{ "glob": "\*\*/\*", "input": "public" }|{ "glob": "**/*", "input": "public" }, { "glob": "*.js", "input": "../node_modules/lodash", "output": "vendor" }|' "$ORIG/$ANGULAR" > "$T/$ANGULAR"
 must_fail "an asset out of node_modules in angular.json" 'options\.assets names a node_modules path' node "$T/ci/check-deps.mjs"
-sed 's|"src/styles/app.css"\]|"src/styles/app.css", "node_modules/some-ui/theme.css"]|' "$ORIG/$ANGULAR" > "$T/$ANGULAR"
+sed 's|"src/styles/app.css"$|"src/styles/app.css", "node_modules/some-ui/theme.css"|' "$ORIG/$ANGULAR" > "$T/$ANGULAR"
 must_fail "a stylesheet out of node_modules in angular.json" 'options\.styles names a node_modules path' node "$T/ci/check-deps.mjs"
 restore "$ANGULAR"
 must_pass "deps (angular.json restored)" node "$T/ci/check-deps.mjs"
