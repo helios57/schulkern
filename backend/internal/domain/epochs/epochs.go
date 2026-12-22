@@ -193,6 +193,10 @@ func Feature() feature.Feature {
 				// What a teacher who leaves hands to her successor (slice 5C.3).
 				r.People.AddLifecycle(offerings.Handover{})
 			}
+			// Whom a teacher teaches, for whoever asks (the allergies on a student's page, slice 6A.1).
+			if r.Duty != nil {
+				r.Duty.Teaching = daysheet.Teaching{}
+			}
 			return nil
 		},
 	}

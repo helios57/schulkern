@@ -22,6 +22,7 @@
 // school before its first roster sync: students, guardians and classes are removed, fresh.go), optional
 // SCHULKERN_E2E_HOST=localhost (the base URL names localhost: passkeys need a domain), optional
 // SCHULKERN_E2E_WITHOUT_LAST_EPOCH=1 (the last epoch of the school year is removed, fresh.go), optional
+// SCHULKERN_E2E_LOST_FIELD_KEY=1 (Leo's health data is sealed with a key the server does not have, health.go; UJ-06.E7), optional
 // SCHULKERN_E2E_PROFILE_DIR (CPU, heap and allocation profiles of the process
 // are written there, ci/profile.sh), optional SCHULKERN_TEST_SMTP_ADDR (the
 // shared Mailpit as host:port; without it sending mail fails). The mail
@@ -47,6 +48,7 @@
 //	                 mail transport, which tags every recipient with the database name (mail.go)
 //	POST /oauth/identity  {"provider":"GOOGLE","sub":"…","email":"…","email_verified":true,"tenant":"tid-other"}
 //	                 sets who signs in at the local Google or Microsoft from now on (oidctest)
+//	POST /access-log/change  {"entry":2}  changes one byte of an entry of the access log as the owner of the schema (UJ-06.E2)
 //	POST /shutdown   stops the server and drops the database
 //	GET  /debug/pprof/…  the standard pprof endpoints (only in this build)
 package main
@@ -65,6 +67,7 @@ import (
 	"os"
 	"os/signal"
 	"slices"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -77,6 +80,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/crypto"
+	"github.com/helios57/schulkern/backend/internal/domain/health"
 	"github.com/helios57/schulkern/backend/internal/domain/schedules"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -319,6 +323,12 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 			return feedbackToken
 		case "SCHULKERN_FIELD_KEYS":
 			return fieldKeys
+		case "SCHULKERN_OPERATOR_EMAIL":
+			// Only the journeys of the health data look at the operator's mail (UJ-06.E2, E7).
+			if strings.Contains(getenv("SCHULKERN_FEATURES"), health.Name) {
+				return seed.Health.Operator
+			}
+			return ""
 		case "SMTP_USER", "SMTP_PASSWORD":
 			return ""
 		}
@@ -384,6 +394,13 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 			return err
 		}
 	}
+	// The health data of UJ-06 exists where its feature is on (seed.WriteHealth); a demo and a fresh school have none.
+	if slices.Contains(cfg.Features, health.Name) && !cfg.Demo && getenv("SCHULKERN_E2E_FRESH") != "1" {
+		if err := healthData(ctx, db, cfg.FieldKeys, fake.Now(), getenv("SCHULKERN_E2E_LOST_FIELD_KEY") == "1"); err != nil {
+			listener.Close()
+			return err
+		}
+	}
 	// A school year whose last epoch is not created yet (UJ-17.S28).
 	if getenv("SCHULKERN_E2E_WITHOUT_LAST_EPOCH") == "1" {
 		if err := withoutLastEpoch(ctx, db); err != nil {
@@ -411,7 +428,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		return err
 	}
 
-	ctl, err := startControl(a, fake, mailer, idp)
+	ctl, err := startControl(a, fake, mailer, idp, db)
 	if err != nil {
 		_ = a.Shutdown(context.Background())
 		return err

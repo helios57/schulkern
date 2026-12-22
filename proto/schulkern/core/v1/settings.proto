@@ -365,6 +365,8 @@ message SchoolSettings {
   // Whom switching a language or a sign-in method off reaches; for the school admin only, unset for everyone else and in the
   // live event.
   SettingsReach reach = 21;
+  // The grade from which a student decides about her health data herself (HarmoS, 1 to 12; slice 6A.1; REQ-CUST-GOV-004).
+  int32 co_decide_grade = 40;
 }
 
 // A band of weekly hours (WS) a coach sets as a student's target (DATA-MODEL §4, workload). The values
@@ -484,6 +486,9 @@ message SaveSchoolSettingsRequest {
     // whose language is no longer offered gets the default one, live and with a notice; nobody moves back when it is offered
     // again. INVALID_ARGUMENT "languages" (none, or an unknown one) and "default_language" (not one of the offered ones).
     LanguageSettings languages = 20;
+    // The grade from which a student decides about her health data herself (HarmoS; slice 6A.1; REQ-CUST-GOV-004, UJ-06.S61): one audit row. The
+    // consents that stand stay, and nobody gets a notice. INVALID_ARGUMENT "co_decide_grade" outside 1 to 12.
+    int32 co_decide_grade = 40;
   }
 }
 

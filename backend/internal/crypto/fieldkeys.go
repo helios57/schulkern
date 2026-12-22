@@ -30,9 +30,12 @@ const (
 )
 
 // ErrOpen means a ciphertext does not open: an unknown key version, a damaged text or an AAD
-// that is not the one it was sealed with. Which of these it was is not told; the caller fails
-// closed.
+// that is not the one it was sealed with. The caller fails closed.
 var ErrOpen = errors.New("crypto: the ciphertext does not open")
+
+// ErrKeyUnavailable is the ErrOpen of a ciphertext whose key version is not in SCHULKERN_FIELD_KEYS (CiphertextKeyUnavailable,
+// OPERATIONS-AND-DEPLOYMENT §5): the data is whole and opens again once the operator puts the key back.
+var ErrKeyUnavailable = fmt.Errorf("%w: its key version is not configured", ErrOpen)
 
 // Keys are the field keys of an installation. The zero value has no key and seals nothing.
 // Safe for use by several goroutines.
@@ -101,14 +104,14 @@ func (k *Keys) Seal(plaintext, aad []byte) ([]byte, error) {
 	return aead.Seal(out, out[versionSize:], plaintext, aad), nil
 }
 
-// Open decrypts what Seal returned for the same aad. Any failure is ErrOpen.
+// Open decrypts what Seal returned for the same aad. Any failure is ErrOpen, a key that is not configured ErrKeyUnavailable.
 func (k *Keys) Open(sealed, aad []byte) ([]byte, error) {
 	if len(sealed) < versionSize+nonceSize {
 		return nil, ErrOpen
 	}
 	aead := k.aeads[binary.BigEndian.Uint16(sealed)]
 	if aead == nil {
-		return nil, ErrOpen
+		return nil, ErrKeyUnavailable
 	}
 	plain, err := aead.Open(nil, sealed[versionSize:versionSize+nonceSize], sealed[versionSize+nonceSize:], aad)
 	if err != nil {

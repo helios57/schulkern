@@ -47,6 +47,8 @@ message MyChild {
   bool sees_timetable = 9;
   // Since when she has this coach, when that changed within the last 30 days (UJ-11.S4); unset otherwise.
   schulkern.common.v1.LocalDate coach_since = 10;
+  // The caller has custody of the child: she keeps the child's health data and emergency contacts (PROFILES §3, "Emergency card").
+  bool custody = 11;
 }
 
 // The live event of a change to a guardian's children (scope "user:<the guardian's account>"): a

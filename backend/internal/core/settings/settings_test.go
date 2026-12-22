@@ -146,3 +146,28 @@ func TestSaveAPIAccess(t *testing.T) {
 		}
 	}
 }
+
+// The grade from which a student decides about her health data herself: OS 7 unless the school sets another, also before `schulkern init`.
+func TestCoDecideGrade(t *testing.T) {
+	ctx := context.Background()
+	pool := testfx.NewPool(t)
+	read := func(want int) {
+		t.Helper()
+		if got, err := settings.CoDecideGrade(ctx, pool); err != nil || got != want {
+			t.Fatalf("the grade: %d, %v, want %d", got, err, want)
+		}
+	}
+	read(settings.DefaultCoDecideGrade)
+	if _, err := pool.Exec(ctx, `UPDATE school_settings SET co_decide_grade = 11`); err != nil {
+		t.Fatal(err)
+	}
+	read(11)
+	if _, err := pool.Exec(ctx, `DELETE FROM school_settings`); err != nil {
+		t.Fatal(err)
+	}
+	read(settings.DefaultCoDecideGrade)
+	pool.Close()
+	if _, err := settings.CoDecideGrade(ctx, pool); err == nil {
+		t.Fatal("a grade without a database")
+	}
+}

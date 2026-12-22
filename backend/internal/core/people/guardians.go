@@ -186,6 +186,7 @@ type MyChild struct {
 	SeesTimetable bool
 	// CoachSince is the day her coach of today became it, within CoachNews; nil when that is longer ago.
 	CoachSince *time.Time
+	Custody    bool
 }
 
 // CoachNews is how many days a new coach is marked as new.
@@ -199,7 +200,8 @@ func MyChildren(ctx context.Context, db Querier, today time.Time, userID string)
 		       sg.custody OR sg.academic_view OR sg.info_only,
 		       (SELECT CASE WHEN a.after_value = co.first_name || ' ' || co.last_name THEN (a.at AT TIME ZONE 'Europe/Zurich')::date END FROM admin_audit_log a
 		        WHERE a.action = 'COACH_CHANGED' AND a.subject_id = s.student_id AND (a.at AT TIME ZONE 'Europe/Zurich')::date BETWEEN $2::date - $3::integer AND $2::date
-		        ORDER BY a.at DESC, a.entry_id DESC LIMIT 1)
+		        ORDER BY a.at DESC, a.entry_id DESC LIMIT 1),
+		       sg.custody AND NOT sg.info_only
 		FROM guardians g
 		JOIN student_guardians sg ON sg.guardian_id = g.guardian_id AND sg.valid_period @> $2::date
 		JOIN students s ON s.student_id = sg.student_id

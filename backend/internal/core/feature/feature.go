@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -25,6 +26,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/billing"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
+	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/core/ical"
@@ -34,6 +36,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 )
 
 // Feature is one switchable part, as the composition root (internal/app) lists it.
@@ -45,6 +48,9 @@ type Feature struct {
 	Services []*grpc.ServiceDesc
 	// Register is called once at start when the feature is enabled, never when it is disabled.
 	Register func(r *Registrar) error
+	// Maintain is the feature's nightly maintenance (retention). It runs whether the feature is on or off, so no data is stranded (ADR-24,
+	// *Maintenance hooks always run*); nil for a feature without one.
+	Maintain func(ctx context.Context, pool *pgxpool.Pool, now time.Time) error
 }
 
 // Deps are the parts of core a feature receives.
@@ -87,6 +93,11 @@ type Deps struct {
 	// Billing says who takes the billable lines (slice 3A.6; BillingSink, ADR-24): the feature that turns them into invoices calls
 	// Invoice, and no CSV takes a line any more; nil means nobody does.
 	Billing *billing.Sink
+	// FieldKeys seal the fields of a feature that stores the health tier or bank data (ADR-07).
+	FieldKeys *crypto.Keys
+	// Duty answers who is on duty and who is at school today (slice 6A.1; REQ-CUST-GOV-004): the feature that knows the absences, the
+	// substitutions or the lessons sets its source there; nil where nothing asks.
+	Duty *duty.Hooks
 }
 
 // WakeJobs calls Wake when there is one.
@@ -95,6 +106,9 @@ func (d Deps) WakeJobs() {
 		d.Wake()
 	}
 }
+
+// DeniedHandler learns that authz refused a call to an RPC of the feature before it reached the service.
+type DeniedHandler func(ctx context.Context, p session.Principal, fullMethod string, req any)
 
 // Fact is a business fact that core declares (REALTIME-AND-TRANSPORT §2), such as
 // StudentAbsenceChanged: IDs and dates, never a reason text.
@@ -133,6 +147,7 @@ type Registry struct {
 	facts   map[string][]FactHandler
 	notices map[string]NoticeRenderer
 	imports map[string]Importer
+	denied  map[string][]DeniedHandler // by feature
 }
 
 type route struct {
@@ -146,6 +161,7 @@ func New(catalog []Feature, enabled []string) (*Registry, error) {
 	reg := &Registry{
 		catalog: catalog, enabled: map[string]bool{}, disabled: map[string]bool{},
 		facts: map[string][]FactHandler{}, notices: map[string]NoticeRenderer{}, imports: map[string]Importer{},
+		denied: map[string][]DeniedHandler{},
 	}
 	known := map[string]bool{}
 	for _, f := range catalog {
@@ -211,6 +227,28 @@ func (reg *Registry) Enabled() []string {
 func (reg *Registry) Unimplemented(fullMethod string) bool {
 	service, _, ok := strings.Cut(strings.TrimPrefix(fullMethod, "/"), "/")
 	return ok && reg.disabled[service]
+}
+
+// Denied tells the enabled feature that owns the RPC that authz refused a call (the health tier logs refusals, REQ-CUST-GOV-005).
+func (reg *Registry) Denied(ctx context.Context, p session.Principal, fullMethod string, req any) {
+	name, _, _ := strings.Cut(strings.TrimPrefix(fullMethod, "/schulkern."), ".")
+	for _, h := range reg.denied[name] {
+		h(ctx, p, fullMethod, req)
+	}
+}
+
+// Maintain runs the nightly maintenance of every feature of the catalog, enabled or not. One that fails does not stop the others.
+func (reg *Registry) Maintain(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
+	var errs []error
+	for _, f := range reg.catalog {
+		if f.Maintain == nil {
+			continue
+		}
+		if err := f.Maintain(ctx, pool, now); err != nil {
+			errs = append(errs, fmt.Errorf("feature: maintaining %s: %w", f.Name, err))
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // Start registers the enabled features: their services on rpc, their jobs on runner, and the
@@ -385,6 +423,14 @@ func (r *Registrar) OnFact(name string, h FactHandler) {
 		return
 	}
 	r.reg.facts[name] = append(r.reg.facts[name], h)
+}
+
+// OnDenied registers a handler of the calls to the feature's RPCs that authz refuses.
+func (r *Registrar) OnDenied(h DeniedHandler) {
+	if !r.open("a handler of refused calls") {
+		return
+	}
+	r.reg.denied[r.feature.Name] = append(r.reg.denied[r.feature.Name], h)
 }
 
 // Notice registers the renderer of a notification kind.

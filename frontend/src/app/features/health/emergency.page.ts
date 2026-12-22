@@ -1,0 +1,165 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { GrpcStatus } from 'nggorpc';
+import type {
+  EmergencyCard,
+  HealthStudent,
+  OpenEmergencyCardInEmergencyResponse,
+} from '../../../gen/schulkern/health/v1/health';
+import { zurichTime } from '../../core/format/zurich-time';
+import { I18n } from '../../core/i18n/i18n';
+import { gradeLabel, value, zurichDateTime } from '../../core/people/labels';
+import { SessionStore } from '../../core/rpc/session.store';
+import { Button } from '../../ui/button';
+import { Field, Input } from '../../ui/field';
+import { Icon } from '../../ui/icon';
+import { CallList, CardImportant } from './card-parts';
+import { AMBULANCE, matches, refusedWith, studentName } from './health';
+import { Change, HealthApi } from './health.api';
+
+/** How many names the search shows at once: enough to choose, few enough for a hand that shakes. */
+const SHOWN = 8;
+
+/**
+ * *Notfall* on the phone of a teacher on duty (boards EmergencyCard, EmergencyCardPhone, states *Notfall*; slice 6A.1; UJ-06.S60, E60): 144 first,
+ * then the child, then her card without a second factor. The school admins and the guardians are told, and the page says so. When the card does
+ * not open the page says that nobody was told.
+ */
+@Component({
+  selector: 'sk-emergency-page',
+  imports: [Button, CallList, CardImportant, Field, Icon, Input, RouterLink],
+  templateUrl: './emergency.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class EmergencyPage {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(HealthApi);
+  private readonly session = inject(SessionStore);
+  protected readonly value = value;
+  protected readonly ambulance = AMBULANCE;
+
+  protected readonly students = signal<readonly HealthStudent[] | null>(null);
+  protected readonly search = signal('');
+  protected readonly off = signal(false);
+  protected readonly failed = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly answer = signal<OpenEmergencyCardInEmergencyResponse | null>(null);
+  protected readonly card = computed<EmergencyCard | null>(() => this.answer()?.card ?? null);
+  protected readonly name = computed(() => studentName(this.card()?.student));
+  protected readonly meta = computed(() => {
+    const s = this.card()?.student;
+    return [s?.className ? gradeLabel(this.i18n, s.grade) : '', s?.coachName].filter(Boolean).join(' · ');
+  });
+  protected readonly at = computed(() => zurichDateTime(this.card()?.readAt));
+  protected readonly found = computed(() => {
+    const search = this.search().trim();
+    if (search === '') return [];
+    return (this.students() ?? [])
+      .filter((s) => matches(studentName(s), search))
+      .slice(0, SHOWN)
+      .map((s) => ({ student: s, name: studentName(s), grade: gradeLabel(this.i18n, s.grade) }));
+  });
+  protected readonly logged = computed(() => {
+    const a = this.answer();
+    const time = a?.card?.readAt ? zurichTime(a.card.readAt.toISOString()) : '';
+    const name = this.session.name();
+    const [told, call] = [a?.toldNames.join(', ') ?? '', a?.callNames.join(', ') ?? ''];
+    // The page never says that somebody was told who cannot read it, and names whom to call instead.
+    const informed = a?.schoolAdminsTold
+      ? told
+        ? this.i18n.t('health.emergency.told', { told })
+        : this.i18n.t('health.emergency.toldAdmins')
+      : told
+        ? this.i18n.t('health.emergency.toldFamily', { told })
+        : this.i18n.t('health.emergency.toldNobody');
+    return [
+      this.i18n.t('health.emergency.logged', { name, time }),
+      informed,
+      call ? this.i18n.t('health.emergency.callThem', { names: call }) : '',
+      !call && !told ? this.i18n.t('health.emergency.callParents') : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+  });
+
+  constructor() {
+    this.api.atSchool().then(
+      (list) => this.students.set(list),
+      (error: unknown) => this.refuse(error),
+    );
+    // The card follows the family while the emergency lasts; opening it again tells nobody twice (the same key).
+    effect(() => {
+      const changes = [this.api.health(), this.api.contacts()];
+      const id = untracked(this.shown);
+      if (!id || !changes.some((c) => c && c !== this.seen.get(c) && (!c.studentId || c.studentId === id))) return;
+      changes.forEach((c) => c && this.seen.set(c, c));
+      untracked(() => void this.open(id, this.keys.get(id)!));
+    });
+  }
+
+  /** The key of the opening per child: until she has read a card and closed it, every tap on that child is the same opening and tells nobody twice. */
+  private readonly keys = new Map<string, string>();
+  /** The child whose card is open or being opened. */
+  private readonly shown = signal('');
+  /** The changes the page has dealt with. */
+  private readonly seen = new WeakMap<Change, Change>();
+  /** A change came while the card was loading: it is read once more. */
+  private again = false;
+  /** The child tapped while the card of another one was still loading. */
+  private waiting = '';
+
+  private refuse(error: unknown): void {
+    console.warn('the emergency card did not open', error);
+    this.off.set(refusedWith(error, GrpcStatus.PERMISSION_DENIED, 'not_on_duty'));
+    this.failed.set(!this.off());
+  }
+
+  protected async choose(id: string): Promise<void> {
+    if (this.busy() && id !== this.shown()) {
+      this.shown.set('');
+      this.waiting = id;
+      return;
+    }
+    // A second tap on the same child while her card loads is the same opening.
+    if (this.busy()) return;
+    const key = this.keys.get(id) ?? crypto.randomUUID();
+    this.keys.set(id, key);
+    await this.open(id, key);
+  }
+
+  private async open(id: string, key: string): Promise<void> {
+    if (this.busy()) {
+      this.again = true;
+      return;
+    }
+    this.busy.set(true);
+    this.again = false;
+    this.shown.set(id);
+    this.failed.set(false);
+    try {
+      const answer = await this.api.emergency(key, id);
+      // She went on to another child meanwhile: a late answer never brings this one back.
+      if (this.shown() === id) this.answer.set(answer);
+    } catch (error) {
+      if (this.shown() === id) {
+        this.answer.set(null);
+        this.refuse(error);
+      }
+    } finally {
+      this.busy.set(false);
+    }
+    const next = this.waiting;
+    this.waiting = '';
+    if (next) await this.choose(next);
+    else if (this.again && this.shown() === id && this.answer()) await this.open(id, key);
+  }
+
+  protected another(): void {
+    if (this.answer()) this.keys.delete(this.shown());
+    this.answer.set(null);
+    this.shown.set('');
+    this.search.set('');
+    this.failed.set(false);
+  }
+}

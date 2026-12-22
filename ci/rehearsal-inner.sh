@@ -64,7 +64,7 @@ step "bootstrap again changes nothing"
 k delete job schulkern-bootstrap > /dev/null
 kubectl apply -k ci/rehearsal/overlay > /dev/null
 k wait --for=condition=complete job/schulkern-bootstrap --timeout=180s || die "the second bootstrap did not complete"
-k logs job/schulkern-bootstrap | grep -q 'version 1 is current; the roles are in place.' || die "the second bootstrap changed something"
+k logs job/schulkern-bootstrap | grep -q 'version 2 is current; the roles are in place.' || die "the second bootstrap changed something"
 k logs job/schulkern-bootstrap
 
 step "PostgreSQL accepts only the app and its jobs"
@@ -121,6 +121,9 @@ smoke() { # smoke <phase>: the smoke test (backend/tools/rehearsalsmoke) in the 
 
 step "smoke K2 (sign-in, second factor) and K4 (live feedback) against the image"
 smoke install || die "the smoke test failed"
+
+step "one entry in the access log"
+k exec postgres-0 -- psql -q -v ON_ERROR_STOP=1 -U postgres -d schulkern -c "SELECT audit.append(now(), NULL, 'SYSTEM', NULL, 'READ', NULL, '{access_log}', 'ACCESS_LOG', NULL, NULL)" > /dev/null
 
 step "backup (CronJob in the PostgreSQL image, copy-self)"
 k create job backup-1 --from=cronjob/schulkern-backup-nightly > /dev/null
@@ -181,13 +184,16 @@ spec:
       containers:
         - name: restore
           image: $POSTGRES_IMAGE
-          command: [/work/schulkern, restore]
+          command: [/work/schulkern, restore, --by, rehearsal]
           envFrom: [{configMapRef: {name: $CONFIG_MAP}}]
           env:
             - name: HOME
               value: /tmp
             - name: SCHULKERN_DB_URL
               valueFrom: {secretKeyRef: {name: schulkern, key: SCHULKERN_DB_URL}}
+            # The access log comes back as superuser: the app's role can only append.
+            - name: SCHULKERN_BOOTSTRAP_DB_URL
+              valueFrom: {secretKeyRef: {name: schulkern-db-admin, key: SCHULKERN_BOOTSTRAP_DB_URL}}
           volumeMounts:
             - {name: work, mountPath: /work}
             - {name: blobs, mountPath: /data/blobs}
@@ -199,6 +205,7 @@ spec:
 EOF
 k wait --for=condition=complete job/schulkern-restore --timeout=600s || { k logs job/schulkern-restore --all-containers || true; die "the restore failed"; }
 k logs job/schulkern-restore --all-containers
+k logs job/schulkern-restore -c restore | grep -q 'access log: 1 entries, chain VALID' || die "the access log did not come back"
 k scale deployment/schulkern --replicas=1 > /dev/null
 k rollout status deployment/schulkern --timeout=300s || die "the app did not start on the restored database"
 

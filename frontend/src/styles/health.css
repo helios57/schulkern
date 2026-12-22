@@ -1,0 +1,172 @@
+/* The health data (slice 6A.1, feature health): boards HealthProfile, EmergencyCard and HealthAccessLog, what they express with inline
+   styles. Semantic tokens only, no colour literals. Phone first: one column, targets of 44 px, in an emergency 64 px. */
+
+.sk-hp-main {
+  flex: 3 1 340px;
+  min-width: 0;
+  gap: 14px;
+}
+
+.sk-hp-side {
+  flex: 2 1 280px;
+  min-width: 0;
+}
+
+.sk-hp-narrow {
+  width: 100%;
+  max-width: 720px;
+}
+
+.sk-hp-lead {
+  max-width: 720px;
+}
+
+.sk-hp-search {
+  max-width: 360px;
+}
+
+.sk-hp-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.sk-hp-what {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.sk-hp-person {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.sk-hp-ask {
+  border-color: var(--sk-danger);
+}
+
+.sk-hp-points {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.sk-hp-end {
+  justify-content: flex-end;
+}
+
+.sk-hp-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-hp-list > li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--sk-border);
+}
+
+.sk-hp-list > li:last-child {
+  border-bottom: 0;
+}
+
+.sk-hp-list > .sk-hp-contact {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.sk-hp-tools {
+  display: flex;
+  gap: 4px;
+}
+
+/* the texts of the families keep their lines */
+.sk-hp-text {
+  white-space: pre-line;
+}
+
+/* an allergy of the form: the list and its removal in one line, the mark below */
+.sk-hp-allergy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 4px 8px;
+}
+
+.sk-hp-allergy > .sk-check {
+  grid-column: 1 / -1;
+}
+
+.sk-hp-info {
+  align-items: flex-start;
+  padding: 10px 12px;
+}
+
+.sk-hp-row {
+  flex-wrap: wrap;
+}
+
+.sk-hp-row > .sk-list-main {
+  flex-basis: 150px;
+}
+
+.sk-hp-danger {
+  border: 2px solid var(--sk-danger);
+}
+
+/* what a helper reads first, and then */
+.sk-hp-first {
+  font-size: var(--sk-fs-xl);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.sk-hp-second {
+  font-size: var(--sk-fs-lg);
+  font-weight: 650;
+}
+
+.sk-hp-calls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-hp-calls > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.sk-hp-big {
+  min-height: 64px;
+  font-size: var(--sk-fs-md);
+}
+
+.sk-hp-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.sk-hp-chain > .sk-grow {
+  flex-basis: 220px;
+}
+
+.sk-hp-bad {
+  outline: 2px solid var(--sk-danger);
+  outline-offset: -2px;
+}

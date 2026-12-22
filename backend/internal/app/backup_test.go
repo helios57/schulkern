@@ -55,7 +55,8 @@ func TestPrune_keeps48HourlyAnd35DailyAndTaggedBackups(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	kept, err := prune(dir)
+	// The oldest one holds the original of a broken entry of the access log while the break is open.
+	kept, err := prune(dir, all[0])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +66,7 @@ func TestPrune_keeps48HourlyAnd35DailyAndTaggedBackups(t *testing.T) {
 	for i := len(all) - 1; i >= 0 && len(newestDays) < KeepDaily; i-- {
 		newestDays[all[i][:8]] = true
 	}
-	want := map[string]bool{"20260901T050000-pre-upgrade": true}
+	want := map[string]bool{"20260901T050000-pre-upgrade": true, all[0]: true}
 	for _, n := range all[len(all)-KeepHourly:] {
 		want[n] = true
 	}

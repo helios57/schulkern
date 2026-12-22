@@ -19,6 +19,7 @@ const child = (classTeacherName: string): MyChild => ({
   hasLogin: false,
   seesTimetable: true,
   coachSince: undefined,
+  custody: true,
 });
 
 describe('MyChildren', () => {
@@ -63,6 +64,16 @@ describe('MyChildren', () => {
     expect((await show(child(''), ['schedules'])).querySelector(link)).not.toBeNull();
     TestBed.resetTestingModule();
     expect((await show({ ...child(''), seesTimetable: false }, ['schedules'])).querySelector(link)).toBeNull();
+    TestBed.resetTestingModule();
+    expect((await show(child(''))).querySelector(link)).toBeNull();
+  });
+
+  // UJ-06.S1; PROFILES §3, "Emergency card": custody
+  it('leads to Gesundheit und Notfall only a guardian with custody, while the feature is on', async () => {
+    const link = '[data-e2e="shell.child.health"]';
+    expect((await show(child(''), ['health'])).querySelector(link)).not.toBeNull();
+    TestBed.resetTestingModule();
+    expect((await show({ ...child(''), custody: false }, ['health'])).querySelector(link)).toBeNull();
     TestBed.resetTestingModule();
     expect((await show(child(''))).querySelector(link)).toBeNull();
   });

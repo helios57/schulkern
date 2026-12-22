@@ -50,9 +50,8 @@ var browserOnly = map[string]bool{
 	"/schulkern.epochs.v1.CatalogImportService/GetCatalogImportRun": true,
 }
 
-// browserOnlyPackages are the prefixes whose every RPC stays in the browser: the pairing of the shared devices, the health tier and payroll,
-// whose sealed fields never leave the school through a key (ADR-29). Neither has an RPC yet; their slices keep
-// them here or name the single RPCs that may go through a key.
+// browserOnlyPackages are the proto packages whose every RPC stays in the browser: the health tier and payroll,
+// whose sealed fields never leave the school through a key (ADR-29), and the pairing of the shared devices.
 var browserOnlyPackages = []string{"/schulkern.health.", "/schulkern.payroll.", "/schulkern.account.v1.DeviceService/"}
 
 // BrowserOnlyRPC reports whether a key may never call the RPC.
@@ -81,6 +80,7 @@ var reads = map[string]bool{
 	"/schulkern.account.v1.AccountService/ListApiKeys":                          true,
 	"/schulkern.core.v1.FeedbackService/ListMine":                               true,
 	"/schulkern.core.v1.FamilyService/ListMyChildren":                           true,
+	"/schulkern.core.v1.EmergencyContactService/ListEmergencyContacts":          true,
 	"/schulkern.core.v1.MasterDataService/GetDashboard":                         true,
 	"/schulkern.core.v1.MasterDataService/ListPeople":                           true,
 	"/schulkern.core.v1.StaffService/GetStaffStanding":                          true,

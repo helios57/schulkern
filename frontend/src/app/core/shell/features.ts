@@ -60,6 +60,11 @@ export const featureCatalog: Readonly<Record<string, FeatureEntry>> = {
     feature: 'epochs',
     loadChildren: () => import('../../features/epochs/surveys/surveys.routes').then((m) => m.surveysRoutes),
   },
+  // The health data, the emergency cards and the access log of the feature health (milestone 6A).
+  health: {
+    feature: 'health',
+    loadChildren: () => import('../../features/health/health.routes').then((m) => m.healthRoutes),
+  },
   // The office's exports of the epochs feature (slice 2E.1): the enrolments CSV, the participant lists and the history.
   exports: {
     feature: 'epochs',

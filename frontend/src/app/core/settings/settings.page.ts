@@ -279,6 +279,8 @@ export class SettingsPage {
   protected readonly reflectionPanel = signal<Type<unknown> | null>(null);
   /** *Erinnerungen an offene Abschlüsse*, the same (slice 2F.10; UJ-17.S91). */
   protected readonly remindersPanel = signal<Type<unknown> | null>(null);
+  /** *Gesundheitsangaben*, the settings of the feature health: loaded only when it is on (slice 6A.1; ADR-24). */
+  protected readonly healthPanel = signal<Type<unknown> | null>(null);
 
   /** *Halbtage*, a part of the feature schedules: loaded only when it is on (milestone 5B; UJ-02.S30; ADR-24). */
   protected readonly halfDaysCard = signal<Type<unknown> | null>(null);
@@ -334,6 +336,11 @@ export class SettingsPage {
     effect(() => {
       if (this.session.features().includes('learning') && !untracked(this.yearReportCard)) {
         void import('../../features/learning/year-report-card').then((m) => this.yearReportCard.set(m.YearReportCard));
+      }
+    });
+    effect(() => {
+      if (this.session.features().includes('health') && !untracked(this.healthPanel)) {
+        void import('../../features/health/settings-panel').then((m) => this.healthPanel.set(m.HealthSettingsPanel));
       }
     });
     // The next year is gone (or none was made): the card shows the current year again.

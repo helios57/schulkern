@@ -1,0 +1,170 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1">{{ i18n.t('health.log.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0 sk-hp-lead">{{ i18n.t('health.log.lead') }}</p>
+  </div>
+</header>
+
+@if (wrong()) {
+  <section class="sk-card sk-vstack sk-hp-danger" aria-labelledby="hl-chain" role="alert" data-e2e="access.broken">
+    <div class="sk-cluster">
+      <h2 class="sk-h3 sk-m0" id="hl-chain">{{ i18n.t('health.log.chain') }}</h2>
+      <span skChip tone="danger" class="sk-num" data-e2e="access.chain"
+        ><sk-icon name="close" />{{ wrongTitle() }}</span
+      >
+    </div>
+    @if (check(); as c) {
+      <p class="sk-sm sk-m0" data-e2e="access.broken.text">{{ brokenText(c) }} {{ others(c) }}</p>
+      <p class="sk-sm sk-muted sk-m0 sk-num" data-e2e="access.checked">{{ checkedText() }}</p>
+      <p class="sk-sm sk-m0 sk-num" data-e2e="access.broken.alert">
+        {{ c.alertedAt ? i18n.t('health.log.alerted', { at: dateTime(c.alertedAt) }) : i18n.t('health.log.alerting') }}
+        {{ original(c) }}
+      </p>
+    }
+    @if (closed(); as text) {
+      <p class="sk-sm sk-m0" data-e2e="access.closed">{{ text }}</p>
+    }
+    <button skButton class="sk-self-start" [disabled]="busy()" (click)="verify()" data-e2e="access.check">
+      <sk-icon name="shield" />{{ i18n.t('health.log.checkAgain') }}
+    </button>
+  </section>
+} @else {
+  <section class="sk-card sk-hp-chain" aria-labelledby="hl-chain">
+    <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
+      <div class="sk-cluster">
+        <h2 class="sk-h3 sk-m0" id="hl-chain">{{ i18n.t('health.log.chain') }}</h2>
+        @if (check()?.overdue) {
+          <span skChip tone="warn" data-e2e="access.chain"
+            ><sk-icon name="alert" />{{ i18n.t('health.log.overdue') }}</span
+          >
+        } @else if (check()) {
+          <span skChip tone="ok" data-e2e="access.chain"><sk-icon name="check" />{{ i18n.t('health.log.valid') }}</span>
+        } @else {
+          <span skChip data-e2e="access.chain">{{ i18n.t('health.log.unchecked') }}</span>
+        }
+      </div>
+      <div class="sk-sm sk-muted sk-num" role="status" data-e2e="access.checked">{{ checkedText() }}</div>
+      @if (closed(); as text) {
+        <p class="sk-sm sk-m0" data-e2e="access.closed">{{ text }}</p>
+      }
+      @if (check()?.overdue) {
+        <p class="sk-sm sk-m0" data-e2e="access.overdue">{{ i18n.t('health.log.overdueText') }}</p>
+      }
+    </div>
+    <button skButton [disabled]="busy()" (click)="verify()" data-e2e="access.check">
+      <sk-icon name="shield" />{{ i18n.t('health.log.check') }}
+    </button>
+  </section>
+}
+
+<section class="sk-card" role="search" [attr.aria-label]="i18n.t('health.log.filter')">
+  <div class="sk-at-filters">
+    <sk-field [label]="i18n.t('health.log.child')" [help]="i18n.t('health.log.childHelp')">
+      <input
+        skInput
+        type="search"
+        autocomplete="off"
+        [value]="name()"
+        (change)="name.set(value($event))"
+        data-e2e="access.child"
+      />
+    </sk-field>
+    <sk-field [label]="i18n.t('health.log.action')">
+      <select skInput (change)="setAction(value($event))" data-e2e="access.action">
+        <option value="0" [selected]="action() === 0">{{ i18n.t('health.log.allActions') }}</option>
+        @for (a of actions; track a) {
+          <option [value]="a" [selected]="action() === a">{{ actionLabel(a) }}</option>
+        }
+      </select>
+    </sk-field>
+    <sk-field [label]="i18n.t('health.log.from')" [error]="from().wrong ? i18n.t('health.log.dateWrong') : undefined">
+      <input
+        skDate
+        skInput
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        [placeholder]="i18n.t('health.log.datePlaceholder')"
+        [value]="from().text"
+        (change)="setFrom(value($event))"
+        data-e2e="access.from"
+      />
+    </sk-field>
+    <sk-field [label]="i18n.t('health.log.to')" [error]="to().wrong ? i18n.t('health.log.dateWrong') : undefined">
+      <input
+        skDate
+        skInput
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        [placeholder]="i18n.t('health.log.datePlaceholder')"
+        [value]="to().text"
+        (change)="setTo(value($event))"
+        data-e2e="access.to"
+      />
+    </sk-field>
+  </div>
+</section>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="access.failed">{{ i18n.t('health.failed') }}</p>
+}
+@if (rows().length > 0) {
+  <table class="sk-table sk-table--cards" data-e2e="access.table">
+    <thead>
+      <tr>
+        <th scope="col">{{ i18n.t('health.log.col.person') }}</th>
+        <th scope="col">{{ i18n.t('health.log.action') }}</th>
+        <th scope="col">{{ i18n.t('health.log.child') }}</th>
+        <th scope="col">{{ i18n.t('health.log.col.what') }}</th>
+        <th scope="col">{{ i18n.t('health.log.col.at') }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of rows(); track r.no) {
+        <tr [class.sk-hp-bad]="r.bad" data-e2e="access.row">
+          <td>
+            <span
+              ><span data-e2e="access.row.who">{{ r.who }}</span>
+              <span class="sk-xs sk-muted sk-block" data-e2e="access.row.role">{{ r.role }}</span></span
+            >
+          </td>
+          <td [attr.data-label]="i18n.t('health.log.action')">
+            @if (r.bad) {
+              <span skChip tone="danger" data-e2e="access.row.action"
+                ><sk-icon name="close" />{{ i18n.t('health.log.changed') }}</span
+              >
+            } @else if (r.refused) {
+              <span skChip tone="danger" data-e2e="access.row.action"><sk-icon name="close" />{{ r.act }}</span>
+            } @else {
+              <span skChip data-e2e="access.row.action">{{ r.act }}</span>
+            }
+          </td>
+          <td [attr.data-label]="i18n.t('health.log.child')" data-e2e="access.row.child">{{ r.child }}</td>
+          <td [attr.data-label]="i18n.t('health.log.col.what')">
+            <span
+              ><span data-e2e="access.row.what">{{ r.what }}</span>
+              <span class="sk-xs sk-muted sk-block sk-wrap-anywhere" data-e2e="access.row.why">{{ r.why }}</span></span
+            >
+          </td>
+          <td class="sk-num" [attr.data-label]="i18n.t('health.log.col.at')">
+            <span
+              ><span data-e2e="access.row.at">{{ r.at }}</span>
+              <span class="sk-xs sk-muted sk-block" data-e2e="access.row.no">{{ r.number }}</span></span
+            >
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+} @else if (entries()) {
+  <p class="sk-card sk-empty sk-m0" role="status" data-e2e="access.empty">
+    {{ i18n.t(filtered() ? 'health.log.empty' : 'health.log.nothing') }}
+  </p>
+}
+@if (more()) {
+  <button skButton class="sk-self-start" [disabled]="busy()" (click)="older()" data-e2e="access.more">
+    {{ i18n.t('health.log.more') }}
+  </button>
+}
+<p class="sk-xs sk-muted sk-m0">{{ i18n.t('health.log.keep') }}</p>

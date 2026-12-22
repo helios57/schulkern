@@ -37,6 +37,16 @@
               ><sk-icon name="chevron"
             /></a>
           }
+          @if (health() && c.custody) {
+            <a
+              class="sk-row"
+              routerLink="/health"
+              [queryParams]="{ student: c.studentId }"
+              data-e2e="shell.child.health"
+              ><span class="sk-grow sk-strong">{{ i18n.t('shell.start.health') }}</span
+              ><sk-icon name="chevron"
+            /></a>
+          }
         </li>
       }
     </ul>

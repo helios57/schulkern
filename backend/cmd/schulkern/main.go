@@ -4,8 +4,10 @@
 //	schulkern bootstrap                                 the database roles, as superuser (idempotent, versioned)
 //	schulkern init --school-name … --admin-email …      initialise the installation, once
 //	schulkern backup [--tag <tag>]                      a backup into SCHULKERN_BACKUP_DIR (in the PostgreSQL image)
-//	schulkern restore [--backup <name>]                 a backup into a new database
+//	schulkern restore --by … [--backup <name>]          a backup into a new database (--without-access-log: although its log was lost; --access-log-only: only the log, into a running one)
 //	schulkern restore-test                              the weekly restore into a scratch database
+//	schulkern check-access-log                          check the hash chain of the access log of the health data now
+//	schulkern settle-access-log --by … --reason …       close an incident of the access log after it was cleared up, as superuser
 //	schulkern copy-self <path>                          copies the binary (init container of the backup pods)
 //	schulkern feedback export                           the open feedback of a test instance, as Markdown
 //	schulkern feedback close <number> --ref <commit>    close an item with the commit that settled it
@@ -53,6 +55,14 @@ func main() {
 			command = func(ctx context.Context) error {
 				return app.RestoreTestCommand(ctx, os.Getenv, clock.SystemClock{}, os.Args[2:], os.Stdout)
 			}
+		case "settle-access-log":
+			command = func(ctx context.Context) error {
+				return app.SettleAccessLogCommand(ctx, os.Getenv, clock.SystemClock{}, os.Args[2:], os.Stdout)
+			}
+		case "check-access-log":
+			command = func(ctx context.Context) error {
+				return app.CheckAccessLogCommand(ctx, os.Getenv, clock.SystemClock{}, os.Args[2:], os.Stdout)
+			}
 		case "demo-reset", "demo-seed":
 			command = func(ctx context.Context) error {
 				return app.DemoResetCommand(ctx, os.Getenv, clock.SystemClock{}, os.Args[2:], os.Stdout)
@@ -83,7 +93,7 @@ func main() {
 	}
 	if len(os.Args) > 2 || (len(os.Args) == 2 && os.Args[1] != "serve") {
 		fmt.Fprintln(os.Stderr, "usage: schulkern [serve]\n       schulkern bootstrap\n       "+app.InitUsage+"\n       "+app.FeedbackUsage+
-			"\n       "+app.BackupUsage+"\n       "+app.RestoreUsage+"\n       "+app.RestoreTestUsage+"\n       "+app.CopySelfUsage+
+			"\n       "+app.BackupUsage+"\n       "+app.RestoreUsage+"\n       "+app.RestoreTestUsage+"\n       "+app.CopySelfUsage+"\n       "+app.CheckAccessLogUsage+"\n       "+app.SettleAccessLogUsage+
 			"\n       "+app.DemoResetUsage+"\n       "+app.RecoverAdminUsage)
 		os.Exit(2)
 	}

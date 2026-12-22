@@ -1,0 +1,85 @@
+@if (card(); as c) {
+  <header class="sk-pagehead">
+    <div class="sk-vstack sk-vstack--tight">
+      <button
+        skButton
+        variant="ghost"
+        class="sk-btn--flush sk-self-start"
+        (click)="another()"
+        data-e2e="emergency.another"
+      >
+        <sk-icon name="back" />{{ i18n.t('health.emergency.other') }}
+      </button>
+      <div class="sk-over sk-num" data-e2e="emergency.over">{{ i18n.t('health.emergency.overAt', { at: at() }) }}</div>
+      <h1 class="sk-h1 sk-m0 sk-wrap-anywhere" data-e2e="emergency.name">{{ name() }}</h1>
+      <p class="sk-sm sk-muted sk-m0">{{ meta() }}</p>
+    </div>
+  </header>
+  <div class="sk-vstack sk-hp-narrow">
+    <section class="sk-card sk-vstack sk-hp-danger" aria-labelledby="em-first" data-e2e="emergency.first">
+      <a skButton variant="danger" class="sk-hp-big" [href]="`tel:${ambulance}`" data-e2e="emergency.ambulance"
+        ><sk-icon name="phone" />{{ i18n.t('health.emergency.callFirst', { number: ambulance }) }}</a
+      >
+      <h2 class="sk-h2 sk-m0" id="em-first">
+        {{ i18n.t('health.emergency.second', { what: i18n.t('health.card.important') }) }}
+      </h2>
+      <sk-card-important [card]="c" />
+    </section>
+    <section class="sk-card sk-vstack" aria-labelledby="em-call" data-e2e="emergency.call">
+      <h2 class="sk-h2 sk-m0" id="em-call">{{ i18n.t('health.emergency.third') }}</h2>
+      <sk-call-list [contacts]="c.contacts" [large]="true" />
+    </section>
+    <div class="sk-row sk-row--info sk-hp-info" role="status">
+      <sk-icon name="check" /><span class="sk-grow sk-min0" data-e2e="emergency.logged">{{ logged() }}</span>
+    </div>
+  </div>
+} @else {
+  <header class="sk-pagehead">
+    <div class="sk-vstack sk-vstack--tight">
+      <a
+        skButton
+        variant="ghost"
+        class="sk-btn--flush sk-self-start"
+        routerLink="/health/cards"
+        data-e2e="emergency.back"
+        ><sk-icon name="back" />{{ i18n.t('health.cards.title') }}</a
+      >
+      <div class="sk-over">{{ i18n.t('health.emergency.over') }}</div>
+      <h1 class="sk-h1 sk-m0">{{ i18n.t('health.emergency.which') }}</h1>
+    </div>
+  </header>
+  <div class="sk-vstack sk-hp-narrow">
+    <a skButton variant="danger" class="sk-hp-big" [href]="`tel:${ambulance}`" data-e2e="emergency.ambulance"
+      ><sk-icon name="phone" />{{ i18n.t('health.emergency.call', { number: ambulance }) }}</a
+    >
+    @if (off()) {
+      <p class="sk-card sk-empty" role="alert" data-e2e="emergency.off">{{ i18n.t('health.emergency.off') }}</p>
+    } @else {
+      @if (failed()) {
+        <p class="sk-error sk-m0" role="alert" data-e2e="emergency.failed">{{ i18n.t('health.emergency.failed') }}</p>
+      }
+      <sk-field [label]="i18n.t('health.emergency.name')" [help]="i18n.t('health.emergency.help')">
+        <input
+          skInput
+          type="search"
+          autocomplete="off"
+          class="sk-hp-big"
+          [value]="search()"
+          (input)="search.set(value($event))"
+          data-e2e="emergency.search"
+        />
+      </sk-field>
+      @for (f of found(); track f.student.id) {
+        <button type="button" class="sk-row sk-hp-big" (click)="choose(f.student.id)" data-e2e="emergency.student">
+          <span class="sk-strong sk-grow sk-min0">{{ f.name }}</span>
+          <span class="sk-sm">{{ f.grade }}</span>
+        </button>
+      }
+      <div role="status">
+        @if (students() && search().trim() && found().length === 0) {
+          <p class="sk-card sk-empty sk-m0" data-e2e="emergency.noHit">{{ i18n.t('health.emergency.noHit') }}</p>
+        }
+      </div>
+    }
+  </div>
+}

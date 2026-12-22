@@ -17,6 +17,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/helios57/schulkern/backend/internal/app"
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/auth/oidc"
@@ -40,7 +42,7 @@ type stats struct {
 	RSSBytes   int64 `json:"rss_bytes"` // resident memory of this process (0 where /proc is missing)
 }
 
-func startControl(a *app.App, fake *clocktest.FakeClock, mailer taggedMailer, idp *oidctest.IdP) (*control, error) {
+func startControl(a *app.App, fake *clocktest.FakeClock, mailer taggedMailer, idp *oidctest.IdP, db *pgx.ConnConfig) (*control, error) {
 	// Listening is the only step that can fail (rand.Text never does), so no path leaves the
 	// listener open behind an error.
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
@@ -142,6 +144,20 @@ func startControl(a *app.App, fake *clocktest.FakeClock, mailer taggedMailer, id
 			return
 		}
 		idp.SetIdentity(req.Provider, req.Identity)
+		w.WriteHeader(http.StatusNoContent)
+	})
+	mux.HandleFunc("POST /access-log/change", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Entry int64 `json:"entry"`
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&req); err != nil || req.Entry < 1 {
+			http.Error(w, "entry must be the number of an entry", http.StatusBadRequest)
+			return
+		}
+		if err := changeEntry(r.Context(), db, req.Entry); err != nil {
+			http.Error(w, err.Error(), http.StatusConflict)
+			return
+		}
 		w.WriteHeader(http.StatusNoContent)
 	})
 	// Profiling exists only here, in the test build (AGENTS.md §10): the standard pprof endpoints.

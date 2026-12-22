@@ -1,0 +1,81 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/health/cards" data-e2e="card.back"
+      ><sk-icon name="back" />{{ i18n.t('health.cards.title') }}</a
+    >
+    @if (card()) {
+      <h1 class="sk-h1 sk-m0" data-e2e="card.name">{{ name() }}</h1>
+      <p class="sk-sm sk-muted sk-m0 sk-num" data-e2e="card.meta">{{ meta() }}</p>
+    } @else {
+      <h1 class="sk-h1 sk-m0">{{ i18n.t('health.summary.card') }}</h1>
+    }
+  </div>
+</header>
+
+@if (card(); as c) {
+  <div class="sk-cols">
+    <div class="sk-vstack sk-hp-main">
+      <section class="sk-card sk-vstack sk-hp-danger" aria-labelledby="ec-important" data-e2e="card.important">
+        <h2 class="sk-h3 sk-m0" id="ec-important">{{ i18n.t('health.card.important') }}</h2>
+        <sk-card-important [card]="c" />
+      </section>
+      <section class="sk-card sk-vstack" aria-labelledby="ec-call" data-e2e="card.call">
+        <h2 class="sk-h3 sk-m0" id="ec-call">{{ i18n.t('health.card.call') }}</h2>
+        <sk-call-list [contacts]="c.contacts" />
+      </section>
+      @if (mayReadNote() && !c.safetyFlag) {
+        <section class="sk-card sk-vstack" aria-labelledby="ec-note" data-e2e="card.note">
+          <h2 class="sk-h3 sk-m0" id="ec-note">{{ i18n.t('health.card.note') }}</h2>
+          @if (note(); as n) {
+            @if (n.parentsNote?.unreadable) {
+              <p class="sk-error sk-m0" data-e2e="card.note.unreadable">{{ i18n.t('health.unreadable') }}</p>
+            } @else {
+              <p class="sk-m0 sk-wrap-anywhere sk-hp-text" data-e2e="card.note.text">
+                {{
+                  n.parentsNote?.text
+                    ? i18n.t('health.quote', { text: n.parentsNote?.text ?? '' })
+                    : i18n.t('health.card.noNote')
+                }}
+              </p>
+            }
+          } @else {
+            <p class="sk-sm sk-muted sk-m0">{{ i18n.t('health.card.noteLead') }}</p>
+            <button skButton class="sk-self-start" [disabled]="busy()" (click)="readNote()" data-e2e="card.note.read">
+              {{ i18n.t('health.card.readNote') }}
+            </button>
+          }
+        </section>
+      }
+    </div>
+    <div class="sk-hp-side">
+      <div class="sk-row sk-row--info sk-hp-info" role="status" data-e2e="card.logged">
+        <sk-icon name="shield" />
+        <span class="sk-grow sk-min0">
+          <span class="sk-strong sk-block">{{ i18n.t('health.card.logged') }}</span>
+          <span class="sk-num sk-block" data-e2e="card.logged.card">{{
+            i18n.t('health.card.loggedCard', { at: dateTime(c.readAt) })
+          }}</span>
+          @if (note(); as n) {
+            <span class="sk-num sk-block" data-e2e="card.logged.note">{{
+              i18n.t('health.card.loggedNote', { at: dateTime(n.readAt) })
+            }}</span>
+          }
+          {{ i18n.t('health.card.loggedWho') }}
+        </span>
+      </div>
+    </div>
+  </div>
+} @else if (denied()) {
+  <p class="sk-card sk-empty sk-hp-narrow" role="alert" data-e2e="card.denied">{{ i18n.t('health.card.denied') }}</p>
+} @else if (!busy()) {
+  <section class="sk-card sk-vstack sk-hp-narrow" data-e2e="card.closed">
+    <h2 class="sk-h3 sk-m0">{{ i18n.t('health.card.closed') }}</h2>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('health.card.closedText') }}</p>
+    <button skButton variant="primary" class="sk-self-start" (click)="open()" data-e2e="card.open">
+      {{ i18n.t('health.card.open') }}
+    </button>
+  </section>
+}
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="card.failed">{{ i18n.t('health.failed') }}</p>
+}

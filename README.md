@@ -240,13 +240,14 @@ $compose exec backup /work/schulkern backup --tag manual
 $compose exec backup /work/schulkern restore-test
 ```
 
-A full restore goes into a new, empty database: stop the app, recreate the database, run bootstrap, restore (the newest backup, or `--backup <name>`), start the app.
+A full restore goes into a new, empty database: check that the backup can be restored (the newest one, or `--backup <name>`, in both commands), stop the app, recreate the database, run bootstrap, restore, start the app. `--by` is your name: the restore is an entry of the access log, and the data protection officer is told.
 
 ```sh
+$compose exec backup /work/schulkern restore --by "Your name" --check   # go on only when it says that the backup can be restored
 $compose stop app
 $compose exec postgres psql -U postgres -d postgres -c 'DROP DATABASE schulkern WITH (FORCE)' -c 'CREATE DATABASE schulkern'
 $compose run --rm bootstrap
-$compose exec backup /work/schulkern restore
+$compose exec backup /work/schulkern restore --by "Your name"
 $compose start app
 ```
 

@@ -4,6 +4,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/domain/comm"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs"
+	"github.com/helios57/schulkern/backend/internal/domain/health"
 	"github.com/helios57/schulkern/backend/internal/domain/learning"
 	"github.com/helios57/schulkern/backend/internal/domain/meals"
 	"github.com/helios57/schulkern/backend/internal/domain/schedules"
@@ -13,5 +14,8 @@ import (
 // composition roots are the only places that import internal/domain/<feature> (ci/gates-inner.sh,
 // import-graph).
 func Catalog() []feature.Feature {
-	return []feature.Feature{epochs.Feature(), schedules.Feature(), comm.Feature(), meals.Feature(), learning.Feature()}
+	return []feature.Feature{epochs.Feature(), schedules.Feature(), comm.Feature(), meals.Feature(), learning.Feature(), health.Feature()}
 }
+
+// accessLogFeature is the feature that writes the access log (core/accesslog): while it is on, a missing schema audit is an alarm.
+const accessLogFeature = health.Name

@@ -132,6 +132,13 @@
 - /api/v1/schulkern.core.v1.ChoreService/RemoveChore  [roles TEACHER,SCHOOL_ADMIN]: Removes a chore from the active list: archived when it has checks, deleted otherwise; a chore that is archived already stays so (archived = true).
 - /api/v1/schulkern.core.v1.ChoreService/SetChoreCheck  [roles TEACHER,SCHOOL_ADMIN]: Marks the week of an assignment erledigt (done) or nicht erledigt; live only, no notice.
 
+### EmergencyContactService
+
+- /api/v1/schulkern.core.v1.EmergencyContactService/ListEmergencyContacts  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Reads the list of a student.
+- /api/v1/schulkern.core.v1.EmergencyContactService/MoveEmergencyContact  [roles GUARDIAN]: Moves a person one place up.
+- /api/v1/schulkern.core.v1.EmergencyContactService/RemoveEmergencyContact  [roles GUARDIAN]: Takes a person off the list.
+- /api/v1/schulkern.core.v1.EmergencyContactService/SaveEmergencyContact  [roles GUARDIAN]: Adds a person to the list or changes one that is on it.
+
 ### FamilyService
 
 - /api/v1/schulkern.core.v1.FamilyService/ListMyChildren  [read only; every role]: The children the caller is a guardian of today, sorted by first name.
@@ -419,6 +426,28 @@
 - /api/v1/schulkern.epochs.v1.TimetableService/GetTimetableSettings  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Whether students and guardians see the timetable (*Stundenplan aller Angebote für Kinder und Eltern*).
 - /api/v1/schulkern.epochs.v1.TimetableService/ListTimetableParticipants  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The participants of one offering of the timetable, by last name, for staff only: the confirmed students and those who asked for a place, without trials.
 - /api/v1/schulkern.epochs.v1.TimetableService/SaveTimetableSettings  [roles SCHOOL_ADMIN]: Changes that setting (the school admin).
+
+### HealthAccessLogService
+
+- /api/v1/schulkern.health.v1.HealthAccessLogService/CheckAccessLog  [browser only]: Checks the whole chain now.
+- /api/v1/schulkern.health.v1.HealthAccessLogService/ListHealthAccess  [browser only]: Lists the accesses, newest first, with the latest check of the chain.
+
+### HealthService
+
+- /api/v1/schulkern.health.v1.HealthService/AskForHealthConsent  [browser only]: Asks the student to give the consent again that she revoked herself: a notice to her, at most one a day from the same guardian.
+- /api/v1/schulkern.health.v1.HealthService/CloseSafetyFlag  [browser only]: Closes a to-do after the talk with the parents: the safety flag goes, and whoever revoked is told.
+- /api/v1/schulkern.health.v1.HealthService/GetHealthProfile  [browser only]: Reads the page *Gesundheit und Notfall* of a child: the consent, the allergies, the hint and the note.
+- /api/v1/schulkern.health.v1.HealthService/GetHealthSummary  [browser only]: Reads what the student's page shows a teacher of the student and the office: the allergies or the safety flag, no health tier, and what the caller may open.
+- /api/v1/schulkern.health.v1.HealthService/GiveHealthConsent  [browser only]: Gives the consent to the health data.
+- /api/v1/schulkern.health.v1.HealthService/ListEmergencyCards  [browser only]: Lists the students whose emergency card the teacher opens: those of her class, her coachees and those she stands in for today.
+- /api/v1/schulkern.health.v1.HealthService/ListSafetyFlags  [browser only]: Lists the open to-dos after a revoked consent.
+- /api/v1/schulkern.health.v1.HealthService/ListStudentsInEmergency  [browser only]: *Notfall*: lists the students who are at school today, for a teacher or substitute on duty.
+- /api/v1/schulkern.health.v1.HealthService/OpenEmergencyCard  [browser only]: Opens the emergency card of a student: allergies, hint and contacts, not the note.
+- /api/v1/schulkern.health.v1.HealthService/OpenEmergencyCardInEmergency  [browser only]: *Notfall*: opens the emergency card of a student who is at school today, for a teacher or substitute on duty, without the second factor.
+- /api/v1/schulkern.health.v1.HealthService/ReadHealthInSingleCase  [browser only]: A school admin reads allergies, hint and note in a single case.
+- /api/v1/schulkern.health.v1.HealthService/ReadParentsNote  [browser only]: Opens the parents' note, an access of its own.
+- /api/v1/schulkern.health.v1.HealthService/RevokeHealthConsent  [browser only]: Revokes the consent: allergies, hint and note are deleted in the same moment.
+- /api/v1/schulkern.health.v1.HealthService/SaveHealthData  [browser only]: Saves the allergies, the hint and the note; an empty text removes the field.
 
 ### YearReportService
 

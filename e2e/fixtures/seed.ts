@@ -223,6 +223,19 @@ export interface Seed {
   /** The half-day timetables (slice 5B.1): the child by her name in the roster, her week as ten characters 0 or 1, Monday to
    * Friday morning, then Monday to Friday afternoon. Everyone else attends all ten half-days. */
   halfDays: { name: string; week: string }[];
+  /** The health data of UJ-06 (slice 6A.1): Mirjam's number, what she enters for Leo, Nora's note, and Ruth as the second contact. */
+  health: {
+    mirjamPhone: string;
+    hint: string;
+    note: string;
+    noraNote: string;
+    ruthName: string;
+    ruthIs: string;
+    ruthPhone: string;
+    ruthE164: string;
+    /** Where the operator's alarms go. */
+    operator: string;
+  };
 }
 
 export const seed = JSON.parse(

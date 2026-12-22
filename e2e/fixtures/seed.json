@@ -2609,5 +2609,16 @@
       "name": "Norah Keller",
       "week": "1111111010"
     }
-  ]
+  ],
+  "health": {
+    "mirjamPhone": "+41790001122",
+    "hint": "EpiPen im Rucksack",
+    "note": "Kinderallergologe, jährliche Kontrolle",
+    "noraNote": "Heuschnupfen",
+    "ruthName": "Ruth Keller",
+    "ruthIs": "Grossmutter",
+    "ruthPhone": "044 000 33 44",
+    "ruthE164": "+41440003344",
+    "operator": "betrieb@demo.schulkern.test"
+  }
 }

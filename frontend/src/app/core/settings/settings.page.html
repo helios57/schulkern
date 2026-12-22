@@ -914,6 +914,11 @@
       @if (yearReportCard(); as card) {
         <ng-container [ngComponentOutlet]="card" />
       }
+
+      <!-- Gesundheitsangaben (slice 6A.1): the panel of the feature health, only while it is on -->
+      @if (healthPanel(); as panel) {
+        <ng-container [ngComponentOutlet]="panel" />
+      }
     </div>
   </div>
 }

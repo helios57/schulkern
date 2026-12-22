@@ -32,6 +32,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 )
 
@@ -101,6 +102,7 @@ type API struct {
 	clock   clock.Clock
 	log     *slog.Logger
 	off     func(fullMethod string) bool
+	denied  []feature.DeniedHandler
 	limiter keyBuckets
 	// people is the rate per person, inFlight the calls under way per key and in all.
 	people   keyBuckets
@@ -125,12 +127,12 @@ type API struct {
 }
 
 // NewAPI returns the API. off reports the methods of a disabled feature (feature.Registry.Unimplemented), as for
-// NewRPCServer; nil means none.
-func NewAPI(keys APIKeys, c clock.Clock, log *slog.Logger, off func(fullMethod string) bool) *API {
+// NewRPCServer; nil means none. denied learn of every call that a key may not make, like those of NewRPCServer.
+func NewAPI(keys APIKeys, c clock.Clock, log *slog.Logger, off func(fullMethod string) bool, denied ...feature.DeniedHandler) *API {
 	if off == nil {
 		off = func(string) bool { return false }
 	}
-	return &API{keys: keys, clock: c, log: log, off: off, methods: map[string]apiMethod{}, streams: map[string]bool{},
+	return &API{keys: keys, clock: c, log: log, off: off, denied: denied, methods: map[string]apiMethod{}, streams: map[string]bool{},
 		unknownKeys: keyBuckets{rate: unknownRate, burst: unknownBurst}, timeout: APICallTimeout,
 		bodyReads: callsInFlight{maxTotal: APIBodyReads, maxKey: APIPersonBodyReads},
 		lookups:   callsInFlight{maxTotal: APILookups, maxKey: APILookups}}
@@ -158,8 +160,12 @@ type both struct {
 }
 
 func (b both) RegisterService(sd *grpc.ServiceDesc, ss any) {
+	told := sd
+	if r := refusalsOf(b.ws); r != nil && len(r.tell) > 0 {
+		told = r.wrap(sd)
+	}
 	sd = inViews(sd)
-	b.ws.RegisterService(sd, ss)
+	b.ws.RegisterService(inViews(told), ss)
 	b.api.RegisterService(sd, ss)
 }
 
@@ -620,11 +626,25 @@ func (a *API) call(ctx context.Context, w http.ResponseWriter, id auth.APIIdenti
 	if a.off(fullMethod) {
 		return fail(status.Error(codes.Unimplemented, "the feature is not enabled"))
 	}
+	// tellDenied reads the request of a refused call and tells the features whom it was about; one that cannot be read names nobody.
+	tellDenied := func() {
+		if len(a.denied) == 0 || m.desc == nil {
+			return
+		}
+		p, _ := session.PrincipalFrom(ctx)
+		_, _ = readRequest(ctx, *m.desc, m.srv, func(msg any) error { return readBody(body, msg) }, func(req any) {
+			for _, h := range a.denied {
+				h(ctx, p, fullMethod, req)
+			}
+		}, errDecode)
+	}
 	if !authz.AllowRPC(authz.Subject{UserID: id.UserID, Roles: id.Roles}, fullMethod) {
+		tellDenied()
 		return fail(status.Error(codes.PermissionDenied, "permission_denied"))
 	}
 	// The hard stops of a key (REQ-TECH-SEC-014).
 	if stream || authz.BrowserOnlyRPC(fullMethod) {
+		tellDenied()
 		return fail(status.Error(codes.PermissionDenied, "browser_only"))
 	}
 	if !quiet && id.Mode != auth.APIModeWrite {
@@ -632,15 +652,10 @@ func (a *API) call(ctx context.Context, w http.ResponseWriter, id auth.APIIdenti
 	}
 	throwaway := ""
 	dec := func(msg any) error {
-		pm, ok := msg.(proto.Message)
-		if !ok {
-			return status.Error(codes.Internal, "internal")
+		if err := readBody(body, msg); err != nil {
+			return err
 		}
-		if len(strings.TrimSpace(string(body))) > 0 {
-			if err := protojson.Unmarshal(body, pm); err != nil {
-				return errDecode
-			}
-		}
+		pm := msg.(proto.Message)
 		if proto.Size(pm) > APIMaxMessage {
 			return errTooLarge
 		}
@@ -695,6 +710,20 @@ func (a *API) call(ctx context.Context, w http.ResponseWriter, id auth.APIIdenti
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(out)
 	return codes.OK
+}
+
+// readBody decodes the JSON of a call; no body is the empty request.
+func readBody(body []byte, msg any) error {
+	pm, ok := msg.(proto.Message)
+	if !ok {
+		return status.Error(codes.Internal, "internal")
+	}
+	if len(strings.TrimSpace(string(body))) > 0 {
+		if err := protojson.Unmarshal(body, pm); err != nil {
+			return errDecode
+		}
+	}
+	return nil
 }
 
 // errTooLarge is the error of a request above APIMaxMessage.

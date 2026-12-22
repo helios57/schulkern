@@ -28,7 +28,7 @@ The canonical test personas for every integration and E2E test. All names, addre
 | :--- | :--- | :--- |
 | Students below the login grade (**Leo**, **Mael**, **Lina**, **Émile**) | `students` | No login below the configured grade (default OS); guardians build their epoch plan, and the coach (class teacher) or the office can enrol them on their behalf. |
 | Authorised pickup persons (grandmother **Ruth Keller**) | `authorized_pickup_persons` | Name, relationship, phone, optional photo/ID note; kept by custodial guardians. |
-| Emergency contacts | `emergency_contacts` | Prioritised; staff see them only in duty contexts. |
+| Emergency contacts | `emergency_contacts` | Prioritised; guardians with `custody` are on the list by themselves; staff see them only in duty contexts. |
 | Inquiry senders | `applicants` | Deleted after retention (`REQ-CUST-ADM-005`). |
 | External therapists | `therapy_slots` (name + organisation) | On the child's schedule; no data access. |
 
@@ -304,6 +304,10 @@ Every change, decision, cancellation or override that affects other people write
 | A young child not collected at the end of a half-day; handed over to care | Every school admin after the take-over time; the guardians with `custody`: where she is |
 | *Im Zimmer bleiben* started, replaced by an evacuation or ended | Everyone who supervises children at that moment, also outside, and every school admin, without a sound; ended (replaced: at the end of that evacuation): also the guardians with `custody` of a child whose case is still open (their alert waited, row above) |
 | An excursion comes back later than planned (`REQ-CUST-SAFE-011`) | The secretary, every school admin and the guardians with `custody` of the participants, with the new time and no child's name, never one whom a pickup restriction names |
+| Emergency contacts added, changed, reordered or removed by a guardian with `custody` (`REQ-CUST-GOV-003`) | Nobody by notice; the open pages of the other guardians, the class teacher and the coach follow live |
+| Health consent given or revoked by a guardian; the student asked for the one she revoked herself (`REQ-CUST-GOV-004`) | The student, when she has a login (*Die Einwilligung für deine Gesundheitsangaben ist erteilt* or *zurückgezogen*, *Bitte gib die Einwilligung … wieder*, with who did it); asking at most once a day per guardian |
+| Allergies, emergency hint or note entered or changed (`REQ-CUST-GOV-004`) | Nobody by notice (an entry of the access log); the open pages of the family, the class teacher, the coach and the office follow live, with the student's ID only |
+| The grade from which a student decides about her health data herself changed (`REQ-CUST-GOV-004`) | Each student with a login between the old and the new grade and her guardians with `custody`, in the app and by a neutral email: who decides from now on. Not a student whose last decision about the consent was her own: it stays hers |
 | Emergency contacts added, reordered or removed by a guardian whom a pickup restriction names (`REQ-CUST-GOV-003`) | Every school admin: to-do live and a notice |
 | Entries of a restricted guardian confirmed or lifted | Nobody by notice (audit row); staff views live |
 | *Notfall* opened on the care tablet, the kitchen tablet or a teacher's phone (`REQ-CUST-GOV-004`) | Every school admin, from the kitchen tablet also the teachers on duty, not mutable, without the child or her health; when a teacher or care opened the card (never from the kitchen tablet, which opens none): the guardians with `custody`, not mutable, neutral: that the emergency card of their child was opened and the school calls, without a health detail, never one whom a pickup restriction names |

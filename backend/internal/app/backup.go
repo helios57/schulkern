@@ -17,12 +17,14 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/accesslog"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 )
 
@@ -34,6 +36,7 @@ import (
 // optional tag ("20261208T070000-pre-upgrade"):
 //
 //	db.dump         pg_dump -Fc of the school's database without the schemas audit and bootstrap
+//	audit.jsonl     the access log of the health data (audit.export_since) of the same snapshot; none without the schema
 //	manifest.json   row count of every table (taken in the dump's own snapshot), the blobs, hashes
 //
 // The blobs (content-addressed files, internal/core/blob) live once in <backup dir>/blobs/ and are
@@ -42,9 +45,12 @@ import (
 // Usages of the backup commands.
 const (
 	BackupUsage      = "usage: schulkern backup [--tag <a-z0-9->]"
-	RestoreUsage     = "usage: schulkern restore [--backup <name>]"
+	RestoreUsage     = "usage: schulkern restore --by <who> [--backup <name>] [--check] [--without-access-log | --access-log-only]"
 	RestoreTestUsage = "usage: schulkern restore-test"
 	CopySelfUsage    = "usage: schulkern copy-self <path>"
+
+	CheckAccessLogUsage  = "usage: schulkern check-access-log"
+	SettleAccessLogUsage = "usage: schulkern settle-access-log --by <who> --reason <why>"
 )
 
 // Retention of the backups without a tag: the newest KeepHourly, plus the newest of each of the
@@ -58,6 +64,7 @@ const (
 
 const (
 	dumpFile     = "db.dump"
+	auditFile    = "audit.jsonl"
 	manifestFile = "manifest.json"
 	blobsDir     = "blobs"
 	nameLayout   = "20060102T150405"
@@ -78,6 +85,27 @@ type Manifest struct {
 	Blobs      []string         `json:"blobs"`
 	DumpSHA256 string           `json:"dump_sha256"`
 	DumpBytes  int64            `json:"dump_bytes"`
+	// AuditSHA256 is the hash of audit.jsonl, "" for a backup without an access log; AuditEntries is how many entries it holds.
+	AuditSHA256  string `json:"audit_sha256,omitempty"`
+	AuditEntries int64  `json:"audit_entries,omitempty"`
+	// AuditEnd is the end of its chain: above 0 without entries the log was emptied.
+	AuditEnd accesslog.End `json:"audit_end,omitzero"`
+
+	// AuditGone says that the database had an access log before and has none now.
+	AuditGone bool `json:"audit_gone,omitempty"`
+
+	logResult string // what the restore test found, for the record of its run
+}
+
+// lost says how the access log of this backup was lost, "" when it was not: a database that never had one lost nothing.
+func (m *Manifest) lost() string {
+	switch {
+	case m.AuditGone:
+		return "the access log was gone when it was made"
+	case m.AuditSHA256 != "" && m.AuditEntries == 0 && m.AuditEnd.No > 0:
+		return fmt.Sprintf("the access log was emptied: its last entry was number %d, and none is left", m.AuditEnd.No)
+	}
+	return ""
 }
 
 // runFailure is a failed run with the class recorded in backup_runs.
@@ -179,7 +207,7 @@ func BackupCommand(ctx context.Context, getenv func(string) string, c clock.Cloc
 	if err != nil {
 		return fmt.Errorf("backup failed (%s): %w; earlier backups are kept", failureClass(err), err)
 	}
-	kept, err := prune(env.backupDir)
+	kept, err := retain(ctx, env, finished)
 	if err != nil {
 		return fmt.Errorf("backup: %s written, but the retention failed: %w", name, err)
 	}
@@ -235,9 +263,18 @@ func backup(ctx context.Context, env backupEnv, name string, now time.Time) (*Ma
 		"--exclude-schema=audit", "--exclude-schema=bootstrap", "--file="+dump); err != nil {
 		return nil, fail("pg_dump", "%w", err)
 	}
+	auditSum, entries, end, err := exportAudit(ctx, tx, filepath.Join(tmp, auditFile))
+	if err != nil {
+		return nil, err
+	}
+	var gone bool
+	if auditSum == "" {
+		// A log that was checked before and is not there any more is an alarm, no installation without one.
+		if err := tx.QueryRow(ctx, `SELECT CASE WHEN to_regclass('public.access_log_checks') IS NULL THEN false ELSE EXISTS (SELECT 1 FROM access_log_checks) END`).Scan(&gone); err != nil {
+			return nil, fail("database", "looking for the checks of the access log: %w", err)
+		}
+	}
 	_ = tx.Rollback(ctx)
-	// The audit schema arrives with the health tier (Phase 4); its export (audit.export_since) is
-	// added then.
 
 	sum, size, err := hashFile(dump)
 	if err != nil {
@@ -247,7 +284,7 @@ func backup(ctx context.Context, env backupEnv, name string, now time.Time) (*Ma
 	if err != nil {
 		return nil, err
 	}
-	m := &Manifest{Name: name, CreatedAt: now, Build: Build(), Tables: tables, Blobs: blobs, DumpSHA256: sum, DumpBytes: size}
+	m := &Manifest{Name: name, CreatedAt: now, Build: Build(), Tables: tables, Blobs: blobs, DumpSHA256: sum, DumpBytes: size, AuditSHA256: auditSum, AuditEntries: entries, AuditEnd: end, AuditGone: gone}
 	raw, _ := json.MarshalIndent(m, "", "  ")
 	if err := os.WriteFile(filepath.Join(tmp, manifestFile), raw, 0o600); err != nil {
 		return nil, fail("backup_dir", "writing the manifest: %w", err)
@@ -256,6 +293,195 @@ func backup(ctx context.Context, env backupEnv, name string, now time.Time) (*Ma
 		return nil, fail("backup_dir", "completing the backup: %w", err)
 	}
 	return m, nil
+}
+
+// exportAudit writes the access log of the snapshot; "" when the database has no schema audit yet.
+func exportAudit(ctx context.Context, tx pgx.Tx, path string) (sum string, entries int64, end accesslog.End, err error) {
+	if ok, err := accesslog.Installed(ctx, tx); err != nil {
+		return "", 0, end, fail("audit_export", "%w", err)
+	} else if !ok {
+		return "", 0, end, nil
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		return "", 0, end, fail("backup_dir", "writing the access log: %w", err)
+	}
+	entries, end, err = accesslog.WriteExport(ctx, tx, f)
+	if err = errors.Join(err, f.Close()); err != nil {
+		return "", 0, end, fail("audit_export", "%w", err)
+	}
+	sum, _, err = hashFile(path)
+	if err != nil {
+		return "", 0, end, fail("backup_dir", "reading the access log: %w", err)
+	}
+	return sum, entries, end, nil
+}
+
+// onDatabase is the superuser's URL for another database of the same server.
+func onDatabase(super, database string) (string, error) {
+	u, err := url.Parse(super)
+	if err != nil || (u.Scheme != "postgres" && u.Scheme != "postgresql") {
+		return "", errors.New("SCHULKERN_BOOTSTRAP_DB_URL must be a postgres:// URL")
+	}
+	u.Path = "/" + database
+	return u.String(), nil
+}
+
+// newestLogged is the highest number of an entry and of incidents that any backup in the directory knows of. One that cannot be read must not stop a restore.
+func newestLogged(dir string) (end accesslog.End) {
+	names, _ := backups(dir)
+	for _, name := range names {
+		if m, err := readManifest(dir, name); err == nil {
+			end.No, end.Incidents = max(end.No, m.AuditEnd.No), max(end.Incidents, m.AuditEnd.Incidents)
+		}
+	}
+	return end
+}
+
+// logRestore is who brings the access log back, and what the newest backups know of it.
+type logRestore struct {
+	by    string
+	newer accesslog.End
+}
+
+// restoreAudit puts the access log of a backup into a restored database, or into the running installation whose schema audit is gone, as superuser: the app's role
+// can only append. The numbers, instants and hashes are those of the backup, so the chain is the same one, and what its check found is returned; a log that
+// holds anything is never touched. With who, the restore is noted as the incident it is (accesslog.Restored); the restore test
+// notes nothing.
+func restoreAudit(ctx context.Context, superDSN, dir string, m *Manifest, now time.Time, who *logRestore) (c accesslog.Check, err error) {
+	path := filepath.Join(dir, m.Name, auditFile)
+	if sum, _, err := hashFile(path); m.AuditEntries > 0 && (err != nil || sum != m.AuditSHA256) {
+		return c, fail("audit_export", "the access log of %s is missing or does not match its hash", m.Name)
+	}
+	conn, err := pgx.Connect(ctx, superDSN)
+	if err != nil {
+		return c, fail("database", "the restored database cannot be reached with SCHULKERN_BOOTSTRAP_DB_URL")
+	}
+	defer conn.Close(context.WithoutCancel(ctx))
+	err = pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
+		// The scratch database of the restore test was never bootstrapped.
+		if ok, err := accesslog.Installed(ctx, tx); err != nil {
+			return err
+		} else if !ok {
+			if err := accesslog.Install(ctx, tx); err != nil {
+				return err
+			}
+		}
+		if m.AuditEntries > 0 {
+			f, err := os.Open(path)
+			if err != nil {
+				return err
+			}
+			defer f.Close()
+			if n, err := accesslog.Import(ctx, tx, f); err != nil {
+				return err
+			} else if n != m.AuditEntries {
+				return fmt.Errorf("%d entries of the access log instead of %d", n, m.AuditEntries)
+			}
+		}
+		if c, err = accesslog.Verify(ctx, tx); err != nil || who == nil {
+			return err
+		}
+		return accesslog.Restored(ctx, tx, now, who.by, m.Name, who.newer)
+	})
+	if err != nil {
+		return c, fail("audit_import", "%w", err)
+	}
+	return c, nil
+}
+
+// chainText says what a check of the chain found, for the operator.
+func chainText(c accesslog.Check) string {
+	if c.Valid() {
+		return fmt.Sprintf("access log: %d entries, chain VALID", c.Entries)
+	}
+	list := func(what string, numbers []int64) string {
+		if len(numbers) == 0 {
+			return ""
+		}
+		const most = 10
+		var shown []string
+		for i, n := range numbers {
+			if i == most {
+				shown = append(shown, fmt.Sprintf("and %d more", len(numbers)-most))
+				break
+			}
+			shown = append(shown, strconv.FormatInt(n, 10))
+		}
+		return "; " + what + ": " + strings.Join(shown, ", ")
+	}
+	return fmt.Sprintf("access log: chain BROKEN%s%s; %d entries fit", list("changed", c.Changed), list("missing", c.Missing), c.Entries)
+}
+
+// SettleAccessLogCommand is `schulkern settle-access-log`: the operator closes an incident of the access log after it was cleared up (OPERATIONS-AND-DEPLOYMENT
+// §5.6). It runs as superuser, because the app must never be able to do it. What does not fit now is remembered as it is, an entry of the log says who settled it
+// and why, and the check and the retention go on.
+func SettleAccessLogCommand(ctx context.Context, getenv func(string) string, c clock.Clock, args []string, out io.Writer) error {
+	flags := flag.NewFlagSet("settle-access-log", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	by, reason := flags.String("by", "", ""), flags.String("reason", "", "")
+	if err := flags.Parse(args); err != nil || flags.NArg() > 0 || strings.TrimSpace(*by) == "" || strings.TrimSpace(*reason) == "" {
+		return errors.New(SettleAccessLogUsage)
+	}
+	cfg, err := pgx.ParseConfig(getenv("SCHULKERN_BOOTSTRAP_DB_URL"))
+	if getenv("SCHULKERN_BOOTSTRAP_DB_URL") == "" || err != nil {
+		return errors.New("settle-access-log: SCHULKERN_BOOTSTRAP_DB_URL (the superuser's DSN) is required")
+	}
+	conn, err := pgx.ConnectConfig(ctx, cfg)
+	if err != nil {
+		return errors.New("settle-access-log: the database cannot be reached with SCHULKERN_BOOTSTRAP_DB_URL")
+	}
+	defer conn.Close(context.WithoutCancel(ctx))
+	var entry int64
+	var settled []int64
+	var after accesslog.Stored
+	if err := pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) (err error) {
+		if entry, settled, err = accesslog.Settle(ctx, tx, c.Now(), strings.TrimSpace(*by), strings.TrimSpace(*reason)); err != nil {
+			return err
+		}
+		if after, err = accesslog.RunCheck(ctx, tx, c.Now()); err == nil && !after.Valid() {
+			err = errors.New(chainText(after.Check))
+		}
+		return err
+	}); err != nil {
+		return fmt.Errorf("settle-access-log: %w; nothing was changed", err)
+	}
+	_, err = fmt.Fprintf(out, "schulkern settle-access-log: %d breaks closed, entry %d says so, and the data protection officer is told; %s.\n", len(settled), entry, chainText(after.Check))
+	return err
+}
+
+// CheckAccessLogCommand is `schulkern check-access-log`: the operator checks the hash chain of the access log now (UJ-06.E2). The result is kept
+// for the DPO's page, a break raises the alarm like the daily check, and the command fails.
+func CheckAccessLogCommand(ctx context.Context, getenv func(string) string, c clock.Clock, args []string, out io.Writer) error {
+	if len(args) > 0 {
+		return errors.New(CheckAccessLogUsage)
+	}
+	cfg, err := pgx.ParseConfig(getenv("SCHULKERN_DB_URL"))
+	if getenv("SCHULKERN_DB_URL") == "" || err != nil {
+		return errors.New("check-access-log: SCHULKERN_DB_URL is required")
+	}
+	conn, err := pgx.ConnectConfig(ctx, cfg)
+	if err != nil {
+		return errors.New("check-access-log: the database cannot be reached with SCHULKERN_DB_URL")
+	}
+	defer conn.Close(context.WithoutCancel(ctx))
+	if ok, err := accesslog.Installed(ctx, conn); err != nil {
+		return fmt.Errorf("check-access-log: %w", err)
+	} else if !ok {
+		return errors.New("check-access-log: the schema audit is missing: a new installation runs `schulkern bootstrap`, one that had it follows OPERATIONS-AND-DEPLOYMENT §5.6")
+	}
+	var found accesslog.Stored
+	if err := pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) (err error) {
+		found, err = accesslog.RunCheck(ctx, tx, c.Now())
+		return err
+	}); err != nil {
+		return fmt.Errorf("check-access-log: %w", err)
+	}
+	if !found.Valid() {
+		return errors.New("check-access-log: " + chainText(found.Check))
+	}
+	_, err = fmt.Fprintf(out, "schulkern check-access-log: %s.\n", chainText(found.Check))
+	return err
 }
 
 // countRows counts the rows of every table of the schema public.
@@ -438,9 +664,9 @@ func readManifest(dir, name string) (*Manifest, error) {
 	return &m, nil
 }
 
-// prune applies the retention and removes the blobs no kept backup lists. It returns how many
+// prune applies the retention, keeps the backup named hold too ("" for none) and removes the blobs no kept backup lists. It returns how many
 // backups are kept.
-func prune(dir string) (int, error) {
+func prune(dir, hold string) (int, error) {
 	names, err := backups(dir)
 	if err != nil {
 		return 0, err
@@ -451,7 +677,7 @@ func prune(dir string) (int, error) {
 			plain = append(plain, n)
 		}
 	}
-	keep := map[string]bool{}
+	keep := map[string]bool{hold: true}
 	for i := len(plain) - 1; i >= 0 && i >= len(plain)-KeepHourly; i-- {
 		keep[plain[i]] = true
 	}
@@ -495,6 +721,30 @@ func prune(dir string) (int, error) {
 	return kept, nil
 }
 
+// retain applies the retention to the backups, except to the one that holds the original of a broken entry of the access log while the break is open, and notes
+// which ones are gone, so the page of the log never names one of them. It returns how many are kept.
+func retain(ctx context.Context, env backupEnv, now time.Time) (int, error) {
+	conn, err := pgx.Connect(ctx, env.dbURL)
+	if err != nil {
+		return 0, errors.New("the database cannot be reached")
+	}
+	defer conn.Close(context.WithoutCancel(ctx))
+	check, _, err := accesslog.LatestCheck(ctx, conn, now)
+	if err != nil {
+		return 0, err
+	}
+	n, err := prune(env.backupDir, check.Backup)
+	if err != nil {
+		return n, err
+	}
+	kept, err := backups(env.backupDir)
+	if err != nil {
+		return n, err
+	}
+	_, err = conn.Exec(ctx, `UPDATE backup_runs SET removed_at = $1 WHERE kind = 'BACKUP' AND ok AND removed_at IS NULL AND name <> ALL ($2)`, now, kept)
+	return n, err
+}
+
 // recordRun writes the run into backup_runs (and drops records older than keepRuns). A database
 // that does not answer is reported to the caller; the watchdog then sees no new backup.
 func recordRun(ctx context.Context, dsn, kind, name string, started, finished time.Time, m *Manifest, runErr error) error {
@@ -509,6 +759,24 @@ func recordRun(ctx context.Context, dsn, kind, name string, started, finished ti
 		return errors.New("the database cannot be reached")
 	}
 	defer conn.Close(ctx)
+	var head *int64
+	var hash []byte
+	var incidents *int
+	var found *string
+	if m != nil && m.AuditSHA256 != "" {
+		head, incidents = &m.AuditEnd.No, &m.AuditEnd.Incidents
+		if hash, err = hex.DecodeString(m.AuditEnd.Hash); err != nil {
+			return errors.New("the end of the access log is no hash")
+		}
+	}
+	if m != nil && m.logResult != "" {
+		found = &m.logResult
+	}
+	if m != nil && m.AuditGone {
+		if _, err := accesslog.KeepMissing(ctx, conn, finished); err != nil {
+			return err
+		}
+	}
 	var class *string
 	var tables, blobs *int
 	var rows, size *int64
@@ -521,9 +789,9 @@ func recordRun(ctx context.Context, dsn, kind, name string, started, finished ti
 		tables, blobs, rows, size = &t, &b, &r, &s
 	}
 	if _, err := conn.Exec(ctx, `
-		INSERT INTO backup_runs (kind, name, started_at, finished_at, ok, error_class, tables, row_count, blobs, bytes)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-		kind, name, started, finished, runErr == nil, class, tables, rows, blobs, size); err != nil {
+		INSERT INTO backup_runs (kind, name, started_at, finished_at, ok, error_class, tables, row_count, blobs, bytes, log_head, log_result, log_hash, log_incidents)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+		kind, name, started, finished, runErr == nil, class, tables, rows, blobs, size, head, found, hash, incidents); err != nil {
 		return err
 	}
 	if kind == "RESTORE_TEST" {
@@ -533,7 +801,7 @@ func recordRun(ctx context.Context, dsn, kind, name string, started, finished ti
 			return err
 		}
 	}
-	_, err = conn.Exec(ctx, `DELETE FROM backup_runs WHERE finished_at < $1`, finished.Add(-keepRuns))
+	_, err = conn.Exec(ctx, `DELETE FROM backup_runs WHERE finished_at < $1 AND (kind <> 'BACKUP' OR NOT ok OR removed_at IS NOT NULL)`, finished.Add(-keepRuns))
 	return err
 }
 
@@ -588,14 +856,40 @@ func restoreInto(ctx context.Context, dsn, dir string, m *Manifest) error {
 	return nil
 }
 
+// restorable reports whether the backup may go into the database: a new one (not asked before it is recreated, with check), and with its access log unless the
+// operator goes on without it.
+func restorable(ctx context.Context, cfg *pgx.ConnConfig, m *Manifest, without, check bool) error {
+	conn, err := pgx.ConnectConfig(ctx, cfg)
+	if err != nil {
+		return errors.New("restore: the database cannot be reached with SCHULKERN_DB_URL")
+	}
+	defer conn.Close(context.WithoutCancel(ctx))
+	var used bool
+	if err := conn.QueryRow(ctx, `SELECT to_regclass('public.schema_migrations') IS NOT NULL`).Scan(&used); err != nil {
+		return fmt.Errorf("restore: reading the database: %w", err)
+	}
+	if used && !check {
+		return errors.New("restore: the database is not new (it has the table schema_migrations); restore only into a new, bootstrapped database; nothing was changed")
+	}
+	if lost := m.lost(); lost != "" && !without {
+		return fmt.Errorf("restore: %s: %s; restore an earlier backup, or this one with --without-access-log and a new, empty log; nothing was changed", m.Name, lost)
+	}
+	return nil
+}
+
 // RestoreCommand is `schulkern restore [--backup <name>]`: the newest (or the named) backup into
 // the database of SCHULKERN_DB_URL, which must be new (bootstrapped, never migrated), and its blobs
-// into SCHULKERN_BLOB_DIR; the row counts and blob hashes are checked against the manifest.
+// into SCHULKERN_BLOB_DIR; the row counts and blob hashes are checked against the manifest. The access log
+// of the backup needs SCHULKERN_BOOTSTRAP_DB_URL: the app's role can only append to it.
 func RestoreCommand(ctx context.Context, getenv func(string) string, c clock.Clock, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("restore", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	which := flags.String("backup", "", "")
-	if err := flags.Parse(args); err != nil || flags.NArg() > 0 {
+	without := flags.Bool("without-access-log", false, "")
+	only := flags.Bool("access-log-only", false, "")
+	check := flags.Bool("check", false, "")
+	by := flags.String("by", "", "")
+	if err := flags.Parse(args); err != nil || flags.NArg() > 0 || strings.TrimSpace(*by) == "" || len(*by) > 100 || *without && *only {
 		return errors.New(RestoreUsage)
 	}
 	env, err := readBackupEnv(getenv, "restore", true)
@@ -612,24 +906,53 @@ func RestoreCommand(ctx context.Context, getenv func(string) string, c clock.Clo
 		return fmt.Errorf("restore: %w", err)
 	}
 	cfg, _ := pgx.ParseConfig(env.dbURL)
-	conn, err := pgx.ConnectConfig(ctx, cfg)
-	if err != nil {
-		return errors.New("restore: the database cannot be reached with SCHULKERN_DB_URL")
+	if *only && m.AuditEntries == 0 {
+		return fmt.Errorf("restore: %s holds no entry of the access log; name an earlier one with --backup; nothing was changed", name)
 	}
-	var used bool
-	err = conn.QueryRow(ctx, `SELECT to_regclass('public.schema_migrations') IS NOT NULL`).Scan(&used)
-	conn.Close(context.WithoutCancel(ctx))
-	if err != nil {
-		return fmt.Errorf("restore: reading the database: %w", err)
+	if !*only {
+		if err := restorable(ctx, cfg, m, *without, *check); err != nil {
+			return err
+		}
 	}
-	if used {
-		return errors.New("restore: the database is not new (it has the table schema_migrations); restore only into a new, bootstrapped database; nothing was changed")
+	// A log that was ever written comes back as superuser, also when this backup is from before its first entry: the app's role can only append.
+	who := &logRestore{by: strings.TrimSpace(*by), newer: newestLogged(env.backupDir)}
+	var superDSN string
+	if who.newer.No > 0 {
+		super := getenv("SCHULKERN_BOOTSTRAP_DB_URL")
+		if super == "" {
+			return errors.New("restore: SCHULKERN_BOOTSTRAP_DB_URL (the superuser's DSN) is required, because the backups hold an access log; nothing was changed")
+		}
+		if superDSN, err = onDatabase(super, cfg.Database); err != nil {
+			return fmt.Errorf("restore: %w; nothing was changed", err)
+		}
+	}
+	if *only && !*check {
+		chain, err := restoreAudit(ctx, superDSN, env.backupDir, m, c.Now(), who)
+		if err != nil {
+			return fmt.Errorf("restore: %w; nothing was changed", err)
+		}
+		_, err = fmt.Fprintf(out, "schulkern restore: the access log of %s is back; %s.\n", name, chainText(chain))
+		return err
 	}
 	if err := checkBlobs(filepath.Join(env.backupDir, blobsDir), m.Blobs); err != nil {
 		return fmt.Errorf("restore: %w; nothing was changed", err)
 	}
+	if *check {
+		_, err = fmt.Fprintf(out, "schulkern restore: %s can be restored; nothing was changed.\n", name)
+		return err
+	}
 	if err := restoreInto(ctx, env.dbURL, env.backupDir, m); err != nil {
 		return fmt.Errorf("restore: %w", err)
+	}
+	log := "the access log is empty"
+	if superDSN != "" {
+		chain, err := restoreAudit(ctx, superDSN, env.backupDir, m, c.Now(), who)
+		if err != nil {
+			return fmt.Errorf("restore: %w", err)
+		}
+		if m.AuditEntries > 0 {
+			log = chainText(chain)
+		}
 	}
 	if _, err := copyBlobsListed(filepath.Join(env.backupDir, blobsDir), env.blobDir, m.Blobs); err != nil {
 		return fmt.Errorf("restore: %w", err)
@@ -637,8 +960,8 @@ func RestoreCommand(ctx context.Context, getenv func(string) string, c clock.Clo
 	if err := checkBlobs(env.blobDir, m.Blobs); err != nil {
 		return fmt.Errorf("restore: %w", err)
 	}
-	_, err = fmt.Fprintf(out, "schulkern restore: %s restored in %s: %d tables, %d rows (counts match), %d blobs (hashes match).\n",
-		name, c.Now().Sub(started).Round(time.Second), len(m.Tables), m.rows(), len(m.Blobs))
+	_, err = fmt.Fprintf(out, "schulkern restore: %s restored in %s: %d tables, %d rows (counts match), %d blobs (hashes match); %s.\n",
+		name, c.Now().Sub(started).Round(time.Second), len(m.Tables), m.rows(), len(m.Blobs), log)
 	return err
 }
 
@@ -666,8 +989,8 @@ func copyBlobsListed(from, to string, keys []string) (int, error) {
 
 // RestoreTestCommand is `schulkern restore-test`, the weekly CronJob (UJ-12.S4): the newest backup
 // into a scratch database of the same server (made and dropped with SCHULKERN_BOOTSTRAP_DB_URL),
-// row counts and blob hashes checked, the result recorded; the running installation mails it to the
-// operator. The audit chain is checked once the audit schema exists (Phase 4).
+// row counts, blob hashes and the chain of the access log checked, the result recorded; the running installation mails it to the
+// operator. A broken chain fails the test.
 func RestoreTestCommand(ctx context.Context, getenv func(string) string, c clock.Clock, args []string, out io.Writer) error {
 	if len(args) > 0 {
 		return errors.New(RestoreTestUsage)
@@ -682,7 +1005,7 @@ func RestoreTestCommand(ctx context.Context, getenv func(string) string, c clock
 		return errors.New("restore-test: SCHULKERN_BOOTSTRAP_DB_URL (the superuser's DSN, to make the scratch database) is required")
 	}
 	started := c.Now()
-	name, m, err := restoreTest(ctx, env, super, superCfg)
+	name, m, log, err := restoreTest(ctx, env, super, superCfg, started)
 	finished := c.Now()
 	if recErr := recordRun(ctx, env.dbURL, "RESTORE_TEST", name, started, finished, m, err); recErr != nil && err == nil {
 		err = fail("database", "recording the result: %w", recErr)
@@ -690,47 +1013,61 @@ func RestoreTestCommand(ctx context.Context, getenv func(string) string, c clock
 	if err != nil {
 		return fmt.Errorf("restore-test failed (%s): %w", failureClass(err), err)
 	}
-	_, err = fmt.Fprintf(out, "schulkern restore-test: %s restored in %s into a scratch database: %d tables, %d rows (counts match), %d blobs (hashes match); audit chain: no audit schema yet.\n",
-		name, finished.Sub(started).Round(time.Second), len(m.Tables), m.rows(), len(m.Blobs))
+	_, err = fmt.Fprintf(out, "schulkern restore-test: %s restored in %s into a scratch database: %d tables, %d rows (counts match), %d blobs (hashes match); %s.\n",
+		name, finished.Sub(started).Round(time.Second), len(m.Tables), m.rows(), len(m.Blobs), log)
 	return err
 }
 
-func restoreTest(ctx context.Context, env backupEnv, super string, superCfg *pgx.ConnConfig) (string, *Manifest, error) {
-	name, err := pickBackup(env.backupDir, "")
+func restoreTest(ctx context.Context, env backupEnv, super string, superCfg *pgx.ConnConfig, now time.Time) (name string, m *Manifest, log string, err error) {
+	name, err = pickBackup(env.backupDir, "")
 	if err != nil {
-		return "", nil, err
+		return "", nil, "", err
 	}
-	m, err := readManifest(env.backupDir, name)
+	m, err = readManifest(env.backupDir, name)
 	if err != nil {
-		return name, nil, fail("backup_dir", "%w", err)
+		return name, nil, "", fail("backup_dir", "%w", err)
 	}
 	if err := checkBlobs(filepath.Join(env.backupDir, blobsDir), m.Blobs); err != nil {
-		return name, nil, err
+		return name, nil, "", err
 	}
 	appCfg, _ := pgx.ParseConfig(env.dbURL)
 	scratch := appCfg.Database + "_restore_test"
 	admin, err := pgx.ConnectConfig(ctx, superCfg)
 	if err != nil {
-		return name, nil, fail("database", "the database cannot be reached with SCHULKERN_BOOTSTRAP_DB_URL")
+		return name, nil, "", fail("database", "the database cannot be reached with SCHULKERN_BOOTSTRAP_DB_URL")
 	}
 	defer admin.Close(context.WithoutCancel(ctx))
 	ident := pgx.Identifier{scratch}.Sanitize()
 	if _, err := admin.Exec(ctx, `DROP DATABASE IF EXISTS `+ident+` WITH (FORCE)`); err != nil {
-		return name, nil, fail("database", "dropping an old scratch database: %w", err)
+		return name, nil, "", fail("database", "dropping an old scratch database: %w", err)
 	}
 	if _, err := admin.Exec(ctx, `CREATE DATABASE `+ident); err != nil {
-		return name, nil, fail("database", "creating the scratch database: %w", err)
+		return name, nil, "", fail("database", "creating the scratch database: %w", err)
 	}
 	defer func() {
 		_, _ = admin.Exec(context.WithoutCancel(ctx), `DROP DATABASE IF EXISTS `+ident+` WITH (FORCE)`)
 	}()
-	u, err := url.Parse(super)
-	if err != nil || (u.Scheme != "postgres" && u.Scheme != "postgresql") {
-		return name, nil, errors.New("restore-test: SCHULKERN_BOOTSTRAP_DB_URL must be a postgres:// URL")
+	dsn, err := onDatabase(super, scratch)
+	if err != nil {
+		return name, nil, "", err
 	}
-	u.Path = "/" + scratch
-	if err := restoreInto(ctx, u.String(), env.backupDir, m); err != nil {
-		return name, nil, err
+	if err := restoreInto(ctx, dsn, env.backupDir, m); err != nil {
+		return name, nil, "", err
 	}
-	return name, m, nil
+	if lost := m.lost(); lost != "" {
+		return name, nil, "", fail("audit_chain", "%s", lost)
+	}
+	if m.AuditSHA256 == "" {
+		m.logResult = "no access log in this backup"
+		return name, m, m.logResult, nil
+	}
+	chain, err := restoreAudit(ctx, dsn, env.backupDir, m, now, nil)
+	if err != nil {
+		return name, nil, "", err
+	}
+	if !chain.Valid() {
+		return name, nil, "", fail("audit_chain", "%s", chainText(chain))
+	}
+	m.logResult = chainText(chain)
+	return name, m, m.logResult, nil
 }

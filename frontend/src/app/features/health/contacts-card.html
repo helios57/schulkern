@@ -1,0 +1,142 @@
+<section class="sk-card sk-vstack" aria-labelledby="hp-contacts" data-e2e="health.contacts">
+  <h2 class="sk-h3 sk-m0" id="hp-contacts">{{ i18n.t('health.contacts.title') }}</h2>
+  <p class="sk-sm sk-muted sk-m0">{{ i18n.t('health.contacts.lead') }}</p>
+  <ol class="sk-hp-list">
+    @for (c of contacts(); track c.contact.id) {
+      <li class="sk-hp-contact" data-e2e="health.contact">
+        <span class="sk-rank sk-rank--soft" data-e2e="health.contact.rank">{{ c.n }}</span>
+        <span class="sk-hp-person">
+          <span class="sk-strong sk-block sk-wrap-anywhere" data-e2e="health.contact.name">{{ c.contact.name }}</span>
+          <span class="sk-xs sk-muted sk-num sk-block" data-e2e="health.contact.meta">{{ c.meta }}</span>
+          @if (c.contact.phones.length === 0) {
+            <span class="sk-xs sk-muted sk-block" data-e2e="health.contact.noPhone">{{
+              i18n.t('health.contacts.noPhone')
+            }}</span>
+          }
+        </span>
+        @if (c.contact.pickup) {
+          <span skChip data-e2e="health.contact.pickup"
+            ><sk-icon name="check" />{{ i18n.t('health.contacts.pickup') }}</span
+          >
+        }
+        @if (canEdit()) {
+          <span class="sk-hp-tools">
+            @if (c.n > 1) {
+              <button
+                skButton
+                class="sk-btn--icon"
+                [disabled]="busy()"
+                [attr.aria-label]="i18n.t('health.contacts.up', { name: c.contact.name })"
+                (click)="up(c.contact)"
+                data-e2e="health.contact.up"
+              >
+                <sk-icon name="up" />
+              </button>
+            }
+            @if (!c.contact.guardian) {
+              <button
+                skButton
+                class="sk-btn--icon"
+                [attr.aria-label]="i18n.t('health.contacts.edit', { name: c.contact.name })"
+                (click)="change(c.contact)"
+                data-e2e="health.contact.edit"
+              >
+                <sk-icon name="edit" />
+              </button>
+            }
+            @if (c.removable) {
+              <button
+                skButton
+                class="sk-btn--icon"
+                [disabled]="busy()"
+                [attr.aria-label]="i18n.t('health.contacts.remove', { name: c.contact.name })"
+                (click)="remove(c.contact)"
+                data-e2e="health.contact.remove"
+              >
+                <sk-icon name="close" />
+              </button>
+            }
+          </span>
+        }
+      </li>
+    }
+  </ol>
+  @if (problem(); as text) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="health.contacts.problem">{{ text }}</p>
+  }
+  @if (draft(); as f) {
+    <form class="sk-form" (submit)="$event.preventDefault(); save()" novalidate data-e2e="health.contacts.form">
+      <div class="sk-fieldrow">
+        <sk-field [label]="i18n.t('health.contacts.name')" [error]="nameError()">
+          <input
+            skInput
+            type="text"
+            autocomplete="off"
+            maxlength="80"
+            [value]="f.name"
+            (input)="set({ name: value($event) })"
+            data-e2e="health.contacts.form.name"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('health.contacts.relationship')" [help]="i18n.t('health.contacts.relationshipHelp')">
+          <input
+            skInput
+            type="text"
+            autocomplete="off"
+            maxlength="40"
+            [value]="f.relationship"
+            (input)="set({ relationship: value($event) })"
+            data-e2e="health.contacts.form.relationship"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('health.contacts.phone')" [error]="phoneError()">
+          <input
+            skInput
+            type="tel"
+            autocomplete="off"
+            [value]="f.phone"
+            (input)="set({ phone: value($event) })"
+            data-e2e="health.contacts.form.phone"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('health.contacts.phone2')">
+          <input
+            skInput
+            type="tel"
+            autocomplete="off"
+            [value]="f.phone2"
+            (input)="set({ phone2: value($event) })"
+            data-e2e="health.contacts.form.phone2"
+          />
+        </sk-field>
+        @if (!f.id) {
+          <sk-field [label]="i18n.t('health.contacts.place')">
+            <select skInput (change)="set({ place: +value($event) })" data-e2e="health.contacts.form.place">
+              @for (p of places(); track p.place) {
+                <option [value]="p.place" [selected]="p.place === f.place">{{ p.label }}</option>
+              }
+            </select>
+          </sk-field>
+        }
+      </div>
+      <label class="sk-check"
+        ><input
+          type="checkbox"
+          [checked]="f.pickup"
+          (change)="set({ pickup: checked($event) })"
+          data-e2e="health.contacts.form.pickup"
+        /><span>{{ i18n.t('health.contacts.mayPickup', { name: name() }) }}</span></label
+      >
+      <div class="sk-actions sk-hp-end">
+        <button skButton (click)="close()" data-e2e="health.contacts.form.cancel">{{ i18n.t('health.cancel') }}</button>
+        <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="health.contacts.form.save">
+          {{ i18n.t('health.save') }}
+        </button>
+      </div>
+    </form>
+  } @else if (canEdit()) {
+    <button skButton class="sk-self-start" (click)="add()" data-e2e="health.contacts.add">
+      <sk-icon name="plus" />{{ i18n.t('health.contacts.add') }}
+    </button>
+  }
+</section>

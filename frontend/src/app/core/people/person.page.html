@@ -309,6 +309,10 @@
         }
       </section>
 
+      @if (student()) {
+        <sk-health-slot [studentId]="p.id" />
+      }
+
       @if (student() && p.corrections.length > 0) {
         <section class="sk-card sk-vstack" aria-labelledby="pd-over" data-e2e="people.person.corrections">
           <h2 class="sk-h3 sk-m0" id="pd-over">{{ i18n.t('people.person.corrections') }}</h2>

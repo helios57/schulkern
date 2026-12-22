@@ -1,0 +1,318 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/" data-e2e="health.back"
+      ><sk-icon name="back" />{{ i18n.t('health.start') }}</a
+    >
+    <h1 class="sk-h1 sk-m0">{{ i18n.t('health.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0" data-e2e="health.child.line">{{ line() }}</p>
+  </div>
+  @if (children().length > 1) {
+    <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('health.child')">
+      @for (c of children(); track c.studentId) {
+        <button
+          type="button"
+          [attr.aria-pressed]="c.studentId === studentId()"
+          (click)="choose(c.studentId)"
+          data-e2e="health.child"
+        >
+          {{ c.firstName }}
+        </button>
+      }
+    </div>
+  }
+</header>
+
+@if (none()) {
+  <p class="sk-card sk-empty" data-e2e="health.none">{{ i18n.t('health.none') }}</p>
+}
+@if (failed()) {
+  <div class="sk-vstack">
+    <p class="sk-error sk-m0" role="alert" data-e2e="health.failed">
+      <sk-icon name="alert" />{{ i18n.t('health.failed') }}
+    </p>
+    <button skButton class="sk-self-start" (click)="retry()" data-e2e="health.retry">
+      {{ i18n.t('health.retry') }}
+    </button>
+  </div>
+}
+
+@if (data(); as d) {
+  <div class="sk-cols">
+    <div class="sk-vstack sk-hp-main">
+      <section class="sk-card sk-vstack" aria-labelledby="hp-consent" data-e2e="health.consent">
+        <h2 class="sk-h3 sk-m0" id="hp-consent">{{ i18n.t('health.consent.title') }}</h2>
+        <div class="sk-hp-line">
+          <div class="sk-hp-what">
+            <div class="sk-strong">{{ i18n.t('health.consent.what') }}</div>
+            <div class="sk-xs sk-muted sk-num" data-e2e="health.consent.meta">{{ consentMeta() }}</div>
+          </div>
+          @if (d.consentGiven) {
+            <span skChip tone="ok" data-e2e="health.consent.state"
+              ><sk-icon name="check" />{{ i18n.t('health.consent.given') }}</span
+            >
+            @if (!asking() && d.canChange) {
+              <button
+                skButton
+                [attr.aria-label]="i18n.t('health.consent.revokeLabel')"
+                (click)="ask()"
+                data-e2e="health.consent.revoke"
+              >
+                {{ i18n.t('health.consent.revoke') }}
+              </button>
+            }
+          } @else {
+            <span skChip data-e2e="health.consent.state"
+              ><sk-icon [name]="d.consentAt ? 'back' : 'minus'" />{{
+                i18n.t(d.consentAt ? 'health.consent.revoked' : 'health.consent.never')
+              }}</span
+            >
+            @if (guardian() && d.revokedByStudent) {
+              @if (d.studentReachable) {
+                <button skButton [disabled]="busy()" (click)="askForConsent()" data-e2e="health.consent.ask">
+                  {{ i18n.t('health.consent.ask', { name: name() }) }}
+                </button>
+              }
+            } @else if (d.canChange) {
+              <button skButton variant="primary" [disabled]="busy()" (click)="give()" data-e2e="health.consent.give">
+                {{ i18n.t('health.consent.give') }}
+              </button>
+            }
+          }
+        </div>
+        @if (d.consentAt) {
+          <p class="sk-xs sk-muted sk-m0">{{ i18n.t('health.consent.scope') }}</p>
+        }
+        @if (decides()) {
+          <p class="sk-xs sk-muted sk-m0" data-e2e="health.consent.decides">{{ decides() }}</p>
+        }
+        @if (asked()) {
+          <p class="sk-sm sk-m0" role="status" data-e2e="health.consent.asked">
+            {{ i18n.t('health.consent.asked', { name: name() }) }}
+          </p>
+        }
+        @if (actionFailed()) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="health.consent.failed">{{ i18n.t('health.saveFailed') }}</p>
+        }
+      </section>
+
+      @if (asking()) {
+        <section class="sk-sheet sk-vstack sk-hp-ask" aria-labelledby="hp-ask" data-e2e="health.revoke">
+          <h2 class="sk-h3 sk-m0" id="hp-ask">{{ i18n.t('health.revoke.title', { name: name() }) }}</h2>
+          <ul class="sk-sm sk-hp-points">
+            <li>{{ i18n.t('health.revoke.gone') }}</li>
+            @if (severe()) {
+              <li data-e2e="health.revoke.stays">
+                {{ i18n.t('health.revoke.stays', { flag: i18n.t('health.flag') }) }}
+              </li>
+            }
+            <li>{{ i18n.t('health.revoke.contacts') }}</li>
+          </ul>
+          @if (severe()) {
+            <div class="sk-notice-line" role="note">
+              <sk-icon name="bell" /><span>{{ i18n.t('health.revoke.told') }}</span>
+            </div>
+          }
+          <div class="sk-actions sk-hp-end">
+            <button skButton (click)="asking.set(false)" data-e2e="health.revoke.cancel">
+              {{ i18n.t('health.cancel') }}
+            </button>
+            <button skButton variant="danger" [disabled]="busy()" (click)="revoke()" data-e2e="health.revoke.confirm">
+              {{ i18n.t('health.revoke.confirm') }}
+            </button>
+          </div>
+        </section>
+      }
+
+      <section class="sk-card sk-vstack" aria-labelledby="hp-data" data-e2e="health.data">
+        <div class="sk-cluster">
+          <h2 class="sk-h3 sk-grow sk-m0" id="hp-data">{{ i18n.t('health.data.title') }}</h2>
+          @if (d.consentGiven && d.canChange && !broken() && !draft()) {
+            <button skButton variant="ghost" class="sk-btn--flush" (click)="edit()" data-e2e="health.data.edit">
+              <sk-icon name="edit" />{{ i18n.t('health.edit') }}
+            </button>
+          }
+        </div>
+
+        @if (draft(); as f) {
+          <form class="sk-form" (submit)="$event.preventDefault(); save()" novalidate data-e2e="health.form">
+            @for (row of f.rows; track $index) {
+              <div class="sk-hp-allergy" data-e2e="health.form.row">
+                <sk-field [label]="i18n.t('health.form.allergy')">
+                  <select
+                    skInput
+                    (change)="setRow($index, { allergen: +value($event) })"
+                    data-e2e="health.form.allergen"
+                  >
+                    <option value="0" [selected]="row.allergen === 0">{{ i18n.t('health.form.choose') }}</option>
+                    @for (a of allergens; track a) {
+                      <option [value]="a" [selected]="row.allergen === a">{{ allergen(a) }}</option>
+                    }
+                  </select>
+                </sk-field>
+                <button
+                  skButton
+                  class="sk-btn--icon"
+                  [attr.aria-label]="removeLabel(row)"
+                  (click)="removeRow($index)"
+                  data-e2e="health.form.removeRow"
+                >
+                  <sk-icon name="close" />
+                </button>
+                <label class="sk-check"
+                  ><input
+                    type="checkbox"
+                    [checked]="row.lifeThreatening"
+                    (change)="setRow($index, { lifeThreatening: checked($event) })"
+                    data-e2e="health.form.life"
+                  /><span>{{ i18n.t('health.form.life') }}</span></label
+                >
+              </div>
+            }
+            @if (twice()) {
+              <p class="sk-error sk-m0" role="alert" data-e2e="health.form.twice">{{ i18n.t('health.form.twice') }}</p>
+            }
+            <p class="sk-help sk-m0">{{ i18n.t('health.form.allergyHelp') }}</p>
+            @if (f.rows.length < allergens.length) {
+              <button skButton class="sk-self-start" (click)="addRow()" data-e2e="health.form.add">
+                <sk-icon name="plus" />{{ i18n.t('health.form.add') }}
+              </button>
+            }
+            <sk-field [label]="i18n.t('health.field.hint')" [help]="i18n.t('health.form.hintHelp', { name: name() })">
+              <input
+                skInput
+                type="text"
+                autocomplete="off"
+                [attr.maxlength]="maxHint"
+                [value]="f.hint"
+                (input)="set({ hint: value($event) })"
+                data-e2e="health.form.hint"
+              />
+            </sk-field>
+            <sk-field
+              [label]="i18n.t('health.form.noteLabel')"
+              [help]="i18n.t('health.form.noteHelp', { name: name() })"
+            >
+              <textarea
+                skInput
+                [attr.maxlength]="maxNote"
+                [value]="f.note"
+                (input)="set({ note: value($event) })"
+                data-e2e="health.form.note"
+              ></textarea>
+            </sk-field>
+            <div class="sk-actions sk-hp-end">
+              <button skButton (click)="close()" data-e2e="health.form.cancel">{{ i18n.t('health.cancel') }}</button>
+              <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="health.form.save">
+                {{ i18n.t('health.save') }}
+              </button>
+            </div>
+          </form>
+        } @else if (!d.consentGiven) {
+          @if (d.safetyFlagOpen) {
+            <div class="sk-banner" role="status" data-e2e="health.flag.open">
+              <sk-icon name="alert" />
+              <div class="sk-grow sk-min0">
+                <span class="sk-strong">{{ i18n.t('health.data.flagStays') }}</span>
+                {{ i18n.t('health.data.flagText', { flag: i18n.t('health.flag') }) }}
+              </div>
+            </div>
+            <p class="sk-sm sk-muted sk-m0">{{ i18n.t('health.data.deleted') }}</p>
+          } @else if (d.safetyFlagClosedAt) {
+            <p class="sk-sm sk-m0" data-e2e="health.flag.gone">
+              {{ i18n.t('health.data.flagGone', { date: day(d.safetyFlagClosedAt) }) }}
+            </p>
+          } @else {
+            <p class="sk-sm sk-muted sk-m0" data-e2e="health.data.never">
+              {{ i18n.t('health.data.never', { name: name() }) }}
+            </p>
+          }
+        } @else if (nothing() && !broken()) {
+          <p class="sk-sm sk-muted sk-m0" data-e2e="health.data.empty">{{ i18n.t('health.data.empty') }}</p>
+        } @else {
+          @if (broken()) {
+            <div class="sk-banner" role="alert" data-e2e="health.broken">
+              <sk-icon name="alert" />
+              <div class="sk-grow sk-min0">
+                <span class="sk-strong">{{ i18n.t('health.data.brokenTitle', { name: name() }) }}</span>
+                {{ i18n.t('health.data.broken') }}
+              </div>
+            </div>
+          }
+          <ul class="sk-hp-list">
+            <li data-e2e="health.data.allergies">
+              <span class="sk-xs sk-muted sk-strong">{{ i18n.t('health.field.allergies') }}</span>
+              @for (a of allergies(); track a.text) {
+                <span class="sk-cluster"
+                  ><span class="sk-strong" data-e2e="health.data.allergy">{{ a.text }}</span>
+                  @if (a.lifeThreatening) {
+                    <span skChip tone="danger"><sk-icon name="alert" />{{ i18n.t('health.life') }}</span>
+                  }
+                </span>
+              } @empty {
+                <span>{{ i18n.t('health.field.nothing') }}</span>
+              }
+              <span class="sk-xs sk-muted">{{ i18n.t('health.who.allergies', { name: name() }) }}</span>
+            </li>
+            <li data-e2e="health.data.hint">
+              <span class="sk-xs sk-muted sk-strong">{{ i18n.t('health.field.hint') }}</span>
+              @if (d.emergencyHint?.unreadable) {
+                <span skChip tone="danger" class="sk-self-start"
+                  ><sk-icon name="lock" />{{ i18n.t('health.unreadable') }}</span
+                >
+              } @else {
+                <span class="sk-strong sk-wrap-anywhere">{{
+                  d.emergencyHint?.text || i18n.t('health.field.nothing')
+                }}</span>
+              }
+              <span class="sk-xs sk-muted">{{ i18n.t('health.who.hint') }}</span>
+            </li>
+            <li data-e2e="health.data.note">
+              <span class="sk-xs sk-muted sk-strong">{{ i18n.t('health.field.note') }}</span>
+              @if (d.parentsNote?.unreadable) {
+                <span skChip tone="danger" class="sk-self-start"
+                  ><sk-icon name="lock" />{{ i18n.t('health.unreadable') }}</span
+                >
+              } @else {
+                <span class="sk-strong sk-wrap-anywhere sk-hp-text">{{
+                  d.parentsNote?.text || i18n.t('health.field.nothing')
+                }}</span>
+              }
+              <span class="sk-xs sk-muted">{{ i18n.t('health.who.note', { name: name() }) }}</span>
+            </li>
+          </ul>
+          @if (broken()) {
+            <button skButton class="sk-self-start" (click)="retry()" data-e2e="health.broken.retry">
+              {{ i18n.t('health.retry') }}
+            </button>
+          }
+        }
+        <sk-save-note
+          okId="health.saved"
+          badId="health.unsaved"
+          [saved]="saved()"
+          [failed]="unsaved()"
+          [stale]="stale()"
+          (reload)="reload()"
+        />
+      </section>
+
+      <sk-emergency-contacts [studentId]="d.student?.id ?? ''" [name]="name()" />
+    </div>
+
+    <section class="sk-card sk-vstack sk-hp-side" aria-labelledby="hp-who" data-e2e="health.readers">
+      <h2 class="sk-h3 sk-m0" id="hp-who">{{ i18n.t('health.readers.title') }}</h2>
+      <dl class="sk-kv">
+        @for (r of readers(); track r.who) {
+          <dt>{{ r.who }}</dt>
+          <dd>{{ r.what }}</dd>
+        }
+      </dl>
+      <div class="sk-row sk-row--info sk-hp-info" role="note">
+        <sk-icon name="shield" /><span class="sk-grow sk-min0" data-e2e="health.readers.log">{{
+          i18n.t('health.readers.log', { dpo: dpo() })
+        }}</span>
+      </div>
+      <p class="sk-xs sk-muted sk-m0">{{ i18n.t('health.readers.mail') }}</p>
+    </section>
+  </div>
+}

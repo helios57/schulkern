@@ -95,6 +95,9 @@
           @if (halfDaysRow(); as row) {
             <li><ng-container [ngComponentOutlet]="row" /></li>
           }
+          @if (healthRow(); as row) {
+            <li><ng-container [ngComponentOutlet]="row" /></li>
+          }
           @if (invitations(); as row) {
             <li>
               <a

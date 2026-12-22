@@ -182,6 +182,8 @@ export class Shell {
     () =>
       (this.teacher() || this.session.view() === Role.ROLE_CARE_STAFF) && this.session.features().includes('learning'),
   );
+  /** The feature health is on: a teacher's menu has *Notfallkarten*, the DPO's *Zugriffe* (slice 6A.1). */
+  protected readonly health = computed(() => this.session.features().includes('health'));
   /** A student's or a guardian's view has *Module*: the week planner (slice 2B.1). */
   protected readonly planner = computed(
     () => this.session.view() === Role.ROLE_STUDENT_OS || this.session.view() === Role.ROLE_GUARDIAN,
@@ -221,6 +223,15 @@ export class Shell {
       this.kitchen() && { id: 'menu', link: '/kitchen/menu', icon: 'calendar', label: 'shell.nav.menu' },
       !this.kitchen() &&
         !this.office() && { id: 'start', link: '/', icon: 'home', label: 'shell.nav.start', exact: true },
+      // The second place: in an emergency it is never behind *Mehr*.
+      this.teacher() &&
+        this.health() && {
+          id: 'emergency',
+          link: '/health/cards',
+          icon: 'alert',
+          label: 'shell.nav.emergency',
+          short: 'shell.nav.emergency.short',
+        },
       this.office() && { id: 'overview', link: '/overview', icon: 'overview', label: 'shell.nav.overview' },
       this.office() && { id: 'people', link: '/people', icon: 'people', label: 'shell.nav.people' },
       (this.office() || this.teacher()) &&
@@ -261,6 +272,8 @@ export class Shell {
         label: 'shell.nav.settings',
         short: 'shell.nav.settings.short',
       },
+      this.dpo() &&
+        this.health() && { id: 'access', link: '/health/access', icon: 'shield', label: 'shell.nav.access' },
       this.dpo() && { id: 'audit', link: '/audit', icon: 'file', label: 'shell.nav.audit' },
     ];
     return all.filter((e) => e !== false);

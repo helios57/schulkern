@@ -51,7 +51,11 @@ export interface MyChild {
    */
   seesTimetable: boolean;
   /** Since when she has this coach, when that changed within the last 30 days (UJ-11.S4); unset otherwise. */
-  coachSince: LocalDate | undefined;
+  coachSince:
+    | LocalDate
+    | undefined;
+  /** The caller has custody of the child: she keeps the child's health data and emergency contacts (PROFILES §3, "Emergency card"). */
+  custody: boolean;
 }
 
 /**
@@ -194,6 +198,7 @@ function createBaseMyChild(): MyChild {
     hasLogin: false,
     seesTimetable: false,
     coachSince: undefined,
+    custody: false,
   };
 }
 
@@ -228,6 +233,9 @@ export const MyChild: MessageFns<MyChild> = {
     }
     if (message.coachSince !== undefined) {
       LocalDate.encode(message.coachSince, writer.uint32(82).fork()).join();
+    }
+    if (message.custody !== false) {
+      writer.uint32(88).bool(message.custody);
     }
     return writer;
   },
@@ -325,6 +333,14 @@ export const MyChild: MessageFns<MyChild> = {
             message.coachSince = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.custody = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -389,6 +405,7 @@ export const MyChild: MessageFns<MyChild> = {
         : isSet(object.coach_since)
         ? LocalDate.fromJSON(object.coach_since)
         : undefined,
+      custody: isSet(object.custody) ? globalThis.Boolean(object.custody) : false,
     };
   },
 
@@ -424,6 +441,9 @@ export const MyChild: MessageFns<MyChild> = {
     if (message.coachSince !== undefined) {
       obj.coachSince = LocalDate.toJSON(message.coachSince);
     }
+    if (message.custody !== false) {
+      obj.custody = message.custody;
+    }
     return obj;
   },
 
@@ -444,6 +464,7 @@ export const MyChild: MessageFns<MyChild> = {
     message.coachSince = (object.coachSince !== undefined && object.coachSince !== null)
       ? LocalDate.fromPartial(object.coachSince)
       : undefined;
+    message.custody = object.custody ?? false;
     return message;
   },
 };

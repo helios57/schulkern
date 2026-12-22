@@ -1,0 +1,120 @@
+// Package duty answers the two questions of REQ-CUST-GOV-004 that every emergency asks: who is on duty and who is at school today (slice 6A.1;
+// AUTH-AND-SECURITY §3, *Facts of the safety features*). On duty is, on a school day, every teacher and every substitute in her window, without a
+// look at a timetable. At school today is, on a school day, every enrolled student who is not reported absent for the whole day. Absences and
+// substitutions belong to features that can be off, so they are asked through interfaces: without a source nobody is absent and nobody stands
+// in for anyone.
+package duty
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+)
+
+// Querier reads in a transaction or the pool.
+type Querier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// Absences knows who is reported absent for the whole of a day.
+type Absences interface {
+	AbsentAllDay(ctx context.Context, db Querier, day time.Time) (studentIDs []string, err error)
+}
+
+// Substitutions knows for whom somebody stands in at an instant: the students of the class teachers and coaches she replaces.
+type Substitutions interface {
+	StandsInFor(ctx context.Context, db Querier, at time.Time, userID string) (studentIDs []string, err error)
+}
+
+// Teaching knows whom somebody teaches on a day: the students of her lessons, whatever their class.
+type Teaching interface {
+	Teaches(ctx context.Context, db Querier, day time.Time, userID, studentID string) (bool, error)
+}
+
+// Hooks are the sources of the enabled features, set once at start (feature.Registrar) and read-only afterwards. The zero value and nil know
+// nothing.
+type Hooks struct {
+	Absences      Absences
+	Substitutions Substitutions
+	Teaching      Teaching
+}
+
+// DayOf is the school's date in Zurich of an instant.
+func DayOf(at time.Time) time.Time {
+	at = at.In(clock.Zurich)
+	return time.Date(at.Year(), at.Month(), at.Day(), 0, 0, 0, 0, time.UTC)
+}
+
+// SchoolDay reports whether the day is one: Monday to Friday, in a school year, no holiday.
+func SchoolDay(ctx context.Context, db Querier, day time.Time) (bool, error) {
+	if w := day.Weekday(); w == time.Saturday || w == time.Sunday {
+		return false, nil
+	}
+	var ok bool
+	if err := db.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM academic_years WHERE period @> $1::date)
+		   AND NOT EXISTS (SELECT 1 FROM school_holidays WHERE $1::date BETWEEN first_day AND last_day)`, day.Format(time.DateOnly)).Scan(&ok); err != nil {
+		return false, fmt.Errorf("duty: reading the calendar: %w", err)
+	}
+	return ok, nil
+}
+
+// StandsInFor returns the students of those the person stands in for now.
+func (h *Hooks) StandsInFor(ctx context.Context, db Querier, at time.Time, userID string) ([]string, error) {
+	if h == nil || h.Substitutions == nil {
+		return nil, nil
+	}
+	return h.Substitutions.StandsInFor(ctx, db, at, userID)
+}
+
+// Teaches reports whether the person teaches the student on the day.
+func (h *Hooks) Teaches(ctx context.Context, db Querier, day time.Time, userID, studentID string) (bool, error) {
+	if h == nil || h.Teaching == nil {
+		return false, nil
+	}
+	return h.Teaching.Teaches(ctx, db, day, userID, studentID)
+}
+
+// OnDuty reports whether the person is on duty now: a teacher on a school day, or a substitute in her window.
+func (h *Hooks) OnDuty(ctx context.Context, db Querier, at time.Time, s authz.Subject) (bool, error) {
+	ok, err := SchoolDay(ctx, db, DayOf(at))
+	if err != nil || !ok || s.UserID == "" {
+		return false, err
+	}
+	if s.Roles.Has(authz.RoleTeacher) {
+		return true, nil
+	}
+	whom, err := h.StandsInFor(ctx, db, at, s.UserID)
+	return len(whom) > 0, err
+}
+
+// AtSchool returns the students who are at school on the day, by ID; nobody on a day without school.
+func (h *Hooks) AtSchool(ctx context.Context, db Querier, day time.Time) ([]string, error) {
+	ok, err := SchoolDay(ctx, db, day)
+	if err != nil || !ok {
+		return nil, err
+	}
+	rows, err := db.Query(ctx, `SELECT student_id::text FROM student_enrollments WHERE active_period @> $1::date ORDER BY student_id`, day.Format(time.DateOnly))
+	if err != nil {
+		return nil, fmt.Errorf("duty: reading the students: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("duty: reading the students: %w", err)
+	}
+	if h == nil || h.Absences == nil {
+		return ids, nil
+	}
+	absent, err := h.Absences.AbsentAllDay(ctx, db, day)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(ids, func(id string) bool { return slices.Contains(absent, id) }), nil
+}

@@ -43,7 +43,7 @@ a{color:inherit}
     <div class="sk-cols">
       <div class="sk-vstack" style="flex: 3 1 420px; gap: 14px">
         <section class="sk-card sk-vstack" aria-labelledby="hp-t-cons">
-          <h2 class="sk-h3" id="hp-t-cons">Einwilligungen</h2>
+          <h2 class="sk-h3" id="hp-t-cons">Einwilligung</h2>
           <ul style="list-style: none; margin: 0; padding: 0">
             <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0">
               <div style="flex: 1 1 200px; min-width: 0"><div class="sk-strong">Gesundheitsangaben</div><div class="sk-xs sk-muted sk-num">{{consMeta}}</div></div>
@@ -51,14 +51,14 @@ a{color:inherit}
               <sc-if value="{{canRevoke}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn" onClick="{{askRevoke}}" aria-label="Einwilligung für Gesundheitsangaben zurückziehen">Zurückziehen</button></sc-if>
               <sc-if value="{{noConsent}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn sk-btn--primary" onClick="{{give}}">Einwilligung erteilen</button></sc-if>
             </li>
-            <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--sk-border)"><div style="flex: 1 1 200px; min-width: 0"><div class="sk-strong">Fotos</div><div class="sk-xs sk-muted">unabhängig von den Gesundheitsangaben</div></div><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Abgelehnt</span></li>
-            <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--sk-border)"><div style="flex: 1 1 200px; min-width: 0"><div class="sk-strong">Ausflüge</div><div class="sk-xs sk-muted sk-num">erteilt am 17.08.2026 von {{consBy}}</div></div><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Erteilt</span></li>
           </ul>
+          <sc-if value="{{scope}}" hint-placeholder-val="{{ false }}"><p class="sk-xs sk-muted" style="margin: 0">Sie gilt nur für Allergien, Notfallhinweis und Notiz. Fotos, Ausflüge und Microsoft 365 haben je eine eigene Einwilligung.</p></sc-if>
+          <p class="sk-xs sk-muted" style="margin: 0">Ab OS 7 darf {{kid}} die Einwilligung auch selbst geben und zurückziehen. Was {{kid}} dann zurückzieht, kann nur {{kid}} wieder geben.</p>
         </section>
 
         <sc-if value="{{asking}}" hint-placeholder-val="{{ false }}">
           <section class="sk-sheet" role="dialog" aria-labelledby="hp-t-ask" style="display: flex; flex-direction: column; gap: 12px; border-color: var(--sk-danger)">
-            <h2 class="sk-h3" id="hp-t-ask">Einwilligung für Leos Gesundheitsangaben zurückziehen?</h2>
+            <h2 class="sk-h3" id="hp-t-ask">Einwilligung für die Gesundheitsangaben von Leo zurückziehen?</h2>
             <ul class="sk-sm" style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px">
               <li>Allergie, Notfallhinweis und Notiz sieht ab sofort niemand mehr. Sie werden gelöscht.</li>
               <li>Weil die Allergie lebensbedrohlich ist, bleibt für Küche, Lehrpersonen und Betreuung nur der Hinweis <span class="sk-strong">«Sicherheitskritische Allergie: Eltern kontaktieren»</span>, bis die Schulleitung mit dir gesprochen hat.</li>
@@ -93,10 +93,11 @@ a{color:inherit}
           </sc-if>
           <sc-if value="{{edit}}" hint-placeholder-val="{{ false }}">
             <form class="sk-form">
-              <div class="sk-field"><label class="sk-label" for="hp-tag">Allergie oder Unverträglichkeit</label><select class="sk-input" id="hp-tag"><option selected>Erdnüsse</option><option>Milch</option><option>Weizen</option><option>Andere</option></select><div class="sk-help">Sehen auch Küche und Betreuung.</div></div>
+              <div class="sk-field"><label class="sk-label" for="hp-tag">Allergie oder Unverträglichkeit</label><select class="sk-input" id="hp-tag"><option selected>Erdnüsse</option><option>Milch (mit Laktose)</option><option>Glutenhaltiges Getreide</option><option>Hartschalenobst (Nüsse)</option></select><div class="sk-help">Sehen auch Küche und Betreuung. Nicht in der Liste, zum Beispiel Bienenstiche? Schreib es in den Notfallhinweis.</div></div>
               <label class="sk-check"><input type="checkbox" checked><span>Lebensbedrohlich (Anaphylaxie)</span></label>
+              <button type="button" class="sk-btn" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Allergie hinzufügen</button>
               <div class="sk-field"><label class="sk-label" for="hp-hint">Notfallhinweis</label><input class="sk-input" id="hp-hint" type="text" autocomplete="off" value="EpiPen im Rucksack"><div class="sk-help">Nur was Helfende im Notfall brauchen: welches Medikament, wo es ist, wen sie anrufen. Lesen können ihn Leos Klassenlehrperson und Coach, der Hort, die Leitung eines Ausflugs, im Notfall jede Lehrperson im Dienst und das Sekretariat, wenn es die Notfallkarten druckt.</div></div>
-              <div class="sk-field"><label class="sk-label" for="hp-note">Notiz (freiwillig)</label><textarea class="sk-input" id="hp-note" value="Kinderallergologe, jährliche Kontrolle"></textarea><div class="sk-help">Lesen nur Leos Klassenlehrperson und Coach, nie Hort, Ausflug oder Sekretariat. Wird verschlüsselt gespeichert.</div></div>
+              <div class="sk-field"><label class="sk-label" for="hp-note">Notiz (freiwillig)</label><textarea class="sk-input" id="hp-note" value="Kinderallergologe, jährliche Kontrolle"></textarea><div class="sk-help">Lesen nur Leos Klassenlehrperson und Coach, im Einzelfall und mit Grund die Schulleitung, nie Hort, Ausflug oder Sekretariat. Wird verschlüsselt gespeichert.</div></div>
               <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{keep}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{keep}}">Speichern</button></div>
             </form>
           </sc-if>
@@ -105,7 +106,7 @@ a{color:inherit}
         <section class="sk-card sk-vstack" aria-labelledby="hp-t-cont">
           <h2 class="sk-h3" id="hp-t-cont">Notfallkontakte</h2>
           <sc-if value="{{noWait}}" hint-placeholder-val="{{ true }}">
-<p class="sk-sm sk-muted" style="margin: 0">Die Schule ruft in dieser Reihenfolge an.</p>
+<p class="sk-sm sk-muted" style="margin: 0">Die Schule ruft in dieser Reihenfolge an. Dafür braucht es keine Einwilligung. Eltern mit Sorgerecht stehen immer auf der Liste, mit den Nummern, die die Schule von ihnen hat.</p>
 </sc-if><sc-if value="{{waits}}" hint-placeholder-val="{{ true }}">
 <div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Die Schule prüft deine Änderung und ruft dich an.</span> Bis dahin ruft sie in der bisherigen Reihenfolge an.</div></div></div>
 </sc-if>
@@ -121,7 +122,7 @@ a{color:inherit}
           <sc-if value="{{addContact}}" hint-placeholder-val="{{ false }}">
             <form class="sk-form">
               <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="hp-cn">Name</label><input class="sk-input" id="hp-cn" type="text" autocomplete="off" value="Ruth Keller"></div><div class="sk-field"><label class="sk-label" for="hp-cr">Beziehung</label><input class="sk-input" id="hp-cr" type="text" autocomplete="off" value="Grossmutter"></div>
-              <div class="sk-field"><label class="sk-label" for="hp-cp">Telefon</label><input class="sk-input sk-num" id="hp-cp" type="tel" autocomplete="off" value="+41 44 000 33 44"></div><div class="sk-field"><label class="sk-label" for="hp-co">Reihenfolge</label><select class="sk-input" id="hp-co"><option>zuerst</option><option selected>nach Mirjam Keller</option></select></div></div>
+              <div class="sk-field"><label class="sk-label" for="hp-cp">Telefon</label><input class="sk-input sk-num" id="hp-cp" type="tel" autocomplete="off" value="044 000 33 44"></div><div class="sk-field"><label class="sk-label" for="hp-cp2">Zweites Telefon (freiwillig)</label><input class="sk-input sk-num" id="hp-cp2" type="tel" autocomplete="off"></div><div class="sk-field"><label class="sk-label" for="hp-co">Reihenfolge</label><select class="sk-input" id="hp-co"><option>zuerst</option><option selected>nach Mirjam Keller</option></select></div></div>
               <label class="sk-check"><input type="checkbox" checked><span>Darf Leo abholen</span></label>
               <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{keep}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{keep}}">Speichern</button></div>
             </form>
@@ -133,14 +134,15 @@ a{color:inherit}
         <h2 class="sk-h3" id="hp-t-who">Wer darf was lesen</h2>
         <dl class="sk-kv">
           <dt>Eltern mit Sorgerecht</dt><dd>alles</dd>
+          <dt>{{kid}} selbst, mit eigener Anmeldung</dt><dd>alles</dd>
           <dt>Klassenlehrperson und Coach</dt><dd>Notfallkarte und Notiz</dd>
           <dt>Vertretung</dt><dd>Notfallkarte, während ihres Einsatzes</dd>
           <dt>Hort</dt><dd>Notfallkarte, an den Tagen, an denen {{kid}} dort ist. Im Notfall öffnet sie sich auf dem Tablet des Horts ohne Anmeldung</dd>
           <dt>Jede Lehrperson im Dienst</dt><dd>Notfallkarte, nur im Notfall, auf ihrem eigenen Telefon</dd>
           <dt>Leitung eines Ausflugs</dt><dd>Notfallkarte, bis der Ausflug beendet ist, längstens bis Mitternacht</dd>
           <dt>Sekretariat</dt><dd>Notfallkarte, um sie für den Notfall zu drucken</dd>
-          <dt>Andere Lehrpersonen und Küche</dt><dd>sonst nur die Allergie</dd>
-          <dt>Schulleitung</dt><dd>nur im Einzelfall, mit Grund</dd>
+          <dt>Andere Lehrpersonen von {{kid}} und Küche</dt><dd>sonst nur die Allergien</dd>
+          <dt>Schulleitung</dt><dd>alles, aber nur im Einzelfall und mit Grund</dd>
           <dt>Finanzen und alle anderen</dt><dd>nichts</dd>
         </dl>
         <div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg><span style="flex: 1; min-width: 0">Jeder Zugriff auf Notfallkarte und Notiz wird protokolliert: wer, wann, was und wozu. Öffnet das Tablet des Horts die Notfallkarte, steht zuerst das Gerät da und danach der Name. Öffnet jemand die Notfallkarte im Notfall, bekommst du sofort eine Mitteilung, ohne Angabe zur Gesundheit. Das Protokoll liest nur Marc Bühler (Datenschutz). Niemand kann es ändern.</span></div>
@@ -171,8 +173,8 @@ class Component extends DCLogic {
     };
 
     const W = is('Kontakt wartet auf die Schule');
-    const M = { name: 'Mirjam Keller', meta: 'Mutter · +41 79 000 11 22', pickup: false }, R = { name: 'Ruth Keller', meta: 'Grossmutter · +41 44 000 33 44', pickup: true };
-    const list = W ? [{ name: 'Paul Wyss', meta: 'Grossvater · +41 44 000 33 68', wait: true, waitText: 'Neu, wartet' }, { name: 'Sandra Wyss', meta: 'Mutter · +41 79 000 43 44' }, { name: 'Eva Stalder', meta: 'Tante · +41 79 000 43 46', wait: true, waitText: 'Entfernen, wartet' }] : is('Kontakt hinzufügen', 'Ohne Einwilligung') ? [M] : (st.order === 'mr' ? [M, R] : [R, M]);
+    const M = { name: 'Mirjam Keller', meta: 'Elternteil · +41 79 000 11 22', pickup: false, parent: true }, R = { name: 'Ruth Keller', meta: 'Grossmutter · +41 44 000 33 44', pickup: true };
+    const list = W ? [{ name: 'Paul Wyss', meta: 'Grossvater · +41 44 000 33 68', wait: true, waitText: 'Neu, wartet' }, { name: 'Sandra Wyss', meta: 'Elternteil · +41 79 000 43 44', parent: true }, { name: 'Eva Stalder', meta: 'Tante · +41 79 000 43 46', wait: true, waitText: 'Entfernen, wartet' }] : is('Kontakt hinzufügen', 'Ohne Einwilligung') ? [M] : (st.order === 'mr' ? [M, R] : [R, M]);
     const me = W ? Object.assign({}, PEOPLE['mk'], { who: 'Reto Wyss', ini: 'RW' }) : PEOPLE['mk'];
     return {
       hue: this.props.hue ?? 220,
@@ -181,8 +183,8 @@ class Component extends DCLogic {
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1440px',
       who: me.who, ini: me.ini, roleName: me.roleName, menu: me.menu.map((x) => Object.assign({ cur: x.href === (me.menu[0].href) ? 'page' : 'false' }, x)),
       given: is('Ausgefüllt', 'Angabe erfassen', 'Kontakt hinzufügen', 'Einwilligung zurückziehen', 'Nicht lesbar'),
-      never: is('Ohne Einwilligung') || W, waits: W, noWait: !W, consBy: W ? 'Sandra Wyss' : 'Mirjam Keller', kidsTwo: !W, kid: W ? 'Mael' : 'Leo', kidLine: W ? 'Mael Wyss, 4. Klasse' : 'Leo Keller, 3. Klasse',
-      revoked: is('Zurückgezogen', 'Hinweis geklärt'),
+      never: is('Ohne Einwilligung') || W, waits: W, noWait: !W, kidsTwo: !W, kid: W ? 'Mael' : 'Leo', kidLine: W ? 'Mael Wyss, 4. Klasse' : 'Leo Keller, 3. Klasse',
+      revoked: is('Zurückgezogen', 'Hinweis geklärt'), scope: !W && !is('Ohne Einwilligung'),
       filled: is('Ausgefüllt', 'Kontakt hinzufügen', 'Einwilligung zurückziehen'),
       edit: is('Angabe erfassen'),
       addContact: is('Kontakt hinzufügen'),
@@ -192,13 +194,13 @@ class Component extends DCLogic {
       flagStays: is('Zurückgezogen'),
       flagGone: is('Hinweis geklärt'),
       noConsent: W || is('Ohne Einwilligung', 'Zurückgezogen', 'Hinweis geklärt'), noAdd: !is('Kontakt hinzufügen'),
-      consMeta: W || is('Ohne Einwilligung') ? 'Allergien, Notfallhinweise und Notizen' : (is('Zurückgezogen', 'Hinweis geklärt') ? 'zurückgezogen am 18.11.2026 von Mirjam Keller' : 'erteilt am 16.11.2026 von Mirjam Keller'),
+      consMeta: W || is('Ohne Einwilligung') ? 'Sie gilt nur für Allergien, Notfallhinweis und Notiz. Fotos, Ausflüge und Microsoft 365 haben je eine eigene Einwilligung.' : (is('Zurückgezogen', 'Hinweis geklärt') ? 'zurückgezogen am 18.11.2026 von Mirjam Keller' : 'erteilt am 16.11.2026 von Mirjam Keller'),
       data: [
-        { k: 'Allergie', v: 'Erdnüsse (Anaphylaxie)', danger: true, who: 'Leos Lehrpersonen, Küche, Betreuung, Sekretariat' },
-        { k: 'Notfallhinweis', v: 'EpiPen im Rucksack', danger: false, who: 'Notfallkarte: Klassenlehrperson, Coach, Vertretung, Hort, Leitung eines Ausflugs, im Notfall jede Lehrperson im Dienst, Sekretariat' },
-        { k: 'Notiz', v: 'Kinderallergologe, jährliche Kontrolle', danger: false, who: 'Leos Klassenlehrperson und Coach' }
+        { k: 'Allergien und Unverträglichkeiten', v: 'Erdnüsse (Anaphylaxie)', danger: true, who: 'Lesen: die Lehrpersonen von Leo, Küche, Betreuung, Sekretariat und Schulleitung' },
+        { k: 'Notfallhinweis', v: 'EpiPen im Rucksack', danger: false, who: 'Notfallkarte: Klassenlehrperson, Coach, Vertretung, Hort, Leitung eines Ausflugs, im Notfall jede Lehrperson im Dienst, Sekretariat; im Einzelfall die Schulleitung' },
+        { k: 'Notiz', v: 'Kinderallergologe, jährliche Kontrolle', danger: false, who: 'Lesen nur Klassenlehrperson und Coach von Leo, im Einzelfall und mit Grund die Schulleitung' }
       ],
-      contacts: list.map((c, i) => Object.assign({ n: String(i + 1), down: i > 0, removable: list.length > 1, upLabel: c.name + ' nach oben', rmLabel: c.name + ' entfernen', pickup: false, wait: false, waitText: '' }, c)),
+      contacts: list.map((c, i) => Object.assign({ n: String(i + 1), down: i > 0, removable: list.length > 1 && !c.parent, upLabel: c.name + ' nach oben', rmLabel: c.name + ' entfernen', pickup: false, wait: false, waitText: '' }, c)),
       swap: () => this.setState({ order: st.order === 'mr' ? 'rm' : 'mr' }),
       askRevoke: go('Einwilligung zurückziehen'), give: go('Angabe erfassen'), keep: go('Ausgefüllt'), revoke: go('Zurückgezogen'), toEdit: go('Angabe erfassen'), toAdd: go('Kontakt hinzufügen')
     };

@@ -13,7 +13,7 @@
 //       real-time waiting (the poll interval of a loop, a backoff) is clock.Wait(ctx, d), the one
 //         timer of the release binary. It ends with its context.
 //     What none of the three serves stands in ALLOWED below with its reason (today: SystemClock,
-//     the one reader of the system clock, and clock.Wait, the one timer). Tests may use the clock
+//     the one reader of the system clock, clock.Wait, the one timer, and one line of the schema `audit`). Tests may use the clock
 //     and timers for deadlines (select { case <-done: case <-time.After(…): t.Fatal }), but never
 //     time.Sleep or clock.Wait: a fixed wait is slow when it is long enough and flaky when it is
 //     not (AGENTS.md §6.1). A test of a loop that waits runs under testing/synctest, where time
@@ -58,6 +58,12 @@ const ALLOWED = [
     file: 'backend/internal/clock/wait.go',
     call: 'NewTimer',
     reason: 'clock.Wait: the one timer, for real-time waiting',
+  },
+  {
+    file: 'backend/internal/core/accesslog/audit.sql',
+    call: 'clock_timestamp',
+    reason:
+      'audit.database_time(): no entry of the access log ahead of the clock, no pruning of its last year; both hold against the app, which gives every other instant',
   },
 ];
 const allowed = (file, call) => ALLOWED.some((entry) => entry.file === file && entry.call === call);
@@ -163,9 +169,15 @@ for (const file of walk(backend)) {
   const source = readFileSync(file, 'utf8');
   if (name.endsWith('.sql')) {
     sqlFiles++;
+    // An allowed file may read the clock at one place.
+    let once = allowed(name, 'clock_timestamp');
     source.split('\n').forEach((line, i) => {
-      if (SQL_CLOCK.test(line.replace(/--.*$/, '').replace(ALLOWED_ID_DEFAULT, '')))
-        problems.push(`${name}:${i + 1}: the database clock; pass the instant as a parameter`);
+      let sql = line.replace(/--.*$/, '').replace(ALLOWED_ID_DEFAULT, '');
+      if (once && sql.includes('clock_timestamp()')) {
+        sql = sql.replace('clock_timestamp()', '');
+        once = false;
+      }
+      if (SQL_CLOCK.test(sql)) problems.push(`${name}:${i + 1}: the database clock; pass the instant as a parameter`);
     });
   } else if (name.endsWith('.go')) {
     const test = name.endsWith('_test.go');

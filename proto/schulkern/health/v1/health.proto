@@ -1,0 +1,539 @@
+// HealthService and HealthAccessLogService: the health data of the students with the consent of the family, the emergency card, and the log
+// of every access (feature health, milestone 6A; REQ-CUST-GOV-004, REQ-CUST-GOV-005, REQ-TECH-SEC-005, REQ-TECH-SEC-006, REQ-TECH-SEC-013;
+// UJ-06.S1, S20, S21, S27, S60, E1, E2, E5, E7, E20, E21, E60). The emergency hint and the parents' note are the health tier: stored
+// sealed, every access an entry of the log, refused ones too. The allergies are a projection of core that the consent opens and closes.
+// No answer of a command carries a content, so none is kept with its idempotency key.
+syntax = "proto3";
+
+package schulkern.health.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/contacts.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1;healthv1";
+
+// Authorization (PROFILES §3): "Emergency card", "Full health profile", "Diet/allergen tags" and "Close the to-do after a revoked health
+// consent". A guardian with custody and the student herself read and keep the data without a second factor; staff confirm with the second
+// factor, except in an emergency. A refusal is an entry of the log.
+service HealthService {
+  // Reads the page *Gesundheit und Notfall* of a child: the consent, the allergies, the hint and the note. INVALID_ARGUMENT "student_id";
+  // PERMISSION_DENIED "student" for anyone but a guardian with custody and the student herself, also for an unknown student.
+  rpc GetHealthProfile(GetHealthProfileRequest) returns (GetHealthProfileResponse);
+  // Gives the consent to the health data. An open to-do after an earlier revocation is closed by it. INVALID_ARGUMENT "student_id" or
+  // "idempotency_key"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "given" when it is given already, "student_revoked" for a guardian
+  // when the student revoked it herself and is old enough to decide. The student is told when a guardian gave it.
+  rpc GiveHealthConsent(GiveHealthConsentRequest) returns (GiveHealthConsentResponse);
+  // Revokes the consent: allergies, hint and note are deleted in the same moment. When an allergy was life-threatening, the safety flag
+  // stays until a school admin has talked to the parents, and every school admin is told, without a health detail. INVALID_ARGUMENT
+  // "student_id" or "idempotency_key"; PERMISSION_DENIED "student"; FAILED_PRECONDITION "not_given" when there is none.
+  // The student is told when a guardian revoked it.
+  rpc RevokeHealthConsent(RevokeHealthConsentRequest) returns (RevokeHealthConsentResponse);
+  // Asks the student to give the consent again that she revoked herself: a notice to her, at most one a day from the same guardian.
+  // INVALID_ARGUMENT "student_id" or "idempotency_key"; PERMISSION_DENIED "student" for anyone but a guardian with custody;
+  // FAILED_PRECONDITION "not_revoked_by_student" when a guardian may give it, "student_account" while the student cannot sign in.
+  rpc AskForHealthConsent(AskForHealthConsentRequest) returns (AskForHealthConsentResponse);
+  // Saves the allergies, the hint and the note; an empty text removes the field. INVALID_ARGUMENT "student_id", "allergies" (an unknown
+  // group, or one twice), "emergency_hint" (more than 300 characters), "parents_note" (more than 1000) or "idempotency_key";
+  // PERMISSION_DENIED "student"; FAILED_PRECONDITION "no_consent" without the consent, "unreadable" while a stored field does not open;
+  // ABORTED "stale" when somebody else saved meanwhile.
+  rpc SaveHealthData(SaveHealthDataRequest) returns (SaveHealthDataResponse);
+  // Reads what the student's page shows a teacher of the student and the office: the allergies or the safety flag, no health tier, and
+  // what the caller may open. INVALID_ARGUMENT "student_id"; PERMISSION_DENIED "student" for everyone else.
+  rpc GetHealthSummary(GetHealthSummaryRequest) returns (GetHealthSummaryResponse);
+  // Lists the students whose emergency card the teacher opens: those of her class, her coachees and those she stands in for today.
+  // PERMISSION_DENIED for everyone but a teacher.
+  rpc ListEmergencyCards(ListEmergencyCardsRequest) returns (ListEmergencyCardsResponse);
+  // Opens the emergency card of a student: allergies, hint and contacts, not the note. INVALID_ARGUMENT "student_id"; PERMISSION_DENIED
+  // "student" for anyone but the class teacher, the coach and their substitute; FAILED_PRECONDITION "STEP_UP_REQUIRED" without a second
+  // factor of the last ten minutes.
+  rpc OpenEmergencyCard(OpenEmergencyCardRequest) returns (OpenEmergencyCardResponse);
+  // Opens the parents' note, an access of its own. INVALID_ARGUMENT "student_id"; PERMISSION_DENIED "student" for anyone but the class
+  // teacher and the coach (a substitute and a coach's deputy too); FAILED_PRECONDITION "STEP_UP_REQUIRED".
+  rpc ReadParentsNote(ReadParentsNoteRequest) returns (ReadParentsNoteResponse);
+  // A school admin reads allergies, hint and note in a single case. The reason stands in the log. INVALID_ARGUMENT "student_id" or
+  // "reason" (empty or more than 200 characters); PERMISSION_DENIED for everyone else; NOT_FOUND "student"; FAILED_PRECONDITION
+  // "STEP_UP_REQUIRED".
+  rpc ReadHealthInSingleCase(ReadHealthInSingleCaseRequest) returns (ReadHealthInSingleCaseResponse);
+  // *Notfall*: lists the students who are at school today, for a teacher or substitute on duty. PERMISSION_DENIED "not_on_duty" for
+  // everyone else and on a day without school.
+  rpc ListStudentsInEmergency(ListStudentsInEmergencyRequest) returns (ListStudentsInEmergencyResponse);
+  // *Notfall*: opens the emergency card of a student who is at school today, for a teacher or substitute on duty, without the second
+  // factor. Every school admin is told that a card was opened, and the guardians with custody that it was their child's, all without a health
+  // detail. INVALID_ARGUMENT "student_id" or "idempotency_key"; PERMISSION_DENIED "not_on_duty", or "student" for one who is not at school
+  // today.
+  rpc OpenEmergencyCardInEmergency(OpenEmergencyCardInEmergencyRequest) returns (OpenEmergencyCardInEmergencyResponse);
+  // Lists the open to-dos after a revoked consent. The school admin alone; PERMISSION_DENIED for everyone else.
+  rpc ListSafetyFlags(ListSafetyFlagsRequest) returns (ListSafetyFlagsResponse);
+  // Closes a to-do after the talk with the parents: the safety flag goes, and whoever revoked is told. INVALID_ARGUMENT "flag_id" or
+  // "idempotency_key"; PERMISSION_DENIED for everyone but a school admin; NOT_FOUND "flag"; FAILED_PRECONDITION "talk_required" without the
+  // confirmation, "closed" when it is closed already.
+  rpc CloseSafetyFlag(CloseSafetyFlagRequest) returns (CloseSafetyFlagResponse);
+}
+
+// Authorization (PROFILES §3, "Health-data access log"): R + verify for the DPO, denied for everyone else, the school admin included.
+service HealthAccessLogService {
+  // Lists the accesses, newest first, with the latest check of the chain. The look is an entry too. INVALID_ARGUMENT "from" or "to" (no
+  // date, or the first after the last); PERMISSION_DENIED for everyone but the DPO.
+  rpc ListHealthAccess(ListHealthAccessRequest) returns (ListHealthAccessResponse);
+  // Checks the whole chain now. A break is mailed to the operator and the DPO once. PERMISSION_DENIED for everyone but the DPO.
+  rpc CheckAccessLog(CheckAccessLogRequest) returns (CheckAccessLogResponse);
+}
+
+// The 14 allergen groups of the Swiss food information ordinance (LIV), in its order: what a kitchen declares.
+enum Allergen {
+  // Never sent.
+  ALLERGEN_UNSPECIFIED = 0;
+  // Cereals containing gluten.
+  ALLERGEN_GLUTEN = 1;
+  // Crustaceans.
+  ALLERGEN_CRUSTACEANS = 2;
+  // Eggs.
+  ALLERGEN_EGGS = 3;
+  // Fish.
+  ALLERGEN_FISH = 4;
+  // Peanuts.
+  ALLERGEN_PEANUTS = 5;
+  // Soybeans.
+  ALLERGEN_SOYBEANS = 6;
+  // Milk, lactose included.
+  ALLERGEN_MILK = 7;
+  // Tree nuts.
+  ALLERGEN_NUTS = 8;
+  // Celery.
+  ALLERGEN_CELERY = 9;
+  // Mustard.
+  ALLERGEN_MUSTARD = 10;
+  // Seeds, as in tahini and hummus.
+  ALLERGEN_SEEDS = 11;
+  // Sulphur dioxide and sulphites.
+  ALLERGEN_SULPHITES = 12;
+  // Lupin.
+  ALLERGEN_LUPIN = 13;
+  // Molluscs.
+  ALLERGEN_MOLLUSCS = 14;
+}
+
+// An allergy or intolerance.
+message Allergy {
+  // The allergen group.
+  Allergen allergen = 1;
+  // A reaction is life-threatening (anaphylaxis).
+  bool life_threatening = 2;
+}
+
+// A field of the health tier. A field that cannot be opened is never shown as empty.
+message SealedText {
+  // The text, empty when there is none and when it is unreadable.
+  string text = 1;
+  // Something is stored that does not open now: a missing key or a damaged value. The operator is told.
+  bool unreadable = 2;
+}
+
+// A student as the pages of the feature name her.
+message HealthStudent {
+  // The id of the student (UUID).
+  string id = 1;
+  // Her first name.
+  string first_name = 2;
+  // Her last name.
+  string last_name = 3;
+  // The name of her class, empty when she has none today.
+  string class_name = 4;
+  // Her grade (0 playgroup, 1 to 11 HarmoS, 12 the 10th year); meaningless without a class.
+  int32 grade = 5;
+  // Her birth date, unset when unknown or not needed.
+  schulkern.common.v1.LocalDate birth_date = 6;
+  // The name of her coach, empty for none.
+  string coach_name = 7;
+}
+
+// Asks for the page of a child.
+message GetHealthProfileRequest {
+  // The id of the student (UUID); empty for the caller's own (a student with a login).
+  string student_id = 1;
+}
+
+// The page *Gesundheit und Notfall*.
+message GetHealthProfileResponse {
+  // The child.
+  HealthStudent student = 1;
+  // The consent stands.
+  bool consent_given = 2;
+  // When the consent was given or, when it does not stand, revoked; unset when there never was one.
+  google.protobuf.Timestamp consent_at = 3;
+  // Who gave or revoked it.
+  string consent_by_name = 4;
+  // The allergies, in the order of the groups.
+  repeated Allergy allergies = 5;
+  // The emergency hint.
+  SealedText emergency_hint = 6;
+  // The parents' note.
+  SealedText parents_note = 7;
+  // The version of the data; SaveHealthData sends the one it saw.
+  int64 row_version = 8;
+  // The safety flag stays until a school admin has talked to the parents.
+  bool safety_flag_open = 9;
+  // When the safety flag was closed after the talk; unset otherwise.
+  google.protobuf.Timestamp safety_flag_closed_at = 10;
+  // The names of the data protection officers, who alone read the log.
+  repeated string dpo_names = 11;
+  // The caller may give, revoke and save: a guardian with custody, the student herself only from the grade the school set.
+  bool can_change = 12;
+  // The student is old enough to decide herself.
+  bool decides_alone = 13;
+  // The grade from which a student decides herself (HarmoS; a setting of the school).
+  int32 decides_from_grade = 14;
+  // The student revoked the consent herself and is old enough to decide: only she gives it again.
+  bool revoked_by_student = 15;
+  // The student can sign in, so she can be asked; while she cannot, the way is through the school.
+  bool student_reachable = 16;
+}
+
+// Gives the consent.
+message GiveHealthConsentRequest {
+  // The key of the command (UUID).
+  string idempotency_key = 1;
+  // The id of the student (UUID).
+  string student_id = 2;
+}
+
+// The consent is given; the page loads again.
+message GiveHealthConsentResponse {}
+
+// Asks the student for the consent she revoked.
+message AskForHealthConsentRequest {
+  // The key of the command (UUID).
+  string idempotency_key = 1;
+  // The id of the student (UUID).
+  string student_id = 2;
+}
+
+// The student has the notice.
+message AskForHealthConsentResponse {}
+
+// Revokes the consent.
+message RevokeHealthConsentRequest {
+  // The key of the command (UUID).
+  string idempotency_key = 1;
+  // The id of the student (UUID).
+  string student_id = 2;
+}
+
+// The consent is revoked and the data deleted; the page loads again.
+message RevokeHealthConsentResponse {}
+
+// Saves the health data of a child.
+message SaveHealthDataRequest {
+  // The key of the command (UUID).
+  string idempotency_key = 1;
+  // The id of the student (UUID).
+  string student_id = 2;
+  // The version on the screen.
+  int64 row_version = 3;
+  // The allergies, each group once.
+  repeated Allergy allergies = 4;
+  // The hint, at most 300 characters.
+  string emergency_hint = 5;
+  // The note, at most 1000 characters.
+  string parents_note = 6;
+}
+
+// The data is saved.
+message SaveHealthDataResponse {
+  // The version of the data now.
+  int64 row_version = 1;
+  // When it was saved.
+  google.protobuf.Timestamp saved_at = 2;
+}
+
+// Asks for what the student's page shows.
+message GetHealthSummaryRequest {
+  // The id of the student (UUID).
+  string student_id = 1;
+}
+
+// What the student's page shows.
+message GetHealthSummaryResponse {
+  // The allergies the consent covers.
+  repeated Allergy allergies = 1;
+  // Only the safety flag is left after a revoked consent: *Sicherheitskritische Allergie: Eltern kontaktieren*.
+  bool safety_flag = 2;
+  // The caller opens the emergency card (class teacher, coach, substitute).
+  bool can_open_card = 3;
+  // The caller reads in a single case with a reason (school admin).
+  bool can_read_single_case = 4;
+}
+
+// Asks for the students of a teacher.
+message ListEmergencyCardsRequest {}
+
+// The students of the teacher.
+message ListEmergencyCardsResponse {
+  // The students, by first name.
+  repeated EmergencyCardRow rows = 1;
+  // The caller is on duty today: she may open any card with *Notfall*.
+  bool on_duty = 2;
+}
+
+// A student in the teacher's list.
+message EmergencyCardRow {
+  // The student.
+  HealthStudent student = 1;
+  // She is in the teacher's own class.
+  bool own_class = 2;
+  // She is the teacher's coachee.
+  bool coachee = 3;
+  // The teacher stands in for her class teacher or coach today.
+  bool substitute = 4;
+  // The allergies the consent covers.
+  repeated Allergy allergies = 5;
+  // Only the safety flag is left after a revoked consent.
+  bool safety_flag = 6;
+}
+
+// The emergency card.
+message EmergencyCard {
+  // The student.
+  HealthStudent student = 1;
+  // The allergies the consent covers.
+  repeated Allergy allergies = 2;
+  // The emergency hint.
+  SealedText emergency_hint = 3;
+  // Only the safety flag is left after a revoked consent.
+  bool safety_flag = 4;
+  // Whom to call, in order.
+  repeated schulkern.core.v1.EmergencyContact contacts = 5;
+  // When the access was logged.
+  google.protobuf.Timestamp read_at = 6;
+}
+
+// Opens the card of a student.
+message OpenEmergencyCardRequest {
+  // The id of the student (UUID).
+  string student_id = 1;
+}
+
+// The card.
+message OpenEmergencyCardResponse {
+  // The card.
+  EmergencyCard card = 1;
+  // The caller may read the parents' note too.
+  bool can_read_note = 2;
+}
+
+// Opens the parents' note.
+message ReadParentsNoteRequest {
+  // The id of the student (UUID).
+  string student_id = 1;
+}
+
+// The note.
+message ReadParentsNoteResponse {
+  // The note, empty when the parents wrote none.
+  SealedText parents_note = 1;
+  // When the access was logged.
+  google.protobuf.Timestamp read_at = 2;
+}
+
+// Reads in a single case.
+message ReadHealthInSingleCaseRequest {
+  // The id of the student (UUID).
+  string student_id = 1;
+  // Why, at most 200 characters, without a diagnosis.
+  string reason = 2;
+}
+
+// What the school admin reads.
+message ReadHealthInSingleCaseResponse {
+  // The student.
+  HealthStudent student = 1;
+  // The allergies the consent covers.
+  repeated Allergy allergies = 2;
+  // The emergency hint.
+  SealedText emergency_hint = 3;
+  // The parents' note.
+  SealedText parents_note = 4;
+  // Only the safety flag is left after a revoked consent.
+  bool safety_flag = 5;
+  // When the access was logged.
+  google.protobuf.Timestamp read_at = 6;
+}
+
+// Asks for the students at school today.
+message ListStudentsInEmergencyRequest {}
+
+// The students at school today.
+message ListStudentsInEmergencyResponse {
+  // The students, by first name, with nothing about their health.
+  repeated HealthStudent students = 1;
+}
+
+// Opens a card in an emergency.
+message OpenEmergencyCardInEmergencyRequest {
+  // The key of the command (UUID): a repeated call opens the card again and tells nobody twice.
+  string idempotency_key = 1;
+  // The id of the student (UUID).
+  string student_id = 2;
+}
+
+// The card in an emergency.
+message OpenEmergencyCardInEmergencyResponse {
+  // The card.
+  EmergencyCard card = 1;
+  // The guardians with custody who can read the notice, by name: their accounts are active.
+  repeated string told_names = 2;
+  // A school admin can read the notice.
+  bool school_admins_told = 3;
+  // The other guardians with custody, by name: not invited yet, invited but never signed in, or locked. Somebody has to call them.
+  repeated string call_names = 4;
+}
+
+// Asks for the open to-dos.
+message ListSafetyFlagsRequest {}
+
+// The open to-dos, the oldest first.
+message ListSafetyFlagsResponse {
+  // The to-dos.
+  repeated SafetyFlag flags = 1;
+}
+
+// A to-do after a revoked consent.
+message SafetyFlag {
+  // The id of the to-do (UUID).
+  string id = 1;
+  // The student.
+  HealthStudent student = 2;
+  // Since when it is open.
+  google.protobuf.Timestamp opened_at = 3;
+  // Who revoked the consent.
+  string revoked_by_name = 4;
+  // The guardians with custody to talk to, with their numbers.
+  repeated schulkern.core.v1.EmergencyContact guardians = 5;
+}
+
+// Closes a to-do.
+message CloseSafetyFlagRequest {
+  // The key of the command (UUID).
+  string idempotency_key = 1;
+  // The id of the to-do (UUID).
+  string flag_id = 2;
+  // The school admin talked to the parents, and the flag is not needed any more.
+  bool talked = 3;
+}
+
+// The to-do is closed.
+message CloseSafetyFlagResponse {
+  // When it was closed.
+  google.protobuf.Timestamp closed_at = 1;
+}
+
+// What happened.
+enum HealthAccessAction {
+  // Never sent.
+  HEALTH_ACCESS_ACTION_UNSPECIFIED = 0;
+  // Entered for the first time.
+  HEALTH_ACCESS_ACTION_CREATE = 1;
+  // Changed.
+  HEALTH_ACCESS_ACTION_UPDATE = 2;
+  // Read.
+  HEALTH_ACCESS_ACTION_READ = 3;
+  // Deleted.
+  HEALTH_ACCESS_ACTION_DELETE = 4;
+  // Refused.
+  HEALTH_ACCESS_ACTION_DENIED = 5;
+  // Asked for, but the stored value did not open.
+  HEALTH_ACCESS_ACTION_FAILED = 6;
+  // Exported.
+  HEALTH_ACCESS_ACTION_EXPORT = 7;
+}
+
+// Asks for the accesses.
+message ListHealthAccessRequest {
+  // Only students whose name holds this text; empty for all.
+  string student_name = 1;
+  // Only this action; unspecified for all.
+  HealthAccessAction action = 2;
+  // The first day, unset for no limit.
+  schulkern.common.v1.LocalDate from = 3;
+  // The last day, unset for no limit.
+  schulkern.common.v1.LocalDate to = 4;
+  // Only entries with a smaller number: the next page; 0 for the newest.
+  int64 before_no = 5;
+}
+
+// The accesses.
+message ListHealthAccessResponse {
+  // The entries, newest first, at most 50.
+  repeated HealthAccess entries = 1;
+  // There are older ones.
+  bool more = 2;
+  // The latest check of the chain; unset before the first.
+  AccessLogCheck check = 3;
+}
+
+// An access.
+message HealthAccess {
+  // The number of the entry.
+  int64 no = 1;
+  // When.
+  google.protobuf.Timestamp at = 2;
+  // Who, empty for the system and for an account that is gone.
+  string actor_name = 3;
+  // The names of the roles she acted in (TEACHER), SYSTEM for the installation.
+  repeated string actor_roles = 4;
+  // What happened.
+  HealthAccessAction action = 5;
+  // The student's name, empty for an entry about the log itself and for a student who is gone.
+  string student_name = 6;
+  // The names of the fields (emergency_hint), never what they hold.
+  repeated string fields = 7;
+  // What for, a code such as EMERGENCY_CARD.
+  string purpose = 8;
+  // The reason of a single case, else empty.
+  string reason = 9;
+  // The entry is about a student.
+  bool about_student = 10;
+}
+
+// A check of the chain.
+message AccessLogCheck {
+  // When it ran.
+  google.protobuf.Timestamp at = 1;
+  // How many entries fit.
+  int64 entries = 2;
+  // The number of the first entry that does not fit, 0 when the chain is whole.
+  int64 broken_at = 3;
+  // The entry at the break is gone (else it was changed).
+  bool missing = 4;
+  // When the operator and the DPO were told of the break by email; unset before.
+  google.protobuf.Timestamp alerted_at = 5;
+  // When the backup of backup_name ended; unset for none.
+  google.protobuf.Timestamp good_export_at = 6;
+  // Every entry that does not fit or is missing (the first number of a gap), in order; broken_at is the first of them.
+  repeated int64 broken_nos = 7;
+  // The name of the newest kept backup from before the last check that found nothing; empty without a problem or for none.
+  string backup_name = 8;
+  // The latest check is older than 26 hours, or the log was gone.
+  bool overdue = 9;
+  // How many incidents of the log the operator closed or caused with a backup so far.
+  int32 incidents = 10;
+  // How many more incidents were known before: another log stands in the place of the one that counted them.
+  int32 lost_incidents = 11;
+}
+
+// Checks the chain now.
+message CheckAccessLogRequest {}
+
+// The result.
+message CheckAccessLogResponse {
+  // The check.
+  AccessLogCheck check = 1;
+}
+
+// The live event of changed health data (scopes of the guardians with custody, the student, the class teacher, the coach and the
+// school admins). It names the student only, never what changed; the open pages load again.
+message HealthChanged {
+  // The id of the student (UUID).
+  string student_id = 1;
+}

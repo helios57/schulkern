@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -12,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -36,6 +38,8 @@ type Mailbox struct {
 	tag  string
 	smtp *notify.SMTP
 	api  string
+	// refused is the seed address of Refuse.
+	refused atomic.Pointer[string]
 }
 
 var _ notify.Mailer = (*Mailbox)(nil)
@@ -71,12 +75,18 @@ func (m *Mailbox) Address(seedAddress string) string {
 	return local + "+" + m.tag + "@" + domain
 }
 
+// Refuse makes the mailbox refuse every message to a seed address, as a mail server does with an address it does not know; "" ends it.
+func (m *Mailbox) Refuse(seedAddress string) { m.refused.Store(&seedAddress) }
+
 // Send tags every recipient and hands the message to the SMTP transport.
 func (m *Mailbox) Send(ctx context.Context, msg notify.Message) error {
 	to := make([]string, len(msg.To))
 	for i, address := range msg.To {
 		if strings.Contains(address, "+") || !strings.Contains(address, "@") {
 			return fmt.Errorf("testfx: %q is not a seed address (name@domain without a tag)", address)
+		}
+		if refused := m.refused.Load(); refused != nil && *refused == address {
+			return errors.New("testfx: 550 no such mailbox")
 		}
 		to[i] = m.Address(address)
 	}

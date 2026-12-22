@@ -82,7 +82,7 @@ describe('feature routes', () => {
     return { harness, store, loads: () => loads, asked: () => asked };
   }
 
-  it('knows the epochs feature under /modules, /plan, /coachees, /reports and /surveys, the half-days under /half-days, the communication under /post, the lunch under /meals and /kitchen, the year reports under /year-reports', () => {
+  it('knows the epochs feature under /modules, /plan, /coachees, /reports and /surveys, the half-days under /half-days, the communication under /post, the lunch under /meals and /kitchen, the year reports under /year-reports, the health data under /health', () => {
     expect(Object.keys(featureCatalog)).toEqual([
       'modules',
       'plan',
@@ -91,6 +91,7 @@ describe('feature routes', () => {
       'year-reports',
       'reports',
       'surveys',
+      'health',
       'exports',
       'post',
       'meals',
@@ -112,6 +113,7 @@ describe('feature routes', () => {
       'year-reports',
       'reports',
       'surveys',
+      'health',
       'exports',
       'post',
       'meals',

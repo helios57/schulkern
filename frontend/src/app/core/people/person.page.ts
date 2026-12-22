@@ -45,6 +45,7 @@ import {
   zurichDay,
 } from './labels';
 import { StepUpCancelled } from '../auth/step-up';
+import { HealthSlot } from './health-slot';
 import { PeopleApi } from './people.api';
 import { CURRICULA, SEXES, addressLine, countryName, formatPhone, languageName, phoneKey } from './contact';
 import { StaffApi } from './staff.api';
@@ -68,7 +69,7 @@ const ROLE_HINTS: Partial<Record<Role, I18nKey>> = {
  */
 @Component({
   selector: 'sk-person-page',
-  imports: [RouterLink, Button, Chip, Icon, EffectLine, StaffExitPanel, StaffRecoveryPanel, StudentLevelPanel],
+  imports: [RouterLink, Button, Chip, Icon, EffectLine, HealthSlot, StaffExitPanel, StaffRecoveryPanel, StudentLevelPanel],
   providers: [StaffApi],
   templateUrl: './person.page.html',
   host: { class: 'sk-page' },

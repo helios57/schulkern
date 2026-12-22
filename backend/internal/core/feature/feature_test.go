@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	wsgrpc "github.com/helios57/NgGoRPC/wsgrpc/v2"
 	"github.com/jackc/pgx/v5"
@@ -19,6 +20,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	"github.com/helios57/schulkern/backend/internal/httpapi"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -430,6 +432,7 @@ func TestStart_onceAndNoRegistrationAfterwards(t *testing.T) {
 		"fact":    func() { kept.OnFact("X", nil) },
 		"notice":  func() { kept.Notice("fixture.x", nil) },
 		"import":  func() { kept.ImportKind("fixture.x", nil) },
+		"denied":  func() { kept.OnDenied(nil) },
 	} {
 		func() {
 			defer func() {
@@ -449,5 +452,47 @@ func TestDeps_WakeJobs(t *testing.T) {
 	feature.Deps{Wake: func() { woken++ }}.WakeJobs()
 	if woken != 1 {
 		t.Errorf("woken %d times", woken)
+	}
+}
+
+// Slice 6A.1: the maintenance of every feature runs, on or off, and one that fails does not stop the next; a refused call reaches the enabled feature
+// that owns the RPC and no other.
+func TestRegistry_maintainsEveryFeatureAndTellsWhoWasRefused(t *testing.T) {
+	ctx, now := context.Background(), testfx.FixtureStart()
+	var ran, told []string
+	part := func(name string, fail error) feature.Feature {
+		return feature.Feature{
+			Name: name,
+			Register: func(r *feature.Registrar) error {
+				r.OnDenied(func(_ context.Context, p session.Principal, method string, _ any) {
+					told = append(told, name+" "+p.UserID+" "+method)
+				})
+				return nil
+			},
+			Maintain: func(_ context.Context, _ *pgxpool.Pool, at time.Time) error {
+				ran = append(ran, name+" "+at.Format(time.TimeOnly))
+				return fail
+			},
+		}
+	}
+	plain := feature.Feature{Name: "plain", Register: func(*feature.Registrar) error { return nil }}
+	reg, err := feature.New([]feature.Feature{part("on", errors.New("no space")), plain, part("off", nil)}, []string{"on", "plain"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := reg.Start(feature.Deps{}, wsgrpc.NewServer(wsgrpc.ServerOption{}), jobs.NewRunner(nil, nil, quiet())); err != nil {
+		t.Fatal(err)
+	}
+	if err := reg.Maintain(ctx, nil, now); err == nil || err.Error() != "feature: maintaining on: no space" {
+		t.Errorf("the failing part is not named: %v", err)
+	}
+	if want := []string{"on 08:00:00", "off 08:00:00"}; !slices.Equal(ran, want) {
+		t.Errorf("ran %q, want %q", ran, want)
+	}
+	for _, method := range []string{"/schulkern.on.v1.S/M", "/schulkern.off.v1.S/M", "/schulkern.plain.v1.S/M", "/schulkern.core.v1.S/M"} {
+		reg.Denied(ctx, session.Principal{UserID: "u"}, method, nil)
+	}
+	if want := []string{"on u /schulkern.on.v1.S/M"}; !slices.Equal(told, want) {
+		t.Errorf("told %q, want %q", told, want)
 	}
 }

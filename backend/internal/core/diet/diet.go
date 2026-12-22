@@ -66,11 +66,13 @@ func Revoke(ctx context.Context, db DB, now time.Time, studentID string) error {
 	return nil
 }
 
-// Flagged are the students with a life-threatening tag whose consent was withdrawn: whoever supervises them at a meal sees that there is one
-// and asks the parents, never which (the vital interest of REQ-CUST-GOV-004).
+// Flagged are the students of whom a life-threatening allergy is known although the consent was withdrawn: whoever supervises them, at a meal for example, sees
+// that there is one and asks the parents, never which (the vital interest of REQ-CUST-GOV-004). While `health` is on, a withdrawal deletes the tags and
+// opens a safety flag, which a talk with the parents closes; a tag whose consent was withdrawn without that feature counts the same.
 func Flagged(ctx context.Context, db Reader, studentIDs []string) (map[string]bool, error) {
 	rows, err := db.Query(ctx, `
-		SELECT DISTINCT student_id::text FROM student_diet_tags
+		SELECT student_id::text FROM vital_interest_flags WHERE closed_at IS NULL AND student_id = ANY($1::uuid[])
+		UNION SELECT student_id::text FROM student_diet_tags
 		WHERE student_id = ANY($1::uuid[]) AND life_threatening AND consented_at IS NOT NULL AND revoked_at IS NOT NULL`, studentIDs)
 	if err != nil {
 		return nil, fmt.Errorf("diet: reading the flags: %w", err)

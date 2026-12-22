@@ -150,6 +150,8 @@ export class DashboardPage {
   protected readonly todos = inject(OfficeTodos);
   /** The open requests for other half-days (milestone 5B; UJ-02.S1), a row of the feature schedules: the school admin's only. */
   protected readonly halfDaysRow = signal<Type<unknown> | null>(null);
+  /** The to-dos after a revoked health consent (slice 6A.1; UJ-06.E5), a row of the feature health: the school admin's only. */
+  protected readonly healthRow = signal<Type<unknown> | null>(null);
 
   /** The undeliverable addresses (UJ-17.S16); 0 hides the row. */
   protected readonly undeliverable = computed(() => this.data()?.undeliverable ?? 0);
@@ -162,6 +164,13 @@ export class DashboardPage {
         void import('../../features/schedules/open-requests.row').then((m) =>
           this.halfDaysRow.set(m.OpenScheduleRequests),
         );
+      }
+    });
+    effect(() => {
+      const mine = this.session.view() === Role.ROLE_SCHOOL_ADMIN && this.session.features().includes('health');
+      if (!mine) this.healthRow.set(null);
+      else if (!untracked(this.healthRow)) {
+        void import('../../features/health/open-flags.row').then((m) => this.healthRow.set(m.OpenSafetyFlags));
       }
     });
     let latest = 0;

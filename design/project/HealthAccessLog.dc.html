@@ -43,16 +43,17 @@ a{color:inherit}
     <sc-if value="{{broken}}" hint-placeholder-val="{{ false }}">
       <section class="sk-card sk-vstack" aria-labelledby="hl-t-bad" role="alert" style="border: 2px solid var(--sk-danger)">
         <div class="sk-cluster"><h2 class="sk-h3" id="hl-t-bad">Prüfkette</h2><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Gebrochen bei Eintrag 1’281</span></div>
-        <p class="sk-sm" style="margin: 0">Eintrag 1’281 passt nicht mehr zu seiner Prüfsumme: Er wurde ausserhalb der App verändert. Alle Einträge davor sind unverändert.</p>
-        <p class="sk-sm" style="margin: 0">Betrieb und Datenschutz haben am <span class="sk-num">19.11.2026 um 06:00</span> eine E-Mail erhalten. Das Original steht im täglichen Export ausser Haus vom <span class="sk-num">18.11.2026</span>; der Betrieb stellt ihn dir bereit.</p>
+        <p class="sk-sm" style="margin: 0">Eintrag 1’281 passt nicht zu seiner Prüfsumme.</p>
+        <p class="sk-sm sk-muted sk-num" style="margin: 0">{{total}} Einträge geprüft · {{checked}}</p>
+        <p class="sk-sm" style="margin: 0">Betrieb und Datenschutz haben am <span class="sk-num">19.11.2026 um 06:00</span> eine E-Mail erhalten. Die letzte Sicherung von vor dem Vorfall ist <span class="sk-num">20261118T210000 vom 18.11.2026, 21:00</span>. Sie bleibt aufbewahrt, bis der Vorfall abgeschlossen ist; der Betrieb stellt sie dir bereit.</p>
         <div><button type="button" class="sk-btn" onClick="{{check}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg>Nochmals prüfen</button></div>
       </section>
     </sc-if>
 
     <section class="sk-card" aria-label="Filter">
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px">
-        <div class="sk-field"><label class="sk-label" for="hl-kid">Kind</label><select class="sk-input" id="hl-kid" value="{{kind}}" onChange="{{setKind}}"><option value="">Alle Kinder</option><option value="Leo Keller">Leo Keller</option><option value="Lia Bachmann">Lia Bachmann</option></select></div>
-        <div class="sk-field"><label class="sk-label" for="hl-act">Zugriff</label><select class="sk-input" id="hl-act" value="{{act}}" onChange="{{setAct}}"><option value="">Alle Zugriffe</option><option value="Erfasst">Erfasst</option><option value="Gelesen">Gelesen</option><option value="Gelöscht">Gelöscht</option><option value="Abgelehnt">Abgelehnt</option></select></div>
+        <div class="sk-field"><label class="sk-label" for="hl-kid">Kind</label><input class="sk-input" id="hl-kid" type="search" autocomplete="off" value="{{kind}}" onChange="{{setKind}}"><div class="sk-help">Name oder ein Teil davon</div></div>
+        <div class="sk-field"><label class="sk-label" for="hl-act">Zugriff</label><select class="sk-input" id="hl-act" value="{{act}}" onChange="{{setAct}}"><option value="">Alle Zugriffe</option><option value="Erfasst">Erfasst</option><option value="Geändert">Geändert</option><option value="Gelesen">Gelesen</option><option value="Gelöscht">Gelöscht</option><option value="Abgelehnt">Abgelehnt</option><option value="Nicht lesbar">Nicht lesbar</option></select></div>
         <div class="sk-field"><label class="sk-label" for="hl-from">Von</label><input class="sk-input sk-num" id="hl-from" type="text" inputmode="numeric" autocomplete="off" value="16.11.2026"></div>
         <div class="sk-field"><label class="sk-label" for="hl-to">Bis</label><input class="sk-input sk-num" id="hl-to" type="text" inputmode="numeric" autocomplete="off" value="{{to}}"></div>
       </div>
@@ -98,7 +99,7 @@ class Component extends DCLogic {
       R(1290, 'Karin Tobler', 'Schulleitung', 'Gelöscht', 'Leo Keller', 'Sicherheitshinweis', 'Mit den Eltern geklärt', '20.11.2026, 10:15'),
       R(1289, 'Lukas Meier', 'Lehrperson', 'Gelesen', 'Leo Keller', 'Sicherheitshinweis', 'Lebensinteresse nach Widerruf', '18.11.2026, 13:20'),
       R(1288, 'Mirjam Keller', 'Elternteil', 'Erfasst', 'Leo Keller', 'Sicherheitshinweis bleibt', 'Lebensinteresse nach Widerruf', '18.11.2026, 12:01'),
-      R(1287, 'Mirjam Keller', 'Elternteil', 'Gelöscht', 'Leo Keller', 'Notfallhinweis, Notiz', 'Einwilligung zurückgezogen', '18.11.2026, 12:01')
+      R(1287, 'Mirjam Keller', 'Elternteil', 'Gelöscht', 'Leo Keller', 'Einwilligung, Allergien, Notfallhinweis, Notiz', 'Einwilligung zurückgezogen', '18.11.2026, 12:01')
     ] : []).concat([
       R(1286, 'Karin Tobler', 'Schulleitung', 'Gelesen', 'Leo Keller', 'Allergie, Notfallhinweis, Notiz', 'Einzelfall: Gespräch mit dem Rettungsdienst', '18.11.2026, 11:20'),
       R(1285, 'Horttablet', 'Gerät · Name nachgetragen: Claudia Schmid', 'Gelesen', 'Leo Keller', 'Notfallhinweis', 'Notfall im Hort', '18.11.2026, 09:02'),
@@ -107,9 +108,9 @@ class Component extends DCLogic {
       R(1282, 'Lukas Meier', 'Lehrperson', 'Gelesen', 'Leo Keller', 'Notiz', 'Notiz der Eltern', '18.11.2026, 08:06'),
       R(1281, 'Lukas Meier', 'Lehrperson', 'Gelesen', 'Leo Keller', 'Notfallhinweis', 'Notfallkarte', '18.11.2026, 08:05'),
       R(1280, 'Miriam Hofer', 'Lehrperson', 'Gelesen', 'Lia Bachmann', 'Notfallhinweis', 'Notfallkarte', '17.11.2026, 09:30'),
-      R(1279, 'Mirjam Keller', 'Elternteil', 'Erfasst', 'Leo Keller', 'Notfallhinweis, Notiz', 'Gesundheitsprofil', '16.11.2026, 19:12')
+      R(1279, 'Mirjam Keller', 'Elternteil', 'Erfasst', 'Leo Keller', 'Allergien, Notfallhinweis, Notiz', 'Seite der Familie', '16.11.2026, 19:12')
     ]);
-    const rows = ALL.filter((r) => (!act || r.act === act) && (!kid || r.kid === kid));
+    const rows = ALL.filter((r) => (!act || r.act === act) && (!kid || r.kid.toLowerCase().includes(kid.trim().toLowerCase())));
     const me = PEOPLE['mb'];
     return {
       hue: this.props.hue ?? 220,

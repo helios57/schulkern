@@ -460,6 +460,29 @@ var rpcRules = map[string]Action{
 	"/schulkern.meals.v1.MealImportService/DryRunMealImport":    ActionMealsSettings,
 	"/schulkern.meals.v1.MealImportService/ApplyMealImport":     ActionMealsSettings,
 	"/schulkern.meals.v1.MealService/GetKitchenDay":             ActionKitchen,
+	// Whom the school calls (slice 6A.1): the guardians with custody keep the list; the service decides about the student.
+	"/schulkern.core.v1.EmergencyContactService/ListEmergencyContacts":  ActionContactsRead,
+	"/schulkern.core.v1.EmergencyContactService/SaveEmergencyContact":   ActionContactsWrite,
+	"/schulkern.core.v1.EmergencyContactService/MoveEmergencyContact":   ActionContactsWrite,
+	"/schulkern.core.v1.EmergencyContactService/RemoveEmergencyContact": ActionContactsWrite,
+	// The health data (feature health, slice 6A.1): the family keeps it, each reader of the school has the read of her cell. The service
+	// decides about the student, asks for the second factor and logs, refusals too.
+	"/schulkern.health.v1.HealthService/GetHealthProfile":             ActionHealthOwn,
+	"/schulkern.health.v1.HealthService/GiveHealthConsent":            ActionHealthOwn,
+	"/schulkern.health.v1.HealthService/RevokeHealthConsent":          ActionHealthOwn,
+	"/schulkern.health.v1.HealthService/AskForHealthConsent":          ActionHealthOwn,
+	"/schulkern.health.v1.HealthService/SaveHealthData":               ActionHealthOwn,
+	"/schulkern.health.v1.HealthService/GetHealthSummary":             ActionDietTags,
+	"/schulkern.health.v1.HealthService/ListEmergencyCards":           ActionEmergencyCard,
+	"/schulkern.health.v1.HealthService/OpenEmergencyCard":            ActionEmergencyCard,
+	"/schulkern.health.v1.HealthService/ListStudentsInEmergency":      ActionEmergencyCard,
+	"/schulkern.health.v1.HealthService/OpenEmergencyCardInEmergency": ActionEmergencyCard,
+	"/schulkern.health.v1.HealthService/ReadParentsNote":              ActionParentsNote,
+	"/schulkern.health.v1.HealthService/ReadHealthInSingleCase":       ActionHealthSingleCase,
+	"/schulkern.health.v1.HealthService/ListSafetyFlags":              ActionSafetyFlags,
+	"/schulkern.health.v1.HealthService/CloseSafetyFlag":              ActionSafetyFlags,
+	"/schulkern.health.v1.HealthAccessLogService/ListHealthAccess":    ActionHealthLog,
+	"/schulkern.health.v1.HealthAccessLogService/CheckAccessLog":      ActionHealthLog,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

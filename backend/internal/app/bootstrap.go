@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/accesslog"
 )
 
 // The database roles of OPERATIONS-AND-DEPLOYMENT §1.
@@ -36,9 +37,12 @@ type bootstrapTarget struct {
 
 // bootstrapSteps are the versions, from 1. Version 1 is the roles: they are not a step of their own,
 // because every run applies them (bootstrapRoles) — a database restored from a dump onto a new
-// server needs the role again, and a changed app password in the Secret must take effect. The
-// `audit` DDL is version 2 and arrives with the health tier (Phase 4).
-var bootstrapSteps = []bootstrapStep{func(context.Context, pgx.Tx, bootstrapTarget) error { return nil }}
+// server needs the role again, and a changed app password in the Secret must take effect. Version 2 is the
+// schema `audit`, the access log of the health data (slice 6A.1, ADR-08).
+var bootstrapSteps = []bootstrapStep{
+	func(context.Context, pgx.Tx, bootstrapTarget) error { return nil },
+	func(ctx context.Context, tx pgx.Tx, _ bootstrapTarget) error { return accesslog.Install(ctx, tx) },
+}
 
 // BootstrapVersion is the version a run brings the database to.
 var BootstrapVersion = len(bootstrapSteps)

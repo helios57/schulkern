@@ -179,6 +179,8 @@ export interface Server {
   /** Returns when due jobs have run and the outbox is drained. */
   quiesce(): Promise<void>;
   stats(): Promise<Stats>;
+  /** Changes one byte of an entry of the access log in the database, as only the owner of its schema can (UJ-06.E2). */
+  changeLogEntry(entry: number): Promise<void>;
   /**
    * The bearer token of the feedback routes of this server (GET /feedback/export, POST
    * /feedback/{number}/close), as an AI session has it (SCHULKERN_FEEDBACK_TOKEN).
@@ -342,6 +344,7 @@ export async function launchServer(
       advance: async (duration) => clockAnswer(await control('POST', '/clock', { advance: duration })),
     },
     quiesce: async () => void (await control('POST', '/quiesce')),
+    changeLogEntry: async (entry) => void (await control('POST', '/access-log/change', { entry })),
     stats,
     feedbackToken: ready.feedback_token,
     sendMail: async (message) =>

@@ -131,7 +131,9 @@ type MyChild struct {
 	// pickup alone: the page then offers no way to it.
 	SeesTimetable bool `protobuf:"varint,9,opt,name=sees_timetable,json=seesTimetable,proto3" json:"sees_timetable,omitempty"`
 	// Since when she has this coach, when that changed within the last 30 days (UJ-11.S4); unset otherwise.
-	CoachSince    *v1.LocalDate `protobuf:"bytes,10,opt,name=coach_since,json=coachSince,proto3" json:"coach_since,omitempty"`
+	CoachSince *v1.LocalDate `protobuf:"bytes,10,opt,name=coach_since,json=coachSince,proto3" json:"coach_since,omitempty"`
+	// The caller has custody of the child: she keeps the child's health data and emergency contacts (PROFILES §3, "Emergency card").
+	Custody       bool `protobuf:"varint,11,opt,name=custody,proto3" json:"custody,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -236,6 +238,13 @@ func (x *MyChild) GetCoachSince() *v1.LocalDate {
 	return nil
 }
 
+func (x *MyChild) GetCustody() bool {
+	if x != nil {
+		return x.Custody
+	}
+	return false
+}
+
 // The live event of a change to a guardian's children (scope "user:<the guardian's account>"): a
 // link, its rights or a child's master data changed. It carries nothing; the start page loads again.
 type ChildrenChanged struct {
@@ -281,7 +290,7 @@ const file_schulkern_core_v1_family_proto_rawDesc = "" +
 	"\x1eschulkern/core/v1/family.proto\x12\x11schulkern.core.v1\x1a\x1fschulkern/common/v1/types.proto\"\x17\n" +
 	"\x15ListMyChildrenRequest\"P\n" +
 	"\x16ListMyChildrenResponse\x126\n" +
-	"\bchildren\x18\x01 \x03(\v2\x1a.schulkern.core.v1.MyChildR\bchildren\"\xf2\x02\n" +
+	"\bchildren\x18\x01 \x03(\v2\x1a.schulkern.core.v1.MyChildR\bchildren\"\x8c\x03\n" +
 	"\aMyChild\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
@@ -298,7 +307,8 @@ const file_schulkern_core_v1_family_proto_rawDesc = "" +
 	"\x0esees_timetable\x18\t \x01(\bR\rseesTimetable\x12?\n" +
 	"\vcoach_since\x18\n" +
 	" \x01(\v2\x1e.schulkern.common.v1.LocalDateR\n" +
-	"coachSince\"\x11\n" +
+	"coachSince\x12\x18\n" +
+	"\acustody\x18\v \x01(\bR\acustody\"\x11\n" +
 	"\x0fChildrenChanged2v\n" +
 	"\rFamilyService\x12e\n" +
 	"\x0eListMyChildren\x12(.schulkern.core.v1.ListMyChildrenRequest\x1a).schulkern.core.v1.ListMyChildrenResponseBMZKgithub.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1b\x06proto3"

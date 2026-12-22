@@ -56,7 +56,7 @@ func TestAPIMarks_readsAreReadsAndNameRealRPCs(t *testing.T) {
 	if browserOnly != 37 {
 		t.Errorf("%d RPCs stay in the browser, want 37 (the keys, the stream, the own sign-in and passkeys, a recovery, sessions, appearance, feedback, the calendar links, those of other people, the catalog import, the answer to an anonymous survey and the file of its results, the lunch import, the shared tablets)", browserOnly)
 	}
-	for _, m := range []string{"/schulkern.health.v1.HealthService/GetProfile", "/schulkern.payroll.v1.PayrollService/GetPayslip",
+	for _, m := range []string{"/schulkern.health.v1.HealthService/GetHealthProfile", "/schulkern.payroll.v1.PayrollService/GetPayslip",
 		"/schulkern.account.v1.AccountService/CreateApiKey", "/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey"} {
 		if !authz.BrowserOnlyRPC(m) {
 			t.Errorf("%s goes through a key", m)
@@ -123,7 +123,7 @@ func TestDocs_stepUpMarksCoverTheCallers(t *testing.T) {
 	// The services of the marked RPCs and the packages that hold them.
 	byService := map[string]string{
 		"MasterDataService": "core/people", "AdapterService": "core/adapters", "AccountService": "core/auth",
-		"CatalogImportService": "domain/epochs/importer", "StaffService": "core/staff", "DeviceService": "core/account", "MealImportService": "domain/meals",
+		"CatalogImportService": "domain/epochs/importer", "StaffService": "core/staff", "DeviceService": "core/account", "MealImportService": "domain/meals", "HealthService": "domain/health",
 	}
 	want := map[string]bool{}
 	for _, m := range authz.StepUpRPCs() {

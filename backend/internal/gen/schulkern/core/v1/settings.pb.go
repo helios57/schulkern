@@ -1363,7 +1363,9 @@ type SchoolSettings struct {
 	Languages *LanguageSettings `protobuf:"bytes,20,opt,name=languages,proto3" json:"languages,omitempty"`
 	// Whom switching a language or a sign-in method off reaches; for the school admin only, unset for everyone else and in the
 	// live event.
-	Reach         *SettingsReach `protobuf:"bytes,21,opt,name=reach,proto3" json:"reach,omitempty"`
+	Reach *SettingsReach `protobuf:"bytes,21,opt,name=reach,proto3" json:"reach,omitempty"`
+	// The grade from which a student decides about her health data herself (HarmoS, 1 to 12; slice 6A.1; REQ-CUST-GOV-004).
+	CoDecideGrade int32 `protobuf:"varint,40,opt,name=co_decide_grade,json=coDecideGrade,proto3" json:"co_decide_grade,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1523,6 +1525,13 @@ func (x *SchoolSettings) GetReach() *SettingsReach {
 		return x.Reach
 	}
 	return nil
+}
+
+func (x *SchoolSettings) GetCoDecideGrade() int32 {
+	if x != nil {
+		return x.CoDecideGrade
+	}
+	return 0
 }
 
 // A band of weekly hours (WS) a coach sets as a student's target (DATA-MODEL §4, workload). The values
@@ -2032,6 +2041,7 @@ type SaveSchoolSettingsRequest struct {
 	//	*SaveSchoolSettingsRequest_Levels
 	//	*SaveSchoolSettingsRequest_ApiAccess
 	//	*SaveSchoolSettingsRequest_Languages
+	//	*SaveSchoolSettingsRequest_CoDecideGrade
 	Section       isSaveSchoolSettingsRequest_Section `protobuf_oneof:"section"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2178,6 +2188,15 @@ func (x *SaveSchoolSettingsRequest) GetLanguages() *LanguageSettings {
 	return nil
 }
 
+func (x *SaveSchoolSettingsRequest) GetCoDecideGrade() int32 {
+	if x != nil {
+		if x, ok := x.Section.(*SaveSchoolSettingsRequest_CoDecideGrade); ok {
+			return x.CoDecideGrade
+		}
+	}
+	return 0
+}
+
 type isSaveSchoolSettingsRequest_Section interface {
 	isSaveSchoolSettingsRequest_Section()
 }
@@ -2245,6 +2264,12 @@ type SaveSchoolSettingsRequest_Languages struct {
 	Languages *LanguageSettings `protobuf:"bytes,20,opt,name=languages,proto3,oneof"`
 }
 
+type SaveSchoolSettingsRequest_CoDecideGrade struct {
+	// The grade from which a student decides about her health data herself (HarmoS; slice 6A.1; REQ-CUST-GOV-004, UJ-06.S61): one audit row. The
+	// consents that stand stay, and nobody gets a notice. INVALID_ARGUMENT "co_decide_grade" outside 1 to 12.
+	CoDecideGrade int32 `protobuf:"varint,40,opt,name=co_decide_grade,json=coDecideGrade,proto3,oneof"`
+}
+
 func (*SaveSchoolSettingsRequest_School) isSaveSchoolSettingsRequest_Section() {}
 
 func (*SaveSchoolSettingsRequest_Calendar) isSaveSchoolSettingsRequest_Section() {}
@@ -2264,6 +2289,8 @@ func (*SaveSchoolSettingsRequest_Levels) isSaveSchoolSettingsRequest_Section() {
 func (*SaveSchoolSettingsRequest_ApiAccess) isSaveSchoolSettingsRequest_Section() {}
 
 func (*SaveSchoolSettingsRequest_Languages) isSaveSchoolSettingsRequest_Section() {}
+
+func (*SaveSchoolSettingsRequest_CoDecideGrade) isSaveSchoolSettingsRequest_Section() {}
 
 // The answer to a save of one section of the school settings.
 type SaveSchoolSettingsResponse struct {
@@ -3144,7 +3171,7 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\n" +
 	"GradeCount\x12\x14\n" +
 	"\x05grade\x18\x01 \x01(\x05R\x05grade\x12\x1a\n" +
-	"\bstudents\x18\x02 \x01(\x05R\bstudents\"\xa5\b\n" +
+	"\bstudents\x18\x02 \x01(\x05R\bstudents\"\xcd\b\n" +
 	"\x0eSchoolSettings\x129\n" +
 	"\x06school\x18\x01 \x01(\v2!.schulkern.core.v1.SchoolIdentityR\x06school\x12=\n" +
 	"\bcalendar\x18\x02 \x01(\v2!.schulkern.core.v1.SchoolCalendarR\bcalendar\x12:\n" +
@@ -3167,7 +3194,8 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\vsite_travel\x18\x10 \x03(\v2\x1d.schulkern.core.v1.SiteTravelR\n" +
 	"siteTravel\x12A\n" +
 	"\tlanguages\x18\x14 \x01(\v2#.schulkern.core.v1.LanguageSettingsR\tlanguages\x126\n" +
-	"\x05reach\x18\x15 \x01(\v2 .schulkern.core.v1.SettingsReachR\x05reach\"L\n" +
+	"\x05reach\x18\x15 \x01(\v2 .schulkern.core.v1.SettingsReachR\x05reach\x12&\n" +
+	"\x0fco_decide_grade\x18( \x01(\x05R\rcoDecideGrade\"L\n" +
 	"\fWorkloadBand\x12\x1f\n" +
 	"\vfrom_tenths\x18\x01 \x01(\x05R\n" +
 	"fromTenths\x12\x1b\n" +
@@ -3195,7 +3223,7 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	"\x06travel\x18\x04 \x03(\v2\x1d.schulkern.core.v1.SiteTravelR\x06travel\"\x1a\n" +
 	"\x18GetSchoolSettingsRequest\"Z\n" +
 	"\x19GetSchoolSettingsResponse\x12=\n" +
-	"\bsettings\x18\x01 \x01(\v2!.schulkern.core.v1.SchoolSettingsR\bsettings\"\xe8\x05\n" +
+	"\bsettings\x18\x01 \x01(\v2!.schulkern.core.v1.SchoolSettingsR\bsettings\"\x92\x06\n" +
 	"\x19SaveSchoolSettingsRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12)\n" +
 	"\x10expected_version\x18\x05 \x01(\x03R\x0fexpectedVersion\x12;\n" +
@@ -3210,7 +3238,8 @@ const file_schulkern_core_v1_settings_proto_rawDesc = "" +
 	" \x01(\v2\x1c.schulkern.core.v1.LevelListH\x00R\x06levels\x12=\n" +
 	"\n" +
 	"api_access\x18\v \x01(\x0e2\x1c.schulkern.core.v1.ApiAccessH\x00R\tapiAccess\x12C\n" +
-	"\tlanguages\x18\x14 \x01(\v2#.schulkern.core.v1.LanguageSettingsH\x00R\tlanguagesB\t\n" +
+	"\tlanguages\x18\x14 \x01(\v2#.schulkern.core.v1.LanguageSettingsH\x00R\tlanguages\x12(\n" +
+	"\x0fco_decide_grade\x18( \x01(\x05H\x00R\rcoDecideGradeB\t\n" +
 	"\asection\"\xd6\x01\n" +
 	"\x1aSaveSchoolSettingsResponse\x12=\n" +
 	"\bsettings\x18\x01 \x01(\v2!.schulkern.core.v1.SchoolSettingsR\bsettings\x125\n" +
@@ -3446,6 +3475,7 @@ func file_schulkern_core_v1_settings_proto_init() {
 		(*SaveSchoolSettingsRequest_Levels)(nil),
 		(*SaveSchoolSettingsRequest_ApiAccess)(nil),
 		(*SaveSchoolSettingsRequest_Languages)(nil),
+		(*SaveSchoolSettingsRequest_CoDecideGrade)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

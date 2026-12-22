@@ -19,6 +19,7 @@ import (
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1"
@@ -125,6 +126,32 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.core.v1.MasterDataService/SetStudentLevel": moduleWriters,
 	// A guardian's own children (start page): every signed-in person, the own links only.
 	"/schulkern.core.v1.FamilyService/ListMyChildren": everyone,
+	// Whom the school calls (slice 6A.1), "Emergency card": ◐ own children for UP-01, who alone keeps the list, ◐ own for UP-03, ◐ class
+	// teacher and coach UP-04, UP-09 and UP-12 read. The service decides about the student (contacts/service_test.go).
+	"/schulkern.core.v1.EmergencyContactService/ListEmergencyContacts":  offeringReaders,
+	"/schulkern.core.v1.EmergencyContactService/SaveEmergencyContact":   guardianOnly,
+	"/schulkern.core.v1.EmergencyContactService/MoveEmergencyContact":   guardianOnly,
+	"/schulkern.core.v1.EmergencyContactService/RemoveEmergencyContact": guardianOnly,
+	// The health data (slice 6A.1), "Full health profile" and "Emergency card": ◐ UP-01 and UP-03 their own, ◐ UP-04 the card and the note of
+	// her class and coachees, ◐ UP-09 a single case; UP-05, UP-06, UP-07, UP-08, UP-10 and UP-12 nothing (UJ-06.E20). "Diet/allergen tags"
+	// on the student's page: ◐ UP-04, ✓ UP-09 and UP-12. "Close the to-do …": UP-09 alone. "Health-data access log": UP-10 alone, UP-09
+	// denied. Who may what for which student: domain/health.
+	"/schulkern.health.v1.HealthService/GetHealthProfile":             familyOnly,
+	"/schulkern.health.v1.HealthService/GiveHealthConsent":            familyOnly,
+	"/schulkern.health.v1.HealthService/RevokeHealthConsent":          familyOnly,
+	"/schulkern.health.v1.HealthService/AskForHealthConsent":          familyOnly,
+	"/schulkern.health.v1.HealthService/SaveHealthData":               familyOnly,
+	"/schulkern.health.v1.HealthService/GetHealthSummary":             personReaders,
+	"/schulkern.health.v1.HealthService/ListEmergencyCards":           teacherOnly,
+	"/schulkern.health.v1.HealthService/OpenEmergencyCard":            teacherOnly,
+	"/schulkern.health.v1.HealthService/ListStudentsInEmergency":      teacherOnly,
+	"/schulkern.health.v1.HealthService/OpenEmergencyCardInEmergency": teacherOnly,
+	"/schulkern.health.v1.HealthService/ReadParentsNote":              teacherOnly,
+	"/schulkern.health.v1.HealthService/ReadHealthInSingleCase":       schoolAdmin,
+	"/schulkern.health.v1.HealthService/ListSafetyFlags":              schoolAdmin,
+	"/schulkern.health.v1.HealthService/CloseSafetyFlag":              schoolAdmin,
+	"/schulkern.health.v1.HealthAccessLogService/ListHealthAccess":    dpoOnly,
+	"/schulkern.health.v1.HealthAccessLogService/CheckAccessLog":      dpoOnly,
 	// Own account: the own appearance and language, for every signed-in person.
 	"/schulkern.account.v1.DeviceService/ListDevices":    deviceAdmins,
 	"/schulkern.account.v1.DeviceService/PairDevice":     deviceAdmins,
@@ -565,6 +592,26 @@ var surveyAnswerers = map[string]bool{
 	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": false, "UP-05": false, "UP-06": false,
 	"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
 }
+
+// The rows of the health data: the family, a guardian, a teacher and the DPO each alone.
+var (
+	familyOnly = map[string]bool{
+		"nobody": false, "UP-01": true, "UP-03": true, "UP-04": false, "UP-05": false, "UP-06": false,
+		"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
+	}
+	guardianOnly = map[string]bool{
+		"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+		"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
+	}
+	teacherOnly = map[string]bool{
+		"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+		"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
+	}
+	dpoOnly = map[string]bool{
+		"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+		"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": true, "UP-12": false,
+	}
+)
 
 // offeringReaders is the row of reading one offering: UP-01 (guardian) and UP-03 (student) read
 // released ones, UP-04 (teacher), UP-12 (secretary) and UP-09 (school admin) also drafts.

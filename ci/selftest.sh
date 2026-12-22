@@ -107,6 +107,11 @@ restore "$GO_FILE"
 printf 'var now = clock.SystemClock{}.Now() // not SQL: now() in a comment, Now() in code\nconst text = "known()"\n' >> "$T/$GO_FILE"
 must_pass "no-now with clock.Now() in code and now() in a comment" node "$T/ci/check-now.mjs"
 restore "$GO_FILE"
+# The schema of the access log reads the clock of the database at one place, not at two.
+SQL_FILE=backend/internal/core/accesslog/audit.sql
+echo 'SELECT clock_timestamp();' >> "$T/$SQL_FILE"
+must_fail "a second clock in the schema of the access log" 'audit\.sql:[0-9]+: the database clock' node "$T/ci/check-now.mjs"
+restore "$SQL_FILE"
 # The system clock behind another name: an alias or a dot import of "time".
 PLANTED_GO=backend/internal/app/selftest_planted.go
 for planted in 'import t "time"' 'import . "time"' 'import (

@@ -13,6 +13,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -31,6 +32,8 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/billing"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/chores"
+	"github.com/helios57/schulkern/backend/internal/core/contacts"
+	"github.com/helios57/schulkern/backend/internal/core/duty"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/feedback"
@@ -231,11 +234,19 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		return nil, fmt.Errorf("app: starting the watchdog: %w", err)
 	}
 
+	// The nightly maintenance of every feature, on or off, and the alarms about sealed data and the access log (slice 6A.1).
+	guard := &security{pool: a.pool, clock: a.clock, log: a.log, ops: operatorMailer, mailer: mailer, operator: cfg.OperatorEmail, maintain: a.features.Maintain, wake: a.jobs.Wake,
+		logged: slices.Contains(a.features.Enabled(), accessLogFeature)}
+	guard.register(a.jobs)
+	if err := guard.start(ctx); err != nil {
+		return nil, fmt.Errorf("app: starting the maintenance: %w", err)
+	}
+
 	// NgGoRPC on the shared mux (slice K3): tickets in PostgreSQL, every call through authz.
-	a.rpc = httpapi.NewRPCServer(cfg.BaseURL, sessions.Tickets(), a.features.Unimplemented)
+	a.rpc = httpapi.NewRPCServer(cfg.BaseURL, sessions.Tickets(), a.features.Unimplemented, a.features.Denied)
 	// The JSON API with personal keys (slice 1D.20, ADR-29): every service registers with both, so every RPC is
 	// also POST /api/v1/{service}/{method}, through the same feature switch and authz.
-	a.api = httpapi.NewAPI(sessions, a.clock, a.log, a.features.Unimplemented)
+	a.api = httpapi.NewAPI(sessions, a.clock, a.log, a.features.Unimplemented, a.features.Denied)
 	rpc := httpapi.Registrar(a.rpc, a.api)
 	build := Build()
 	a.api.SetBuild(build)
@@ -321,7 +332,9 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	usages := &settings.Usages{}
 	// A change of the time grids, the levels or the sites moves students to another grid: the streams of the
 	// students and their guardians follow (AuthzFactsChanged, slice 2D.10).
-	corev1.RegisterSettingsServiceServer(rpc, settingsrpc.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).WithUsages(usages).OnAPIAccessChanged(a.api.AccessChanged).OnGridsChanged(func(ctx context.Context) {
+	corev1.RegisterSettingsServiceServer(rpc, settingsrpc.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).WithUsages(usages).OnAPIAccessChanged(a.api.AccessChanged).OnCoDecideGradeChanged(func(ctx context.Context, tx pgx.Tx, change settings.CoDecideGradeChanged) error {
+		return a.features.Publish(ctx, tx, change)
+	}).OnGridsChanged(func(ctx context.Context) {
 		rows, err := a.pool.Query(ctx, `
 			SELECT user_id::text FROM students WHERE user_id IS NOT NULL UNION SELECT user_id::text FROM guardians WHERE user_id IS NOT NULL`)
 		if err != nil {
@@ -345,6 +358,10 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 		eventService.FactsChanged(context.WithoutCancel(ctx), userIDs)
 	}).WithFieldKeys(cfg.FieldKeys).Attach(a.jobs))
 
+	// Whom the school calls about a student (slice 6A.1), and who is on duty and at school today: the enabled features say who is absent.
+	dutyHooks := &duty.Hooks{}
+	corev1.RegisterEmergencyContactServiceServer(rpc, contacts.NewService(a.pool, a.clock, a.log, dutyHooks))
+
 	// Feedback on a test build (ADR-25): everywhere but in production, which answers 404 and UNIMPLEMENTED.
 	feedbackStore := feedback.NewStore(a.pool)
 	routes := feedback.Disabled
@@ -365,7 +382,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 
 	// The enabled features (slice K7): services, jobs, routes, fact handlers, notices, import kinds.
 	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics, HalfDays: &halfdays.Hooks{}, Billing: new(billing.Sink),
-		Blobs: a.blobs, Person: httpapi.PersonOf(sessions, a.log), Wake: a.jobs.Wake}, rpc, a.jobs); err != nil {
+		FieldKeys: cfg.FieldKeys, Duty: dutyHooks, Blobs: a.blobs, Person: httpapi.PersonOf(sessions, a.log), Wake: a.jobs.Wake}, rpc, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
 	}
 	coreRoutes := routes

@@ -5837,6 +5837,399 @@
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"assignmentId\":\"\u003cid from a List... answer\u003e\",\"weekStart\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"done\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/SetChoreCheck"
   },
   {
+   "service": "EmergencyContactService",
+   "package": "schulkern.core.v1",
+   "name": "ListEmergencyContacts",
+   "path": "/api/v1/schulkern.core.v1.EmergencyContactService/ListEmergencyContacts",
+   "summary": "Reads the list of a student.",
+   "description": "Reads the list of a student. INVALID_ARGUMENT \"student_id\" for an ID that is no UUID; PERMISSION_DENIED \"student\" for a student that is unknown or whose contacts the caller may not read.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "contacts.read",
+    "row": "Emergency card: allergy tag, emergency hint",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "student_id",
+    "student"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListEmergencyContactsRequest",
+    "fullName": "schulkern.core.v1.ListEmergencyContactsRequest",
+    "description": "Asks for the list of a student.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The id of the student (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListEmergencyContactsResponse",
+    "fullName": "schulkern.core.v1.ListEmergencyContactsResponse",
+    "description": "The list of the student.",
+    "fields": [
+     {
+      "name": "list",
+      "json": "list",
+      "type": "EmergencyContacts",
+      "description": "The list."
+     },
+     {
+      "name": "can_edit",
+      "json": "canEdit",
+      "type": "bool",
+      "description": "The caller may change it."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.EmergencyContactService/ListEmergencyContacts"
+  },
+  {
+   "service": "EmergencyContactService",
+   "package": "schulkern.core.v1",
+   "name": "MoveEmergencyContact",
+   "path": "/api/v1/schulkern.core.v1.EmergencyContactService/MoveEmergencyContact",
+   "summary": "Moves a person one place up.",
+   "description": "Moves a person one place up. INVALID_ARGUMENT \"student_id\", \"contact_id\" or \"idempotency_key\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"contact\"; FAILED_PRECONDITION \"first\" for the first one; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "contacts.write",
+    "row": "Emergency card: allergy tag, emergency hint",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "student_id",
+    "contact_id",
+    "idempotency_key",
+    "student",
+    "contact",
+    "first",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "MoveEmergencyContactRequest",
+    "fullName": "schulkern.core.v1.MoveEmergencyContactRequest",
+    "description": "Moves a contact one place up.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command (UUID)."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The id of the student (UUID)."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version of the list on the screen."
+     },
+     {
+      "name": "contact_id",
+      "json": "contactId",
+      "type": "string",
+      "description": "The id of the contact."
+     }
+    ]
+   },
+   "response": {
+    "name": "MoveEmergencyContactResponse",
+    "fullName": "schulkern.core.v1.MoveEmergencyContactResponse",
+    "description": "The list after the change.",
+    "fields": [
+     {
+      "name": "list",
+      "json": "list",
+      "type": "EmergencyContacts",
+      "description": "The list."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "rowVersion": "\u003cnumber\u003e",
+    "contactId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"contactId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.EmergencyContactService/MoveEmergencyContact"
+  },
+  {
+   "service": "EmergencyContactService",
+   "package": "schulkern.core.v1",
+   "name": "RemoveEmergencyContact",
+   "path": "/api/v1/schulkern.core.v1.EmergencyContactService/RemoveEmergencyContact",
+   "summary": "Takes a person off the list.",
+   "description": "Takes a person off the list. INVALID_ARGUMENT \"student_id\", \"contact_id\" or \"idempotency_key\"; PERMISSION_DENIED \"student\"; NOT_FOUND \"contact\"; FAILED_PRECONDITION \"guardian\" for a guardian with custody, who is always on the list, or \"last\" for the last one; ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "contacts.write",
+    "row": "Emergency card: allergy tag, emergency hint",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "student_id",
+    "contact_id",
+    "idempotency_key",
+    "student",
+    "contact",
+    "guardian",
+    "last",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RemoveEmergencyContactRequest",
+    "fullName": "schulkern.core.v1.RemoveEmergencyContactRequest",
+    "description": "Takes a contact off the list.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command (UUID)."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The id of the student (UUID)."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version of the list on the screen."
+     },
+     {
+      "name": "contact_id",
+      "json": "contactId",
+      "type": "string",
+      "description": "The id of the contact."
+     }
+    ]
+   },
+   "response": {
+    "name": "RemoveEmergencyContactResponse",
+    "fullName": "schulkern.core.v1.RemoveEmergencyContactResponse",
+    "description": "The list after the change.",
+    "fields": [
+     {
+      "name": "list",
+      "json": "list",
+      "type": "EmergencyContacts",
+      "description": "The list."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "rowVersion": "\u003cnumber\u003e",
+    "contactId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"contactId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.EmergencyContactService/RemoveEmergencyContact"
+  },
+  {
+   "service": "EmergencyContactService",
+   "package": "schulkern.core.v1",
+   "name": "SaveEmergencyContact",
+   "path": "/api/v1/schulkern.core.v1.EmergencyContactService/SaveEmergencyContact",
+   "summary": "Adds a person to the list or changes one that is on it.",
+   "description": "Adds a person to the list or changes one that is on it. INVALID_ARGUMENT \"student_id\", \"contact_id\", \"name\" (empty or more than 80 characters), \"relationship\" (more than 40), \"phones\" (none, more than two or not a number) or \"idempotency_key\"; PERMISSION_DENIED \"student\" for anyone but a guardian with custody; NOT_FOUND \"contact\"; FAILED_PRECONDITION \"guardian\" for a guardian, whose name and numbers are those of her account, or \"full\" (ten people); ABORTED \"stale\" when somebody else changed the list meanwhile.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "contacts.write",
+    "row": "Emergency card: allergy tag, emergency hint",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "student_id",
+    "contact_id",
+    "name",
+    "relationship",
+    "phones",
+    "idempotency_key",
+    "student",
+    "contact",
+    "guardian",
+    "full",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveEmergencyContactRequest",
+    "fullName": "schulkern.core.v1.SaveEmergencyContactRequest",
+    "description": "Adds or changes a contact.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command (UUID)."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The id of the student (UUID)."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version of the list on the screen."
+     },
+     {
+      "name": "contact_id",
+      "json": "contactId",
+      "type": "string",
+      "description": "The id of the contact to change, empty for a new one."
+     },
+     {
+      "name": "name",
+      "json": "name",
+      "type": "string",
+      "description": "The name, at most 80 characters."
+     },
+     {
+      "name": "relationship",
+      "json": "relationship",
+      "type": "string",
+      "description": "Who she is to the child, at most 40 characters."
+     },
+     {
+      "name": "phones",
+      "json": "phones",
+      "type": "string[]",
+      "description": "One or two phone numbers as typed; the server writes them in E.164."
+     },
+     {
+      "name": "pickup",
+      "json": "pickup",
+      "type": "bool",
+      "description": "She may collect the child."
+     },
+     {
+      "name": "place",
+      "json": "place",
+      "type": "int32",
+      "description": "The place of a new contact: 1 for the first, 0 for the last."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveEmergencyContactResponse",
+    "fullName": "schulkern.core.v1.SaveEmergencyContactResponse",
+    "description": "The list after the change.",
+    "fields": [
+     {
+      "name": "list",
+      "json": "list",
+      "type": "EmergencyContacts",
+      "description": "The list."
+     },
+     {
+      "name": "saved_at",
+      "json": "savedAt",
+      "type": "timestamp",
+      "description": "When it was saved."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "rowVersion": "\u003cnumber\u003e",
+    "contactId": "\u003cid from a List... answer\u003e",
+    "name": "\u003cname\u003e",
+    "relationship": "\u003crelationship\u003e",
+    "phones": [
+     "\u003cphones\u003e"
+    ],
+    "pickup": "\u003ctrue or false: ask the person\u003e",
+    "place": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"contactId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"relationship\":\"\u003crelationship\u003e\",\"phones\":[\"\u003cphones\u003e\"],\"pickup\":\"\u003ctrue or false: ask the person\u003e\",\"place\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.EmergencyContactService/SaveEmergencyContact"
+  },
+  {
    "service": "FamilyService",
    "package": "schulkern.core.v1",
    "name": "ListMyChildren",
@@ -9780,6 +10173,13 @@
       "json": "languages",
       "type": "LanguageSettings",
       "description": "The offered languages and the default one: one audit row; a person whose language is no longer offered gets the default one, live and with a notice; nobody moves back when it is offered again. INVALID_ARGUMENT \"languages\" (none, or an unknown one) and \"default_language\" (not one of the offered ones).",
+      "oneof": "section"
+     },
+     {
+      "name": "co_decide_grade",
+      "json": "coDecideGrade",
+      "type": "int32",
+      "description": "The grade from which a student decides about her health data herself (HarmoS): one audit row. The consents that stand stay, and nobody gets a notice. INVALID_ARGUMENT \"co_decide_grade\" outside 1 to 12.",
       "oneof": "section"
      }
     ]
@@ -26024,6 +26424,1312 @@
     "families": "\u003ctrue or false: ask the person\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"families\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.TimetableService/SaveTimetableSettings"
+  },
+  {
+   "service": "HealthAccessLogService",
+   "package": "schulkern.health.v1",
+   "name": "CheckAccessLog",
+   "path": "/api/v1/schulkern.health.v1.HealthAccessLogService/CheckAccessLog",
+   "feature": "health",
+   "summary": "Checks the whole chain now.",
+   "description": "Checks the whole chain now. A break is mailed to the operator and the DPO once. PERMISSION_DENIED for everyone but the DPO.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "health.log",
+    "row": "Health-data access log",
+    "roles": [
+     "DPO_AUDITOR"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "CheckAccessLogRequest",
+    "fullName": "schulkern.health.v1.CheckAccessLogRequest",
+    "description": "Checks the chain now.",
+    "fields": []
+   },
+   "response": {
+    "name": "CheckAccessLogResponse",
+    "fullName": "schulkern.health.v1.CheckAccessLogResponse",
+    "description": "The result.",
+    "fields": [
+     {
+      "name": "check",
+      "json": "check",
+      "type": "AccessLogCheck",
+      "description": "The check."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.health.v1.HealthAccessLogService/CheckAccessLog"
+  },
+  {
+   "service": "HealthAccessLogService",
+   "package": "schulkern.health.v1",
+   "name": "ListHealthAccess",
+   "path": "/api/v1/schulkern.health.v1.HealthAccessLogService/ListHealthAccess",
+   "feature": "health",
+   "summary": "Lists the accesses, newest first, with the latest check of the chain.",
+   "description": "Lists the accesses, newest first, with the latest check of the chain. The look is an entry too. INVALID_ARGUMENT \"from\" or \"to\" (no date, or the first after the last); PERMISSION_DENIED for everyone but the DPO.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "health.log",
+    "row": "Health-data access log",
+    "roles": [
+     "DPO_AUDITOR"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "from",
+    "to"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListHealthAccessRequest",
+    "fullName": "schulkern.health.v1.ListHealthAccessRequest",
+    "description": "Asks for the accesses.",
+    "fields": [
+     {
+      "name": "student_name",
+      "json": "studentName",
+      "type": "string",
+      "description": "Only students whose name holds this text; empty for all."
+     },
+     {
+      "name": "action",
+      "json": "action",
+      "type": "HealthAccessAction",
+      "description": "Only this action; unspecified for all.",
+      "values": [
+       "HEALTH_ACCESS_ACTION_UNSPECIFIED",
+       "HEALTH_ACCESS_ACTION_CREATE",
+       "HEALTH_ACCESS_ACTION_UPDATE",
+       "HEALTH_ACCESS_ACTION_READ",
+       "HEALTH_ACCESS_ACTION_DELETE",
+       "HEALTH_ACCESS_ACTION_DENIED",
+       "HEALTH_ACCESS_ACTION_FAILED",
+       "HEALTH_ACCESS_ACTION_EXPORT"
+      ]
+     },
+     {
+      "name": "from",
+      "json": "from",
+      "type": "LocalDate",
+      "description": "The first day, unset for no limit."
+     },
+     {
+      "name": "to",
+      "json": "to",
+      "type": "LocalDate",
+      "description": "The last day, unset for no limit."
+     },
+     {
+      "name": "before_no",
+      "json": "beforeNo",
+      "type": "int64 (as a string)",
+      "description": "Only entries with a smaller number: the next page; 0 for the newest."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListHealthAccessResponse",
+    "fullName": "schulkern.health.v1.ListHealthAccessResponse",
+    "description": "The accesses.",
+    "fields": [
+     {
+      "name": "entries",
+      "json": "entries",
+      "type": "HealthAccess[]",
+      "description": "The entries, newest first, at most 50."
+     },
+     {
+      "name": "more",
+      "json": "more",
+      "type": "bool",
+      "description": "There are older ones."
+     },
+     {
+      "name": "check",
+      "json": "check",
+      "type": "AccessLogCheck",
+      "description": "The latest check of the chain; unset before the first."
+     }
+    ]
+   },
+   "example": {
+    "studentName": "\u003cstudent name\u003e",
+    "action": "\u003cone of: HEALTH_ACCESS_ACTION_CREATE, HEALTH_ACCESS_ACTION_UPDATE, HEALTH_ACCESS_ACTION_READ, HEALTH_ACCESS_ACTION_DELETE, HEALTH_ACCESS_ACTION_DENIED, HEALTH_ACCESS_ACTION_FAILED, HEALTH_ACCESS_ACTION_EXPORT\u003e",
+    "from": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "to": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "beforeNo": "\u003cnumber\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentName\":\"\u003cstudent name\u003e\",\"action\":\"\u003cone of: HEALTH_ACCESS_ACTION_CREATE, HEALTH_ACCESS_ACTION_UPDATE, HEALTH_ACCESS_ACTION_READ, HEALTH_ACCESS_ACTION_DELETE, HEALTH_ACCESS_ACTION_DENIED, HEALTH_ACCESS_ACTION_FAILED, HEALTH_ACCESS_ACTION_EXPORT\u003e\",\"from\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"to\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"beforeNo\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.health.v1.HealthAccessLogService/ListHealthAccess"
+  },
+  {
+   "service": "HealthService",
+   "package": "schulkern.health.v1",
+   "name": "AskForHealthConsent",
+   "path": "/api/v1/schulkern.health.v1.HealthService/AskForHealthConsent",
+   "feature": "health",
+   "summary": "Asks the student to give the consent again that she revoked herself: a notice to her, at most one a day from the same guardian.",
+   "description": "Asks the student to give the consent again that she revoked herself: a notice to her, at most one a day from the same guardian. INVALID_ARGUMENT \"student_id\" or \"idempotency_key\"; PERMISSION_DENIED \"student\" for anyone but a guardian with custody; FAILED_PRECONDITION \"not_revoked_by_student\" when a guardian may give it, \"student_account\" while the student cannot sign in.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "health.own",
+    "row": "Full health profile (with the parents' note)",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "student_id",
+    "idempotency_key",
+    "student",
+    "not_revoked_by_student",
+    "student_account"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "AskForHealthConsentRequest",
+    "fullName": "schulkern.health.v1.AskForHealthConsentRequest",
+    "description": "Asks the student for the consent she revoked.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command (UUID)."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The id of the student (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "AskForHealthConsentResponse",
+    "fullName": "schulkern.health.v1.AskForHealthConsentResponse",
+    "description": "The student has the notice.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.health.v1.HealthService/AskForHealthConsent"
+  },
+  {
+   "service": "HealthService",
+   "package": "schulkern.health.v1",
+   "name": "CloseSafetyFlag",
+   "path": "/api/v1/schulkern.health.v1.HealthService/CloseSafetyFlag",
+   "feature": "health",
+   "summary": "Closes a to-do after the talk with the parents: the safety flag goes, and whoever revoked is told.",
+   "description": "Closes a to-do after the talk with the parents: the safety flag goes, and whoever revoked is told. INVALID_ARGUMENT \"flag_id\" or \"idempotency_key\"; PERMISSION_DENIED for everyone but a school admin; NOT_FOUND \"flag\"; FAILED_PRECONDITION \"talk_required\" without the confirmation, \"closed\" when it is closed already.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "health.flags",
+    "row": "Close the to-do after a revoked health consent",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "flag_id",
+    "idempotency_key",
+    "flag",
+    "talk_required",
+    "closed"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "CloseSafetyFlagRequest",
+    "fullName": "schulkern.health.v1.CloseSafetyFlagRequest",
+    "description": "Closes a to-do.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command (UUID)."
+     },
+     {
+      "name": "flag_id",
+      "json": "flagId",
+      "type": "string",
+      "description": "The id of the to-do (UUID)."
+     },
+     {
+      "name": "talked",
+      "json": "talked",
+      "type": "bool",
+      "description": "The school admin talked to the parents, and the flag is not needed any more."
+     }
+    ]
+   },
+   "response": {
+    "name": "CloseSafetyFlagResponse",
+    "fullName": "schulkern.health.v1.CloseSafetyFlagResponse",
+    "description": "The to-do is closed.",
+    "fields": [
+     {
+      "name": "closed_at",
+      "json": "closedAt",
+      "type": "timestamp",
+      "description": "When it was closed."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "flagId": "\u003cid from a List... answer\u003e",
+    "talked": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"flagId\":\"\u003cid from a List... answer\u003e\",\"talked\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.health.v1.HealthService/CloseSafetyFlag"
+  },
+  {
+   "service": "HealthService",
+   "package": "schulkern.health.v1",
+   "name": "GetHealthProfile",
+   "path": "/api/v1/schulkern.health.v1.HealthService/GetHealthProfile",
+   "feature": "health",
+   "summary": "Reads the page *Gesundheit und Notfall* of a child: the consent, the allergies, the hint and the note.",
+   "description": "Reads the page *Gesundheit und Notfall* of a child: the consent, the allergies, the hint and the note. INVALID_ARGUMENT \"student_id\"; PERMISSION_DENIED \"student\" for anyone but a guardian with custody and the student herself, also for an unknown student.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "health.own",
+    "row": "Full health profile (with the parents' note)",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "student_id",
+    "student"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetHealthProfileRequest",
+    "fullName": "schulkern.health.v1.GetHealthProfileRequest",
+    "description": "Asks for the page of a child.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The id of the student (UUID); empty for the caller's own (a student with a login)."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetHealthProfileResponse",
+    "fullName": "schulkern.health.v1.GetHealthProfileResponse",
+    "description": "The page *Gesundheit und Notfall*.",
+    "fields": [
+     {
+      "name": "student",
+      "json": "student",
+      "type": "HealthStudent",
+      "description": "The child."
+     },
+     {
+      "name": "consent_given",
+      "json": "consentGiven",
+      "type": "bool",
+      "description": "The consent stands."
+     },
+     {
+      "name": "consent_at",
+      "json": "consentAt",
+      "type": "timestamp",
+      "description": "When the consent was given or, when it does not stand, revoked; unset when there never was one."
+     },
+     {
+      "name": "consent_by_name",
+      "json": "consentByName",
+      "type": "string",
+      "description": "Who gave or revoked it."
+     },
+     {
+      "name": "allergies",
+      "json": "allergies",
+      "type": "Allergy[]",
+      "description": "The allergies, in the order of the groups."
+     },
+     {
+      "name": "emergency_hint",
+      "json": "emergencyHint",
+      "type": "SealedText",
+      "description": "The emergency hint."
+     },
+     {
+      "name": "parents_note",
+      "json": "parentsNote",
+      "type": "SealedText",
+      "description": "The parents' note."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version of the data; SaveHealthData sends the one it saw."
+     },
+     {
+      "name": "safety_flag_open",
+      "json": "safetyFlagOpen",
+      "type": "bool",
+      "description": "The safety flag stays until a school admin has talked to the parents."
+     },
+     {
+      "name": "safety_flag_closed_at",
+      "json": "safetyFlagClosedAt",
+      "type": "timestamp",
+      "description": "When the safety flag was closed after the talk; unset otherwise."
+     },
+     {
+      "name": "dpo_names",
+      "json": "dpoNames",
+      "type": "string[]",
+      "description": "The names of the data protection officers, who alone read the log."
+     },
+     {
+      "name": "can_change",
+      "json": "canChange",
+      "type": "bool",
+      "description": "The caller may give, revoke and save: a guardian with custody, the student herself only from the grade the school set."
+     },
+     {
+      "name": "decides_alone",
+      "json": "decidesAlone",
+      "type": "bool",
+      "description": "The student is old enough to decide herself."
+     },
+     {
+      "name": "decides_from_grade",
+      "json": "decidesFromGrade",
+      "type": "int32",
+      "description": "The grade from which a student decides herself (HarmoS; a setting of the school)."
+     },
+     {
+      "name": "revoked_by_student",
+      "json": "revokedByStudent",
+      "type": "bool",
+      "description": "The student revoked the consent herself and is old enough to decide: only she gives it again."
+     },
+     {
+      "name": "student_reachable",
+      "json": "studentReachable",
+      "type": "bool",
+      "description": "The student can sign in, so she can be asked; while she cannot, the way is through the school."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.health.v1.HealthService/GetHealthProfile"
+  },
+  {
+   "service": "HealthService",
+   "package": "schulkern.health.v1",
+   "name": "GetHealthSummary",
+   "path": "/api/v1/schulkern.health.v1.HealthService/GetHealthSummary",
+   "feature": "health",
+   "summary": "Reads what the student's page shows a teacher of the student and the office: the allergies or the safety flag, no health tier, and what the caller may open.",
+   "description": "Reads what the student's page shows a teacher of the student and the office: the allergies or the safety flag, no health tier, and what the caller may open. INVALID_ARGUMENT \"student_id\"; PERMISSION_DENIED \"student\" for everyone else.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "health.tags",
+    "row": "Diet/allergen tags (minimised)",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "student_id",
+    "student"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetHealthSummaryRequest",
+    "fullName": "schulkern.health.v1.GetHealthSummaryRequest",
+    "description": "Asks for what the student's page shows.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The id of the student (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetHealthSummaryResponse",
+    "fullName": "schulkern.health.v1.GetHealthSummaryResponse",
+    "description": "What the student's page shows.",
+    "fields": [
+     {
+      "name": "allergies",
+      "json": "allergies",
+      "type": "Allergy[]",
+      "description": "The allergies the consent covers."
+     },
+     {
+      "name": "safety_flag",
+      "json": "safetyFlag",
+      "type": "bool",
+      "description": "Only the safety flag is left after a revoked consent: *Sicherheitskritische Allergie: Eltern kontaktieren*."
+     },
+     {
+      "name": "can_open_card",
+      "json": "canOpenCard",
+      "type": "bool",
+      "description": "The caller opens the emergency card (class teacher, coach, substitute)."
+     },
+     {
+      "name": "can_read_single_case",
+      "json": "canReadSingleCase",
+      "type": "bool",
+      "description": "The caller reads in a single case with a reason (school admin)."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.health.v1.HealthService/GetHealthSummary"
+  },
+  {
+   "service": "HealthService",
+   "package": "schulkern.health.v1",
+   "name": "GiveHealthConsent",
+   "path": "/api/v1/schulkern.health.v1.HealthService/GiveHealthConsent",
+   "feature": "health",
+   "summary": "Gives the consent to the health data.",
+   "description": "Gives the consent to the health data. An open to-do after an earlier revocation is closed by it. INVALID_ARGUMENT \"student_id\" or \"idempotency_key\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"given\" when it is given already, \"student_revoked\" for a guardian when the student revoked it herself and is old enough to decide. The student is told when a guardian gave it.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "health.own",
+    "row": "Full health profile (with the parents' note)",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "student_id",
+    "idempotency_key",
+    "student",
+    "given",
+    "student_revoked"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GiveHealthConsentRequest",
+    "fullName": "schulkern.health.v1.GiveHealthConsentRequest",
+    "description": "Gives the consent.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command (UUID)."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The id of the student (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "GiveHealthConsentResponse",
+    "fullName": "schulkern.health.v1.GiveHealthConsentResponse",
+    "description": "The consent is given; the page loads again.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.health.v1.HealthService/GiveHealthConsent"
+  },
+  {
+   "service": "HealthService",
+   "package": "schulkern.health.v1",
+   "name": "ListEmergencyCards",
+   "path": "/api/v1/schulkern.health.v1.HealthService/ListEmergencyCards",
+   "feature": "health",
+   "summary": "Lists the students whose emergency card the teacher opens: those of her class, her coachees and those she stands in for today.",
+   "description": "Lists the students whose emergency card the teacher opens: those of her class, her coachees and those she stands in for today. PERMISSION_DENIED for everyone but a teacher.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "health.card",
+    "row": "Emergency card: allergy tag, emergency hint",
+    "roles": [
+     "TEACHER"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListEmergencyCardsRequest",
+    "fullName": "schulkern.health.v1.ListEmergencyCardsRequest",
+    "description": "Asks for the students of a teacher.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListEmergencyCardsResponse",
+    "fullName": "schulkern.health.v1.ListEmergencyCardsResponse",
+    "description": "The students of the teacher.",
+    "fields": [
+     {
+      "name": "rows",
+      "json": "rows",
+      "type": "EmergencyCardRow[]",
+      "description": "The students, by first name."
+     },
+     {
+      "name": "on_duty",
+      "json": "onDuty",
+      "type": "bool",
+      "description": "The caller is on duty today: she may open any card with *Notfall*."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.health.v1.HealthService/ListEmergencyCards"
+  },
+  {
+   "service": "HealthService",
+   "package": "schulkern.health.v1",
+   "name": "ListSafetyFlags",
+   "path": "/api/v1/schulkern.health.v1.HealthService/ListSafetyFlags",
+   "feature": "health",
+   "summary": "Lists the open to-dos after a revoked consent.",
+   "description": "Lists the open to-dos after a revoked consent. The school admin alone; PERMISSION_DENIED for everyone else.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "health.flags",
+    "row": "Close the to-do after a revoked health consent",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListSafetyFlagsRequest",
+    "fullName": "schulkern.health.v1.ListSafetyFlagsRequest",
+    "description": "Asks for the open to-dos.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListSafetyFlagsResponse",
+    "fullName": "schulkern.health.v1.ListSafetyFlagsResponse",
+    "description": "The open to-dos, the oldest first.",
+    "fields": [
+     {
+      "name": "flags",
+      "json": "flags",
+      "type": "SafetyFlag[]",
+      "description": "The to-dos."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.health.v1.HealthService/ListSafetyFlags"
+  },
+  {
+   "service": "HealthService",
+   "package": "schulkern.health.v1",
+   "name": "ListStudentsInEmergency",
+   "path": "/api/v1/schulkern.health.v1.HealthService/ListStudentsInEmergency",
+   "feature": "health",
+   "summary": "*Notfall*: lists the students who are at school today, for a teacher or substitute on duty.",
+   "description": "*Notfall*: lists the students who are at school today, for a teacher or substitute on duty. PERMISSION_DENIED \"not_on_duty\" for everyone else and on a day without school.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "health.card",
+    "row": "Emergency card: allergy tag, emergency hint",
+    "roles": [
+     "TEACHER"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "not_on_duty"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListStudentsInEmergencyRequest",
+    "fullName": "schulkern.health.v1.ListStudentsInEmergencyRequest",
+    "description": "Asks for the students at school today.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListStudentsInEmergencyResponse",
+    "fullName": "schulkern.health.v1.ListStudentsInEmergencyResponse",
+    "description": "The students at school today.",
+    "fields": [
+     {
+      "name": "students",
+      "json": "students",
+      "type": "HealthStudent[]",
+      "description": "The students, by first name, with nothing about their health."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.health.v1.HealthService/ListStudentsInEmergency"
+  },
+  {
+   "service": "HealthService",
+   "package": "schulkern.health.v1",
+   "name": "OpenEmergencyCard",
+   "path": "/api/v1/schulkern.health.v1.HealthService/OpenEmergencyCard",
+   "feature": "health",
+   "summary": "Opens the emergency card of a student: allergies, hint and contacts, not the note.",
+   "description": "Opens the emergency card of a student: allergies, hint and contacts, not the note. INVALID_ARGUMENT \"student_id\"; PERMISSION_DENIED \"student\" for anyone but the class teacher, the coach and their substitute; FAILED_PRECONDITION \"STEP_UP_REQUIRED\" without a second factor of the last ten minutes.",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "health.card",
+    "row": "Emergency card: allergy tag, emergency hint",
+    "roles": [
+     "TEACHER"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": true
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "student_id",
+    "student",
+    "step_up_required"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "OpenEmergencyCardRequest",
+    "fullName": "schulkern.health.v1.OpenEmergencyCardRequest",
+    "description": "Opens the card of a student.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The id of the student (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "OpenEmergencyCardResponse",
+    "fullName": "schulkern.health.v1.OpenEmergencyCardResponse",
+    "description": "The card.",
+    "fields": [
+     {
+      "name": "card",
+      "json": "card",
+      "type": "EmergencyCard",
+      "description": "The card."
+     },
+     {
+      "name": "can_read_note",
+      "json": "canReadNote",
+      "type": "bool",
+      "description": "The caller may read the parents' note too."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.health.v1.HealthService/OpenEmergencyCard"
+  },
+  {
+   "service": "HealthService",
+   "package": "schulkern.health.v1",
+   "name": "OpenEmergencyCardInEmergency",
+   "path": "/api/v1/schulkern.health.v1.HealthService/OpenEmergencyCardInEmergency",
+   "feature": "health",
+   "summary": "*Notfall*: opens the emergency card of a student who is at school today, for a teacher or substitute on duty, without the second factor.",
+   "description": "*Notfall*: opens the emergency card of a student who is at school today, for a teacher or substitute on duty, without the second factor. Every school admin is told that a card was opened, and the guardians with custody that it was their child's, all without a health detail. INVALID_ARGUMENT \"student_id\" or \"idempotency_key\"; PERMISSION_DENIED \"not_on_duty\", or \"student\" for one who is not at school today.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "health.card",
+    "row": "Emergency card: allergy tag, emergency hint",
+    "roles": [
+     "TEACHER"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "student_id",
+    "idempotency_key",
+    "not_on_duty",
+    "student"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "OpenEmergencyCardInEmergencyRequest",
+    "fullName": "schulkern.health.v1.OpenEmergencyCardInEmergencyRequest",
+    "description": "Opens a card in an emergency.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command (UUID): a repeated call opens the card again and tells nobody twice."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The id of the student (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "OpenEmergencyCardInEmergencyResponse",
+    "fullName": "schulkern.health.v1.OpenEmergencyCardInEmergencyResponse",
+    "description": "The card in an emergency.",
+    "fields": [
+     {
+      "name": "card",
+      "json": "card",
+      "type": "EmergencyCard",
+      "description": "The card."
+     },
+     {
+      "name": "told_names",
+      "json": "toldNames",
+      "type": "string[]",
+      "description": "The guardians with custody who can read the notice, by name: their accounts are active."
+     },
+     {
+      "name": "school_admins_told",
+      "json": "schoolAdminsTold",
+      "type": "bool",
+      "description": "A school admin can read the notice."
+     },
+     {
+      "name": "call_names",
+      "json": "callNames",
+      "type": "string[]",
+      "description": "The other guardians with custody, by name: not invited yet, invited but never signed in, or locked. Somebody has to call them."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.health.v1.HealthService/OpenEmergencyCardInEmergency"
+  },
+  {
+   "service": "HealthService",
+   "package": "schulkern.health.v1",
+   "name": "ReadHealthInSingleCase",
+   "path": "/api/v1/schulkern.health.v1.HealthService/ReadHealthInSingleCase",
+   "feature": "health",
+   "summary": "A school admin reads allergies, hint and note in a single case.",
+   "description": "A school admin reads allergies, hint and note in a single case. The reason stands in the log. INVALID_ARGUMENT \"student_id\" or \"reason\" (empty or more than 200 characters); PERMISSION_DENIED for everyone else; NOT_FOUND \"student\"; FAILED_PRECONDITION \"STEP_UP_REQUIRED\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "health.single_case",
+    "row": "Full health profile (with the parents' note)",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": true
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "student_id",
+    "reason",
+    "student",
+    "step_up_required"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ReadHealthInSingleCaseRequest",
+    "fullName": "schulkern.health.v1.ReadHealthInSingleCaseRequest",
+    "description": "Reads in a single case.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The id of the student (UUID)."
+     },
+     {
+      "name": "reason",
+      "json": "reason",
+      "type": "string",
+      "description": "Why, at most 200 characters, without a diagnosis."
+     }
+    ]
+   },
+   "response": {
+    "name": "ReadHealthInSingleCaseResponse",
+    "fullName": "schulkern.health.v1.ReadHealthInSingleCaseResponse",
+    "description": "What the school admin reads.",
+    "fields": [
+     {
+      "name": "student",
+      "json": "student",
+      "type": "HealthStudent",
+      "description": "The student."
+     },
+     {
+      "name": "allergies",
+      "json": "allergies",
+      "type": "Allergy[]",
+      "description": "The allergies the consent covers."
+     },
+     {
+      "name": "emergency_hint",
+      "json": "emergencyHint",
+      "type": "SealedText",
+      "description": "The emergency hint."
+     },
+     {
+      "name": "parents_note",
+      "json": "parentsNote",
+      "type": "SealedText",
+      "description": "The parents' note."
+     },
+     {
+      "name": "safety_flag",
+      "json": "safetyFlag",
+      "type": "bool",
+      "description": "Only the safety flag is left after a revoked consent."
+     },
+     {
+      "name": "read_at",
+      "json": "readAt",
+      "type": "timestamp",
+      "description": "When the access was logged."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "\u003cid from a List... answer\u003e",
+    "reason": "\u003cfree text from the person\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"reason\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.health.v1.HealthService/ReadHealthInSingleCase"
+  },
+  {
+   "service": "HealthService",
+   "package": "schulkern.health.v1",
+   "name": "ReadParentsNote",
+   "path": "/api/v1/schulkern.health.v1.HealthService/ReadParentsNote",
+   "feature": "health",
+   "summary": "Opens the parents' note, an access of its own.",
+   "description": "Opens the parents' note, an access of its own. INVALID_ARGUMENT \"student_id\"; PERMISSION_DENIED \"student\" for anyone but the class teacher and the coach (a substitute and a coach's deputy too); FAILED_PRECONDITION \"STEP_UP_REQUIRED\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "health.note",
+    "row": "Full health profile (with the parents' note)",
+    "roles": [
+     "TEACHER"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": true
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "student_id",
+    "student",
+    "step_up_required"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ReadParentsNoteRequest",
+    "fullName": "schulkern.health.v1.ReadParentsNoteRequest",
+    "description": "Opens the parents' note.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The id of the student (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "ReadParentsNoteResponse",
+    "fullName": "schulkern.health.v1.ReadParentsNoteResponse",
+    "description": "The note.",
+    "fields": [
+     {
+      "name": "parents_note",
+      "json": "parentsNote",
+      "type": "SealedText",
+      "description": "The note, empty when the parents wrote none."
+     },
+     {
+      "name": "read_at",
+      "json": "readAt",
+      "type": "timestamp",
+      "description": "When the access was logged."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.health.v1.HealthService/ReadParentsNote"
+  },
+  {
+   "service": "HealthService",
+   "package": "schulkern.health.v1",
+   "name": "RevokeHealthConsent",
+   "path": "/api/v1/schulkern.health.v1.HealthService/RevokeHealthConsent",
+   "feature": "health",
+   "summary": "Revokes the consent: allergies, hint and note are deleted in the same moment.",
+   "description": "Revokes the consent: allergies, hint and note are deleted in the same moment. When an allergy was life-threatening, the safety flag stays until a school admin has talked to the parents, and every school admin is told, without a health detail. INVALID_ARGUMENT \"student_id\" or \"idempotency_key\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"not_given\" when there is none. The student is told when a guardian revoked it.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "health.own",
+    "row": "Full health profile (with the parents' note)",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "student_id",
+    "idempotency_key",
+    "student",
+    "not_given"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RevokeHealthConsentRequest",
+    "fullName": "schulkern.health.v1.RevokeHealthConsentRequest",
+    "description": "Revokes the consent.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command (UUID)."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The id of the student (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "RevokeHealthConsentResponse",
+    "fullName": "schulkern.health.v1.RevokeHealthConsentResponse",
+    "description": "The consent is revoked and the data deleted; the page loads again.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.health.v1.HealthService/RevokeHealthConsent"
+  },
+  {
+   "service": "HealthService",
+   "package": "schulkern.health.v1",
+   "name": "SaveHealthData",
+   "path": "/api/v1/schulkern.health.v1.HealthService/SaveHealthData",
+   "feature": "health",
+   "summary": "Saves the allergies, the hint and the note; an empty text removes the field.",
+   "description": "Saves the allergies, the hint and the note; an empty text removes the field. INVALID_ARGUMENT \"student_id\", \"allergies\" (an unknown group, or one twice), \"emergency_hint\" (more than 300 characters), \"parents_note\" (more than 1000) or \"idempotency_key\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"no_consent\" without the consent, \"unreadable\" while a stored field does not open; ABORTED \"stale\" when somebody else saved meanwhile.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "health.own",
+    "row": "Full health profile (with the parents' note)",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS"
+    ],
+    "readOnly": false,
+    "browserOnly": true,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "student_id",
+    "allergies",
+    "emergency_hint",
+    "parents_note",
+    "idempotency_key",
+    "student",
+    "no_consent",
+    "unreadable",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveHealthDataRequest",
+    "fullName": "schulkern.health.v1.SaveHealthDataRequest",
+    "description": "Saves the health data of a child.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "The key of the command (UUID)."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The id of the student (UUID)."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version on the screen."
+     },
+     {
+      "name": "allergies",
+      "json": "allergies",
+      "type": "Allergy[]",
+      "description": "The allergies, each group once."
+     },
+     {
+      "name": "emergency_hint",
+      "json": "emergencyHint",
+      "type": "string",
+      "description": "The hint, at most 300 characters."
+     },
+     {
+      "name": "parents_note",
+      "json": "parentsNote",
+      "type": "string",
+      "description": "The note, at most 1000 characters."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveHealthDataResponse",
+    "fullName": "schulkern.health.v1.SaveHealthDataResponse",
+    "description": "The data is saved.",
+    "fields": [
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version of the data now."
+     },
+     {
+      "name": "saved_at",
+      "json": "savedAt",
+      "type": "timestamp",
+      "description": "When it was saved."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "rowVersion": "\u003cnumber\u003e",
+    "allergies": [
+     {
+      "allergen": "\u003cone of: ALLERGEN_GLUTEN, ALLERGEN_CRUSTACEANS, ALLERGEN_EGGS, ALLERGEN_FISH, ALLERGEN_PEANUTS, ALLERGEN_SOYBEANS, ALLERGEN_MILK, ALLERGEN_NUTS, ALLERGEN_CELERY, ALLERGEN_MUSTARD, ALLERGEN_SEEDS, ALLERGEN_SULPHITES, ALLERGEN_LUPIN, ALLERGEN_MOLLUSCS\u003e",
+      "lifeThreatening": "\u003ctrue or false: ask the person\u003e"
+     }
+    ],
+    "emergencyHint": "\u003cemergency hint\u003e",
+    "parentsNote": "\u003cparents note\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"allergies\":[{\"allergen\":\"\u003cone of: ALLERGEN_GLUTEN, ALLERGEN_CRUSTACEANS, ALLERGEN_EGGS, ALLERGEN_FISH, ALLERGEN_PEANUTS, ALLERGEN_SOYBEANS, ALLERGEN_MILK, ALLERGEN_NUTS, ALLERGEN_CELERY, ALLERGEN_MUSTARD, ALLERGEN_SEEDS, ALLERGEN_SULPHITES, ALLERGEN_LUPIN, ALLERGEN_MOLLUSCS\u003e\",\"lifeThreatening\":\"\u003ctrue or false: ask the person\u003e\"}],\"emergencyHint\":\"\u003cemergency hint\u003e\",\"parentsNote\":\"\u003cparents note\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.health.v1.HealthService/SaveHealthData"
   },
   {
    "service": "YearReportService",

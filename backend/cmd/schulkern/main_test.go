@@ -236,11 +236,11 @@ func TestServe_productionRefusesToStartWithoutFieldKeysOrWithAnHTTPBaseURL(t *te
 }
 
 // snapshot is the installation's state that init writes, and the trail of what happened (the
-// outbox and the job queue; the `audit` schema arrives in Phase 4), as text.
+// admin audit trail, the outbox and the job queue), as text.
 func snapshot(t *testing.T, pool *pgxpool.Pool) string {
 	t.Helper()
 	var out strings.Builder
-	for _, table := range []string{"school_settings", "users", "background_jobs", "auth_email_tokens", "auth_sessions", "domain_events", "schema_migrations"} {
+	for _, table := range []string{"school_settings", "users", "admin_audit_log", "background_jobs", "auth_email_tokens", "auth_sessions", "domain_events", "schema_migrations"} {
 		var rows string
 		if err := pool.QueryRow(context.Background(), `SELECT coalesce(string_agg(t::text, E'\n' ORDER BY t::text), '') FROM `+table+` t`).Scan(&rows); err != nil {
 			t.Fatal(err)

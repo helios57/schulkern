@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -50,6 +51,8 @@ const (
 	SectionTimeWindows = "time_windows"
 	// SectionAPIAccess is the school's API access (slice 1D.20).
 	SectionAPIAccess = "api_access"
+	// SectionCoDecideGrade is the grade from which a student decides about her health data herself (slice 6A.1).
+	SectionCoDecideGrade = "co_decide_grade"
 	// SectionLanguages is the languages the school offers (slice 5A.3).
 	SectionLanguages = "languages"
 )
@@ -68,6 +71,8 @@ type Service struct {
 	// gridsChanged revises the live streams of the students and their families after a change of the
 	// time grids or levels (slice 2D.10).
 	gridsChanged func(ctx context.Context)
+	// coDecideChanged tells the enabled features in the transaction of the change (OnCoDecideGradeChanged).
+	coDecideChanged func(ctx context.Context, tx pgx.Tx, change settings.CoDecideGradeChanged) error
 	// apiAccessChanged runs after a save of the API access (OnAPIAccessChanged).
 	apiAccessChanged func()
 }
@@ -309,6 +314,12 @@ func (s *Service) DeleteTimeGrid(ctx context.Context, req *corev1.DeleteTimeGrid
 	}
 	s.factsChanged(ctx)
 	return out, nil
+}
+
+// OnCoDecideGradeChanged sets what runs in the transaction that changes the co-deciding grade; it returns the service.
+func (s *Service) OnCoDecideGradeChanged(f func(ctx context.Context, tx pgx.Tx, change settings.CoDecideGradeChanged) error) *Service {
+	s.coDecideChanged = f
+	return s
 }
 
 // OnAPIAccessChanged sets what runs after a save of the API access committed (the JSON API forgets the setting it
@@ -579,6 +590,27 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.Sav
 			}
 			return []settings.Change{{Field: SectionAPIAccess, Before: before.APIAccess, After: access}}, nil
 		}, nil
+	case *corev1.SaveSchoolSettingsRequest_CoDecideGrade:
+		grade := int(sec.CoDecideGrade)
+		if grade < 1 || grade > 12 {
+			return nil, status.Error(codes.InvalidArgument, SectionCoDecideGrade)
+		}
+		return func(ctx context.Context, tx pgx.Tx, now, today time.Time) ([]settings.Change, error) {
+			before, err := settings.Read(ctx, tx, today)
+			if err != nil || before.CoDecideGrade == grade {
+				return nil, err
+			}
+			if err := settings.SaveCoDecideGrade(ctx, tx, now, grade); err != nil {
+				return nil, err
+			}
+			if s.coDecideChanged != nil {
+				p, _ := session.PrincipalFrom(ctx) // SaveSchoolSettings asked for it
+				if err := s.coDecideChanged(ctx, tx, settings.CoDecideGradeChanged{Actor: p.UserID, At: now, Today: today, Before: before.CoDecideGrade, After: grade}); err != nil {
+					return nil, err
+				}
+			}
+			return []settings.Change{{Field: SectionCoDecideGrade, Before: strconv.Itoa(before.CoDecideGrade), After: strconv.Itoa(grade)}}, nil
+		}, nil
 	case *corev1.SaveSchoolSettingsRequest_Rooms:
 		rooms := make([]settings.Room, 0, len(sec.Rooms.GetRooms()))
 		for _, r := range sec.Rooms.GetRooms() {
@@ -807,6 +839,7 @@ func Proto(a settings.All) *corev1.SchoolSettings {
 
 		CanCreateNextYear: a.CanCreateNext,
 		ApiAccess:         apiAccessProto(a.APIAccess),
+		CoDecideGrade:     int32(a.CoDecideGrade),
 	}
 	for _, l := range a.Languages.Offered {
 		out.Languages.Offered = append(out.Languages.Offered, string(l))

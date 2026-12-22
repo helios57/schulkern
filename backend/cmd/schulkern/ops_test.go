@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -20,6 +21,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/app"
@@ -199,8 +201,8 @@ func TestInstall_bootstrapInitAndTheFirstSignIn(t *testing.T) {
 	jobEnv := map[string]string{"SCHULKERN_BOOTSTRAP_DB_URL": dsn(t, pool), "SCHULKERN_DB_URL": appDSN}
 	first := schulkern(t, bin, jobEnv, "bootstrap")
 	again := schulkern(t, bin, jobEnv, "bootstrap")
-	if first.code != 0 || first.stdout != "schulkern bootstrap: version 0 → 1.\n" ||
-		again.code != 0 || again.stdout != "schulkern bootstrap: version 1 is current; the roles are in place.\n" {
+	if first.code != 0 || first.stdout != "schulkern bootstrap: version 0 → 2.\n" ||
+		again.code != 0 || again.stdout != "schulkern bootstrap: version 2 is current; the roles are in place.\n" {
 		t.Fatalf("bootstrap: %d %q, again %d %q\n%s%s", first.code, first.output(), again.code, again.output(), first.stderr, again.stderr)
 	}
 	var owner string
@@ -289,6 +291,7 @@ func TestRestoreTest_theWeeklyJobRestoresTheNewestBackupAndMailsTheResult(t *tes
 	operator := tagged("betrieb@demo.schulkern.test", mine)
 	env := devEnv(t, dsn(t, pool), operator)
 	key := putBlob(t, env["SCHULKERN_BLOB_DIR"], []byte("ein Bild einer Rückmeldung"))
+	appendLog(t, pool, 5)
 
 	// The backup CronJob.
 	b := schulkern(t, bin, env, "backup")
@@ -305,7 +308,7 @@ func TestRestoreTest_theWeeklyJobRestoresTheNewestBackupAndMailsTheResult(t *tes
 	jobEnv := map[string]string{"SCHULKERN_DB_URL": env["SCHULKERN_DB_URL"], "SCHULKERN_BACKUP_DIR": env["SCHULKERN_BACKUP_DIR"], "SCHULKERN_BOOTSTRAP_DB_URL": dsn(t, pool), "PATH": env["PATH"]}
 	r := schulkern(t, bin, jobEnv, "restore-test")
 	if r.code != 0 || !strings.Contains(r.stdout, "schulkern restore-test: "+name+" restored in ") ||
-		!strings.Contains(r.stdout, m[2]+" tables, "+m[3]+" rows (counts match), 1 blobs (hashes match)") {
+		!strings.Contains(r.stdout, m[2]+" tables, "+m[3]+" rows (counts match), 1 blobs (hashes match); access log: 5 entries, chain VALID.") {
 		t.Fatalf("restore-test: %d\n%s", r.code, r.output())
 	}
 	if n := count(t, pool, `SELECT count(*) FROM pg_database WHERE datname = current_database() || '_restore_test'`); n != 0 {
@@ -313,6 +316,21 @@ func TestRestoreTest_theWeeklyJobRestoresTheNewestBackupAndMailsTheResult(t *tes
 	}
 	if n := count(t, pool, `SELECT count(*) FROM backup_runs WHERE kind = 'RESTORE_TEST' AND ok AND name = $1 AND finished_at - started_at < interval '30 minutes'`, name); n != 1 {
 		t.Fatalf("recorded restore tests: %d", n)
+	}
+
+	// The backup of a chain that was changed in the database fails the restore test: the copy off-site has the older original.
+	if _, err := pool.Exec(context.Background(), `UPDATE audit.entries SET purpose = 'PROFILE' WHERE entry_no = 4`); err != nil {
+		t.Fatal(err)
+	}
+	if bad := schulkern(t, bin, env, "backup", "--tag", "changed"); bad.code != 0 {
+		t.Fatalf("backup of a changed log: %d\n%s", bad.code, bad.output())
+	}
+	changed := schulkern(t, bin, jobEnv, "restore-test")
+	if changed.code != 1 || !strings.Contains(changed.stderr, "restore-test failed (audit_chain): access log: chain BROKEN; changed: 4; 4 entries fit") {
+		t.Fatalf("restore-test of a changed log: %d\n%s", changed.code, changed.output())
+	}
+	if raw, err := os.ReadFile(filepath.Join(env["SCHULKERN_BACKUP_DIR"], name, "audit.jsonl")); err != nil || strings.Count(string(raw), `"ACCESS_LOG"`) != 5 {
+		t.Fatalf("the earlier backup holds the original: %v\n%s", err, raw)
 	}
 
 	// A blob that rots in the backup volume fails the next restore test.
@@ -328,15 +346,15 @@ func TestRestoreTest_theWeeklyJobRestoresTheNewestBackupAndMailsTheResult(t *tes
 	// backup is fresh.
 	s := runServer(t, bin, env)
 	var mails []testfx.MailpitMessage
-	testfx.EventuallyWithin(t, 30*time.Second, "both results are mailed", func() bool {
+	testfx.EventuallyWithin(t, 30*time.Second, "every result and the alarm are mailed", func() bool {
 		mails = s.client.MailTo(operator)
-		return len(mails) >= 2
+		return len(mails) >= 4
 	})
 	subjects := map[string]string{}
 	for _, mail := range mails {
-		subjects[mail.Subject] = s.client.MailText(mail.ID)
+		subjects[mail.Subject] += s.client.MailText(mail.ID)
 	}
-	if len(mails) != 2 || !strings.Contains(subjects["Schulkern restore test: passed"], "restored the backup "+name) ||
+	if len(mails) != 4 || !strings.Contains(subjects["Schulkern restore test: failed"], "class: audit_chain") || !strings.Contains(subjects["Schulkern alert: AuditChainBroken"], "log: 4.") || !strings.Contains(subjects["Schulkern restore test: passed"], "restored the backup "+name) ||
 		!strings.Contains(subjects["Schulkern restore test: failed"], "class: blobs") {
 		t.Fatalf("operator mail: %v", subjects)
 	}
@@ -346,7 +364,112 @@ func TestRestoreTest_theWeeklyJobRestoresTheNewestBackupAndMailsTheResult(t *tes
 	if n := count(t, pool, `SELECT count(*) FROM background_jobs WHERE kind = $1`, app.JobBackupAgeAlert); n != 0 {
 		t.Fatalf("%d backup-age alerts for a fresh backup", n)
 	}
-	noPersonalData(t, b, r, broken, s.stop())
+	noPersonalData(t, b, r, changed, broken, s.stop())
+}
+
+// appendLog writes n entries into the access log.
+func appendLog(t *testing.T, pool *pgxpool.Pool, n int) {
+	t.Helper()
+	if _, err := pool.Exec(context.Background(), `SELECT audit.append($1, NULL, 'SYSTEM', NULL, 'READ', NULL, '{access_log}', 'ACCESS_LOG', NULL, NULL) FROM generate_series(1, $2::integer)`,
+		clock.SystemClock{}.Now(), n); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// The app's role writes and reads the access log only through the five functions the audit owner granted (ADR-08), and the operator checks the
+// chain with a command of its own.
+//
+// @UJ-12.E4
+func TestAccessLog_theAppRoleOnlyAppends(t *testing.T) {
+	// Serial: it sets the server-wide role schulkern_app (roles belong to the PostgreSQL server, not to a clone).
+	ctx := context.Background()
+	bin := build(t)
+	pool := testfx.NewEmpty(t)
+	c := pool.Config().ConnConfig.Copy()
+	c.User, c.Password = app.AppRole, appPassword
+	env := map[string]string{"SCHULKERN_BOOTSTRAP_DB_URL": dsn(t, pool), "SCHULKERN_DB_URL": dsnWith(c)}
+	if r := schulkern(t, bin, env, "check-access-log"); r.code != 1 || !strings.Contains(r.stderr, "cannot be reached") && !strings.Contains(r.stderr, "a new installation runs `schulkern bootstrap`") {
+		t.Fatalf("a check before bootstrap: %d\n%s", r.code, r.output())
+	}
+	for _, args := range [][]string{{"bootstrap"}, {"init", "--school-name", "Spiel-Schule", "--admin-email", "admin@demo.schulkern.test"}} {
+		if r := schulkern(t, bin, env, args...); r.code != 0 {
+			t.Fatalf("%s: %d\n%s", args[0], r.code, r.output())
+		}
+	}
+	conn, err := pgx.ConnectConfig(ctx, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close(ctx)
+	now := clock.SystemClock{}.Now()
+	for name, sql := range map[string]string{
+		"append": `SELECT audit.append($1, NULL, 'SYSTEM', NULL, 'READ', NULL, '{access_log}', 'ACCESS_LOG', NULL, NULL)`,
+		"prune":  `SELECT audit.prune($1, $1::timestamptz - interval '2 years')`,
+	} {
+		if _, err := conn.Exec(ctx, sql, now); err != nil {
+			t.Errorf("%s as %s: %v", name, app.AppRole, err)
+		}
+	}
+	for name, sql := range map[string]string{
+		"read_for_dpo": `SELECT count(*) FROM audit.read_for_dpo('2026-12-01 08:00+01', uuidv7(), NULL, NULL, NULL, NULL, NULL, NULL)`,
+		"verify_chain": `SELECT checked FROM audit.verify_chain(NULL, NULL, NULL)`, "export_since": `SELECT count(*) FROM audit.export_since(0)`,
+	} {
+		var n int64
+		if err := conn.QueryRow(ctx, sql).Scan(&n); err != nil || n == 0 {
+			t.Errorf("%s as %s: %d, %v", name, app.AppRole, n, err)
+		}
+	}
+	for _, sql := range []string{
+		`UPDATE audit.entries SET purpose = 'PROFILE'`, `DELETE FROM audit.entries`, `TRUNCATE audit.entries`, `INSERT INTO audit.entries SELECT * FROM audit.entries`,
+		`SELECT count(*) FROM audit.entries`, `UPDATE audit.head SET last_no = 0`, `UPDATE audit.checkpoint SET last_no = 9`, `SELECT last_no FROM audit.head`, `SELECT audit.part('x')`, `SELECT audit.hash_of('x', NULL)`, `SELECT audit.database_time()`,
+		`SELECT audit.settle(NULL, 'x', 'y', NULL, NULL, NULL)`,
+		`CREATE TABLE audit.x (y integer)`, `ALTER TABLE audit.entries DISABLE TRIGGER ALL`, `SET ROLE schulkern_audit_owner`, `DROP SCHEMA audit CASCADE`,
+		`CREATE OR REPLACE FUNCTION audit.part(value text) RETURNS text LANGUAGE sql AS 'SELECT value'`, `GRANT ALL ON audit.entries TO schulkern_app`,
+	} {
+		_, err := conn.Exec(ctx, sql)
+		var pg *pgconn.PgError
+		if !errors.As(err, &pg) || pg.Code != "42501" { // insufficient_privilege: "permission denied" or "must be owner"
+			t.Errorf("%s as %s: %v, want permission denied", sql, app.AppRole, err)
+		}
+	}
+
+	good := schulkern(t, bin, env, "check-access-log")
+	if good.code != 0 || !strings.HasPrefix(good.stdout, "schulkern check-access-log: access log: ") || !strings.HasSuffix(good.stdout, " entries, chain VALID.\n") {
+		t.Fatalf("the operator's check: %d\n%s", good.code, good.output())
+	}
+	if _, err := pool.Exec(ctx, `DELETE FROM audit.entries WHERE entry_no = 1`); err != nil {
+		t.Fatal(err)
+	}
+	bad := schulkern(t, bin, env, "check-access-log")
+	if bad.code != 1 || !strings.Contains(bad.stderr, "chain BROKEN; missing: 1; ") {
+		t.Fatalf("a removed entry: %d\n%s", bad.code, bad.output())
+	}
+	if n := count(t, pool, `SELECT count(*) FROM background_jobs WHERE kind = 'ops.security_alert'`); n != 1 {
+		t.Errorf("%d alarms, want 1", n)
+	}
+	// The operator closes the incident as superuser: an entry says who and why, and the check is whole again.
+	noSuper := map[string]string{"SCHULKERN_DB_URL": env["SCHULKERN_DB_URL"]}
+	settle := []string{"settle-access-log", "--by", "Betrieb", "--reason", "Ein Test hat den Eintrag entfernt"}
+	if r := schulkern(t, bin, noSuper, settle...); r.code != 1 || !strings.Contains(r.stderr, "SCHULKERN_BOOTSTRAP_DB_URL (the superuser's DSN) is required") {
+		t.Errorf("settling as %s: %d\n%s", app.AppRole, r.code, r.output())
+	}
+	settled := schulkern(t, bin, env, settle...)
+	if settled.code != 0 || !strings.Contains(settled.stdout, "1 breaks closed, entry ") || !strings.HasSuffix(settled.stdout, "chain VALID.\n") {
+		t.Fatalf("settling: %d\n%s", settled.code, settled.output())
+	}
+	if n := count(t, pool, `SELECT count(*) FROM audit.entries WHERE purpose = 'CHAIN_SETTLED' AND actor_role = 'OPERATOR' AND reason = '1: Betrieb: Ein Test hat den Eintrag entfernt'`); n != 1 {
+		t.Errorf("%d entries about it, want 1", n)
+	}
+	if r := schulkern(t, bin, env, settle...); r.code != 1 || !strings.Contains(r.stderr, "the chain is whole") {
+		t.Errorf("settling a whole chain: %d\n%s", r.code, r.output())
+	}
+	if r := schulkern(t, bin, env, "settle-access-log", "--by", "Betrieb"); r.code != 1 || !strings.Contains(r.stderr, app.SettleAccessLogUsage) {
+		t.Errorf("settling without a reason: %d\n%s", r.code, r.output())
+	}
+	if r := schulkern(t, bin, env, "check-access-log", "now"); r.code != 1 || !strings.Contains(r.stderr, app.CheckAccessLogUsage) {
+		t.Errorf("an argument: %d\n%s", r.code, r.output())
+	}
+	noPersonalData(t, good, bad)
 }
 
 // @UJ-12.E5
@@ -708,6 +831,7 @@ func TestBackupAndRestore_asTheAppRoleIntoANewDatabase(t *testing.T) {
 		t.Fatalf("init: %d\n%s", r.code, r.output())
 	}
 	putBlob(t, env["SCHULKERN_BLOB_DIR"], []byte("ein Logo"))
+	appendLog(t, from, 4)
 	backup := schulkern(t, bin, env, "backup", "--tag", "pre-upgrade")
 	if backup.code != 0 || !strings.Contains(backup.stdout, "-pre-upgrade: ") {
 		t.Fatalf("backup as %s: %d\n%s", app.AppRole, backup.code, backup.output())
@@ -719,17 +843,127 @@ func TestBackupAndRestore_asTheAppRoleIntoANewDatabase(t *testing.T) {
 	restored := maps(env)
 	restored["SCHULKERN_DB_URL"] = appDSN(to, appPassword)
 	restored["SCHULKERN_BLOB_DIR"] = t.TempDir()
-	r := schulkern(t, bin, restored, "restore")
-	if r.code != 0 || !strings.Contains(r.stdout, "(counts match), 1 blobs (hashes match)") {
+	// The access log comes back only with the superuser's DSN; without it nothing is changed.
+	if r := schulkern(t, bin, restored, "restore", "--by", "Reto Keller"); r.code != 1 || !strings.Contains(r.stderr, "SCHULKERN_BOOTSTRAP_DB_URL (the superuser's DSN) is required, because the backups hold an access log; nothing was changed") {
+		t.Fatalf("restore without the superuser: %d\n%s", r.code, r.output())
+	}
+	restored["SCHULKERN_BOOTSTRAP_DB_URL"] = dsn(t, to)
+	r := schulkern(t, bin, restored, "restore", "--by", "Reto Keller")
+	if r.code != 0 || !strings.Contains(r.stdout, "(counts match), 1 blobs (hashes match); access log: 4 entries, chain VALID.") {
 		t.Fatalf("restore: %d\n%s", r.code, r.output())
 	}
+	if n := count(t, to, `SELECT count(*) FROM audit.entries WHERE entry_no = 5 AND purpose = 'RESTORED' AND actor_role = 'OPERATOR' AND reason LIKE 'Reto Keller · %-pre-upgrade'`); n != 1 {
+		t.Fatalf("%d entries about the restore, want 1", n)
+	}
+	delete(restored, "SCHULKERN_BOOTSTRAP_DB_URL")
+	// The restored chain goes on: the app appends, and the whole is still one chain.
+	appendLog(t, to, 1)
+	if c := schulkern(t, bin, restored, "check-access-log"); c.code != 0 || !strings.Contains(c.stdout, "access log: 6 entries, chain VALID") {
+		t.Fatalf("the chain goes on: %d\n%s", c.code, c.output())
+	}
+	// Somebody emptied the log before the backup: that is no empty log. The restore refuses until the operator says that she goes on without it.
+	if _, err := from.Exec(ctx, `DELETE FROM audit.entries`); err != nil {
+		t.Fatal(err)
+	}
+	if r := schulkern(t, bin, env, "backup", "--tag", "emptied"); r.code != 0 {
+		t.Fatalf("backup of an emptied log: %d\n%s", r.code, r.output())
+	}
+	third := testfx.NewEmpty(t)
+	bootstrap(third, appPassword)
+	emptied := maps(restored)
+	emptied["SCHULKERN_DB_URL"], emptied["SCHULKERN_BLOB_DIR"] = appDSN(third, appPassword), t.TempDir()
+	emptied["SCHULKERN_BOOTSTRAP_DB_URL"] = dsn(t, third)
+	if r := schulkern(t, bin, emptied, "restore"); r.code != 1 || !strings.Contains(r.stderr, app.RestoreUsage) {
+		t.Fatalf("restore without a name: %d\n%s", r.code, r.output())
+	}
+	if r := schulkern(t, bin, emptied, "restore", "--by", "Reto Keller"); r.code != 1 || !strings.Contains(r.stderr, "-emptied: the access log was emptied: its last entry was number 4, and none is left") || !strings.Contains(r.stderr, "nothing was changed") {
+		t.Fatalf("restore of an emptied log: %d\n%s", r.code, r.output())
+	}
+	if r := schulkern(t, bin, emptied, "restore", "--by", "Reto Keller", "--without-access-log"); r.code != 0 || !strings.Contains(r.stdout, "; the access log is empty.") {
+		t.Fatalf("restore without the log: %d\n%s", r.code, r.output())
+	}
+	if n := count(t, third, `SELECT count(*) FROM audit.entries WHERE purpose = 'RESTORED' AND entry_no = 5 AND reason LIKE '%-emptied · 1–4'`); n != 1 {
+		t.Errorf("%d entries about the restore without the log, want 1", n)
+	}
+	testEmptied := maps(env)
+	testEmptied["SCHULKERN_BOOTSTRAP_DB_URL"] = dsn(t, from)
+	if r := schulkern(t, bin, testEmptied, "restore-test"); r.code != 1 || !strings.Contains(r.stderr, "restore-test failed (audit_chain): the access log was emptied") {
+		t.Fatalf("restore-test of an emptied log: %d\n%s", r.code, r.output())
+	}
+	// Somebody dropped the schema: the next backup says so and is refused in the same way; the log of the earlier one comes back into the running installation.
+	if _, err := from.Exec(ctx, `INSERT INTO access_log_checks (at, entries, last_no) VALUES ('2026-01-01 03:30+01', 4, 9)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := from.Exec(ctx, `DROP SCHEMA audit CASCADE`); err != nil {
+		t.Fatal(err)
+	}
+	if r := schulkern(t, bin, env, "backup", "--tag", "gone"); r.code != 0 {
+		t.Fatalf("backup without the schema: %d\n%s", r.code, r.output())
+	}
+	if n := count(t, from, `SELECT count(*) FROM background_jobs WHERE kind = 'ops.security_alert' AND convert_from(payload, 'UTF8') LIKE 'AuditLogMissing%'`); n != 1 {
+		t.Errorf("%d alarms about the missing log, want 1", n)
+	}
+	fourth := testfx.NewEmpty(t)
+	bootstrap(fourth, appPassword)
+	gone := maps(restored)
+	gone["SCHULKERN_DB_URL"], gone["SCHULKERN_BLOB_DIR"] = appDSN(fourth, appPassword), t.TempDir()
+	if r := schulkern(t, bin, gone, "restore", "--by", "Reto Keller"); r.code != 1 || !strings.Contains(r.stderr, "-gone: the access log was gone when it was made") {
+		t.Fatalf("restore without the schema: %d\n%s", r.code, r.output())
+	}
+	back := maps(env)
+	back["SCHULKERN_BOOTSTRAP_DB_URL"] = dsn(t, from)
+	if r := schulkern(t, bin, back, "restore-test"); r.code != 1 || !strings.Contains(r.stderr, "restore-test failed (audit_chain): the access log was gone") {
+		t.Fatalf("restore-test without the schema: %d\n%s", r.code, r.output())
+	}
+	if r := schulkern(t, bin, back, "restore", "--by", "Reto Keller", "--access-log-only"); r.code != 1 || !strings.Contains(r.stderr, "-gone holds no entry of the access log; name an earlier one with --backup; nothing was changed") {
+		t.Fatalf("only the log of a backup without one: %d\n%s", r.code, r.output())
+	}
+	earlier := strings.Fields(strings.TrimPrefix(backup.stdout, "schulkern backup: "))[0]
+	earlier = strings.TrimSuffix(earlier, ":")
+	if r := schulkern(t, bin, env, "restore", "--by", "Reto Keller", "--access-log-only", "--backup", earlier); r.code != 1 || !strings.Contains(r.stderr, "(the superuser's DSN) is required, because the backups hold an access log; nothing was changed") {
+		t.Fatalf("only the log as the app's role: %d\n%s", r.code, r.output())
+	}
+	if r := schulkern(t, bin, back, "restore", "--by", "Reto Keller", "--access-log-only", "--backup", earlier); r.code != 0 || !strings.Contains(r.stdout, "the access log of "+earlier+" is back; access log: 4 entries, chain VALID.") {
+		t.Fatalf("only the log: %d\n%s", r.code, r.output())
+	}
+	if r := schulkern(t, bin, back, "restore", "--by", "Reto Keller", "--access-log-only", "--backup", earlier); r.code != 1 || !strings.Contains(r.stderr, "the log is not empty") {
+		t.Fatalf("over a log that is there: %d\n%s", r.code, r.output())
+	}
+	// The log goes on after the highest number that a check knew: entries 5 to 9 are lost and stay a gap, and everybody is told who did it. Doing it again is one more.
+	if _, err := from.Exec(ctx, `DROP SCHEMA audit CASCADE`); err != nil {
+		t.Fatal(err)
+	}
+	if r := schulkern(t, bin, back, "restore", "--by", "Reto Keller", "--access-log-only", "--backup", earlier); r.code != 0 {
+		t.Fatalf("the log once more: %d\n%s", r.code, r.output())
+	}
+	for _, note := range []string{"Reto Keller · " + earlier + " · 5–9", "Reto Keller · " + earlier + " · 5–10"} {
+		if n := count(t, from, `SELECT count(*) FROM background_jobs WHERE kind = 'ops.security_alert' AND convert_from(payload, 'UTF8') LIKE 'AuditLogRestored%' || $1`, note); n != 1 {
+			t.Errorf("%d alarms %q, want 1", n, note)
+		}
+	}
+	if r := schulkern(t, bin, env, "check-access-log"); r.code != 0 || !strings.Contains(r.stdout, "access log: 4 entries, chain VALID.") {
+		t.Fatalf("the check after it, as the app's role: %d\n%s", r.code, r.output())
+	}
+
+	// Before the database is dropped the operator asks whether the backup can be restored: every condition but the new database is checked, and nothing changes.
+	restored["SCHULKERN_BOOTSTRAP_DB_URL"] = dsn(t, to)
+	if r := schulkern(t, bin, restored, "restore", "--by", "Reto Keller", "--check"); r.code != 1 || !strings.Contains(r.stderr, "the access log was gone") {
+		t.Fatalf("asking for a backup without its log: %d\n%s", r.code, r.output())
+	}
+	if r := schulkern(t, bin, restored, "restore", "--by", "Reto Keller", "--backup", earlier, "--check"); r.code != 0 || !strings.Contains(r.stdout, earlier+" can be restored; nothing was changed.") {
+		t.Fatalf("asking: %d\n%s", r.code, r.output())
+	}
+	delete(restored, "SCHULKERN_BOOTSTRAP_DB_URL")
+	if n := count(t, to, `SELECT count(*) FROM audit.entries WHERE purpose = 'RESTORED'`); n != 1 {
+		t.Errorf("asking wrote an entry: %d", n)
+	}
 	// A second restore into the now used database refuses and changes nothing.
-	if again := schulkern(t, bin, restored, "restore"); again.code != 1 || !strings.Contains(again.stderr, "the database is not new") {
+	if again := schulkern(t, bin, restored, "restore", "--by", "Reto Keller"); again.code != 1 || !strings.Contains(again.stderr, "the database is not new") {
 		t.Fatalf("restore into a used database: %d\n%s", again.code, again.output())
 	}
 	// Bootstrap again (before the start): the owner stays the app's; a changed password applies.
 	before := verifier(to)
-	if out := bootstrap(to, appPassword+"-neu"); !strings.Contains(out.stdout, "version 1 is current; the roles are in place.") {
+	if out := bootstrap(to, appPassword+"-neu"); !strings.Contains(out.stdout, "version 2 is current; the roles are in place.") {
 		t.Fatalf("bootstrap on the restored database: %q", out.stdout)
 	}
 	if after := verifier(to); after == before || after == "" {

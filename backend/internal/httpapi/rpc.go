@@ -15,6 +15,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 )
 
@@ -41,8 +42,8 @@ const (
 // Every call passes the authorization of internal/core/authz first (deny by default). Only a
 // call that off reports (a method of a disabled feature, feature.Registry.Unimplemented) is
 // answered UNIMPLEMENTED before that, for everyone, as if the service did not exist (ADR-24);
-// off may be nil.
-func NewRPCServer(base *url.URL, tickets wsgrpc.TicketStore, off func(fullMethod string) bool) *wsgrpc.Server {
+// off may be nil. denied learn of every unary call that authz refuses to a signed-in person, with its request (feature.Registry.Denied); it takes a service registered through Registrar.
+func NewRPCServer(base *url.URL, tickets wsgrpc.TicketStore, off func(fullMethod string) bool, denied ...feature.DeniedHandler) *wsgrpc.Server {
 	var origins []string
 	if base != nil && base.Host != "" {
 		origins = []string{base.Scheme + "://" + base.Host}
@@ -64,6 +65,7 @@ func NewRPCServer(base *url.URL, tickets wsgrpc.TicketStore, off func(fullMethod
 	}
 	// The ticket authenticator of AGENTS.md §5, behind the socket caps (sockets.go).
 	sk := &sockets{}
+	refused := &refusals{tell: denied}
 	srv := wsgrpc.NewServer(wsgrpc.ServerOption{
 		AllowedOrigins:       origins,
 		Subprotocols:         []string{Subprotocol},
@@ -76,10 +78,11 @@ func NewRPCServer(base *url.URL, tickets wsgrpc.TicketStore, off func(fullMethod
 		WriteTimeout:         30 * time.Second,
 		SlowConsumerPolicy:   wsgrpc.SlowConsumerResetStream,
 		EnableCompression:    false,
-		UnaryInterceptors:    []grpc.UnaryServerInterceptor{unaryOff, authorizeUnary},
+		UnaryInterceptors:    []grpc.UnaryServerInterceptor{unaryOff, authorizeUnary(refused)},
 		StreamInterceptors:   []grpc.StreamServerInterceptor{streamOff, authorizeStream},
 	})
 	socketsByServer.Store(srv, sk)
+	refusalsByServer.Store(srv, refused)
 	return srv
 }
 
@@ -130,12 +133,18 @@ func decide(ctx context.Context, raw any, fullMethod string) (context.Context, e
 	return session.WithPrincipal(ctx, p), nil
 }
 
-func authorizeUnary(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
-	ctx, err := authorize(ctx, info.FullMethod)
-	if err != nil {
-		return nil, err
+func authorizeUnary(refused *refusals) grpc.UnaryServerInterceptor {
+	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+		allowed, err := authorize(ctx, info.FullMethod)
+		if err != nil {
+			raw, _ := wsgrpc.PrincipalFromContext(ctx)
+			if p, ok := principalOf(raw); ok {
+				refused.refuse(ctx, p, info.FullMethod, err, handler)
+			}
+			return nil, err
+		}
+		return handler(allowed, req)
 	}
-	return handler(ctx, req)
 }
 
 func authorizeStream(srv any, ss grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {

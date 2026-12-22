@@ -11,6 +11,7 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { CURRICULA, SEXES, addressLine, countryName, formatPhone, languageName, phoneKey } from './contact';
 import { gradeText, numericDate } from './labels';
+import { HealthSlot } from './health-slot';
 import { PeopleApi } from './people.api';
 import { levelLine, nextLine } from './student-level';
 
@@ -22,7 +23,7 @@ import { levelLine, nextLine } from './student-level';
  */
 @Component({
   selector: 'sk-person-read-page',
-  imports: [Button, Chip, Icon, RouterLink],
+  imports: [Button, Chip, HealthSlot, Icon, RouterLink],
   templateUrl: './person-read.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

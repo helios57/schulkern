@@ -22,6 +22,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -89,7 +90,7 @@ func TestStart_refusesAnUnknownOrBrokenFeature(t *testing.T) {
 		catalog []feature.Feature
 		want    string
 	}{
-		{"unknown in the release catalog", nil, `app: SCHULKERN_FEATURES names the unknown feature "fixture" (known: epochs, schedules, comm, meals, learning)`},
+		{"unknown in the release catalog", nil, `app: SCHULKERN_FEATURES names the unknown feature "fixture" (known: epochs, schedules, comm, meals, learning, health)`},
 		{"fails to register", []feature.Feature{fixtureFeature(func(*feature.Registrar) error { return errors.New("no settings") })},
 			"app: feature: fixture: no settings"},
 	} {
@@ -109,6 +110,9 @@ func TestStart_refusesAnUnknownOrBrokenFeature(t *testing.T) {
 	}
 	atRest()
 }
+
+// operatorEmail is the operator's address of an installation.
+const operatorEmail = "betrieb@example.ch"
 
 // installation starts the app with the fixture feature in its catalog and the given features enabled.
 type installation struct {
@@ -138,7 +142,11 @@ func startInstallation(t *testing.T, pool *pgxpool.Pool, enabled []string, catal
 	}
 	base := "http://" + ln.Addr().String()
 	origin, _ := url.Parse(base)
-	cfg := Config{Env: EnvDevelopment, BaseURL: origin, BlobDir: t.TempDir(), Features: enabled}
+	keys, err := crypto.ParseKeys(crypto.NewKeySpec())
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := Config{Env: EnvDevelopment, BaseURL: origin, BlobDir: t.TempDir(), Features: enabled, FieldKeys: keys, OperatorEmail: operatorEmail}
 	a, err := Start(context.Background(), cfg, Options{
 		Clock: fake, Listener: ln, DB: pool.Config().ConnConfig, Log: quiet(), Mailer: box,
 		Features: catalog,
@@ -299,9 +307,8 @@ func TestStart_aDisabledFeatureIsUnimplementedAndEnablingItNeedsNoMigration(t *t
 		t.Fatalf("a job of the disabled feature is %s (%v), want QUEUED", state, err)
 	}
 	// Criterion 4, no route while off: the real route of the API, PlanService/GetPlan with a personal key, is refused as
-	// not implemented while epochs is off, and works once it is on. Maintenance hooks: ADR-24 names them, but neither core
-	// nor epochs has one yet (no retention or key-rotation registry exists and epochs holds no health-tier data), so there
-	// is nothing to run or to assert; the job above is the only handler of the feature and it stays queued.
+	// not implemented while epochs is off, and works once it is on. The job above is the only handler of the feature and stays
+	// queued; the maintenance hook, which runs while a feature is off, is TestNight_theRetentionRunsWhileHealthIsOff.
 	secret := personalKey(t, pool, "mirjam@example.ch")
 	if code, body := callAPI(t, off.base, secret, getPlan); code != http.StatusNotImplemented {
 		t.Fatalf("GetPlan through the API with epochs off answers %d %s, want 501", code, body)

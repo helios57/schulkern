@@ -162,6 +162,8 @@ type All struct {
 	CanCreateNext bool
 	// APIAccess is who may use personal API keys (slice 1D.20; REQ-CUST-GOV-031): "off", "staff" or "all".
 	APIAccess string
+	// CoDecideGrade is the grade from which a student decides about her health data herself (slice 6A.1; REQ-CUST-GOV-004).
+	CoDecideGrade int
 	// Languages are the offered languages and the default one (slice 5A.3).
 	Languages Languages
 	// Reach is whom a switch-off reaches; nil but for the school admin (ReadReach).
@@ -177,9 +179,9 @@ var ErrNotInitialised = errors.New("settings: the installation is not initialise
 func Read(ctx context.Context, db Querier, today time.Time) (All, error) {
 	var a All
 	err := db.QueryRow(ctx, `
-		SELECT name, short_name, coalesce(privacy_url, ''), sign_in_microsoft, sign_in_google, login_grade, version, api_access
+		SELECT name, short_name, coalesce(privacy_url, ''), sign_in_microsoft, sign_in_google, login_grade, version, api_access, co_decide_grade
 		FROM school_settings`).Scan(&a.School.Name, &a.School.ShortName, &a.School.PrivacyURL,
-		&a.SignIn.Microsoft, &a.SignIn.Google, &a.SignIn.LoginGrade, &a.Version, &a.APIAccess)
+		&a.SignIn.Microsoft, &a.SignIn.Google, &a.SignIn.LoginGrade, &a.Version, &a.APIAccess, &a.CoDecideGrade)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return All{}, ErrNotInitialised
 	}

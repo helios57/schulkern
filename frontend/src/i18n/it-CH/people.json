@@ -1089,6 +1089,7 @@
   "trail.action.API_CALL": "Chiamata API",
   "trail.change.apiCall": "{method}: {code}",
   "audit.apiAccess": "Accesso API: {before} → {after}",
+  "audit.coDecideGrade": "I bambini decidono dei propri dati sulla salute: da {before} → da {after}",
   "audit.apiAccess.off": "Disattivato",
   "audit.apiAccess.staff": "Solo il personale",
   "audit.apiAccess.all": "Tutti i ruoli",

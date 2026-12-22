@@ -7,7 +7,7 @@
 // point at the wrong database; a missing database fails the test unless the
 // environment declares that it has none. Changed (AGENTS.md §3): testfx builds
 // the template itself, under an advisory lock, from a superuser DSN; its name
-// is keyed by a hash of the migrations, of the seed (internal/seed) and of the
+// is keyed by a hash of the migrations, of the access log's schema, of the seed (internal/seed) and of the
 // instant it is built at, FixtureStart.
 //
 // Environment:
@@ -52,6 +52,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/accesslog"
 	"github.com/helios57/schulkern/backend/internal/migrate"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/migrations"
@@ -124,7 +125,7 @@ func templateName(start time.Time) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	key := sha256.Sum256([]byte(sum + " " + seed.Hash() + " " + start.UTC().Format(time.RFC3339)))
+	key := sha256.Sum256([]byte(sum + " " + accesslog.DDL + anyTime + " " + seed.Hash() + " " + start.UTC().Format(time.RFC3339)))
 	return templatePrefix + hex.EncodeToString(key[:8]), nil
 }
 
@@ -173,6 +174,34 @@ func EnsureTemplate(ctx context.Context, admin *pgx.ConnConfig) (string, error) 
 	return name, nil
 }
 
+// auditRoles creates the roles of `schulkern bootstrap` where the server has none yet: the schema `audit` belongs to one of them and lets the
+// other execute its functions. Nobody signs in with them here.
+const auditRoles = `DO $$ DECLARE r text; BEGIN
+	FOREACH r IN ARRAY ARRAY['schulkern_app', 'schulkern_audit_owner'] LOOP
+		BEGIN EXECUTE format('CREATE ROLE %I NOLOGIN', r); EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL; END;
+	END LOOP;
+END $$`
+
+// InstallAccessLog gives a database the schema `audit` as `schulkern bootstrap` does.
+func InstallAccessLog(ctx context.Context, conn *pgx.Conn) error {
+	return pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, auditRoles); err != nil {
+			return err
+		}
+		if err := accesslog.Install(ctx, tx); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, anyTime)
+		return err
+	})
+}
+
+// anyTime lets the access log of a test database take the instants of the settable clock, which may lie years from the real day: the function that
+// compares them with the clock of the database answers the end of time. The limits themselves are tested on a database without it
+// (internal/core/accesslog).
+const anyTime = `CREATE OR REPLACE FUNCTION audit.database_time() RETURNS timestamptz LANGUAGE sql VOLATILE SET search_path = pg_catalog, pg_temp
+	AS $$ SELECT 'infinity'::timestamptz $$`
+
 // fill applies the migrations to the template and writes the seed, both at FixtureStart.
 func fill(ctx context.Context, cfg *pgx.ConnConfig) error {
 	conn, err := pgx.ConnectConfig(ctx, cfg)
@@ -183,6 +212,9 @@ func fill(ctx context.Context, cfg *pgx.ConnConfig) error {
 	defer conn.Close(context.WithoutCancel(ctx))
 	if _, err := migrate.Apply(ctx, conn, migrations.FS, FixtureStart()); err != nil {
 		return fmt.Errorf("testfx: migrating the template: %w", err)
+	}
+	if err := InstallAccessLog(ctx, conn); err != nil {
+		return fmt.Errorf("testfx: the access log of the template: %w", err)
 	}
 	if err := seed.Fill(ctx, conn, FixtureStart()); err != nil {
 		return fmt.Errorf("testfx: seeding the template: %w", err)

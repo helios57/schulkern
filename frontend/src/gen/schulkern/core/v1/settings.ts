@@ -408,7 +408,11 @@ export interface SchoolSettings {
    * Whom switching a language or a sign-in method off reaches; for the school admin only, unset for everyone else and in the
    * live event.
    */
-  reach: SettingsReach | undefined;
+  reach:
+    | SettingsReach
+    | undefined;
+  /** The grade from which a student decides about her health data herself (HarmoS, 1 to 12; slice 6A.1; REQ-CUST-GOV-004). */
+  coDecideGrade: number;
 }
 
 /**
@@ -563,6 +567,12 @@ export interface SaveSchoolSettingsRequest {
      * again. INVALID_ARGUMENT "languages" (none, or an unknown one) and "default_language" (not one of the offered ones).
      */
     { $case: "languages"; languages: LanguageSettings }
+    | //
+    /**
+     * The grade from which a student decides about her health data herself (HarmoS; slice 6A.1; REQ-CUST-GOV-004, UJ-06.S61): one audit row. The
+     * consents that stand stay, and nobody gets a notice. INVALID_ARGUMENT "co_decide_grade" outside 1 to 12.
+     */
+    { $case: "coDecideGrade"; coDecideGrade: number }
     | undefined;
 }
 
@@ -2743,6 +2753,7 @@ function createBaseSchoolSettings(): SchoolSettings {
     siteTravel: [],
     languages: undefined,
     reach: undefined,
+    coDecideGrade: 0,
   };
 }
 
@@ -2804,6 +2815,9 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     }
     if (message.reach !== undefined) {
       SettingsReach.encode(message.reach, writer.uint32(170).fork()).join();
+    }
+    if (message.coDecideGrade !== 0) {
+      writer.uint32(320).int32(message.coDecideGrade);
     }
     return writer;
   },
@@ -2965,6 +2979,14 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
             message.reach = SettingsReach.decode(reader, reader.uint32());
             continue;
           }
+          case 40: {
+            if (tag !== 320) {
+              break;
+            }
+
+            message.coDecideGrade = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3033,6 +3055,11 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
         : [],
       languages: isSet(object.languages) ? LanguageSettings.fromJSON(object.languages) : undefined,
       reach: isSet(object.reach) ? SettingsReach.fromJSON(object.reach) : undefined,
+      coDecideGrade: isSet(object.coDecideGrade)
+        ? globalThis.Number(object.coDecideGrade)
+        : isSet(object.co_decide_grade)
+        ? globalThis.Number(object.co_decide_grade)
+        : 0,
     };
   },
 
@@ -3092,6 +3119,9 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     if (message.reach !== undefined) {
       obj.reach = SettingsReach.toJSON(message.reach);
     }
+    if (message.coDecideGrade !== 0) {
+      obj.coDecideGrade = Math.round(message.coDecideGrade);
+    }
     return obj;
   },
 
@@ -3130,6 +3160,7 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     message.reach = (object.reach !== undefined && object.reach !== null)
       ? SettingsReach.fromPartial(object.reach)
       : undefined;
+    message.coDecideGrade = object.coDecideGrade ?? 0;
     return message;
   },
 };
@@ -3936,6 +3967,9 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       case "languages":
         LanguageSettings.encode(message.section.languages, writer.uint32(162).fork()).join();
         break;
+      case "coDecideGrade":
+        writer.uint32(320).int32(message.section.coDecideGrade);
+        break;
     }
     return writer;
   },
@@ -4052,6 +4086,14 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
             message.section = { $case: "languages", languages: LanguageSettings.decode(reader, reader.uint32()) };
             continue;
           }
+          case 40: {
+            if (tag !== 320) {
+              break;
+            }
+
+            message.section = { $case: "coDecideGrade", coDecideGrade: reader.int32() };
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4102,6 +4144,10 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
         ? { $case: "apiAccess", apiAccess: apiAccessFromJSON(object.api_access) }
         : isSet(object.languages)
         ? { $case: "languages", languages: LanguageSettings.fromJSON(object.languages) }
+        : isSet(object.coDecideGrade)
+        ? { $case: "coDecideGrade", coDecideGrade: globalThis.Number(object.coDecideGrade) }
+        : isSet(object.co_decide_grade)
+        ? { $case: "coDecideGrade", coDecideGrade: globalThis.Number(object.co_decide_grade) }
         : undefined,
     };
   },
@@ -4134,6 +4180,8 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       obj.apiAccess = apiAccessToJSON(message.section.apiAccess);
     } else if (message.section?.$case === "languages") {
       obj.languages = LanguageSettings.toJSON(message.section.languages);
+    } else if (message.section?.$case === "coDecideGrade") {
+      obj.coDecideGrade = Math.round(message.section.coDecideGrade);
     }
     return obj;
   },
@@ -4208,6 +4256,12 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       case "languages": {
         if (object.section?.languages !== undefined && object.section?.languages !== null) {
           message.section = { $case: "languages", languages: LanguageSettings.fromPartial(object.section.languages) };
+        }
+        break;
+      }
+      case "coDecideGrade": {
+        if (object.section?.coDecideGrade !== undefined && object.section?.coDecideGrade !== null) {
+          message.section = { $case: "coDecideGrade", coDecideGrade: object.section.coDecideGrade };
         }
         break;
       }

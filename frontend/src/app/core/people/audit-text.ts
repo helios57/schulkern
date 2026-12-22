@@ -4,7 +4,7 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { ROLE_KEYS } from '../shell/shell';
 import { CURRICULA, PHONE_KINDS, SEXES, countryName, formatPhone, languageName } from './contact';
 import { PALETTE_NAMES } from '../settings/palette';
-import { FIELD_KEYS, STATUS, flagKeys, numericDate, zurichDateTime } from './labels';
+import { FIELD_KEYS, STATUS, flagKeys, gradeLabel, numericDate, zurichDateTime } from './labels';
 import { deputyDays } from './deputy-days';
 import { deviceChange } from './device-audit';
 import { mealChange } from './meal-audit';
@@ -648,6 +648,10 @@ export class AuditText {
         before: this.apiAccess(entry.before),
         after: this.apiAccess(entry.after),
       });
+    }
+    if (entry.field === 'co_decide_grade') {
+      const grade = (g: string) => gradeLabel(this.i18n, Number(g));
+      return this.i18n.t('people.audit.coDecideGrade', { before: grade(entry.before), after: grade(entry.after) });
     }
     const list = LIST_ENTRIES[entry.field];
     if (list) {

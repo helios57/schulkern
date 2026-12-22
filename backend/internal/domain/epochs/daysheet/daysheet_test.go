@@ -765,3 +765,47 @@ func TestDaySheet_groupAndProbes(t *testing.T) {
 		t.Errorf("a window of her own grid: %v", err)
 	}
 }
+
+// Slice 6A.1: core asks whom a teacher teaches on a day: the students confirmed in her offering of the epoch that holds the day, a trial included, never
+// one who is only waiting, and nobody in another epoch.
+func TestTeaching(t *testing.T) {
+	s := newSite(t)
+	s.at(2026, 10, 6)
+	noah, tim := s.student("Noah", "Stucki"), s.student("Tim", "Aebi")
+	s.enrol(s.offering("Mathematik: Prozentrechnen", 1, 4, 4), noah)
+	owner := s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Mathematik: Prozentrechnen'`)
+	petra := s.id(`SELECT user_id::text FROM users WHERE last_name = 'Lang' AND first_name = 'Petra'`)
+	in, before := time.Date(2026, 11, 2, 8, 0, 0, 0, clock.Zurich), time.Date(2026, 8, 24, 8, 0, 0, 0, clock.Zurich)
+	teaches := func(day time.Time, user, student string) bool {
+		t.Helper()
+		ok, err := (daysheet.Teaching{}).Teaches(context.Background(), s.pool, day, user, student)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ok
+	}
+	for name, c := range map[string]struct {
+		day           time.Time
+		user, student string
+		want          bool
+	}{
+		"her student": {in, owner, noah, true}, "another epoch": {before, owner, noah, false}, "not in her offering": {in, owner, tim, false}, "not her offering": {in, petra, noah, false},
+	} {
+		if got := teaches(c.day, c.user, c.student); got != c.want {
+			t.Errorf("%s: %t", name, got)
+		}
+	}
+	s.exec(`UPDATE enrolments SET trial = true WHERE status = 'CONFIRMED'`)
+	if !teaches(in, owner, noah) {
+		t.Error("a trial counts")
+	}
+	s.exec(`UPDATE enrolments SET trial = false, status = 'WAITLISTED' WHERE status = 'CONFIRMED'`)
+	if teaches(in, owner, noah) {
+		t.Error("a student on the waiting list is not taught")
+	}
+	gone, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := (daysheet.Teaching{}).Teaches(gone, s.pool, in, owner, noah); err == nil {
+		t.Error("an answer without a database")
+	}
+}

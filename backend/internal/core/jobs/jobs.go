@@ -14,6 +14,7 @@
 package jobs
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -150,6 +151,7 @@ type Runner struct {
 	log   *slog.Logger
 
 	handlers map[string]Handler
+	limits   map[string]time.Duration // of the kinds with a limit of their own
 	kinds    []string
 
 	batch sync.Mutex // one RunDue at a time: Quiesce waits for a batch of the loop
@@ -160,7 +162,7 @@ type Runner struct {
 
 // NewRunner returns a runner without handlers. Register them before Run or RunDue.
 func NewRunner(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Runner {
-	return &Runner{pool: pool, clock: c, log: log, handlers: map[string]Handler{}}
+	return &Runner{pool: pool, clock: c, log: log, handlers: map[string]Handler{}, limits: map[string]time.Duration{}}
 }
 
 // Register sets the handler of a kind. Not safe for use next to Run or RunDue.
@@ -170,6 +172,12 @@ func (r *Runner) Register(kind string, h Handler) {
 	}
 	r.handlers[kind] = h
 	r.kinds = append(r.kinds, kind)
+}
+
+// RegisterWithin sets the handler of a kind whose run may take longer than HandlerTimeout, at most half of Lease. The other jobs wait meanwhile.
+func (r *Runner) RegisterWithin(kind string, limit time.Duration, h Handler) {
+	r.Register(kind, h)
+	r.limits[kind] = min(limit, Lease/2)
 }
 
 // Run looks for due jobs until ctx is done: every PollInterval, and at once after Wake.
@@ -219,7 +227,7 @@ func (r *Runner) RunDue(ctx context.Context) (int, error) {
 		if !found {
 			break
 		}
-		runCtx, cancel := context.WithTimeout(ctx, HandlerTimeout)
+		runCtx, cancel := context.WithTimeout(ctx, cmp.Or(r.limits[job.Kind], HandlerTimeout))
 		runErr := r.handlers[job.Kind](runCtx, job)
 		cancel()
 		if err := r.finish(db, job, runErr); err != nil {

@@ -379,6 +379,18 @@ func Export() []byte {
 	for _, h := range HalfDays {
 		hd = append(hd, halfDays{h.First + " " + h.Last, h.Week})
 	}
+	// The health data of UJ-06 (slice 6A.1): invented texts, so no test repeats one.
+	type healthData struct {
+		MirjamPhone string `json:"mirjamPhone"`
+		Hint        string `json:"hint"`
+		Note        string `json:"note"`
+		NoraNote    string `json:"noraNote"`
+		RuthName    string `json:"ruthName"`
+		RuthIs      string `json:"ruthIs"`
+		RuthPhone   string `json:"ruthPhone"`
+		RuthE164    string `json:"ruthE164"`
+		Operator    string `json:"operator"`
+	}
 	out, err := json.MarshalIndent(struct {
 		School       school           `json:"school"`
 		Calendar     calendar         `json:"calendar"`
@@ -390,6 +402,7 @@ func Export() []byte {
 		Modules      []exportedModule `json:"modules"`
 		Grids        gridsExport      `json:"grids"`
 		HalfDays     []halfDays       `json:"halfDays"`
+		Health       healthData       `json:"health"`
 	}{
 		Roster:   exportRoster(),
 		School:   school{Name: SchoolName, ShortName: SchoolShortName},
@@ -402,6 +415,7 @@ func Export() []byte {
 		Modules:      exportModules(),
 		Grids:        gx,
 		HalfDays:     hd,
+		Health:       healthData(Health),
 	}, "", "  ")
 	if err != nil {
 		panic("seed: " + err.Error()) // plain structs of strings always marshal

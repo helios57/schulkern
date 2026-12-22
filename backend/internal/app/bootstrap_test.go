@@ -35,7 +35,7 @@ func TestBootstrapCommand_createsTheRolesOnceAndTheAppMigratesAsItsRole(t *testi
 	env := map[string]string{"SCHULKERN_BOOTSTRAP_DB_URL": superDSN(pool), "SCHULKERN_DB_URL": appDSN}
 
 	out, err := bootstrapRun(t, env)
-	if err != nil || out != "schulkern bootstrap: version 0 → 1.\n" {
+	if err != nil || out != "schulkern bootstrap: version 0 → 2.\n" {
 		t.Fatalf("first run: %q, %v", out, err)
 	}
 	var owner string
@@ -51,11 +51,11 @@ func TestBootstrapCommand_createsTheRolesOnceAndTheAppMigratesAsItsRole(t *testi
 
 	// Again, as before every upgrade: nothing changes.
 	out, err = bootstrapRun(t, env)
-	if err != nil || out != "schulkern bootstrap: version 1 is current; the roles are in place.\n" {
+	if err != nil || out != "schulkern bootstrap: version 2 is current; the roles are in place.\n" {
 		t.Fatalf("second run: %q, %v", out, err)
 	}
 	var versions int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM bootstrap.versions`).Scan(&versions); err != nil || versions != 1 {
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM bootstrap.versions`).Scan(&versions); err != nil || versions != 2 {
 		t.Fatalf("recorded versions: %d, %v", versions, err)
 	}
 	if strings.Contains(out, testAppPassword) {

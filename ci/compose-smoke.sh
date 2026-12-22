@@ -65,10 +65,11 @@ $prod exec -T backup /work/schulkern backup --tag smoke || die "backup"
 $prod exec -T backup /work/schulkern restore-test || die "restore-test"
 
 echo "=== full restore into a new database ==="
+$prod exec -T backup /work/schulkern restore --by smoke --check || die "the backup cannot be restored"
 $prod stop app
 $prod exec -T postgres psql -q -U postgres -d postgres -c 'DROP DATABASE schulkern WITH (FORCE)' -c 'CREATE DATABASE schulkern' || die "recreate"
 $prod run --rm bootstrap || die "bootstrap on the new database"
-$prod exec -T backup /work/schulkern restore || die "restore"
+$prod exec -T backup /work/schulkern restore --by smoke || die "restore"
 $prod start app
 echo "=== smoke after the restore ==="
 smoke restored || die "smoke restored"

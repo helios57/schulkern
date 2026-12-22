@@ -515,6 +515,39 @@ const ActionYearReportWrite Action = "learning.year_report.write"
 // a teacher (the service decides), ✓ the office.
 const ActionFirstNameForm Action = "learning.year_report.first_name"
 
+// ActionContactsRead is reading whom the school calls about a student (EmergencyContactService, slice 6A.1): the PROFILES §3 row "Emergency
+// card", ◐ own children for a guardian, ◐ own for a student, ◐ class teacher and coach, ✓ the office. The service decides which student.
+const ActionContactsRead Action = "contacts.read"
+
+// ActionContactsWrite is keeping that list: the same row, ◐ own children with custody, a guardian alone.
+const ActionContactsWrite Action = "contacts.write"
+
+// ActionHealthOwn is reading and keeping the health data of the own child or oneself with the consent (HealthService, slice 6A.1): the row "Full
+// health profile", ◐ consent for a guardian with custody and ◐ own for a student. Staff, the school admin included, are denied here:
+// each of them has a narrower read of her own.
+const ActionHealthOwn Action = "health.own"
+
+// ActionDietTags is reading the allergies or the safety flag on a student's page: the row "Diet/allergen tags", ◐ a teacher of the student
+// (the service decides), ✓ the office. The kitchen and care read them in their own views.
+const ActionDietTags Action = "health.tags"
+
+// ActionEmergencyCard is opening the emergency card of a student: the row of that name, ◐ class teacher, coach and their substitute, and with
+// *Notfall* every teacher on duty. The service decides.
+const ActionEmergencyCard Action = "health.card"
+
+// ActionParentsNote is reading the parents' note: the row "Full health profile", ◐ class teacher and coach.
+const ActionParentsNote Action = "health.note"
+
+// ActionHealthSingleCase is reading the health data in a single case with a reason: the same row, ◐ the school admin alone.
+const ActionHealthSingleCase Action = "health.single_case"
+
+// ActionSafetyFlags is the to-do after a revoked health consent: the row "Close the to-do after a revoked health consent", ✓ the school
+// admin alone.
+const ActionSafetyFlags Action = "health.flags"
+
+// ActionHealthLog is reading and checking the access log: the row "Health-data access log", R + verify for the DPO alone, the school admin denied.
+const ActionHealthLog Action = "health.log"
+
 // NotThereFacts are the relationship facts that decide whether a teacher marks one student: she teaches an offering the student
 // is confirmed in during the epoch of the date, or she is the student's coach (also as her deputy) on the date.
 type NotThereFacts struct {
@@ -609,6 +642,20 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleFinanceAdmin|RoleSchoolAdmin) != 0
 	case ActionKitchen, ActionMenuWrite:
 		return s.Roles&(RoleKitchenStaff|RoleSchoolAdmin) != 0
+	case ActionContactsRead:
+		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
+	case ActionContactsWrite:
+		return s.Roles.Has(RoleGuardian)
+	case ActionHealthOwn:
+		return s.Roles&(RoleGuardian|RoleStudentOS) != 0
+	case ActionDietTags:
+		return s.Roles&(RoleTeacher|Office) != 0
+	case ActionEmergencyCard, ActionParentsNote:
+		return s.Roles.Has(RoleTeacher)
+	case ActionHealthSingleCase, ActionSafetyFlags:
+		return s.Roles.Has(RoleSchoolAdmin)
+	case ActionHealthLog:
+		return s.Roles.Has(RoleDPOAuditor)
 	}
 	return false
 }

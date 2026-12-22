@@ -489,6 +489,32 @@ func TestRunDue_stopsBetweenJobsWhenItsContextEnds(t *testing.T) {
 	}
 }
 
+// A kind may have a longer limit of its own, never one near the lease, after which another process would take the job over.
+func TestRegisterWithin_aLimitOfItsOwn(t *testing.T) {
+	pool := testfx.NewPool(t)
+	runner := jobs.NewRunner(pool, clocktest.NewFakeClock(start), quiet())
+	ends := map[string]time.Time{}
+	h := func(ctx context.Context, job jobs.Job) error {
+		ends[job.Kind], _ = ctx.Deadline()
+		return nil
+	}
+	runner.Register("test.usual", h)
+	runner.RegisterWithin("test.longer", 3*time.Minute, h)
+	runner.RegisterWithin("test.longest", 24*time.Hour, h)
+	for i, kind := range []string{"test.usual", "test.longer", "test.longest"} {
+		enqueue(t, pool, start, jobs.New{Feature: jobs.FeatureCore, Kind: kind, RunAt: start.Add(time.Duration(i-3) * time.Minute)})
+	}
+	runDue(t, runner)
+	for _, tc := range []struct {
+		kind string
+		more time.Duration
+	}{{"test.longer", 3*time.Minute - jobs.HandlerTimeout}, {"test.longest", jobs.Lease/2 - jobs.HandlerTimeout}} {
+		if got := ends[tc.kind].Sub(ends["test.usual"]); got < tc.more || got > tc.more+30*time.Second {
+			t.Errorf("%s ends %s after the usual limit, want %s", tc.kind, got, tc.more)
+		}
+	}
+}
+
 func TestRegister_refusesASecondHandlerForAKind(t *testing.T) {
 	runner := jobs.NewRunner(nil, clocktest.NewFakeClock(start), quiet())
 	runner.Register("test.note", func(context.Context, jobs.Job) error { return nil })
