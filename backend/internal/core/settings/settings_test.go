@@ -53,7 +53,7 @@ func TestSchool_seededRenamedAndMissing(t *testing.T) {
 	if got, err := settings.ReadSchool(ctx, pool); err != nil || got != settings.Uninitialised {
 		t.Fatalf("without a row: %+v, %v", got, err)
 	}
-	if css, err := settings.ThemeCSS(ctx, pool); err != nil || css != settings.DefaultThemeCSS {
+	if css, err := settings.ThemeCSS(ctx, pool); err != nil || css != settings.CSSOf(settings.DefaultTheme()) {
 		t.Fatalf("theme without a row: %q, %v", css, err)
 	}
 }

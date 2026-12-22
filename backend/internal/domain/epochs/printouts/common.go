@@ -6,7 +6,7 @@ package printouts
 
 import (
 	"context"
-	"math"
+	"image"
 	"regexp"
 	"strconv"
 	"strings"
@@ -27,7 +27,9 @@ type Context struct {
 	Locale   i18n.Locale
 	School   settings.School
 	ThemeCSS string
-	Now      time.Time
+	// Logo is the school's logo in the letterhead, nil for none (slice 5A.1).
+	Logo image.Image
+	Now  time.Time
 	// Completions holds the completion of the confirmed enrolments a week plan prints, by enrolment ID: COMPLETED, NOT_COMPLETED or ""
 	// for one still open (slice 2F.1, UJ-15.S31). Nil while the plan does not show completions (before the closing week).
 	// NoCompletion stands for a module that has none (study time, a student on a feedback level, slice 2F.12): it prints no state.
@@ -44,7 +46,7 @@ func (c Context) t(key i18n.Key, params map[string]string) string {
 func (c Context) letterhead(facts []pdf.Fact) pdf.Letterhead {
 	z := c.Now.In(clock.Zurich)
 	return pdf.Letterhead{
-		Accent: Accent(c.ThemeCSS), Mark: Initials(c.School), Facts: facts,
+		Accent: Accent(c.ThemeCSS), Mark: Initials(c.School), Logo: c.Logo, Facts: facts,
 		Footer: c.t(i18n.ExportPrinted, map[string]string{"date": z.Format("02.01.2006"), "time": z.Format("15:04")}),
 		PageOf: c.t(i18n.ExportPage, map[string]string{"n": "{n}", "m": "{m}"}),
 	}
@@ -128,22 +130,8 @@ func Tint(colour int32) (c pdf.RGB, ok bool) {
 
 // oklch converts an OKLCH colour (hue in degrees) to sRGB, each channel clamped to 0–1.
 func oklch(lightness, chroma, hue float64) pdf.RGB {
-	a, b := chroma*math.Cos(hue*math.Pi/180), chroma*math.Sin(hue*math.Pi/180)
-	l := math.Pow(lightness+0.3963377774*a+0.2158037573*b, 3)
-	m := math.Pow(lightness-0.1055613458*a-0.0638541728*b, 3)
-	s := math.Pow(lightness-0.0894841775*a-1.2914855480*b, 3)
-	gamma := func(x float64) float64 {
-		x = max(0, min(1, x))
-		if x <= 0.0031308 {
-			return 12.92 * x
-		}
-		return 1.055*math.Pow(x, 1/2.4) - 0.055
-	}
-	return pdf.RGB{
-		R: gamma(4.0767416621*l - 3.3077115913*m + 0.2309699292*s),
-		G: gamma(-1.2684380046*l + 2.6097574011*m - 0.3413193965*s),
-		B: gamma(-0.0041960863*l - 0.7034186147*m + 1.7076147010*s),
-	}
+	r, g, b := settings.OKLCH(lightness, chroma, hue)
+	return pdf.RGB{R: r, G: g, B: b}
 }
 
 // Loader is what LoadContext needs from a pool.
@@ -165,5 +153,9 @@ func LoadContext(ctx context.Context, db Loader, userID string, now time.Time) (
 	if err != nil {
 		return Context{}, err
 	}
-	return Context{Locale: i18n.Parse(tag), School: school, ThemeCSS: css, Now: now}, nil
+	logo, err := settings.LogoImage(ctx, db)
+	if err != nil {
+		return Context{}, err
+	}
+	return Context{Locale: i18n.Parse(tag), School: school, ThemeCSS: css, Logo: logo, Now: now}, nil
 }

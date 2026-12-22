@@ -8,6 +8,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { LocalDate } from "../../common/v1/types";
+import { GetThemeRequest, GetThemeResponse, SetThemeRequest, SetThemeResponse } from "./theme";
 
 export const protobufPackage = "schulkern.core.v1";
 
@@ -17,7 +18,7 @@ export const protobufFileName = "schulkern/core/v1/settings.proto";
  * SettingsService: the school's settings (PROTO-CONTRACTS §3, core.v1). REQ-CUST-GOV-024, ADR-22;
  * slice 1B.1 brings the school, the school year with its holidays and the sign-in (UJ-17.S19, S20,
  * S22); slice 1B.2 the sites, rooms, subjects and the weekly grid of time windows (REQ-CUST-ACAD-006,
- * ADR-27; UJ-17.S24, S50, S51, S62, E10). The theme joins with its slice.
+ * ADR-27; UJ-17.S24, S50, S51, S62, E10); slice 5A.1 the theme (theme.proto).
  */
 
 /** The school's API access (REQ-CUST-GOV-031): who may use personal API keys. */
@@ -5352,6 +5353,36 @@ export const SettingsServiceDefinition = {
       requestType: SetSubjectColourRequest as typeof SetSubjectColourRequest,
       requestStream: false,
       responseType: SetSubjectColourResponse as typeof SetSubjectColourResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The school theme as it is stored (REQ-CUST-GOV-022), for every signed-in role. FAILED_PRECONDITION "not initialised" as
+     * for GetSchoolSettings.
+     */
+    getTheme: {
+      name: "GetTheme",
+      requestType: GetThemeRequest as typeof GetThemeRequest,
+      requestStream: false,
+      responseType: GetThemeResponse as typeof GetThemeResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Saves the school theme and its logo (slice 5A.1; UJ-11.S7, S15, E7, E17); the school admin alone (the row "School theme"
+     * of PROFILES §3). One audit row (field theme, before and after), nobody gets a notice, and every open client restyles
+     * live (SchoolThemeChanged, scope school); a save that changes nothing writes nothing. INVALID_ARGUMENT names the field:
+     * hue, accent_hue (outside 0-360), chroma (outside 5-16), corners, font, default_scheme (not set), logo_size (over 200 KB,
+     * also after writing it again), logo_type (no PNG), logo_dimensions (over 1024 pixels on a side), logo_png (together with
+     * remove_logo), idempotency_key (not a UUID, or used for another command). ABORTED "stale" when the theme is not at
+     * expected_version. FAILED_PRECONDITION "demo_logo" for a new logo on the public demo, whose login page everyone sees, and
+     * "not initialised" as for GetSchoolSettings.
+     */
+    setTheme: {
+      name: "SetTheme",
+      requestType: SetThemeRequest as typeof SetThemeRequest,
+      requestStream: false,
+      responseType: SetThemeResponse as typeof SetThemeResponse,
       responseStream: false,
       options: {},
     },

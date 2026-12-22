@@ -5578,6 +5578,64 @@
   {
    "service": "SettingsService",
    "package": "schulkern.core.v1",
+   "name": "GetTheme",
+   "path": "/api/v1/schulkern.core.v1.SettingsService/GetTheme",
+   "summary": "The school theme as it is stored, for every signed-in role.",
+   "description": "The school theme as it is stored, for every signed-in role. FAILED_PRECONDITION \"not initialised\" as for GetSchoolSettings.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.read",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SECRETARY",
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "BUS_DRIVER",
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN",
+     "DPO_AUDITOR"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetThemeRequest",
+    "fullName": "schulkern.core.v1.GetThemeRequest",
+    "description": "Asks for the school theme; carries no fields.",
+    "fields": []
+   },
+   "response": {
+    "name": "GetThemeResponse",
+    "fullName": "schulkern.core.v1.GetThemeResponse",
+    "description": "The school theme.",
+    "fields": [
+     {
+      "name": "state",
+      "json": "state",
+      "type": "ThemeState",
+      "description": "The theme as it is stored."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SettingsService/GetTheme"
+  },
+  {
+   "service": "SettingsService",
+   "package": "schulkern.core.v1",
    "name": "SaveSchoolSettings",
    "path": "/api/v1/schulkern.core.v1.SettingsService/SaveSchoolSettings",
    "summary": "Saves one section.",
@@ -6068,6 +6126,110 @@
     "colour": "\u003cnumber\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"expectedVersion\":\"\u003cnumber\u003e\",\"subjectId\":\"\u003cid from a List... answer\u003e\",\"colour\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SettingsService/SetSubjectColour"
+  },
+  {
+   "service": "SettingsService",
+   "package": "schulkern.core.v1",
+   "name": "SetTheme",
+   "path": "/api/v1/schulkern.core.v1.SettingsService/SetTheme",
+   "summary": "Saves the school theme and its logo; the school admin alone (the row \"School theme\" of PROFILES §3).",
+   "description": "Saves the school theme and its logo; the school admin alone (the row \"School theme\" of PROFILES §3). One audit row (field theme, before and after), nobody gets a notice, and every open client restyles live (SchoolThemeChanged, scope school); a save that changes nothing writes nothing. INVALID_ARGUMENT names the field: hue, accent_hue (outside 0-360), chroma (outside 5-16), corners, font, default_scheme (not set), logo_size (over 200 KB, also after writing it again), logo_type (no PNG), logo_dimensions (over 1024 pixels on a side), logo_png (together with remove_logo), idempotency_key (not a UUID, or used for another command). ABORTED \"stale\" when the theme is not at expected_version. FAILED_PRECONDITION \"demo_logo\" for a new logo on the public demo, whose login page everyone sees, and \"not initialised\" as for GetSchoolSettings.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "ABORTED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "stale",
+    "demo_logo"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SetThemeRequest",
+    "fullName": "schulkern.core.v1.SetThemeRequest",
+    "description": "Saves the school theme and, when asked, its logo.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4)."
+     },
+     {
+      "name": "expected_version",
+      "json": "expectedVersion",
+      "type": "int64 (as a string)",
+      "description": "The version the studio opened with (ThemeState.version); a save over any other version is ABORTED \"stale\"."
+     },
+     {
+      "name": "theme",
+      "json": "theme",
+      "type": "SchoolTheme",
+      "description": "The whole theme."
+     },
+     {
+      "name": "logo_png",
+      "json": "logoPng",
+      "type": "bytes (base64)",
+      "description": "A new logo as PNG, at most 200 KB and 1024 pixels on each side; empty keeps the logo as it is. The studio turns an SVG into a PNG in the browser; the server decodes and writes it again, so only pixels are stored."
+     },
+     {
+      "name": "remove_logo",
+      "json": "removeLogo",
+      "type": "bool",
+      "description": "Removes the logo; the pages show the initials again. Not together with logo_png."
+     }
+    ]
+   },
+   "response": {
+    "name": "SetThemeResponse",
+    "fullName": "schulkern.core.v1.SetThemeResponse",
+    "description": "The answer to a save of the school theme.",
+    "fields": [
+     {
+      "name": "state",
+      "json": "state",
+      "type": "ThemeState",
+      "description": "The theme after the save, with the new version."
+     },
+     {
+      "name": "saved_at",
+      "json": "savedAt",
+      "type": "timestamp",
+      "description": "When the change was saved (the clock of the server)."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "expectedVersion": "\u003cnumber\u003e",
+    "theme": {
+     "hue": "\u003cnumber\u003e",
+     "chroma": "\u003cnumber\u003e",
+     "accentHue": "\u003cnumber\u003e",
+     "corners": "\u003cone of: THEME_CORNERS_SHARP, THEME_CORNERS_SOFT, THEME_CORNERS_ROUND\u003e",
+     "font": "\u003cone of: THEME_FONT_INTER, THEME_FONT_SYSTEM, THEME_FONT_ATKINSON\u003e",
+     "defaultScheme": "\u003cone of: THEME_SCHEME_DEVICE, THEME_SCHEME_LIGHT, THEME_SCHEME_DARK\u003e"
+    },
+    "logoPng": "\u003cbase64\u003e",
+    "removeLogo": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"expectedVersion\":\"\u003cnumber\u003e\",\"theme\":{\"hue\":\"\u003cnumber\u003e\",\"chroma\":\"\u003cnumber\u003e\",\"accentHue\":\"\u003cnumber\u003e\",\"corners\":\"\u003cone of: THEME_CORNERS_SHARP, THEME_CORNERS_SOFT, THEME_CORNERS_ROUND\u003e\",\"font\":\"\u003cone of: THEME_FONT_INTER, THEME_FONT_SYSTEM, THEME_FONT_ATKINSON\u003e\",\"defaultScheme\":\"\u003cone of: THEME_SCHEME_DEVICE, THEME_SCHEME_LIGHT, THEME_SCHEME_DARK\u003e\"},\"logoPng\":\"\u003cbase64\u003e\",\"removeLogo\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.SettingsService/SetTheme"
   },
   {
    "service": "CatalogImportService",

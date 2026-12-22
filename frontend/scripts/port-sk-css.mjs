@@ -21,6 +21,13 @@ const marker = '/* type */';
 const cut = source.indexOf(marker);
 if (cut < 0) throw new Error('port-sk-css: the "/* type */" section marker is missing in sk.css');
 
+// The tokens apply to the page and, for a preview with other theme values (the theme studio), to any element with
+// the class sk-theme-scope: a derived token takes its value where it is declared, so the scope declares them all again.
+const scoped = (css) =>
+  css
+    .replace(/^:root\{/gm, ':root,.sk-theme-scope{')
+    .replace(/^:root(\[data-[^{]+)\{/gm, (_, attributes) => `:root${attributes},.sk-theme-scope${attributes}{`);
+
 const port = (css) =>
   css
     .replace(/^\.sk-frame\{[^}]*\}\n/m, '')
@@ -54,7 +61,7 @@ function layerTheme(css) {
 const head = (what) =>
   `/* Generated from design/project/sk.css by frontend/scripts/port-sk-css.mjs. Do not edit: change the\n   design source and run the script. ${what} */\n\n`;
 
-const tokens = layerTheme(port(source.slice(0, cut)).replace(/^\/\*[\s\S]*?\*\/\n\n/, ''));
+const tokens = scoped(layerTheme(port(source.slice(0, cut)).replace(/^\/\*[\s\S]*?\*\/\n\n/, '')));
 const primitives = port(source.slice(cut));
 
 for (const [name, css] of [

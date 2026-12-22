@@ -427,7 +427,11 @@ func (s *Service) listPDF(ctx context.Context, p session.Principal, now time.Tim
 	if err != nil {
 		return nil, err
 	}
-	return listTable(i18n.Parse(tag), school, css, now, e, o, title, list).Render()
+	logo, err := settings.LogoImage(ctx, s.pool)
+	if err != nil {
+		return nil, err
+	}
+	return listTable(i18n.Parse(tag), school, css, logo, now, e, o, title, list).Render()
 }
 
 // clampDay is today inside the epoch: its first day while it lies ahead, its last day once it is over.

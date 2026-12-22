@@ -2,7 +2,7 @@
 // transport (stdlib net/smtp); the notification list, preferences and push
 // follow in their slices.
 //
-// Emails are plain text and are sent by a job (internal/core/jobs), never in a
+// Emails are plain text, with the same text in the school's design next to it (brand.go), and are sent by a job (internal/core/jobs), never in a
 // request: a request answers the same whether an address exists or not. They
 // never hold health or absence details (AGENTS.md §5), and nothing of a
 // message is logged.
@@ -28,13 +28,15 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 )
 
-// Message is one plain-text email.
+// Message is one email.
 type Message struct {
 	// From is the sender address; empty means the installation's sender (SMTP_FROM).
 	From    string
 	To      []string
 	Subject string
 	Text    string
+	// Brand adds the text as HTML in the school's design (Branded sets it); nil sends plain text alone.
+	Brand *Brand
 }
 
 // Mailer sends a message. The test build wraps the SMTP mailer to tag every
@@ -135,6 +137,12 @@ func Build(msg Message, now time.Time) ([]byte, error) {
 	fmt.Fprintf(&raw, "Message-ID: <%x@%s>\r\n", id, domain)
 	// A login link or a notice is not what an out-of-office reply should answer.
 	raw.WriteString("Auto-Submitted: auto-generated\r\n")
+	if msg.Brand != nil {
+		if err := brandedBody(&raw, msg); err != nil {
+			return nil, fmt.Errorf("notify: %w", err)
+		}
+		return raw.Bytes(), nil
+	}
 	raw.WriteString("MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n")
 	body := quotedprintable.NewWriter(&raw)
 	_, _ = body.Write([]byte(msg.Text)) // a bytes.Buffer never fails

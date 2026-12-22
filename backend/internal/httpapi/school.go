@@ -8,12 +8,16 @@ import (
 	"net/http"
 
 	"github.com/helios57/schulkern/backend/internal/core/settings"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
 
 // SchoolSource is what the public school endpoints read (internal/core/settings on the pool).
 type SchoolSource struct {
 	School   func(ctx context.Context) (settings.School, error)
 	ThemeCSS func(ctx context.Context) (string, error)
+	// Theme is the theme's version and whether the school has a logo; Logo is the logo as PNG, nil for none (slice 5A.1).
+	Theme func(ctx context.Context) (*corev1.ThemeState, error)
+	Logo  func(ctx context.Context) ([]byte, error)
 	// Testing is what the pages before sign-in show of a test build (the Testversion chip, the demo
 	// start page); nil in production, whose /school.json names neither.
 	Testing *Testing
@@ -31,8 +35,8 @@ type Testing struct {
 	VideosURL string `json:"videos_url,omitempty"`
 }
 
-// register adds GET /theme.css and GET /school.json. Both are public: the
-// login page shows the school's name in the school's colours before anyone
+// register adds GET /theme.css, GET /logo.png and GET /school.json. All are public: the
+// login page shows the school's name and logo in the school's colours before anyone
 // has signed in. They are revalidated with an ETag on every load, so a change
 // shows at once and an unchanged answer costs a 304.
 func (s SchoolSource) register(mux *http.ServeMux) {
@@ -44,8 +48,26 @@ func (s SchoolSource) register(mux *http.ServeMux) {
 		}
 		revalidated(w, r, "text/css; charset=utf-8", []byte(css))
 	})
+	mux.HandleFunc("GET /logo.png", func(w http.ResponseWriter, r *http.Request) {
+		logo, err := s.Logo(r.Context())
+		if err != nil {
+			writeText(w, http.StatusServiceUnavailable, "not ready")
+			return
+		}
+		if logo == nil {
+			writeText(w, http.StatusNotFound, "not found")
+			return
+		}
+		// Always PNG, whatever was uploaded: the server wrote it itself (settings.CleanLogo).
+		revalidated(w, r, "image/png", logo)
+	})
 	mux.HandleFunc("GET /school.json", func(w http.ResponseWriter, r *http.Request) {
 		school, err := s.School(r.Context())
+		if err != nil {
+			writeText(w, http.StatusServiceUnavailable, "not ready")
+			return
+		}
+		theme, err := s.Theme(r.Context())
 		if err != nil {
 			writeText(w, http.StatusServiceUnavailable, "not ready")
 			return
@@ -67,7 +89,10 @@ func (s SchoolSource) register(mux *http.ServeMux) {
 			Testing    *Testing `json:"testing,omitempty"`
 			// The sign-in providers of the login page, the school account first (slice 1C.4).
 			Providers []string `json:"providers"`
-		}{school.Name, school.ShortName, school.PrivacyURL, s.Testing, providers})
+			// The version of the theme and whether GET /logo.png has a logo (slice 5A.1).
+			ThemeVersion int64 `json:"theme_version"`
+			Logo         bool  `json:"logo"`
+		}{school.Name, school.ShortName, school.PrivacyURL, s.Testing, providers, theme.GetVersion(), theme.GetHasLogo()})
 		revalidated(w, r, "application/json; charset=utf-8", append(body, '\n'))
 	})
 }

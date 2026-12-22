@@ -3,6 +3,7 @@ package pdf
 import (
 	"bytes"
 	"fmt"
+	"image"
 	"strings"
 )
 
@@ -12,7 +13,11 @@ const Margin = margin
 // Page is one A4 portrait page that a layout draws on with absolute coordinates in points, the origin at the
 // bottom left (slice 2E.5: control sheet, week plan, week overview and catalogue). Text is Helvetica or
 // Helvetica-Bold in WinAnsiEncoding, as in Table.
-type Page struct{ b *bytes.Buffer }
+type Page struct {
+	b *bytes.Buffer
+	// logo is the logo a header on the page draws; nil for none.
+	logo image.Image
+}
 
 // NewPage returns an empty page.
 func NewPage() *Page { return &Page{b: &bytes.Buffer{}} }
@@ -20,6 +25,7 @@ func NewPage() *Page { return &Page{b: &bytes.Buffer{}} }
 // Header draws the school's mark, the title, the subtitle and the facts of a printout at the top of the page
 // and returns the y below them.
 func (p *Page) Header(title, subtitle string, lh Letterhead) float64 {
+	p.logo = lh.Logo
 	return drawHeader(p.b, title, subtitle, lh)
 }
 
@@ -90,10 +96,14 @@ func (p *Page) Footer(lh Letterhead, n, m int) {
 // Compose returns the pages as a PDF document.
 func Compose(pages []*Page) []byte {
 	bufs := make([]*bytes.Buffer, len(pages))
+	var logo image.Image // every page of a document has the school's one logo
 	for i, p := range pages {
 		bufs[i] = p.b
+		if p.logo != nil {
+			logo = p.logo
+		}
 	}
-	return assemble(bufs)
+	return assemble(bufs, logo)
 }
 
 func font(bold bool) string {

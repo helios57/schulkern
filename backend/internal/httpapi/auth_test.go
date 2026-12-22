@@ -23,6 +23,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
@@ -60,6 +61,8 @@ func newSite(t *testing.T) *site {
 		School: SchoolSource{
 			School:   func(ctx context.Context) (settings.School, error) { return settings.ReadSchool(ctx, s.pool) },
 			ThemeCSS: func(ctx context.Context) (string, error) { return settings.ThemeCSS(ctx, s.pool) },
+			Theme:    func(ctx context.Context) (*corev1.ThemeState, error) { return settings.ReadTheme(ctx, s.pool) },
+			Logo:     func(ctx context.Context) ([]byte, error) { return settings.ReadLogo(ctx, s.pool) },
 		},
 	})
 	return s
@@ -569,7 +572,7 @@ func TestSchool_themeAndNameArePublicAndRevalidated(t *testing.T) {
 	css := text(t, res)
 	etag := res.Header.Get("ETag")
 	if res.StatusCode != 200 || res.Header.Get("Content-Type") != "text/css; charset=utf-8" || res.Header.Get("Cache-Control") != "no-cache" ||
-		css != settings.DefaultThemeCSS || !regexp.MustCompile(`^"[0-9a-f]{24}"$`).MatchString(etag) {
+		css != settings.CSSOf(settings.DefaultTheme()) || !regexp.MustCompile(`^"[0-9a-f]{24}"$`).MatchString(etag) {
 		t.Fatalf("GET /theme.css: %d %q %q", res.StatusCode, res.Header, css)
 	}
 	if res.Header.Get("Content-Security-Policy") == "" || res.Header.Get("X-Content-Type-Options") != "nosniff" {
@@ -586,7 +589,7 @@ func TestSchool_themeAndNameArePublicAndRevalidated(t *testing.T) {
 	nameTag := res.Header.Get("ETag")
 	// No sign-in provider without a configured one (slice 1C.4): an empty list.
 	if got := decode[map[string]any](t, res); got["name"] != seed.SchoolName || got["short_name"] != seed.SchoolShortName ||
-		got["providers"] == nil || len(got["providers"].([]any)) != 0 || len(got) != 3 {
+		got["providers"] == nil || len(got["providers"].([]any)) != 0 || got["theme_version"] != 0.0 || got["logo"] != false || len(got) != 5 {
 		t.Fatalf("school: %v", got)
 	}
 	// A renamed school shows at the next load: the ETag follows the content.
@@ -610,14 +613,14 @@ func TestSchool_themeAndNameArePublicAndRevalidated(t *testing.T) {
 	if _, err := s.pool.Exec(context.Background(), `ALTER TABLE school_settings RENAME TO gone`); err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{"/theme.css", "/school.json"} {
+	for _, path := range []string{"/theme.css", "/logo.png", "/school.json"} {
 		if res := s.do("GET", path, "", nil); res.StatusCode != http.StatusServiceUnavailable || text(t, res) != "not ready\n" {
 			t.Errorf("%s without the table: %d", path, res.StatusCode)
 		}
 	}
 	// A handler without a school source and without the session engine has none of the routes.
 	bare := NewHandler(Options{Web: build})
-	for _, target := range []string{"/theme.css", "/school.json"} {
+	for _, target := range []string{"/theme.css", "/logo.png", "/school.json"} {
 		if res, _ := get(t, bare, "GET", target); res.StatusCode != http.StatusNotFound {
 			t.Errorf("GET %s without a school source: %d", target, res.StatusCode)
 		}

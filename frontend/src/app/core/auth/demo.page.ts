@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
+import { SchoolLogo } from '../school-logo';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { School } from '../school';
 import { AuthError, AuthService, DemoProfile } from './auth.service';
@@ -28,7 +29,7 @@ const ROLE_LABELS: Readonly<Record<string, I18nKey>> = {
  */
 @Component({
   selector: 'sk-demo-page',
-  imports: [Button, Chip, Icon, RouterLink],
+  imports: [Button, Chip, Icon, RouterLink, SchoolLogo],
   templateUrl: './demo.page.html',
   host: { class: 'sk-auth sk-auth--demo' },
   changeDetection: ChangeDetectionStrategy.OnPush,

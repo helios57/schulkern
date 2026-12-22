@@ -9,6 +9,7 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
+import { SchoolLogo } from '../school-logo';
 import { AuthError, AuthService, homeOf } from './auth.service';
 
 type Problem = 'email' | 'server' | 'wrong' | 'limited';
@@ -26,7 +27,7 @@ const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 @Component({
   selector: 'sk-login-page',
-  imports: [Button, Chip, Field, Icon, Input, LanguageSwitch, RouterLink],
+  imports: [Button, Chip, Field, Icon, Input, LanguageSwitch, RouterLink, SchoolLogo],
   templateUrl: './login.page.html',
   host: { class: 'sk-login' },
   changeDetection: ChangeDetectionStrategy.OnPush,

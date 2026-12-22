@@ -5,6 +5,7 @@ import { injectConnection } from 'nggorpc/signals';
 import { filter, firstValueFrom, map, race, timer } from 'rxjs';
 import { AppearanceChanged } from '../../../gen/schulkern/account/v1/account';
 import { SchoolSettingsChanged } from '../../../gen/schulkern/core/v1/settings';
+import { SchoolThemeChanged } from '../../../gen/schulkern/core/v1/theme';
 import { Role, SessionServiceDefinition, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
 import { Appearance } from '../appearance/appearance';
 import { fromWire } from '../appearance/wire';
@@ -20,6 +21,9 @@ export const APPEARANCE_CHANGED = 'schulkern.account.v1.AppearanceChanged';
 
 /** The live change of the school's settings (SettingsService.SaveSchoolSettings, scope school, slice 1B.1). */
 export const SETTINGS_CHANGED = 'schulkern.core.v1.SchoolSettingsChanged';
+
+/** The live change of the school theme (SettingsService.SetTheme, scope school, slice 5A.1). */
+export const THEME_CHANGED = 'schulkern.core.v1.SchoolThemeChanged';
 
 /**
  * Who is signed in, as the server says over the socket (SessionService.WhoAmI): name, roles,
@@ -78,6 +82,10 @@ export class SessionStore {
       // The own grade labels follow live (UJ-17.S74).
       if (settings) setOwnGradeLabels(settings.gradeLabels);
     });
+    // The school theme changed: every open client restyles live (UJ-11.S7).
+    const theme = stream?.of(THEME_CHANGED).subscribe((event) => {
+      this.school.applyTheme(Number(event.rowVersion), SchoolThemeChanged.decode(event.payload).hasLogo);
+    });
     const snapshots = stream?.snapshots.subscribe(() => {
       void this.reload();
       void this.school.load();
@@ -86,6 +94,7 @@ export class SessionStore {
       failures.unsubscribe();
       changes?.unsubscribe();
       school?.unsubscribe();
+      theme?.unsubscribe();
       snapshots?.unsubscribe();
     });
   }

@@ -389,6 +389,7 @@
   "import.restart": "Nuova sincronizzazione",
   "filter.site": "Sede",
   "filter.allSites": "Tutte le sedi",
+  "audit.settings.theme": "Aspetto",
   "audit.settings.time_windows": "Fasce orarie",
   "audit.settings.workload_bands": "Ore settimanali",
   "audit.settings.level_workload_bands": "Ore settimanali per livello",

@@ -93,6 +93,9 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.SettingsService/DeleteTimeGrid":  ActionSettings,
 	// The subject colours (slice 2A.11): the row "Subject colours (settings)", the school admin alone.
 	"/schulkern.core.v1.SettingsService/SetSubjectColour": ActionSettings,
+	// The school theme (slice 5A.1): the row "School theme", the school admin alone; everyone signed in reads it.
+	"/schulkern.core.v1.SettingsService/GetTheme": ActionSettingsRead,
+	"/schulkern.core.v1.SettingsService/SetTheme": ActionSettings,
 	// The audit trail (slice 1B.3): the school admin and the DPO read it; no RPC writes it.
 	"/schulkern.core.v1.GovernanceService/ListAuditEntries": ActionAuditRead,
 	// The chore lists (slice 1D.1): the families and the staff of the class read them, the class

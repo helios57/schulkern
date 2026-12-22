@@ -40,6 +40,7 @@ const ICONS = {
   calendar: 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4',
   up: 'M12 19V5M6 11l6-6 6 6',
   down: 'M12 5v14M6 13l6 6 6-6',
+  drop: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z',
   info: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 11v5M12 8v.5',
 } as const;
 

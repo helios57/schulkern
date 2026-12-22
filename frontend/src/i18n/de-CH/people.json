@@ -389,6 +389,7 @@
   "import.restart": "Neuen Abgleich starten",
   "filter.site": "Standort",
   "filter.allSites": "Alle Standorte",
+  "audit.settings.theme": "Erscheinungsbild",
   "audit.settings.time_windows": "Zeitfenster",
   "audit.settings.workload_bands": "Wochenstunden",
   "audit.settings.level_workload_bands": "Wochenstunden pro Stufe",

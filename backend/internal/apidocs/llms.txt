@@ -133,10 +133,12 @@
 
 - /api/v1/schulkern.core.v1.SettingsService/DeleteTimeGrid  [roles SCHOOL_ADMIN]: Removes a time grid and its windows.
 - /api/v1/schulkern.core.v1.SettingsService/GetSchoolSettings  [read only; every role]: The school's settings as they are now.
+- /api/v1/schulkern.core.v1.SettingsService/GetTheme  [read only; every role]: The school theme as it is stored, for every signed-in role.
 - /api/v1/schulkern.core.v1.SettingsService/SaveSchoolSettings  [roles SCHOOL_ADMIN]: Saves one section.
 - /api/v1/schulkern.core.v1.SettingsService/SaveTimeGrid  [roles SCHOOL_ADMIN]: Creates or changes a time grid: its name and, for a grid other than the default, its site and level (at least one).
 - /api/v1/schulkern.core.v1.SettingsService/SaveTimeWindows  [roles SCHOOL_ADMIN]: Saves the weekly grid whole: a window without an ID is new, a saved one missing from the list is removed; each day is sorted by start and numbered.
 - /api/v1/schulkern.core.v1.SettingsService/SetSubjectColour  [roles SCHOOL_ADMIN]: Gives a saved subject one of the 12 colours of the palette, or none; the school admin alone (the row "Subject colours (settings)" of PROFILES §3).
+- /api/v1/schulkern.core.v1.SettingsService/SetTheme  [roles SCHOOL_ADMIN]: Saves the school theme and its logo; the school admin alone (the row "School theme" of PROFILES §3).
 
 ### CatalogImportService
 

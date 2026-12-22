@@ -17,6 +17,7 @@ import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
+import { SchoolLogo } from '../school-logo';
 import { AuthService } from '../auth/auth.service';
 import { FeedbackRoute } from '../feedback/feedback-route';
 import { I18n, I18nKey } from '../i18n/i18n';
@@ -56,7 +57,7 @@ export const ROLE_KEYS: Readonly<Record<Role, I18nKey | undefined>> = {
  */
 @Component({
   selector: 'sk-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Button, Chip, StepUpSheet],
+  imports: [RouterOutlet, RouterLink, SchoolLogo, RouterLinkActive, Icon, Button, Chip, StepUpSheet],
   templateUrl: './shell.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

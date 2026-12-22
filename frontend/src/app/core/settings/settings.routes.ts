@@ -23,6 +23,7 @@ export const settingsRoutes: Routes = [
     },
     children: [
       { path: '', loadComponent: () => import('./settings.page').then((m) => m.SettingsPage) },
+      { path: 'theme', loadComponent: () => import('./theme.page').then((m) => m.ThemePage) },
       { path: 'time-windows', loadComponent: () => import('./time-windows.page').then((m) => m.TimeWindowsPage) },
     ],
   },

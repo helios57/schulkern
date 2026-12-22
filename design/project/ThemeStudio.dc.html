@@ -123,6 +123,7 @@ a{color:inherit}
             <h2 class="sk-h3" id="ts-t-logo">Logo</h2>
             <div class="sk-sm sk-muted">PNG, höchstens 200 KB (ein SVG wird beim Hochladen in ein PNG umgewandelt). Ohne Logo zeigt die App die Initialen. Der Kurzname wird geändert in den <a href="SettingsSchool.dc.html">Einstellungen</a>.</div>
           </div>
+          <button type="button" class="sk-btn sk-btn--ghost">Logo entfernen</button>
           <button type="button" class="sk-btn" onClick="{{pickLogo}}" aria-describedby="ts-logo-state">Datei wählen</button>
           <div id="ts-logo-state" role="status" style="flex: 1 1 100%">
             <sc-if value="{{logoNew}}" hint-placeholder-val="{{ false }}"><span class="sk-sm sk-num"><span class="sk-strong">schullogo.svg</span> · als PNG, 40 KB</span></sc-if>

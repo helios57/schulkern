@@ -389,6 +389,7 @@
   "import.restart": "Nouvelle synchronisation",
   "filter.site": "Site",
   "filter.allSites": "Tous les sites",
+  "audit.settings.theme": "Apparence",
   "audit.settings.time_windows": "Plages horaires",
   "audit.settings.workload_bands": "Heures hebdomadaires",
   "audit.settings.level_workload_bands": "Heures hebdomadaires par niveau",

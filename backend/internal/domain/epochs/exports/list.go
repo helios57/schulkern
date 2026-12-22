@@ -1,6 +1,7 @@
 package exports
 
 import (
+	"image"
 	"strconv"
 	"strings"
 	"time"
@@ -16,7 +17,7 @@ import (
 
 // listTable is the participant list as a table on A4 portrait: the school's mark in its theme colour, the offering, the
 // epoch, the time, the room, the teachers, the participants, and the print time in the footer.
-func listTable(l i18n.Locale, school settings.School, themeCSS string, now time.Time, e catalog.Epoch, o *epochsv1.Offering, title string, list []participant) pdf.Table {
+func listTable(l i18n.Locale, school settings.School, themeCSS string, logo image.Image, now time.Time, e catalog.Epoch, o *epochsv1.Offering, title string, list []participant) pdf.Table {
 	day := func(d time.Time) string { return d.Format("02.01.2006") }
 	when := i18n.T(l, i18n.ExportNoTime, nil)
 	if wd := o.GetFields().GetWeekday(); wd >= 1 && wd <= 5 && !o.GetFields().GetNoFixedTime() {
@@ -49,7 +50,7 @@ func listTable(l i18n.Locale, school settings.School, themeCSS string, now time.
 		},
 		Rows: rows,
 		Letterhead: pdf.Letterhead{
-			Accent: printouts.Accent(themeCSS), Mark: printouts.Initials(school),
+			Accent: printouts.Accent(themeCSS), Mark: printouts.Initials(school), Logo: logo,
 			Facts: []pdf.Fact{
 				{Label: i18n.T(l, i18n.ExportFactEpoch, nil), Value: i18n.T(l, i18n.ExportEpoch, map[string]string{"n": strconv.Itoa(e.Number), "first": day(e.First), "last": day(e.Last)})},
 				{Label: i18n.T(l, i18n.ExportFactTime, nil), Value: when},

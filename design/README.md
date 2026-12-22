@@ -29,9 +29,10 @@ A theme is a handful of CSS custom properties on the `.sk` scope (`:root` in the
 | School theme | Administrator | `--sk-h` brand hue (0–360) · `--sk-c` intensity (subtle `.05`, normal `.11`, strong `.16`) · `--sk-ah` accent hue · `--sk-r` corners (sharp `3px`, soft `10px`, round `18px`) · `--sk-font` (Inter, system, Atkinson Hyperlegible) · logo · default scheme (the short name is a school setting, `REQ-CUST-GOV-024`) | `school_settings.theme` → `GET /theme.css` |
 | Personal appearance | Every user | `data-scheme` (`light`, `dark`; "device" resolves via `prefers-color-scheme`) · `data-contrast` (`normal`, `high`) · `data-text` (`100`, `112`, `125`) · language | `users.appearance`, mirrored locally for the first paint |
 
-- **Contrast by construction:** lightness is fixed per token role, so any hue keeps WCAG AA (text ≥ 4.5:1, controls ≥ 3:1; high contrast ≥ 7:1). The server re-checks the computed colours and nudges lightness if needed; it never rejects a colour.
+- **Contrast by construction:** lightness is fixed per token role, so any hue keeps WCAG AA (text ≥ 4.5:1, controls ≥ 3:1; high contrast ≥ 7:1). A Go test computes every permitted value; no colour is ever rejected.
 - **Presets:** Aare (220 / .11 / 70, default), Wald (155 / .10 / 60), Beere (355 / .13 / 200), Schiefer (255 / .05 / 70), Terrakotta (40 / .12 / 220), Violett (300 / .12 / 85).
 - **Reach:** app, login page, emails (logo + button colour) and PDFs (logo + rule colour, converted to sRGB on the server).
+- **Logo:** in the place of the initials (`sk-logo--img`), on light ground in both schemes; without a logo the initials of the short name.
 - **Live:** `SchoolThemeChanged` makes every client swap the `/theme.css` link; no reload.
 
 ## 4. Tokens

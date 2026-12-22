@@ -1,0 +1,315 @@
+<header class="sk-pagehead">
+  <div>
+    <a
+      skButton
+      variant="ghost"
+      class="sk-btn--flush sk-self-start"
+      [type]="null"
+      routerLink="/settings"
+      data-e2e="theme.back"
+    >
+      <sk-icon name="back" />{{ i18n.t('settings.title') }}
+    </a>
+    <h1 class="sk-h1">{{ i18n.t('settings.theme.heading') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('settings.theme.lead') }}</p>
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="theme.failed">
+    <sk-icon name="alert" />{{ i18n.t('settings.error.load') }}
+  </p>
+}
+
+@if (draft(); as d) {
+  <div class="sk-cols">
+    <div class="sk-ts-col">
+      <section class="sk-card sk-st-card" aria-labelledby="ts-t-preset">
+        <h2 class="sk-h3 sk-m0" id="ts-t-preset">{{ i18n.t('settings.theme.preset') }}</h2>
+        <div class="sk-ts-grid" role="group" aria-labelledby="ts-t-preset">
+          @for (p of presets; track p.id) {
+            <button
+              type="button"
+              class="sk-row sk-ts-pick"
+              [attr.aria-pressed]="preset() === p.id"
+              (click)="set({ hue: p.hue, chroma: p.chroma, accentHue: p.accentHue })"
+              [attr.data-e2e]="`theme.preset.${p.id}`"
+            >
+              <span
+                class="sk-theme-scope sk-ts-dot"
+                aria-hidden="true"
+                [style.--sk-h]="p.hue"
+                [style.--sk-c]="p.chroma / 100"
+              ></span
+              >{{ i18n.t(p.key) }}
+            </button>
+          }
+        </div>
+      </section>
+
+      <section class="sk-card sk-st-card" aria-labelledby="ts-t-colour">
+        <h2 class="sk-h3 sk-m0" id="ts-t-colour">{{ i18n.t('settings.theme.colour') }}</h2>
+        <div class="sk-field">
+          <label class="sk-label" for="ts-hue"
+            >{{ i18n.t('settings.theme.hue') }}
+            <span class="sk-muted sk-num" data-e2e="theme.hue.value">{{ d.hue }}°</span></label
+          >
+          <div class="sk-ts-ramp" aria-hidden="true">
+            @for (hue of ramp; track hue) {
+              <span class="sk-theme-scope" [style.--sk-h]="hue" [style.--sk-c]="d.chroma / 100"></span>
+            }
+          </div>
+          <input
+            id="ts-hue"
+            class="sk-ts-range"
+            type="range"
+            min="0"
+            max="360"
+            step="1"
+            [value]="d.hue"
+            (input)="set({ hue: +value($event) })"
+            data-e2e="theme.hue"
+          />
+        </div>
+        <div>
+          <div class="sk-label" id="ts-l-int">{{ i18n.t('settings.theme.intensity') }}</div>
+          <div class="sk-seg" role="group" aria-labelledby="ts-l-int">
+            @for (o of intensities; track o.id) {
+              <button
+                type="button"
+                [attr.aria-pressed]="d.chroma >= o.from && d.chroma <= o.to"
+                (click)="set({ chroma: o.chroma })"
+                [attr.data-e2e]="`theme.intensity.${o.id}`"
+              >
+                {{ i18n.t(o.key) }}
+              </button>
+            }
+          </div>
+        </div>
+        <div>
+          <div class="sk-label" id="ts-l-acc">{{ i18n.t('settings.theme.accent') }}</div>
+          <div class="sk-ts-grid" role="group" aria-labelledby="ts-l-acc">
+            @for (a of accents; track a.hue) {
+              <button
+                type="button"
+                class="sk-row sk-ts-pick"
+                [attr.aria-pressed]="d.accentHue === a.hue"
+                (click)="set({ accentHue: a.hue })"
+                [attr.data-e2e]="`theme.accent.${a.hue}`"
+              >
+                <span
+                  class="sk-theme-scope sk-ts-dot sk-ts-dot--accent"
+                  aria-hidden="true"
+                  [style.--sk-ah]="a.hue"
+                ></span
+                >{{ i18n.t(a.key) }}
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="sk-card sk-st-card" aria-labelledby="ts-t-shape">
+        <h2 class="sk-h3 sk-m0" id="ts-t-shape">{{ i18n.t('settings.theme.shape') }}</h2>
+        <div>
+          <div class="sk-label" id="ts-l-cor">{{ i18n.t('settings.theme.corners') }}</div>
+          <div class="sk-seg" role="group" aria-labelledby="ts-l-cor">
+            @for (o of corners; track o.id) {
+              <button
+                type="button"
+                [attr.aria-pressed]="d.corners === o.value"
+                (click)="set({ corners: o.value })"
+                [attr.data-e2e]="`theme.corners.${o.id}`"
+              >
+                {{ i18n.t(o.key) }}
+              </button>
+            }
+          </div>
+        </div>
+        <div>
+          <div class="sk-label" id="ts-l-font">{{ i18n.t('settings.theme.font') }}</div>
+          <div class="sk-seg" role="group" aria-labelledby="ts-l-font">
+            @for (o of fonts; track o.id) {
+              <button
+                type="button"
+                [attr.aria-pressed]="d.font === o.value"
+                (click)="set({ font: o.value })"
+                [attr.data-e2e]="`theme.font.${o.id}`"
+              >
+                {{ i18n.t(o.key) }}
+              </button>
+            }
+          </div>
+        </div>
+        <div>
+          <div class="sk-label" id="ts-l-def">{{ i18n.t('settings.theme.scheme') }}</div>
+          <div class="sk-seg" role="group" aria-labelledby="ts-l-def">
+            @for (o of schemes; track o.id) {
+              <button
+                type="button"
+                [attr.aria-pressed]="d.defaultScheme === o.value"
+                (click)="set({ defaultScheme: o.value })"
+                [attr.data-e2e]="`theme.scheme.${o.id}`"
+              >
+                {{ i18n.t(o.key) }}
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="sk-card sk-ts-logo" aria-labelledby="ts-t-logo" data-e2e="theme.logo">
+        <sk-school-logo class="sk-ts-mark" [src]="logo()" />
+        <div class="sk-ts-logo-text">
+          <h2 class="sk-h3 sk-m0" id="ts-t-logo">{{ i18n.t('settings.theme.logo') }}</h2>
+          <p class="sk-sm sk-muted sk-m0">
+            {{ i18n.t('settings.theme.logo.help') }}
+            <a routerLink="/settings">{{ i18n.t('settings.theme.logo.settings') }}</a>
+          </p>
+        </div>
+        <div class="sk-actions">
+          @if (logo()) {
+            <button skButton variant="ghost" (click)="removeLogo()" data-e2e="theme.logo.remove">
+              {{ i18n.t('settings.theme.logo.remove') }}
+            </button>
+          }
+          @if (!demo()) {
+            <button skButton (click)="file.click()" aria-describedby="ts-logo-state" data-e2e="theme.logo.choose">
+              {{ i18n.t('settings.theme.logo.choose') }}
+            </button>
+            <input
+              #file
+              type="file"
+              accept="image/svg+xml,image/png"
+              hidden
+              (change)="pick($event)"
+              data-e2e="theme.logo.file"
+            />
+          }
+        </div>
+        <div id="ts-logo-state" role="status" class="sk-ts-logo-state">
+          @if (demo()) {
+            <span class="sk-help" data-e2e="theme.logo.demo">{{ i18n.t('settings.theme.logo.demo') }}</span>
+          }
+          @if (newLogo(); as l) {
+            <span class="sk-sm sk-num sk-wrap-anywhere" data-e2e="theme.logo.chosen"
+              ><span class="sk-strong">{{ l.name }}</span>
+              {{ i18n.t('settings.theme.logo.chosen', { size: l.size }) }}</span
+            >
+          }
+          @if (logoProblem(); as p) {
+            <div class="sk-banner" data-e2e="theme.logo.problem">
+              <sk-icon name="alert" />
+              <div class="sk-wrap-anywhere">
+                @if (p.title) {
+                  <span class="sk-strong">{{ i18n.t(p.title) }}</span>
+                }
+                {{ i18n.t(p.key, p.params) }}
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    </div>
+
+    <div class="sk-ts-col">
+      <section class="sk-ts-previews" aria-labelledby="ts-t-prev">
+        <h2 class="sk-h3 sk-m0" id="ts-t-prev">{{ i18n.t('settings.theme.preview') }}</h2>
+        <div class="sk-ts-pair">
+          @for (v of previews; track v.scheme) {
+            <div class="sk-ts-one">
+              <div class="sk-over">{{ i18n.t(v.label) }}</div>
+              <div
+                role="img"
+                [attr.aria-label]="i18n.t(v.alt)"
+                [attr.data-scheme]="v.scheme"
+                [style.--sk-h]="d.hue"
+                [style.--sk-c]="d.chroma / 100"
+                [style.--sk-ah]="d.accentHue"
+                [style.--sk-r]="radius()"
+                [class]="`sk-theme-scope sk-ts-frame ${fontClass()}`"
+                [attr.data-e2e]="`theme.preview.${v.scheme}`"
+              >
+                <div class="sk-topbar">
+                  <sk-school-logo [src]="logo()" />
+                  <div class="sk-sm sk-strong sk-grow">{{ school.shortName() }}</div>
+                  <div class="sk-avatar">{{ i18n.t('settings.theme.sample.initials') }}</div>
+                </div>
+                <div class="sk-ts-screen">
+                  <div>
+                    <div class="sk-over">{{ i18n.t('settings.theme.sample.over') }}</div>
+                    <div class="sk-h2">{{ i18n.t('settings.theme.sample.title') }}</div>
+                  </div>
+                  <div class="sk-card sk-ts-sample">
+                    <div class="sk-ts-sample-row">
+                      <span class="sk-rank">{{ i18n.t('settings.theme.sample.day') }}</span>
+                      <div class="sk-grow">
+                        <div class="sk-h3">{{ i18n.t('settings.theme.sample.module') }}</div>
+                        <div class="sk-xs sk-muted">{{ i18n.t('settings.theme.sample.meta') }}</div>
+                      </div>
+                    </div>
+                    <div class="sk-meter"><span class="sk-ts-fill"></span></div>
+                  </div>
+                  <div class="sk-cluster">
+                    <span skChip tone="primary">{{ i18n.t('settings.theme.sample.hours') }}</span>
+                    <span skChip tone="accent">{{ i18n.t('settings.theme.sample.new') }}</span>
+                    <span skChip tone="ok"
+                      ><sk-icon name="check" />{{ i18n.t('settings.theme.sample.confirmed') }}</span
+                    >
+                  </div>
+                  <span class="sk-btn sk-btn--primary sk-btn--block">{{
+                    i18n.t('settings.theme.sample.primary')
+                  }}</span>
+                  <span class="sk-btn sk-btn--block">{{ i18n.t('settings.theme.sample.second') }}</span>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="sk-card sk-st-card" aria-labelledby="ts-t-read" data-e2e="theme.contrast">
+        <h2 class="sk-h3 sk-m0" id="ts-t-read">{{ i18n.t('settings.theme.read') }}</h2>
+        @for (r of contrast(); track r.id) {
+          <div class="sk-ts-ratio" [attr.data-e2e]="`theme.contrast.${r.id}`">
+            <span class="sk-sm sk-grow">{{ i18n.t(r.key) }}</span>
+            <span class="sk-sm sk-strong sk-num" data-e2e="theme.contrast.ratio">{{
+              i18n.t('settings.theme.read.ratio', { ratio: r.text })
+            }}</span>
+            @if (r.ok) {
+              <span skChip tone="ok"><sk-icon name="check" />{{ i18n.t('settings.theme.read.ok') }}</span>
+            }
+          </div>
+        }
+        <p class="sk-sm sk-muted sk-m0">{{ i18n.t('settings.theme.read.help') }}</p>
+      </section>
+
+      <section class="sk-ts-save" [attr.aria-label]="i18n.t('settings.save')">
+        @if (problem(); as p) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="theme.problem">
+            <sk-icon name="alert" />{{ i18n.t(p.key, p.params) }}
+          </p>
+        }
+        <div class="sk-actions">
+          <button skButton [disabled]="saving()" (click)="reset()" data-e2e="theme.reset">
+            {{ i18n.t('settings.theme.reset') }}
+          </button>
+          <button skButton variant="primary" [disabled]="saving()" (click)="save()" data-e2e="theme.save">
+            {{ i18n.t('settings.save') }}
+          </button>
+        </div>
+        <div role="status">
+          @if (saved()) {
+            <span class="sk-toast" data-e2e="theme.saved"
+              ><span class="sk-live"></span>{{ i18n.t('settings.theme.saved') }}</span
+            >
+          } @else {
+            <span class="sk-xs sk-muted" data-e2e="theme.hint">{{
+              i18n.t(dirty() ? 'settings.theme.unsaved' : 'settings.theme.audited')
+            }}</span>
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+}

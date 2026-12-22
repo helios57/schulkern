@@ -9,6 +9,7 @@ import { School } from '../school';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
+import { SchoolLogo } from '../school-logo';
 import { Field, Input } from '../../ui/field';
 import { AuthService, Invitation, PASSWORD_MAX, PASSWORD_MIN, Person, SignInMethod, homeOf } from './auth.service';
 
@@ -75,7 +76,7 @@ const LANGUAGE_KEYS: Readonly<Record<Locale, I18nKey>> = {
  */
 @Component({
   selector: 'sk-invite-page',
-  imports: [Button, Chip, Field, Icon, Input, LanguageSwitch, RouterLink],
+  imports: [Button, Chip, Field, Icon, Input, LanguageSwitch, RouterLink, SchoolLogo],
   templateUrl: './invite.page.html',
   host: { class: 'sk-auth sk-auth--tight' },
   changeDetection: ChangeDetectionStrategy.OnPush,

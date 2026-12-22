@@ -2,7 +2,7 @@
    design source and run the script. Theme values and semantic tokens; the only stylesheet that may hold colour literals. The school theme defaults sit in @layer sk-defaults, so the unlayered /theme.css wins. */
 
 @layer sk-defaults{:root{--sk-h:220; --sk-c:.11; --sk-ah:70; --sk-r:10px; --sk-font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}}
-:root{
+:root,.sk-theme-scope{
   --sk-scale:1;
   /* spacing scale and derived radii: use these, not raw px */
   --sk-space-1:4px; --sk-space-2:8px; --sk-space-3:12px; --sk-space-4:16px; --sk-space-5:20px; --sk-space-6:24px; --sk-space-8:32px;
@@ -36,6 +36,7 @@
   --sk-subject-4:oklch(.92 .07 125); --sk-subject-5:oklch(.92 .07 155); --sk-subject-6:oklch(.92 .07 190);
   --sk-subject-7:oklch(.92 .07 225); --sk-subject-8:oklch(.92 .07 255); --sk-subject-9:oklch(.92 .07 295);
   --sk-subject-10:oklch(.92 .07 325); --sk-subject-11:oklch(.92 .07 350); --sk-subject-12:oklch(.84 .06 70);
+  --sk-logo-ground:oklch(.99 0 0);
   --sk-focus:oklch(.58 .17 var(--sk-h));
   --sk-shadow-1:0 1px 2px oklch(.2 .02 var(--sk-h)/.1);
   --sk-shadow-2:0 2px 6px oklch(.2 .02 var(--sk-h)/.1),0 12px 32px oklch(.2 .02 var(--sk-h)/.12);
@@ -45,10 +46,10 @@
   -webkit-font-smoothing:antialiased; box-sizing:border-box;
 }
 *,*::before,*::after{box-sizing:border-box}
-:root[data-text="112"]{--sk-scale:1.125}
-:root[data-text="125"]{--sk-scale:1.25}
+:root[data-text="112"],.sk-theme-scope[data-text="112"]{--sk-scale:1.125}
+:root[data-text="125"],.sk-theme-scope[data-text="125"]{--sk-scale:1.25}
 
-:root[data-scheme="dark"]{
+:root[data-scheme="dark"],.sk-theme-scope[data-scheme="dark"]{
   --sk-bg:oklch(.18 .012 var(--sk-h));
   --sk-surface:oklch(.225 .014 var(--sk-h));
   --sk-sunken:oklch(.15 .012 var(--sk-h));
@@ -77,7 +78,7 @@
   --sk-shadow-1:0 1px 2px oklch(0 0 0/.4);
   --sk-shadow-2:0 2px 6px oklch(0 0 0/.4),0 12px 32px oklch(0 0 0/.45);
 }
-:root[data-contrast="high"]{
+:root[data-contrast="high"],.sk-theme-scope[data-contrast="high"]{
   --sk-bg:oklch(1 0 0); --sk-sunken:oklch(.95 0 0);
   --sk-border:oklch(.45 .01 var(--sk-h)); --sk-border-strong:oklch(.22 .01 var(--sk-h));
   --sk-text:oklch(.1 0 0); --sk-muted:oklch(.3 .01 var(--sk-h));
@@ -85,7 +86,7 @@
   --sk-primary-text:oklch(.3 var(--sk-c) var(--sk-h));
   --sk-ok:oklch(.34 .1 155); --sk-warn:oklch(.34 .09 65); --sk-danger:oklch(.36 .15 27);
 }
-:root[data-scheme="dark"][data-contrast="high"]{
+:root[data-scheme="dark"][data-contrast="high"],.sk-theme-scope[data-scheme="dark"][data-contrast="high"]{
   --sk-bg:oklch(.08 0 0); --sk-surface:oklch(.13 0 0); --sk-sunken:oklch(.05 0 0);
   --sk-border:oklch(.62 .01 var(--sk-h)); --sk-border-strong:oklch(.85 .01 var(--sk-h));
   --sk-text:oklch(1 0 0); --sk-muted:oklch(.9 .01 var(--sk-h));

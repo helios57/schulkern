@@ -4,6 +4,7 @@ import { I18n } from '../i18n/i18n';
 import { School } from '../school';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
+import { SchoolLogo } from '../school-logo';
 import { AuthService, Person, homeOf } from './auth.service';
 
 type State = 'checking' | 'confirm' | 'expired' | 'failed';
@@ -16,7 +17,7 @@ type State = 'checking' | 'confirm' | 'expired' | 'failed';
  */
 @Component({
   selector: 'sk-login-confirm-page',
-  imports: [Button, Icon, RouterLink],
+  imports: [Button, Icon, RouterLink, SchoolLogo],
   templateUrl: './login-confirm.page.html',
   host: { class: 'sk-auth sk-auth--tight' },
   changeDetection: ChangeDetectionStrategy.OnPush,

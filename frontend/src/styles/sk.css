@@ -95,7 +95,10 @@
 .sk-live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sk-ok)}
 .sk-avatar{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--sk-primary-soft);color:var(--sk-primary-text);
   font-size:var(--sk-fs-xs);font-weight:700}
-.sk-logo{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:calc(var(--sk-r)*.8);background:var(--sk-primary);color:var(--sk-on-primary)}
+.sk-logo{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:calc(var(--sk-r)*.8);background:var(--sk-primary);color:var(--sk-on-primary);font:700 var(--sk-fs-sm)/1 var(--sk-font)}
+/* the school's logo in the place of the initials: on light ground in both schemes, because most logos are drawn for paper */
+.sk-logo--img{background:var(--sk-logo-ground);overflow:hidden}
+.sk-logo--img img{display:block;width:100%;height:100%;object-fit:contain}
 
 /* static shell pieces used only in previews (Main, ThemeStudio); the app shell is .sk-app below */
 .sk-topbar{display:flex;align-items:center;gap:12px;flex:none;height:56px;padding:0 16px;border-bottom:1px solid var(--sk-border);background:var(--sk-surface)}

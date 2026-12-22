@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { DOCUMENT, Injectable, inject, signal } from '@angular/core';
 
 /**
  * The school's own labels of the grades by grade (slice 1D.16; REQ-CUST-GOV-028): a grade without one shows
@@ -49,6 +49,11 @@ export class School {
   readonly testing = signal<TestBuild | null>(null);
   /** The sign-in providers the login page offers (configured and switched on), the school account first. */
   readonly providers = signal<readonly Provider[]>([]);
+  /** The address of the logo, new with every change of the theme; empty while the school has none (slice 5A.1). */
+  readonly logo = signal('');
+  private readonly document = inject(DOCUMENT);
+  /** The version of the theme the page shows; null until load() has answered. */
+  private themeVersion: number | null = null;
 
   /** Loads the name before the first render. A server that does not answer leaves it empty. */
   async load(): Promise<void> {
@@ -61,12 +66,15 @@ export class School {
         privacy_url?: unknown;
         testing?: { build?: unknown; demo?: unknown; videos_url?: unknown };
         providers?: unknown;
+        theme_version?: unknown;
+        logo?: unknown;
       };
       if (typeof school.name === 'string') this.name.set(school.name);
       this.shortName.set(typeof school.short_name === 'string' ? school.short_name : this.name());
       this.privacyUrl.set(https(school.privacy_url));
       const providers = Array.isArray(school.providers) ? (school.providers as unknown[]) : [];
       this.providers.set((['MICROSOFT', 'GOOGLE'] as const).filter((p) => providers.includes(p)));
+      if (typeof school.theme_version === 'number') this.applyTheme(school.theme_version, school.logo === true);
       const testing = school.testing;
       if (testing && typeof testing.build === 'string') {
         const videos = typeof testing.videos_url === 'string' ? testing.videos_url : '';
@@ -80,6 +88,33 @@ export class School {
     } catch (error) {
       console.warn('The school could not be loaded', error);
     }
+  }
+
+  /**
+   * Takes a version of the school theme: at the start (the page has just loaded /theme.css), after a gap, and from the live
+   * change (SchoolThemeChanged, UJ-11.S7). A newer one than the page shows loads the stylesheet again: the new link takes
+   * the place of the old one once it has arrived, so the page never stands without a theme and never reloads.
+   */
+  applyTheme(version: number, hasLogo: boolean): void {
+    if (this.themeVersion !== null && version <= this.themeVersion) return;
+    const first = this.themeVersion === null;
+    this.themeVersion = version;
+    this.logo.set(hasLogo ? `/logo.png?v=${version}` : '');
+    if (first) return;
+    const head = this.document.head;
+    const next = this.document.createElement('link');
+    next.rel = 'stylesheet';
+    next.href = `theme.css?v=${version}`;
+    next.onload = () => {
+      // Only the links before this one: a change that came meanwhile has its own behind it.
+      for (const link of [...head.querySelectorAll<HTMLLinkElement>('link[href^="theme.css"]')]) {
+        if (link === next) break;
+        link.remove();
+      }
+    };
+    next.onerror = () => next.remove();
+    const links = head.querySelectorAll('link[href^="theme.css"]');
+    links[links.length - 1]?.after(next);
   }
 
   /** Takes the school's names from a live settings change. */

@@ -13,6 +13,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/auth/oidc"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx/oidctest"
 )
@@ -41,6 +42,8 @@ func newOAuthSite(t *testing.T, demo *Demo) (*site, *oidctest.IdP) {
 		School: SchoolSource{
 			School:    func(ctx context.Context) (settings.School, error) { return settings.ReadSchool(ctx, s.pool) },
 			ThemeCSS:  func(ctx context.Context) (string, error) { return settings.ThemeCSS(ctx, s.pool) },
+			Theme:     func(ctx context.Context) (*corev1.ThemeState, error) { return settings.ReadTheme(ctx, s.pool) },
+			Logo:      func(ctx context.Context) ([]byte, error) { return settings.ReadLogo(ctx, s.pool) },
 			Providers: sessions.ProvidersOn,
 		},
 	})

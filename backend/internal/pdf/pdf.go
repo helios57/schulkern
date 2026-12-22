@@ -11,6 +11,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"image"
 	"strconv"
 	"strings"
 )
@@ -63,7 +64,9 @@ type Letterhead struct {
 	// Accent is the theme colour; the zero value is black.
 	Accent RGB
 	// Mark is the letters in the square before the title ("" for no mark and no colour).
-	Mark  string
+	Mark string
+	// Logo is the school's logo, drawn in the place of the letters (slice 5A.1); nil for none. Only with a Mark.
+	Logo  image.Image
 	Facts []Fact
 	// Footer is the left text of the footer line (the print time); "" for no footer.
 	Footer string
@@ -84,7 +87,7 @@ func (t Table) Render() ([]byte, error) {
 		return nil, err
 	}
 	drawFooters(pages, t.Letterhead)
-	return assemble(pages), nil
+	return assemble(pages, t.Letterhead.Logo), nil
 }
 
 // Pages returns the table's pages without the footer, to be put into a document with other pages (Compose).
@@ -95,7 +98,7 @@ func (t Table) Pages() ([]*Page, error) {
 	}
 	out := make([]*Page, len(bufs))
 	for i, b := range bufs {
-		out[i] = &Page{b: b}
+		out[i] = &Page{b: b, logo: t.Letterhead.Logo}
 	}
 	return out, nil
 }
@@ -233,8 +236,9 @@ func Width(s string, size float64) float64 {
 	return float64(units) * size / 1000
 }
 
-// assemble writes the document: catalog, pages, the two fonts, then each page and its content.
-func assemble(pages []*bytes.Buffer) []byte {
+// assemble writes the document: catalog, pages, the two fonts, then each page and its content, and at the end the logo (nil
+// for none).
+func assemble(pages []*bytes.Buffer, logo image.Image) []byte {
 	var out bytes.Buffer
 	var offsets []int
 	obj := func(body string) {
@@ -250,10 +254,20 @@ func assemble(pages []*bytes.Buffer) []byte {
 	obj(fmt.Sprintf("<< /Type /Pages /Kids [%s] /Count %d >>", strings.Join(kids, " "), len(pages)))
 	obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
 	obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")
+	picture := 5 + 2*len(pages) // the object after the last page's content
+	xobject := ""
+	if logo != nil {
+		xobject = fmt.Sprintf(" /XObject << /L1 %d 0 R >>", picture)
+	}
 	for i, p := range pages {
-		obj(fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents %d 0 R >>",
-			num(PageWidth), num(PageHeight), 6+2*i))
+		obj(fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>%s >> /Contents %d 0 R >>",
+			num(PageWidth), num(PageHeight), xobject, 6+2*i))
 		obj(fmt.Sprintf("<< /Length %d >>\nstream\n%sendstream", p.Len(), p.String()))
+	}
+	if logo != nil {
+		img, mask := logoObjects(logo, picture+1)
+		obj(img)
+		obj(mask)
 	}
 	xref := out.Len()
 	fmt.Fprintf(&out, "xref\n0 %d\n0000000000 65535 f \n", len(offsets)+1)
@@ -346,7 +360,11 @@ func Literal(s string) []byte {
 func drawHeader(page *bytes.Buffer, title, subtitle string, lh Letterhead) float64 {
 	y := PageHeight - margin
 	x := margin
-	if lh.Mark != "" {
+	switch {
+	case lh.Mark != "" && lh.Logo != nil:
+		drawLogo(page, lh.Logo, margin, y)
+		x = margin + 38
+	case lh.Mark != "":
 		fmt.Fprintf(page, "%s %s %s rg %s %s 30 30 re f 1 g\n", num(lh.Accent.R), num(lh.Accent.G), num(lh.Accent.B), num(margin), num(y-30))
 		mark := fitAt(lh.Mark, 26, 12)
 		text(page, "F2", 12, margin+(30-Width(mark, 12))/2, y-19, mark)

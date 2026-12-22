@@ -21,6 +21,8 @@ const SETTINGS_SECTIONS: Readonly<Record<string, I18nKey>> = {
   school: 'people.audit.settings.school',
   calendar: 'people.audit.settings.calendar',
   sign_in: 'people.audit.settings.sign_in',
+  // Slice 5A.1: the school theme with its logo.
+  theme: 'people.audit.settings.theme',
   time_windows: 'people.audit.settings.time_windows',
   // Slice 2A.1: the workload bands, and an epoch of the year (feature epochs).
   workload_bands: 'people.audit.settings.workload_bands',

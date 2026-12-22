@@ -196,6 +196,8 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// The watchdog's mail goes to the operator, whom the installation names; everything else passes
 	// the demo's guard: on the public demo, mail to any other domain is never sent (REQ-TECH-QA-012).
 	operatorMailer := mailer
+	// Every other mail carries the school's logo and colour (slice 5A.1).
+	mailer = notify.Branded{Next: mailer, DB: a.pool}
 	if cfg.Demo && cfg.DemoMailDomain != "" {
 		mailer = notify.Guard{Next: mailer, Domain: cfg.DemoMailDomain, Log: a.log}
 	}
@@ -358,6 +360,8 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 			School: httpapi.SchoolSource{
 				School:    func(ctx context.Context) (settings.School, error) { return settings.ReadSchool(ctx, a.pool) },
 				ThemeCSS:  func(ctx context.Context) (string, error) { return settings.ThemeCSS(ctx, a.pool) },
+				Theme:     func(ctx context.Context) (*corev1.ThemeState, error) { return settings.ReadTheme(ctx, a.pool) },
+				Logo:      func(ctx context.Context) ([]byte, error) { return settings.ReadLogo(ctx, a.pool) },
 				Testing:   testBuild(cfg, build, demo),
 				Providers: sessions.ProvidersOn,
 			},

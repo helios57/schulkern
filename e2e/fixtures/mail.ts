@@ -33,6 +33,10 @@ export interface Message {
   subject: string;
   /** The plain-text part. */
   text: string;
+  /** The HTML part (the school's design, slice 5A.1); empty without one. */
+  html: string;
+  /** The media types of the pictures inside the message (the school's logo). */
+  pictures: string[];
 }
 
 interface Summary {
@@ -45,6 +49,8 @@ interface Detail {
   To: { Address: string }[] | null;
   Subject: string;
   Text: string;
+  HTML: string;
+  Inline: { ContentType: string }[] | null;
 }
 
 /**
@@ -87,6 +93,8 @@ export function mailFor(database: string): Mail {
             to: (d.To ?? []).map((t) => t.Address),
             subject: d.Subject,
             text: d.Text,
+            html: d.HTML,
+            pictures: (d.Inline ?? []).map((i) => i.ContentType),
           }))
       );
     },

@@ -25,4 +25,38 @@ describe('School', () => {
     school.apply({ name: 'A', shortName: 'B', privacyUrl: 'javascript:alert(1)' });
     expect(school.privacyUrl()).toBe('');
   });
+
+  it('loads the stylesheet again for a newer theme only, and keeps one link', () => {
+    const head = document.head;
+    head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="theme.css" />');
+    const links = () => [...head.querySelectorAll('link[href^="theme.css"]')];
+    try {
+      const school = TestBed.inject(School);
+      // The start: the page has just loaded this version.
+      school.applyTheme(3, false);
+      expect(links()).toHaveLength(1);
+      expect(school.logo()).toBe('');
+      // A live change: the new link waits behind the old one until it has loaded.
+      school.applyTheme(4, true);
+      expect(school.logo()).toBe('/logo.png?v=4');
+      expect(links().map((l) => l.getAttribute('href'))).toEqual(['theme.css', 'theme.css?v=4']);
+      const first = links()[1]!;
+      // Another change arrives before the first has loaded.
+      school.applyTheme(5, true);
+      first.dispatchEvent(new Event('load'));
+      expect(links().map((l) => l.getAttribute('href'))).toEqual(['theme.css?v=4', 'theme.css?v=5']);
+      links()[1]!.dispatchEvent(new Event('load'));
+      expect(links().map((l) => l.getAttribute('href'))).toEqual(['theme.css?v=5']);
+      // An older event changes nothing.
+      school.applyTheme(4, false);
+      expect(school.logo()).toBe('/logo.png?v=5');
+      expect(links()).toHaveLength(1);
+      // A stylesheet that does not arrive leaves the page as it is.
+      school.applyTheme(6, true);
+      links()[1]!.dispatchEvent(new Event('error'));
+      expect(links().map((l) => l.getAttribute('href'))).toEqual(['theme.css?v=5']);
+    } finally {
+      for (const link of links()) link.remove();
+    }
+  });
 });

@@ -2,7 +2,7 @@
   @case ('invite') {
     @if (invitation(); as inv) {
       <div class="sk-brandline">
-        <div class="sk-logo"><sk-icon name="logo" /></div>
+        <sk-school-logo />
         <span class="sk-sm sk-strong" data-e2e="auth.invite.school">{{ school.name() }}</span>
       </div>
       <section class="sk-auth-section" aria-labelledby="sk-invite-title" data-e2e="auth.invite.step1">
@@ -70,7 +70,7 @@
   }
   @case ('accepted') {
     <div class="sk-brandline">
-      <div class="sk-logo"><sk-icon name="logo" /></div>
+      <sk-school-logo />
       <span class="sk-sm sk-strong">{{ school.name() }}</span>
     </div>
     <section class="sk-auth-section" aria-labelledby="sk-invite-method-title" data-e2e="auth.invite.step2">
@@ -114,7 +114,7 @@
   }
   @case ('password') {
     <div class="sk-brandline">
-      <div class="sk-logo"><sk-icon name="logo" /></div>
+      <sk-school-logo />
       <span class="sk-sm sk-strong">{{ school.name() }}</span>
     </div>
     <section class="sk-auth-section" aria-labelledby="sk-invite-password-title" data-e2e="auth.invite.password">

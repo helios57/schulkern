@@ -3,7 +3,7 @@
 // slice 1B.1 the short name, the privacy notice address, the school year and holidays, the sign-in
 // methods and the login grade (REQ-CUST-GOV-024, ADR-22: calendar and holidays are settings, never
 // code). Slice 1B.2 adds the sites, rooms, subjects and time windows (lists.go). The RPC service, the
-// audit and the live event are in settingsrpc. The theme studio follows in its slice.
+// audit and the live event are in settingsrpc. The school theme (slice 5A.1) is in theme.go.
 package settings
 
 import (
@@ -94,23 +94,6 @@ func Initialise(ctx context.Context, db DB, now time.Time, s School) error {
 		return ErrInitialised
 	}
 	return nil
-}
-
-// DefaultThemeCSS is what GET /theme.css serves while the school has not chosen
-// a theme: the five theme values of the preset "Aare" (design/README §3), the
-// same as the defaults of tokens.css. It is unlayered, so it wins over the
-// layered defaults whatever the order of the two links (FRONTEND-AND-UX §3).
-const DefaultThemeCSS = `:root{--sk-h:220;--sk-c:.11;--sk-ah:70;--sk-r:10px;--sk-font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}` + "\n"
-
-// ThemeCSS returns the stylesheet of the school theme. Until the theme studio
-// (Phase 3) stores a theme it is the default.
-func ThemeCSS(ctx context.Context, db DB) (string, error) {
-	var theme []byte
-	err := db.QueryRow(ctx, `SELECT theme FROM school_settings`).Scan(&theme)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return "", fmt.Errorf("settings: reading the theme: %w", err)
-	}
-	return DefaultThemeCSS, nil
 }
 
 // DefaultLoginGrade is the HarmoS grade from which students get their own login unless the school

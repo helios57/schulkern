@@ -1,0 +1,114 @@
+// The school theme (REQ-CUST-GOV-022, REQ-TECH-RPC-012, ADR-26; milestone 5A; UJ-11.S7, S15, E7, E8, E16, E17; board
+// ThemeStudio): the messages of SettingsService.GetTheme and SetTheme and the live event of a change.
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// The corners of cards, buttons and fields.
+enum ThemeCorners {
+  // Not set; SetTheme refuses it with INVALID_ARGUMENT "corners".
+  THEME_CORNERS_UNSPECIFIED = 0;
+  // 3 px.
+  THEME_CORNERS_SHARP = 1;
+  // 10 px (the default).
+  THEME_CORNERS_SOFT = 2;
+  // 18 px.
+  THEME_CORNERS_ROUND = 3;
+}
+
+// The font of every page.
+enum ThemeFont {
+  // Not set; SetTheme refuses it with INVALID_ARGUMENT "font".
+  THEME_FONT_UNSPECIFIED = 0;
+  // Inter, served by the installation (the default).
+  THEME_FONT_INTER = 1;
+  // The font of the device; nothing is loaded.
+  THEME_FONT_SYSTEM = 2;
+  // Atkinson Hyperlegible, served by the installation.
+  THEME_FONT_ATKINSON = 3;
+}
+
+// The scheme a new account starts with; the same choices as Scheme of session.proto.
+enum ThemeScheme {
+  // Not set; SetTheme refuses it with INVALID_ARGUMENT "default_scheme".
+  THEME_SCHEME_UNSPECIFIED = 0;
+  // Follows the device (the default).
+  THEME_SCHEME_DEVICE = 1;
+  // Light.
+  THEME_SCHEME_LIGHT = 2;
+  // Dark.
+  THEME_SCHEME_DARK = 3;
+}
+
+// The theme of the school: the five values of GET /theme.css and the scheme a new account starts with. The lightness of
+// every colour role is fixed, so text keeps a contrast of at least 4.5:1 with every permitted value, in light and dark;
+// no colour is ever refused.
+message SchoolTheme {
+  // The hue of the main colour in degrees, 0-360 (220 by default).
+  int32 hue = 1;
+  // The intensity of the main colour: the OKLCH chroma in hundredths, 5-16. The studio's steps are 5 (subtle), 11
+  // (normal, the default) and 16 (strong); a preset may lie between them.
+  int32 chroma = 2;
+  // The hue of the accent colour in degrees, 0-360 (70 by default).
+  int32 accent_hue = 3;
+  // The corners.
+  ThemeCorners corners = 4;
+  // The font.
+  ThemeFont font = 5;
+  // The scheme an account starts with when its invitation is accepted; an existing account keeps its own.
+  ThemeScheme default_scheme = 6;
+}
+
+// The theme as it is stored, with what a page needs to show the logo.
+message ThemeState {
+  // The theme; the default theme while the school has not chosen one.
+  SchoolTheme theme = 1;
+  // True when the school has a logo, served as PNG at GET /logo.png; without one the pages show the initials of the
+  // short name.
+  bool has_logo = 2;
+  // Counts the changes of the theme and the logo: a client drops an event that is not newer than what it holds.
+  int64 version = 3;
+}
+
+// Asks for the school theme; carries no fields.
+message GetThemeRequest {}
+
+// The school theme.
+message GetThemeResponse {
+  // The theme as it is stored.
+  ThemeState state = 1;
+}
+
+// Saves the school theme and, when asked, its logo.
+message SetThemeRequest {
+  // A UUID per form: a repeated click or a retry saves once (PROTO-CONTRACTS §4).
+  string idempotency_key = 1;
+  // The version the studio opened with (ThemeState.version); a save over any other version is ABORTED "stale".
+  int64 expected_version = 2;
+  // The whole theme.
+  SchoolTheme theme = 3;
+  // A new logo as PNG, at most 200 KB and 1024 pixels on each side; empty keeps the logo as it is. The studio turns an
+  // SVG into a PNG in the browser; the server decodes and writes it again, so only pixels are stored.
+  bytes logo_png = 4;
+  // Removes the logo; the pages show the initials again. Not together with logo_png.
+  bool remove_logo = 5;
+}
+
+// The answer to a save of the school theme.
+message SetThemeResponse {
+  // The theme after the save, with the new version.
+  ThemeState state = 1;
+  // When the change was saved (the clock of the server).
+  google.protobuf.Timestamp saved_at = 2;
+}
+
+// The event of a change (type "schulkern.core.v1.SchoolThemeChanged", scope school, row_version the version): every open
+// client loads /theme.css and the logo again. It carries no theme values.
+message SchoolThemeChanged {
+  // True when the school has a logo.
+  bool has_logo = 1;
+}

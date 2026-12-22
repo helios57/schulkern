@@ -111,7 +111,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
-			UPDATE school_settings SET theme = NULL, privacy_url = NULL, sign_in_microsoft = false, sign_in_google = false,
+			UPDATE school_settings SET theme = NULL, logo = NULL, theme_version = theme_version + 1, privacy_url = NULL, sign_in_microsoft = false, sign_in_google = false,
 			       login_grade = $1, workload_bands = DEFAULT, version = version + 1`, settings.DefaultLoginGrade); err != nil {
 			return err
 		}
