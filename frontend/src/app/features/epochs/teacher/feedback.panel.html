@@ -1,6 +1,6 @@
 @let f = feedback();
 <div class="sk-cluster">
-  <h2 class="sk-h3 sk-m0 sk-grow">{{ i18n.t('epochs.fb.title') }}</h2>
+  <h2 class="sk-h3 sk-m0">{{ i18n.t('epochs.fb.title') }}</h2>
   <span skChip data-e2e="fb.progress">{{ i18n.t('epochs.fb.progress', { n: f.written, total: f.rows.length }) }}</span>
 </div>
 <p class="sk-sm sk-muted sk-m0">{{ i18n.t('epochs.fb.lead') }}</p>
@@ -22,7 +22,8 @@
         data-e2e="fb.general.text"
       ></textarea>
     </sk-field>
-    <span class="sk-xs sk-muted sk-status-line" role="status" data-e2e="fb.general.status">{{ status(general) }}</span>
+    <span class="sk-xs sk-muted" role="status" data-e2e="fb.general.status">{{ status(general) }}</span>
+    <sk-draft-conflict [field]="general" />
   } @else {
     <h3 class="sk-over sk-m0">{{ i18n.t('epochs.fb.general') }}</h3>
     <p class="sk-sm sk-pre sk-m0" data-e2e="fb.general.read">{{ f.generalText || i18n.t('epochs.fb.none') }}</p>
@@ -48,7 +49,8 @@
             data-e2e="fb.row.text"
           ></textarea>
         </sk-field>
-        <span class="sk-xs sk-muted sk-status-line" role="status" data-e2e="fb.row.status">{{ status(r.field) }}</span>
+        <span class="sk-xs sk-muted" role="status" data-e2e="fb.row.status">{{ status(r.field) }}</span>
+        <sk-draft-conflict [field]="r.field" />
       } @else {
         <p class="sk-sm sk-pre sk-m0" data-e2e="fb.row.read">{{ r.row.text || i18n.t('epochs.fb.none') }}</p>
       }

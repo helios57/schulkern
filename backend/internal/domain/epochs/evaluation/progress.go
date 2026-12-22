@@ -76,12 +76,12 @@ func (s *Service) GetCompletionProgress(ctx context.Context, req *epochsv1.GetCo
 		return nil, err
 	}
 	now := s.clock.Now()
-	if err := actsFor(ctx, s.pool, p, now, req.GetStudentId()); err != nil {
-		return nil, s.done("finding the coachee", err)
-	}
 	e, err := findEpoch(ctx, s.pool, req.GetEpochId())
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
+	}
+	if err := actsFor(ctx, s.pool, p, now, req.GetStudentId(), e); err != nil {
+		return nil, s.done("finding the coachee", err)
 	}
 	progress, err := progressOf(ctx, s.pool, now, req.GetStudentId(), e)
 	if err != nil {
@@ -116,11 +116,11 @@ func (s *Service) NotifyParents(ctx context.Context, req *epochsv1.NotifyParents
 	}
 	out := &epochsv1.NotifyParentsResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "NotifyParents", out, func(tx pgx.Tx, now time.Time) error {
-		if err := actsFor(ctx, tx, p, now, student); err != nil {
-			return err
-		}
 		e, err := findEpoch(ctx, tx, req.GetEpochId())
 		if err != nil {
+			return err
+		}
+		if err := actsFor(ctx, tx, p, now, student, e); err != nil {
 			return err
 		}
 		modes, err := ModesIn(ctx, tx, now, e, student)

@@ -10042,6 +10042,12 @@
       "json": "studentId",
       "type": "string",
       "description": "The student; empty for the caller's own record."
+     },
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "An epoch of the school year to read (the link of a notice); empty for the current school year, in the summer the one that ended."
      }
     ]
    },
@@ -10066,13 +10072,13 @@
       "name": "class_name",
       "json": "className",
       "type": "string",
-      "description": "Her class today; empty for none."
+      "description": "Her class today, for a school year that has ended on its last day; empty for none."
      },
      {
       "name": "coach_name",
       "json": "coachName",
       "type": "string",
-      "description": "Her coach of the day; empty for none."
+      "description": "Her coach of that day; empty for none."
      },
      {
       "name": "epochs",
@@ -10101,9 +10107,10 @@
     ]
    },
    "example": {
-    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
    },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/GetMyCompletions"
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/GetMyCompletions"
   },
   {
    "service": "CompletionService",
@@ -12506,8 +12513,8 @@
    "name": "GetCompletionProgress",
    "path": "/api/v1/schulkern.epochs.v1.EvaluationService/GetCompletionProgress",
    "feature": "epochs",
-   "summary": "How far the completions of a student's epoch are and whether her guardians were told: for her coach, the coach's deputy during her period and the school admin.",
-   "description": "How far the completions of a student's epoch are and whether her guardians were told: for her coach, the coach's deputy during her period and the school admin. Errors: INVALID_ARGUMENT \"student_id\" or \"epoch_id\" for a malformed ID; NOT_FOUND \"epoch\"; PERMISSION_DENIED \"coachee\" for another teacher.",
+   "summary": "How far the completions of a student's epoch are and whether her guardians were told: for her coach, the coach's deputy during her period and the school admin; while the student is not enrolled (the summer) for those of the epoch's last day.",
+   "description": "How far the completions of a student's epoch are and whether her guardians were told: for her coach, the coach's deputy during her period and the school admin; while the student is not enrolled (the summer) for those of the epoch's last day. Errors: INVALID_ARGUMENT \"student_id\" or \"epoch_id\" for a malformed ID; NOT_FOUND \"epoch\"; PERMISSION_DENIED \"coachee\" for another teacher.",
    "command": false,
    "template": false,
    "notes": [],
@@ -13069,7 +13076,7 @@
    "path": "/api/v1/schulkern.epochs.v1.EvaluationService/SaveCompletionReminders",
    "feature": "epochs",
    "summary": "Saves the reminders (the school admin; once per idempotency key): how many there are and their days.",
-   "description": "Saves the reminders (the school admin; once per idempotency key): how many there are and their days. The jobs of every epoch are queued for the new days; a reminder that went out stays sent and none goes out for a day that has passed. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\", \"count\" (outside 0 to 3), \"first_days\", \"second_days\" or \"third_days\" (outside 1 to 99, for a reminder the count holds).",
+   "description": "Saves the reminders (the school admin; once per idempotency key): how many there are and their days. The jobs of every epoch are queued for the new days; a reminder that went out stays sent and none goes out for a day that has passed. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\", \"count\" (outside 0 to 3), \"first_days\", \"second_days\" or \"third_days\" (outside 1 to 99, for a reminder the count holds); ABORTED \"stale\" when row_version is not the saved one and the reminders differ from the saved ones.",
    "command": true,
    "template": true,
    "notes": [],
@@ -13086,14 +13093,16 @@
     "stepUp": false
    },
    "codes": [
-    "INVALID_ARGUMENT"
+    "INVALID_ARGUMENT",
+    "ABORTED"
    ],
    "reasons": [
     "idempotency_key",
     "count",
     "first_days",
     "second_days",
-    "third_days"
+    "third_days",
+    "stale"
    ],
    "warningCodes": [],
    "request": {
@@ -13140,10 +13149,11 @@
      "count": "\u003cnumber\u003e",
      "firstDays": "\u003cnumber\u003e",
      "secondDays": "\u003cnumber\u003e",
-     "thirdDays": "\u003cnumber\u003e"
+     "thirdDays": "\u003cnumber\u003e",
+     "rowVersion": "\u003cnumber\u003e"
     }
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"reminders\":{\"count\":\"\u003cnumber\u003e\",\"firstDays\":\"\u003cnumber\u003e\",\"secondDays\":\"\u003cnumber\u003e\",\"thirdDays\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/SaveCompletionReminders"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"reminders\":{\"count\":\"\u003cnumber\u003e\",\"firstDays\":\"\u003cnumber\u003e\",\"secondDays\":\"\u003cnumber\u003e\",\"thirdDays\":\"\u003cnumber\u003e\",\"rowVersion\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/SaveCompletionReminders"
   },
   {
    "service": "EvaluationService",
@@ -13237,7 +13247,7 @@
    "path": "/api/v1/schulkern.epochs.v1.EvaluationService/SaveOfferingFeedback",
    "feature": "epochs",
    "summary": "Saves the parts of a feedback a request carries (once per idempotency key; the screen saves as the teacher types); the others stay.",
-   "description": "Saves the parts of a feedback a request carries (once per idempotency key; the screen saves as the teacher types); the others stay. Nothing is required and nobody is told; the readers follow live. Errors: INVALID_ARGUMENT \"idempotency_key\", \"offering_id\", \"general_text\" (more than 1000 characters after trimming spaces), \"text\" (more than 400), \"student\" (malformed, twice or no participant) or \"entries\" (nothing to save); NOT_FOUND \"offering\"; PERMISSION_DENIED \"offering\" for another teacher and \"permission denied\" for every other role; FAILED_PRECONDITION \"sheet_level\" for a participant with a completion sheet, and for the general part of an offering without a participant on a feedback level.",
+   "description": "Saves the parts of a feedback a request carries (once per idempotency key; the screen saves as the teacher types); the others stay. Nothing is required and nobody is told; the readers follow live. Errors: INVALID_ARGUMENT \"idempotency_key\", \"offering_id\", \"general_text\" (more than 1000 characters after trimming spaces), \"text\" (more than 400), \"student\" (malformed, twice or no participant) or \"entries\" (nothing to save); NOT_FOUND \"offering\"; PERMISSION_DENIED \"offering\" for another teacher and \"permission denied\" for every other role; FAILED_PRECONDITION \"sheet_level\" for a participant with a completion sheet, and for the general part of an offering without a participant on a feedback level; ABORTED \"stale\" when another person saved a part since the caller read it and it differs from the one sent: nothing is saved then.",
    "command": true,
    "template": true,
    "notes": [],
@@ -13258,7 +13268,8 @@
     "INVALID_ARGUMENT",
     "NOT_FOUND",
     "PERMISSION_DENIED",
-    "FAILED_PRECONDITION"
+    "FAILED_PRECONDITION",
+    "ABORTED"
    ],
    "reasons": [
     "idempotency_key",
@@ -13268,7 +13279,8 @@
     "student",
     "entries",
     "offering",
-    "sheet_level"
+    "sheet_level",
+    "stale"
    ],
    "warningCodes": [],
    "request": {
@@ -13299,6 +13311,12 @@
       "json": "entries",
       "type": "FeedbackEntry[]",
       "description": "The sentences of some participants, each once."
+     },
+     {
+      "name": "general_version",
+      "json": "generalVersion",
+      "type": "int64 (as a string)",
+      "description": "The version of the general part the caller read (OfferingFeedback.general_version); ignored without general_text."
      }
     ]
    },
@@ -13322,11 +13340,13 @@
     "entries": [
      {
       "studentId": "\u003cid from a List... answer\u003e",
-      "text": "\u003ctext\u003e"
+      "text": "\u003ctext\u003e",
+      "rowVersion": "\u003cnumber\u003e"
      }
-    ]
+    ],
+    "generalVersion": "\u003cnumber\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"generalText\":\"\u003cgeneral text\u003e\",\"entries\":[{\"studentId\":\"\u003cid from a List... answer\u003e\",\"text\":\"\u003ctext\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/SaveOfferingFeedback"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"generalText\":\"\u003cgeneral text\u003e\",\"entries\":[{\"studentId\":\"\u003cid from a List... answer\u003e\",\"text\":\"\u003ctext\u003e\",\"rowVersion\":\"\u003cnumber\u003e\"}],\"generalVersion\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/SaveOfferingFeedback"
   },
   {
    "service": "EvaluationService",
@@ -13335,7 +13355,7 @@
    "path": "/api/v1/schulkern.epochs.v1.EvaluationService/SaveYearSummary",
    "feature": "epochs",
    "summary": "Saves a year summary (once per idempotency key): a teacher of an offering of the module in the school year, the student's coach (and her deputy during her period) and the school admin, from the first day of the year's last epoch to the year's last day.",
-   "description": "Saves a year summary (once per idempotency key): a teacher of an offering of the module in the school year, the student's coach (and her deputy during her period) and the school admin, from the first day of the year's last epoch to the year's last day. When another person changes the text, its last writer is told in the same transaction; the family never is. Errors: INVALID_ARGUMENT \"idempotency_key\", \"student_id\", \"module_id\", \"academic_year_id\" or \"text\" (more than 1000 characters after trimming spaces); NOT_FOUND \"summary\"; PERMISSION_DENIED \"summary\" for another teacher and \"permission denied\" for every other role; FAILED_PRECONDITION \"no_year_summary\" and \"summary_closed\" outside its time.",
+   "description": "Saves a year summary (once per idempotency key): a teacher of an offering of the module in the school year, the student's coach (and her deputy during her period) and the school admin, from the first day of the year's last epoch to the year's last day. When another person changes the text, its last writer is told in the same transaction; the family never is. Errors: INVALID_ARGUMENT \"idempotency_key\", \"student_id\", \"module_id\", \"academic_year_id\" or \"text\" (more than 1000 characters after trimming spaces); NOT_FOUND \"summary\"; PERMISSION_DENIED \"summary\" for another teacher and \"permission denied\" for every other role; FAILED_PRECONDITION \"no_year_summary\" and \"summary_closed\" outside its time; ABORTED \"stale\" when another person saved a different text since the caller read it.",
    "command": true,
    "template": true,
    "notes": [],
@@ -13356,7 +13376,8 @@
     "INVALID_ARGUMENT",
     "NOT_FOUND",
     "PERMISSION_DENIED",
-    "FAILED_PRECONDITION"
+    "FAILED_PRECONDITION",
+    "ABORTED"
    ],
    "reasons": [
     "idempotency_key",
@@ -13366,7 +13387,8 @@
     "text",
     "summary",
     "no_year_summary",
-    "summary_closed"
+    "summary_closed",
+    "stale"
    ],
    "warningCodes": [],
    "request": {
@@ -13403,6 +13425,12 @@
       "json": "text",
       "type": "string",
       "description": "The text, at most 1000 characters after trimming spaces."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version of the text the caller read (YearSummary.row_version)."
      }
     ]
    },
@@ -13424,9 +13452,10 @@
     "studentId": "\u003cid from a List... answer\u003e",
     "moduleId": "\u003cid from a List... answer\u003e",
     "academicYearId": "\u003cid from a List... answer\u003e",
-    "text": "\u003ctext\u003e"
+    "text": "\u003ctext\u003e",
+    "rowVersion": "\u003cnumber\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"moduleId\":\"\u003cid from a List... answer\u003e\",\"academicYearId\":\"\u003cid from a List... answer\u003e\",\"text\":\"\u003ctext\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/SaveYearSummary"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"moduleId\":\"\u003cid from a List... answer\u003e\",\"academicYearId\":\"\u003cid from a List... answer\u003e\",\"text\":\"\u003ctext\u003e\",\"rowVersion\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/SaveYearSummary"
   },
   {
    "service": "ExportService",
@@ -17238,7 +17267,7 @@
    "path": "/api/v1/schulkern.epochs.v1.TeacherService/GetTeacherOffering",
    "feature": "epochs",
    "summary": "One released offering with its participants and its enrolments.",
-   "description": "One released offering with its participants and its enrolments. Errors: INVALID_ARGUMENT \"offering_id\" for a malformed id; NOT_FOUND \"offering\" for an offering that does not exist or is not RELEASED (a draft or cancelled one). A teacher who does not teach the offering gets it with read_only set; no PERMISSION_DENIED of its own.",
+   "description": "One released offering with its participants and its enrolments. Errors: INVALID_ARGUMENT \"offering_id\" for a malformed id; NOT_FOUND \"offering\" for an offering that does not exist or is not RELEASED (a draft or cancelled one). A teacher who does not teach the offering gets it with read_only set; no PERMISSION_DENIED of its own. An offering of a school year that ended comes with its participants and without actions (nothing pending, can_enrol false), for the completions and the feedback entered in the summer.",
    "command": false,
    "template": false,
    "notes": [],

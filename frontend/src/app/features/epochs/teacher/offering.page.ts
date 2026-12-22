@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
@@ -128,8 +137,10 @@ export class TeacherOfferingPage {
       this.id();
       void untracked(() => this.load());
     });
+    const texts = this.evaluation.follow({ offering: (id) => id === this.id() }, inject(DestroyRef));
     effect(() => {
       this.evaluation.changes();
+      texts();
       this.api.changes();
       const id = this.id();
       untracked(() => void this.loadFeedback(id));

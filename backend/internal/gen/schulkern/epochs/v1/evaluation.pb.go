@@ -97,7 +97,9 @@ type CompletionReminders struct {
 	// The second reminder: days after the first, 1 to 99.
 	SecondDays int32 `protobuf:"varint,3,opt,name=second_days,json=secondDays,proto3" json:"second_days,omitempty"`
 	// The third reminder: days before the first day of the next epoch, 1 to 99.
-	ThirdDays     int32 `protobuf:"varint,4,opt,name=third_days,json=thirdDays,proto3" json:"third_days,omitempty"`
+	ThirdDays int32 `protobuf:"varint,4,opt,name=third_days,json=thirdDays,proto3" json:"third_days,omitempty"`
+	// The version of the saved setting, 0 while none is saved; a save sends the one it read.
+	RowVersion    int64 `protobuf:"varint,5,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -156,6 +158,13 @@ func (x *CompletionReminders) GetSecondDays() int32 {
 func (x *CompletionReminders) GetThirdDays() int32 {
 	if x != nil {
 		return x.ThirdDays
+	}
+	return 0
+}
+
+func (x *CompletionReminders) GetRowVersion() int64 {
+	if x != nil {
+		return x.RowVersion
 	}
 	return 0
 }
@@ -1204,7 +1213,9 @@ type FeedbackRow struct {
 	// The display name of the person who wrote them last; empty for none.
 	WrittenByName string `protobuf:"bytes,6,opt,name=written_by_name,json=writtenByName,proto3" json:"written_by_name,omitempty"`
 	// The evaluation of the student's level: FEEDBACK or FEEDBACK_YEAR_REPORT.
-	Mode          LevelEvaluationMode `protobuf:"varint,7,opt,name=mode,proto3,enum=schulkern.epochs.v1.LevelEvaluationMode" json:"mode,omitempty"`
+	Mode LevelEvaluationMode `protobuf:"varint,7,opt,name=mode,proto3,enum=schulkern.epochs.v1.LevelEvaluationMode" json:"mode,omitempty"`
+	// The version of the sentences, 0 while none were saved.
+	RowVersion    int64 `protobuf:"varint,8,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1288,6 +1299,13 @@ func (x *FeedbackRow) GetMode() LevelEvaluationMode {
 	return LevelEvaluationMode_LEVEL_EVALUATION_MODE_UNSPECIFIED
 }
 
+func (x *FeedbackRow) GetRowVersion() int64 {
+	if x != nil {
+		return x.RowVersion
+	}
+	return 0
+}
+
 // The feedback of an offering in its epoch.
 type OfferingFeedback struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1308,9 +1326,11 @@ type OfferingFeedback struct {
 	// How many of the rows have personal sentences.
 	Written int32 `protobuf:"varint,8,opt,name=written,proto3" json:"written,omitempty"`
 	// How many confirmed participants have a completion sheet instead.
-	WithSheet     int32 `protobuf:"varint,9,opt,name=with_sheet,json=withSheet,proto3" json:"with_sheet,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	WithSheet int32 `protobuf:"varint,9,opt,name=with_sheet,json=withSheet,proto3" json:"with_sheet,omitempty"`
+	// The version of the general part, 0 while none was saved.
+	GeneralVersion int64 `protobuf:"varint,10,opt,name=general_version,json=generalVersion,proto3" json:"general_version,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *OfferingFeedback) Reset() {
@@ -1402,6 +1422,13 @@ func (x *OfferingFeedback) GetWritten() int32 {
 func (x *OfferingFeedback) GetWithSheet() int32 {
 	if x != nil {
 		return x.WithSheet
+	}
+	return 0
+}
+
+func (x *OfferingFeedback) GetGeneralVersion() int64 {
+	if x != nil {
+		return x.GeneralVersion
 	}
 	return 0
 }
@@ -1504,7 +1531,9 @@ type FeedbackEntry struct {
 	// The ID of the student (UUID).
 	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// The sentences, at most 400 characters after trimming spaces; empty for none.
-	Text          string `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	Text string `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	// The version of the sentences the caller read (FeedbackRow.row_version).
+	RowVersion    int64 `protobuf:"varint,3,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1553,6 +1582,13 @@ func (x *FeedbackEntry) GetText() string {
 	return ""
 }
 
+func (x *FeedbackEntry) GetRowVersion() int64 {
+	if x != nil {
+		return x.RowVersion
+	}
+	return 0
+}
+
 // Asks to save parts of a feedback.
 type SaveOfferingFeedbackRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1563,9 +1599,11 @@ type SaveOfferingFeedbackRequest struct {
 	// The general part, at most 1000 characters after trimming spaces; unset leaves the saved one.
 	GeneralText *string `protobuf:"bytes,3,opt,name=general_text,json=generalText,proto3,oneof" json:"general_text,omitempty"`
 	// The sentences of some participants, each once.
-	Entries       []*FeedbackEntry `protobuf:"bytes,4,rep,name=entries,proto3" json:"entries,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Entries []*FeedbackEntry `protobuf:"bytes,4,rep,name=entries,proto3" json:"entries,omitempty"`
+	// The version of the general part the caller read (OfferingFeedback.general_version); ignored without general_text.
+	GeneralVersion int64 `protobuf:"varint,5,opt,name=general_version,json=generalVersion,proto3" json:"general_version,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *SaveOfferingFeedbackRequest) Reset() {
@@ -1624,6 +1662,13 @@ func (x *SaveOfferingFeedbackRequest) GetEntries() []*FeedbackEntry {
 		return x.Entries
 	}
 	return nil
+}
+
+func (x *SaveOfferingFeedbackRequest) GetGeneralVersion() int64 {
+	if x != nil {
+		return x.GeneralVersion
+	}
+	return 0
 }
 
 // The feedback after the call.
@@ -1929,7 +1974,9 @@ type EpochFeedback struct {
 	// The general part; empty while none is written.
 	GeneralText string `protobuf:"bytes,3,opt,name=general_text,json=generalText,proto3" json:"general_text,omitempty"`
 	// The personal sentences; empty while none are written.
-	Text          string `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
+	Text string `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
+	// The ID of the offering (UUID).
+	OfferingId    string `protobuf:"bytes,5,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1992,6 +2039,13 @@ func (x *EpochFeedback) GetText() string {
 	return ""
 }
 
+func (x *EpochFeedback) GetOfferingId() string {
+	if x != nil {
+		return x.OfferingId
+	}
+	return ""
+}
+
 // The year summary of a module for one student.
 type YearSummary struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2020,7 +2074,9 @@ type YearSummary struct {
 	// The last day it can be written: that of the school year.
 	LastDay *v1.LocalDate `protobuf:"bytes,12,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
 	// The feedback of the epochs she attended the module in that have started, in their order.
-	Epochs        []*EpochFeedback `protobuf:"bytes,13,rep,name=epochs,proto3" json:"epochs,omitempty"`
+	Epochs []*EpochFeedback `protobuf:"bytes,13,rep,name=epochs,proto3" json:"epochs,omitempty"`
+	// The version of the text, 0 while none was saved.
+	RowVersion    int64 `protobuf:"varint,14,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2146,6 +2202,13 @@ func (x *YearSummary) GetEpochs() []*EpochFeedback {
 	return nil
 }
 
+func (x *YearSummary) GetRowVersion() int64 {
+	if x != nil {
+		return x.RowVersion
+	}
+	return 0
+}
+
 // Asks for the year summary of a participant of an offering.
 type GetYearSummaryRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2259,7 +2322,9 @@ type SaveYearSummaryRequest struct {
 	// The ID of the school year (UUID).
 	AcademicYearId string `protobuf:"bytes,4,opt,name=academic_year_id,json=academicYearId,proto3" json:"academic_year_id,omitempty"`
 	// The text, at most 1000 characters after trimming spaces.
-	Text          string `protobuf:"bytes,5,opt,name=text,proto3" json:"text,omitempty"`
+	Text string `protobuf:"bytes,5,opt,name=text,proto3" json:"text,omitempty"`
+	// The version of the text the caller read (YearSummary.row_version).
+	RowVersion    int64 `protobuf:"varint,6,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2327,6 +2392,13 @@ func (x *SaveYearSummaryRequest) GetText() string {
 		return x.Text
 	}
 	return ""
+}
+
+func (x *SaveYearSummaryRequest) GetRowVersion() int64 {
+	if x != nil {
+		return x.RowVersion
+	}
+	return 0
 }
 
 // The year summary after the call.
@@ -2425,7 +2497,7 @@ var File_schulkern_epochs_v1_evaluation_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_evaluation_proto_rawDesc = "" +
 	"\n" +
-	"$schulkern/epochs/v1/evaluation.proto\x12\x13schulkern.epochs.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\x1a!schulkern/epochs/v1/catalog.proto\"\x8a\x01\n" +
+	"$schulkern/epochs/v1/evaluation.proto\x12\x13schulkern.epochs.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\x1a!schulkern/epochs/v1/catalog.proto\"\xab\x01\n" +
 	"\x13CompletionReminders\x12\x14\n" +
 	"\x05count\x18\x01 \x01(\x05R\x05count\x12\x1d\n" +
 	"\n" +
@@ -2433,7 +2505,9 @@ const file_schulkern_epochs_v1_evaluation_proto_rawDesc = "" +
 	"\vsecond_days\x18\x03 \x01(\x05R\n" +
 	"secondDays\x12\x1d\n" +
 	"\n" +
-	"third_days\x18\x04 \x01(\x05R\tthirdDays\"\x1f\n" +
+	"third_days\x18\x04 \x01(\x05R\tthirdDays\x12\x1f\n" +
+	"\vrow_version\x18\x05 \x01(\x03R\n" +
+	"rowVersion\"\x1f\n" +
 	"\x1dGetCompletionRemindersRequest\"h\n" +
 	"\x1eGetCompletionRemindersResponse\x12F\n" +
 	"\treminders\x18\x01 \x01(\v2(.schulkern.epochs.v1.CompletionRemindersR\treminders\"\x91\x01\n" +
@@ -2494,7 +2568,7 @@ const file_schulkern_epochs_v1_evaluation_proto_rawDesc = "" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\";\n" +
 	"\x17GetMyEvaluationResponse\x12 \n" +
-	"\vcompletions\x18\x01 \x01(\bR\vcompletions\"\xf8\x01\n" +
+	"\vcompletions\x18\x01 \x01(\bR\vcompletions\"\x99\x02\n" +
 	"\vFeedbackRow\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
@@ -2505,7 +2579,9 @@ const file_schulkern_epochs_v1_evaluation_proto_rawDesc = "" +
 	"class_name\x18\x04 \x01(\tR\tclassName\x12\x12\n" +
 	"\x04text\x18\x05 \x01(\tR\x04text\x12&\n" +
 	"\x0fwritten_by_name\x18\x06 \x01(\tR\rwrittenByName\x12<\n" +
-	"\x04mode\x18\a \x01(\x0e2(.schulkern.epochs.v1.LevelEvaluationModeR\x04mode\"\xd2\x02\n" +
+	"\x04mode\x18\a \x01(\x0e2(.schulkern.epochs.v1.LevelEvaluationModeR\x04mode\x12\x1f\n" +
+	"\vrow_version\x18\b \x01(\x03R\n" +
+	"rowVersion\"\xfb\x02\n" +
 	"\x10OfferingFeedback\x12\x1f\n" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
 	"offeringId\x12\x14\n" +
@@ -2517,22 +2593,27 @@ const file_schulkern_epochs_v1_evaluation_proto_rawDesc = "" +
 	"\x04rows\x18\a \x03(\v2 .schulkern.epochs.v1.FeedbackRowR\x04rows\x12\x18\n" +
 	"\awritten\x18\b \x01(\x05R\awritten\x12\x1d\n" +
 	"\n" +
-	"with_sheet\x18\t \x01(\x05R\twithSheet\"=\n" +
+	"with_sheet\x18\t \x01(\x05R\twithSheet\x12'\n" +
+	"\x0fgeneral_version\x18\n" +
+	" \x01(\x03R\x0egeneralVersion\"=\n" +
 	"\x1aGetOfferingFeedbackRequest\x12\x1f\n" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
 	"offeringId\"`\n" +
 	"\x1bGetOfferingFeedbackResponse\x12A\n" +
-	"\bfeedback\x18\x01 \x01(\v2%.schulkern.epochs.v1.OfferingFeedbackR\bfeedback\"B\n" +
+	"\bfeedback\x18\x01 \x01(\v2%.schulkern.epochs.v1.OfferingFeedbackR\bfeedback\"c\n" +
 	"\rFeedbackEntry\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
-	"\x04text\x18\x02 \x01(\tR\x04text\"\xde\x01\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1f\n" +
+	"\vrow_version\x18\x03 \x01(\x03R\n" +
+	"rowVersion\"\x87\x02\n" +
 	"\x1bSaveOfferingFeedbackRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1f\n" +
 	"\voffering_id\x18\x02 \x01(\tR\n" +
 	"offeringId\x12&\n" +
 	"\fgeneral_text\x18\x03 \x01(\tH\x00R\vgeneralText\x88\x01\x01\x12<\n" +
-	"\aentries\x18\x04 \x03(\v2\".schulkern.epochs.v1.FeedbackEntryR\aentriesB\x0f\n" +
+	"\aentries\x18\x04 \x03(\v2\".schulkern.epochs.v1.FeedbackEntryR\aentries\x12'\n" +
+	"\x0fgeneral_version\x18\x05 \x01(\x03R\x0egeneralVersionB\x0f\n" +
 	"\r_general_text\"a\n" +
 	"\x1cSaveOfferingFeedbackResponse\x12A\n" +
 	"\bfeedback\x18\x01 \x01(\v2%.schulkern.epochs.v1.OfferingFeedbackR\bfeedback\":\n" +
@@ -2553,12 +2634,14 @@ const file_schulkern_epochs_v1_evaluation_proto_rawDesc = "" +
 	"\x1aGetStudentFeedbackResponse\x12<\n" +
 	"\x04mode\x18\x01 \x01(\x0e2(.schulkern.epochs.v1.LevelEvaluationModeR\x04mode\x12B\n" +
 	"\tofferings\x18\x02 \x03(\v2$.schulkern.epochs.v1.StudentFeedbackR\tofferings\x12>\n" +
-	"\tsummaries\x18\x03 \x03(\v2 .schulkern.epochs.v1.YearSummaryR\tsummaries\"\x7f\n" +
+	"\tsummaries\x18\x03 \x03(\v2 .schulkern.epochs.v1.YearSummaryR\tsummaries\"\xa0\x01\n" +
 	"\rEpochFeedback\x12!\n" +
 	"\fepoch_number\x18\x01 \x01(\x05R\vepochNumber\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12!\n" +
 	"\fgeneral_text\x18\x03 \x01(\tR\vgeneralText\x12\x12\n" +
-	"\x04text\x18\x04 \x01(\tR\x04text\"\xf0\x03\n" +
+	"\x04text\x18\x04 \x01(\tR\x04text\x12\x1f\n" +
+	"\voffering_id\x18\x05 \x01(\tR\n" +
+	"offeringId\"\x91\x04\n" +
 	"\vYearSummary\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1b\n" +
@@ -2574,21 +2657,25 @@ const file_schulkern_epochs_v1_evaluation_proto_rawDesc = "" +
 	" \x01(\bR\acanEdit\x12;\n" +
 	"\tfirst_day\x18\v \x01(\v2\x1e.schulkern.common.v1.LocalDateR\bfirstDay\x129\n" +
 	"\blast_day\x18\f \x01(\v2\x1e.schulkern.common.v1.LocalDateR\alastDay\x12:\n" +
-	"\x06epochs\x18\r \x03(\v2\".schulkern.epochs.v1.EpochFeedbackR\x06epochs\"W\n" +
+	"\x06epochs\x18\r \x03(\v2\".schulkern.epochs.v1.EpochFeedbackR\x06epochs\x12\x1f\n" +
+	"\vrow_version\x18\x0e \x01(\x03R\n" +
+	"rowVersion\"W\n" +
 	"\x15GetYearSummaryRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1f\n" +
 	"\voffering_id\x18\x02 \x01(\tR\n" +
 	"offeringId\"T\n" +
 	"\x16GetYearSummaryResponse\x12:\n" +
-	"\asummary\x18\x01 \x01(\v2 .schulkern.epochs.v1.YearSummaryR\asummary\"\xbb\x01\n" +
+	"\asummary\x18\x01 \x01(\v2 .schulkern.epochs.v1.YearSummaryR\asummary\"\xdc\x01\n" +
 	"\x16SaveYearSummaryRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x12\x1b\n" +
 	"\tmodule_id\x18\x03 \x01(\tR\bmoduleId\x12(\n" +
 	"\x10academic_year_id\x18\x04 \x01(\tR\x0eacademicYearId\x12\x12\n" +
-	"\x04text\x18\x05 \x01(\tR\x04text\"U\n" +
+	"\x04text\x18\x05 \x01(\tR\x04text\x12\x1f\n" +
+	"\vrow_version\x18\x06 \x01(\x03R\n" +
+	"rowVersion\"U\n" +
 	"\x17SaveYearSummaryResponse\x12:\n" +
 	"\asummary\x18\x01 \x01(\v2 .schulkern.epochs.v1.YearSummaryR\asummary\"3\n" +
 	"\x12YearSummaryChanged\x12\x1d\n" +

@@ -423,6 +423,9 @@ message RecordSelfModuleCompletionResponse {
 message GetMyCompletionsRequest {
   // The student; empty for the caller's own record.
   string student_id = 1;
+  // An epoch of the school year to read (the link of a notice, slice 2F.10); empty for the current school year, in the summer the one that
+  // ended.
+  string epoch_id = 2;
 }
 
 // The tiles of a stretch of time: WS and modules enrolled and completed.
@@ -500,9 +503,9 @@ message GetMyCompletionsResponse {
   string student_id = 1;
   // Her first name.
   string first_name = 2;
-  // Her class today; empty for none.
+  // Her class today, for a school year that has ended on its last day; empty for none.
   string class_name = 3;
-  // Her coach of the day; empty for none.
+  // Her coach of that day; empty for none.
   string coach_name = 4;
   // The epochs of the school year that have started, oldest first.
   repeated MyEpochCompletions epochs = 5;

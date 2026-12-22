@@ -67,7 +67,7 @@
             <button
               type="button"
               [attr.aria-pressed]="e.epoch?.number === current()?.epoch?.number"
-              (click)="pickEpoch(e.epoch?.number ?? 0)"
+              (click)="pickEpoch(e.epoch?.id ?? '')"
               [attr.data-e2e]="`cp.epoch.${e.epoch?.number}`"
             >
               {{ i18n.t('plan.cp.tile.epoch', { n: e.epoch?.number ?? 0 }) }}

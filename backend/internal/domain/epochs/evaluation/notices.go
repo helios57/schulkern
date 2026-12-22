@@ -66,10 +66,10 @@ func renderDone(l i18n.Locale, v notify.View) notify.Text {
 	}
 	switch {
 	case v.Student.Sight.Own:
-		t.Link = "/plan/completions?epoch=" + v.Params.Before
+		t.Link = "/plan/completions?epoch=" + v.RelatedID
 	case v.Student.Sight.Guardian:
 		t.Topic = v.Student.FirstName + " · " + t.Topic
-		t.Link = "/plan/completions?student=" + v.Student.ID + "&epoch=" + v.Params.Before
+		t.Link = "/plan/completions?student=" + v.Student.ID + "&epoch=" + v.RelatedID
 		key = i18n.NoticeCompletionsDoneChild
 		if v.Params.After != "" {
 			key = counted(v.Params.After, i18n.NoticeCompletionsDoneChildOne, i18n.NoticeCompletionsDoneChildSome)

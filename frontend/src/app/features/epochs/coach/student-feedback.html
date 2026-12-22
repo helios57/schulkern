@@ -8,9 +8,12 @@
           @if (o.generalText) {
             <p class="sk-sm sk-pre sk-m0" data-e2e="coach.feedback.general">{{ o.generalText }}</p>
           }
-          <p class="sk-sm sk-pre sk-m0" [class.sk-muted]="!o.text" data-e2e="coach.feedback.text">
-            {{ o.text || i18n.t('epochs.fb.none') }}
-          </p>
+          <p
+            class="sk-sm sk-pre sk-m0"
+            [class.sk-muted]="!o.text"
+            [textContent]="o.text || i18n.t('epochs.fb.none')"
+            data-e2e="coach.feedback.text"
+          ></p>
         </div>
       }
       <p class="sk-xs sk-muted sk-m0">{{ i18n.t('epochs.sf.note', { first: firstName() }) }}</p>
@@ -43,8 +46,12 @@
             }
             @if (failed()) {
               <p class="sk-error sk-m0" role="alert" data-e2e="coach.summary.failed">
-                {{ i18n.t('epochs.ys.failed.save') }}
+                {{ stale() ? i18n.t('epochs.draft.stale') : i18n.t('epochs.ys.failed.save') }}
               </p>
+              @if (stale()) {
+                <span class="sk-over">{{ i18n.t('epochs.draft.other') }}</span>
+                <p class="sk-sm sk-pre sk-m0" data-e2e="coach.summary.other">{{ y.text }}</p>
+              }
             }
             <div class="sk-actions">
               <button skButton type="button" (click)="editing.set('')" data-e2e="coach.summary.cancel">

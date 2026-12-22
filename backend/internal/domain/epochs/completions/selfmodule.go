@@ -36,17 +36,24 @@ type selfFacts struct {
 // selfFactsOf reads an APPROVED self module; NOT_FOUND "self_module" for any other.
 func selfFactsOf(ctx context.Context, db catalog.DB, p session.Principal, now time.Time, id string) (selfFacts, error) {
 	var f selfFacts
-	var coach *string
 	err := db.QueryRow(ctx, `
-		SELECT sm.student_id::text, sm.epoch_id::text, sm.title, `+catalog.CoachSQL("sm.student_id", "$2::date")+`::text
-		FROM self_modules sm WHERE sm.self_module_id = $1::uuid AND sm.state = 'APPROVED'`, id, dateText(catalog.Day(now))).Scan(&f.student, &f.epoch, &f.title, &coach)
+		SELECT sm.student_id::text, sm.epoch_id::text, sm.title FROM self_modules sm WHERE sm.self_module_id = $1::uuid AND sm.state = 'APPROVED'`, id).
+		Scan(&f.student, &f.epoch, &f.title)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return f, status.Error(codes.NotFound, "self_module")
 	}
 	if err != nil {
 		return f, err
 	}
-	f.records = p.Roles.Has(authz.RoleSchoolAdmin) || (coach != nil && *coach == p.UserID)
+	e, err := catalog.Find(ctx, db, f.epoch)
+	if err != nil {
+		return f, err
+	}
+	coach, err := catalog.CoachFor(ctx, db, catalog.Day(now), e, f.student)
+	if err != nil {
+		return f, err
+	}
+	f.records = p.Roles.Has(authz.RoleSchoolAdmin) || (coach != "" && coach == p.UserID)
 	switch err := refuseFeedbackLevel(ctx, db, now, f.epoch, f.student); status.Code(err) {
 	case codes.OK:
 	case codes.FailedPrecondition:

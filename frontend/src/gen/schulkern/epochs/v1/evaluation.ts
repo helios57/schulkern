@@ -83,6 +83,8 @@ export interface CompletionReminders {
   secondDays: number;
   /** The third reminder: days before the first day of the next epoch, 1 to 99. */
   thirdDays: number;
+  /** The version of the saved setting, 0 while none is saved; a save sends the one it read. */
+  rowVersion: bigint;
 }
 
 /** Asks for the reminders of the school. */
@@ -258,6 +260,8 @@ export interface FeedbackRow {
   writtenByName: string;
   /** The evaluation of the student's level: FEEDBACK or FEEDBACK_YEAR_REPORT. */
   mode: LevelEvaluationMode;
+  /** The version of the sentences, 0 while none were saved. */
+  rowVersion: bigint;
 }
 
 /** The feedback of an offering in its epoch. */
@@ -282,6 +286,8 @@ export interface OfferingFeedback {
   written: number;
   /** How many confirmed participants have a completion sheet instead. */
   withSheet: number;
+  /** The version of the general part, 0 while none was saved. */
+  generalVersion: bigint;
 }
 
 /** Asks for the feedback of an offering. */
@@ -302,6 +308,8 @@ export interface FeedbackEntry {
   studentId: string;
   /** The sentences, at most 400 characters after trimming spaces; empty for none. */
   text: string;
+  /** The version of the sentences the caller read (FeedbackRow.row_version). */
+  rowVersion: bigint;
 }
 
 /** Asks to save parts of a feedback. */
@@ -316,6 +324,8 @@ export interface SaveOfferingFeedbackRequest {
     | undefined;
   /** The sentences of some participants, each once. */
   entries: FeedbackEntry[];
+  /** The version of the general part the caller read (OfferingFeedback.general_version); ignored without general_text. */
+  generalVersion: bigint;
 }
 
 /** The feedback after the call. */
@@ -372,6 +382,8 @@ export interface EpochFeedback {
   generalText: string;
   /** The personal sentences; empty while none are written. */
   text: string;
+  /** The ID of the offering (UUID). */
+  offeringId: string;
 }
 
 /** The year summary of a module for one student. */
@@ -406,6 +418,8 @@ export interface YearSummary {
     | undefined;
   /** The feedback of the epochs she attended the module in that have started, in their order. */
   epochs: EpochFeedback[];
+  /** The version of the text, 0 while none was saved. */
+  rowVersion: bigint;
 }
 
 /** Asks for the year summary of a participant of an offering. */
@@ -434,6 +448,8 @@ export interface SaveYearSummaryRequest {
   academicYearId: string;
   /** The text, at most 1000 characters after trimming spaces. */
   text: string;
+  /** The version of the text the caller read (YearSummary.row_version). */
+  rowVersion: bigint;
 }
 
 /** The year summary after the call. */
@@ -449,7 +465,7 @@ export interface YearSummaryChanged {
 }
 
 function createBaseCompletionReminders(): CompletionReminders {
-  return { count: 0, firstDays: 0, secondDays: 0, thirdDays: 0 };
+  return { count: 0, firstDays: 0, secondDays: 0, thirdDays: 0, rowVersion: 0n };
 }
 
 export const CompletionReminders: MessageFns<CompletionReminders> = {
@@ -465,6 +481,12 @@ export const CompletionReminders: MessageFns<CompletionReminders> = {
     }
     if (message.thirdDays !== 0) {
       writer.uint32(32).int32(message.thirdDays);
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(40).int64(message.rowVersion);
     }
     return writer;
   },
@@ -514,6 +536,14 @@ export const CompletionReminders: MessageFns<CompletionReminders> = {
             message.thirdDays = reader.int32();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -544,6 +574,11 @@ export const CompletionReminders: MessageFns<CompletionReminders> = {
         : isSet(object.third_days)
         ? globalThis.Number(object.third_days)
         : 0,
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
     };
   },
 
@@ -561,6 +596,9 @@ export const CompletionReminders: MessageFns<CompletionReminders> = {
     if (message.thirdDays !== 0) {
       obj.thirdDays = Math.round(message.thirdDays);
     }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
     return obj;
   },
 
@@ -573,6 +611,9 @@ export const CompletionReminders: MessageFns<CompletionReminders> = {
     message.firstDays = object.firstDays ?? 0;
     message.secondDays = object.secondDays ?? 0;
     message.thirdDays = object.thirdDays ?? 0;
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
     return message;
   },
 };
@@ -2270,7 +2311,16 @@ export const GetMyEvaluationResponse: MessageFns<GetMyEvaluationResponse> = {
 };
 
 function createBaseFeedbackRow(): FeedbackRow {
-  return { studentId: "", name: "", firstName: "", className: "", text: "", writtenByName: "", mode: 0 };
+  return {
+    studentId: "",
+    name: "",
+    firstName: "",
+    className: "",
+    text: "",
+    writtenByName: "",
+    mode: 0,
+    rowVersion: 0n,
+  };
 }
 
 export const FeedbackRow: MessageFns<FeedbackRow> = {
@@ -2295,6 +2345,12 @@ export const FeedbackRow: MessageFns<FeedbackRow> = {
     }
     if (message.mode !== 0) {
       writer.uint32(56).int32(message.mode);
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(64).int64(message.rowVersion);
     }
     return writer;
   },
@@ -2368,6 +2424,14 @@ export const FeedbackRow: MessageFns<FeedbackRow> = {
             message.mode = reader.int32() as any;
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2405,6 +2469,11 @@ export const FeedbackRow: MessageFns<FeedbackRow> = {
         ? globalThis.String(object.written_by_name)
         : "",
       mode: isSet(object.mode) ? levelEvaluationModeFromJSON(object.mode) : 0,
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
     };
   },
 
@@ -2431,6 +2500,9 @@ export const FeedbackRow: MessageFns<FeedbackRow> = {
     if (message.mode !== 0) {
       obj.mode = levelEvaluationModeToJSON(message.mode);
     }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
     return obj;
   },
 
@@ -2446,6 +2518,9 @@ export const FeedbackRow: MessageFns<FeedbackRow> = {
     message.text = object.text ?? "";
     message.writtenByName = object.writtenByName ?? "";
     message.mode = object.mode ?? 0;
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
     return message;
   },
 };
@@ -2461,6 +2536,7 @@ function createBaseOfferingFeedback(): OfferingFeedback {
     rows: [],
     written: 0,
     withSheet: 0,
+    generalVersion: 0n,
   };
 }
 
@@ -2492,6 +2568,12 @@ export const OfferingFeedback: MessageFns<OfferingFeedback> = {
     }
     if (message.withSheet !== 0) {
       writer.uint32(72).int32(message.withSheet);
+    }
+    if (message.generalVersion !== 0n) {
+      if (BigInt.asIntN(64, message.generalVersion) !== message.generalVersion) {
+        throw new globalThis.Error("value provided for field message.generalVersion of type int64 too large");
+      }
+      writer.uint32(80).int64(message.generalVersion);
     }
     return writer;
   },
@@ -2581,6 +2663,14 @@ export const OfferingFeedback: MessageFns<OfferingFeedback> = {
             message.withSheet = reader.int32();
             continue;
           }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.generalVersion = reader.int64() as bigint;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2626,6 +2716,11 @@ export const OfferingFeedback: MessageFns<OfferingFeedback> = {
         : isSet(object.with_sheet)
         ? globalThis.Number(object.with_sheet)
         : 0,
+      generalVersion: isSet(object.generalVersion)
+        ? BigInt(object.generalVersion)
+        : isSet(object.general_version)
+        ? BigInt(object.general_version)
+        : 0n,
     };
   },
 
@@ -2658,6 +2753,9 @@ export const OfferingFeedback: MessageFns<OfferingFeedback> = {
     if (message.withSheet !== 0) {
       obj.withSheet = Math.round(message.withSheet);
     }
+    if (message.generalVersion !== 0n) {
+      obj.generalVersion = message.generalVersion.toString();
+    }
     return obj;
   },
 
@@ -2675,6 +2773,9 @@ export const OfferingFeedback: MessageFns<OfferingFeedback> = {
     message.rows = object.rows?.map((e) => FeedbackRow.fromPartial(e)) || [];
     message.written = object.written ?? 0;
     message.withSheet = object.withSheet ?? 0;
+    message.generalVersion = (object.generalVersion !== undefined && object.generalVersion !== null)
+      ? BigInt(object.generalVersion)
+      : 0n;
     return message;
   },
 };
@@ -2822,7 +2923,7 @@ export const GetOfferingFeedbackResponse: MessageFns<GetOfferingFeedbackResponse
 };
 
 function createBaseFeedbackEntry(): FeedbackEntry {
-  return { studentId: "", text: "" };
+  return { studentId: "", text: "", rowVersion: 0n };
 }
 
 export const FeedbackEntry: MessageFns<FeedbackEntry> = {
@@ -2832,6 +2933,12 @@ export const FeedbackEntry: MessageFns<FeedbackEntry> = {
     }
     if (message.text !== "") {
       writer.uint32(18).string(message.text);
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(24).int64(message.rowVersion);
     }
     return writer;
   },
@@ -2865,6 +2972,14 @@ export const FeedbackEntry: MessageFns<FeedbackEntry> = {
             message.text = reader.string();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2885,6 +3000,11 @@ export const FeedbackEntry: MessageFns<FeedbackEntry> = {
         ? globalThis.String(object.student_id)
         : "",
       text: isSet(object.text) ? globalThis.String(object.text) : "",
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
     };
   },
 
@@ -2896,6 +3016,9 @@ export const FeedbackEntry: MessageFns<FeedbackEntry> = {
     if (message.text !== "") {
       obj.text = message.text;
     }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
     return obj;
   },
 
@@ -2906,12 +3029,15 @@ export const FeedbackEntry: MessageFns<FeedbackEntry> = {
     const message = createBaseFeedbackEntry();
     message.studentId = object.studentId ?? "";
     message.text = object.text ?? "";
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
     return message;
   },
 };
 
 function createBaseSaveOfferingFeedbackRequest(): SaveOfferingFeedbackRequest {
-  return { idempotencyKey: "", offeringId: "", generalText: undefined, entries: [] };
+  return { idempotencyKey: "", offeringId: "", generalText: undefined, entries: [], generalVersion: 0n };
 }
 
 export const SaveOfferingFeedbackRequest: MessageFns<SaveOfferingFeedbackRequest> = {
@@ -2927,6 +3053,12 @@ export const SaveOfferingFeedbackRequest: MessageFns<SaveOfferingFeedbackRequest
     }
     for (const v of message.entries) {
       FeedbackEntry.encode(v!, writer.uint32(34).fork()).join();
+    }
+    if (message.generalVersion !== 0n) {
+      if (BigInt.asIntN(64, message.generalVersion) !== message.generalVersion) {
+        throw new globalThis.Error("value provided for field message.generalVersion of type int64 too large");
+      }
+      writer.uint32(40).int64(message.generalVersion);
     }
     return writer;
   },
@@ -2976,6 +3108,14 @@ export const SaveOfferingFeedbackRequest: MessageFns<SaveOfferingFeedbackRequest
             message.entries.push(FeedbackEntry.decode(reader, reader.uint32()));
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.generalVersion = reader.int64() as bigint;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3008,6 +3148,11 @@ export const SaveOfferingFeedbackRequest: MessageFns<SaveOfferingFeedbackRequest
       entries: globalThis.Array.isArray(object?.entries)
         ? object.entries.map((e: any) => FeedbackEntry.fromJSON(e))
         : [],
+      generalVersion: isSet(object.generalVersion)
+        ? BigInt(object.generalVersion)
+        : isSet(object.general_version)
+        ? BigInt(object.general_version)
+        : 0n,
     };
   },
 
@@ -3025,6 +3170,9 @@ export const SaveOfferingFeedbackRequest: MessageFns<SaveOfferingFeedbackRequest
     if (message.entries?.length) {
       obj.entries = message.entries.map((e) => FeedbackEntry.toJSON(e));
     }
+    if (message.generalVersion !== 0n) {
+      obj.generalVersion = message.generalVersion.toString();
+    }
     return obj;
   },
 
@@ -3037,6 +3185,9 @@ export const SaveOfferingFeedbackRequest: MessageFns<SaveOfferingFeedbackRequest
     message.offeringId = object.offeringId ?? "";
     message.generalText = object.generalText ?? undefined;
     message.entries = object.entries?.map((e) => FeedbackEntry.fromPartial(e)) || [];
+    message.generalVersion = (object.generalVersion !== undefined && object.generalVersion !== null)
+      ? BigInt(object.generalVersion)
+      : 0n;
     return message;
   },
 };
@@ -3523,7 +3674,7 @@ export const GetStudentFeedbackResponse: MessageFns<GetStudentFeedbackResponse> 
 };
 
 function createBaseEpochFeedback(): EpochFeedback {
-  return { epochNumber: 0, title: "", generalText: "", text: "" };
+  return { epochNumber: 0, title: "", generalText: "", text: "", offeringId: "" };
 }
 
 export const EpochFeedback: MessageFns<EpochFeedback> = {
@@ -3539,6 +3690,9 @@ export const EpochFeedback: MessageFns<EpochFeedback> = {
     }
     if (message.text !== "") {
       writer.uint32(34).string(message.text);
+    }
+    if (message.offeringId !== "") {
+      writer.uint32(42).string(message.offeringId);
     }
     return writer;
   },
@@ -3588,6 +3742,14 @@ export const EpochFeedback: MessageFns<EpochFeedback> = {
             message.text = reader.string();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3614,6 +3776,11 @@ export const EpochFeedback: MessageFns<EpochFeedback> = {
         ? globalThis.String(object.general_text)
         : "",
       text: isSet(object.text) ? globalThis.String(object.text) : "",
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
     };
   },
 
@@ -3631,6 +3798,9 @@ export const EpochFeedback: MessageFns<EpochFeedback> = {
     if (message.text !== "") {
       obj.text = message.text;
     }
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
     return obj;
   },
 
@@ -3643,6 +3813,7 @@ export const EpochFeedback: MessageFns<EpochFeedback> = {
     message.title = object.title ?? "";
     message.generalText = object.generalText ?? "";
     message.text = object.text ?? "";
+    message.offeringId = object.offeringId ?? "";
     return message;
   },
 };
@@ -3662,6 +3833,7 @@ function createBaseYearSummary(): YearSummary {
     firstDay: undefined,
     lastDay: undefined,
     epochs: [],
+    rowVersion: 0n,
   };
 }
 
@@ -3705,6 +3877,12 @@ export const YearSummary: MessageFns<YearSummary> = {
     }
     for (const v of message.epochs) {
       EpochFeedback.encode(v!, writer.uint32(106).fork()).join();
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(112).int64(message.rowVersion);
     }
     return writer;
   },
@@ -3826,6 +4004,14 @@ export const YearSummary: MessageFns<YearSummary> = {
             message.epochs.push(EpochFeedback.decode(reader, reader.uint32()));
             continue;
           }
+          case 14: {
+            if (tag !== 112) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3887,6 +4073,11 @@ export const YearSummary: MessageFns<YearSummary> = {
       epochs: globalThis.Array.isArray(object?.epochs)
         ? object.epochs.map((e: any) => EpochFeedback.fromJSON(e))
         : [],
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
     };
   },
 
@@ -3931,6 +4122,9 @@ export const YearSummary: MessageFns<YearSummary> = {
     if (message.epochs?.length) {
       obj.epochs = message.epochs.map((e) => EpochFeedback.toJSON(e));
     }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
     return obj;
   },
 
@@ -3956,6 +4150,9 @@ export const YearSummary: MessageFns<YearSummary> = {
       ? LocalDate.fromPartial(object.lastDay)
       : undefined;
     message.epochs = object.epochs?.map((e) => EpochFeedback.fromPartial(e)) || [];
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
     return message;
   },
 };
@@ -4123,7 +4320,7 @@ export const GetYearSummaryResponse: MessageFns<GetYearSummaryResponse> = {
 };
 
 function createBaseSaveYearSummaryRequest(): SaveYearSummaryRequest {
-  return { idempotencyKey: "", studentId: "", moduleId: "", academicYearId: "", text: "" };
+  return { idempotencyKey: "", studentId: "", moduleId: "", academicYearId: "", text: "", rowVersion: 0n };
 }
 
 export const SaveYearSummaryRequest: MessageFns<SaveYearSummaryRequest> = {
@@ -4142,6 +4339,12 @@ export const SaveYearSummaryRequest: MessageFns<SaveYearSummaryRequest> = {
     }
     if (message.text !== "") {
       writer.uint32(42).string(message.text);
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(48).int64(message.rowVersion);
     }
     return writer;
   },
@@ -4199,6 +4402,14 @@ export const SaveYearSummaryRequest: MessageFns<SaveYearSummaryRequest> = {
             message.text = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4234,6 +4445,11 @@ export const SaveYearSummaryRequest: MessageFns<SaveYearSummaryRequest> = {
         ? globalThis.String(object.academic_year_id)
         : "",
       text: isSet(object.text) ? globalThis.String(object.text) : "",
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
     };
   },
 
@@ -4254,6 +4470,9 @@ export const SaveYearSummaryRequest: MessageFns<SaveYearSummaryRequest> = {
     if (message.text !== "") {
       obj.text = message.text;
     }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
     return obj;
   },
 
@@ -4267,6 +4486,9 @@ export const SaveYearSummaryRequest: MessageFns<SaveYearSummaryRequest> = {
     message.moduleId = object.moduleId ?? "";
     message.academicYearId = object.academicYearId ?? "";
     message.text = object.text ?? "";
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
     return message;
   },
 };
@@ -4438,7 +4660,8 @@ export const EvaluationServiceDefinition = {
      * Saves the reminders (the school admin; once per idempotency key): how many there are and their days. The jobs of every epoch are
      * queued for the new days; a reminder that went out stays sent and none goes out for a day that has passed. A change is one audit
      * row and a live event; nobody is told. Errors: INVALID_ARGUMENT "idempotency_key", "count" (outside 0 to 3), "first_days",
-     * "second_days" or "third_days" (outside 1 to 99, for a reminder the count holds).
+     * "second_days" or "third_days" (outside 1 to 99, for a reminder the count holds); ABORTED "stale" when row_version is not the saved
+     * one and the reminders differ from the saved ones.
      */
     saveCompletionReminders: {
       name: "SaveCompletionReminders",
@@ -4450,7 +4673,7 @@ export const EvaluationServiceDefinition = {
     },
     /**
      * How far the completions of a student's epoch are and whether her guardians were told: for her coach, the coach's deputy during her
-     * period and the school admin. Errors: INVALID_ARGUMENT "student_id" or "epoch_id" for a malformed ID; NOT_FOUND "epoch";
+     * period and the school admin; while the student is not enrolled (the summer) for those of the epoch's last day. Errors: INVALID_ARGUMENT "student_id" or "epoch_id" for a malformed ID; NOT_FOUND "epoch";
      * PERMISSION_DENIED "coachee" for another teacher.
      */
     getCompletionProgress: {
@@ -4533,7 +4756,8 @@ export const EvaluationServiceDefinition = {
      * "general_text" (more than 1000 characters after trimming spaces), "text" (more than 400), "student" (malformed, twice or no
      * participant) or "entries" (nothing to save); NOT_FOUND "offering"; PERMISSION_DENIED "offering" for another teacher and
      * "permission denied" for every other role; FAILED_PRECONDITION "sheet_level" for a participant with a completion sheet, and for the
-     * general part of an offering without a participant on a feedback level.
+     * general part of an offering without a participant on a feedback level; ABORTED "stale" when another person saved a part since the
+     * caller read it and it differs from the one sent: nothing is saved then.
      */
     saveOfferingFeedback: {
       name: "SaveOfferingFeedback",
@@ -4576,7 +4800,8 @@ export const EvaluationServiceDefinition = {
      * person changes the text, its last writer is told in the same transaction; the family never is. Errors: INVALID_ARGUMENT
      * "idempotency_key", "student_id", "module_id", "academic_year_id" or "text" (more than 1000 characters after trimming spaces);
      * NOT_FOUND "summary"; PERMISSION_DENIED "summary" for another teacher and "permission denied" for every other role;
-     * FAILED_PRECONDITION "no_year_summary" and "summary_closed" outside its time.
+     * FAILED_PRECONDITION "no_year_summary" and "summary_closed" outside its time; ABORTED "stale" when another person saved a different
+     * text since the caller read it.
      */
     saveYearSummary: {
       name: "SaveYearSummary",

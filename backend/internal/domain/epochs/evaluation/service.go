@@ -114,10 +114,13 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 	})
 }
 
-// actsFor checks that the caller acts for the student as her coach: the coach of today, the coach's deputy of today or the school
-// admin, for a student enrolled today; else PERMISSION_DENIED "coachee".
-func actsFor(ctx context.Context, db people.Querier, p session.Principal, now time.Time, student string) error {
-	day := catalog.Day(now)
+// actsFor checks that the caller acts for the student's epoch as her coach: the coach of today, the coach's deputy of today or the school
+// admin; while the student is not enrolled today those of the epoch's last day (catalog.CoachDay); else PERMISSION_DENIED "coachee".
+func actsFor(ctx context.Context, db catalog.DB, p session.Principal, now time.Time, student string, e catalog.Epoch) error {
+	day, err := catalog.CoachDay(ctx, db, catalog.Day(now), e, student)
+	if err != nil {
+		return err
+	}
 	if p.Roles.Has(authz.RoleSchoolAdmin) {
 		var enrolled bool
 		if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND active_period @> $2::date)`,

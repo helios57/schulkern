@@ -9,6 +9,7 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { epochsDictionary } from '../epochs.i18n';
 import { EvaluationApi } from '../evaluation/evaluation.api';
+import { isStale } from '../teacher/draft-field';
 import { REMINDERS, daysOf, parseDays, remindersOf } from './completion-reminders';
 
 /**
@@ -39,6 +40,9 @@ export class CompletionRemindersPanel {
   protected readonly tried = signal(false);
   protected readonly saving = signal(false);
   protected readonly saveFailed = signal(false);
+  /** Another person saved the reminders meanwhile: what is typed stays, the new state shows, and the next *Speichern* replaces it. */
+  protected readonly stale = signal(false);
+  private version = 0n;
   protected readonly savedAt = signal('');
   /** The reminders that hold: "1. Erinnerung: 7 Tage nach der Abschlusswoche". */
   protected readonly rows = computed(() => {
@@ -84,7 +88,9 @@ export class CompletionRemindersPanel {
     this.count.set(r.count);
     this.days.set(daysOf(r).map(String));
     this.tried.set(false);
+    this.version = r.rowVersion;
     this.saveFailed.set(false);
+    this.stale.set(false);
     this.savedAt.set('');
     this.key = crypto.randomUUID();
     this.editing.set(true);
@@ -104,7 +110,7 @@ export class CompletionRemindersPanel {
     if (!reminders || this.saving()) return;
     this.saving.set(true);
     try {
-      const saved = await this.api.saveReminders(this.key, reminders);
+      const saved = await this.api.saveReminders(this.key, { ...reminders, rowVersion: this.version });
       this.current.set(saved.reminders);
       this.savedAt.set(saved.savedAt ? zurichTime(saved.savedAt.toISOString()) : '');
       this.saveFailed.set(false);
@@ -112,6 +118,11 @@ export class CompletionRemindersPanel {
     } catch (error) {
       console.warn('the reminders were not saved', error);
       this.saveFailed.set(true);
+      this.stale.set(isStale(error));
+      if (isStale(error)) {
+        await this.load();
+        this.version = this.current()?.rowVersion ?? this.version;
+      }
       this.key = crypto.randomUUID();
     } finally {
       this.saving.set(false);

@@ -33,6 +33,8 @@ const (
 // week, the days after the first reminder and the days before the next epoch.
 type CompletionReminders struct {
 	Count, First, Second, Third int
+	// Version is that of the saved setting, 0 for none.
+	Version int64
 }
 
 // DefaultCompletionReminders hold for a school that set none.
@@ -41,7 +43,8 @@ var DefaultCompletionReminders = CompletionReminders{Count: 3, First: 7, Second:
 // ReadCompletionReminders reads the reminders that hold.
 func ReadCompletionReminders(ctx context.Context, db Reader) (CompletionReminders, error) {
 	r := DefaultCompletionReminders
-	err := db.QueryRow(ctx, `SELECT count, first_days, second_days, third_days FROM completion_reminder_settings`).Scan(&r.Count, &r.First, &r.Second, &r.Third)
+	err := db.QueryRow(ctx, `SELECT count, first_days, second_days, third_days, row_version FROM completion_reminder_settings`).
+		Scan(&r.Count, &r.First, &r.Second, &r.Third, &r.Version)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return r, fmt.Errorf("epochs: reading the completion reminders: %w", err)
 	}
@@ -98,9 +101,10 @@ func CompletionJobsOf(ctx context.Context, db DB, e Epoch) (map[string]time.Time
 }
 
 // ScheduleCompletionJobs queues the jobs after every epoch for the days that hold now, each once per epoch and instant and never for an
-// instant that has passed. Saving an epoch moves its own days and those of the epoch before it, and a change of the school's setting
+// instant that has passed, except the notice of the epoch before begun ("" for none): an epoch that got a first day which is not in the
+// future any more, on whose first day nobody could be told. Saving an epoch moves its own days and those of the epoch before it, and a change of the school's setting
 // moves all, so each of them calls it; a job queued for an earlier day finds its day moved and does nothing.
-func ScheduleCompletionJobs(ctx context.Context, db DB, now time.Time) error {
+func ScheduleCompletionJobs(ctx context.Context, db DB, now time.Time, begun string) error {
 	rows, err := db.Query(ctx, selectEpoch+` ORDER BY lower(active_period), number`)
 	if err != nil {
 		return fmt.Errorf("epochs: listing: %w", err)
@@ -125,7 +129,8 @@ func ScheduleCompletionJobs(ctx context.Context, db DB, now time.Time) error {
 		at := CompletionJobs(e, next, hasNext, r)
 		for _, kind := range []string{JobCompletionReminder1, JobCompletionReminder2, JobCompletionReminder3, JobCompletionNotice} {
 			due, ok := at[kind]
-			if !ok || !due.After(now) {
+			late := kind == JobCompletionNotice && begun != "" && next.ID == begun
+			if !ok || (!due.After(now) && !late) {
 				continue
 			}
 			payload := protowire.AppendString(protowire.AppendTag(nil, 1, protowire.BytesType), e.ID)

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
+import { CatalogServiceDefinition } from '../../frontend/src/gen/schulkern/epochs/v1/catalog';
 import {
   EvaluationServiceDefinition,
   LevelEvaluationMode,
@@ -117,7 +118,7 @@ export const notifyParents = (page: Page, server: Server, studentId: string, epo
     ),
   );
 
-/** SaveCompletionReminders as the person of the page. */
+/** SaveCompletionReminders as the person of the page, for a school that set none (version 0). */
 export const saveReminders = (
   page: Page,
   server: Server,
@@ -127,7 +128,7 @@ export const saveReminders = (
     firstValueFrom(
       rpc.transport.request(evaluation, evaluation.methods.saveCompletionReminders, {
         idempotencyKey: crypto.randomUUID(),
-        reminders,
+        reminders: { ...reminders, rowVersion: 0n },
       }),
     ),
   );
@@ -162,7 +163,7 @@ export const saveLevel = (page: Page, server: Server, levelId: string, mode: Lev
     ),
   );
 
-/** SaveOfferingFeedback as the person of the page. */
+/** SaveOfferingFeedback as the person of the page, for texts nobody wrote yet (version 0). */
 export const saveFeedback = (
   page: Page,
   server: Server,
@@ -176,7 +177,8 @@ export const saveFeedback = (
         idempotencyKey: crypto.randomUUID(),
         offeringId,
         generalText,
-        entries,
+        generalVersion: 0n,
+        entries: entries.map((e) => ({ ...e, rowVersion: 0n })),
       }),
     ),
   );
@@ -245,7 +247,7 @@ export async function schoolYearOf(rpc: RawRpc): Promise<string> {
   return (await firstValueFrom(rpc.transport.request(svc, svc.methods.listEpochs, { yearId: '' }))).yearId;
 }
 
-/** SaveYearSummary as the person of the page (slice 2F.13). */
+/** SaveYearSummary as the person of the page (slice 2F.13), for a summary nobody wrote yet (version 0). */
 export const saveSummary = (
   page: Page,
   server: Server,
@@ -255,6 +257,7 @@ export const saveSummary = (
     firstValueFrom(
       rpc.transport.request(evaluation, evaluation.methods.saveYearSummary, {
         idempotencyKey: crypto.randomUUID(),
+        rowVersion: 0n,
         ...summary,
       }),
     ),

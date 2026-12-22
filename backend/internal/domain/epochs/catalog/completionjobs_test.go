@@ -59,11 +59,11 @@ func TestScheduleCompletionJobs(t *testing.T) {
 		return n
 	}
 	exec(`DELETE FROM background_jobs`)
-	if err := catalog.ScheduleCompletionJobs(ctx, pool, now); err != nil {
+	if err := catalog.ScheduleCompletionJobs(ctx, pool, now, ""); err != nil {
 		t.Fatal(err)
 	}
 	queued := count()
-	if err := catalog.ScheduleCompletionJobs(ctx, pool, now); err != nil || count() != queued || queued == 0 {
+	if err := catalog.ScheduleCompletionJobs(ctx, pool, now, ""); err != nil || count() != queued || queued == 0 {
 		t.Fatalf("again: %v, %d jobs, before %d", err, count(), queued)
 	}
 	var e catalog.Epoch
@@ -87,12 +87,12 @@ func TestScheduleCompletionJobs(t *testing.T) {
 	if _, err := catalog.CompletionJobsOf(ctx, pool, e); err == nil {
 		t.Error("the jobs without the setting's table")
 	}
-	if err := catalog.ScheduleCompletionJobs(ctx, pool, now); err == nil {
+	if err := catalog.ScheduleCompletionJobs(ctx, pool, now, ""); err == nil {
 		t.Error("queued without the setting's table")
 	}
 	exec(`ALTER TABLE gone RENAME TO completion_reminder_settings`)
 	exec(`ALTER TABLE background_jobs RENAME TO gone`)
-	if err := catalog.ScheduleCompletionJobs(ctx, pool, now); err == nil {
+	if err := catalog.ScheduleCompletionJobs(ctx, pool, now, ""); err == nil {
 		t.Error("queued without the table of the jobs")
 	}
 	exec(`ALTER TABLE gone RENAME TO background_jobs`)
@@ -100,7 +100,37 @@ func TestScheduleCompletionJobs(t *testing.T) {
 	if _, err := catalog.CompletionJobsOf(ctx, pool, e); err == nil {
 		t.Error("the jobs without the epochs")
 	}
-	if err := catalog.ScheduleCompletionJobs(ctx, pool, now); err == nil {
+	if err := catalog.ScheduleCompletionJobs(ctx, pool, now, ""); err == nil {
 		t.Error("queued without the epochs")
+	}
+}
+
+// The school year that counts for what is done, and the day whose enrolments do: the running year; in the summer the one that ended, on its last
+// day; before the first one the next.
+func TestSchoolYearAndDay(t *testing.T) {
+	pool := testfx.NewPool(t)
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)')`); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ on, year, day string }{{"2026-08-01", "2026", "2026-08-01"}, {"2027-07-02", "2026", "2027-07-02"}, {"2027-07-03", "2026", "2027-07-02"},
+		{"2027-08-15", "2026", "2027-07-02"}, {"2027-08-16", "2027", "2027-08-16"}, {"2029-01-01", "2027", "2028-07-07"}} {
+		on, err := time.Parse(time.DateOnly, c.on)
+		if err != nil {
+			t.Fatal(err)
+		}
+		y, ok, err := catalog.SchoolYearOf(ctx, pool, on)
+		if err != nil || !ok || y.First.Format("2006") != c.year {
+			t.Errorf("%s: %v %v %v", c.on, y, ok, err)
+		}
+		if d, err := catalog.SchoolDay(ctx, pool, on); err != nil || d.Format(time.DateOnly) != c.day {
+			t.Errorf("%s: the day %v %v", c.on, d, err)
+		}
+	}
+	if _, err := pool.Exec(ctx, `ALTER TABLE academic_years RENAME TO gone`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := catalog.SchoolDay(ctx, pool, time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)); err == nil {
+		t.Error("a day without the table of the school years")
 	}
 }

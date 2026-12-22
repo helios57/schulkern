@@ -1,0 +1,278 @@
+package evaluation_test
+
+import (
+	"context"
+	"slices"
+	"testing"
+	"time"
+
+	"google.golang.org/grpc/codes"
+
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+// The enrolments end with the school year on 2 July, and the completions of its last epoch are recorded after it (UJ-16.E61).
+
+// list is what the person reads in her notices on the day of the clock.
+func (s *site) list(user string) []notify.Entry {
+	s.t.Helper()
+	registry := notify.NewRegistry()
+	for kind, r := range evaluation.Renderers() {
+		registry.Register(kind, r)
+	}
+	var roles int32
+	if err := s.pool.QueryRow(context.Background(), `SELECT roles FROM users WHERE user_id = $1::uuid`, user).Scan(&roles); err != nil {
+		s.t.Fatal(err)
+	}
+	out, _, err := notify.NewReader(registry).List(context.Background(), s.pool, authz.Subject{UserID: user, Roles: authz.Role(roles)},
+		catalog.Day(s.clock.Now()), i18n.DeCH, 0)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return out
+}
+
+// links are the links of the notices with a text.
+func (s *site) links(user, what string) (out []string) {
+	s.t.Helper()
+	for _, e := range s.list(user) {
+		if e.What == what {
+			out = append(out, e.Link)
+		}
+	}
+	return out
+}
+
+// summer is the last epoch of 2026/27 with Olivia and Tim in *Holzwerkstatt III* and self modules of Olivia and Finn, all open, and the school
+// year 2027/28 with its first epoch from 16 August.
+type summer struct {
+	*site
+	last                              catalog.Epoch
+	next, nextYear, wood              string
+	olivia, tim, finn, self, finnsOwn string
+	teacher, coach, finnsCoach, other string
+	mother, account                   string
+}
+
+func newSummer(t *testing.T) summer {
+	t.Helper()
+	w := summer{site: newSite(t)}
+	w.olivia, w.tim, w.finn = w.student("Olivia", "Nyffeler"), w.student("Tim", "Aebi"), w.student("Finn", "Gerber")
+	id := w.epoch(w.n(`SELECT max(number)::integer FROM epochs`))
+	var err error
+	if w.last, err = catalog.Find(context.Background(), w.pool, id); err != nil {
+		t.Fatal(err)
+	}
+	w.clock.Set(catalog.StartOf(w.last.EnrolFirst, 1).Add(9 * time.Hour))
+	w.wood = w.offeringIn(id, "Holzwerkstatt III", 4, 1, 2, w.olivia, w.tim)
+	w.self, w.finnsOwn = w.selfModuleIn(w.olivia, id), w.selfModuleIn(w.finn, id)
+	w.teacher, w.coach, w.finnsCoach = w.teacherOf(w.wood), w.coachOf(w.olivia), w.coachOf(w.finn)
+	w.other = w.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND roles & $2 = 0 AND NOT (user_id = ANY($3::uuid[])) ORDER BY user_id LIMIT 1`,
+		int32(authz.RoleTeacher), int32(authz.Office), []string{w.teacher, w.coach, w.finnsCoach, w.coachOf(w.tim)})
+	w.account, w.mother = w.accountOf(w.olivia), w.parents(w.olivia)[0]
+	// The school admin plans the next year in June; its epoch queues the notice of the last one.
+	w.at(2027, 6, 15, 9)
+	w.nextYear = w.id(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)') RETURNING academic_year_id::text`)
+	w.next = w.newEpoch(w.nextYear, day(2027, 8, 16), day(2027, 10, 8), day(2027, 7, 20))
+	return w
+}
+
+func day(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC) }
+
+// newEpoch saves a new epoch as the school admin; its window of 11 days begins on enrol and its closing week is its last 5 days.
+func (s *site) newEpoch(year string, first, last, enrol time.Time) string {
+	s.t.Helper()
+	d := &epochsv1.EpochDates{FirstDay: catalog.DateProto(first), LastDay: catalog.DateProto(last), EnrolmentFirstDay: catalog.DateProto(enrol),
+		EnrolmentLastDay: catalog.DateProto(enrol.AddDate(0, 0, 10)), EnrolmentClosesAt: "18:00", ClosingFirstDay: catalog.DateProto(last.AddDate(0, 0, -4)),
+		ClosingLastDay: catalog.DateProto(last)}
+	r, err := catalog.NewService(s.pool, s.clock, quietLog()).SaveEpoch(s.staff(authz.RoleSchoolAdmin), &epochsv1.SaveEpochRequest{IdempotencyKey: key(), YearId: year, Dates: d})
+	if err != nil || r.Epoch == nil {
+		s.t.Fatalf("a new epoch: %v %v", r, err)
+	}
+	return r.Epoch.Id
+}
+
+func (w summer) recordSelf(who, self string) error {
+	_, err := w.sheets.RecordSelfModuleCompletion(w.as(who), &epochsv1.RecordSelfModuleCompletionRequest{IdempotencyKey: key(), SelfModuleId: self, Status: done})
+	return err
+}
+
+func (w summer) mine(user, student, epoch string) *epochsv1.GetMyCompletionsResponse {
+	w.t.Helper()
+	r, err := w.sheets.GetMyCompletions(w.as(user), &epochsv1.GetMyCompletionsRequest{StudentId: student, EpochId: epoch})
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	return r
+}
+
+// toRecord is what the teacher's start page names as open.
+func (w summer) toRecord() []*epochsv1.CompletionToRecord {
+	w.t.Helper()
+	week, err := plansTeacher(w.site).GetTeacherWeek(w.as(w.teacher), &epochsv1.GetTeacherWeekRequest{})
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	return week.CompletionsToRecord
+}
+
+// UJ-16.E61: on 5 July nobody is enrolled. The coach of the epoch's last day records the self module, is told once the teacher recorded the
+// last sheet, finds the notice, opens the plan read-only and tells the parents; the family's notice leads to the school year that ended.
+func TestTheLastEpochInTheSummer(t *testing.T) {
+	w := newSummer(t)
+	w.at(2027, 7, 5, 9)
+	if w.n(`SELECT count(*) FROM student_enrollments WHERE active_period @> '2027-07-05'::date`) != 0 {
+		t.Fatal("the fixtures: the enrolments end with the school year")
+	}
+	coachSide, selfSide, epoch := plans.NewCoachService(w.plans), plans.NewSelfModuleService(w.plans), w.last.ID
+	if got := w.toRecord(); len(got) != 1 || got[0].OfferingId != w.wood || got[0].Open != 2 {
+		t.Errorf("the teacher's start page: %v", got)
+	}
+	// She opens the offering: its participants with the class and coach they had, and nothing to enrol or decide.
+	if r, err := plansTeacher(w.site).GetTeacherOffering(w.as(w.teacher), &epochsv1.GetTeacherOfferingRequest{OfferingId: w.wood, WithPool: true}); err != nil ||
+		len(r.Participants) != 2 || r.Participants[0].ClassName == "" || r.Participants[0].CoachName == "" || r.CanEnrol || r.CanEnrolClass || len(r.Pool) != 0 {
+		t.Errorf("the teacher's offering: %v %v", r, err)
+	}
+	if err := w.recordSelf(w.other, w.self); code(err) != codes.PermissionDenied {
+		t.Errorf("another teacher records the self module: %v", err)
+	}
+	for who, may := range map[string]bool{w.coach: true, w.other: false} {
+		_, err := selfSide.GetSelfModule(w.as(who), &epochsv1.GetSelfModuleRequest{Id: w.self})
+		if (err == nil) != may || (err != nil && code(err) != codes.PermissionDenied) {
+			t.Errorf("reading the self module, coach %v: %v", may, err)
+		}
+		r, err := coachSide.GetCoacheePlan(w.as(who), &epochsv1.GetCoacheePlanRequest{StudentId: w.olivia, EpochId: epoch})
+		if (err == nil) != may || (err != nil && code(err) != codes.PermissionDenied) || (may && !r.ReadOnly) {
+			t.Errorf("reading the plan, coach %v: %v, read-only %v", may, err, r.GetReadOnly())
+		}
+	}
+	if err := w.recordSelf(w.coach, w.self); err != nil {
+		t.Fatalf("the coach records the self module: %v", err)
+	}
+	if n := w.all(evaluation.KindCompletionsDone); n != 0 {
+		t.Fatalf("%d told while a sheet is open", n)
+	}
+	w.record(w.teacher, w.wood, done, w.olivia)
+	const own, childs = "Die Abschlüsse der Epoche 5 sind eingetragen.", "Die Abschlüsse von Olivia in Epoche 5 sind eingetragen."
+	if got := w.links(w.account, own); !slices.Equal(got, []string{"/plan/completions?epoch=" + epoch}) {
+		t.Errorf("the student's notice: %v of %v", got, w.list(w.account))
+	}
+	if got := w.links(w.coach, own); !slices.Equal(got, []string{"/coachees?epoch=" + epoch + "&student=" + w.olivia}) {
+		t.Errorf("the coach's notice: %v of %v", got, w.list(w.coach))
+	}
+	list, err := coachSide.ListCoachees(w.as(w.coach), &epochsv1.ListCoacheesRequest{EpochId: epoch})
+	if err != nil || !slices.ContainsFunc(list.Coachees, func(c *epochsv1.Coachee) bool { return c.StudentId == w.olivia }) {
+		t.Errorf("the coachees of the epoch: %v %v", list, err)
+	}
+	if r, err := coachSide.ListCoachees(w.as(w.coach), &epochsv1.ListCoacheesRequest{EpochId: w.next}); err != nil || len(r.Coachees) != 0 {
+		t.Errorf("the coachees of the epoch to come: %v %v", r, err)
+	}
+	tell := func(ctx context.Context, student string) error {
+		_, err := w.svc.NotifyParents(ctx, &epochsv1.NotifyParentsRequest{IdempotencyKey: key(), StudentId: student, EpochId: epoch})
+		return err
+	}
+	if err := tell(w.as(w.other), w.olivia); code(err) != codes.PermissionDenied {
+		t.Errorf("another teacher tells the parents: %v", err)
+	}
+	if err := tell(w.as(w.coach), w.olivia); err != nil {
+		t.Fatalf("the coach tells the parents: %v", err)
+	}
+	if got := w.links(w.mother, childs); !slices.Equal(got, []string{"/plan/completions?student=" + w.olivia + "&epoch=" + epoch}) {
+		t.Errorf("the mother's notice: %v of %v", got, w.list(w.mother))
+	}
+	w.record(w.teacher, w.wood, notDone, w.tim)
+	if err := tell(w.staff(authz.RoleSchoolAdmin), w.tim); err != nil {
+		t.Errorf("the school admin tells the parents: %v", err)
+	}
+	// The page shows the year that ended: by the link, and in the summer without it.
+	for _, asked := range []string{epoch, ""} {
+		r := w.mine(w.mother, w.olivia, asked)
+		if r.YearFirst.GetYear() != 2026 || len(r.Epochs) != 5 || r.Epochs[4].Epoch.Id != epoch || len(r.Epochs[4].Rows) != 2 || r.CoachName == "" || r.ClassName == "" {
+			t.Errorf("asked for %q: %v, %d epochs, coach %q", asked, r.YearFirst, len(r.Epochs), r.CoachName)
+		}
+	}
+	for asked, want := range map[string]codes.Code{key(): codes.NotFound, "5": codes.InvalidArgument} {
+		if _, err := w.sheets.GetMyCompletions(w.as(w.mother), &epochsv1.GetMyCompletionsRequest{StudentId: w.olivia, EpochId: asked}); code(err) != want {
+			t.Errorf("asked for %q: %v", asked, err)
+		}
+	}
+	// Her level at the end of the year says whether the family has the page.
+	mayRead := func() bool {
+		r, err := w.svc.GetMyEvaluation(w.as(w.mother), &epochsv1.GetMyEvaluationRequest{StudentId: w.olivia})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r.Completions
+	}
+	if !mayRead() {
+		t.Error("no completions for the family of a child with sheets")
+	}
+	w.evaluate(w.olivia, feedback)
+	if mayRead() {
+		t.Error("completions for the family of a child on a feedback level")
+	}
+}
+
+// The coaches of the last epoch are reminded of the open self modules in the summer. On 16 August whoever was not told hears it, the new coach for
+// a child who stays and the last one for a child who left; the link of the notice opens the year that ended, the page without it the new one, and
+// the teacher's start page begins anew.
+func TestTheFirstDayOfTheNewSchoolYear(t *testing.T) {
+	w := newSummer(t)
+	epoch := w.last.ID
+	w.clock.Set(catalog.StartOf(w.last.ClosingLast, 7).Add(6 * time.Hour))
+	w.run()
+	for coach, self := range map[string]string{w.coach: w.self, w.finnsCoach: w.finnsOwn} {
+		if n := w.told(evaluation.KindSelfCompletionOpen, coach, self); n != 1 {
+			t.Errorf("a coach has %d reminders of the self module", n)
+		}
+		if !slices.ContainsFunc(w.list(coach), func(e notify.Entry) bool { return e.Link == "/coachees/self-modules/"+self }) {
+			t.Errorf("the coach does not find the reminder: %v", w.list(coach))
+		}
+	}
+	if n := w.told(evaluation.KindCompletionsOpen, w.teacher, w.wood); n != 1 {
+		t.Errorf("the teacher has %d reminders", n)
+	}
+	// Olivia stays, with Petra Lang as her new class teacher; Tim leaves with the school year.
+	petra := w.userID("Petra", "Lang")
+	if petra == w.coach || petra == w.coachOf(w.tim) {
+		t.Fatal("the fixtures: Petra Lang coaches neither of them")
+	}
+	class := w.id(`INSERT INTO classes (academic_year_id, name, class_teacher_user_id) VALUES ($1::uuid, 'neu', $2::uuid) RETURNING class_id::text`, w.nextYear, petra)
+	w.exec(`INSERT INTO student_enrollments (student_id, active_period, grade, class_id) VALUES ($1::uuid, '[2027-08-16,2028-07-08)', 9, $2::uuid)`, w.olivia, class)
+	w.at(2027, 8, 16, 6)
+	w.run()
+	for _, c := range []struct {
+		name, user, student string
+		want                int
+	}{{"Olivia", w.account, w.olivia, 1}, {"her new coach", petra, w.olivia, 1}, {"her earlier coach", w.coach, w.olivia, 0}, {"her mother", w.mother, w.olivia, 1},
+		{"Tim's last coach", w.coachOf(w.tim), w.tim, 1}, {"Tim's parents", w.parents(w.tim)[0], w.tim, 1}} {
+		if got := w.told(evaluation.KindCompletionsDone, c.user, c.student); got != c.want {
+			t.Errorf("%s has %d notices, want %d", c.name, got, c.want)
+		}
+	}
+	if r := w.mine(w.mother, w.olivia, epoch); r.YearFirst.GetYear() != 2026 || len(r.Epochs) != 5 {
+		t.Errorf("by the link: %v", r.YearFirst)
+	}
+	if r := w.mine(w.mother, w.olivia, ""); r.YearFirst.GetYear() != 2027 || len(r.Epochs) != 1 {
+		t.Errorf("without the link: %v", r.YearFirst)
+	}
+	if got := w.toRecord(); len(got) != 0 {
+		t.Errorf("the start page of the new year: %v", got)
+	}
+	progress := func(who string) error {
+		_, err := w.svc.GetCompletionProgress(w.as(who), &epochsv1.GetCompletionProgressRequest{StudentId: w.olivia, EpochId: epoch})
+		return err
+	}
+	if err := progress(petra); err != nil {
+		t.Errorf("the new coach reads: %v", err)
+	}
+	if err := progress(w.coach); code(err) != codes.PermissionDenied {
+		t.Errorf("the earlier coach reads: %v", err)
+	}
+}

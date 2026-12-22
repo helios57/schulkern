@@ -111,6 +111,54 @@ func TestTheDaysFollowTheEpochAndTheSetting(t *testing.T) {
 	}
 }
 
+// UJ-17.S91: the setting moves the first reminder. An earlier day sends once and the job of the old day nothing more; a later day sends nothing on
+// the old one.
+func TestTheFirstReminderMoves(t *testing.T) {
+	for days, want := range map[int32][]int{5: {1, 1, 1}, 9: {0, 0, 1}} {
+		s := newSite(t)
+		teacher := s.teacherOf(s.offering("Holzwerkstatt III", 4, 1, 2, s.student("Olivia", "Nyffeler")))
+		s.saveEpoch(2, 0) // queues the job of 25 December, 7 days after the closing week
+		if _, err := s.svc.SaveCompletionReminders(s.staff(authz.RoleSchoolAdmin), &epochsv1.SaveCompletionRemindersRequest{IdempotencyKey: key(),
+			Reminders: &epochsv1.CompletionReminders{Count: 1, FirstDays: days}}); err != nil {
+			t.Fatal(err)
+		}
+		for i, on := range []int{23, 25, 27} {
+			s.at(2026, 12, on, 6)
+			s.run()
+			if got := s.told(evaluation.KindCompletionsOpen, teacher); got != want[i] {
+				t.Errorf("%d days after the closing week, on %d December: %d reminders, want %d", days, on, got, want[i])
+			}
+		}
+	}
+}
+
+// An epoch saved on or after its own first day still brings the notice of the epoch before it, once; a save that moves no first day brings
+// nothing, so nobody hears of an epoch that was over before the notices existed.
+func TestTheNextEpochSavedLate(t *testing.T) {
+	s := newSite(t)
+	olivia := s.student("Olivia", "Nyffeler")
+	s.offering("Holzwerkstatt III", 4, 1, 2, olivia)
+	kid, year := s.accountOf(olivia), s.id(`SELECT academic_year_id::text FROM epochs LIMIT 1`)
+	s.exec(`DELETE FROM epochs WHERE number > 2`)
+	s.saveEpoch(2, 0)
+	s.at(2027, 1, 6, 9)
+	s.run()
+	if s.told(evaluation.KindCompletionsDone, kid) != 0 {
+		t.Fatal("told while no epoch follows")
+	}
+	s.newEpoch(year, day(2027, 1, 4), day(2027, 2, 19), day(2026, 12, 1))
+	s.run()
+	if s.told(evaluation.KindCompletionsDone, kid) != 1 {
+		t.Errorf("after the late epoch: %d notices", s.told(evaluation.KindCompletionsDone, kid))
+	}
+	s.exec(`DELETE FROM epoch_reminders`)
+	s.exec(`DELETE FROM background_jobs`)
+	s.saveEpoch(3, 0)
+	if got := s.kindsOf(s.epoch(2)); slices.Contains(got, catalog.JobCompletionNotice) {
+		t.Errorf("a save that moves nothing queues %v", got)
+	}
+}
+
 // Two reminders whose days fall together are one: the setting puts the third on the day of the first.
 func TestTwoRemindersOnOneDay(t *testing.T) {
 	s := newSite(t)
@@ -241,7 +289,7 @@ func TestCompletionsBackfill(t *testing.T) {
 	year := s.id(`INSERT INTO academic_years (name, period) VALUES ('2027/28', '[2027-08-16,2028-07-08)') RETURNING academic_year_id::text`)
 	s.exec(`INSERT INTO epochs (academic_year_id, number, active_period, enrolment_window, closing_week, draw_seed)
 		VALUES ($1::uuid, 1, '[2027-08-16,2027-10-09)', '[2027-07-20 00:00+02,2027-07-30 18:00+02)', '[2027-10-04,2027-10-09)', 1)`, year)
-	if err := catalog.ScheduleCompletionJobs(ctx, s.pool, s.clock.Now()); err != nil {
+	if err := catalog.ScheduleCompletionJobs(ctx, s.pool, s.clock.Now(), ""); err != nil {
 		t.Fatal(err)
 	}
 	if got := s.kindsOf(last); len(got) != 4 {
@@ -312,7 +360,7 @@ func TestCompletionReminderSettings(t *testing.T) {
 	}
 	save := func(ctx context.Context, k string, count, first, second, third int32) error {
 		_, err := s.svc.SaveCompletionReminders(ctx, &epochsv1.SaveCompletionRemindersRequest{IdempotencyKey: k,
-			Reminders: &epochsv1.CompletionReminders{Count: count, FirstDays: first, SecondDays: second, ThirdDays: third}})
+			Reminders: &epochsv1.CompletionReminders{Count: count, FirstDays: first, SecondDays: second, ThirdDays: third, RowVersion: read().RowVersion}})
 		return err
 	}
 	for _, c := range []struct {
@@ -366,6 +414,22 @@ func TestCompletionReminderSettings(t *testing.T) {
 	}
 	if r := read(); r.Count != 0 {
 		t.Errorf("no reminders: %v", r)
+	}
+	// Two people changed the setting: the older form is refused and nothing is lost; what holds already is never refused.
+	seen := read()
+	if err := save(admin, key(), 1, 5, 0, 0); err != nil {
+		t.Fatal(err)
+	}
+	late := func(count int32) error {
+		_, err := s.svc.SaveCompletionReminders(admin, &epochsv1.SaveCompletionRemindersRequest{IdempotencyKey: key(),
+			Reminders: &epochsv1.CompletionReminders{Count: count, FirstDays: 5, SecondDays: 9, RowVersion: seen.RowVersion}})
+		return err
+	}
+	if err := late(2); code(err) != codes.Aborted || says(err) != "stale" || read().Count != 1 {
+		t.Errorf("an older form: %v, %v", err, read())
+	}
+	if err := late(1); err != nil {
+		t.Errorf("an older form with what holds: %v", err)
 	}
 }
 

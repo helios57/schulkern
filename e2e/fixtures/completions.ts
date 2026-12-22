@@ -114,7 +114,7 @@ export async function enrolmentOf(page: Page, server: Server, title: string, stu
   const rpc = await rawRpc(page.request, server.url);
   try {
     const mine = await firstValueFrom(
-      rpc.transport.request(completions, completions.methods.getMyCompletions, { studentId }),
+      rpc.transport.request(completions, completions.methods.getMyCompletions, { studentId, epochId: '' }),
     );
     for (const e of mine.epochs) for (const r of e.rows) if (r.title === title) return r.enrolmentId;
     throw new Error(`no enrolment in ${title}`);

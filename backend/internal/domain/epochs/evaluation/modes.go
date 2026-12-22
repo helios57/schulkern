@@ -6,7 +6,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 )
 
@@ -32,26 +31,10 @@ func (m Modes) Of(student string) string {
 // Feedback tells whether the student gets an offering feedback instead of a completion sheet.
 func (m Modes) Feedback(student string) bool { return m.Of(student) != ModeSheet }
 
-// levelModes reads the evaluation of every level that has one of its own.
-func levelModes(ctx context.Context, db catalog.DB) (map[string]string, error) {
-	rows, err := db.Query(ctx, `SELECT level_id::text, mode FROM level_evaluations`)
-	if err != nil {
-		return nil, err
-	}
-	out := map[string]string{}
-	var level, mode string
-	_, err = pgx.ForEachRow(rows, []any{&level, &mode}, func() error {
-		out[level] = mode
-		return nil
-	})
-	return out, err
-}
-
 // ModesIn reads the evaluation of students in an epoch: that of the level each has in the epoch, on today while the epoch runs, else on
-// its nearest day (people.ReadStudentLevel, the one reading of a student's level: set by hand, else her grade's). The setting is read
-// when it is used, so a change holds for every epoch at once.
+// its nearest day. The setting is read when it is used, so a change holds for every epoch at once.
 func ModesIn(ctx context.Context, db catalog.DB, now time.Time, e catalog.Epoch, students ...string) (Modes, error) {
-	return modesOn(ctx, db, within(catalog.Day(now), e.First, e.Last), catalog.Day(now), students...)
+	return modesOn(ctx, db, e.First, within(catalog.Day(now), e.First, e.Last), catalog.Day(now), students...)
 }
 
 // within is the day nearest to `day` from first to last.
@@ -65,28 +48,28 @@ func within(day, first, last time.Time) time.Time {
 	return day
 }
 
-// modesOn reads the evaluation of students on a day; one who is not enrolled that day has that of her level of today.
-func modesOn(ctx context.Context, db catalog.DB, day, today time.Time, students ...string) (Modes, error) {
-	levels, err := levelModes(ctx, db)
-	if err != nil || len(levels) == 0 {
-		return nil, err // every level has completion sheets
+// modesOn reads the evaluation of students on a day, in one query. A student who is not enrolled that day has that of her last level in the
+// stretch from first to the day (she left before its end), else that of her level of today. Her level is the one of the enrolment's
+// school year: set by hand, else that of her grade (as people.ReadStudentLevel says for one student).
+func modesOn(ctx context.Context, db catalog.DB, first, day, today time.Time, students ...string) (Modes, error) {
+	rows, err := db.Query(ctx, `
+		SELECT x.id::text, ev.mode
+		FROM (SELECT DISTINCT unnest($1::uuid[]) AS id) x
+		CROSS JOIN LATERAL (
+		    SELECT se.grade, c.academic_year_id FROM student_enrollments se JOIN classes c ON c.class_id = se.class_id
+		    WHERE se.student_id = x.id AND (se.active_period && daterange($2::date, $3::date, '[]') OR se.active_period @> $4::date)
+		    ORDER BY se.active_period && daterange($2::date, $3::date, '[]') DESC, lower(se.active_period) DESC LIMIT 1) en
+		LEFT JOIN student_levels sl ON sl.student_id = x.id AND sl.academic_year_id = en.academic_year_id
+		JOIN level_evaluations ev ON ev.level_id = coalesce(sl.level_id, (SELECT lv.level_id FROM school_levels lv WHERE en.grade BETWEEN lv.grade_from AND lv.grade_to))`,
+		students, dayText(first), dayText(day), dayText(today))
+	if err != nil {
+		return nil, err
 	}
 	out := Modes{}
-	for _, s := range students {
-		if _, ok := out[s]; ok {
-			continue
-		}
-		level, err := people.ReadStudentLevel(ctx, db, day, s)
-		if err == nil && level == nil && !day.Equal(today) {
-			level, err = people.ReadStudentLevel(ctx, db, today, s)
-		}
-		if err != nil {
-			return nil, err
-		}
-		out[s] = ModeSheet
-		if level != nil && levels[level.LevelID] != "" {
-			out[s] = levels[level.LevelID]
-		}
-	}
-	return out, nil
+	var id, mode string
+	_, err = pgx.ForEachRow(rows, []any{&id, &mode}, func() error {
+		out[id] = mode
+		return nil
+	})
+	return out, err
 }

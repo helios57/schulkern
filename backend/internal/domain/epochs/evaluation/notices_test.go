@@ -262,15 +262,15 @@ func TestRenderers(t *testing.T) {
 		v                 notify.View
 		topic, what, link string
 	}{
-		{evaluation.KindCompletionsDone, view(own, notify.Params{Before: "2"}), "Epoche 2 · Abschlüsse", "Die Abschlüsse der Epoche 2 sind eingetragen.", "/plan/completions?epoch=2"},
+		{evaluation.KindCompletionsDone, view(own, notify.Params{Before: "2"}), "Epoche 2 · Abschlüsse", "Die Abschlüsse der Epoche 2 sind eingetragen.", "/plan/completions?epoch=r1"},
 		{evaluation.KindCompletionsDone, view(own, notify.Params{Before: "2", After: "1"}), "Epoche 2 · Abschlüsse",
-			"Die Abschlüsse der Epoche 2 sind eingetragen, 1 ist noch offen.", "/plan/completions?epoch=2"},
+			"Die Abschlüsse der Epoche 2 sind eingetragen, 1 ist noch offen.", "/plan/completions?epoch=r1"},
 		{evaluation.KindCompletionsDone, view(coach, notify.Params{Before: "2", After: "3"}), "Nora Keller · Epoche 2 · Abschlüsse",
 			"Die Abschlüsse der Epoche 2 sind eingetragen, 3 sind noch offen.", "/coachees?epoch=r1&student=s1"},
 		{evaluation.KindCompletionsDone, view(parent, notify.Params{Before: "2"}), "Nora · Epoche 2 · Abschlüsse",
-			"Die Abschlüsse von Nora in Epoche 2 sind eingetragen.", "/plan/completions?student=s1&epoch=2"},
+			"Die Abschlüsse von Nora in Epoche 2 sind eingetragen.", "/plan/completions?student=s1&epoch=r1"},
 		{evaluation.KindCompletionsDone, view(parent, notify.Params{Before: "2", After: "1"}), "Nora · Epoche 2 · Abschlüsse",
-			"Die Abschlüsse von Nora in Epoche 2 sind eingetragen, 1 ist noch offen.", "/plan/completions?student=s1&epoch=2"},
+			"Die Abschlüsse von Nora in Epoche 2 sind eingetragen, 1 ist noch offen.", "/plan/completions?student=s1&epoch=r1"},
 		{evaluation.KindCompletionsDone, notify.View{Params: notify.Params{Before: "2"}}, "Epoche 2 · Abschlüsse", "", "/coachees"},
 		{evaluation.KindCompletionsOpen, notify.View{RelatedID: "o1", Params: notify.Params{Before: "2", After: "Holzwerkstatt II", Message: "2"}}, reminder,
 			"2 Abschlüsse offen: Holzwerkstatt II (Epoche 2)", "/modules/offering/o1?tab=completion"},

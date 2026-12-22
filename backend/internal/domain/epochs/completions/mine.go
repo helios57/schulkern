@@ -73,27 +73,50 @@ func (s *Service) GetMyCompletions(ctx context.Context, req *epochsv1.GetMyCompl
 	if !sg.read {
 		return nil, status.Error(codes.PermissionDenied, "student")
 	}
-	out, err := mine(ctx, s.db, now, student)
+	if req.GetEpochId() != "" && !isUUID(req.GetEpochId()) {
+		return nil, status.Error(codes.InvalidArgument, "epoch_id")
+	}
+	out, err := mine(ctx, s.db, now, student, req.GetEpochId())
+	if errors.Is(err, catalog.ErrNotFound) {
+		return nil, status.Error(codes.NotFound, "epoch")
+	}
 	if err != nil {
 		return nil, s.done("reading the completions of a student", err)
 	}
 	return out, nil
 }
 
-func mine(ctx context.Context, db catalog.DB, now time.Time, student string) (*epochsv1.GetMyCompletionsResponse, error) {
+// mine reads the school year of an epoch, for "" the current one: in the summer the one that ended.
+func mine(ctx context.Context, db catalog.DB, now time.Time, student, epoch string) (*epochsv1.GetMyCompletionsResponse, error) {
 	day := catalog.Day(now)
 	out := &epochsv1.GetMyCompletionsResponse{StudentId: student, Year: &epochsv1.CompletionTotals{}}
-	err := db.QueryRow(ctx, `
-		SELECT st.first_name, coalesce((SELECT c.name FROM student_enrollments se JOIN classes c ON c.class_id = se.class_id
-		                                WHERE se.student_id = st.student_id AND se.active_period @> $2::date LIMIT 1), ''),
-		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = `+catalog.CoachSQL("st.student_id", "$2::date")+`), '')
-		FROM students st WHERE st.student_id = $1::uuid`, student, dateText(day)).Scan(&out.FirstName, &out.ClassName, &out.CoachName)
+	at, err := catalog.SchoolDay(ctx, db, day)
 	if err != nil {
 		return nil, err
 	}
-	year, ok, err := catalog.YearOf(ctx, db, day)
-	if err != nil || !ok {
-		return out, err
+	year, ok, err := catalog.SchoolYearOf(ctx, db, day)
+	if epoch != "" && err == nil {
+		var e catalog.Epoch
+		if e, err = catalog.Find(ctx, db, epoch); err == nil {
+			year, ok, err = catalog.YearByID(ctx, db, e.YearID)
+		}
+	}
+	if err != nil {
+		return nil, err
+	}
+	if ok && year.Last.Before(at) {
+		at = year.Last
+	}
+	err = db.QueryRow(ctx, `
+		SELECT st.first_name, coalesce((SELECT c.name FROM student_enrollments se JOIN classes c ON c.class_id = se.class_id
+		                                WHERE se.student_id = st.student_id AND se.active_period @> $2::date LIMIT 1), ''),
+		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = `+catalog.CoachSQL("st.student_id", "$2::date")+`), '')
+		FROM students st WHERE st.student_id = $1::uuid`, student, dateText(at)).Scan(&out.FirstName, &out.ClassName, &out.CoachName)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return out, nil
 	}
 	out.YearFirst, out.YearLast = localDate(year.First), localDate(year.Last)
 	list, err := catalog.List(ctx, db, year.ID)

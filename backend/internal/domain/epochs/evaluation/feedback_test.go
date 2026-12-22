@@ -2,8 +2,12 @@ package evaluation_test
 
 import (
 	"context"
+	"fmt"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
+	"uuid"
 
 	"google.golang.org/grpc/codes"
 
@@ -45,8 +49,87 @@ func (s *site) feedbackOf(ctx context.Context, offering string) (*epochsv1.Offer
 }
 
 func (s *site) write(ctx context.Context, offering string, general *string, entries ...*epochsv1.FeedbackEntry) (*epochsv1.OfferingFeedback, error) {
-	r, err := s.svc.SaveOfferingFeedback(ctx, &epochsv1.SaveOfferingFeedbackRequest{IdempotencyKey: key(), OfferingId: offering, GeneralText: general, Entries: entries})
+	// As the screen sends it: with the versions that hold now.
+	var version int64
+	if isID(offering) {
+		version = int64(s.n(`SELECT coalesce((SELECT row_version FROM offering_feedback WHERE offering_id = $1::uuid), 0)`, offering))
+	}
+	for _, e := range entries {
+		if isID(e.StudentId) && isID(offering) {
+			e.RowVersion = int64(s.n(`SELECT coalesce((SELECT fe.row_version FROM offering_feedback_entries fe JOIN enrolments en USING (enrolment_id)
+				JOIN epoch_plans pl USING (plan_id) WHERE en.offering_id = $1::uuid AND pl.student_id = $2::uuid), 0)`, offering, e.StudentId))
+		}
+	}
+	return s.writeAt(ctx, offering, general, version, entries...)
+}
+
+func isID(s string) bool {
+	_, err := uuid.Parse(s)
+	return err == nil
+}
+
+// writeAt is write with the versions as given.
+func (s *site) writeAt(ctx context.Context, offering string, general *string, version int64, entries ...*epochsv1.FeedbackEntry) (*epochsv1.OfferingFeedback, error) {
+	r, err := s.svc.SaveOfferingFeedback(ctx, &epochsv1.SaveOfferingFeedbackRequest{IdempotencyKey: key(), OfferingId: offering, GeneralText: general,
+		GeneralVersion: version, Entries: entries})
 	return r.GetFeedback(), err
+}
+
+// UJ-16.E60: two people write the same text at once. The second save is based on an older text: it is refused, nothing of it is saved, also not
+// the part that would fit, and with the version that holds now it goes through. A save of what holds already is never refused.
+func TestOfferingFeedbackStale(t *testing.T) {
+	w := newTheatre(t)
+	w.evaluate(w.ben, feedback)
+	w.at(2026, 12, 15, 9)
+	row := func(f *epochsv1.OfferingFeedback, student string) *epochsv1.FeedbackRow {
+		for _, r := range f.GetRows() {
+			if r.StudentId == student {
+				return r
+			}
+		}
+		return nil
+	}
+	one, two := "Von Daniel.", "Von der Schulleitung."
+	first, err := w.writeAt(w.teacher, w.offering, &one, 0, says1(w.ben, "Ben war mutig."))
+	if err != nil || first.GeneralVersion != 1 || row(first, w.ben).RowVersion != 1 || row(first, w.levin).RowVersion != 0 {
+		t.Fatalf("the first texts: %v %v", first, err)
+	}
+	if _, err := w.writeAt(w.admin, w.offering, &two, 0, says1(w.levin, "Levin war still.")); code(err) != codes.Aborted || says(err) != "stale" {
+		t.Errorf("an older general part: %v", err)
+	}
+	if _, err := w.writeAt(w.admin, w.offering, nil, 0, says1(w.levin, "Levin war still."), says1(w.ben, "Ben war laut.")); code(err) != codes.Aborted || says(err) != "stale" {
+		t.Errorf("older sentences: %v", err)
+	}
+	if got, err := w.feedbackOf(w.teacher, w.offering); err != nil || got.GeneralText != one || got.Written != 1 || row(got, w.ben).Text != "Ben war mutig." {
+		t.Errorf("something of a refused save stays: %v %v", got, err)
+	}
+	if _, err := w.writeAt(w.admin, w.offering, &one, 0, says1(w.ben, "Ben war mutig.")); err != nil {
+		t.Errorf("what holds already: %v", err)
+	}
+	if got, err := w.writeAt(w.admin, w.offering, &two, 1, &epochsv1.FeedbackEntry{StudentId: w.ben, Text: "Ben war laut.", RowVersion: 1}); err != nil ||
+		got.GeneralText != two || got.GeneralVersion != 2 || row(got, w.ben).RowVersion != 2 {
+		t.Errorf("with the version that holds: %v %v", got, err)
+	}
+	// At the same moment exactly one wins, and the other one hears it.
+	for round := range 6 {
+		held, err := w.feedbackOf(w.teacher, w.offering)
+		if err != nil {
+			t.Fatal(err)
+		}
+		texts, errs := []string{fmt.Sprintf("Daniel %d", round), fmt.Sprintf("Karin %d", round)}, make([]error, 2)
+		var wg sync.WaitGroup
+		for i, ctx := range []context.Context{w.teacher, w.admin} {
+			wg.Go(func() { _, errs[i] = w.writeAt(ctx, w.offering, &texts[i], held.GeneralVersion) })
+		}
+		wg.Wait()
+		won := slices.Index(errs, nil)
+		if won < 0 || code(errs[1-won]) != codes.Aborted {
+			t.Fatalf("round %d: %v", round, errs)
+		}
+		if got, err := w.feedbackOf(w.teacher, w.offering); err != nil || got.GeneralText != texts[won] {
+			t.Fatalf("round %d: %q stays, %v", round, got.GetGeneralText(), err)
+		}
+	}
 }
 
 func says1(student, text string) *epochsv1.FeedbackEntry {
@@ -334,6 +417,9 @@ func TestAFeedbackLevelHasNoCompletions(t *testing.T) {
 	if w.told(evaluation.KindFeedbackOpen, teacher, w.offering) != 1 || w.told(evaluation.KindCompletionsOpen, teacher, w.offering) != 1 ||
 		w.n(`SELECT count(*) FROM notifications WHERE kind = $1 AND payload = $2`, evaluation.KindFeedbackOpen, reminder("Theater", "1")) != 1 {
 		t.Errorf("the reminders: %d of feedback, %d of completions", w.told(evaluation.KindFeedbackOpen, teacher), w.told(evaluation.KindCompletionsOpen, teacher))
+	}
+	if n := w.all(evaluation.KindFeedbackOpen); n != 1 {
+		t.Errorf("UJ-16.S53: only the offering's teacher is reminded of a missing feedback, %d notices", n)
 	}
 	if w.all(evaluation.KindSelfCompletionOpen) != 0 {
 		t.Error("the coach is reminded of a self module without a completion")

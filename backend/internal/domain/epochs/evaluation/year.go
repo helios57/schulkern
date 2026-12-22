@@ -97,10 +97,11 @@ func summaryOf(ctx context.Context, db catalog.DB, p session.Principal, now time
 	return f, err
 }
 
-// yearMode is the evaluation that decides on the year summary of a student: that of the last epoch of the year and the days after it.
+// yearMode is the evaluation that decides on the year summary of a student: that of the last epoch of the year and the days after it, for
+// one who left before that of her last level in the year.
 func yearMode(ctx context.Context, db catalog.DB, now time.Time, y catalog.Year, from time.Time, student string) (string, error) {
 	today := catalog.Day(now)
-	modes, err := modesOn(ctx, db, within(today, from, y.Last), today, student)
+	modes, err := modesOn(ctx, db, y.First, within(today, from, y.Last), today, student)
 	return modes.Of(student), err
 }
 
@@ -113,15 +114,15 @@ func summaryProto(ctx context.Context, db catalog.DB, p session.Principal, now t
 	}
 	err := db.QueryRow(ctx, `
 		SELECT ys.text, coalesce(w.first_name || ' ' || w.last_name, ''), coalesce(u.first_name || ' ' || u.last_name, ''),
-		       coalesce(ys.updated_by <> $4::uuid, false), ys.written_by IS DISTINCT FROM ys.updated_by
+		       coalesce(ys.updated_by <> $4::uuid, false), ys.written_by IS DISTINCT FROM ys.updated_by, ys.row_version
 		FROM year_summaries ys LEFT JOIN users w ON w.user_id = ys.written_by LEFT JOIN users u ON u.user_id = ys.updated_by
 		WHERE ys.student_id = $1::uuid AND ys.module_id = $2::uuid AND ys.academic_year_id = $3::uuid`, f.student, f.module, f.year, p.UserID).
-		Scan(&out.Text, &out.WrittenByName, &out.UpdatedByName, &out.Informs, &out.Changed)
+		Scan(&out.Text, &out.WrittenByName, &out.UpdatedByName, &out.Informs, &out.Changed, &out.RowVersion)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
 	}
 	rows, err := db.Query(ctx, `
-		SELECT e.number, m.title || coalesce(' · ' || o.group_label, ''), coalesce(fb.general_text, ''), coalesce(fe.text, '')
+		SELECT e.number, m.title || coalesce(' · ' || o.group_label, ''), coalesce(fb.general_text, ''), coalesce(fe.text, ''), o.offering_id::text
 		FROM epoch_plans pl JOIN enrolments en ON en.plan_id = pl.plan_id AND en.status = 'CONFIRMED' AND NOT en.trial
 		JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id JOIN epochs e ON e.epoch_id = o.epoch_id
 		LEFT JOIN offering_feedback fb ON fb.offering_id = o.offering_id LEFT JOIN offering_feedback_entries fe ON fe.enrolment_id = en.enrolment_id
@@ -132,7 +133,7 @@ func summaryProto(ctx context.Context, db catalog.DB, p session.Principal, now t
 	}
 	out.Epochs, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.EpochFeedback, error) {
 		var e epochsv1.EpochFeedback
-		return &e, r.Scan(&e.EpochNumber, &e.Title, &e.GeneralText, &e.Text)
+		return &e, r.Scan(&e.EpochNumber, &e.Title, &e.GeneralText, &e.Text, &e.OfferingId)
 	})
 	return out, err
 }
@@ -240,12 +241,16 @@ func (s *Service) SaveYearSummary(ctx context.Context, req *epochsv1.SaveYearSum
 			return err
 		}
 		var was, last string
-		err = tx.QueryRow(ctx, `SELECT text, coalesce(updated_by::text, '') FROM year_summaries
-			WHERE student_id = $1::uuid AND module_id = $2::uuid AND academic_year_id = $3::uuid`, f.student, f.module, f.year).Scan(&was, &last)
+		var version int64
+		err = tx.QueryRow(ctx, `SELECT text, coalesce(updated_by::text, ''), row_version FROM year_summaries
+			WHERE student_id = $1::uuid AND module_id = $2::uuid AND academic_year_id = $3::uuid`, f.student, f.module, f.year).Scan(&was, &last, &version)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
 		if was != text {
+			if req.GetRowVersion() != version {
+				return status.Error(codes.Aborted, "stale")
+			}
 			if err := s.writeSummary(ctx, tx, p, now, f, text, last); err != nil {
 				return err
 			}

@@ -60,13 +60,14 @@ func offeringOf(ctx context.Context, db catalog.DB, p session.Principal, id stri
 // child is one participant of an offering who takes an evaluation, with her feedback.
 type child struct {
 	enrolment, student, first, last, class, text, by string
+	version                                          int64
 }
 
 // childrenOf reads the confirmed, non-trial participants of an offering by class and name; study time has none.
 func childrenOf(ctx context.Context, db catalog.DB, now time.Time, offering string) ([]child, error) {
 	rows, err := db.Query(ctx, `
 		SELECT en.enrolment_id::text, st.student_id::text, st.first_name, st.last_name, coalesce(c.name, ''), coalesce(fe.text, ''),
-		       coalesce(u.first_name || ' ' || u.last_name, '')
+		       coalesce(u.first_name || ' ' || u.last_name, ''), coalesce(fe.row_version, 0)
 		FROM enrolments en
 		JOIN module_offerings o ON o.offering_id = en.offering_id
 		JOIN modules m ON m.module_id = o.module_id AND m.kind <> 'STUDY_TIME'
@@ -83,7 +84,7 @@ func childrenOf(ctx context.Context, db catalog.DB, now time.Time, offering stri
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (c child, err error) {
-		err = r.Scan(&c.enrolment, &c.student, &c.first, &c.last, &c.class, &c.text, &c.by)
+		err = r.Scan(&c.enrolment, &c.student, &c.first, &c.last, &c.class, &c.text, &c.by, &c.version)
 		return
 	})
 }
@@ -92,8 +93,8 @@ func childrenOf(ctx context.Context, db catalog.DB, now time.Time, offering stri
 func feedbackOf(ctx context.Context, db catalog.DB, now time.Time, p session.Principal, f offeringFacts) (*epochsv1.OfferingFeedback, error) {
 	out := &epochsv1.OfferingFeedback{OfferingId: f.id, Title: f.title, Epoch: catalog.EpochProto(f.epoch, now),
 		CanWrite: f.teaches || p.Roles.Has(authz.RoleSchoolAdmin)}
-	err := db.QueryRow(ctx, `SELECT f.general_text, coalesce(u.first_name || ' ' || u.last_name, '')
-		FROM offering_feedback f LEFT JOIN users u ON u.user_id = f.updated_by WHERE f.offering_id = $1::uuid`, f.id).Scan(&out.GeneralText, &out.GeneralByName)
+	err := db.QueryRow(ctx, `SELECT f.general_text, coalesce(u.first_name || ' ' || u.last_name, ''), f.row_version
+		FROM offering_feedback f LEFT JOIN users u ON u.user_id = f.updated_by WHERE f.offering_id = $1::uuid`, f.id).Scan(&out.GeneralText, &out.GeneralByName, &out.GeneralVersion)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
 	}
@@ -110,7 +111,7 @@ func feedbackOf(ctx context.Context, db catalog.DB, now time.Time, p session.Pri
 			out.Written++
 		}
 		out.Rows = append(out.Rows, &epochsv1.FeedbackRow{StudentId: c.student, Name: c.first + " " + c.last, FirstName: c.first, ClassName: c.class,
-			Text: c.text, WrittenByName: c.by, Mode: modeProto(modes.Of(c.student))})
+			Text: c.text, WrittenByName: c.by, Mode: modeProto(modes.Of(c.student)), RowVersion: c.version})
 	}
 	return out, nil
 }
@@ -168,7 +169,7 @@ func (s *Service) SaveOfferingFeedback(ctx context.Context, req *epochsv1.SaveOf
 	if utf8.RuneCountInString(general) > MaxGeneral {
 		return nil, status.Error(codes.InvalidArgument, "general_text")
 	}
-	texts := map[string]string{}
+	texts, versions := map[string]string{}, map[string]int64{}
 	for _, e := range req.GetEntries() {
 		if _, twice := texts[e.GetStudentId()]; twice || !isUUID(e.GetStudentId()) {
 			return nil, status.Error(codes.InvalidArgument, "student")
@@ -177,7 +178,7 @@ func (s *Service) SaveOfferingFeedback(ctx context.Context, req *epochsv1.SaveOf
 		if utf8.RuneCountInString(text) > MaxPersonal {
 			return nil, status.Error(codes.InvalidArgument, "text")
 		}
-		texts[e.GetStudentId()] = text
+		texts[e.GetStudentId()], versions[e.GetStudentId()] = text, e.GetRowVersion()
 	}
 	if req.GeneralText == nil && len(texts) == 0 {
 		return nil, status.Error(codes.InvalidArgument, "entries")
@@ -215,6 +216,9 @@ func (s *Service) SaveOfferingFeedback(ctx context.Context, req *epochsv1.SaveOf
 			if text == c.text {
 				continue
 			}
+			if versions[c.student] != c.version {
+				return status.Error(codes.Aborted, "stale")
+			}
 			changed = true
 			if _, err := tx.Exec(ctx, `
 				INSERT INTO offering_feedback_entries (enrolment_id, text, updated_by, updated_at) VALUES ($1::uuid, $2, $3::uuid, $4)
@@ -230,14 +234,24 @@ func (s *Service) SaveOfferingFeedback(ctx context.Context, req *epochsv1.SaveOf
 			if onSheets == len(list) {
 				return status.Error(codes.FailedPrecondition, "sheet_level")
 			}
-			tag, err := tx.Exec(ctx, `
-				INSERT INTO offering_feedback (offering_id, general_text, updated_by, updated_at) VALUES ($1::uuid, $2, $3::uuid, $4)
-				ON CONFLICT (offering_id) DO UPDATE SET general_text = EXCLUDED.general_text, updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at,
-				       row_version = offering_feedback.row_version + 1 WHERE offering_feedback.general_text <> EXCLUDED.general_text`, f.id, general, p.UserID, now)
-			if err != nil {
+			var was string
+			var version int64
+			err := tx.QueryRow(ctx, `SELECT general_text, row_version FROM offering_feedback WHERE offering_id = $1::uuid`, f.id).Scan(&was, &version)
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 				return err
 			}
-			changed = changed || tag.RowsAffected() > 0
+			if was != general {
+				if version != req.GetGeneralVersion() {
+					return status.Error(codes.Aborted, "stale")
+				}
+				changed = true
+				if _, err := tx.Exec(ctx, `
+					INSERT INTO offering_feedback (offering_id, general_text, updated_by, updated_at) VALUES ($1::uuid, $2, $3::uuid, $4)
+					ON CONFLICT (offering_id) DO UPDATE SET general_text = EXCLUDED.general_text, updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at,
+					       row_version = offering_feedback.row_version + 1`, f.id, general, p.UserID, now); err != nil {
+					return err
+				}
+			}
 		}
 		if changed {
 			if err := feedbackChanged(ctx, tx, now, f.id); err != nil {

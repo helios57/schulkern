@@ -31,7 +31,7 @@ const RemindersEventType = "schulkern.epochs.v1.CompletionRemindersChanged"
 const maxDays = 99
 
 func remindersProto(r catalog.CompletionReminders) *epochsv1.CompletionReminders {
-	return &epochsv1.CompletionReminders{Count: int32(r.Count), FirstDays: int32(r.First), SecondDays: int32(r.Second), ThirdDays: int32(r.Third)}
+	return &epochsv1.CompletionReminders{Count: int32(r.Count), FirstDays: int32(r.First), SecondDays: int32(r.Second), ThirdDays: int32(r.Third), RowVersion: r.Version}
 }
 
 func remindersJSON(r catalog.CompletionReminders) string {
@@ -97,6 +97,12 @@ func (s *Service) SaveCompletionReminders(ctx context.Context, req *epochsv1.Sav
 				*f.days = int(f.in)
 			}
 		}
+		if after != before {
+			if in.GetRowVersion() != before.Version {
+				return status.Error(codes.Aborted, "stale")
+			}
+			after.Version++
+		}
 		out.Reminders, out.SavedAt = remindersProto(after), timestamppb.New(now)
 		if after == before {
 			return nil
@@ -105,11 +111,12 @@ func (s *Service) SaveCompletionReminders(ctx context.Context, req *epochsv1.Sav
 			INSERT INTO completion_reminder_settings (count, first_days, second_days, third_days, updated_by, updated_at)
 			VALUES ($1, $2, $3, $4, $5::uuid, $6)
 			ON CONFLICT (only_row) DO UPDATE SET count = EXCLUDED.count, first_days = EXCLUDED.first_days, second_days = EXCLUDED.second_days,
-			       third_days = EXCLUDED.third_days, updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at`,
+			       third_days = EXCLUDED.third_days, updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at,
+			       row_version = completion_reminder_settings.row_version + 1`,
 			after.Count, after.First, after.Second, after.Third, p.UserID, now); err != nil {
 			return err
 		}
-		if err := catalog.ScheduleCompletionJobs(ctx, tx, now); err != nil {
+		if err := catalog.ScheduleCompletionJobs(ctx, tx, now, ""); err != nil {
 			return err
 		}
 		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged,

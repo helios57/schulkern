@@ -92,7 +92,15 @@
   </div>
 
   @if (feedbackTab() && feedback(); as f) {
-    <sk-feedback-panel class="sk-card sk-vstack" [feedback]="f" (saved)="feedback.set($event)" data-e2e="fb.panel" />
+    <!-- One panel per offering: another offering's texts start fresh. -->
+    @for (one of [f]; track one.offeringId) {
+      <sk-feedback-panel
+        class="sk-card sk-vstack"
+        [feedback]="one"
+        (saved)="feedback.set($event)"
+        data-e2e="fb.panel"
+      />
+    }
   } @else if (completionTab()) {
     <sk-completion-panel class="sk-card sk-vstack" [offeringId]="id()" />
   } @else {

@@ -334,6 +334,17 @@ a{color:inherit}
           <sc-if value="{{fbAllBad}}" hint-placeholder-val="{{ false }}"><div class="sk-error" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Höchstens 1000 Zeichen.</div></sc-if>
           <span class="sk-help" id="tm-fb-all-help">Was das Angebot war und was gemacht wurde, höchstens 1000 Zeichen.</span>
           <sc-if value="{{fbAllSaved}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted" role="status">Gespeichert.</span></sc-if>
+          <sc-if value="{{fbTwo}}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="display: flex; flex-direction: column; gap: 6px">
+              <div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Nicht gespeichert: Inzwischen hat jemand anders diesen Text geändert. Dein Text steht noch hier.</div>
+              <span class="sk-over">Jetzt gespeichert</span>
+              <p class="sk-sm" style="margin: 0">Ein Stück über den Winter.</p>
+              <div class="sk-cluster" style="justify-content: flex-end">
+                <button type="button" class="sk-btn" onClick="{{fbTake}}">Gespeicherten Text übernehmen</button>
+                <button type="button" class="sk-btn sk-btn--primary" onClick="{{fbKeep}}">Meinen Text speichern</button>
+              </div>
+            </div>
+          </sc-if>
         </div>
         <sc-for list="{{fbRows}}" as="f" hint-placeholder-count="3">
           <div class="sk-card" role="group" aria-label="{{f.group}}" style="display: flex; flex-direction: column; gap: 6px">
@@ -370,7 +381,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Anfrage über dem Maximum","Nach der Abschlusswoche","Rückmeldung","Jahreszusammenfassung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2400}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Anfrage über dem Maximum","Nach der Abschlusswoche","Rückmeldung","Rückmeldung zu zweit","Jahreszusammenfassung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2400}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -398,11 +409,13 @@ class Component extends DCLogic {
     const phone = this.props.frame === 'phone';
     const st = this.state;
     const accepted = st.dec === 'ok';
+    // Tweak «stand» *Rückmeldung zu zweit*: the school admin saved the general part while the teacher typed hers (UJ-16.E60).
     // Tweak «stand» *Rückmeldung* (15.12.2026) and *Jahreszusammenfassung* (28.06.2027): an offering whose children are on a feedback
     // level (REQ-CUST-ACAD-051, -052): the tab *Rückmeldung* replaces *Abschluss*; an offering with children of both kinds shows both
     const stand = this.props.stand ?? 'Normal';
     const yearCase = stand === 'Jahreszusammenfassung';
-    const fbCase = stand === 'Rückmeldung' || yearCase;
+    const twoCase = stand === 'Rückmeldung zu zweit';
+    const fbCase = stand === 'Rückmeldung' || twoCase || yearCase;
     const fbView = fbCase && st.view === 'done';
     const fbTexts = Object.assign({ julia: 'Julia hat sich getraut, eine Hauptrolle zu übernehmen. Sie hat ihren Text sicher gelernt.', leo: '', mael: '' }, st.fb || {});
     const fbKids = [['julia', 'Julia Widmer', '5./6. Klasse'], ['leo', 'Leo Keller', '3./4. Klasse'], ['mael', 'Mael Wyss', '3./4. Klasse']];
@@ -492,6 +505,9 @@ class Component extends DCLogic {
       sheetTab: !fbCase, fbTab: fbCase, viewFb: fbView, showFb: () => this.setState({ view: 'done' }),
       fbProgress: fbKids.filter((k) => fbTexts[k[0]].trim()).length + ' von 3 Rückmeldungen geschrieben',
       fbAll: fbAll, fbAllBad: fbAll.length > 1000, fbAllSaved: st.fbSaved === 'all' && fbAll.length <= 1000,
+      fbTwo: twoCase && !st.fbDecided,
+      fbTake: () => this.setState({ fbAll: 'Ein Stück über den Winter.', fbDecided: true, fbSaved: 'all' }),
+      fbKeep: () => this.setState({ fbDecided: true, fbSaved: 'all' }),
       setFbAll: (e) => this.setState({ fbAll: e.target.value, fbSaved: 'all' }),
       yearCols: phone ? 'display: flex; flex-direction: column; gap: 12px' : 'display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px',
       fbRows: fbKids.map((k) => ({

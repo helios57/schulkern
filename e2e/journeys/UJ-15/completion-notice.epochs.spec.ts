@@ -127,7 +127,7 @@ test.describe('UJ-15 one notice for the completions of an epoch', () => {
     await onTheDay(server, '2027-01-06T09:00:00+01:00');
     const later = await signedIn(newPage, server, mail, FINN.email);
     const told = await noticeList(later);
-    await later.goto('/plan/completions?epoch=2');
+    await later.goto(`/plan/completions?epoch=${w.epoch}`);
     const holz = later.getByTestId('cp.row').filter({ hasText: 'Holzwerkstatt II' });
     await expect(holz.getByTestId('cp.row.state')).toHaveText('Offen');
     // *Lernzeit* has no sheet and is never open.

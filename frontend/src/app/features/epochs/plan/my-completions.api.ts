@@ -31,9 +31,11 @@ export class MyCompletionsApi {
     inject(DestroyRef).onDestroy(() => subs.forEach((s) => s?.unsubscribe()));
   }
 
-  /** The completions of the student ("" for the caller's own record). */
-  mine(studentId: string): Promise<GetMyCompletionsResponse> {
-    return firstValueFrom(this.transport.request(this.service, this.service.methods.getMyCompletions, { studentId }));
+  /** The completions of the student ("" for the caller's own record) in the school year of an epoch, "" for the current one. */
+  mine(studentId: string, epochId = ''): Promise<GetMyCompletionsResponse> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.getMyCompletions, { studentId, epochId }),
+    );
   }
 
   reflection(enrolmentId: string): Promise<SelfReflection> {

@@ -35,6 +35,7 @@ CREATE TABLE completion_reminder_settings (
     second_days smallint    NOT NULL CHECK (second_days BETWEEN 1 AND 99),
     third_days  smallint    NOT NULL CHECK (third_days BETWEEN 1 AND 99),
     updated_by  uuid        REFERENCES users (user_id) ON DELETE SET NULL,
-    updated_at  timestamptz NOT NULL
+    updated_at  timestamptz NOT NULL,
+    row_version bigint      NOT NULL DEFAULT 1
 );
 COMMENT ON TABLE completion_reminder_settings IS 'retention: NONE (no personal data)';

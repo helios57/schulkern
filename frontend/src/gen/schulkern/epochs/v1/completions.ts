@@ -491,6 +491,11 @@ export interface RecordSelfModuleCompletionResponse {
 export interface GetMyCompletionsRequest {
   /** The student; empty for the caller's own record. */
   studentId: string;
+  /**
+   * An epoch of the school year to read (the link of a notice, slice 2F.10); empty for the current school year, in the summer the one that
+   * ended.
+   */
+  epochId: string;
 }
 
 /** The tiles of a stretch of time: WS and modules enrolled and completed. */
@@ -572,9 +577,9 @@ export interface GetMyCompletionsResponse {
   studentId: string;
   /** Her first name. */
   firstName: string;
-  /** Her class today; empty for none. */
+  /** Her class today, for a school year that has ended on its last day; empty for none. */
   className: string;
-  /** Her coach of the day; empty for none. */
+  /** Her coach of that day; empty for none. */
   coachName: string;
   /** The epochs of the school year that have started, oldest first. */
   epochs: MyEpochCompletions[];
@@ -3418,13 +3423,16 @@ export const RecordSelfModuleCompletionResponse: MessageFns<RecordSelfModuleComp
 };
 
 function createBaseGetMyCompletionsRequest(): GetMyCompletionsRequest {
-  return { studentId: "" };
+  return { studentId: "", epochId: "" };
 }
 
 export const GetMyCompletionsRequest: MessageFns<GetMyCompletionsRequest> = {
   encode(message: GetMyCompletionsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.studentId !== "") {
       writer.uint32(10).string(message.studentId);
+    }
+    if (message.epochId !== "") {
+      writer.uint32(18).string(message.epochId);
     }
     return writer;
   },
@@ -3450,6 +3458,14 @@ export const GetMyCompletionsRequest: MessageFns<GetMyCompletionsRequest> = {
             message.studentId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.epochId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3469,6 +3485,11 @@ export const GetMyCompletionsRequest: MessageFns<GetMyCompletionsRequest> = {
         : isSet(object.student_id)
         ? globalThis.String(object.student_id)
         : "",
+      epochId: isSet(object.epochId)
+        ? globalThis.String(object.epochId)
+        : isSet(object.epoch_id)
+        ? globalThis.String(object.epoch_id)
+        : "",
     };
   },
 
@@ -3476,6 +3497,9 @@ export const GetMyCompletionsRequest: MessageFns<GetMyCompletionsRequest> = {
     const obj: any = {};
     if (message.studentId !== "") {
       obj.studentId = message.studentId;
+    }
+    if (message.epochId !== "") {
+      obj.epochId = message.epochId;
     }
     return obj;
   },
@@ -3486,6 +3510,7 @@ export const GetMyCompletionsRequest: MessageFns<GetMyCompletionsRequest> = {
   fromPartial(object: DeepPartial<GetMyCompletionsRequest>): GetMyCompletionsRequest {
     const message = createBaseGetMyCompletionsRequest();
     message.studentId = object.studentId ?? "";
+    message.epochId = object.epochId ?? "";
     return message;
   },
 };

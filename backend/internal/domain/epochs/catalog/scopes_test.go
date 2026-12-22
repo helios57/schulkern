@@ -184,3 +184,56 @@ func TestOfferingScopes_formerGrid(t *testing.T) {
 		t.Fatalf("without a former grid: %v %v", got, err)
 	}
 }
+
+// The coach who looks after what an epoch left open: the one of the day while the student is enrolled, else the one of the epoch's last day; a
+// child who left before it has none.
+func TestCoachFor(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	in := at(2026, time.October, 6, 9, 0)
+	var student, coach, id string
+	if err := s.pool.QueryRow(ctx, `
+		SELECT se.student_id::text, coalesce(se.coach_user_id, c.class_teacher_user_id)::text, (SELECT epoch_id::text FROM epochs ORDER BY number DESC LIMIT 1)
+		FROM student_enrollments se JOIN classes c USING (class_id)
+		WHERE se.active_period @> $1::date AND coalesce(se.coach_user_id, c.class_teacher_user_id) IS NOT NULL
+		ORDER BY se.student_id LIMIT 1`, in.Format(time.DateOnly)).Scan(&student, &coach, &id); err != nil {
+		t.Fatal(err)
+	}
+	e, err := catalog.Find(ctx, s.pool, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	on := func(day time.Time) string {
+		t.Helper()
+		got, err := catalog.CoachFor(ctx, s.pool, day, e, student)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	if got := on(catalog.Day(in)); got != coach {
+		t.Errorf("while she is enrolled: %q", got)
+	}
+	if got := on(e.Last.AddDate(0, 0, 3)); got != coach {
+		t.Errorf("in the summer: %q", got)
+	}
+	if _, err := s.pool.Exec(ctx, `UPDATE student_enrollments SET active_period = daterange(lower(active_period), $2::date) WHERE student_id = $1::uuid`,
+		student, e.Last.Format(time.DateOnly)); err != nil {
+		t.Fatal(err)
+	}
+	for _, day := range []time.Time{e.Last.AddDate(0, 0, -1), e.Last, e.Last.AddDate(0, 0, 3)} {
+		want := ""
+		if day.Before(e.Last) {
+			want = coach
+		}
+		if got := on(day); got != want {
+			t.Errorf("she left on the last day of the epoch, %s: %q", day.Format(time.DateOnly), got)
+		}
+	}
+	if _, err := s.pool.Exec(ctx, `ALTER TABLE student_enrollments RENAME TO gone`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := catalog.CoachFor(ctx, s.pool, e.Last, e, student); err == nil {
+		t.Error("a coach without the enrolments")
+	}
+}

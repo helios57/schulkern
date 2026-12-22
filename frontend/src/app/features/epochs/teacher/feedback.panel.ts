@@ -18,7 +18,8 @@ import { EffectLine } from '../../../ui/effect-line';
 import { Field, Input } from '../../../ui/field';
 import { EvaluationApi } from '../evaluation/evaluation.api';
 import { YearSummaryEditor } from '../evaluation/year-summary';
-import { DraftField } from './draft-field';
+import { DraftConflict } from './draft-conflict';
+import { DraftField, SavedText } from './draft-field';
 
 /** The limits of the two parts, in characters (REQ-CUST-ACAD-051). */
 const MAX_GENERAL = 1000;
@@ -31,7 +32,7 @@ const MAX_PERSONAL = 400;
  */
 @Component({
   selector: 'sk-feedback-panel',
-  imports: [Button, Chip, EffectLine, Field, Input, YearSummaryEditor],
+  imports: [Button, Chip, DraftConflict, EffectLine, Field, Input, YearSummaryEditor],
   templateUrl: './feedback.panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -47,11 +48,12 @@ export class FeedbackPanel {
   protected readonly yearReport = LevelEvaluationMode.LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT;
   /** The child whose *Jahreszusammenfassung* is open; empty for none. */
   protected readonly opened = signal('');
-  protected readonly general = new DraftField(MAX_GENERAL, async (text) => {
-    const f = await this.api.saveFeedback(this.feedback().offeringId, text, []);
-    this.saved.emit(f);
-    return f.generalText;
-  });
+  protected readonly general = new DraftField(
+    MAX_GENERAL,
+    async (text, version) =>
+      generalOf(this.show(await this.api.saveFeedback(this.feedback().offeringId, { text, version }, []))),
+    async () => generalOf(await this.read()),
+  );
   private readonly fields = new Map<string, DraftField>();
   protected readonly rows = computed(() => this.feedback().rows.map((row) => ({ row, field: this.fieldOf(row) })));
 
@@ -59,8 +61,8 @@ export class FeedbackPanel {
     effect(() => {
       const f = this.feedback();
       untracked(() => {
-        this.general.fill(f.generalText);
-        for (const r of f.rows) this.fieldOf(r).fill(r.text);
+        this.general.fill(generalOf(f));
+        for (const r of f.rows) this.fieldOf(r).fill(sentencesOf(f, r.studentId));
       });
     });
   }
@@ -68,16 +70,30 @@ export class FeedbackPanel {
   private fieldOf(row: FeedbackRow): DraftField {
     let field = this.fields.get(row.studentId);
     if (!field) {
-      field = new DraftField(MAX_PERSONAL, async (text) => {
-        const f = await this.api.saveFeedback(this.feedback().offeringId, undefined, [
-          { studentId: row.studentId, text },
-        ]);
-        this.saved.emit(f);
-        return f.rows.find((r) => r.studentId === row.studentId)?.text ?? '';
-      });
+      const studentId = row.studentId;
+      field = new DraftField(
+        MAX_PERSONAL,
+        async (text, rowVersion) =>
+          sentencesOf(
+            this.show(
+              await this.api.saveFeedback(this.feedback().offeringId, undefined, [{ studentId, text, rowVersion }]),
+            ),
+            studentId,
+          ),
+        async () => sentencesOf(await this.read(), studentId),
+      );
       this.fields.set(row.studentId, field);
     }
     return field;
+  }
+
+  private read(): Promise<OfferingFeedback> {
+    return this.api.feedback(this.feedback().offeringId).then((f) => this.show(f));
+  }
+
+  private show(f: OfferingFeedback): OfferingFeedback {
+    this.saved.emit(f);
+    return f;
   }
 
   protected toggle(studentId: string): void {
@@ -86,6 +102,15 @@ export class FeedbackPanel {
 
   protected status(field: DraftField): string {
     const state = field.state();
-    return field.tooLong() || state === 'idle' ? '' : this.i18n.t(`epochs.fb.status.${state}`);
+    return field.tooLong() || field.other() || state === 'idle' ? '' : this.i18n.t(`epochs.fb.status.${state}`);
   }
+}
+
+function generalOf(f: OfferingFeedback): SavedText {
+  return { text: f.generalText, version: f.generalVersion };
+}
+
+function sentencesOf(f: OfferingFeedback, studentId: string): SavedText {
+  const row = f.rows.find((r) => r.studentId === studentId);
+  return { text: row?.text ?? '', version: row?.rowVersion ?? 0n };
 }

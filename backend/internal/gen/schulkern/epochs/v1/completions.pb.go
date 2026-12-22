@@ -1579,7 +1579,10 @@ func (x *RecordSelfModuleCompletionResponse) GetCompletion() *SelfModuleCompleti
 type GetMyCompletionsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The student; empty for the caller's own record.
-	StudentId     string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// An epoch of the school year to read (the link of a notice, slice 2F.10); empty for the current school year, in the summer the one that
+	// ended.
+	EpochId       string `protobuf:"bytes,2,opt,name=epoch_id,json=epochId,proto3" json:"epoch_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1617,6 +1620,13 @@ func (*GetMyCompletionsRequest) Descriptor() ([]byte, []int) {
 func (x *GetMyCompletionsRequest) GetStudentId() string {
 	if x != nil {
 		return x.StudentId
+	}
+	return ""
+}
+
+func (x *GetMyCompletionsRequest) GetEpochId() string {
+	if x != nil {
+		return x.EpochId
 	}
 	return ""
 }
@@ -1947,9 +1957,9 @@ type GetMyCompletionsResponse struct {
 	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	// Her first name.
 	FirstName string `protobuf:"bytes,2,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
-	// Her class today; empty for none.
+	// Her class today, for a school year that has ended on its last day; empty for none.
 	ClassName string `protobuf:"bytes,3,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
-	// Her coach of the day; empty for none.
+	// Her coach of that day; empty for none.
 	CoachName string `protobuf:"bytes,4,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
 	// The epochs of the school year that have started, oldest first.
 	Epochs []*MyEpochCompletions `protobuf:"bytes,5,rep,name=epochs,proto3" json:"epochs,omitempty"`
@@ -4602,10 +4612,11 @@ const file_schulkern_epochs_v1_completions_proto_rawDesc = "" +
 	"\"RecordSelfModuleCompletionResponse\x12I\n" +
 	"\n" +
 	"completion\x18\x01 \x01(\v2).schulkern.epochs.v1.SelfModuleCompletionR\n" +
-	"completion\"8\n" +
+	"completion\"S\n" +
 	"\x17GetMyCompletionsRequest\x12\x1d\n" +
 	"\n" +
-	"student_id\x18\x01 \x01(\tR\tstudentId\"\xad\x01\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x19\n" +
+	"\bepoch_id\x18\x02 \x01(\tR\aepochId\"\xad\x01\n" +
 	"\x10CompletionTotals\x12'\n" +
 	"\x0fenrolled_tenths\x18\x01 \x01(\x05R\x0eenrolledTenths\x12)\n" +
 	"\x10completed_tenths\x18\x02 \x01(\x05R\x0fcompletedTenths\x12\x18\n" +

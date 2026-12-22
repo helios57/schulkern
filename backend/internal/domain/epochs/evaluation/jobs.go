@@ -39,7 +39,7 @@ func (s *Service) Jobs() map[string]jobs.Handler {
 // backfill queues the jobs of every epoch as saving an epoch does; none for a day that has passed.
 func (s *Service) backfill(ctx context.Context, _ jobs.Job) error {
 	now := s.clock.Now()
-	if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return catalog.ScheduleCompletionJobs(ctx, tx, now) }); err != nil {
+	if err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return catalog.ScheduleCompletionJobs(ctx, tx, now, "") }); err != nil {
 		return jobs.Classify("database", err)
 	}
 	return nil
@@ -159,15 +159,15 @@ func (s *Service) remind(ctx context.Context, tx pgx.Tx, now time.Time, e catalo
 		}
 	}
 	for _, m := range selves {
-		var coach *string
-		if err := tx.QueryRow(ctx, `SELECT `+catalog.CoachSQL("$1::uuid", "$2::date")+`::text`, m.student, dayText(catalog.Day(now))).Scan(&coach); err != nil {
+		coach, err := catalog.CoachFor(ctx, tx, catalog.Day(now), e, m.student)
+		if err != nil {
 			return err
 		}
-		if coach == nil {
+		if coach == "" {
 			continue
 		}
 		if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindSelfCompletionOpen, SubjectKind: notify.SubjectStudent, SubjectID: m.student, RelatedID: m.selfModule,
-			Params: notify.Params{Before: number, After: m.title}}, *coach); err != nil {
+			Params: notify.Params{Before: number, After: m.title}}, coach); err != nil {
 			return err
 		}
 	}
@@ -199,21 +199,14 @@ func (s *Service) firstDay(ctx context.Context, tx pgx.Tx, now time.Time, e cata
 		if err != nil {
 			return err
 		}
-		var coach []string
+		var knows []string
 		if !before.student {
-			if err := tellStudentAndCoach(ctx, tx, b, now, planID, student, e.ID, e.Number, open); err != nil {
+			if knows, err = tellStudentAndCoach(ctx, tx, b, now, planID, student, e, open); err != nil {
 				return err
-			}
-			var id *string
-			if err := tx.QueryRow(ctx, `SELECT `+catalog.CoachSQL("$1::uuid", "$2::date")+`::text`, student, dayText(catalog.Day(now))).Scan(&id); err != nil {
-				return err
-			}
-			if id != nil {
-				coach = append(coach, *id)
 			}
 		}
 		if !before.parents {
-			if err := tellParents(ctx, tx, b, now, "", planID, student, e.ID, e.Number, open, coach...); err != nil {
+			if err := tellParents(ctx, tx, b, now, "", planID, student, e.ID, e.Number, open, knows...); err != nil {
 				return err
 			}
 		}

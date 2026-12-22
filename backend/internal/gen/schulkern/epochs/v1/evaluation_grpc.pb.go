@@ -53,10 +53,11 @@ type EvaluationServiceClient interface {
 	// Saves the reminders (the school admin; once per idempotency key): how many there are and their days. The jobs of every epoch are
 	// queued for the new days; a reminder that went out stays sent and none goes out for a day that has passed. A change is one audit
 	// row and a live event; nobody is told. Errors: INVALID_ARGUMENT "idempotency_key", "count" (outside 0 to 3), "first_days",
-	// "second_days" or "third_days" (outside 1 to 99, for a reminder the count holds).
+	// "second_days" or "third_days" (outside 1 to 99, for a reminder the count holds); ABORTED "stale" when row_version is not the saved
+	// one and the reminders differ from the saved ones.
 	SaveCompletionReminders(ctx context.Context, in *SaveCompletionRemindersRequest, opts ...grpc.CallOption) (*SaveCompletionRemindersResponse, error)
 	// How far the completions of a student's epoch are and whether her guardians were told: for her coach, the coach's deputy during her
-	// period and the school admin. Errors: INVALID_ARGUMENT "student_id" or "epoch_id" for a malformed ID; NOT_FOUND "epoch";
+	// period and the school admin; while the student is not enrolled (the summer) for those of the epoch's last day. Errors: INVALID_ARGUMENT "student_id" or "epoch_id" for a malformed ID; NOT_FOUND "epoch";
 	// PERMISSION_DENIED "coachee" for another teacher.
 	GetCompletionProgress(ctx context.Context, in *GetCompletionProgressRequest, opts ...grpc.CallOption) (*GetCompletionProgressResponse, error)
 	// *Eltern benachrichtigen*: tells the guardians with custody or academic view (never an information-only one) that the completions of
@@ -85,7 +86,8 @@ type EvaluationServiceClient interface {
 	// "general_text" (more than 1000 characters after trimming spaces), "text" (more than 400), "student" (malformed, twice or no
 	// participant) or "entries" (nothing to save); NOT_FOUND "offering"; PERMISSION_DENIED "offering" for another teacher and
 	// "permission denied" for every other role; FAILED_PRECONDITION "sheet_level" for a participant with a completion sheet, and for the
-	// general part of an offering without a participant on a feedback level.
+	// general part of an offering without a participant on a feedback level; ABORTED "stale" when another person saved a part since the
+	// caller read it and it differs from the one sent: nothing is saved then.
 	SaveOfferingFeedback(ctx context.Context, in *SaveOfferingFeedbackRequest, opts ...grpc.CallOption) (*SaveOfferingFeedbackResponse, error)
 	// The feedback of the offerings a student attends in an epoch, read-only, for her coach, every teacher and the school admin; none while
 	// her level has completion sheets. Errors: INVALID_ARGUMENT "student_id" or "epoch_id"; NOT_FOUND "epoch"; PERMISSION_DENIED
@@ -101,7 +103,8 @@ type EvaluationServiceClient interface {
 	// person changes the text, its last writer is told in the same transaction; the family never is. Errors: INVALID_ARGUMENT
 	// "idempotency_key", "student_id", "module_id", "academic_year_id" or "text" (more than 1000 characters after trimming spaces);
 	// NOT_FOUND "summary"; PERMISSION_DENIED "summary" for another teacher and "permission denied" for every other role;
-	// FAILED_PRECONDITION "no_year_summary" and "summary_closed" outside its time.
+	// FAILED_PRECONDITION "no_year_summary" and "summary_closed" outside its time; ABORTED "stale" when another person saved a different
+	// text since the caller read it.
 	SaveYearSummary(ctx context.Context, in *SaveYearSummaryRequest, opts ...grpc.CallOption) (*SaveYearSummaryResponse, error)
 }
 
@@ -246,10 +249,11 @@ type EvaluationServiceServer interface {
 	// Saves the reminders (the school admin; once per idempotency key): how many there are and their days. The jobs of every epoch are
 	// queued for the new days; a reminder that went out stays sent and none goes out for a day that has passed. A change is one audit
 	// row and a live event; nobody is told. Errors: INVALID_ARGUMENT "idempotency_key", "count" (outside 0 to 3), "first_days",
-	// "second_days" or "third_days" (outside 1 to 99, for a reminder the count holds).
+	// "second_days" or "third_days" (outside 1 to 99, for a reminder the count holds); ABORTED "stale" when row_version is not the saved
+	// one and the reminders differ from the saved ones.
 	SaveCompletionReminders(context.Context, *SaveCompletionRemindersRequest) (*SaveCompletionRemindersResponse, error)
 	// How far the completions of a student's epoch are and whether her guardians were told: for her coach, the coach's deputy during her
-	// period and the school admin. Errors: INVALID_ARGUMENT "student_id" or "epoch_id" for a malformed ID; NOT_FOUND "epoch";
+	// period and the school admin; while the student is not enrolled (the summer) for those of the epoch's last day. Errors: INVALID_ARGUMENT "student_id" or "epoch_id" for a malformed ID; NOT_FOUND "epoch";
 	// PERMISSION_DENIED "coachee" for another teacher.
 	GetCompletionProgress(context.Context, *GetCompletionProgressRequest) (*GetCompletionProgressResponse, error)
 	// *Eltern benachrichtigen*: tells the guardians with custody or academic view (never an information-only one) that the completions of
@@ -278,7 +282,8 @@ type EvaluationServiceServer interface {
 	// "general_text" (more than 1000 characters after trimming spaces), "text" (more than 400), "student" (malformed, twice or no
 	// participant) or "entries" (nothing to save); NOT_FOUND "offering"; PERMISSION_DENIED "offering" for another teacher and
 	// "permission denied" for every other role; FAILED_PRECONDITION "sheet_level" for a participant with a completion sheet, and for the
-	// general part of an offering without a participant on a feedback level.
+	// general part of an offering without a participant on a feedback level; ABORTED "stale" when another person saved a part since the
+	// caller read it and it differs from the one sent: nothing is saved then.
 	SaveOfferingFeedback(context.Context, *SaveOfferingFeedbackRequest) (*SaveOfferingFeedbackResponse, error)
 	// The feedback of the offerings a student attends in an epoch, read-only, for her coach, every teacher and the school admin; none while
 	// her level has completion sheets. Errors: INVALID_ARGUMENT "student_id" or "epoch_id"; NOT_FOUND "epoch"; PERMISSION_DENIED
@@ -294,7 +299,8 @@ type EvaluationServiceServer interface {
 	// person changes the text, its last writer is told in the same transaction; the family never is. Errors: INVALID_ARGUMENT
 	// "idempotency_key", "student_id", "module_id", "academic_year_id" or "text" (more than 1000 characters after trimming spaces);
 	// NOT_FOUND "summary"; PERMISSION_DENIED "summary" for another teacher and "permission denied" for every other role;
-	// FAILED_PRECONDITION "no_year_summary" and "summary_closed" outside its time.
+	// FAILED_PRECONDITION "no_year_summary" and "summary_closed" outside its time; ABORTED "stale" when another person saved a different
+	// text since the caller read it.
 	SaveYearSummary(context.Context, *SaveYearSummaryRequest) (*SaveYearSummaryResponse, error)
 	mustEmbedUnimplementedEvaluationServiceServer()
 }

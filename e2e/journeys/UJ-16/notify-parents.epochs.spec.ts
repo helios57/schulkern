@@ -59,8 +59,10 @@ test.describe('UJ-16 Eltern benachrichtigen', () => {
     const w = await noraRecorded(server, mail, newPage);
     const lukas = await newPage();
     await useSession(lukas, 'lukas');
-    const nora = await signedIn(newPage, server, mail, seed.people.nora.email);
-    const mirjam = await signedIn(newPage, server, mail, seed.people.mirjam.email);
+    const [nora, mirjam] = await Promise.all([
+      signedIn(newPage, server, mail, seed.people.nora.email),
+      signedIn(newPage, server, mail, seed.people.mirjam.email),
+    ]);
     const before = { nora: await noticeList(nora), lukas: await noticeList(lukas), mirjam: await noticeList(mirjam) };
 
     await lukas.goto(`/coachees?student=${w.studentIds.nora}&epoch=${w.world.epoch}`);
@@ -92,8 +94,10 @@ test.describe('UJ-16 Eltern benachrichtigen', () => {
 
     // On the first day of Epoch 3 nobody gets a second notice for Epoch 2.
     await onTheDay(server, EPOCH3_FIRST_DAY);
-    const noraLater = await signedIn(newPage, server, mail, seed.people.nora.email);
-    const mirjamLater = await signedIn(newPage, server, mail, seed.people.mirjam.email);
+    const [noraLater, mirjamLater] = await Promise.all([
+      signedIn(newPage, server, mail, seed.people.nora.email),
+      signedIn(newPage, server, mail, seed.people.mirjam.email),
+    ]);
     expect(done(await noticeList(noraLater))).toHaveLength(1);
     expect(done(await noticeList(mirjamLater))).toEqual([TOLD]);
   });

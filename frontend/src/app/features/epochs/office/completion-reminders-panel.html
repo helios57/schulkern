@@ -68,7 +68,14 @@
         <p class="sk-help sk-m0">{{ i18n.t('epochs.rem.defaults') }}</p>
         @if (saveFailed()) {
           <p class="sk-error sk-m0" role="alert" data-e2e="settings.reminders.failed">
-            {{ i18n.t('epochs.rem.failed.save') }}
+            {{ stale() ? i18n.t('epochs.rem.failed.stale') : i18n.t('epochs.rem.failed.save') }}
+            @if (stale()) {
+              @for (row of rows(); track row.label) {
+                <span class="sk-block" data-e2e="settings.reminders.now">{{ row.label }}: {{ row.text }}</span>
+              } @empty {
+                <span class="sk-block" data-e2e="settings.reminders.now">{{ i18n.t('epochs.rem.none') }}</span>
+              }
+            }
           </p>
         }
         <div class="sk-actions">

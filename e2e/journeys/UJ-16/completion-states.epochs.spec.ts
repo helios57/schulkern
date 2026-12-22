@@ -259,8 +259,10 @@ test.describe('UJ-16 completion states', () => {
     // No warning, no reason, no notice for these entries, although the closing week is over.
     await expect(s.petra.getByTestId('cmp.reason')).toHaveCount(0);
     await server.quiesce();
-    expect(await noticeCount(s.nora, server)).toBe(before.nora);
-    expect(await noticeCount(s.mirjam, server)).toBe(before.mirjam);
+    // Only the notice of Epoche 3's first day reached them meanwhile (UJ-15.E32).
+    expect(await noticeCount(s.nora, server)).toBe(before.nora + 1);
+    expect(await noticeCount(s.mirjam, server)).toBe(before.mirjam + 1);
+    expect((await noticeTexts(s.nora))[0]).toContain('Die Abschlüsse der Epoche 2 sind eingetragen');
   });
 
   test('after Bitte abmelden neither the teacher nor the child removes the enrolment, a teacher of another module cannot set the status @UJ-16.E40', async ({

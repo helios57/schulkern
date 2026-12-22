@@ -257,6 +257,32 @@ func YearByID(ctx context.Context, db DB, id string) (y Year, ok bool, err error
 	return y, true, nil
 }
 
+// SchoolYearOf finds the school year that counts on a day for what is done or still open: the one that holds the day; in the summer,
+// when no year does, the one that ended last, else the next one; ok is false without any.
+func SchoolYearOf(ctx context.Context, db DB, day time.Time) (y Year, ok bool, err error) {
+	err = db.QueryRow(ctx, `
+		SELECT academic_year_id::text, lower(period), upper(period) - 1 FROM academic_years
+		ORDER BY period @> $1::date DESC, lower(period) <= $1::date DESC, CASE WHEN lower(period) <= $1::date THEN lower(period) END DESC, lower(period)
+		LIMIT 1`, day.Format(time.DateOnly)).Scan(&y.ID, &y.First, &y.Last)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Year{}, false, nil
+	}
+	if err != nil {
+		return Year{}, false, fmt.Errorf("epochs: reading the school year: %w", err)
+	}
+	return y, true, nil
+}
+
+// SchoolDay is the day whose enrolments count when an epoch that has begun is read: the day itself, or in the summer, when nobody is
+// enrolled, the last day of the school year that ended last.
+func SchoolDay(ctx context.Context, db DB, day time.Time) (time.Time, error) {
+	y, ok, err := SchoolYearOf(ctx, db, day)
+	if err == nil && ok && day.After(y.Last) {
+		return y.Last, nil
+	}
+	return day, err
+}
+
 // NextYear is the school year after cur (the first that begins after cur's last day); ok is false without one.
 func NextYear(ctx context.Context, db DB, cur Year) (y Year, ok bool, err error) {
 	err = db.QueryRow(ctx, `

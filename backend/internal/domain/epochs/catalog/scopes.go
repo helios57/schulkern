@@ -24,6 +24,32 @@ func CoachSQL(student, day string) string {
 	         ORDER BY lower(se.active_period) DESC LIMIT 1)`
 }
 
+// CoachDay is the day whose coach (CoachSQL) looks after what an epoch left open for a student: the day itself while she is enrolled on
+// it, else the last day of the epoch (slice 2F.10): the enrolments end with the school year, and the completions of its last epoch are
+// recorded and told in the summer.
+func CoachDay(ctx context.Context, db DB, day time.Time, e Epoch, student string) (time.Time, error) {
+	var enrolled bool
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND active_period @> $2::date)`,
+		student, day.Format(time.DateOnly)).Scan(&enrolled); err != nil {
+		return day, err
+	}
+	if enrolled || day.Before(e.Last) {
+		return day, nil
+	}
+	return e.Last, nil
+}
+
+// CoachFor is the coach of CoachDay, "" for none.
+func CoachFor(ctx context.Context, db DB, day time.Time, e Epoch, student string) (string, error) {
+	d, err := CoachDay(ctx, db, day, e, student)
+	if err != nil {
+		return "", err
+	}
+	var coach string
+	err = db.QueryRow(ctx, `SELECT coalesce(`+CoachSQL("$1::uuid", "$2::date")+`::text, '')`, student, d.Format(time.DateOnly)).Scan(&coach)
+	return coach, err
+}
+
 // CircleOf lists the accounts of a student's circle: her own, her guardians' and her coach's of today
 // (CoachSQL), for the notice and the live event of a personal offering. Only guardians with custody or
 // academic view and not info-only count (PROFILES §3, *Family*), by their link of today.

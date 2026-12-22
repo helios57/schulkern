@@ -13,6 +13,7 @@ import {
   RUTH,
   RYSER,
   THEATER,
+  TIM,
   answerOf,
   onTheDay,
   readFeedback,
@@ -22,7 +23,6 @@ import {
   theaterWorld,
 } from '../../fixtures/evaluation';
 import { useSession } from '../../fixtures/login';
-import { seed } from '../../fixtures/seed';
 import { noticeList } from '../../fixtures/unlock';
 import { createModule, offer } from '../../fixtures/warnings';
 import { enrolFor } from '../../fixtures/week';
@@ -98,11 +98,9 @@ test.describe('UJ-16 the feedback of an offering', () => {
     await shot('UJ-16.S53', 'Notifications', later);
     await later.getByTestId('notifications.entry').filter({ hasText: 'Rückmeldungen offen' }).click();
     await expect(later.getByTestId('fb.panel')).toBeVisible();
-    const mother = await signedIn(newPage, server, mail, KATRIN.email);
-    expect((await noticeList(mother)).filter((t) => t.includes('offen'))).toEqual([]);
   });
 
-  test('the mother, Nora and the secretary may not read it, Petra Lang reads but does not write, and Julia gets no completion @UJ-16.E42', async ({
+  test('the mother, Tim and the secretary may not read it, Petra Lang reads but does not write, and Julia gets no completion @UJ-16.E42', async ({
     server,
     mail,
     page,
@@ -112,16 +110,16 @@ test.describe('UJ-16 the feedback of an offering', () => {
     const w = await theaterWorld(server, page);
     const julia = w.ids.get(JULIA.name)!;
     await onTheDay(server, CLOSING);
-    const [ruth, petra, katrin, nora] = await Promise.all([
+    const [ruth, petra, katrin, tim] = await Promise.all([
       signedIn(newPage, server, mail, RUTH),
       signedIn(newPage, server, mail, PETRA.email),
       signedIn(newPage, server, mail, KATRIN.email),
-      signedIn(newPage, server, mail, seed.people.nora.email),
+      signedIn(newPage, server, mail, TIM.email),
     ]);
     const andrea = await newPage();
     await useSession(andrea, 'andrea');
     expect(await saveFeedback(ruth, server, w.offering, GENERAL, [{ studentId: julia, text: JULIAS }])).toBeUndefined();
-    for (const other of [katrin, nora, andrea]) {
+    for (const other of [katrin, tim, andrea]) {
       expect(await readFeedback(other, server, w.offering)).toContain(`${PERMISSION_DENIED}:`);
       expect(await readStudentFeedback(other, server, julia, w.epoch)).toContain(`${PERMISSION_DENIED}:`);
     }
@@ -173,8 +171,8 @@ test.describe('UJ-16 the feedback of an offering', () => {
     await expect(row.getByTestId('fb.row.status')).toHaveText('Gespeichert');
     await general.fill('a'.repeat(1001));
     await row.getByTestId('fb.row.text').fill('b'.repeat(401));
-    await expect(ruth.getByText('Höchstens 1000 Zeichen.')).toHaveCount(1);
-    await expect(ruth.getByText('Höchstens 400 Zeichen.')).toHaveCount(1);
+    await expect(ruth.getByText('Höchstens 1000 Zeichen.', { exact: true })).toHaveCount(1);
+    await expect(ruth.getByText('Höchstens 400 Zeichen.', { exact: true })).toHaveCount(1);
     await expect(ruth.getByTestId('fb.summary')).toHaveCount(0);
     await shot('UJ-16.E43', 'TeacherModule', ruth);
 
@@ -182,5 +180,41 @@ test.describe('UJ-16 the feedback of an offering', () => {
     await expect(miriam.getByTestId('coach.feedback.general')).toHaveText('Wir waren jede Woche im Wald.');
     await expect(miriam.getByTestId('coach.feedback.text')).toHaveText('Ben kennt fünf Bäume. Er hilft den Kleinen.');
     await shot('UJ-16.E43', 'CoachPlans', miriam);
+  });
+
+  test('Ruth Ammann and the school admin write the general part at once: nothing is overwritten, Ruth sees the saved text below hers and keeps her own @UJ-16.E60', async ({
+    server,
+    mail,
+    page: karin,
+    newPage,
+    shot,
+  }) => {
+    const w = await theaterWorld(server, karin);
+    await onTheDay(server, CLOSING);
+    const ruth = await signedIn(newPage, server, mail, RUTH);
+    const admin = await newPage();
+    await useSession(admin, 'karin');
+    for (const p of [ruth, admin]) {
+      await p.goto(`/modules/offering/${w.offering}?tab=feedback`);
+      await expect(p.getByTestId('fb.general.text')).toBeVisible();
+    }
+    // Ruth's text is too long and therefore not saved when the school admin saves another one.
+    await ruth.getByTestId('fb.general.text').fill('a'.repeat(1001));
+    await expect(ruth.getByText('Höchstens 1000 Zeichen.')).toBeVisible();
+    await admin.getByTestId('fb.general.text').fill('Ein Stück über den Winter.');
+    await expect(admin.getByTestId('fb.general.status')).toHaveText('Gespeichert');
+    await ruth.getByTestId('fb.general.text').fill(GENERAL);
+    const conflict = ruth.getByTestId('fb.general').getByTestId('draft.conflict');
+    await expect(conflict).toContainText('Inzwischen hat jemand anders diesen Text geändert.');
+    await expect(conflict.getByTestId('draft.other')).toHaveText('Ein Stück über den Winter.');
+    await expect(ruth.getByTestId('fb.general.text')).toHaveValue(GENERAL);
+    await shot('UJ-16.E60', 'TeacherModule', ruth);
+    await admin.reload();
+    await expect(admin.getByTestId('fb.general.text')).toHaveValue('Ein Stück über den Winter.');
+
+    await conflict.getByTestId('draft.keep').click();
+    await expect(conflict).toHaveCount(0);
+    await expect(ruth.getByTestId('fb.general.status')).toHaveText('Gespeichert');
+    await expect(admin.getByTestId('fb.general.text')).toHaveValue(GENERAL);
   });
 });

@@ -205,14 +205,34 @@ func (s *Service) GetMyEvaluation(ctx context.Context, req *epochsv1.GetMyEvalua
 	return &epochsv1.GetMyEvaluationResponse{Completions: has}, nil
 }
 
-// HasCompletions tells whether the student has completion sheets today or in an epoch of the school year that has started.
+// levelModes reads the evaluation of every level that has one of its own.
+func levelModes(ctx context.Context, db catalog.DB) (map[string]string, error) {
+	rows, err := db.Query(ctx, `SELECT level_id::text, mode FROM level_evaluations`)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	var level, mode string
+	_, err = pgx.ForEachRow(rows, []any{&level, &mode}, func() error {
+		out[level] = mode
+		return nil
+	})
+	return out, err
+}
+
+// HasCompletions tells whether the student has completion sheets today or in an epoch of the school year
+// (in the summer the one that ended) that has started.
 func HasCompletions(ctx context.Context, db catalog.DB, now time.Time, student string) (bool, error) {
 	today := catalog.Day(now)
-	m, err := modesOn(ctx, db, today, today, student)
+	day, err := catalog.SchoolDay(ctx, db, today)
+	if err != nil {
+		return false, err
+	}
+	m, err := modesOn(ctx, db, day, day, today, student)
 	if err != nil || !m.Feedback(student) {
 		return err == nil, err
 	}
-	year, ok, err := catalog.YearOf(ctx, db, today)
+	year, ok, err := catalog.SchoolYearOf(ctx, db, today)
 	if err != nil || !ok {
 		return false, err
 	}

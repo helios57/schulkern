@@ -163,14 +163,15 @@ func (s *site) saveEpoch(number, moveFirst int) {
 	if err != nil {
 		s.t.Fatal(err)
 	}
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	d := &epochsv1.EpochDates{FirstDay: catalog.DateProto(e.First.AddDate(0, 0, moveFirst)), LastDay: catalog.DateProto(e.Last),
 		EnrolmentFirstDay: catalog.DateProto(e.EnrolFirst), EnrolmentLastDay: catalog.DateProto(e.EnrolLast), EnrolmentClosesAt: e.ClosesAt,
 		ClosingFirstDay: catalog.DateProto(e.ClosingFirst), ClosingLastDay: catalog.DateProto(e.ClosingLast)}
-	if _, err := catalog.NewService(s.pool, s.clock, log).SaveEpoch(s.staff(authz.RoleSchoolAdmin), &epochsv1.SaveEpochRequest{IdempotencyKey: key(), Id: e.ID, Dates: d}); err != nil {
+	if _, err := catalog.NewService(s.pool, s.clock, quietLog()).SaveEpoch(s.staff(authz.RoleSchoolAdmin), &epochsv1.SaveEpochRequest{IdempotencyKey: key(), Id: e.ID, Dates: d}); err != nil {
 		s.t.Fatal(err)
 	}
 }
+
+func quietLog() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }
 
 func key() string { return uuid.New().String() }
 
@@ -181,11 +182,17 @@ func says(err error) string { return status.Convert(err).Message() }
 // offering creates and releases an offering of a module in Epoch 2 and enrols the students as the school admin does.
 func (s *site) offering(module string, weekday, first, last int, students ...string) string {
 	s.t.Helper()
+	return s.offeringIn(s.epoch(2), module, weekday, first, last, students...)
+}
+
+// offeringIn is offering in another epoch.
+func (s *site) offeringIn(epoch, module string, weekday, first, last int, students ...string) string {
+	s.t.Helper()
 	admin := s.staff(authz.RoleSchoolAdmin)
 	made, err := s.off.CreateOffering(admin, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(),
 		TeacherId: s.id(`SELECT owner_user_id::text FROM modules WHERE title = $1`, module),
 		ModuleId:  s.id(`SELECT module_id::text FROM modules WHERE title = $1`, module),
-		Fields:    &epochsv1.OfferingFields{EpochId: s.epoch(2), Weekday: int32(weekday), FirstWindow: int32(first), LastWindow: int32(last)}})
+		Fields:    &epochsv1.OfferingFields{EpochId: epoch, Weekday: int32(weekday), FirstWindow: int32(first), LastWindow: int32(last)}})
 	if err != nil {
 		s.t.Fatalf("offering %s: %v", module, err)
 	}
@@ -208,8 +215,13 @@ func (s *site) teacherOf(offering string) string {
 // selfModule inserts an approved self module of a student in Epoch 2.
 func (s *site) selfModule(student string) string {
 	s.t.Helper()
+	return s.selfModuleIn(student, s.epoch(2))
+}
+
+func (s *site) selfModuleIn(student, epoch string) string {
+	s.t.Helper()
 	return s.id(`INSERT INTO self_modules (student_id, epoch_id, title, workload_ws, state, submitted_at, decided_at, created_at, updated_at)
-		VALUES ($1::uuid, $2::uuid, 'Solar-Wetterstation', 1.5, 'APPROVED', $3, $3, $3, $3) RETURNING self_module_id::text`, student, s.epoch(2), s.clock.Now())
+		VALUES ($1::uuid, $2::uuid, 'Solar-Wetterstation', 1.5, 'APPROVED', $3, $3, $3, $3) RETURNING self_module_id::text`, student, epoch, s.clock.Now())
 }
 
 const (

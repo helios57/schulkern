@@ -157,7 +157,7 @@ func (r Relations) ClassTeacherOf(studentID string) bool { return r.ClassMembers
 
 // StudentSight are the facts that decide whether a person may still see a student today: her own
 // account is the student's, she is linked to the student as a guardian (any rights), or the student
-// is enrolled at the school today.
+// is enrolled at the school today (in the summer between two school years: at the end of the past one).
 type StudentSight struct {
 	Own, Guardian, Enrolled bool
 }

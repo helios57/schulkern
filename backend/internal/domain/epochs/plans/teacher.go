@@ -170,9 +170,14 @@ func (t *TeacherService) GetTeacherWeek(ctx context.Context, req *epochsv1.GetTe
 }
 
 // completionsToRecord lists the offerings the caller teaches whose closing week has begun and that still have confirmed
-// participants without a completion (slice 2F.2; UJ-16.S11), the oldest epoch first; study time has no sheet (slice 2F.10), and a
+// participants without a completion (slice 2F.2; UJ-16.S11), the oldest epoch first, of the current school year (in the summer the one that
+// ended); study time has no sheet (slice 2F.10), and a
 // participant on a feedback level neither (slice 2F.12).
 func completionsToRecord(ctx context.Context, db catalog.DB, teacher string, now time.Time) ([]*epochsv1.CompletionToRecord, error) {
+	year, ok, err := catalog.SchoolYearOf(ctx, db, catalog.Day(now))
+	if err != nil || !ok {
+		return nil, err
+	}
 	rows, err := db.Query(ctx, `
 		SELECT o.offering_id::text, m.title || coalesce(' · ' || o.group_label, ''), e.epoch_id::text, pl.student_id::text
 		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id JOIN epochs e ON e.epoch_id = o.epoch_id
@@ -181,7 +186,8 @@ func completionsToRecord(ctx context.Context, db catalog.DB, teacher string, now
 		JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
 		WHERE o.status = 'RELEASED' AND m.kind <> 'STUDY_TIME' AND lower(e.closing_week) <= $2::date AND mc.enrolment_id IS NULL
-		ORDER BY e.number, m.title, coalesce(o.group_label, ''), o.offering_id`, teacher, catalog.Day(now).Format(time.DateOnly))
+		  AND e.academic_year_id = $3::uuid
+		ORDER BY e.number, m.title, coalesce(o.group_label, ''), o.offering_id`, teacher, catalog.Day(now).Format(time.DateOnly), year.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -220,6 +226,23 @@ func completionsToRecord(ctx context.Context, db catalog.DB, teacher string, now
 	return out, nil
 }
 
+// offeringEpoch is the epoch of an offering a teacher opens: one of the current school year (epochOf), or one of a school year that ended
+// (over), whose completions and feedback are still entered in the summer (slice 2F.10, UJ-16.E61).
+func offeringEpoch(ctx context.Context, db catalog.DB, now time.Time, id string) (e catalog.Epoch, over bool, err error) {
+	if e, err = epochByID(ctx, db, now, id); err != nil {
+		return e, false, err
+	}
+	year, ok, err := catalog.YearByID(ctx, db, e.YearID)
+	if err != nil {
+		return e, false, err
+	}
+	if ok && year.Last.Before(catalog.Day(now)) {
+		return e, true, nil
+	}
+	e, err = epochOf(ctx, db, now, id)
+	return e, false, err
+}
+
 // GetTeacherOffering reads one offering with its participants and the decisions waiting. Every teacher reads every
 // offering (slice 2D.12; ADR-27, *Every teacher reads every student's school data*), a personal one included; only
 // its teachers and the school admin act, and the others get `read_only` (every decision stays refused by
@@ -247,9 +270,14 @@ func (t *TeacherService) GetTeacherOffering(ctx context.Context, req *epochsv1.G
 	} else if err != nil {
 		return nil, s.done("reading the offering", err)
 	}
-	e, err := epochOf(ctx, s.pool, now, epochID)
+	e, over, err := offeringEpoch(ctx, s.pool, now, epochID)
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
+	}
+	// The class and the coach of the day, after the school year those of the epoch's last day.
+	day := catalog.Day(now)
+	if over {
+		day = e.Last
 	}
 	out := &epochsv1.GetTeacherOfferingResponse{Epoch: catalog.EpochProto(e, now), ReadOnly: readOnly}
 	list, err := teacherOfferings(ctx, s.pool, e.ID, "", req.GetOfferingId())
@@ -273,7 +301,7 @@ func (t *TeacherService) GetTeacherOffering(ctx context.Context, req *epochsv1.G
 		LEFT JOIN classes c ON c.class_id = se.class_id
 		WHERE en.offering_id = $1::uuid AND en.status IN ('CONFIRMED', 'REQUESTED', 'WAITLISTED')
 		ORDER BY en.status = 'CONFIRMED' DESC, c.name, st.last_name, st.first_name, st.student_id`,
-		req.GetOfferingId(), catalog.Day(now).Format(time.DateOnly))
+		req.GetOfferingId(), day.Format(time.DateOnly))
 	if err != nil {
 		return nil, s.done("listing the participants", err)
 	}
@@ -285,6 +313,10 @@ func (t *TeacherService) GetTeacherOffering(ctx context.Context, req *epochsv1.G
 		return &x, err
 	}); err != nil {
 		return nil, s.done("listing the participants", err)
+	}
+	if over {
+		// Nothing is enrolled, decided or removed in a school year that ended; its sheets and feedback stay open for late entries.
+		return out, nil
 	}
 	// A trial row carries the actions *Definitiv einschreiben* and *Ausschreiben* for who decides it: the student's coach (also
 	// her deputy) and the school admin always, a teacher of the offering while the plan is not confirmed (slice 2F.8).

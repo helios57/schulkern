@@ -53,13 +53,15 @@ export class MyCompletionsPage {
 
   protected readonly data = signal<GetMyCompletionsResponse | undefined>(undefined);
   protected readonly failed = signal(false);
-  /** The epoch the person picked (its number); 0 for the latest that has started. */
-  private readonly picked = signal(Number(inject(ActivatedRoute).snapshot.queryParamMap.get('epoch') ?? 0));
+  /** The epoch of the notice she came from (`?epoch=<ID>`): the page shows its school year; empty for the current one. */
+  private readonly asked = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('epoch') ?? '');
+  /** The epoch the person picked (its ID); empty for the latest that has started. */
+  private readonly picked = signal(this.asked());
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
 
   protected readonly epochs = computed(() => this.data()?.epochs ?? []);
   protected readonly current = computed<MyEpochCompletions | undefined>(
-    () => this.epochs().find((e) => e.epoch?.number === this.picked()) ?? this.epochs().at(-1),
+    () => this.epochs().find((e) => e.epoch?.id === this.picked()) ?? this.epochs().at(-1),
   );
   /** The child a guardian looks at. */
   protected readonly child = computed(() => this.plan.children().find((c) => c.studentId === this.plan.child()));
@@ -220,8 +222,8 @@ export class MyCompletionsPage {
     });
   }
 
-  protected pickEpoch(n: number): void {
-    this.picked.set(n);
+  protected pickEpoch(id: string): void {
+    this.picked.set(id);
     this.opened.set('');
   }
 
@@ -245,7 +247,8 @@ export class MyCompletionsPage {
   protected selectChild(studentId: string): void {
     if (studentId === this.plan.child()) return;
     this.plan.child.set(studentId);
-    this.picked.set(0);
+    this.asked.set('');
+    this.picked.set('');
     this.opened.set('');
     this.data.set(undefined);
     void this.load();
@@ -254,7 +257,7 @@ export class MyCompletionsPage {
   private async load(): Promise<void> {
     try {
       await this.plan.ensureChildren();
-      this.data.set(await this.api.mine(this.plan.child()));
+      this.data.set(await this.api.mine(this.plan.child(), this.asked()));
       this.failed.set(false);
     } catch (e) {
       console.warn('the completions did not load', e);

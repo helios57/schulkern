@@ -67,6 +67,12 @@ type row struct {
 	student                                     Student
 }
 
+// schoolDaySQL is the day whose enrolments decide what staff may see: the day $2, or in the summer, when no school year holds it and nobody
+// is enrolled, the last day of the school year that ended last. A coach told in July of the completions of the last epoch finds the
+// notice (UJ-16.S55).
+const schoolDaySQL = `SELECT CASE WHEN EXISTS (SELECT 1 FROM academic_years y WHERE y.period @> $2::date) THEN $2::date
+	ELSE coalesce((SELECT max(upper(y.period)) - 1 FROM academic_years y WHERE upper(y.period) <= $2::date), $2::date) END`
+
 // load reads the reader's stored entries, newest first; with ids only those.
 func load(ctx context.Context, db DB, userID string, today time.Time, ids []string) ([]row, error) {
 	filter := ""
@@ -83,7 +89,7 @@ func load(ctx context.Context, db DB, userID string, today time.Time, ids []stri
 		       coalesce(st.user_id = n.user_id, false),
 		       EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id)
 		               WHERE sg.student_id = st.student_id AND g.user_id = n.user_id AND sg.valid_period @> $2::date),
-		       EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = st.student_id AND e.active_period @> $2::date)
+		       EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = st.student_id AND e.active_period @> (`+schoolDaySQL+`))
 		FROM notifications n
 		LEFT JOIN users a ON a.user_id = n.actor_user_id
 		LEFT JOIN students st ON st.student_id = CASE WHEN n.subject_kind = 'STUDENT' THEN n.subject_id ELSE n.related_id END

@@ -45,13 +45,16 @@ test.describe('UJ-17 the reminders of open completions', () => {
     await shot('UJ-17.S91', 'SettingsSchool');
     expect(await newestAudit(page)).toContain('Erinnerungen an offene Abschlüsse');
 
-    await onTheDay(server, '2026-12-23T06:00:00+01:00');
-    await onTheDay(server, FIRST_REMINDER);
+    // One reminder on the day of the setting, and none more on the day of the default.
     const lukas = await newPage();
     await useSession(lukas, 'lukas');
-    expect((await noticeList(lukas)).filter((t) => t.includes('offen:'))).toEqual([
-      '2 Abschlüsse offen: Holzwerkstatt II (Epoche 2)',
-    ]);
+    const reminders = async () => (await noticeList(lukas)).filter((t) => t.includes('offen: Holzwerkstatt II'));
+    await onTheDay(server, '2026-12-22T23:00:00+01:00');
+    expect(await reminders()).toEqual([]);
+    for (const instant of ['2026-12-23T06:00:00+01:00', FIRST_REMINDER]) {
+      await onTheDay(server, instant);
+      expect(await reminders()).toEqual(['2 Abschlüsse offen: Holzwerkstatt II (Epoche 2)']);
+    }
   });
 
   test('0 days are refused next to the field and nothing is saved; none stops the reminders; the secretary and Lukas cannot save @UJ-17.E91', async ({

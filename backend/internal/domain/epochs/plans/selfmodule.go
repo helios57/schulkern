@@ -568,13 +568,21 @@ func (c *SelfModuleService) GetSelfModule(ctx context.Context, req *epochsv1.Get
 		return nil, s.done("reading the self module", err)
 	}
 	// Whoever may read the student's plan reads her self module: herself, her guardians, her coach, the office.
-	_, canAct, staff, err := studentFor(ctx, s.pool, now, p, m.StudentId)
-	if err != nil {
-		return nil, s.done("finding the student", err)
-	}
 	e, err := epochByID(ctx, s.pool, now, m.EpochId)
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
+	}
+	_, canAct, staff, err := studentFor(ctx, s.pool, now, p, m.StudentId)
+	if status.Code(err) == codes.PermissionDenied {
+		// While she is not enrolled (the summer) her coach of the epoch's last day records the completion here (slice 2F.10).
+		var ok bool
+		if ok, err = coachOfEpoch(ctx, s.pool, now, p, m.StudentId, e); err == nil && !ok {
+			err = status.Error(codes.PermissionDenied, "student")
+		}
+		canAct, staff = false, true
+	}
+	if err != nil {
+		return nil, s.done("finding the student", err)
 	}
 	out := &epochsv1.GetSelfModuleResponse{SelfModule: m, Epoch: catalog.EpochProto(e, now),
 		CanAct: canAct && (!staff || p.Roles.Has(authz.RoleSchoolAdmin))}
@@ -606,6 +614,19 @@ func (c *SelfModuleService) GetSelfModule(ctx context.Context, req *epochsv1.Get
 		return nil, s.done("reading the clashes", err)
 	}
 	return out, nil
+}
+
+// coachOfEpoch tells whether the caller is the coach who looks after what the epoch left open for the student (catalog.CoachDay), or that
+// coach's deputy.
+func coachOfEpoch(ctx context.Context, db catalog.DB, now time.Time, p session.Principal, student string, e catalog.Epoch) (bool, error) {
+	if !p.Roles.Has(authz.RoleTeacher) {
+		return false, nil
+	}
+	day, err := catalog.CoachDay(ctx, db, catalog.Day(now), e, student)
+	if err != nil {
+		return false, err
+	}
+	return asCoach(ctx, db, day, student, p.UserID)
 }
 
 // pendingSelfModules lists the proposals the caller may decide in the epochs: those of her coachees, for the

@@ -2,6 +2,7 @@ package evaluation_test
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -53,7 +54,14 @@ func (w yearWorld) on(day time.Time) {
 }
 
 func (w yearWorld) save(ctx context.Context, student, text string) (*epochsv1.YearSummary, error) {
-	r, err := w.svc.SaveYearSummary(ctx, &epochsv1.SaveYearSummaryRequest{IdempotencyKey: key(), StudentId: student, ModuleId: w.module, AcademicYearId: w.year, Text: text})
+	// As the screen sends it: with the version that holds now.
+	return w.saveAt(ctx, student, text, int64(w.n(`SELECT coalesce((SELECT row_version FROM year_summaries
+		WHERE student_id = $1::uuid AND module_id = $2::uuid AND academic_year_id = $3::uuid), 0)`, student, w.module, w.year)))
+}
+
+func (w yearWorld) saveAt(ctx context.Context, student, text string, version int64) (*epochsv1.YearSummary, error) {
+	r, err := w.svc.SaveYearSummary(ctx, &epochsv1.SaveYearSummaryRequest{IdempotencyKey: key(), StudentId: student, ModuleId: w.module, AcademicYearId: w.year, Text: text,
+		RowVersion: version})
 	return r.GetSummary(), err
 }
 
@@ -86,7 +94,7 @@ func TestYearSummary(t *testing.T) {
 	}
 	k := key()
 	for range 2 {
-		r, err := w.svc.SaveYearSummary(w.coach, &epochsv1.SaveYearSummaryRequest{IdempotencyKey: k, StudentId: w.ben, ModuleId: w.module, AcademicYearId: w.year, Text: "Ben hat grossen Mut gezeigt."})
+		r, err := w.svc.SaveYearSummary(w.coach, &epochsv1.SaveYearSummaryRequest{IdempotencyKey: k, StudentId: w.ben, ModuleId: w.module, AcademicYearId: w.year, Text: "Ben hat grossen Mut gezeigt.", RowVersion: 1})
 		if err != nil || !r.Summary.Changed || r.Summary.UpdatedByName != "Daniel Ryser" || r.Summary.WrittenByName != "Ruth Ammann" {
 			t.Fatalf("changed by the coach: %v %v", r, err)
 		}
@@ -181,7 +189,8 @@ func TestYearSummaryRefused(t *testing.T) {
 	}
 }
 
-// The teacher and the coach who save at the same moment each see the other's text: exactly one of them tells the other, and one text stays.
+// The teacher and the coach who save the first text at the same moment: one stays, the other one is refused as stale and nobody is told; saved
+// again on the text that holds, it goes through and tells the first writer.
 func TestYearSummaryWrittenByTwoAtOnce(t *testing.T) {
 	w := newYear(t)
 	for round := range 6 {
@@ -189,12 +198,40 @@ func TestYearSummaryWrittenByTwoAtOnce(t *testing.T) {
 		w.exec(`DELETE FROM notifications WHERE kind = $1`, evaluation.KindYearSummaryChanged)
 		errs := make([]error, 2)
 		var wg sync.WaitGroup
-		for i, ctx := range []context.Context{w.author, w.coach} {
-			wg.Go(func() { _, errs[i] = w.save(ctx, w.ben, []string{"von der Lehrperson", "vom Coach"}[i]) })
+		ctxs, texts := []context.Context{w.author, w.coach}, []string{"von der Lehrperson", "vom Coach"}
+		for i := range ctxs {
+			wg.Go(func() { _, errs[i] = w.saveAt(ctxs[i], w.ben, texts[i], 0) })
 		}
 		wg.Wait()
-		if errs[0] != nil || errs[1] != nil || w.all(evaluation.KindYearSummaryChanged) != 1 {
+		won := slices.Index(errs, nil)
+		if won < 0 || code(errs[1-won]) != codes.Aborted || says(errs[1-won]) != "stale" || w.all(evaluation.KindYearSummaryChanged) != 0 {
 			t.Fatalf("round %d: %v, %d notices", round, errs, w.all(evaluation.KindYearSummaryChanged))
+		}
+		if got, err := w.read(w.author, w.ben); err != nil || got.Text != texts[won] || got.RowVersion != 1 {
+			t.Fatalf("round %d: %v %v", round, got, err)
+		}
+		if _, err := w.saveAt(ctxs[1-won], w.ben, texts[1-won], 1); err != nil || w.all(evaluation.KindYearSummaryChanged) != 1 {
+			t.Fatalf("round %d, on what holds: %v, %d notices", round, err, w.all(evaluation.KindYearSummaryChanged))
+		}
+	}
+}
+
+// A child who left before the year's last day keeps her year summary: her last level of the year decides.
+func TestYearSummaryOfAChildWhoLeft(t *testing.T) {
+	w := newYear(t)
+	if _, err := w.save(w.author, w.ben, "Ben war mutig."); err != nil {
+		t.Fatal(err)
+	}
+	left := w.first.AddDate(0, 0, 10)
+	w.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), $2::date) WHERE student_id = $1::uuid AND active_period @> $2::date`,
+		w.ben, left.Format(time.DateOnly))
+	for _, on := range []time.Time{left, w.last} {
+		w.on(on)
+		if got, err := w.read(w.author, w.ben); err != nil || got.Text != "Ben war mutig." || !got.CanEdit {
+			t.Errorf("%s: %v %v", on.Format(time.DateOnly), got, err)
+		}
+		if r, err := w.svc.GetStudentFeedback(w.outsider, &epochsv1.GetStudentFeedbackRequest{StudentId: w.ben, EpochId: w.epoch(2)}); err != nil || len(r.Summaries) != 1 {
+			t.Errorf("%s, in the plan: %v %v", on.Format(time.DateOnly), r, err)
 		}
 	}
 }
@@ -258,7 +295,10 @@ func TestEvaluationReadsThatFail(t *testing.T) {
 	}
 	feedbackRead := func() error { _, err := w.feedbackOf(w.author, w.offering); return err }
 	general := "x"
-	feedbackSave := func() error { _, err := w.write(w.author, w.offering, &general, says1(w.ben, general)); return err }
+	feedbackSave := func() error {
+		_, err := w.writeAt(w.author, w.offering, &general, 0, says1(w.ben, general))
+		return err
+	}
 	summary := func() error { _, err := w.read(w.author, w.ben); return err }
 	list := func() error { _, err := w.svc.ListLevelEvaluations(w.admin, nil); return err }
 	for _, c := range []struct {

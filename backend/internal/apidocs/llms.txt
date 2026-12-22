@@ -228,7 +228,7 @@
 
 ### EvaluationService
 
-- /api/v1/schulkern.epochs.v1.EvaluationService/GetCompletionProgress  [read only; roles TEACHER,SCHOOL_ADMIN]: How far the completions of a student's epoch are and whether her guardians were told: for her coach, the coach's deputy during her period and the school admin.
+- /api/v1/schulkern.epochs.v1.EvaluationService/GetCompletionProgress  [read only; roles TEACHER,SCHOOL_ADMIN]: How far the completions of a student's epoch are and whether her guardians were told: for her coach, the coach's deputy during her period and the school admin; while the student is not enrolled (the summer) for those ...
 - /api/v1/schulkern.epochs.v1.EvaluationService/GetCompletionReminders  [read only; every role]: The reminders of open completions as the school set them, or the defaults (three: 7 days after the closing week, 14 days after the first, 7 days before the next epoch).
 - /api/v1/schulkern.epochs.v1.EvaluationService/GetMyEvaluation  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Whether a student has completions (*Meine Abschlüsse*): false on a feedback level.
 - /api/v1/schulkern.epochs.v1.EvaluationService/GetOfferingFeedback  [read only; roles TEACHER,SCHOOL_ADMIN]: The feedback of a released offering: the general part and one row per participant on a feedback level, for every teacher and the school admin; can_write is set for the offering's teachers and the school admin.

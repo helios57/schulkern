@@ -87,6 +87,17 @@ func (c *CoachService) coachee(ctx context.Context, db people.Querier, p session
 	return name, class, nil
 }
 
+// readingDay is the day whose coach reads the plans of an epoch: now, or in the summer, when nobody is enrolled, the last day of the school
+// year for an epoch that has begun (catalog.SchoolDay, slice 2F.10): the coach tells the parents of the last epoch then. Nothing is
+// changed on that day: the plans of the past school year are read-only.
+func (c *CoachService) readingDay(ctx context.Context, now time.Time, e catalog.Epoch) (time.Time, error) {
+	day, err := catalog.SchoolDay(ctx, c.s.pool, catalog.Day(now))
+	if err != nil || day.Equal(catalog.Day(now)) || e.First.After(day) {
+		return now, err
+	}
+	return day, nil
+}
+
 // ListCoachees lists the caller's coachees with the state of their plan for an epoch.
 func (c *CoachService) ListCoachees(ctx context.Context, req *epochsv1.ListCoacheesRequest) (*epochsv1.ListCoacheesResponse, error) {
 	p, err := principal(ctx)
@@ -102,15 +113,20 @@ func (c *CoachService) ListCoachees(ctx context.Context, req *epochsv1.ListCoach
 	if out.Epochs, err = epochChoices(ctx, c.s.pool, now); err != nil {
 		return nil, c.s.done("listing the epochs", err)
 	}
-	// Each list holds only the students authz lets her act for as their coach today (authz.Relations.CoachOf).
-	ids, err := coacheeIDs(ctx, c.s.pool, now, p.UserID)
+	// Each list holds only the students authz lets her act for as their coach today (authz.Relations.CoachOf); in the summer, for an
+	// epoch that has begun, those at the end of the school year (readingDay).
+	day, err := c.readingDay(ctx, now, e)
+	if err != nil {
+		return nil, c.s.done("finding the school year", err)
+	}
+	ids, err := coacheeIDs(ctx, c.s.pool, day, p.UserID)
 	if err != nil {
 		return nil, c.s.done("listing the coachees", err)
 	}
 	allowed := func(list []*epochsv1.Coachee) []*epochsv1.Coachee {
 		return slices.DeleteFunc(list, func(x *epochsv1.Coachee) bool { _, ok := slices.BinarySearch(ids, x.StudentId); return !ok })
 	}
-	if out.Coachees, err = c.coacheesOf(ctx, p.UserID, e.ID, now); err != nil {
+	if out.Coachees, err = c.coacheesOf(ctx, p.UserID, e.ID, day); err != nil {
 		return nil, c.s.done("listing the coachees", err)
 	}
 	out.Coachees = allowed(out.Coachees)
@@ -136,7 +152,7 @@ func (c *CoachService) ListCoachees(ctx context.Context, req *epochsv1.ListCoach
 	}
 	for _, x := range list {
 		d := &epochsv1.DeputyCoachees{CoachUserId: x.coach, CoachName: x.name, LastDay: catalog.DateProto(x.last)}
-		if d.Coachees, err = c.coacheesOf(ctx, x.coach, e.ID, now); err != nil {
+		if d.Coachees, err = c.coacheesOf(ctx, x.coach, e.ID, day); err != nil {
 			return nil, c.s.done("listing the coachees", err)
 		}
 		d.Coachees = allowed(d.Coachees)
@@ -276,12 +292,16 @@ func (c *CoachService) GetCoacheePlan(ctx context.Context, req *epochsv1.GetCoac
 		return nil, err
 	}
 	now := c.s.clock.Now()
-	if _, _, err := c.coachee(ctx, c.s.pool, p, now, req.GetStudentId()); err != nil {
-		return nil, c.s.done("finding the coachee", err)
-	}
 	e, err := epochByID(ctx, c.s.pool, now, req.GetEpochId())
 	if err != nil {
 		return nil, c.s.done("finding the epoch", err)
+	}
+	day, err := c.readingDay(ctx, now, e)
+	if err != nil {
+		return nil, c.s.done("finding the school year", err)
+	}
+	if _, _, err := c.coachee(ctx, c.s.pool, p, day, req.GetStudentId()); err != nil {
+		return nil, c.s.done("finding the coachee", err)
 	}
 	out, err := planView(ctx, c.s.pool, now, req.GetStudentId(), e)
 	if err != nil {

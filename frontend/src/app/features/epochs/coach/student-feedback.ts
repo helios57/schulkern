@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { GetStudentFeedbackResponse, YearSummary } from '../../../../gen/schulkern/epochs/v1/evaluation';
 import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
@@ -8,6 +18,7 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { EvaluationApi } from '../evaluation/evaluation.api';
 import { MAX_SUMMARY, summaryBy } from '../evaluation/year-summary';
+import { isStale } from '../teacher/draft-field';
 
 /**
  * *Rückmeldungen* of the offerings a student on a feedback level attends in an epoch, read-only (board CoachPlans, slice 2F.12;
@@ -41,6 +52,10 @@ export class StudentFeedbackCard {
   protected readonly tooLong = computed(() => [...this.draft().trim()].length > MAX_SUMMARY);
   protected readonly saving = signal(false);
   protected readonly failed = signal(false);
+  /** Another person saved the text meanwhile: hers stays in the field, the saved one shows below it, and the next *Speichern* replaces it. */
+  protected readonly stale = signal(false);
+  /** The version the typed text is based on. */
+  private version = 0n;
 
   constructor() {
     effect(() => {
@@ -51,8 +66,16 @@ export class StudentFeedbackCard {
         this.editing.set('');
       });
     });
+    const texts = this.api.follow(
+      {
+        offering: (id) => this.data()?.offerings.some((o) => o.offeringId === id) ?? true,
+        student: (id) => id === this.studentId(),
+      },
+      inject(DestroyRef),
+    );
     effect(() => {
       this.api.changes();
+      texts();
       const [student, epoch] = [this.studentId(), this.epochId()];
       untracked(() => void this.load(student, epoch));
     });
@@ -64,7 +87,9 @@ export class StudentFeedbackCard {
 
   protected edit(y: YearSummary): void {
     this.draft.set(y.text);
+    this.version = y.rowVersion;
     this.failed.set(false);
+    this.stale.set(false);
     this.editing.set(y.moduleId);
   }
 
@@ -72,7 +97,7 @@ export class StudentFeedbackCard {
     if (this.saving() || this.tooLong()) return;
     this.saving.set(true);
     try {
-      const saved = await this.api.saveSummary(y.studentId, y.moduleId, y.academicYearId, this.draft());
+      const saved = await this.api.saveSummary(y, this.draft(), this.version);
       this.data.update((d) =>
         d ? { ...d, summaries: d.summaries.map((s) => (s.moduleId === saved.moduleId ? saved : s)) } : d,
       );
@@ -80,6 +105,11 @@ export class StudentFeedbackCard {
     } catch (e) {
       console.warn('the year summary did not save', e);
       this.failed.set(true);
+      this.stale.set(isStale(e));
+      if (isStale(e)) {
+        await this.load(this.studentId(), this.epochId());
+        this.version = this.data()?.summaries.find((s) => s.moduleId === y.moduleId)?.rowVersion ?? this.version;
+      }
     } finally {
       this.saving.set(false);
     }

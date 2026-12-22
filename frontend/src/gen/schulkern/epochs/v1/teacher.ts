@@ -1944,7 +1944,8 @@ export const TeacherServiceDefinition = {
      * One released offering with its participants and its enrolments. Errors: INVALID_ARGUMENT "offering_id" for
      * a malformed id; NOT_FOUND "offering" for an offering that does not exist or is not RELEASED (a draft or
      * cancelled one). A teacher who does not teach the offering gets it with read_only set; no
-     * PERMISSION_DENIED of its own.
+     * PERMISSION_DENIED of its own. An offering of a school year that ended comes with its participants and without actions
+     * (nothing pending, can_enrol false), for the completions and the feedback entered in the summer.
      */
     getTeacherOffering: {
       name: "GetTeacherOffering",

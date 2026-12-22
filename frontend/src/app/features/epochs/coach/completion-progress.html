@@ -2,7 +2,7 @@
   @if (p.due) {
     <section class="sk-card sk-vstack" aria-labelledby="co-done" data-e2e="coach.done">
       <div class="sk-cluster">
-        <h3 class="sk-h3 sk-m0 sk-grow" id="co-done">{{ i18n.t('epochs.done.title', { epoch: p.epochNumber }) }}</h3>
+        <h3 class="sk-h3 sk-m0" id="co-done">{{ i18n.t('epochs.done.title', { epoch: p.epochNumber }) }}</h3>
         @if (p.open > 0) {
           <span skChip data-e2e="coach.done.chip"
             ><sk-icon name="clock" />{{ i18n.t('epochs.done.chip.open', { n: p.open }) }}</span

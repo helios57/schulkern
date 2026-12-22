@@ -25,12 +25,10 @@ const ProgressEventType = "schulkern.epochs.v1.CompletionProgressChanged"
 // The batch carries the actor, who is never told.
 func Settle(ctx context.Context, tx pgx.Tx, batch *notify.Batch, now time.Time, planID string) error {
 	var student, epoch string
-	var number int
 	var told bool
 	if err := tx.QueryRow(ctx, `
-		SELECT pl.student_id::text, pl.epoch_id::text, e.number, pl.completions_notified_at IS NOT NULL
-		FROM epoch_plans pl JOIN epochs e ON e.epoch_id = pl.epoch_id WHERE pl.plan_id = $1::uuid FOR UPDATE OF pl`, planID).
-		Scan(&student, &epoch, &number, &told); err != nil {
+		SELECT student_id::text, epoch_id::text, completions_notified_at IS NOT NULL FROM epoch_plans WHERE plan_id = $1::uuid FOR UPDATE`, planID).
+		Scan(&student, &epoch, &told); err != nil {
 		return err
 	}
 	if told {
@@ -47,7 +45,7 @@ func Settle(ctx context.Context, tx pgx.Tx, batch *notify.Batch, now time.Time, 
 	if len(list) == 0 || openOf(list) > 0 {
 		return nil
 	}
-	if err := tellStudentAndCoach(ctx, tx, batch, now, planID, student, epoch, number, 0); err != nil {
+	if _, err := tellStudentAndCoach(ctx, tx, batch, now, planID, student, e, 0); err != nil {
 		return err
 	}
 	return progressChanged(ctx, tx, now, student, epoch)
@@ -72,18 +70,22 @@ func doneNotice(student, epoch string, number, open int) notify.Notice {
 	return n
 }
 
-// tellStudentAndCoach writes the notice to the student and her coach of today and marks the plan.
-func tellStudentAndCoach(ctx context.Context, tx pgx.Tx, batch *notify.Batch, now time.Time, planID, student, epoch string, number, open int) error {
+// tellStudentAndCoach writes the notice to the student and her coach (catalog.CoachFor), marks the plan and returns whom it told.
+func tellStudentAndCoach(ctx context.Context, tx pgx.Tx, batch *notify.Batch, now time.Time, planID, student string, e catalog.Epoch, open int) ([]string, error) {
+	coach, err := catalog.CoachFor(ctx, tx, catalog.Day(now), e, student)
+	if err != nil {
+		return nil, err
+	}
 	var to []string
-	if err := tx.QueryRow(ctx, `SELECT array_remove(ARRAY[(SELECT user_id::text FROM students WHERE student_id = $1::uuid), `+
-		catalog.CoachSQL("$1::uuid", "$2::date")+`::text], NULL)`, student, dayText(catalog.Day(now))).Scan(&to); err != nil {
-		return err
+	if err := tx.QueryRow(ctx, `SELECT array_remove(ARRAY[(SELECT user_id::text FROM students WHERE student_id = $1::uuid), NULLIF($2, '')], NULL)`,
+		student, coach).Scan(&to); err != nil {
+		return nil, err
 	}
-	if _, err := batch.Add(ctx, tx, doneNotice(student, epoch, number, open), to...); err != nil {
-		return err
+	if _, err := batch.Add(ctx, tx, doneNotice(student, e.ID, e.Number, open), to...); err != nil {
+		return nil, err
 	}
-	_, err := tx.Exec(ctx, `UPDATE epoch_plans SET completions_notified_at = $2 WHERE plan_id = $1::uuid`, planID, now)
-	return err
+	_, err = tx.Exec(ctx, `UPDATE epoch_plans SET completions_notified_at = $2 WHERE plan_id = $1::uuid`, planID, now)
+	return to, err
 }
 
 // guardian is a guardian *Eltern benachrichtigen* tells.

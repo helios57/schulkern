@@ -1,6 +1,5 @@
 import { ModuleKind } from '../../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { expect, test } from '../../fixtures';
-import { withRpc } from '../../fixtures/catalog';
 import {
   FAILED_PRECONDITION,
   JULIA,
@@ -18,12 +17,12 @@ import {
   type TheaterWorld,
 } from '../../fixtures/evaluation';
 import type { Server } from '../../fixtures/harness';
-import { useSession } from '../../fixtures/login';
 import type { Mail } from '../../fixtures/mail';
 import { noticeList } from '../../fixtures/unlock';
 import { createModule, epochOf, offer } from '../../fixtures/warnings';
 import { enrolFor } from '../../fixtures/week';
 import { PETRA } from '../../fixtures/weekplans';
+import { setYearPlanning } from '../../fixtures/year-planning';
 import type { Page } from '@playwright/test';
 
 // UJ-16.S54, E44 (slice 2F.13, feature epochs, boards TeacherModule, CoachPlans and Notifications; REQ-CUST-ACAD-052): in the school
@@ -64,12 +63,10 @@ async function yearWorld(server: Server, office: Page, mail: Mail, newPage: () =
     });
     await enrolFor(admin, t.ids.get('Ben Aeschlimann')!, wald);
     year = await schoolYearOf(admin);
+    // The enrolment of the whole school year is open, so Epoch 4 takes Julia on the day of the journey.
+    await setYearPlanning(admin, '2026-10-01');
+    await enrolFor(admin, t.ids.get(JULIA.name)!, fourth);
   });
-  // The window of Epoch 4 is open in February; the school admin enrols Julia then.
-  await onTheDay(server, '2027-02-01T09:00:00+01:00');
-  const admin = await newPage();
-  await useSession(admin, 'karin');
-  await withRpc(admin, server, (rpc) => enrolFor(rpc, w.ids.get(JULIA.name)!, fourth));
   await onTheDay(server, '2027-04-20T09:00:00+02:00');
   const ruth = await signedIn(newPage, server, mail, RUTH);
   const studentId = w.ids.get(JULIA.name)!;
@@ -120,6 +117,7 @@ test.describe('UJ-16 the year summary of an offering', () => {
     // Live in Ruth's open editor, and one notice for her.
     await expect(ruth.getByTestId('ys.text')).toHaveValue(CHANGED);
     await expect(ruth.getByTestId('ys.by')).toHaveText('geändert von Daniel Ryser');
+    await expect(ruth.getByTestId('ys.tells')).toContainText('Daniel Ryser wird informiert');
     await server.quiesce();
     const told = `Daniel Ryser hat deine Jahreszusammenfassung für ${JULIA.name} (${THEATER}) geändert.`;
     expect((await noticeList(ruth)).filter((t) => t.includes('Jahreszusammenfassung'))).toEqual([told]);
