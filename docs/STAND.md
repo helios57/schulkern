@@ -35,6 +35,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Ein freigegebenes Angebot bleibt änderbar: Wird Zeit, Raum oder Lehrperson geändert, werden alle Eingeschriebenen, ihre Eltern und Coaches automatisch informiert.
 - Die Schulleitung sagt ein Angebot auch mit Eingeschriebenen ab oder teilt einzelne Schüler:innen in ein anderes Angebot um; alle Betroffenen werden informiert, ein bestätigter Plan bleibt bestätigt.
 - Wird die Platzzahl erhöht, rücken Wartende automatisch nach.
+- Die Modulform lässt sich beim Angebot für diese eine Epoche ändern, auch mit Eingeschriebenen; das Modul ist die Vorlage.
 - Die Schulleitung sieht den ganzen Katalog und kann Ausnahmen begründet freigeben.
 
 ### Epochen: Plan zusammenstellen (Schüler:innen, Eltern)
@@ -45,6 +46,9 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Entfernen innerhalb des Anmeldefensters, mit *Rückgängig*.
 - Eigene Module vorschlagen.
 - Eltern sehen *Meine Woche* ihres Kindes.
+- **Wer einschreibt**, stellt die Schule pro Stufe ein: das Kind, auch seine Eltern oder nur der Coach. Schreibt nur der Coach ein, bekommt die Familie eine Mitteilung, wenn der Plan bestätigt ist.
+- **Eigener Text in der Lernzeit:** Die Schüler:in schreibt für die Epoche oder für eine Woche, woran sie arbeitet; der Text steht im Wochenplan und auf dem Ausdruck.
+- Der Stundenplan aller Angebote zeigt, wo die Schüler:in eingeschrieben ist.
 
 ### Epochen: Coaching
 

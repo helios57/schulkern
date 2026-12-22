@@ -2,6 +2,12 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: feedback of the head of the partner school on enrolment and the week plan (issues 215, 423 and 425 to 432)
+
+Who enrols is set for each level: the student, her parents or only the coach; where only the coach enrols, the family hears once when the plan is confirmed and once per change after that. In the study time the student writes what she works on, for the epoch or for one week; it stands in the week plan and prints. The timetable of all offerings marks her own enrolments with a word and a sign, also for the parents and in the PDF. The *Modulform* is chosen at the offering, the module is only the template; with enrolments the form names who falls below the target hours.
+
+Fixed: a module that begins over noon stands in the week; nothing of another demo person stays on the screen; the search of an epoch finds every offering; the replacement chosen is the one enrolled in; the menu marks one entry; the arrow back leads to the page she came from.
+
 ## 2026-12-22: messages, stand-ins, push and the calendar of a child (issues 267, 271, 274 and 283)
 
 The feature `comm`: families and the school write to each other about a child. Messages wait for the end of a teacher's quiet hours, the office and finance answer together, files go with them, and whoever loses the right reads nothing any more. A teacher writes to the participants of her offerings, and the server leaves out of every photo where and when it was taken. A teacher who is away names a colleague who reads and answers for her until the last day; families get an automatic answer in their language. Every notice that is mailed at once can come as a push on one device, without a name (not on the demo). The calendar of a child stands as agenda, week and month, with the same entries in the subscription (migrations 0300 to 0303).
