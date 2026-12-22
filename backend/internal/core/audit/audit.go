@@ -117,6 +117,14 @@ const (
 	// after the filter and the number of rows as JSON).
 	ClassListExported Action = "CLASS_LIST_EXPORTED"
 
+	// The actions of slices 9B.5 and 9B.6.
+
+	// PhoneListExported: the telephone list as a PDF (subject the school, field "phone_list", after the site, the level and the number of
+	// children as JSON; never a name or a number).
+	PhoneListExported Action = "PHONE_LIST_EXPORTED"
+	// ContactRoleSet: what a guardian is to a student (related_id), field "contact_role", before and after the names of the roles.
+	ContactRoleSet Action = "CONTACT_ROLE_SET"
+
 	// The actions of slice 1C.3.
 
 	// AdminRecovered: the operator recovered a school admin with `schulkern recover-admin` (no actor;

@@ -52,6 +52,14 @@
             · {{ i18n.t('people.person.report.what') }}
           </dd>
         }
+        @if (p.mobile) {
+          <dt>{{ i18n.t('people.field.mobile') }}</dt>
+          <dd>
+            <a class="sk-pd-contact sk-num" [href]="`tel:${p.mobile}`" data-e2e="people.read.mobile">{{
+              formatPhone(p.mobile)
+            }}</a>
+          </dd>
+        }
         <dt>{{ i18n.t('people.field.email') }}</dt>
         <dd class="sk-wrap-anywhere" data-e2e="people.read.email">
           @if (p.email) {

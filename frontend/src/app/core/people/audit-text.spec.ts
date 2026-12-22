@@ -1,6 +1,9 @@
+import { TestBed } from '@angular/core/testing';
 import { AuditEntry, PersonKind } from '../../../gen/schulkern/core/v1/people';
 import { Role } from '../../../gen/schulkern/core/v1/session';
+import { I18n } from '../i18n/i18n';
 import { ACTION_GROUPS, AuditText, BOM, auditCsv } from './audit-text';
+import { peopleDictionary } from './people.i18n';
 
 /** The key and its parameters, so a test sees which text an entry gets. */
 const keys = {
@@ -393,5 +396,72 @@ describe('the texts of the audit trail', () => {
     );
     expect(lines[1]).toContain('"\'=HYPERLINK(""x"")"');
     expect(lines[2]).toBe('');
+  });
+});
+
+// Slice 9B.5, REQ-CUST-GOV-049 to -051; UJ-17.S122, S123, S124, E123.
+describe('the entries about the telephone list', () => {
+  it('say in words what was exported, set and saved, never whom the list held', async () => {
+    const i18n = TestBed.inject(I18n);
+    await i18n.use('de-CH');
+    await i18n.register('people', peopleDictionary);
+    const text = new AuditText(i18n);
+    const cases: [object, string][] = [
+      [
+        { action: 'PHONE_LIST_EXPORTED', after: '{"site":"Spielhausen","level":"Mittelstufe","children":9,"of":9}' },
+        'Telefonliste als PDF: Spielhausen · Mittelstufe · 9 Kinder',
+      ],
+      [
+        { action: 'PHONE_LIST_EXPORTED', after: '{"children":1,"of":55}' },
+        'Telefonliste als PDF: ganze Schule · 1 von 55 Kindern',
+      ],
+      [
+        { action: 'PHONE_LIST_EXPORTED', after: '{"level":"Oberstufe","children":1,"of":1}' },
+        'Telefonliste als PDF: Oberstufe · 1 Kind',
+      ],
+      [
+        { action: 'CONTACT_ROLE_SET', subjectName: 'Reto Wyss', relatedName: 'Mael Wyss', after: 'Vater' },
+        'Reto Wyss ist für Mael Wyss: Vater',
+      ],
+      [
+        {
+          action: 'CONTACT_ROLE_SET',
+          subjectName: 'Reto Wyss',
+          relatedName: 'Mael Wyss',
+          before: 'Vater',
+          after: 'Beistand',
+        },
+        'Reto Wyss ist für Mael Wyss: Beistand (vorher Vater)',
+      ],
+      [
+        { action: 'CONTACT_ROLE_SET', subjectName: 'Reto Wyss', relatedName: 'Mael Wyss', before: 'Vater' },
+        'Reto Wyss hat für Mael Wyss keine Rolle mehr (vorher Vater)',
+      ],
+      [
+        { action: 'SETTINGS_CHANGED', field: 'contact_role', after: 'Gotte' },
+        'Rolle der Bezugspersonen: Gotte hinzugefügt',
+      ],
+      [
+        { action: 'SETTINGS_CHANGED', field: 'contact_role', before: 'Gotte' },
+        'Rolle der Bezugspersonen: Gotte entfernt',
+      ],
+      [
+        { action: 'SETTINGS_CHANGED', field: 'contact_role', before: 'Mutter', after: 'Mama' },
+        'Rolle der Bezugspersonen: Mutter → Mama',
+      ],
+      [
+        { action: 'SETTINGS_CHANGED', field: 'contact_role_order', after: 'Vater, Mutter' },
+        'Reihenfolge der Rollen: Vater, Mutter',
+      ],
+      [
+        { action: 'SETTINGS_CHANGED', field: 'contact_list_children', after: 'own_site' },
+        'Listen: Lehrpersonen sehen nur die Kinder ihrer Standorte',
+      ],
+      [
+        { action: 'SETTINGS_CHANGED', field: 'contact_list_children', after: 'all' },
+        'Listen: Lehrpersonen sehen alle Kinder der Schule',
+      ],
+    ];
+    for (const [o, want] of cases) expect(text.change(AuditEntry.fromPartial(o))).toBe(want);
   });
 });

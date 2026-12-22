@@ -469,6 +469,16 @@ var rpcRules = map[string]Action{
 	"/schulkern.meals.v1.MealImportService/ApplyMealImport":     ActionMealsSettings,
 	"/schulkern.meals.v1.MealService/GetKitchenDay":             ActionKitchen,
 	// Whom the school calls (slice 6A.1): the guardians with custody keep the list; the service decides about the student.
+	// The telephone list and the class list (slices 9B.5, 9B.6): every teacher and the office; the roles of the contact persons: the office;
+	// who sees which children: the school admin.
+	"/schulkern.core.v1.ContactListService/GetPhoneList":                ActionContactLists,
+	"/schulkern.core.v1.ContactListService/SetListScope":                ActionContactLists,
+	"/schulkern.core.v1.ContactListService/ExportPhoneList":             ActionContactLists,
+	"/schulkern.core.v1.ContactListService/GetContactPersons":           ActionContactRoles,
+	"/schulkern.core.v1.ContactListService/SetGuardianRole":             ActionContactRoles,
+	"/schulkern.core.v1.ContactListService/GetContactRoles":             ActionContactRoles,
+	"/schulkern.core.v1.ContactListService/SaveContactRoles":            ActionContactRoles,
+	"/schulkern.core.v1.ContactListService/SaveContactListSettings":     ActionSettings,
 	"/schulkern.core.v1.EmergencyContactService/ListEmergencyContacts":  ActionContactsRead,
 	"/schulkern.core.v1.EmergencyContactService/SaveEmergencyContact":   ActionContactsWrite,
 	"/schulkern.core.v1.EmergencyContactService/MoveEmergencyContact":   ActionContactsWrite,

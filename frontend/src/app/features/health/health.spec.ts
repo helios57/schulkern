@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Observable, of } from 'rxjs';
 import { vi } from 'vitest';
+import { PhoneKind } from '../../../gen/schulkern/core/v1/people';
 import { EmergencyContact, SaveEmergencyContactRequest } from '../../../gen/schulkern/core/v1/contacts';
 import { MyChild } from '../../../gen/schulkern/core/v1/family';
 import { Role } from '../../../gen/schulkern/core/v1/session';
@@ -99,6 +100,12 @@ async function render<T>(
       const input = at(id) as HTMLInputElement;
       input.value = text;
       input.dispatchEvent(new Event('input'));
+      await settle();
+    },
+    choose: async (id: string, label: string) => {
+      const select = at(id) as HTMLSelectElement;
+      select.selectedIndex = [...select.options].findIndex((o) => o.text === label);
+      select.dispatchEvent(new Event('change'));
       await settle();
     },
     children: () => [...el.querySelectorAll<HTMLElement>('[data-e2e="health.child"]')],
@@ -420,6 +427,7 @@ describe('Gesundheit und Notfall', () => {
 });
 
 describe('Notfallkontakte', () => {
+  const roles = [{ id: 'g', name: 'Grossmutter' }];
   const contact = (id: string, guardian: boolean) =>
     EmergencyContact.fromPartial({ id, name: id, guardian, phones: ['+41790001122'] });
 
@@ -427,7 +435,7 @@ describe('Notfallkontakte', () => {
     let list = { rowVersion: 1n, contacts: [contact('Mirjam', true)] };
     const sent: SaveEmergencyContactRequest[] = [];
     const page = await render(ContactsCard, {
-      contactList: () => Promise.resolve({ list, canEdit: true }),
+      contactList: () => Promise.resolve({ list, canEdit: true, roles }),
       saveContact: (request: SaveEmergencyContactRequest) => {
         sent.push(request);
         if (request.rowVersion < list.rowVersion) return refused(GrpcStatus.ABORTED, 'stale');
@@ -439,6 +447,7 @@ describe('Notfallkontakte', () => {
     await page.click('health.contacts.add');
     await page.type('health.contacts.form.name', 'Ruth');
     await page.type('health.contacts.form.phone', '044 000 33 44');
+    await page.choose('health.contacts.form.role', 'Grossmutter');
     list = { rowVersion: 2n, contacts: [contact('Mirjam', true), contact('Paul', false)] };
     await page.click('health.contacts.form.save');
     expect(page.typed('health.contacts.form.name')).toBe('Ruth');
@@ -449,16 +458,55 @@ describe('Notfallkontakte', () => {
     expect(page.all('health.contact.name')).toEqual(['Mirjam', 'Paul', 'Ruth']);
   });
 
+  // REQ-CUST-GOV-051: a role of the school or the family's own words, and what each number is.
+  it('asks for a role, takes the words of the family instead, and says what a number is', async () => {
+    const own = EmergencyContact.fromPartial({
+      id: 'x',
+      name: 'Paul',
+      relationship: 'Götti',
+      phones: ['+41440003344'],
+      phoneKinds: [PhoneKind.PHONE_KIND_WORK],
+      email: 'paul@example.ch',
+    });
+    const sent: SaveEmergencyContactRequest[] = [];
+    const list = { rowVersion: 1n, contacts: [own] };
+    const page = await render(ContactsCard, {
+      contactList: () => Promise.resolve({ list, canEdit: true, roles }),
+      saveContact: (request: SaveEmergencyContactRequest) => {
+        sent.push(request);
+        return request.email === 'kein' ? refused(GrpcStatus.INVALID_ARGUMENT, 'email') : Promise.resolve(list);
+      },
+    });
+    expect(page.text('health.contact.meta')).toBe('Götti · +41 44 000 33 44 · paul@example.ch');
+    await page.click('health.contact.edit');
+    expect(page.typed('health.contacts.form.relationship')).toBe('Götti');
+    await page.type('health.contacts.form.relationship', ' ');
+    await page.type('health.contacts.form.phone2', '079 000 33 44');
+    await page.click('health.contacts.form.save');
+    expect(page.text('health.contacts.form')).toContain('Bitte eine Rolle wählen.');
+    await page.choose('health.contacts.form.role', 'Grossmutter');
+    expect(page.at('health.contacts.form.relationship')).toBeNull();
+    await page.type('health.contacts.form.email', 'kein');
+    await page.click('health.contacts.form.save');
+    expect(page.text('health.contacts.form')).toContain('Bitte eine gültige E-Mail-Adresse eingeben.');
+    await page.type('health.contacts.form.email', '');
+    await page.click('health.contacts.form.save');
+    expect(sent.map((r) => [r.roleId, r.relationship, r.phoneKinds])).toEqual(
+      [1, 2].map(() => ['g', '', [PhoneKind.PHONE_KIND_WORK, PhoneKind.PHONE_KIND_MOBILE]]),
+    );
+  });
+
   it('shows and keeps nothing of the child before', async () => {
     const waiting: ((list: unknown) => void)[] = [];
     const page = await render(ContactsCard, {
       contactList: (id: string) =>
-        Promise.resolve({ list: { rowVersion: 1n, contacts: [contact(id, true)] }, canEdit: true }),
+        Promise.resolve({ list: { rowVersion: 1n, contacts: [contact(id, true)] }, canEdit: true, roles }),
       saveContact: () => new Promise((resolve) => waiting.push(resolve)),
     });
     await page.click('health.contacts.add');
     await page.type('health.contacts.form.name', 'Ruth');
     await page.type('health.contacts.form.phone', '044 000 33 44');
+    await page.choose('health.contacts.form.role', 'Grossmutter');
     await page.click('health.contacts.form.save');
     await page.input('studentId', 'nora');
     expect(page.at('health.contacts.form')).toBeNull();

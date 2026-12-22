@@ -137,6 +137,13 @@ func (s *Service) UpdateStudent(ctx context.Context, req *corev1.UpdateStudentRe
 			}
 			statsChanged = statsChanged || did
 		}
+		if req.Mobile != nil {
+			did, err := SetMobile(ctx, tx, now, actorOf(p), req.GetId(), req.GetMobile())
+			if err != nil {
+				return err
+			}
+			statsChanged = statsChanged || did
+		}
 		if err := s.hooks.ReportTextsChanged(ctx, tx, now, texts); err != nil {
 			return err
 		}

@@ -1,0 +1,42 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+import { I18n } from '../i18n/i18n';
+import { officeView } from '../people/office';
+import { SessionStore } from '../rpc/session.store';
+import { Button } from '../../ui/button';
+
+/** The pages of *Personen* (design/AUTHORING §4): a teacher has the lists of the children, the office its own pages besides. */
+@Component({
+  selector: 'sk-people-tabs',
+  imports: [Button, RouterLink, RouterLinkActive],
+  template: `
+    <nav class="sk-tabs" [attr.aria-label]="i18n.t('lists.tabs')">
+      @for (t of tabs(); track t.id) {
+        <a
+          skButton
+          variant="ghost"
+          [type]="null"
+          [routerLink]="t.link"
+          routerLinkActive
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="{ exact: true }"
+          [attr.data-e2e]="'people.tab.' + t.id"
+          >{{ i18n.t(t.label) }}</a
+        >
+      }
+    </nav>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class PeopleTabs {
+  protected readonly i18n = inject(I18n);
+  private readonly session = inject(SessionStore);
+  private readonly all = [
+    { id: 'list', link: '/people', label: 'lists.tab.list', office: true },
+    { id: 'phones', link: '/lists/phones', label: 'lists.tab.phones', office: false },
+    { id: 'classes', link: '/people/classes', label: 'lists.tab.classes', office: true },
+    { id: 'invitations', link: '/people/invitations', label: 'lists.tab.invitations', office: true },
+    { id: 'import', link: '/people/import', label: 'lists.tab.import', office: true },
+  ] as const;
+  protected readonly tabs = computed(() => this.all.filter((t) => !t.office || officeView(this.session.view())));
+}

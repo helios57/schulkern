@@ -118,6 +118,9 @@ export class PersonEditPage {
   protected readonly birth = signal('');
   protected readonly locale = signal('de-CH');
   protected readonly email = signal('');
+  /** The student's own mobile number (REQ-CUST-GOV-049): the school's own field, no reason; only a changed one is sent. */
+  protected readonly mobile = signal('');
+  private mobileWas = '';
   protected readonly reasons = signal<Readonly<Record<string, string>>>({});
 
   /** A guardian's page edits only the contact (slice 1A.10). */
@@ -192,11 +195,12 @@ export class PersonEditPage {
   });
 
   protected readonly errors = computed(() => {
-    const e: Partial<Record<'firstName' | 'lastName' | 'birth' | 'email', I18nKey>> = {};
+    const e: Partial<Record<'firstName' | 'lastName' | 'birth' | 'email' | 'mobile', I18nKey>> = {};
     if (!this.firstName().trim()) e.firstName = 'people.error.firstName';
     if (!this.lastName().trim()) e.lastName = 'people.error.lastName';
     if (this.birth().trim() && !parseDate(this.birth())) e.birth = 'people.error.date';
     if (this.email().trim() && !plausibleEmail(this.email())) e.email = 'people.error.email';
+    if (this.mobile().trim() && !normalizePhone(this.mobile())) e.mobile = 'people.error.phone';
     return e;
   });
 
@@ -221,7 +225,13 @@ export class PersonEditPage {
       for (const k of PHONE_KINDS) if (this.phoneProblems()[k.field]) list.push(this.i18n.t(k.key));
       return list;
     }
-    const labels = { firstName: 'first_name', lastName: 'last_name', birth: 'birth_date', email: 'email' } as const;
+    const labels = {
+      firstName: 'first_name',
+      lastName: 'last_name',
+      birth: 'birth_date',
+      email: 'email',
+      mobile: 'mobile',
+    } as const;
     const list = (Object.keys(this.errors()) as (keyof typeof labels)[]).map((k) => this.fieldLabel(labels[k]));
     for (const f of this.missingReasons()) list.push(this.reasonLabel(f));
     if (this.ahvProblem()) list.push(this.i18n.t('people.stats.ahv'));
@@ -242,6 +252,8 @@ export class PersonEditPage {
         this.birth.set(numericDate(p.birthDate));
         this.locale.set(p.locale);
         this.email.set(p.email);
+        this.mobileWas = formatPhone(p.mobile);
+        this.mobile.set(this.mobileWas);
         this.reasons.set(Object.fromEntries(p.corrections.map((c) => [c.field, c.reason])));
         this.address.set(addressForm(p.address));
         this.numbers.set(
@@ -370,6 +382,7 @@ export class PersonEditPage {
           curriculumStatus: st.curriculum,
         },
         reportFacts: this.changedFacts(),
+        mobile: this.mobile().trim() === this.mobileWas ? undefined : this.mobile().trim(),
       });
       await this.router.navigate(['/people', this.id]);
     } catch (error) {

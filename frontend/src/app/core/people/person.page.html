@@ -285,6 +285,10 @@
               >
             }
           </dd>
+          @if (student() && p.mobile) {
+            <dt>{{ i18n.t('people.field.mobile') }}</dt>
+            <dd class="sk-num" data-e2e="people.person.mobile">{{ formatPhone(p.mobile) }}</dd>
+          }
           @if (student() && p.signInEmail) {
             <dt>{{ i18n.t('people.field.signInEmail') }}</dt>
             <dd class="sk-wrap-anywhere" data-e2e="people.person.signInEmail">{{ p.signInEmail }}</dd>
@@ -310,6 +314,7 @@
       </section>
 
       @if (student()) {
+        <sk-contact-persons [studentId]="p.id" />
         <sk-health-slot [studentId]="p.id" />
       }
 

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 	"uuid"
@@ -241,7 +242,8 @@ func (s *Service) ListPeople(ctx context.Context, req *corev1.ListPeopleRequest)
 // (slice 2D.16; ADR-27, *Every teacher reads every student's school data*): the answer for her leaves out the AHV
 // number, the tick *Im Bericht Vorname statt sie/er* (REQ-CUST-GOV-046), the external ID, the local corrections, the account and
 // invitation and the guardians' rights, and the plan standing, so the server never sends what the page does not show. A teacher asking for a guardian's or a
-// staff member's page is refused. Reading tells nobody and writes no audit row.
+// staff member's page is refused. Of a child who is her own she reads herself alone among the guardians, no address or number of the child
+// (OwnChildren). Reading tells nobody and writes no audit row.
 func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (*corev1.GetPersonResponse, error) {
 	pr, err := principal(ctx)
 	if err != nil {
@@ -269,6 +271,19 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 		}
 		stats := p.Statistics
 		stats.AHV = ""
+		// Her own child she reads as a guardian does, here as on the telephone list (REQ-CUST-GOV-049): herself, and not the other household.
+		own, err := OwnChildren(ctx, s.pool, s.today(), pr.UserID)
+		if err != nil {
+			return nil, s.internal("whose child she is")
+		}
+		if own[p.ID] {
+			var me string
+			if err := s.pool.QueryRow(ctx, `SELECT coalesce((SELECT guardian_id::text FROM guardians WHERE user_id = $1::uuid), '')`, pr.UserID).Scan(&me); err != nil {
+				return nil, s.internal("whose child she is")
+			}
+			out.Email, out.Mobile = "", ""
+			out.Guardians = slices.DeleteFunc(out.Guardians, func(g *corev1.GuardianLink) bool { return g.GuardianId != me })
+		}
 		return &corev1.GetPersonResponse{Person: teacherView(out, stats)}, nil
 	}
 	if err := s.invitationProto(ctx, p.ID, out.Account); err != nil {
@@ -315,7 +330,7 @@ func teacherView(p *corev1.Person, st Statistics) *corev1.Person {
 	out := &corev1.Person{
 		Id: p.Id, Kind: p.Kind, FirstName: p.FirstName, LastName: p.LastName, BirthDate: p.BirthDate, Grade: p.Grade,
 		ClassName: p.ClassName, ClassTeacherName: p.ClassTeacherName, CoachName: p.CoachName,
-		CoachIsClassTeacher: p.CoachIsClassTeacher, Email: p.Email, Statistics: statisticsProto(st), Level: p.Level, EnteredOn: p.EnteredOn,
+		CoachIsClassTeacher: p.CoachIsClassTeacher, Email: p.Email, Statistics: statisticsProto(st), Level: p.Level, EnteredOn: p.EnteredOn, Mobile: p.Mobile,
 	}
 	for _, g := range p.Guardians {
 		out.Guardians = append(out.Guardians, &corev1.GuardianLink{Name: g.Name, Email: g.Email, Address: g.Address, Phones: g.Phones})
@@ -758,7 +773,7 @@ func personProto(p Person) *corev1.Person {
 		},
 		Children: childrenProto(p.Children), Roles: session.Roles(p.Roles), Coachees: int32(p.Coachees),
 		ClassTeacherOf: p.ClassTeacherOf, Imported: p.Imported, SignInEmail: p.SignInEmail, MissingSince: timeProto(p.MissingSince),
-		CoachUserId: p.CoachUserID,
+		CoachUserId: p.CoachUserID, Mobile: p.Mobile,
 	}
 	for _, g := range p.Guardians {
 		out.Guardians = append(out.Guardians, &corev1.GuardianLink{

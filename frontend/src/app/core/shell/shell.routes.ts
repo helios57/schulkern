@@ -61,6 +61,12 @@ export const shellRoutes: Routes = [
         canMatch: [officeOnly],
         loadChildren: () => import('../people/people.routes').then((m) => m.peopleRoutes),
       },
+      // The lists of the children (slices 9B.5, 9B.6): every teacher's and the office's.
+      {
+        path: 'lists',
+        canMatch: [officeOrTeacher],
+        loadChildren: () => import('../lists/lists.routes').then((m) => withEnd(m.listsRoutes)),
+      },
       // A student's page for a teacher, read-only (slice 2D.16, board PersonDetail): only for the teacher's view.
       {
         path: 'student',

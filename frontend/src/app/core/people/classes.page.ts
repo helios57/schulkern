@@ -15,6 +15,7 @@ import { Chip } from '../../ui/chip';
 import { EffectLine } from '../../ui/effect-line';
 import { DateDots } from '../../ui/date-input';
 import { Icon } from '../../ui/icon';
+import { PeopleTabs } from '../lists/people-tabs';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { gradeNames, gradeText, numericDate, parseDate, value, zurichDateTime } from './labels';
 import { Role } from '../../../gen/schulkern/core/v1/session';
@@ -48,7 +49,7 @@ interface DeputyForm {
  */
 @Component({
   selector: 'sk-classes-page',
-  imports: [DateDots, NgComponentOutlet, RouterLink, Button, Card, Chip, EffectLine, Icon],
+  imports: [DateDots, NgComponentOutlet, RouterLink, Button, Card, Chip, EffectLine, Icon, PeopleTabs],
   templateUrl: './classes.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

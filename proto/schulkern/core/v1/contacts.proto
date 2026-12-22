@@ -5,6 +5,7 @@ syntax = "proto3";
 package schulkern.core.v1;
 
 import "google/protobuf/timestamp.proto";
+import "schulkern/core/v1/people.proto";
 import "schulkern/core/v1/session.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
@@ -17,7 +18,8 @@ service EmergencyContactService {
   // that is unknown or whose contacts the caller may not read.
   rpc ListEmergencyContacts(ListEmergencyContactsRequest) returns (ListEmergencyContactsResponse);
   // Adds a person to the list or changes one that is on it. INVALID_ARGUMENT "student_id", "contact_id", "name" (empty or more than 80
-  // characters), "relationship" (more than 40), "phones" (none, more than two or not a number) or "idempotency_key"; PERMISSION_DENIED
+  // characters), "relationship" (more than 40), "phones" (none, more than two or not a number), "phone_kinds", "email", "role_id" (none of the
+  // school's roles) or "idempotency_key"; PERMISSION_DENIED
   // "student" for anyone but a guardian with custody; NOT_FOUND "contact"; FAILED_PRECONDITION "guardian" for a guardian, whose name and
   // numbers are those of her account, or "full" (ten people); ABORTED "stale" when somebody else changed the list meanwhile.
   rpc SaveEmergencyContact(SaveEmergencyContactRequest) returns (SaveEmergencyContactResponse);
@@ -36,7 +38,7 @@ message EmergencyContact {
   string id = 1;
   // Her name.
   string name = 2;
-  // Who she is to the child in the words of the family (*Grossmutter*), empty for none and for a guardian.
+  // Who she is to the child: the name of her role, else the words of the family (*Grossmutter*); empty for none.
   string relationship = 3;
   // Her phone numbers in E.164 (+41790001122), the one to try first at the start; empty for a guardian without a number.
   repeated string phones = 4;
@@ -44,6 +46,20 @@ message EmergencyContact {
   bool pickup = 5;
   // She is a guardian with custody: always on the list, with the name and the numbers of her account.
   bool guardian = 6;
+  // Her role from the school's list (UUID), empty for none (REQ-CUST-GOV-051).
+  string role_id = 7;
+  // What the numbers are, in their order.
+  repeated PhoneKind phone_kinds = 8;
+  // Her email address, empty for none and for a guardian.
+  string email = 9;
+}
+
+// A role the family can choose for an emergency contact.
+message ContactRoleOption {
+  // The ID of the role (UUID).
+  string id = 1;
+  // Its name.
+  string name = 2;
 }
 
 // The list of a student.
@@ -68,6 +84,8 @@ message ListEmergencyContactsResponse {
   EmergencyContacts list = 1;
   // The caller may change it.
   bool can_edit = 2;
+  // The roles to choose from, in the school's order; only for who may change the list.
+  repeated ContactRoleOption roles = 3;
 }
 
 // Adds or changes a contact.
@@ -90,6 +108,12 @@ message SaveEmergencyContactRequest {
   bool pickup = 8;
   // The place of a new contact: 1 for the first, 0 for the last.
   int32 place = 9;
+  // Her role from the school's list (UUID), empty for none; it stands in the place of relationship.
+  string role_id = 10;
+  // What the numbers are, in the order of phones; empty: a Swiss mobile number is one, any other number is private.
+  repeated PhoneKind phone_kinds = 11;
+  // Her email address, empty for none.
+  string email = 12;
 }
 
 // The list after the change.

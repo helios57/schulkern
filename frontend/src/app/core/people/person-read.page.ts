@@ -29,6 +29,7 @@ import { levelLine, nextLine } from './student-level';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PersonReadPage {
+  protected readonly formatPhone = formatPhone;
   protected readonly i18n = inject(I18n);
   private readonly api = inject(PeopleApi);
   private readonly location = inject(Location);

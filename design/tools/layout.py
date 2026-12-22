@@ -33,7 +33,8 @@ SECTIONS = [
         ('CoachReports', 'Coach and school: statistics and reports'), ('StatisticsPdf', 'PDF: group overview and school statistics (A4)')]),
     ('Office: people and import', [
         ('Dashboard', 'Dashboard'), ('People', 'People'), ('PersonDetail', 'Person'), ('PersonEdit', 'Add or edit a person'),
-        ('RosterImport', 'Roster import (CSV)'), ('Invitations', 'Invitations'), ('Classes', 'Classes and coaches')]),
+        ('RosterImport', 'Roster import (CSV)'), ('Invitations', 'Invitations'), ('Classes', 'Classes and coaches'),
+        ('ContactList', 'Telephone list'), ('ContactListPdf', 'PDF: telephone list (A4)'), ('ContactRoles', 'Roles of the contact persons')]),
     ('Office: epochs and offerings', [
         ('Epochs', 'Epochs of the year'), ('Catalog', 'Offerings of an epoch'), ('OfferingDetail', 'Offering'),
         ('Enrolments', 'Enrolments and draw'), ('ModuleImport', 'Catalog import (CSV)'),

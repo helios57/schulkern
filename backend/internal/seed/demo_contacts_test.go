@@ -1,0 +1,29 @@
+package seed_test
+
+import (
+	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// REQ-CUST-GOV-049 (run by TestReset_theDemoHoldsASchoolYear): the demo shows a telephone list worth looking at. Every guardian has a role and a mobile number,
+// every child a home, and both towns have a child with a further contact person.
+func checkContacts(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	for what, sql := range map[string]string{
+		"a guardian without a role":          `SELECT count(*) FROM student_guardians sg WHERE NOT EXISTS (SELECT 1 FROM guardian_roles r WHERE r.student_id = sg.student_id AND r.guardian_id = sg.guardian_id)`,
+		"a guardian without a mobile number": `SELECT count(*) FROM guardians g WHERE NOT EXISTS (SELECT 1 FROM guardian_phones p WHERE p.guardian_id = g.guardian_id AND p.kind = 'MOBILE')`,
+		"a guardian without an address":      `SELECT count(*) FROM guardians WHERE household_id IS NULL`,
+		"two families in one household":      `SELECT count(*) FROM (SELECT 1 FROM guardians g JOIN users u USING (user_id) GROUP BY g.household_id HAVING count(DISTINCT u.last_name) > 1) x`,
+		"a town without a further contact": `SELECT count(*) FROM sites s WHERE NOT EXISTS (SELECT 1 FROM emergency_contacts c JOIN student_enrollments e USING (student_id) JOIN classes k USING (class_id)
+			WHERE coalesce(k.site_id, (SELECT site_id FROM sites ORDER BY site_id LIMIT 1)) = s.site_id)`,
+		"parents of Mael in one home": `SELECT 2 - count(DISTINCT g.household_id) FROM guardians g JOIN users u USING (user_id) WHERE u.last_name = 'Wyss'`,
+	} {
+		if n := scalar[int](t, pool, sql); n != 0 {
+			t.Errorf("%s: %d", what, n)
+		}
+	}
+	if n := scalar[int](t, pool, `SELECT count(*) FROM contact_roles`); n != 5 {
+		t.Errorf("%d roles", n)
+	}
+}

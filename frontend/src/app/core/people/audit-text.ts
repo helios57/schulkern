@@ -68,6 +68,11 @@ const LIST_ENTRIES: Readonly<Record<string, { added: I18nKey; renamed: I18nKey; 
     renamed: 'people.audit.subject.renamed',
     removed: 'people.audit.subject.removed',
   },
+  contact_role: {
+    added: 'people.audit.role.added',
+    renamed: 'people.audit.role.renamed',
+    removed: 'people.audit.role.removed',
+  },
   site: {
     added: 'people.audit.site.added',
     renamed: 'people.audit.site.renamed',
@@ -122,6 +127,9 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   STATISTICS_CHANGED: 'people.trail.action.STATISTICS_CHANGED',
   CONTACT_CHANGED: 'people.trail.action.CONTACT_CHANGED',
   CLASS_LIST_EXPORTED: 'people.trail.action.CLASS_LIST_EXPORTED',
+  // Slice 9B.5: the telephone list and what a guardian is to a child.
+  PHONE_LIST_EXPORTED: 'people.trail.action.PHONE_LIST_EXPORTED',
+  CONTACT_ROLE_SET: 'people.trail.action.CONTACT_ROLE_SET',
   ENROLMENTS_EXPORTED: 'people.trail.action.ENROLMENTS_EXPORTED',
   // Slice 5A.4: the calendar of another person.
   CALENDAR_EXPORTED: 'people.trail.action.CALENDAR_EXPORTED',
@@ -189,7 +197,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
   {
     id: 'guardians',
     key: 'people.trail.group.guardians',
-    actions: ['GUARDIAN_LINKED', 'GUARDIAN_FLAGS_CHANGED', 'GUARDIAN_UNLINKED', 'CONSENT_CHANGED'],
+    actions: ['GUARDIAN_LINKED', 'GUARDIAN_FLAGS_CHANGED', 'GUARDIAN_UNLINKED', 'CONTACT_ROLE_SET', 'CONSENT_CHANGED'],
     overrides: false,
   },
   {
@@ -241,6 +249,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
     key: 'people.trail.group.exports',
     actions: [
       'CLASS_LIST_EXPORTED',
+      'PHONE_LIST_EXPORTED',
       'ENROLMENTS_EXPORTED',
       'CALENDAR_EXPORTED',
       'CALENDAR_LINK_CREATED',
@@ -538,6 +547,31 @@ export class AuditText {
   }
 
   /** The report a school admin downloaded, stored as "epoch=2" or "year=2026-27", or of a coach's group as "group-epoch=2" (slices 2G.2, 2G.4). */
+  /** A download of a list of the children (slice 9B.5): "Spielhausen · Mittelstufe · 1 von 9 Kindern". */
+  listExport(value: string): string {
+    let f: { site?: string; level?: string; children?: number; of?: number } = {};
+    try {
+      f = JSON.parse(value) as typeof f;
+    } catch {
+      // An entry the page cannot read shows its count only.
+    }
+    const [n, of] = [f.children ?? 0, f.of ?? 0];
+    const where = [f.site, f.level].filter((x) => !!x).join(' · ') || this.i18n.t('people.audit.list.everywhere');
+    const key = n < of ? 'people.audit.list.found' : n === 1 ? 'people.audit.list.one' : 'people.audit.list.children';
+    return this.i18n.t('people.audit.list.phones', { what: `${where} · ${this.i18n.t(key, { n, of })}` });
+  }
+
+  /** What a guardian is to a child now, and what she was. */
+  contactRole(entry: AuditEntry): string {
+    const key = !entry.after
+      ? 'people.audit.contactRole.gone'
+      : entry.before
+        ? 'people.audit.contactRole.changed'
+        : 'people.audit.contactRole.set';
+    const { before, after } = entry;
+    return this.i18n.t(key, { person: entry.subjectName, child: entry.relatedName, before, after });
+  }
+
   private reportExport(stored: string): string {
     const [what, value = ''] = stored.split('=');
     if (what === 'school-epoch') return this.i18n.t('people.trail.change.reportExported.school', { epoch: value });
@@ -635,6 +669,7 @@ export class AuditText {
     if (!text) return this.i18n.t('people.none');
     // The trail says of the tick only that it changed (REQ-CUST-GOV-046).
     if (field === 'report_first_name') return this.i18n.t('people.stats.ahvChanged');
+    if (field === 'mobile') return formatPhone(text);
     return field === 'birth_date' || field === 'entered_on' ? text.split('-').reverse().join('.') : text;
   }
 
@@ -665,6 +700,11 @@ export class AuditText {
       if (!entry.after) return this.i18n.t(list.removed, { name: entry.before });
       return this.i18n.t(list.renamed, { before: entry.before, after: entry.after });
     }
+    if (entry.field === 'contact_role_order') return this.i18n.t('people.audit.role.order', { after: entry.after });
+    if (entry.field === 'contact_list_children')
+      return this.i18n.t(
+        entry.after === 'own_site' ? 'people.audit.listChildren.own' : 'people.audit.listChildren.all',
+      );
     if (entry.field === 'subject_colour') {
       const was = coloured(entry.before);
       const is = coloured(entry.after);
@@ -982,6 +1022,10 @@ export class AuditText {
         });
       case 'CLASS_LIST_EXPORTED':
         return this.i18n.t('people.trail.change.classList', { filter: this.classList(entry.after) });
+      case 'PHONE_LIST_EXPORTED':
+        return this.listExport(entry.after);
+      case 'CONTACT_ROLE_SET':
+        return this.contactRole(entry);
       case 'CALENDAR_EXPORTED':
         return this.i18n.t('people.trail.change.calendarExported');
       case 'CALENDAR_LINK_CREATED':

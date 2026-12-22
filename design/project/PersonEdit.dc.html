@@ -158,6 +158,11 @@ a{color:inherit}
                 <input class="sk-input" id="pe-mail" type="email" inputmode="email" autocomplete="off" value="{{mail}}" onChange="{{setMail}}" aria-describedby="pe-mail-h">
                 <div class="sk-help" id="pe-mail-h">Ein Login gibt es ab der Oberstufe. Für jüngere Kinder planen die Eltern.</div>
               </div>
+              <div class="sk-field">
+                <label class="sk-label" for="pe-mobile">Natel</label>
+                <input class="sk-input" id="pe-mobile" type="tel" inputmode="tel" autocomplete="off" value="+41 79 000 43 70" aria-describedby="pe-mobile-h">
+                <div class="sk-help" id="pe-mobile-h">Eigenes Natel des Kindes, auf jeder Stufe möglich. Es steht auf der Telefonliste.</div>
+              </div>
               <sc-if value="{{isEdit}}" hint-placeholder-val="{{ true }}">
                 <div class="sk-sm sk-muted">Externe ID <span class="sk-num sk-strong">S-1042</span> · ordnet die Person dem Import zu und ist nicht änderbar. Name, Geburtsdatum, Stufe, Klasse und E-Mail kommen aus dem Import.</div>
               </sc-if>

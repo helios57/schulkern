@@ -88,6 +88,9 @@ Every RPC belongs to one row of [PROFILES §3](../user-profiles/PROFILES.md). Th
 | `OfficeCalendarService` (`ListPersonCalendars`, `ExportPersonCalendar`, `CreatePersonCalendarFeed`, `RenewPersonCalendarFeed`; secretary and school admin, never with an API key) | Calendar links of other people |
 | `MasterDataService` (people list, person, manual entry, corrections, coach assignment) | People list, manual entry, local corrections, coach assignment, invitation waves |
 | `MasterDataService.GetPerson` for a student, read-only (the teacher's response without the AHV number, the external ID, the list of local corrections (the fields carry the corrected values), the account and the guardian rights; slice 2D.16) | A student's person page, read-only |
+| `ContactListService.GetPhoneList` and `ExportPhoneList` (streams in pieces, for the browser only: no API key), `SetListScope` (the caller's own view, no audit row) | Telephone list and class list of the children |
+| `ContactListService.GetContactRoles`, `SaveContactRoles`, `GetContactPersons`, `SetGuardianRole` | Roles of the contact persons |
+| `ContactListService.SaveContactListSettings` (school admin only) | Who sees which children on the telephone list and the class list |
 | `MasterDataService.SaveClass`, `ArchiveClass`, `RestoreClass` (school admin only) | Classes in the settings; Klassen und Coaches |
 | `MasterDataService.SetStudentLevel` | A student's level by hand from a day of the school year on |
 | `MasterDataService.SetCoachDeputy` (coach, deputy, first and last day; with the ID of an existing one it changes it), `RemoveCoachDeputy` | Appoint a deputy for a coach for a date range |

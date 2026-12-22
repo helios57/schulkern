@@ -32,14 +32,20 @@ type EmergencyContact struct {
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Her name.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// Who she is to the child in the words of the family (*Grossmutter*), empty for none and for a guardian.
+	// Who she is to the child: the name of her role, else the words of the family (*Grossmutter*); empty for none.
 	Relationship string `protobuf:"bytes,3,opt,name=relationship,proto3" json:"relationship,omitempty"`
 	// Her phone numbers in E.164 (+41790001122), the one to try first at the start; empty for a guardian without a number.
 	Phones []string `protobuf:"bytes,4,rep,name=phones,proto3" json:"phones,omitempty"`
 	// She may collect the child.
 	Pickup bool `protobuf:"varint,5,opt,name=pickup,proto3" json:"pickup,omitempty"`
 	// She is a guardian with custody: always on the list, with the name and the numbers of her account.
-	Guardian      bool `protobuf:"varint,6,opt,name=guardian,proto3" json:"guardian,omitempty"`
+	Guardian bool `protobuf:"varint,6,opt,name=guardian,proto3" json:"guardian,omitempty"`
+	// Her role from the school's list (UUID), empty for none (REQ-CUST-GOV-051).
+	RoleId string `protobuf:"bytes,7,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"`
+	// What the numbers are, in their order.
+	PhoneKinds []PhoneKind `protobuf:"varint,8,rep,packed,name=phone_kinds,json=phoneKinds,proto3,enum=schulkern.core.v1.PhoneKind" json:"phone_kinds,omitempty"`
+	// Her email address, empty for none and for a guardian.
+	Email         string `protobuf:"bytes,9,opt,name=email,proto3" json:"email,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -116,6 +122,82 @@ func (x *EmergencyContact) GetGuardian() bool {
 	return false
 }
 
+func (x *EmergencyContact) GetRoleId() string {
+	if x != nil {
+		return x.RoleId
+	}
+	return ""
+}
+
+func (x *EmergencyContact) GetPhoneKinds() []PhoneKind {
+	if x != nil {
+		return x.PhoneKinds
+	}
+	return nil
+}
+
+func (x *EmergencyContact) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+// A role the family can choose for an emergency contact.
+type ContactRoleOption struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the role (UUID).
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Its name.
+	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ContactRoleOption) Reset() {
+	*x = ContactRoleOption{}
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ContactRoleOption) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ContactRoleOption) ProtoMessage() {}
+
+func (x *ContactRoleOption) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ContactRoleOption.ProtoReflect.Descriptor instead.
+func (*ContactRoleOption) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ContactRoleOption) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ContactRoleOption) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 // The list of a student.
 type EmergencyContacts struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -129,7 +211,7 @@ type EmergencyContacts struct {
 
 func (x *EmergencyContacts) Reset() {
 	*x = EmergencyContacts{}
-	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[1]
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -141,7 +223,7 @@ func (x *EmergencyContacts) String() string {
 func (*EmergencyContacts) ProtoMessage() {}
 
 func (x *EmergencyContacts) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[1]
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -154,7 +236,7 @@ func (x *EmergencyContacts) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmergencyContacts.ProtoReflect.Descriptor instead.
 func (*EmergencyContacts) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{1}
+	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *EmergencyContacts) GetContacts() []*EmergencyContact {
@@ -184,7 +266,7 @@ type ListEmergencyContactsRequest struct {
 
 func (x *ListEmergencyContactsRequest) Reset() {
 	*x = ListEmergencyContactsRequest{}
-	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[2]
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -196,7 +278,7 @@ func (x *ListEmergencyContactsRequest) String() string {
 func (*ListEmergencyContactsRequest) ProtoMessage() {}
 
 func (x *ListEmergencyContactsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[2]
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -209,7 +291,7 @@ func (x *ListEmergencyContactsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEmergencyContactsRequest.ProtoReflect.Descriptor instead.
 func (*ListEmergencyContactsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{2}
+	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ListEmergencyContactsRequest) GetStudentId() string {
@@ -232,14 +314,16 @@ type ListEmergencyContactsResponse struct {
 	// The list.
 	List *EmergencyContacts `protobuf:"bytes,1,opt,name=list,proto3" json:"list,omitempty"`
 	// The caller may change it.
-	CanEdit       bool `protobuf:"varint,2,opt,name=can_edit,json=canEdit,proto3" json:"can_edit,omitempty"`
+	CanEdit bool `protobuf:"varint,2,opt,name=can_edit,json=canEdit,proto3" json:"can_edit,omitempty"`
+	// The roles to choose from, in the school's order; only for who may change the list.
+	Roles         []*ContactRoleOption `protobuf:"bytes,3,rep,name=roles,proto3" json:"roles,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListEmergencyContactsResponse) Reset() {
 	*x = ListEmergencyContactsResponse{}
-	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[3]
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -251,7 +335,7 @@ func (x *ListEmergencyContactsResponse) String() string {
 func (*ListEmergencyContactsResponse) ProtoMessage() {}
 
 func (x *ListEmergencyContactsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[3]
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -264,7 +348,7 @@ func (x *ListEmergencyContactsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEmergencyContactsResponse.ProtoReflect.Descriptor instead.
 func (*ListEmergencyContactsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{3}
+	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ListEmergencyContactsResponse) GetList() *EmergencyContacts {
@@ -279,6 +363,13 @@ func (x *ListEmergencyContactsResponse) GetCanEdit() bool {
 		return x.CanEdit
 	}
 	return false
+}
+
+func (x *ListEmergencyContactsResponse) GetRoles() []*ContactRoleOption {
+	if x != nil {
+		return x.Roles
+	}
+	return nil
 }
 
 // Adds or changes a contact.
@@ -301,14 +392,20 @@ type SaveEmergencyContactRequest struct {
 	// She may collect the child.
 	Pickup bool `protobuf:"varint,8,opt,name=pickup,proto3" json:"pickup,omitempty"`
 	// The place of a new contact: 1 for the first, 0 for the last.
-	Place         int32 `protobuf:"varint,9,opt,name=place,proto3" json:"place,omitempty"`
+	Place int32 `protobuf:"varint,9,opt,name=place,proto3" json:"place,omitempty"`
+	// Her role from the school's list (UUID), empty for none; it stands in the place of relationship.
+	RoleId string `protobuf:"bytes,10,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"`
+	// What the numbers are, in the order of phones; empty: a Swiss mobile number is one, any other number is private.
+	PhoneKinds []PhoneKind `protobuf:"varint,11,rep,packed,name=phone_kinds,json=phoneKinds,proto3,enum=schulkern.core.v1.PhoneKind" json:"phone_kinds,omitempty"`
+	// Her email address, empty for none.
+	Email         string `protobuf:"bytes,12,opt,name=email,proto3" json:"email,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SaveEmergencyContactRequest) Reset() {
 	*x = SaveEmergencyContactRequest{}
-	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[4]
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -320,7 +417,7 @@ func (x *SaveEmergencyContactRequest) String() string {
 func (*SaveEmergencyContactRequest) ProtoMessage() {}
 
 func (x *SaveEmergencyContactRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[4]
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -333,7 +430,7 @@ func (x *SaveEmergencyContactRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveEmergencyContactRequest.ProtoReflect.Descriptor instead.
 func (*SaveEmergencyContactRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{4}
+	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *SaveEmergencyContactRequest) GetIdempotencyKey() string {
@@ -399,6 +496,27 @@ func (x *SaveEmergencyContactRequest) GetPlace() int32 {
 	return 0
 }
 
+func (x *SaveEmergencyContactRequest) GetRoleId() string {
+	if x != nil {
+		return x.RoleId
+	}
+	return ""
+}
+
+func (x *SaveEmergencyContactRequest) GetPhoneKinds() []PhoneKind {
+	if x != nil {
+		return x.PhoneKinds
+	}
+	return nil
+}
+
+func (x *SaveEmergencyContactRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
 // The list after the change.
 type SaveEmergencyContactResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -412,7 +530,7 @@ type SaveEmergencyContactResponse struct {
 
 func (x *SaveEmergencyContactResponse) Reset() {
 	*x = SaveEmergencyContactResponse{}
-	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[5]
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -424,7 +542,7 @@ func (x *SaveEmergencyContactResponse) String() string {
 func (*SaveEmergencyContactResponse) ProtoMessage() {}
 
 func (x *SaveEmergencyContactResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[5]
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -437,7 +555,7 @@ func (x *SaveEmergencyContactResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveEmergencyContactResponse.ProtoReflect.Descriptor instead.
 func (*SaveEmergencyContactResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{5}
+	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *SaveEmergencyContactResponse) GetList() *EmergencyContacts {
@@ -471,7 +589,7 @@ type MoveEmergencyContactRequest struct {
 
 func (x *MoveEmergencyContactRequest) Reset() {
 	*x = MoveEmergencyContactRequest{}
-	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[6]
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -483,7 +601,7 @@ func (x *MoveEmergencyContactRequest) String() string {
 func (*MoveEmergencyContactRequest) ProtoMessage() {}
 
 func (x *MoveEmergencyContactRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[6]
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -496,7 +614,7 @@ func (x *MoveEmergencyContactRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveEmergencyContactRequest.ProtoReflect.Descriptor instead.
 func (*MoveEmergencyContactRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{6}
+	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *MoveEmergencyContactRequest) GetIdempotencyKey() string {
@@ -538,7 +656,7 @@ type MoveEmergencyContactResponse struct {
 
 func (x *MoveEmergencyContactResponse) Reset() {
 	*x = MoveEmergencyContactResponse{}
-	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[7]
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -550,7 +668,7 @@ func (x *MoveEmergencyContactResponse) String() string {
 func (*MoveEmergencyContactResponse) ProtoMessage() {}
 
 func (x *MoveEmergencyContactResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[7]
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -563,7 +681,7 @@ func (x *MoveEmergencyContactResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveEmergencyContactResponse.ProtoReflect.Descriptor instead.
 func (*MoveEmergencyContactResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{7}
+	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *MoveEmergencyContactResponse) GetList() *EmergencyContacts {
@@ -590,7 +708,7 @@ type RemoveEmergencyContactRequest struct {
 
 func (x *RemoveEmergencyContactRequest) Reset() {
 	*x = RemoveEmergencyContactRequest{}
-	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[8]
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -602,7 +720,7 @@ func (x *RemoveEmergencyContactRequest) String() string {
 func (*RemoveEmergencyContactRequest) ProtoMessage() {}
 
 func (x *RemoveEmergencyContactRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[8]
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -615,7 +733,7 @@ func (x *RemoveEmergencyContactRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveEmergencyContactRequest.ProtoReflect.Descriptor instead.
 func (*RemoveEmergencyContactRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{8}
+	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *RemoveEmergencyContactRequest) GetIdempotencyKey() string {
@@ -657,7 +775,7 @@ type RemoveEmergencyContactResponse struct {
 
 func (x *RemoveEmergencyContactResponse) Reset() {
 	*x = RemoveEmergencyContactResponse{}
-	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[9]
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -669,7 +787,7 @@ func (x *RemoveEmergencyContactResponse) String() string {
 func (*RemoveEmergencyContactResponse) ProtoMessage() {}
 
 func (x *RemoveEmergencyContactResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[9]
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -682,7 +800,7 @@ func (x *RemoveEmergencyContactResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveEmergencyContactResponse.ProtoReflect.Descriptor instead.
 func (*RemoveEmergencyContactResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *RemoveEmergencyContactResponse) GetList() *EmergencyContacts {
@@ -704,7 +822,7 @@ type EmergencyContactsChanged struct {
 
 func (x *EmergencyContactsChanged) Reset() {
 	*x = EmergencyContactsChanged{}
-	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[10]
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -716,7 +834,7 @@ func (x *EmergencyContactsChanged) String() string {
 func (*EmergencyContactsChanged) ProtoMessage() {}
 
 func (x *EmergencyContactsChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[10]
+	mi := &file_schulkern_core_v1_contacts_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -729,7 +847,7 @@ func (x *EmergencyContactsChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmergencyContactsChanged.ProtoReflect.Descriptor instead.
 func (*EmergencyContactsChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_core_v1_contacts_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *EmergencyContactsChanged) GetStudentId() string {
@@ -743,14 +861,21 @@ var File_schulkern_core_v1_contacts_proto protoreflect.FileDescriptor
 
 const file_schulkern_core_v1_contacts_proto_rawDesc = "" +
 	"\n" +
-	" schulkern/core/v1/contacts.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/core/v1/session.proto\"\xa6\x01\n" +
+	" schulkern/core/v1/contacts.proto\x12\x11schulkern.core.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1eschulkern/core/v1/people.proto\x1a\x1fschulkern/core/v1/session.proto\"\x94\x02\n" +
 	"\x10EmergencyContact\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
 	"\frelationship\x18\x03 \x01(\tR\frelationship\x12\x16\n" +
 	"\x06phones\x18\x04 \x03(\tR\x06phones\x12\x16\n" +
 	"\x06pickup\x18\x05 \x01(\bR\x06pickup\x12\x1a\n" +
-	"\bguardian\x18\x06 \x01(\bR\bguardian\"u\n" +
+	"\bguardian\x18\x06 \x01(\bR\bguardian\x12\x17\n" +
+	"\arole_id\x18\a \x01(\tR\x06roleId\x12=\n" +
+	"\vphone_kinds\x18\b \x03(\x0e2\x1c.schulkern.core.v1.PhoneKindR\n" +
+	"phoneKinds\x12\x14\n" +
+	"\x05email\x18\t \x01(\tR\x05email\"7\n" +
+	"\x11ContactRoleOption\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"u\n" +
 	"\x11EmergencyContacts\x12?\n" +
 	"\bcontacts\x18\x01 \x03(\v2#.schulkern.core.v1.EmergencyContactR\bcontacts\x12\x1f\n" +
 	"\vrow_version\x18\x02 \x01(\x03R\n" +
@@ -759,10 +884,11 @@ const file_schulkern_core_v1_contacts_proto_rawDesc = "" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x120\n" +
 	"\x04view\x18\x02 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
-	"\x05_view\"t\n" +
+	"\x05_view\"\xb0\x01\n" +
 	"\x1dListEmergencyContactsResponse\x128\n" +
 	"\x04list\x18\x01 \x01(\v2$.schulkern.core.v1.EmergencyContactsR\x04list\x12\x19\n" +
-	"\bcan_edit\x18\x02 \x01(\bR\acanEdit\"\xa3\x02\n" +
+	"\bcan_edit\x18\x02 \x01(\bR\acanEdit\x12:\n" +
+	"\x05roles\x18\x03 \x03(\v2$.schulkern.core.v1.ContactRoleOptionR\x05roles\"\x91\x03\n" +
 	"\x1bSaveEmergencyContactRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -775,7 +901,12 @@ const file_schulkern_core_v1_contacts_proto_rawDesc = "" +
 	"\frelationship\x18\x06 \x01(\tR\frelationship\x12\x16\n" +
 	"\x06phones\x18\a \x03(\tR\x06phones\x12\x16\n" +
 	"\x06pickup\x18\b \x01(\bR\x06pickup\x12\x14\n" +
-	"\x05place\x18\t \x01(\x05R\x05place\"\x8f\x01\n" +
+	"\x05place\x18\t \x01(\x05R\x05place\x12\x17\n" +
+	"\arole_id\x18\n" +
+	" \x01(\tR\x06roleId\x12=\n" +
+	"\vphone_kinds\x18\v \x03(\x0e2\x1c.schulkern.core.v1.PhoneKindR\n" +
+	"phoneKinds\x12\x14\n" +
+	"\x05email\x18\f \x01(\tR\x05email\"\x8f\x01\n" +
 	"\x1cSaveEmergencyContactResponse\x128\n" +
 	"\x04list\x18\x01 \x01(\v2$.schulkern.core.v1.EmergencyContactsR\x04list\x125\n" +
 	"\bsaved_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\asavedAt\"\xa5\x01\n" +
@@ -820,43 +951,48 @@ func file_schulkern_core_v1_contacts_proto_rawDescGZIP() []byte {
 	return file_schulkern_core_v1_contacts_proto_rawDescData
 }
 
-var file_schulkern_core_v1_contacts_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_schulkern_core_v1_contacts_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_schulkern_core_v1_contacts_proto_goTypes = []any{
 	(*EmergencyContact)(nil),               // 0: schulkern.core.v1.EmergencyContact
-	(*EmergencyContacts)(nil),              // 1: schulkern.core.v1.EmergencyContacts
-	(*ListEmergencyContactsRequest)(nil),   // 2: schulkern.core.v1.ListEmergencyContactsRequest
-	(*ListEmergencyContactsResponse)(nil),  // 3: schulkern.core.v1.ListEmergencyContactsResponse
-	(*SaveEmergencyContactRequest)(nil),    // 4: schulkern.core.v1.SaveEmergencyContactRequest
-	(*SaveEmergencyContactResponse)(nil),   // 5: schulkern.core.v1.SaveEmergencyContactResponse
-	(*MoveEmergencyContactRequest)(nil),    // 6: schulkern.core.v1.MoveEmergencyContactRequest
-	(*MoveEmergencyContactResponse)(nil),   // 7: schulkern.core.v1.MoveEmergencyContactResponse
-	(*RemoveEmergencyContactRequest)(nil),  // 8: schulkern.core.v1.RemoveEmergencyContactRequest
-	(*RemoveEmergencyContactResponse)(nil), // 9: schulkern.core.v1.RemoveEmergencyContactResponse
-	(*EmergencyContactsChanged)(nil),       // 10: schulkern.core.v1.EmergencyContactsChanged
-	(Role)(0),                              // 11: schulkern.core.v1.Role
-	(*timestamppb.Timestamp)(nil),          // 12: google.protobuf.Timestamp
+	(*ContactRoleOption)(nil),              // 1: schulkern.core.v1.ContactRoleOption
+	(*EmergencyContacts)(nil),              // 2: schulkern.core.v1.EmergencyContacts
+	(*ListEmergencyContactsRequest)(nil),   // 3: schulkern.core.v1.ListEmergencyContactsRequest
+	(*ListEmergencyContactsResponse)(nil),  // 4: schulkern.core.v1.ListEmergencyContactsResponse
+	(*SaveEmergencyContactRequest)(nil),    // 5: schulkern.core.v1.SaveEmergencyContactRequest
+	(*SaveEmergencyContactResponse)(nil),   // 6: schulkern.core.v1.SaveEmergencyContactResponse
+	(*MoveEmergencyContactRequest)(nil),    // 7: schulkern.core.v1.MoveEmergencyContactRequest
+	(*MoveEmergencyContactResponse)(nil),   // 8: schulkern.core.v1.MoveEmergencyContactResponse
+	(*RemoveEmergencyContactRequest)(nil),  // 9: schulkern.core.v1.RemoveEmergencyContactRequest
+	(*RemoveEmergencyContactResponse)(nil), // 10: schulkern.core.v1.RemoveEmergencyContactResponse
+	(*EmergencyContactsChanged)(nil),       // 11: schulkern.core.v1.EmergencyContactsChanged
+	(PhoneKind)(0),                         // 12: schulkern.core.v1.PhoneKind
+	(Role)(0),                              // 13: schulkern.core.v1.Role
+	(*timestamppb.Timestamp)(nil),          // 14: google.protobuf.Timestamp
 }
 var file_schulkern_core_v1_contacts_proto_depIdxs = []int32{
-	0,  // 0: schulkern.core.v1.EmergencyContacts.contacts:type_name -> schulkern.core.v1.EmergencyContact
-	11, // 1: schulkern.core.v1.ListEmergencyContactsRequest.view:type_name -> schulkern.core.v1.Role
-	1,  // 2: schulkern.core.v1.ListEmergencyContactsResponse.list:type_name -> schulkern.core.v1.EmergencyContacts
-	1,  // 3: schulkern.core.v1.SaveEmergencyContactResponse.list:type_name -> schulkern.core.v1.EmergencyContacts
-	12, // 4: schulkern.core.v1.SaveEmergencyContactResponse.saved_at:type_name -> google.protobuf.Timestamp
-	1,  // 5: schulkern.core.v1.MoveEmergencyContactResponse.list:type_name -> schulkern.core.v1.EmergencyContacts
-	1,  // 6: schulkern.core.v1.RemoveEmergencyContactResponse.list:type_name -> schulkern.core.v1.EmergencyContacts
-	2,  // 7: schulkern.core.v1.EmergencyContactService.ListEmergencyContacts:input_type -> schulkern.core.v1.ListEmergencyContactsRequest
-	4,  // 8: schulkern.core.v1.EmergencyContactService.SaveEmergencyContact:input_type -> schulkern.core.v1.SaveEmergencyContactRequest
-	6,  // 9: schulkern.core.v1.EmergencyContactService.MoveEmergencyContact:input_type -> schulkern.core.v1.MoveEmergencyContactRequest
-	8,  // 10: schulkern.core.v1.EmergencyContactService.RemoveEmergencyContact:input_type -> schulkern.core.v1.RemoveEmergencyContactRequest
-	3,  // 11: schulkern.core.v1.EmergencyContactService.ListEmergencyContacts:output_type -> schulkern.core.v1.ListEmergencyContactsResponse
-	5,  // 12: schulkern.core.v1.EmergencyContactService.SaveEmergencyContact:output_type -> schulkern.core.v1.SaveEmergencyContactResponse
-	7,  // 13: schulkern.core.v1.EmergencyContactService.MoveEmergencyContact:output_type -> schulkern.core.v1.MoveEmergencyContactResponse
-	9,  // 14: schulkern.core.v1.EmergencyContactService.RemoveEmergencyContact:output_type -> schulkern.core.v1.RemoveEmergencyContactResponse
-	11, // [11:15] is the sub-list for method output_type
-	7,  // [7:11] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	12, // 0: schulkern.core.v1.EmergencyContact.phone_kinds:type_name -> schulkern.core.v1.PhoneKind
+	0,  // 1: schulkern.core.v1.EmergencyContacts.contacts:type_name -> schulkern.core.v1.EmergencyContact
+	13, // 2: schulkern.core.v1.ListEmergencyContactsRequest.view:type_name -> schulkern.core.v1.Role
+	2,  // 3: schulkern.core.v1.ListEmergencyContactsResponse.list:type_name -> schulkern.core.v1.EmergencyContacts
+	1,  // 4: schulkern.core.v1.ListEmergencyContactsResponse.roles:type_name -> schulkern.core.v1.ContactRoleOption
+	12, // 5: schulkern.core.v1.SaveEmergencyContactRequest.phone_kinds:type_name -> schulkern.core.v1.PhoneKind
+	2,  // 6: schulkern.core.v1.SaveEmergencyContactResponse.list:type_name -> schulkern.core.v1.EmergencyContacts
+	14, // 7: schulkern.core.v1.SaveEmergencyContactResponse.saved_at:type_name -> google.protobuf.Timestamp
+	2,  // 8: schulkern.core.v1.MoveEmergencyContactResponse.list:type_name -> schulkern.core.v1.EmergencyContacts
+	2,  // 9: schulkern.core.v1.RemoveEmergencyContactResponse.list:type_name -> schulkern.core.v1.EmergencyContacts
+	3,  // 10: schulkern.core.v1.EmergencyContactService.ListEmergencyContacts:input_type -> schulkern.core.v1.ListEmergencyContactsRequest
+	5,  // 11: schulkern.core.v1.EmergencyContactService.SaveEmergencyContact:input_type -> schulkern.core.v1.SaveEmergencyContactRequest
+	7,  // 12: schulkern.core.v1.EmergencyContactService.MoveEmergencyContact:input_type -> schulkern.core.v1.MoveEmergencyContactRequest
+	9,  // 13: schulkern.core.v1.EmergencyContactService.RemoveEmergencyContact:input_type -> schulkern.core.v1.RemoveEmergencyContactRequest
+	4,  // 14: schulkern.core.v1.EmergencyContactService.ListEmergencyContacts:output_type -> schulkern.core.v1.ListEmergencyContactsResponse
+	6,  // 15: schulkern.core.v1.EmergencyContactService.SaveEmergencyContact:output_type -> schulkern.core.v1.SaveEmergencyContactResponse
+	8,  // 16: schulkern.core.v1.EmergencyContactService.MoveEmergencyContact:output_type -> schulkern.core.v1.MoveEmergencyContactResponse
+	10, // 17: schulkern.core.v1.EmergencyContactService.RemoveEmergencyContact:output_type -> schulkern.core.v1.RemoveEmergencyContactResponse
+	14, // [14:18] is the sub-list for method output_type
+	10, // [10:14] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_contacts_proto_init() }
@@ -864,15 +1000,16 @@ func file_schulkern_core_v1_contacts_proto_init() {
 	if File_schulkern_core_v1_contacts_proto != nil {
 		return
 	}
+	file_schulkern_core_v1_people_proto_init()
 	file_schulkern_core_v1_session_proto_init()
-	file_schulkern_core_v1_contacts_proto_msgTypes[2].OneofWrappers = []any{}
+	file_schulkern_core_v1_contacts_proto_msgTypes[3].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_core_v1_contacts_proto_rawDesc), len(file_schulkern_core_v1_contacts_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -15,6 +15,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/contacts"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/crypto"
@@ -43,8 +44,8 @@ var (
 	// needs (REQ-CUST-GOV-046) and each guardian's phone numbers and address. They fill only what is empty: the school's
 	// values win, so a sync never changes what the office entered.
 	StudentOptionalColumns = append([]string{"sex", "nationality", "first_language", "curriculum_status", "ahv_number",
-		people.FieldReportFirstName, people.FieldEnteredOn},
-		append(guardianContactColumns("guardian1"), guardianContactColumns("guardian2")...)...)
+		people.FieldReportFirstName, people.FieldEnteredOn, "student_phone"},
+		slices.Concat(guardianContactColumns("guardian1"), guardianContactColumns("guardian2"), contactColumns("contact1"), contactColumns("contact2"))...)
 
 	studentOptional = optionalSet(append([]string{"student_email"}, StudentOptionalColumns...))
 	staffOptional   = map[string]bool{"class": true}
@@ -53,7 +54,12 @@ var (
 // guardianContactColumns are a guardian's optional contact columns.
 func guardianContactColumns(slot string) []string {
 	return []string{slot + "_mobile", slot + "_phone_private", slot + "_phone_work", slot + "_street", slot + "_building_number",
-		slot + "_postal_code", slot + "_town", slot + "_country"}
+		slot + "_postal_code", slot + "_town", slot + "_country", slot + "_role"}
+}
+
+// contactColumns are the optional columns of a contact person without an account (REQ-CUST-GOV-051): the partner of a parent, a grandmother.
+func contactColumns(slot string) []string {
+	return []string{slot + "_name", slot + "_role", slot + "_mobile", slot + "_phone_private", slot + "_phone_work", slot + "_email"}
 }
 
 func optionalSet(columns []string) map[string]bool {
@@ -410,6 +416,8 @@ type rosterRun struct {
 	// factUsers are accounts whose authorization facts the commit changed beyond those students
 	// (the old and the new class teacher of a class).
 	factUsers []string
+	// failed is the first error of the database while a row was read; the run ends with it.
+	failed error
 }
 
 // guardianIn is a guardian of a student row.
@@ -419,6 +427,8 @@ type guardianIn struct {
 	firstCol, emailCol string
 	// contact is what the optional columns hold (slice 1A.10).
 	contact people.Contact
+	// roleID and role are what she is to the child, a role of the school's list; "" for none.
+	roleID, role string
 }
 
 // studentIn is a valid student row.
@@ -433,6 +443,9 @@ type studentIn struct {
 	stats people.Statistics
 	// facts are the optional columns of a text about the child (slice 6B.2), checked.
 	facts people.ReportFacts
+	// mobile is the child's own number in E.164; contacts are her contact persons without an account (slice 9B.5), checked.
+	mobile   string
+	contacts []contacts.Input
 }
 
 // admin reports whether the school admin runs the sync: only she adds staff and links guardians
@@ -603,6 +616,14 @@ func (r *rosterRun) studentRow(row record, ids map[string]bool) (studentIn, bool
 	in.values["email"], _ = r.checkEmail(f, row.line, "student_email", in.externalID, row.get("student_email"))
 	in.stats = r.statistics(row, in.externalID)
 	in.facts = r.reportFacts(row, in.externalID)
+	if v := row.get("student_phone"); v != "" {
+		if n, ok := people.NormalizePhone(v); ok {
+			in.mobile = n
+		} else {
+			r.fieldProblem(f, row.line, "student_phone", "value_invalid", in.externalID)
+		}
+	}
+	in.contacts = r.contacts(row, in.externalID)
 	for _, slot := range []string{"guardian1", "guardian2"} {
 		g := guardianIn{slot: slot, first: row.get(slot + "_first_name"), last: row.get(slot + "_last_name"),
 			firstCol: slot + "_first_name", emailCol: slot + "_email"}
@@ -623,6 +644,7 @@ func (r *rosterRun) studentRow(row record, ids map[string]bool) (studentIn, bool
 		}
 		g.email = email
 		g.contact = r.guardianContact(row, slot, in.externalID)
+		g.roleID, g.role = r.contactRole(row, slot, in.externalID)
 		// Linking a guardian is the school admin's (PROFILES §3, "guardian links"): a row that would
 		// link one is a problem when someone else runs the sync.
 		if known := r.snap.students[in.externalID]; !r.admin() && (known == nil || !known.guardians[email]) {
@@ -650,6 +672,9 @@ func (r *rosterRun) students(t table) error {
 	ids := map[string]bool{}
 	for _, row := range t.rows {
 		in, ok := r.studentRow(row, ids)
+		if r.failed != nil {
+			return r.failed
+		}
 		if !ok {
 			continue
 		}
@@ -1008,6 +1033,58 @@ func (r *rosterRun) guardianContact(row record, slot, ext string) people.Contact
 	return c
 }
 
+// contactRole finds the role a row names in the school's list: mother, father and partner whatever the school calls them, any other by its name.
+// One the list lacks is a problem of its field: the person comes without a role, and the report says so.
+func (r *rosterRun) contactRole(row record, slot, ext string) (id, name string) {
+	v := row.get(slot + "_role")
+	if v == "" {
+		return "", ""
+	}
+	id, err := contacts.FindRole(r.ctx, r.tx, v)
+	if err != nil && r.failed == nil {
+		r.failed = err
+	}
+	if id == "" {
+		r.fieldProblem(FileStudents, row.line, slot+"_role", "role_unknown", ext)
+	}
+	return id, v
+}
+
+// contacts checks the contact persons without an account of a row. One without a name or a number is a problem of its field and is left out.
+func (r *rosterRun) contacts(row record, ext string) []contacts.Input {
+	var out []contacts.Input
+	for _, slot := range []string{"contact1", "contact2"} {
+		c := contacts.Input{Name: row.get(slot + "_name"), Email: row.get(slot + "_email")}
+		for _, p := range phoneColumns {
+			v := row.get(slot + p[0])
+			if v == "" {
+				continue
+			}
+			if _, ok := people.NormalizePhone(v); !ok || len(c.Phones) == contacts.MaxPhones {
+				r.fieldProblem(FileStudents, row.line, slot+p[0], "value_invalid", ext)
+				continue
+			}
+			c.Phones, c.Kinds = append(c.Phones, v), append(c.Kinds, p[1])
+		}
+		if c.Name == "" && c.Email == "" && len(c.Phones) == 0 && row.get(slot+"_role") == "" {
+			continue
+		}
+		c.RoleID, _ = r.contactRole(row, slot, ext)
+		var field contacts.InvalidError
+		if errors.As(contacts.CheckInput(c), &field) {
+			column := map[string]string{"name": "_name", "phones": "_mobile", "email": "_email"}[field.Field]
+			code := "value_invalid"
+			if row.get(slot+column) == "" {
+				code = "value_missing"
+			}
+			r.fieldProblem(FileStudents, row.line, slot+column, code, ext)
+			continue
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
 // fill writes the optional columns into what is empty (the school's values win) and, for a known
 // student, lists what it fills in the report; the AHV number is listed without its value.
 func (r *rosterRun) fill(in studentIn, st *student, report bool) error {
@@ -1037,6 +1114,9 @@ func (r *rosterRun) fill(in studentIn, st *student, report bool) error {
 			}
 		}
 	}
+	if err := r.fillPersons(in, st, name, report); err != nil {
+		return err
+	}
 	// Two guardians of a row with the same address share one household.
 	households := map[string]string{}
 	for _, g := range in.guardians {
@@ -1056,6 +1136,38 @@ func (r *rosterRun) fill(in studentIn, st *student, report bool) error {
 		if filled && report {
 			r.change(name, in.externalID, g.slot+"_contact", "", g.contact.String(), corev1.RosterResult_ROSTER_RESULT_APPLY, "")
 		}
+	}
+	return nil
+}
+
+// fillPersons writes the child's own number, what her guardians are to her and her contact persons, each only where the school or the family has
+// entered nothing: a role somebody set stays, and so does a list of contacts that anybody changed.
+func (r *rosterRun) fillPersons(in studentIn, st *student, name string, report bool) error {
+	if st.id == "" {
+		return nil // a new child in a dry run
+	}
+	did, err := people.FillMobile(r.ctx, r.tx, st.id, in.mobile, r.write)
+	if err != nil {
+		return err
+	}
+	if did && report {
+		r.change(name, in.externalID, "student_phone", "", in.mobile, corev1.RosterResult_ROSTER_RESULT_APPLY, "")
+	}
+	for _, g := range in.guardians {
+		did, err := contacts.FillGuardianRole(r.ctx, r.tx, st.id, g.email, g.roleID, r.write)
+		if err != nil {
+			return err
+		}
+		if did && report {
+			r.change(name, in.externalID, g.slot+"_role", "", g.role, corev1.RosterResult_ROSTER_RESULT_APPLY, "")
+		}
+	}
+	names, err := contacts.Fill(r.ctx, r.tx, r.now, r.snap.today, st.id, r.actor.UserID, in.contacts, r.write)
+	if err != nil {
+		return err
+	}
+	if len(names) > 0 && report {
+		r.change(name, in.externalID, "contacts", "", strings.Join(names, ", "), corev1.RosterResult_ROSTER_RESULT_APPLY, "")
 	}
 	return nil
 }

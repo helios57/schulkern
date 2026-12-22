@@ -13,28 +13,43 @@ import (
 // Custodian is a guardian with custody of a student today: whom the school calls first and who keeps the child's health data and contacts.
 type Custodian struct {
 	GuardianID, UserID, Name string
-	// Phones are her numbers in E.164, the mobile first.
-	Phones []string
+	// Phones are her numbers in E.164, the mobile first; Kinds says what each of them is (PhoneKinds).
+	Phones, Kinds []string
+	// Role is what she is to the child, from the school's list of contact roles; both "" for none.
+	RoleID, Role string
 }
 
 // CustodiansOf returns the guardians with custody of a student on the day, never an information-only link, by name. Every place that tells or
 // calls "the guardians with custody" about where a child is or what happened to her reads them here, so a restriction has one place to act.
 func CustodiansOf(ctx context.Context, db Querier, day time.Time, studentID string) ([]Custodian, error) {
+	all, err := CustodiansOfEach(ctx, db, day, []string{studentID})
+	return all[studentID], err
+}
+
+// CustodiansOfEach is CustodiansOf for several students at once, by student.
+func CustodiansOfEach(ctx context.Context, db Querier, day time.Time, studentIDs []string) (map[string][]Custodian, error) {
 	rows, err := db.Query(ctx, `
-		SELECT g.guardian_id::text, g.user_id::text, u.first_name || ' ' || u.last_name,
+		SELECT sg.student_id::text, g.guardian_id::text, g.user_id::text, u.first_name || ' ' || u.last_name,
 		       ARRAY(SELECT p.number FROM guardian_phones p WHERE p.guardian_id = g.guardian_id
-		             ORDER BY array_position(ARRAY['MOBILE', 'PRIVATE', 'WORK'], p.kind))
+		             ORDER BY array_position(ARRAY['MOBILE', 'PRIVATE', 'WORK'], p.kind)),
+		       ARRAY(SELECT p.kind FROM guardian_phones p WHERE p.guardian_id = g.guardian_id
+		             ORDER BY array_position(ARRAY['MOBILE', 'PRIVATE', 'WORK'], p.kind)),
+		       coalesce(r.role_id::text, ''), coalesce(r.name, '')
 		FROM student_guardians sg JOIN guardians g USING (guardian_id) JOIN users u ON u.user_id = g.user_id
-		WHERE sg.student_id = $1::uuid AND sg.valid_period @> $2::date AND sg.custody AND NOT sg.info_only
-		ORDER BY u.first_name, u.last_name, g.guardian_id`, studentID, day.Format(time.DateOnly))
+		LEFT JOIN guardian_roles gr ON gr.student_id = sg.student_id AND gr.guardian_id = sg.guardian_id LEFT JOIN contact_roles r ON r.role_id = gr.role_id
+		WHERE sg.student_id = ANY($1::uuid[]) AND sg.valid_period @> $2::date AND sg.custody AND NOT sg.info_only
+		ORDER BY u.first_name, u.last_name, g.guardian_id`, studentIDs, day.Format(time.DateOnly))
 	if err != nil {
 		return nil, fmt.Errorf("people: reading the guardians with custody: %w", err)
 	}
-	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (c Custodian, err error) {
-		err = r.Scan(&c.GuardianID, &c.UserID, &c.Name, &c.Phones)
-		return c, err
-	})
-	if err != nil {
+	out := map[string][]Custodian{}
+	var student string
+	var c Custodian
+	if _, err := pgx.ForEachRow(rows, []any{&student, &c.GuardianID, &c.UserID, &c.Name, &c.Phones, &c.Kinds, &c.RoleID, &c.Role}, func() error {
+		out[student] = append(out[student], c)
+		c = Custodian{}
+		return nil
+	}); err != nil {
 		return nil, fmt.Errorf("people: reading the guardians with custody: %w", err)
 	}
 	return out, nil

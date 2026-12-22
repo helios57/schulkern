@@ -85,7 +85,7 @@ describe('Shell', () => {
     expect(entries(secretary.el)).toEqual(['shell.nav.overview', 'shell.nav.people']);
     TestBed.resetTestingModule();
     const teacher = await render([Role.ROLE_TEACHER]);
-    expect(entries(teacher.el)).toEqual(['shell.nav.start']);
+    expect(entries(teacher.el)).toEqual(['shell.nav.start', 'shell.nav.lists']);
   });
 
   it('gives a teacher the enrolments entry with the epochs feature, and a family no such entry (slice 2D.12)', async () => {
@@ -99,6 +99,7 @@ describe('Shell', () => {
       'shell.nav.modules',
       'shell.nav.daysheet',
       'shell.nav.coachees',
+      'shell.nav.lists',
       'shell.nav.enrolments',
     ]);
     expect(teacher.at('shell.nav.enrolments')!.getAttribute('href')).toBe('/modules/enrolments');
@@ -166,7 +167,7 @@ describe('Shell', () => {
       [
         Role.ROLE_TEACHER,
         ['start', 'emergency', 'modules', 'meals'],
-        ['daysheet', 'coachees', 'enrolments', 'reports', 'post'],
+        ['daysheet', 'coachees', 'lists', 'enrolments', 'reports', 'post'],
       ],
       [Role.ROLE_SECRETARY, ['overview', 'people', 'modules', 'meals'], ['exports', 'daysheet', 'post']],
       [Role.ROLE_SCHOOL_ADMIN, ['overview', 'people', 'modules', 'meals'], ['exports', 'daysheet', 'post', 'settings']],

@@ -7,6 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
+import { PhoneKind, phoneKindFromJSON, phoneKindToJSON } from "./people";
 import { Role, roleFromJSON, roleToJSON } from "./session";
 
 export const protobufPackage = "schulkern.core.v1";
@@ -24,7 +25,7 @@ export interface EmergencyContact {
   id: string;
   /** Her name. */
   name: string;
-  /** Who she is to the child in the words of the family (*Grossmutter*), empty for none and for a guardian. */
+  /** Who she is to the child: the name of her role, else the words of the family (*Grossmutter*); empty for none. */
   relationship: string;
   /** Her phone numbers in E.164 (+41790001122), the one to try first at the start; empty for a guardian without a number. */
   phones: string[];
@@ -32,6 +33,20 @@ export interface EmergencyContact {
   pickup: boolean;
   /** She is a guardian with custody: always on the list, with the name and the numbers of her account. */
   guardian: boolean;
+  /** Her role from the school's list (UUID), empty for none (REQ-CUST-GOV-051). */
+  roleId: string;
+  /** What the numbers are, in their order. */
+  phoneKinds: PhoneKind[];
+  /** Her email address, empty for none and for a guardian. */
+  email: string;
+}
+
+/** A role the family can choose for an emergency contact. */
+export interface ContactRoleOption {
+  /** The ID of the role (UUID). */
+  id: string;
+  /** Its name. */
+  name: string;
 }
 
 /** The list of a student. */
@@ -58,6 +73,8 @@ export interface ListEmergencyContactsResponse {
     | undefined;
   /** The caller may change it. */
   canEdit: boolean;
+  /** The roles to choose from, in the school's order; only for who may change the list. */
+  roles: ContactRoleOption[];
 }
 
 /** Adds or changes a contact. */
@@ -80,6 +97,12 @@ export interface SaveEmergencyContactRequest {
   pickup: boolean;
   /** The place of a new contact: 1 for the first, 0 for the last. */
   place: number;
+  /** Her role from the school's list (UUID), empty for none; it stands in the place of relationship. */
+  roleId: string;
+  /** What the numbers are, in the order of phones; empty: a Swiss mobile number is one, any other number is private. */
+  phoneKinds: PhoneKind[];
+  /** Her email address, empty for none. */
+  email: string;
 }
 
 /** The list after the change. */
@@ -138,7 +161,17 @@ export interface EmergencyContactsChanged {
 }
 
 function createBaseEmergencyContact(): EmergencyContact {
-  return { id: "", name: "", relationship: "", phones: [], pickup: false, guardian: false };
+  return {
+    id: "",
+    name: "",
+    relationship: "",
+    phones: [],
+    pickup: false,
+    guardian: false,
+    roleId: "",
+    phoneKinds: [],
+    email: "",
+  };
 }
 
 export const EmergencyContact: MessageFns<EmergencyContact> = {
@@ -160,6 +193,19 @@ export const EmergencyContact: MessageFns<EmergencyContact> = {
     }
     if (message.guardian !== false) {
       writer.uint32(48).bool(message.guardian);
+    }
+    if (message.roleId !== "") {
+      writer.uint32(58).string(message.roleId);
+    }
+    if (message.phoneKinds.length !== 0) {
+      writer.uint32(66).fork();
+      for (const v of message.phoneKinds) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    if (message.email !== "") {
+      writer.uint32(74).string(message.email);
     }
     return writer;
   },
@@ -225,6 +271,40 @@ export const EmergencyContact: MessageFns<EmergencyContact> = {
             message.guardian = reader.bool();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.roleId = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag === 64) {
+              message.phoneKinds.push(reader.int32() as any);
+
+              continue;
+            }
+
+            if (tag === 66) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.phoneKinds.push(reader.int32() as any);
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.email = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -245,6 +325,17 @@ export const EmergencyContact: MessageFns<EmergencyContact> = {
       phones: globalThis.Array.isArray(object?.phones) ? object.phones.map((e: any) => globalThis.String(e)) : [],
       pickup: isSet(object.pickup) ? globalThis.Boolean(object.pickup) : false,
       guardian: isSet(object.guardian) ? globalThis.Boolean(object.guardian) : false,
+      roleId: isSet(object.roleId)
+        ? globalThis.String(object.roleId)
+        : isSet(object.role_id)
+        ? globalThis.String(object.role_id)
+        : "",
+      phoneKinds: globalThis.Array.isArray(object?.phoneKinds)
+        ? object.phoneKinds.map((e: any) => phoneKindFromJSON(e))
+        : globalThis.Array.isArray(object?.phone_kinds)
+        ? object.phone_kinds.map((e: any) => phoneKindFromJSON(e))
+        : [],
+      email: isSet(object.email) ? globalThis.String(object.email) : "",
     };
   },
 
@@ -268,6 +359,15 @@ export const EmergencyContact: MessageFns<EmergencyContact> = {
     if (message.guardian !== false) {
       obj.guardian = message.guardian;
     }
+    if (message.roleId !== "") {
+      obj.roleId = message.roleId;
+    }
+    if (message.phoneKinds?.length) {
+      obj.phoneKinds = message.phoneKinds.map((e) => phoneKindToJSON(e));
+    }
+    if (message.email !== "") {
+      obj.email = message.email;
+    }
     return obj;
   },
 
@@ -282,6 +382,94 @@ export const EmergencyContact: MessageFns<EmergencyContact> = {
     message.phones = object.phones?.map((e) => e) || [];
     message.pickup = object.pickup ?? false;
     message.guardian = object.guardian ?? false;
+    message.roleId = object.roleId ?? "";
+    message.phoneKinds = object.phoneKinds?.map((e) => e) || [];
+    message.email = object.email ?? "";
+    return message;
+  },
+};
+
+function createBaseContactRoleOption(): ContactRoleOption {
+  return { id: "", name: "" };
+}
+
+export const ContactRoleOption: MessageFns<ContactRoleOption> = {
+  encode(message: ContactRoleOption, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ContactRoleOption {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseContactRoleOption();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ContactRoleOption {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+    };
+  },
+
+  toJSON(message: ContactRoleOption): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ContactRoleOption>): ContactRoleOption {
+    return ContactRoleOption.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ContactRoleOption>): ContactRoleOption {
+    const message = createBaseContactRoleOption();
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
     return message;
   },
 };
@@ -472,7 +660,7 @@ export const ListEmergencyContactsRequest: MessageFns<ListEmergencyContactsReque
 };
 
 function createBaseListEmergencyContactsResponse(): ListEmergencyContactsResponse {
-  return { list: undefined, canEdit: false };
+  return { list: undefined, canEdit: false, roles: [] };
 }
 
 export const ListEmergencyContactsResponse: MessageFns<ListEmergencyContactsResponse> = {
@@ -482,6 +670,9 @@ export const ListEmergencyContactsResponse: MessageFns<ListEmergencyContactsResp
     }
     if (message.canEdit !== false) {
       writer.uint32(16).bool(message.canEdit);
+    }
+    for (const v of message.roles) {
+      ContactRoleOption.encode(v!, writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -515,6 +706,14 @@ export const ListEmergencyContactsResponse: MessageFns<ListEmergencyContactsResp
             message.canEdit = reader.bool();
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.roles.push(ContactRoleOption.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -535,6 +734,7 @@ export const ListEmergencyContactsResponse: MessageFns<ListEmergencyContactsResp
         : isSet(object.can_edit)
         ? globalThis.Boolean(object.can_edit)
         : false,
+      roles: globalThis.Array.isArray(object?.roles) ? object.roles.map((e: any) => ContactRoleOption.fromJSON(e)) : [],
     };
   },
 
@@ -545,6 +745,9 @@ export const ListEmergencyContactsResponse: MessageFns<ListEmergencyContactsResp
     }
     if (message.canEdit !== false) {
       obj.canEdit = message.canEdit;
+    }
+    if (message.roles?.length) {
+      obj.roles = message.roles.map((e) => ContactRoleOption.toJSON(e));
     }
     return obj;
   },
@@ -558,6 +761,7 @@ export const ListEmergencyContactsResponse: MessageFns<ListEmergencyContactsResp
       ? EmergencyContacts.fromPartial(object.list)
       : undefined;
     message.canEdit = object.canEdit ?? false;
+    message.roles = object.roles?.map((e) => ContactRoleOption.fromPartial(e)) || [];
     return message;
   },
 };
@@ -573,6 +777,9 @@ function createBaseSaveEmergencyContactRequest(): SaveEmergencyContactRequest {
     phones: [],
     pickup: false,
     place: 0,
+    roleId: "",
+    phoneKinds: [],
+    email: "",
   };
 }
 
@@ -607,6 +814,19 @@ export const SaveEmergencyContactRequest: MessageFns<SaveEmergencyContactRequest
     }
     if (message.place !== 0) {
       writer.uint32(72).int32(message.place);
+    }
+    if (message.roleId !== "") {
+      writer.uint32(82).string(message.roleId);
+    }
+    if (message.phoneKinds.length !== 0) {
+      writer.uint32(90).fork();
+      for (const v of message.phoneKinds) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    if (message.email !== "") {
+      writer.uint32(98).string(message.email);
     }
     return writer;
   },
@@ -696,6 +916,40 @@ export const SaveEmergencyContactRequest: MessageFns<SaveEmergencyContactRequest
             message.place = reader.int32();
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.roleId = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag === 88) {
+              message.phoneKinds.push(reader.int32() as any);
+
+              continue;
+            }
+
+            if (tag === 90) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.phoneKinds.push(reader.int32() as any);
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.email = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -737,6 +991,17 @@ export const SaveEmergencyContactRequest: MessageFns<SaveEmergencyContactRequest
         : [],
       pickup: isSet(object.pickup) ? globalThis.Boolean(object.pickup) : false,
       place: isSet(object.place) ? globalThis.Number(object.place) : 0,
+      roleId: isSet(object.roleId)
+        ? globalThis.String(object.roleId)
+        : isSet(object.role_id)
+        ? globalThis.String(object.role_id)
+        : "",
+      phoneKinds: globalThis.Array.isArray(object?.phoneKinds)
+        ? object.phoneKinds.map((e: any) => phoneKindFromJSON(e))
+        : globalThis.Array.isArray(object?.phone_kinds)
+        ? object.phone_kinds.map((e: any) => phoneKindFromJSON(e))
+        : [],
+      email: isSet(object.email) ? globalThis.String(object.email) : "",
     };
   },
 
@@ -769,6 +1034,15 @@ export const SaveEmergencyContactRequest: MessageFns<SaveEmergencyContactRequest
     if (message.place !== 0) {
       obj.place = Math.round(message.place);
     }
+    if (message.roleId !== "") {
+      obj.roleId = message.roleId;
+    }
+    if (message.phoneKinds?.length) {
+      obj.phoneKinds = message.phoneKinds.map((e) => phoneKindToJSON(e));
+    }
+    if (message.email !== "") {
+      obj.email = message.email;
+    }
     return obj;
   },
 
@@ -788,6 +1062,9 @@ export const SaveEmergencyContactRequest: MessageFns<SaveEmergencyContactRequest
     message.phones = object.phones?.map((e) => e) || [];
     message.pickup = object.pickup ?? false;
     message.place = object.place ?? 0;
+    message.roleId = object.roleId ?? "";
+    message.phoneKinds = object.phoneKinds?.map((e) => e) || [];
+    message.email = object.email ?? "";
     return message;
   },
 };
@@ -1394,7 +1671,8 @@ export const EmergencyContactServiceDefinition = {
     },
     /**
      * Adds a person to the list or changes one that is on it. INVALID_ARGUMENT "student_id", "contact_id", "name" (empty or more than 80
-     * characters), "relationship" (more than 40), "phones" (none, more than two or not a number) or "idempotency_key"; PERMISSION_DENIED
+     * characters), "relationship" (more than 40), "phones" (none, more than two or not a number), "phone_kinds", "email", "role_id" (none of the
+     * school's roles) or "idempotency_key"; PERMISSION_DENIED
      * "student" for anyone but a guardian with custody; NOT_FOUND "contact"; FAILED_PRECONDITION "guardian" for a guardian, whose name and
      * numbers are those of her account, or "full" (ten people); ABORTED "stale" when somebody else changed the list meanwhile.
      */

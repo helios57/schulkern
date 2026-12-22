@@ -1,0 +1,136 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <a
+      skButton
+      variant="ghost"
+      [type]="null"
+      class="sk-btn--flush sk-self-start"
+      routerLink="/lists/phones"
+      data-e2e="lists.roles.back"
+      ><sk-icon name="back" />{{ i18n.t('lists.tab.phones') }}</a
+    >
+    <h1 class="sk-h1 sk-m0">{{ i18n.t('lists.roles.title') }}</h1>
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="lists.roles.loadFailed">{{ i18n.t('lists.failed') }}</p>
+}
+
+@if (state(); as s) {
+  <form class="sk-card sk-vstack" (submit)="$event.preventDefault(); save()" novalidate data-e2e="lists.roles.form">
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('lists.roles.lead') }}</p>
+    <ol class="sk-lr-list">
+      @for (d of drafts(); track d.key) {
+        <li class="sk-lr-row" data-e2e="lists.role">
+          <div class="sk-field sk-lr-name">
+            <label class="sk-label" [for]="`lr-${d.key}`">{{ i18n.t('lists.roles.nth', { n: $index + 1 }) }}</label>
+            <input
+              class="sk-input"
+              [id]="`lr-${d.key}`"
+              type="text"
+              autocomplete="off"
+              maxlength="40"
+              [value]="d.name"
+              (input)="rename(d, value($event))"
+              [attr.aria-invalid]="tried() && errors()[$index] ? 'true' : null"
+              [attr.aria-describedby]="tried() && errors()[$index] ? `lr-e-${d.key}` : `lr-p-${d.key}`"
+              data-e2e="lists.role.name"
+            />
+            @if (tried() && errors()[$index]; as e) {
+              <span class="sk-error" [id]="`lr-e-${d.key}`" data-e2e="lists.role.error">{{ i18n.t(e) }}</span>
+            }
+            <span class="sk-help" [id]="`lr-p-${d.key}`" data-e2e="lists.role.people">{{ people(d.people) }}</span>
+          </div>
+          <div class="sk-lr-tools">
+            @if (!$first) {
+              <button
+                skButton
+                class="sk-btn--icon"
+                [attr.aria-label]="i18n.t('lists.roles.up', { role: d.name })"
+                (click)="up($index)"
+                data-e2e="lists.role.up"
+              >
+                <sk-icon name="up" />
+              </button>
+            }
+            <button
+              skButton
+              class="sk-btn--icon"
+              [attr.aria-label]="i18n.t('lists.roles.remove', { role: d.name })"
+              (click)="remove(d)"
+              data-e2e="lists.role.remove"
+            >
+              <sk-icon name="trash" />
+            </button>
+          </div>
+        </li>
+      }
+    </ol>
+    <div>
+      <button skButton (click)="add()" data-e2e="lists.roles.add">
+        <sk-icon name="plus" />{{ i18n.t('lists.roles.add') }}
+      </button>
+    </div>
+    <p class="sk-help sk-m0">{{ i18n.t('lists.roles.nobodyTold') }}</p>
+    <div>
+      <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="lists.roles.save">
+        {{ i18n.t('lists.save') }}
+      </button>
+    </div>
+    <sk-save-note
+      okId="lists.roles.saved"
+      badId="lists.roles.failed"
+      [saved]="savedRoles() ? i18n.t('lists.saved') : ''"
+      [failed]="rolesNote()"
+      [jump]="wrong()"
+      [stale]="stale.is()"
+      (reload)="reload(stale)"
+    />
+  </form>
+
+  @if (admin() && s.severalSites) {
+    <form
+      class="sk-card sk-vstack"
+      (submit)="$event.preventDefault(); saveSetting()"
+      novalidate
+      data-e2e="lists.children.form"
+    >
+      <fieldset class="sk-lr-children">
+        <legend class="sk-h3">{{ i18n.t('lists.children.title') }}</legend>
+        <label class="sk-check"
+          ><input
+            type="radio"
+            name="children"
+            [checked]="!ownSite()"
+            (change)="chooseChildren(false)"
+            data-e2e="lists.children.all"
+          />{{ i18n.t('lists.children.all') }}</label
+        >
+        <label class="sk-check"
+          ><input
+            type="radio"
+            name="children"
+            [checked]="ownSite()"
+            (change)="chooseChildren(true)"
+            data-e2e="lists.children.own"
+          />{{ i18n.t('lists.children.own') }}</label
+        >
+        <p class="sk-help">{{ i18n.t('lists.children.help') }}</p>
+      </fieldset>
+      <div>
+        <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="lists.children.save">
+          {{ i18n.t('lists.save') }}
+        </button>
+      </div>
+      <sk-save-note
+        okId="lists.children.saved"
+        badId="lists.children.failed"
+        [saved]="savedSetting() ? i18n.t('lists.saved') : ''"
+        [failed]="settingNote()"
+        [stale]="staleSetting.is()"
+        (reload)="reload(staleSetting)"
+      />
+    </form>
+  }
+}

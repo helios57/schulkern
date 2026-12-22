@@ -92,6 +92,7 @@ test.describe('UJ-06 health data and the kitchen', () => {
     await expect(page.getByTestId('health.contact.meta')).toHaveText(`Elternteil · ${MIRJAM_PHONE}`);
     await page.getByTestId('health.contacts.add').click();
     await page.getByTestId('health.contacts.form.name').fill(HEALTH.ruthName);
+    await page.getByTestId('health.contacts.form.role').selectOption({ label: 'andere, in eigenen Worten' });
     await page.getByTestId('health.contacts.form.relationship').fill(HEALTH.ruthIs);
     await page.getByTestId('health.contacts.form.phone').fill(HEALTH.ruthPhone);
     await page.getByTestId('health.contacts.form.pickup').check();

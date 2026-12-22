@@ -10,6 +10,7 @@ import { Button } from '../../ui/button';
 import { Card } from '../../ui/card';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
+import { PeopleTabs } from '../lists/people-tabs';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { LANGUAGES, languageKey, zurichDateTime } from './labels';
 import { PeopleApi } from './people.api';
@@ -39,7 +40,7 @@ const LIST_KIND: Readonly<Record<number, string>> = {
  */
 @Component({
   selector: 'sk-invitations-page',
-  imports: [RouterLink, Button, Card, Chip, Icon],
+  imports: [RouterLink, Button, Card, Chip, Icon, PeopleTabs],
   templateUrl: './invitations.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

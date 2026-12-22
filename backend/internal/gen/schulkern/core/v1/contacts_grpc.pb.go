@@ -40,7 +40,8 @@ type EmergencyContactServiceClient interface {
 	// that is unknown or whose contacts the caller may not read.
 	ListEmergencyContacts(ctx context.Context, in *ListEmergencyContactsRequest, opts ...grpc.CallOption) (*ListEmergencyContactsResponse, error)
 	// Adds a person to the list or changes one that is on it. INVALID_ARGUMENT "student_id", "contact_id", "name" (empty or more than 80
-	// characters), "relationship" (more than 40), "phones" (none, more than two or not a number) or "idempotency_key"; PERMISSION_DENIED
+	// characters), "relationship" (more than 40), "phones" (none, more than two or not a number), "phone_kinds", "email", "role_id" (none of the
+	// school's roles) or "idempotency_key"; PERMISSION_DENIED
 	// "student" for anyone but a guardian with custody; NOT_FOUND "contact"; FAILED_PRECONDITION "guardian" for a guardian, whose name and
 	// numbers are those of her account, or "full" (ten people); ABORTED "stale" when somebody else changed the list meanwhile.
 	SaveEmergencyContact(ctx context.Context, in *SaveEmergencyContactRequest, opts ...grpc.CallOption) (*SaveEmergencyContactResponse, error)
@@ -113,7 +114,8 @@ type EmergencyContactServiceServer interface {
 	// that is unknown or whose contacts the caller may not read.
 	ListEmergencyContacts(context.Context, *ListEmergencyContactsRequest) (*ListEmergencyContactsResponse, error)
 	// Adds a person to the list or changes one that is on it. INVALID_ARGUMENT "student_id", "contact_id", "name" (empty or more than 80
-	// characters), "relationship" (more than 40), "phones" (none, more than two or not a number) or "idempotency_key"; PERMISSION_DENIED
+	// characters), "relationship" (more than 40), "phones" (none, more than two or not a number), "phone_kinds", "email", "role_id" (none of the
+	// school's roles) or "idempotency_key"; PERMISSION_DENIED
 	// "student" for anyone but a guardian with custody; NOT_FOUND "contact"; FAILED_PRECONDITION "guardian" for a guardian, whose name and
 	// numbers are those of her account, or "full" (ten people); ABORTED "stale" when somebody else changed the list meanwhile.
 	SaveEmergencyContact(context.Context, *SaveEmergencyContactRequest) (*SaveEmergencyContactResponse, error)

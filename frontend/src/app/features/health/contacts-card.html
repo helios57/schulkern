@@ -1,6 +1,6 @@
 <section class="sk-card sk-vstack" aria-labelledby="hp-contacts" data-e2e="health.contacts">
   <h2 class="sk-h3 sk-m0" id="hp-contacts">{{ i18n.t('health.contacts.title') }}</h2>
-  <p class="sk-sm sk-muted sk-m0">{{ i18n.t('health.contacts.lead') }}</p>
+  <p class="sk-sm sk-muted sk-m0">{{ i18n.t('health.contacts.lead') }} {{ i18n.t('health.contacts.staffRead') }}</p>
   <ol class="sk-hp-list">
     @for (c of contacts(); track c.contact.id) {
       <li class="sk-hp-contact" data-e2e="health.contact">
@@ -78,17 +78,31 @@
             data-e2e="health.contacts.form.name"
           />
         </sk-field>
-        <sk-field [label]="i18n.t('health.contacts.relationship')" [help]="i18n.t('health.contacts.relationshipHelp')">
-          <input
-            skInput
-            type="text"
-            autocomplete="off"
-            maxlength="40"
-            [value]="f.relationship"
-            (input)="set({ relationship: value($event) })"
-            data-e2e="health.contacts.form.relationship"
-          />
+        <sk-field [label]="i18n.t('health.contacts.role')" [error]="roleError()">
+          <select skInput (change)="set({ role: value($event) })" data-e2e="health.contacts.form.role">
+            <option value="" [selected]="f.role === ''">{{ i18n.t('health.contacts.roleChoose') }}</option>
+            @for (r of roles(); track r.id) {
+              <option [value]="r.id" [selected]="f.role === r.id">{{ r.name }}</option>
+            }
+            <option [value]="other" [selected]="f.role === other">{{ i18n.t('health.contacts.roleOther') }}</option>
+          </select>
         </sk-field>
+        @if (f.role === other) {
+          <sk-field
+            [label]="i18n.t('health.contacts.relationship')"
+            [help]="i18n.t('health.contacts.relationshipHelp')"
+          >
+            <input
+              skInput
+              type="text"
+              autocomplete="off"
+              maxlength="40"
+              [value]="f.relationship"
+              (input)="set({ relationship: value($event) })"
+              data-e2e="health.contacts.form.relationship"
+            />
+          </sk-field>
+        }
         <sk-field [label]="i18n.t('health.contacts.phone')" [error]="phoneError()">
           <input
             skInput
@@ -99,6 +113,13 @@
             data-e2e="health.contacts.form.phone"
           />
         </sk-field>
+        <sk-field [label]="i18n.t('health.contacts.kind')">
+          <select skInput (change)="set({ kind: +value($event) })" data-e2e="health.contacts.form.kind">
+            @for (k of kinds; track k.kind) {
+              <option [value]="k.kind" [selected]="k.kind === f.kind">{{ i18n.t(k.key) }}</option>
+            }
+          </select>
+        </sk-field>
         <sk-field [label]="i18n.t('health.contacts.phone2')">
           <input
             skInput
@@ -107,6 +128,26 @@
             [value]="f.phone2"
             (input)="set({ phone2: value($event) })"
             data-e2e="health.contacts.form.phone2"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('health.contacts.kind2')">
+          <select skInput (change)="set({ kind2: +value($event) })" data-e2e="health.contacts.form.kind2">
+            @for (k of kinds; track k.kind) {
+              <option [value]="k.kind" [selected]="k.kind === f.kind2">{{ i18n.t(k.key) }}</option>
+            }
+          </select>
+        </sk-field>
+        <sk-field
+          [label]="i18n.t('health.contacts.email')"
+          [error]="wrongEmail() ? i18n.t('health.contacts.emailWrong') : undefined"
+        >
+          <input
+            skInput
+            type="email"
+            autocomplete="off"
+            [value]="f.email"
+            (input)="set({ email: value($event) })"
+            data-e2e="health.contacts.form.email"
           />
         </sk-field>
         @if (!f.id) {

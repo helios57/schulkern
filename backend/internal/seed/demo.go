@@ -221,6 +221,9 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if _, err := tx.Exec(ctx, `DELETE FROM catalog_scopes`); err != nil {
 			return err
 		}
+		if err := resetContactLists(ctx, tx); err != nil {
+			return err
+		}
 		// What a visitor set for the time after an epoch: the reminders and the evaluation of the levels (slices 2F.10, 2F.12).
 		for _, table := range []string{"completion_reminder_settings", "level_evaluations"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
@@ -313,6 +316,9 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		// With the roster, so the school year below is hers too.
 		if err := writeTwoRoles(ctx, tx, now, accounts); err != nil {
 			return fmt.Errorf("two roles: %w", err)
+		}
+		if err := writeContacts(ctx, tx, now); err != nil {
+			return fmt.Errorf("contacts: %w", err)
 		}
 		if err := writeLists(ctx, tx); err != nil {
 			return err

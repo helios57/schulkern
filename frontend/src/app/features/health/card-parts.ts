@@ -96,7 +96,7 @@ export class CallList {
       id: c.id,
       n: i + 1,
       name: c.name,
-      what: c.guardian ? this.i18n.t('health.contacts.guardian') : c.relationship,
+      what: c.relationship || (c.guardian ? this.i18n.t('health.contacts.guardian') : ''),
       calls: callsOf(c),
     })),
   );

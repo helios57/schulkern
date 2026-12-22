@@ -79,6 +79,8 @@ var actionRows = map[Action]string{
 	ActionFirstNameForm:       "Im Bericht Vorname statt sie/er",
 	ActionContactsRead:        "Emergency card: allergy tag, emergency hint",
 	ActionContactsWrite:       "Emergency card: allergy tag, emergency hint",
+	ActionContactLists:        "Telephone list and class list",
+	ActionContactRoles:        "Roles of the contact persons",
 	ActionHealthOwn:           "Full health profile (with the parents' note)",
 	ActionDietTags:            "Diet/allergen tags (minimised)",
 	ActionEmergencyCard:       "Emergency card: allergy tag, emergency hint",
@@ -90,14 +92,15 @@ var actionRows = map[Action]string{
 
 // rowOf are the RPCs whose row of PROFILES §3 is another than the one of their action.
 var rowOf = map[string]string{
-	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents": "Enrol several students at once",
-	"/schulkern.account.v1.AccountService/CreateApiKey":        "Own API keys",
-	"/schulkern.account.v1.AccountService/ListApiKeys":         "Own API keys",
-	"/schulkern.account.v1.AccountService/RevokeApiKey":        "Own API keys",
-	"/schulkern.core.v1.GovernanceService/ListSchoolApiKeys":   "API access of the school and every key of the school",
-	"/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey":  "API access of the school and every key of the school",
-	"/schulkern.core.v1.MasterDataService/SetCoachDeputy":      "Appoint a deputy for a coach for a date range",
-	"/schulkern.core.v1.MasterDataService/RemoveCoachDeputy":   "Appoint a deputy for a coach for a date range",
+	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents":      "Enrol several students at once",
+	"/schulkern.account.v1.AccountService/CreateApiKey":             "Own API keys",
+	"/schulkern.account.v1.AccountService/ListApiKeys":              "Own API keys",
+	"/schulkern.account.v1.AccountService/RevokeApiKey":             "Own API keys",
+	"/schulkern.core.v1.GovernanceService/ListSchoolApiKeys":        "API access of the school and every key of the school",
+	"/schulkern.core.v1.GovernanceService/RevokeSchoolApiKey":       "API access of the school and every key of the school",
+	"/schulkern.core.v1.MasterDataService/SetCoachDeputy":           "Appoint a deputy for a coach for a date range",
+	"/schulkern.core.v1.ContactListService/SaveContactListSettings": "Who sees which children on the telephone list and the class list",
+	"/schulkern.core.v1.MasterDataService/RemoveCoachDeputy":        "Appoint a deputy for a coach for a date range",
 }
 
 // stepUp are the RPCs that ask for a second factor not older than ten minutes (auth.StepUp); a key has no second

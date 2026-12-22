@@ -151,12 +151,13 @@ test.describe('UJ-17 other roles are denied', () => {
     const guardian = await newPage();
     await signIn(guardian, server, mail, mirjam.email);
 
-    for (const [who, name] of [
-      [page, lukas.name],
-      [guardian, mirjam.name],
+    for (const [who, name, entries] of [
+      // A teacher's *Personen* are the lists of the children (UJ-17.S120), not the office's pages.
+      [page, lukas.name, ['Start', 'Personen']],
+      [guardian, mirjam.name, ['Start']],
     ] as const) {
       // No office entry in the menu.
-      await expect(menu(who)).toHaveText(['Start']);
+      await expect(menu(who)).toHaveText([...entries]);
       // /people and /settings lead to the start page.
       await opensStart(who, '/people', name);
       await opensStart(who, '/settings', name);

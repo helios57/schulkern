@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -74,6 +75,18 @@ type row struct {
 // notice (UJ-16.S55).
 const schoolDaySQL = `SELECT CASE WHEN EXISTS (SELECT 1 FROM academic_years y WHERE y.period @> $2::date) THEN $2::date
 	ELSE coalesce((SELECT max(upper(y.period)) - 1 FROM academic_years y WHERE upper(y.period) <= $2::date), $2::date) END`
+
+// EnrolledDay is that day for a list of the children of the school (REQ-CUST-GOV-049): today, or in the summer the last day of the school year
+// that ended last, so the telephone list still finds everybody in the holidays.
+func EnrolledDay(ctx context.Context, db interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, today time.Time) (time.Time, error) {
+	var day time.Time
+	if err := db.QueryRow(ctx, strings.ReplaceAll(schoolDaySQL, "$2", "$1"), today.Format(time.DateOnly)).Scan(&day); err != nil {
+		return time.Time{}, fmt.Errorf("notify: reading the school year: %w", err)
+	}
+	return day, nil
+}
 
 // load reads the reader's stored entries, newest first; with ids only those.
 func load(ctx context.Context, db DB, userID string, today time.Time, ids []string) ([]row, error) {

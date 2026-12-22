@@ -48,6 +48,7 @@ import { StepUpCancelled } from '../auth/step-up';
 import { HealthSlot } from './health-slot';
 import { PeopleApi } from './people.api';
 import { CURRICULA, SEXES, addressLine, countryName, formatPhone, languageName, phoneKey } from './contact';
+import { ContactPersons } from './contact-persons';
 import { StaffApi } from './staff.api';
 import { StaffExitPanel } from './staff-exit';
 import { StaffRecoveryPanel } from './staff-recovery';
@@ -75,6 +76,7 @@ const ROLE_HINTS: Partial<Record<Role, I18nKey>> = {
     Chip,
     Icon,
     EffectLine,
+    ContactPersons,
     HealthSlot,
     StaffExitPanel,
     StaffRecoveryPanel,
@@ -226,6 +228,8 @@ export class PersonPage {
   protected phoneText(p: Phone): string {
     return `${this.i18n.t(phoneKey(p.kind))} ${formatPhone(p.number)}`;
   }
+
+  protected readonly formatPhone = formatPhone;
 
   protected readonly kindKey = computed<I18nKey>(() =>
     this.student() ? 'people.kind.student' : this.guardian() ? 'people.kind.guardian' : 'people.kind.staff',

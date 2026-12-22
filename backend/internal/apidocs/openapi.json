@@ -4708,6 +4708,84 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.ContactPerson": {
+        "description": "Somebody the school calls about a child.",
+        "properties": {
+          "email": {
+            "description": "The email address, empty for none.",
+            "type": "string"
+          },
+          "firstName": {
+            "description": "The first name; an emergency contact has her whole name here.",
+            "type": "string"
+          },
+          "guardian": {
+            "description": "She is a guardian: her name, numbers and address are kept with her person.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The ID of the guardian or of the emergency contact (UUID).",
+            "type": "string"
+          },
+          "lastName": {
+            "description": "The last name, empty for an emergency contact.",
+            "type": "string"
+          },
+          "noCustody": {
+            "description": "A guardian without custody.",
+            "type": "boolean"
+          },
+          "phones": {
+            "description": "The numbers in E.164 with their kind; an emergency contact may have two of one kind.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.Phone"
+            },
+            "type": "array"
+          },
+          "role": {
+            "description": "The name of the role, or what the family wrote.",
+            "type": "string"
+          },
+          "roleId": {
+            "description": "The role from the school's list, empty for none.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ContactRole": {
+        "description": "A role of the contact persons.",
+        "properties": {
+          "id": {
+            "description": "The ID (UUID); empty for a new one.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name, at most 40 characters.",
+            "type": "string"
+          },
+          "people": {
+            "description": "How many people have it, guardians and emergency contacts, each once per child. Ignored on input.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ContactRoleOption": {
+        "description": "A role the family can choose for an emergency contact.",
+        "properties": {
+          "id": {
+            "description": "The ID of the role (UUID).",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.core.v1.CorrectEmailRequest": {
         "description": "Asks to correct an address the mail server refused.",
         "properties": {
@@ -5036,6 +5114,10 @@
       "schulkern.core.v1.EmergencyContact": {
         "description": "A person the school calls.",
         "properties": {
+          "email": {
+            "description": "Her email address, empty for none and for a guardian.",
+            "type": "string"
+          },
           "guardian": {
             "description": "She is a guardian with custody: always on the list, with the name and the numbers of her account.",
             "type": "boolean"
@@ -5047,6 +5129,20 @@
           "name": {
             "description": "Her name.",
             "type": "string"
+          },
+          "phoneKinds": {
+            "description": "What the numbers are, in their order.",
+            "items": {
+              "description": "The kind of a phone number.",
+              "enum": [
+                "PHONE_KIND_UNSPECIFIED",
+                "PHONE_KIND_MOBILE",
+                "PHONE_KIND_PRIVATE",
+                "PHONE_KIND_WORK"
+              ],
+              "type": "string"
+            },
+            "type": "array"
           },
           "phones": {
             "description": "Her phone numbers in E.164 (+41790001122), the one to try first at the start; empty for a guardian without a number.",
@@ -5060,7 +5156,11 @@
             "type": "boolean"
           },
           "relationship": {
-            "description": "Who she is to the child in the words of the family (*Grossmutter*), empty for none and for a guardian.",
+            "description": "Who she is to the child: the name of her role, else the words of the family (*Grossmutter*); empty for none.",
+            "type": "string"
+          },
+          "roleId": {
+            "description": "Her role from the school's list (UUID), empty for none.",
             "type": "string"
           }
         },
@@ -5510,6 +5610,70 @@
             "description": "How many students (of the site) are enrolled today.",
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetContactPersonsRequest": {
+        "description": "Asks for the contact persons of a child.",
+        "properties": {
+          "studentId": {
+            "description": "The ID of the student (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetContactPersonsResponse": {
+        "description": "The contact persons of a child.",
+        "properties": {
+          "persons": {
+            "description": "The people in the order of the telephone list.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ContactPerson"
+            },
+            "type": "array"
+          },
+          "roles": {
+            "description": "The roles of the school in its order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ContactRole"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.GetContactRolesRequest": {
+        "description": "Asks for the roles.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.GetContactRolesResponse": {
+        "description": "The roles and the settings of the lists.",
+        "properties": {
+          "roles": {
+            "description": "The roles in the school's order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ContactRole"
+            },
+            "type": "array"
+          },
+          "severalSites": {
+            "description": "The school has two sites or more, so the setting makes a difference.",
+            "type": "boolean"
+          },
+          "teachersOwnSite": {
+            "description": "Teachers see only the children of their own sites.",
+            "type": "boolean"
+          },
+          "version": {
+            "description": "The version; a save sends the one it saw.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
           }
         },
         "type": "object"
@@ -6312,6 +6476,13 @@
           "list": {
             "$ref": "#/components/schemas/schulkern.core.v1.EmergencyContacts",
             "description": "The list."
+          },
+          "roles": {
+            "description": "The roles to choose from, in the school's order; only for who may change the list.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ContactRoleOption"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -6509,6 +6680,24 @@
               "$ref": "#/components/schemas/schulkern.core.v1.ApiKey"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.ListScope": {
+        "description": "What the two lists are narrowed to.",
+        "properties": {
+          "chosen": {
+            "description": "She chose it herself; false: it follows from her class or her coachees.",
+            "type": "boolean"
+          },
+          "levelId": {
+            "description": "The level, empty for all.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site, empty for all.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -6988,6 +7177,10 @@
           "missingSince": {
             "$ref": "#/components/schemas/google.protobuf.Timestamp",
             "description": "Students and staff from the roster: since when the committed syncs have not found the record in the files (Fehlt im Import); unset while the source has it. Nothing is deleted."
+          },
+          "mobile": {
+            "description": "Students: her own mobile number in E.164, empty for none.",
+            "type": "string"
           },
           "phones": {
             "description": "Guardians: the household's phone numbers.",
@@ -7773,11 +7966,72 @@
         },
         "type": "object"
       },
+      "schulkern.core.v1.SaveContactListSettingsRequest": {
+        "description": "Asks to set who sees which children.",
+        "properties": {
+          "expectedVersion": {
+            "description": "The version on the screen.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          },
+          "teachersOwnSite": {
+            "description": "Teachers see only the children of their own sites.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveContactListSettingsResponse": {
+        "description": "Empty answer: the setting was saved.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveContactRolesRequest": {
+        "description": "Asks to replace the roles.",
+        "properties": {
+          "expectedVersion": {
+            "description": "The version on the screen.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          },
+          "roles": {
+            "description": "The whole list in its order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.ContactRole"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SaveContactRolesResponse": {
+        "description": "Empty answer: the roles were saved; the page reads them again.",
+        "properties": {},
+        "type": "object"
+      },
       "schulkern.core.v1.SaveEmergencyContactRequest": {
         "description": "Adds or changes a contact.",
         "properties": {
           "contactId": {
             "description": "The id of the contact to change, empty for a new one.",
+            "type": "string"
+          },
+          "email": {
+            "description": "Her email address, empty for none.",
             "type": "string"
           },
           "idempotencyKey": {
@@ -7787,6 +8041,20 @@
           "name": {
             "description": "The name, at most 80 characters.",
             "type": "string"
+          },
+          "phoneKinds": {
+            "description": "What the numbers are, in the order of phones; empty: a Swiss mobile number is one, any other number is private.",
+            "items": {
+              "description": "The kind of a phone number.",
+              "enum": [
+                "PHONE_KIND_UNSPECIFIED",
+                "PHONE_KIND_MOBILE",
+                "PHONE_KIND_PRIVATE",
+                "PHONE_KIND_WORK"
+              ],
+              "type": "string"
+            },
+            "type": "array"
           },
           "phones": {
             "description": "One or two phone numbers as typed; the server writes them in E.164.",
@@ -7806,6 +8074,10 @@
           },
           "relationship": {
             "description": "Who she is to the child, at most 40 characters.",
+            "type": "string"
+          },
+          "roleId": {
+            "description": "Her role from the school's list (UUID), empty for none; it stands in the place of relationship.",
             "type": "string"
           },
           "rowVersion": {
@@ -8399,6 +8671,61 @@
       "schulkern.core.v1.SetGuardianFlagsResponse": {
         "description": "Empty answer: the rights were saved.",
         "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.SetGuardianRoleRequest": {
+        "description": "Asks to say what a guardian is to a child.",
+        "properties": {
+          "guardianId": {
+            "description": "The ID of the guardian (UUID).",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          },
+          "roleId": {
+            "description": "The role, empty to take it away.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The ID of the student (UUID).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SetGuardianRoleResponse": {
+        "description": "Empty answer: the role was saved.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.core.v1.SetListScopeRequest": {
+        "description": "Asks to save what the lists are narrowed to.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.",
+            "type": "string"
+          },
+          "levelId": {
+            "description": "The level, empty for all.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site, empty for all.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.SetListScopeResponse": {
+        "description": "The choice as saved.",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/schulkern.core.v1.ListScope",
+            "description": "The choice."
+          }
+        },
         "type": "object"
       },
       "schulkern.core.v1.SetRolesRequest": {
@@ -9364,6 +9691,10 @@
           },
           "locale": {
             "description": "de-CH, fr-CH, it-CH or en.",
+            "type": "string"
+          },
+          "mobile": {
+            "description": "Her own mobile number as typed, empty for none; absent leaves it as it is. INVALID_ARGUMENT \"mobile\" for text that is no number.",
             "type": "string"
           },
           "reasons": {
@@ -32921,6 +33252,478 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.core.v1.ContactListService/GetContactPersons": {
+      "post": {
+        "description": "The contact persons of one child as the telephone list has them, with the roles to choose from, for her page in the office. INVALID_ARGUMENT \"student_id\"; NOT_FOUND \"student\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Roles of the contact persons\" of PROFILES §3); a read-only key may call it.",
+        "operationId": "ContactListService_GetContactPersons",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.GetContactPersonsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.GetContactPersonsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The contact persons of one child as the telephone list has them, with the roles to choose from, for her page in the office.",
+        "tags": [
+          "ContactListService"
+        ],
+        "x-schulkern-action": "contacts.roles",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Roles of the contact persons",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student_id",
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.ContactListService/GetContactRoles": {
+      "post": {
+        "description": "The roles of the contact persons in the school's order, with how many people have each, and who sees which children. PERMISSION_DENIED for anyone but the office; it has no other error.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Roles of the contact persons\" of PROFILES §3); a read-only key may call it.",
+        "operationId": "ContactListService_GetContactRoles",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.GetContactRolesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.GetContactRolesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The roles of the contact persons in the school's order, with how many people have each, and who sees which children.",
+        "tags": [
+          "ContactListService"
+        ],
+        "x-schulkern-action": "contacts.roles",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Roles of the contact persons",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.ContactListService/SaveContactListSettings": {
+      "post": {
+        "description": "Sets whether a teacher sees the children of the whole school or only those of her own sites. ABORTED \"stale\". One audit row.\n\nRights: roles SCHOOL_ADMIN (row \"Who sees which children on the telephone list and the class list\" of PROFILES §3).",
+        "operationId": "ContactListService_SaveContactListSettings",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "expectedVersion": "\u003cnumber\u003e",
+                "teachersOwnSite": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveContactListSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveContactListSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Sets whether a teacher sees the children of the whole school or only those of her own sites.",
+        "tags": [
+          "ContactListService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Who sees which children on the telephone list and the class list",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.ContactListService/SaveContactRoles": {
+      "post": {
+        "description": "Replaces the list of the roles: a role with an ID is kept and renamed, one without is new, one that is missing goes. INVALID_ARGUMENT \"name:\u003cposition\u003e\" (empty or more than 40 characters), \"duplicate:\u003cposition\u003e\", \"roles\" (more than 30 or an unknown ID); FAILED_PRECONDITION \"role_in_use:\u003cnumber of people\u003e:\u003cname\u003e\" for a role that people have; ABORTED \"stale\" when somebody saved meanwhile. One audit row per changed role.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Roles of the contact persons\" of PROFILES §3).",
+        "operationId": "ContactListService_SaveContactRoles",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "expectedVersion": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SaveContactRolesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SaveContactRolesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Replaces the list of the roles: a role with an ID is kept and renamed, one without is new, one that is missing goes.",
+        "tags": [
+          "ContactListService"
+        ],
+        "x-schulkern-action": "contacts.roles",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Roles of the contact persons",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "name:\u003cposition\u003e",
+          "duplicate:\u003cposition\u003e",
+          "roles",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.ContactListService/SetGuardianRole": {
+      "post": {
+        "description": "Says what a guardian is to a child, or takes it away. One audit row, nobody is told. INVALID_ARGUMENT \"student_id\", \"guardian_id\" or \"role_id\"; NOT_FOUND \"guardian\" for one who is not linked to the child today, or \"role\".\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Roles of the contact persons\" of PROFILES §3).",
+        "operationId": "ContactListService_SetGuardianRole",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "guardianId": "\u003cid from a List... answer\u003e",
+                "roleId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SetGuardianRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SetGuardianRoleResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Says what a guardian is to a child, or takes it away.",
+        "tags": [
+          "ContactListService"
+        ],
+        "x-schulkern-action": "contacts.roles",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Roles of the contact persons",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "guardian_id",
+          "role_id",
+          "guardian",
+          "role"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.core.v1.ContactListService/SetListScope": {
+      "post": {
+        "description": "Saves the site and the level the caller narrows both lists to, for herself alone; no audit row, nobody is told. INVALID_ARGUMENT \"site_id\" or \"level_id\" for an ID that is no UUID; NOT_FOUND \"site\" or \"level\" for one that is gone.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Telephone list and class list\" of PROFILES §3).",
+        "operationId": "ContactListService_SetListScope",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "siteId": "\u003cid from a List... answer\u003e",
+                "levelId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.core.v1.SetListScopeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.core.v1.SetListScopeResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the site and the level the caller narrows both lists to, for herself alone; no audit row, nobody is told.",
+        "tags": [
+          "ContactListService"
+        ],
+        "x-schulkern-action": "contacts.lists",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-profiles-row": "Telephone list and class list",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "site_id",
+          "level_id",
+          "site",
+          "level"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.core.v1.EmergencyContactService/ListEmergencyContacts": {
       "post": {
         "description": "Reads the list of a student. INVALID_ARGUMENT \"student_id\" for an ID that is no UUID; PERMISSION_DENIED \"student\" for a student that is unknown or whose contacts the caller may not read.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Emergency card: allergy tag, emergency hint\" of PROFILES §3); a read-only key may call it.",
@@ -33180,7 +33983,7 @@
     },
     "/api/v1/schulkern.core.v1.EmergencyContactService/SaveEmergencyContact": {
       "post": {
-        "description": "Adds a person to the list or changes one that is on it. INVALID_ARGUMENT \"student_id\", \"contact_id\", \"name\" (empty or more than 80 characters), \"relationship\" (more than 40), \"phones\" (none, more than two or not a number) or \"idempotency_key\"; PERMISSION_DENIED \"student\" for anyone but a guardian with custody; NOT_FOUND \"contact\"; FAILED_PRECONDITION \"guardian\" for a guardian, whose name and numbers are those of her account, or \"full\" (ten people); ABORTED \"stale\" when somebody else changed the list meanwhile.\n\nRights: roles GUARDIAN (row \"Emergency card: allergy tag, emergency hint\" of PROFILES §3).",
+        "description": "Adds a person to the list or changes one that is on it. INVALID_ARGUMENT \"student_id\", \"contact_id\", \"name\" (empty or more than 80 characters), \"relationship\" (more than 40), \"phones\" (none, more than two or not a number), \"phone_kinds\", \"email\", \"role_id\" (none of the school's roles) or \"idempotency_key\"; PERMISSION_DENIED \"student\" for anyone but a guardian with custody; NOT_FOUND \"contact\"; FAILED_PRECONDITION \"guardian\" for a guardian, whose name and numbers are those of her account, or \"full\" (ten people); ABORTED \"stale\" when somebody else changed the list meanwhile.\n\nRights: roles GUARDIAN (row \"Emergency card: allergy tag, emergency hint\" of PROFILES §3).",
         "operationId": "EmergencyContactService_SaveEmergencyContact",
         "parameters": [
           {
@@ -33207,7 +34010,12 @@
                   "\u003cphones\u003e"
                 ],
                 "pickup": "\u003ctrue or false: ask the person\u003e",
-                "place": "\u003cnumber\u003e"
+                "place": "\u003cnumber\u003e",
+                "roleId": "\u003cid from a List... answer\u003e",
+                "phoneKinds": [
+                  "\u003cone of: PHONE_KIND_MOBILE, PHONE_KIND_PRIVATE, PHONE_KIND_WORK\u003e"
+                ],
+                "email": "\u003cemail address\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.SaveEmergencyContactRequest"
@@ -33265,6 +34073,9 @@
           "name",
           "relationship",
           "phones",
+          "phone_kinds",
+          "email",
+          "role_id",
           "idempotency_key",
           "student",
           "contact",
@@ -36019,7 +36830,8 @@
                     "day": "\u003cnumber\u003e"
                   },
                   "noEnteredOn": "\u003ctrue or false: ask the person\u003e"
-                }
+                },
+                "mobile": "\u003cmobile\u003e"
               },
               "schema": {
                 "$ref": "#/components/schemas/schulkern.core.v1.UpdateStudentRequest"
@@ -57476,6 +58288,10 @@
     {
       "description": "The RPCs of schulkern.comm.v1.ConsentService.",
       "name": "ConsentService"
+    },
+    {
+      "description": "The RPCs of schulkern.core.v1.ContactListService.",
+      "name": "ContactListService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.DaySheetService.",

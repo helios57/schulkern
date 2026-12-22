@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Rollen der Bezugspersonen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von {{me}}"><span class="sk-avatar" aria-hidden="true">{{init}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{me}}</strong><span class="sk-xs sk-muted">{{role}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{init}}</span><span><strong>{{me}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div class="sk-vstack sk-vstack--tight">
+        <a class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start" href="ContactList.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Telefonliste</a>
+        <h1 class="sk-h1 sk-m0">Rollen der Bezugspersonen</h1>
+      </div>
+    </header>
+
+    <section class="sk-card sk-vstack" aria-label="Rollen">
+      <p class="sk-sm sk-muted sk-m0">Diese Rollen stehen zur Wahl: beim Kind für die Eltern und bei den Notfallkontakten, die die Eltern führen. In dieser Reihenfolge.</p>
+      <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+        <sc-for list="{{roles}}" as="r" hint-placeholder-count="5">
+          <li style="display: flex; align-items: flex-end; gap: 8px">
+            <div class="sk-field" style="flex: 1; min-width: 0; max-width: 420px">
+              <label class="sk-label" for="{{r.id}}">{{r.label}}</label>
+              <input class="sk-input" id="{{r.id}}" type="text" maxlength="40" value="{{r.name}}" aria-invalid="{{r.bad}}">
+              <sc-if value="{{r.hasError}}" hint-placeholder-val="{{ false }}"><span class="sk-error">{{r.error}}</span></sc-if>
+              <span class="sk-help">{{r.people}}</span>
+            </div>
+            <span style="display: flex; gap: 4px; padding-bottom: 20px">
+              <sc-if value="{{r.canUp}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn sk-btn--icon" aria-label="{{r.upLabel}}" onClick="{{r.up}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></sc-if>
+              <button type="button" class="sk-btn sk-btn--icon" aria-label="{{r.removeLabel}}" onClick="{{r.remove}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
+            </span>
+          </li>
+        </sc-for>
+      </ol>
+      <div><button type="button" class="sk-btn" onClick="{{add}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Rolle hinzufügen</button></div>
+      <p class="sk-help sk-m0">Niemand wird informiert. Die Änderung steht im Protokoll.</p>
+      <div><button type="button" class="sk-btn sk-btn--primary">Speichern</button></div>
+      <sc-if value="{{isSaved}}" hint-placeholder-val="{{ false }}"><div role="status"><span class="sk-save-ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gespeichert</span></div></sc-if>
+      <sc-if value="{{isBad}}" hint-placeholder-val="{{ false }}"><div class="sk-save-bad" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>{{why}}</span></div></sc-if>
+      <sc-if value="{{isStale}}" hint-placeholder-val="{{ false }}"><div><button type="button" class="sk-btn">Neuen Stand laden</button></div></sc-if>
+    </section>
+
+    <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ true }}">
+      <section class="sk-card sk-vstack" aria-label="Lehrpersonen sehen">
+        <fieldset style="margin: 0; padding: 0; border: 0"><legend class="sk-h3">Lehrpersonen sehen</legend>
+          <label class="sk-check"><input type="radio" name="wer" checked="{{all}}" onChange="{{setAll}}">alle Kinder der Schule</label>
+          <label class="sk-check"><input type="radio" name="wer" checked="{{own}}" onChange="{{setOwn}}">nur die Kinder ihrer Standorte</label>
+          <p class="sk-help">Ihre Standorte sind jene, an denen sie eine Klasse oder Coachees haben oder jemanden vertreten. Sekretariat und Schulleitung sehen immer alle.</p>
+        </fieldset>
+        <div><button type="button" class="sk-btn sk-btn--primary">Speichern</button></div>
+      </section>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Schulleitung","options":["Schulleitung","Sekretariat","Fehler","in Gebrauch","inzwischen geändert","gespeichert"],"section":"Zustand"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1120}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { own: false, roles: [['Mutter', 52], ['Vater', 33], ['Partner:in', 4], ['Grossmutter', 1], ['Grosseltern', 7], ['Beistand', 1]] }; }
+  renderVals() {
+    const z = this.props.zustand ?? 'Schulleitung';
+    const secretary = z === 'Sekretariat';
+    const list = z === 'Fehler' ? [['Mutter', 52], ['Vater', 33], ['', 0], ['mutter', 0]] : this.state.roles;
+    const errors = z === 'Fehler' ? { 2: 'Der Name fehlt.', 3: 'Diese Rolle steht schon in der Liste.' } : {};
+    const why = { Fehler: 'Nicht gespeichert: Weiter oben stimmt eine Eingabe noch nicht.', 'in Gebrauch': '33 Personen haben die Rolle «Vater». Gib ihnen zuerst eine andere.',
+      'inzwischen geändert': 'Nicht gespeichert: Inzwischen hat jemand anderes hier gespeichert, oder das Schuljahr ist vorbei. Die Eingaben stehen noch da. «Neuen Stand laden» verwirft sie und zeigt, was jetzt gilt.' }[z];
+    return Object.assign(this.look(), {
+      me: secretary ? 'Andrea Brunner' : 'Karin Tobler', init: secretary ? 'AB' : 'KT', role: secretary ? 'Sekretariat' : 'Schulleitung', isAdmin: !secretary,
+      roles: list.map((r, i) => ({ id: 'rolle-' + i, label: 'Rolle ' + (i + 1), name: r[0], people: r[1] === 1 ? '1 Person' : r[1] + ' Personen', canUp: i > 0, upLabel: r[0] + ' nach oben', removeLabel: r[0] + ' entfernen',
+        bad: errors[i] ? 'true' : 'false', hasError: !!errors[i], error: errors[i] ?? '',
+        up: () => { const n = list.slice(); n.splice(i - 1, 0, n.splice(i, 1)[0]); this.setState({ roles: n }); },
+        remove: () => this.setState({ roles: list.filter((x) => x !== r) }) })),
+      add: () => this.setState({ roles: list.concat([['', 0]]) }),
+      isSaved: z === 'gespeichert', isBad: !!why, why: why ?? '', isStale: z === 'inzwischen geändert',
+      all: !this.state.own, own: this.state.own, setAll: () => this.setState({ own: false }), setOwn: () => this.setState({ own: true })
+    });
+  }
+
+  look() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    return { hue: this.props.hue ?? 220, scheme: mode === 'dark' ? 'dark' : 'light', contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1120px' };
+  }
+}
+</script>
+</body>
+</html>

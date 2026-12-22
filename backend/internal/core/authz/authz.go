@@ -536,6 +536,15 @@ const ActionContactsRead Action = "contacts.read"
 // ActionContactsWrite is keeping that list: the same row, ◐ own children with custody, a guardian alone.
 const ActionContactsWrite Action = "contacts.write"
 
+// ActionContactLists is the telephone list of the children and the class list (ContactListService, slices 9B.5 and 9B.6): the PROFILES §3 row
+// "Telephone list and class list", R every student for a teacher and the office. The service narrows a teacher to her own sites when the
+// school wants it, and shows whoever is a guardian of a child only what a guardian reads about her.
+const ActionContactLists Action = "contacts.lists"
+
+// ActionContactRoles is keeping the roles of the contact persons and saying what a guardian is to a child: the row "Roles of the contact
+// persons", ✓ secretary and school admin.
+const ActionContactRoles Action = "contacts.roles"
+
 // ActionHealthOwn is reading and keeping the health data of the own child or oneself with the consent (HealthService, slice 6A.1): the row "Full
 // health profile", ◐ consent for a guardian with custody and ◐ own for a student. Staff, the school admin included, are denied here:
 // each of them has a narrower read of her own.
@@ -588,7 +597,7 @@ func Allow(s Subject, action Action) bool {
 	switch action {
 	case ActionOwnSession, ActionOwnFeedback, ActionSettingsRead, ActionMenuRead:
 		return true // every signed-in person, whatever the role; the data is the caller's own
-	case ActionPeople, ActionRosterSync, ActionOthersCalendars, ActionStaffRecovery:
+	case ActionPeople, ActionContactRoles, ActionRosterSync, ActionOthersCalendars, ActionStaffRecovery:
 		return s.Roles&Office != 0
 	case ActionStaffAndLinks, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates:
 		return s.Roles.Has(RoleSchoolAdmin)
@@ -618,7 +627,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionDaySheet, ActionNotThere:
 		return s.Roles&(RoleTeacher|Office) != 0
-	case ActionSchoolDataRead, ActionPersonRead, ActionParticipantLists:
+	case ActionSchoolDataRead, ActionPersonRead, ActionContactLists, ActionParticipantLists:
 		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionOfferingsRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0

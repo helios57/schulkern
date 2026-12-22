@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Telefonliste</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Petra Lang"><span class="sk-avatar" aria-hidden="true">PL</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Petra Lang</strong><span class="sk-xs sk-muted">Lehrperson</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Modules.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="CoachPlans.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Coachees</a>
+    <a href="#personen" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Personen</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">PL</span><span><strong>Petra Lang</strong><span class="sk-xs sk-muted">Lehrperson</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <h1 class="sk-h1">Telefonnummern</h1>
+        <div class="sk-sm sk-muted sk-num">11.01.2027</div>
+      </div>
+      <button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF</button>
+    </header>
+
+    <nav class="sk-tabs" aria-label="Bereich Personen">
+      <a class="sk-btn sk-btn--ghost" href="#telefonliste" aria-current="page">Telefonliste</a>
+    </nav>
+
+    <!-- The filter by site and level: one part for this list and the class list. Only the levels of the chosen site are offered. -->
+    <div role="search" aria-label="Liste filtern und durchsuchen" class="sk-cols" style="align-items: flex-end">
+      <sc-if value="{{hasSites}}" hint-placeholder-val="{{ true }}">
+        <div class="sk-field" style="flex: 1 1 140px; min-width: 0"><label class="sk-label" for="cl-site">Standort</label>
+          <select class="sk-input" id="cl-site" value="{{site}}" onChange="{{setSite}}"><option value="">Alle Standorte</option><option value="Lernwil">Lernwil</option><option value="Spielhausen">Spielhausen</option></select></div>
+      </sc-if>
+      <div class="sk-field" style="flex: 1 1 140px; min-width: 0"><label class="sk-label" for="cl-level">Stufe</label>
+        <select class="sk-input" id="cl-level" value="{{level}}" onChange="{{setLevel}}"><option value="">Alle Stufen</option><sc-for list="{{levels}}" as="l" hint-placeholder-count="2"><option value="{{l}}">{{l}}</option></sc-for></select></div>
+      <div class="sk-field" style="flex: 2 1 200px; min-width: 0"><label class="sk-label" for="cl-q">Suchen</label>
+        <input class="sk-input" id="cl-q" type="search" autocomplete="off" placeholder="Name, Ort oder Nummer" value="{{q}}" onChange="{{setQ}}"></div>
+      <div class="sk-field" style="flex: 1 1 150px; min-width: 0"><label class="sk-label" for="cl-c">Suchen in einer Spalte</label>
+        <select class="sk-input" id="cl-c"><option>überall</option><option>Name</option><option>Geburtsdatum</option><option>Klasse</option><option>Rolle</option><option>Privat</option><option>Geschäft</option><option>Natel</option><option>E-Mail</option><option>Adresse</option></select></div>
+      <div class="sk-field" style="flex: 1 1 150px; min-width: 0"><label class="sk-label" for="cl-s">Sortieren nach</label>
+        <span style="display: flex; gap: 6px"><select class="sk-input" id="cl-s" style="flex: 1; min-width: 0"><option>Name</option><option>Geburtsdatum</option><option>Klasse</option><option>Rolle</option><option>Privat</option><option>Geschäft</option><option>Natel</option><option>E-Mail</option><option>Adresse</option></select>
+        <button type="button" class="sk-btn sk-btn--icon" aria-label="Aufsteigend sortiert, Reihenfolge umkehren"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></span></div>
+    </div>
+
+    <sc-if value="{{ownSites}}" hint-placeholder-val="{{ false }}"><p class="sk-sm sk-muted sk-m0">Deine Schule zeigt dir die Kinder deiner Standorte.</p></sc-if>
+    <sc-if value="{{noSite}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-empty"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg><div>Du hast keine Klasse und keine Coachees. Deine Schule zeigt dir nur die Kinder deiner Standorte; das Sekretariat hilft weiter.</div></div>
+    </sc-if>
+
+    <sc-if value="{{hasList}}" hint-placeholder-val="{{ true }}">
+      <p class="sk-sm sk-muted sk-num sk-m0" role="status">{{count}}</p>
+      <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+        <div class="sk-empty"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg><div>Niemand gefunden.</div>
+          <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{clearQ}}">Suche leeren</button><button type="button" class="sk-btn" onClick="{{showAll}}">Alle anzeigen</button></div></div>
+      </sc-if>
+      <!-- A table with one group of rows per child from 900 px on, whose heads sort; below, one card per child, the labels before the numbers. -->
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <sc-for list="{{children}}" as="c" hint-placeholder-count="4">
+          <section class="sk-card sk-vstack sk-vstack--tight" aria-label="{{c.name}}">
+            <div><a href="PersonDetail.dc.html" style="font-weight: 650; font-size: var(--sk-fs-md); color: var(--sk-primary-text); text-decoration: none">{{c.name}}</a>
+              <div class="sk-xs sk-muted sk-num">{{c.facts}}</div></div>
+            <sc-if value="{{c.hasOwn}}" hint-placeholder-val="{{ false }}"><div class="sk-sm sk-muted">Dein Kind: Hier steht, was du auch als Elternteil siehst.</div></sc-if>
+            <sc-if value="{{c.hasNot}}" hint-placeholder-val="{{ false }}"><div><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Nicht an {{c.not}} übergeben</span></div></sc-if>
+            <sc-for list="{{c.homes}}" as="h" hint-placeholder-count="1"><div class="sk-sm"><span class="sk-muted">{{h.who}}</span> {{h.address}}</div></sc-for>
+            <div style="display: flex; flex-wrap: wrap; gap: 2px 14px"><sc-for list="{{c.calls}}" as="n" hint-placeholder-count="1"><a class="sk-num" href="{{n.href}}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--sk-primary-text); overflow-wrap: anywhere"><span class="sk-xs sk-muted">{{n.kind}}</span>{{n.text}}</a></sc-for></div>
+            <sc-for list="{{c.persons}}" as="p" hint-placeholder-count="2">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; border-top: 1px solid var(--sk-border); padding-top: 6px">
+                <span style="flex: 1 1 200px"><strong>{{p.name}}</strong> <span class="sk-muted">{{p.role}}</span> <span class="sk-xs sk-muted">{{p.note}}</span></span>
+                <span style="flex: 4 1 320px; display: flex; flex-wrap: wrap; gap: 2px 14px"><sc-for list="{{p.calls}}" as="n" hint-placeholder-count="2"><a class="sk-num" href="{{n.href}}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--sk-primary-text); overflow-wrap: anywhere"><span class="sk-xs sk-muted">{{n.kind}}</span>{{n.text}}</a></sc-for></span>
+              </div>
+            </sc-for>
+          </section>
+        </sc-for>
+      </div>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Liste","options":["Liste","niemand gefunden","eigenes Kind","nur eigene Standorte","ohne Klasse"],"section":"Zustand"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { site: '', level: '', q: '' }; }
+  renderVals() {
+    const z = this.props.zustand ?? 'Liste';
+    const st = this.state;
+    const call = (kind, text) => ({ kind: kind, text: text, href: (kind === 'E-Mail' ? 'mailto:' : 'tel:') + text.replace(/ /g, '') });
+    const p = (role, name, calls, note) => ({ role: role, name: name, note: note ?? '', calls: calls });
+    const all = [
+      { name: 'Keller Leo', facts: '15.03.2017 · 3./4. Klasse', site: 'Spielhausen', level: 'Mittelstufe', homes: [{ who: '', address: 'Seefeldstrasse 42, 8008 Zürich' }], calls: [call('Privat', '+41 44 000 11 20')],
+        persons: [p('Mutter', 'Mirjam', [call('Natel', '+41 79 000 11 22'), call('Geschäft', '+41 44 000 33 44'), call('E-Mail', 'mirjam@example.ch')]), p('Grossmutter', 'Ruth', [call('Privat', '+41 44 000 33 45')])] },
+      { name: 'Lauber Max', facts: '22.05.2017 · Basisstufe', site: 'Spielhausen', level: 'Unterstufe', homes: [{ who: '', address: 'Lindenweg 3, 9999 Spielhausen' }], calls: [], not: 'Adrian Lauber',
+        persons: [p('Mutter', 'Franziska', [call('Natel', '+41 79 000 21 05')])] },
+      { name: 'Wenger Lara', facts: '08.10.2013 · OS 7/8', site: 'Lernwil', level: 'Oberstufe', homes: [{ who: '', address: 'Schulmatte 7, 9998 Lernwil' }], calls: [call('Natel', '+41 78 000 40 11'), call('E-Mail', 'lara.wenger@example.ch')],
+        persons: [p('Mutter', 'Isabelle', [call('Natel', '+41 79 000 40 12')]), p('Vater', 'Philipp', [call('Natel', '+41 79 000 40 13')], 'ohne Sorgerecht'), p('Beistand', 'Claire Brun', [call('Geschäft', '+41 26 000 40 14'), call('E-Mail', 'claire.brun@example.ch')])] },
+      { name: 'Wyss Mael', facts: '22.08.2016 · 3./4. Klasse', site: 'Spielhausen', level: 'Mittelstufe', homes: [{ who: 'bei Sandra:', address: 'Bernstrasse 8, 3600 Thun' }, { who: 'bei Reto:', address: 'Hofmatt, 9998 Lernwil' }], calls: [call('Privat', '+41 33 000 43 45'), call('Natel', '+41 79 000 43 70')],
+        persons: [p('Mutter', 'Sandra', [call('Privat', '+41 33 000 43 45'), call('Natel', '+41 79 000 43 44'), call('E-Mail', 'sandra@example.ch')]), p('Vater', 'Reto', [call('Natel', '+41 79 000 43 41'), call('Geschäft', '+41 44 000 43 42'), call('E-Mail', 'reto@example.ch')]), p('Grossmutter', 'Verena Muster', [call('Privat', '+41 33 000 43 50'), call('Natel', '+41 79 000 43 51')])] }
+    ];
+    if (z === 'eigenes Kind') all[0] = { name: 'Keller Leo', facts: all[0].facts, site: all[0].site, level: all[0].level, own: true, homes: [], calls: [], persons: all[0].persons };
+    const levels = ['Unterstufe', 'Mittelstufe', 'Oberstufe'].filter((l) => !st.site || all.some((c) => c.site === st.site && c.level === l));
+    const q = (z === 'niemand gefunden' && !st.q ? 'xyz' : st.q).toLowerCase();
+    const there = all.filter((c) => (!st.site || c.site === st.site) && (!st.level || c.level === st.level) && (z !== 'nur eigene Standorte' || c.site === 'Lernwil'));
+    const children = there.filter((c) => !q || JSON.stringify(c).toLowerCase().indexOf(q) >= 0).map((c) => Object.assign({ not: '' }, c, { hasNot: !!c.not, hasOwn: !!c.own }));
+    return Object.assign(this.look(), {
+      hasSites: z !== 'nur eigene Standorte' && z !== 'ohne Klasse', ownSites: z === 'nur eigene Standorte', noSite: z === 'ohne Klasse', hasList: z !== 'ohne Klasse',
+      site: st.site, level: st.level, levels: levels, q: st.q, children: children, isEmpty: children.length === 0,
+      count: q ? children.length + ' von ' + there.length + ' Kindern' : there.length + ' Kinder',
+      setSite: (e) => { const s = e.target.value; this.setState({ site: s, level: !s || all.some((c) => c.site === s && c.level === st.level) ? st.level : '' }); },
+      setLevel: (e) => this.setState({ level: e.target.value }),
+      setQ: (e) => this.setState({ q: e.target.value }),
+      clearQ: () => this.setState({ q: '' }),
+      showAll: () => this.setState({ q: '', site: '', level: '' })
+    });
+  }
+
+  look() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    return { hue: this.props.hue ?? 220, scheme: mode === 'dark' ? 'dark' : 'light', contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1500px' };
+  }
+}
+</script>
+</body>
+</html>

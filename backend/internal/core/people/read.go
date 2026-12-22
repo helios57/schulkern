@@ -334,6 +334,8 @@ type Person struct {
 	ReportFacts ReportFacts
 	// Contact is a guardian's household address and phone numbers (slice 1A.10).
 	Contact Contact
+	// Mobile is a student's own mobile number in E.164 (REQ-CUST-GOV-049).
+	Mobile string
 }
 
 // Guardian is a student's guardian with the rights granted for her.
@@ -446,6 +448,9 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 		return Person{}, err
 	}
 	if p.ReportFacts, err = storedReportFacts(ctx, db, id, false); err != nil {
+		return Person{}, err
+	}
+	if p.Mobile, err = storedMobile(ctx, db, id, false); err != nil {
 		return Person{}, err
 	}
 	return p, nil

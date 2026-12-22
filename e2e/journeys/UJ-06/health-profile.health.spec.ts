@@ -38,6 +38,7 @@ test.describe('UJ-06 health data', () => {
     await expect(page.getByTestId('health.contact.remove')).toHaveCount(0);
     await page.getByTestId('health.contacts.add').click();
     await page.getByTestId('health.contacts.form.name').fill(HEALTH.ruthName);
+    await page.getByTestId('health.contacts.form.role').selectOption({ label: 'Grosseltern' });
     await page.getByTestId('health.contacts.form.phone').fill('abends');
     await page.getByTestId('health.contacts.form.save').click();
     await expect(page.getByTestId('health.contacts.form')).toContainText('Bitte eine gültige Telefonnummer eingeben');

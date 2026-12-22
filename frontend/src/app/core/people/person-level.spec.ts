@@ -9,6 +9,7 @@ import { Role } from '../../../gen/schulkern/core/v1/session';
 import { I18n } from '../i18n/i18n';
 import { EventStream } from '../rpc/events';
 import { SessionStore } from '../rpc/session.store';
+import { ListsApi } from '../lists/lists.api';
 import { PeopleApi } from './people.api';
 import { peopleDictionary } from './people.i18n';
 import { PersonEditPage } from './person-edit.page';
@@ -52,6 +53,7 @@ describe('the enrolments that stay after a level was changed', () => {
     };
     TestBed.configureTestingModule({
       providers: [
+        ListsApi,
         PeopleApi,
         {
           provide: SessionStore,

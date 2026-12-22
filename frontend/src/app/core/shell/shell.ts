@@ -259,6 +259,8 @@ export class Shell {
         },
       this.teacher() &&
         this.modules() && { id: 'coachees', link: '/coachees', icon: 'people', label: 'shell.nav.coachees' },
+      // The telephone list and the class list: without a feature they are in the bar of the phone, behind *Coachees* otherwise.
+      this.teacher() && { id: 'lists', link: '/lists/phones', icon: 'people', label: 'shell.nav.people' },
       this.teacher() &&
         this.modules() && {
           id: 'enrolments',

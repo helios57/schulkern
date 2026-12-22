@@ -221,6 +221,21 @@
               data-e2e="people.edit.email"
             />
           </sk-field>
+          <sk-field
+            [label]="i18n.t('people.field.mobile')"
+            [help]="i18n.t('people.edit.mobileHelp')"
+            [error]="tried() && errors().mobile ? i18n.t(errors().mobile!) : undefined"
+          >
+            <input
+              skInput
+              type="tel"
+              inputmode="tel"
+              autocomplete="off"
+              [value]="mobile()"
+              (input)="mobile.set(value($event))"
+              data-e2e="people.edit.mobile"
+            />
+          </sk-field>
           @if (p.signInEmail) {
             <p class="sk-sm sk-muted sk-m0 sk-wrap-anywhere" data-e2e="people.edit.signInEmail">
               {{ i18n.t('people.edit.signInNote', { email: p.signInEmail }) }}

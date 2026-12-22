@@ -5837,6 +5837,442 @@
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"assignmentId\":\"\u003cid from a List... answer\u003e\",\"weekStart\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"done\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ChoreService/SetChoreCheck"
   },
   {
+   "service": "ContactListService",
+   "package": "schulkern.core.v1",
+   "name": "GetContactPersons",
+   "path": "/api/v1/schulkern.core.v1.ContactListService/GetContactPersons",
+   "summary": "The contact persons of one child as the telephone list has them, with the roles to choose from, for her page in the office.",
+   "description": "The contact persons of one child as the telephone list has them, with the roles to choose from, for her page in the office. INVALID_ARGUMENT \"student_id\"; NOT_FOUND \"student\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "contacts.roles",
+    "row": "Roles of the contact persons",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "student_id",
+    "student"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetContactPersonsRequest",
+    "fullName": "schulkern.core.v1.GetContactPersonsRequest",
+    "description": "Asks for the contact persons of a child.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The ID of the student (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetContactPersonsResponse",
+    "fullName": "schulkern.core.v1.GetContactPersonsResponse",
+    "description": "The contact persons of a child.",
+    "fields": [
+     {
+      "name": "persons",
+      "json": "persons",
+      "type": "ContactPerson[]",
+      "description": "The people in the order of the telephone list."
+     },
+     {
+      "name": "roles",
+      "json": "roles",
+      "type": "ContactRole[]",
+      "description": "The roles of the school in its order."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/GetContactPersons"
+  },
+  {
+   "service": "ContactListService",
+   "package": "schulkern.core.v1",
+   "name": "GetContactRoles",
+   "path": "/api/v1/schulkern.core.v1.ContactListService/GetContactRoles",
+   "summary": "The roles of the contact persons in the school's order, with how many people have each, and who sees which children.",
+   "description": "The roles of the contact persons in the school's order, with how many people have each, and who sees which children. PERMISSION_DENIED for anyone but the office; it has no other error.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "contacts.roles",
+    "row": "Roles of the contact persons",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetContactRolesRequest",
+    "fullName": "schulkern.core.v1.GetContactRolesRequest",
+    "description": "Asks for the roles.",
+    "fields": []
+   },
+   "response": {
+    "name": "GetContactRolesResponse",
+    "fullName": "schulkern.core.v1.GetContactRolesResponse",
+    "description": "The roles and the settings of the lists.",
+    "fields": [
+     {
+      "name": "roles",
+      "json": "roles",
+      "type": "ContactRole[]",
+      "description": "The roles in the school's order."
+     },
+     {
+      "name": "teachers_own_site",
+      "json": "teachersOwnSite",
+      "type": "bool",
+      "description": "Teachers see only the children of their own sites."
+     },
+     {
+      "name": "several_sites",
+      "json": "severalSites",
+      "type": "bool",
+      "description": "The school has two sites or more, so the setting makes a difference."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The version; a save sends the one it saw."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/GetContactRoles"
+  },
+  {
+   "service": "ContactListService",
+   "package": "schulkern.core.v1",
+   "name": "SaveContactListSettings",
+   "path": "/api/v1/schulkern.core.v1.ContactListService/SaveContactListSettings",
+   "summary": "Sets whether a teacher sees the children of the whole school or only those of her own sites.",
+   "description": "Sets whether a teacher sees the children of the whole school or only those of her own sites. ABORTED \"stale\". One audit row.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "Who sees which children on the telephone list and the class list",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "ABORTED"
+   ],
+   "reasons": [
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveContactListSettingsRequest",
+    "fullName": "schulkern.core.v1.SaveContactListSettingsRequest",
+    "description": "Asks to set who sees which children.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "expected_version",
+      "json": "expectedVersion",
+      "type": "int64 (as a string)",
+      "description": "The version on the screen."
+     },
+     {
+      "name": "teachers_own_site",
+      "json": "teachersOwnSite",
+      "type": "bool",
+      "description": "Teachers see only the children of their own sites."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveContactListSettingsResponse",
+    "fullName": "schulkern.core.v1.SaveContactListSettingsResponse",
+    "description": "Empty answer: the setting was saved.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "expectedVersion": "\u003cnumber\u003e",
+    "teachersOwnSite": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"expectedVersion\":\"\u003cnumber\u003e\",\"teachersOwnSite\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/SaveContactListSettings"
+  },
+  {
+   "service": "ContactListService",
+   "package": "schulkern.core.v1",
+   "name": "SaveContactRoles",
+   "path": "/api/v1/schulkern.core.v1.ContactListService/SaveContactRoles",
+   "summary": "Replaces the list of the roles: a role with an ID is kept and renamed, one without is new, one that is missing goes.",
+   "description": "Replaces the list of the roles: a role with an ID is kept and renamed, one without is new, one that is missing goes. INVALID_ARGUMENT \"name:\u003cposition\u003e\" (empty or more than 40 characters), \"duplicate:\u003cposition\u003e\", \"roles\" (more than 30 or an unknown ID); FAILED_PRECONDITION \"role_in_use:\u003cnumber of people\u003e:\u003cname\u003e\" for a role that people have; ABORTED \"stale\" when somebody saved meanwhile. One audit row per changed role.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "contacts.roles",
+    "row": "Roles of the contact persons",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "name:\u003cposition\u003e",
+    "duplicate:\u003cposition\u003e",
+    "roles",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveContactRolesRequest",
+    "fullName": "schulkern.core.v1.SaveContactRolesRequest",
+    "description": "Asks to replace the roles.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "expected_version",
+      "json": "expectedVersion",
+      "type": "int64 (as a string)",
+      "description": "The version on the screen."
+     },
+     {
+      "name": "roles",
+      "json": "roles",
+      "type": "ContactRole[]",
+      "description": "The whole list in its order."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveContactRolesResponse",
+    "fullName": "schulkern.core.v1.SaveContactRolesResponse",
+    "description": "Empty answer: the roles were saved; the page reads them again.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "expectedVersion": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"expectedVersion\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/SaveContactRoles"
+  },
+  {
+   "service": "ContactListService",
+   "package": "schulkern.core.v1",
+   "name": "SetGuardianRole",
+   "path": "/api/v1/schulkern.core.v1.ContactListService/SetGuardianRole",
+   "summary": "Says what a guardian is to a child, or takes it away.",
+   "description": "Says what a guardian is to a child, or takes it away. One audit row, nobody is told. INVALID_ARGUMENT \"student_id\", \"guardian_id\" or \"role_id\"; NOT_FOUND \"guardian\" for one who is not linked to the child today, or \"role\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "contacts.roles",
+    "row": "Roles of the contact persons",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "student_id",
+    "guardian_id",
+    "role_id",
+    "guardian",
+    "role"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SetGuardianRoleRequest",
+    "fullName": "schulkern.core.v1.SetGuardianRoleRequest",
+    "description": "Asks to say what a guardian is to a child.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The ID of the student (UUID)."
+     },
+     {
+      "name": "guardian_id",
+      "json": "guardianId",
+      "type": "string",
+      "description": "The ID of the guardian (UUID)."
+     },
+     {
+      "name": "role_id",
+      "json": "roleId",
+      "type": "string",
+      "description": "The role, empty to take it away."
+     }
+    ]
+   },
+   "response": {
+    "name": "SetGuardianRoleResponse",
+    "fullName": "schulkern.core.v1.SetGuardianRoleResponse",
+    "description": "Empty answer: the role was saved.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "guardianId": "\u003cid from a List... answer\u003e",
+    "roleId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"guardianId\":\"\u003cid from a List... answer\u003e\",\"roleId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/SetGuardianRole"
+  },
+  {
+   "service": "ContactListService",
+   "package": "schulkern.core.v1",
+   "name": "SetListScope",
+   "path": "/api/v1/schulkern.core.v1.ContactListService/SetListScope",
+   "summary": "Saves the site and the level the caller narrows both lists to, for herself alone; no audit row, nobody is told.",
+   "description": "Saves the site and the level the caller narrows both lists to, for herself alone; no audit row, nobody is told. INVALID_ARGUMENT \"site_id\" or \"level_id\" for an ID that is no UUID; NOT_FOUND \"site\" or \"level\" for one that is gone.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "contacts.lists",
+    "row": "Telephone list and class list",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "site_id",
+    "level_id",
+    "site",
+    "level"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SetListScopeRequest",
+    "fullName": "schulkern.core.v1.SetListScopeRequest",
+    "description": "Asks to save what the lists are narrowed to.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "site_id",
+      "json": "siteId",
+      "type": "string",
+      "description": "The site, empty for all."
+     },
+     {
+      "name": "level_id",
+      "json": "levelId",
+      "type": "string",
+      "description": "The level, empty for all."
+     }
+    ]
+   },
+   "response": {
+    "name": "SetListScopeResponse",
+    "fullName": "schulkern.core.v1.SetListScopeResponse",
+    "description": "The choice as saved.",
+    "fields": [
+     {
+      "name": "scope",
+      "json": "scope",
+      "type": "ListScope",
+      "description": "The choice."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "siteId": "\u003cid from a List... answer\u003e",
+    "levelId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/SetListScope"
+  },
+  {
    "service": "EmergencyContactService",
    "package": "schulkern.core.v1",
    "name": "ListEmergencyContacts",
@@ -5919,6 +6355,12 @@
       "json": "canEdit",
       "type": "bool",
       "description": "The caller may change it."
+     },
+     {
+      "name": "roles",
+      "json": "roles",
+      "type": "ContactRoleOption[]",
+      "description": "The roles to choose from, in the school's order; only for who may change the list."
      }
     ]
    },
@@ -6117,7 +6559,7 @@
    "name": "SaveEmergencyContact",
    "path": "/api/v1/schulkern.core.v1.EmergencyContactService/SaveEmergencyContact",
    "summary": "Adds a person to the list or changes one that is on it.",
-   "description": "Adds a person to the list or changes one that is on it. INVALID_ARGUMENT \"student_id\", \"contact_id\", \"name\" (empty or more than 80 characters), \"relationship\" (more than 40), \"phones\" (none, more than two or not a number) or \"idempotency_key\"; PERMISSION_DENIED \"student\" for anyone but a guardian with custody; NOT_FOUND \"contact\"; FAILED_PRECONDITION \"guardian\" for a guardian, whose name and numbers are those of her account, or \"full\" (ten people); ABORTED \"stale\" when somebody else changed the list meanwhile.",
+   "description": "Adds a person to the list or changes one that is on it. INVALID_ARGUMENT \"student_id\", \"contact_id\", \"name\" (empty or more than 80 characters), \"relationship\" (more than 40), \"phones\" (none, more than two or not a number), \"phone_kinds\", \"email\", \"role_id\" (none of the school's roles) or \"idempotency_key\"; PERMISSION_DENIED \"student\" for anyone but a guardian with custody; NOT_FOUND \"contact\"; FAILED_PRECONDITION \"guardian\" for a guardian, whose name and numbers are those of her account, or \"full\" (ten people); ABORTED \"stale\" when somebody else changed the list meanwhile.",
    "command": true,
    "template": true,
    "notes": [],
@@ -6146,6 +6588,9 @@
     "name",
     "relationship",
     "phones",
+    "phone_kinds",
+    "email",
+    "role_id",
     "idempotency_key",
     "student",
     "contact",
@@ -6212,6 +6657,30 @@
       "json": "place",
       "type": "int32",
       "description": "The place of a new contact: 1 for the first, 0 for the last."
+     },
+     {
+      "name": "role_id",
+      "json": "roleId",
+      "type": "string",
+      "description": "Her role from the school's list (UUID), empty for none; it stands in the place of relationship."
+     },
+     {
+      "name": "phone_kinds",
+      "json": "phoneKinds",
+      "type": "PhoneKind[]",
+      "description": "What the numbers are, in the order of phones; empty: a Swiss mobile number is one, any other number is private.",
+      "values": [
+       "PHONE_KIND_UNSPECIFIED",
+       "PHONE_KIND_MOBILE",
+       "PHONE_KIND_PRIVATE",
+       "PHONE_KIND_WORK"
+      ]
+     },
+     {
+      "name": "email",
+      "json": "email",
+      "type": "string",
+      "description": "Her email address, empty for none."
      }
     ]
    },
@@ -6245,9 +6714,14 @@
      "\u003cphones\u003e"
     ],
     "pickup": "\u003ctrue or false: ask the person\u003e",
-    "place": "\u003cnumber\u003e"
+    "place": "\u003cnumber\u003e",
+    "roleId": "\u003cid from a List... answer\u003e",
+    "phoneKinds": [
+     "\u003cone of: PHONE_KIND_MOBILE, PHONE_KIND_PRIVATE, PHONE_KIND_WORK\u003e"
+    ],
+    "email": "\u003cemail address\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"contactId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"relationship\":\"\u003crelationship\u003e\",\"phones\":[\"\u003cphones\u003e\"],\"pickup\":\"\u003ctrue or false: ask the person\u003e\",\"place\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.EmergencyContactService/SaveEmergencyContact"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\",\"contactId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"relationship\":\"\u003crelationship\u003e\",\"phones\":[\"\u003cphones\u003e\"],\"pickup\":\"\u003ctrue or false: ask the person\u003e\",\"place\":\"\u003cnumber\u003e\",\"roleId\":\"\u003cid from a List... answer\u003e\",\"phoneKinds\":[\"\u003cone of: PHONE_KIND_MOBILE, PHONE_KIND_PRIVATE, PHONE_KIND_WORK\u003e\"],\"email\":\"\u003cemail address\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.EmergencyContactService/SaveEmergencyContact"
   },
   {
    "service": "FamilyService",
@@ -9177,6 +9651,12 @@
       "json": "reportFacts",
       "type": "ReportFacts",
       "description": "What a text about the child needs; what is absent stays as it is. INVALID_ARGUMENT \"entered_on\" for a day before 1950 or after today."
+     },
+     {
+      "name": "mobile",
+      "json": "mobile",
+      "type": "string",
+      "description": "Her own mobile number as typed, empty for none; absent leaves it as it is. INVALID_ARGUMENT \"mobile\" for text that is no number."
      }
     ]
    },
@@ -9216,9 +9696,10 @@
       "day": "\u003cnumber\u003e"
      },
      "noEnteredOn": "\u003ctrue or false: ask the person\u003e"
-    }
+    },
+    "mobile": "\u003cmobile\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"\u003cid from a List... answer\u003e\",\"firstName\":\"\u003cfirst name\u003e\",\"lastName\":\"\u003clast name\u003e\",\"birthDate\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"email\":\"\u003cemail address\u003e\",\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"reasons\":{\"\u003ckey\u003e\":\"\u003cvalue\u003e\"},\"statistics\":{\"sex\":\"\u003csex\u003e\",\"nationality\":\"\u003cnationality\u003e\",\"firstLanguage\":\"\u003cfirst language\u003e\",\"curriculumStatus\":\"\u003ccurriculum status\u003e\",\"ahvNumber\":\"\u003cahv number\u003e\"},\"reportFacts\":{\"firstName\":\"\u003ctrue or false: ask the person\u003e\",\"enteredOn\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"noEnteredOn\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/UpdateStudent"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"id\":\"\u003cid from a List... answer\u003e\",\"firstName\":\"\u003cfirst name\u003e\",\"lastName\":\"\u003clast name\u003e\",\"birthDate\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"email\":\"\u003cemail address\u003e\",\"locale\":\"\u003clanguage: de-CH, fr-CH, it-CH or en\u003e\",\"reasons\":{\"\u003ckey\u003e\":\"\u003cvalue\u003e\"},\"statistics\":{\"sex\":\"\u003csex\u003e\",\"nationality\":\"\u003cnationality\u003e\",\"firstLanguage\":\"\u003cfirst language\u003e\",\"curriculumStatus\":\"\u003ccurriculum status\u003e\",\"ahvNumber\":\"\u003cahv number\u003e\"},\"reportFacts\":{\"firstName\":\"\u003ctrue or false: ask the person\u003e\",\"enteredOn\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"noEnteredOn\":\"\u003ctrue or false: ask the person\u003e\"},\"mobile\":\"\u003cmobile\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.MasterDataService/UpdateStudent"
   },
   {
    "service": "OfficeCalendarService",

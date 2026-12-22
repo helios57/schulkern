@@ -5,6 +5,8 @@ import invitationsCss from '../../../styles/invitations.css' with { loader: 'fil
 import peopleCss from '../../../styles/people.css' with { loader: 'file' };
 import rosterImportCss from '../../../styles/roster-import.css' with { loader: 'file' };
 import { I18n } from '../i18n/i18n';
+import { ListsApi } from '../lists/lists.api';
+import { listsDictionary } from '../lists/lists.i18n';
 import { loadStyles } from '../styles';
 import { peopleDictionary } from './people.i18n';
 import { AuditApi } from './audit.api';
@@ -14,6 +16,8 @@ import { RosterApi } from './roster.api';
 // The texts and styles are there before the first page renders.
 const texts = {
   texts: () => inject(I18n).register('people', peopleDictionary),
+  // The tabs of the area, and the contact persons of a child.
+  lists: () => inject(I18n).register('lists', listsDictionary),
   styles: () => loadStyles(peopleCss),
 };
 
@@ -35,7 +39,7 @@ export const overviewRoutes: Routes = [
 export const peopleRoutes: Routes = [
   {
     path: '',
-    providers: [PeopleApi, RosterApi],
+    providers: [ListsApi, PeopleApi, RosterApi],
     resolve: texts,
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./people.page').then((m) => m.PeoplePage) },

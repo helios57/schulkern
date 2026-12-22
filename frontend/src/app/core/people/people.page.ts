@@ -14,6 +14,7 @@ import { Button } from '../../ui/button';
 import { Card } from '../../ui/card';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
+import { PeopleTabs } from '../lists/people-tabs';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { ROLE_KEYS } from '../shell/shell';
 import { STATUS, STATUS_FILTER, Text, flagKeys, gradeText, value } from './labels';
@@ -68,7 +69,7 @@ const STATUS_PARAMS: Readonly<Record<string, PersonStatus>> = {
  */
 @Component({
   selector: 'sk-people-page',
-  imports: [RouterLink, Button, Card, Chip, Icon],
+  imports: [RouterLink, Button, Card, Chip, Icon, PeopleTabs],
   templateUrl: './people.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

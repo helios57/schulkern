@@ -202,6 +202,7 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 			}
 			if tc.visited {
 				checkTowns(t, pool)
+				checkContacts(t, pool)
 			}
 			first := countsOf(t, pool)
 			if first.students < 45 || first.students > 60 || len(first.released) != 5 {

@@ -5,6 +5,7 @@ import { Button } from '../../ui/button';
 import { Chip, ChipTone } from '../../ui/chip';
 import { Icon, IconName } from '../../ui/icon';
 import { StepUpCancelled } from '../auth/step-up';
+import { PeopleTabs } from '../lists/people-tabs';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import type { Level } from '../../../gen/schulkern/core/v1/settings';
@@ -45,6 +46,11 @@ const CHANGE_FIELDS: Readonly<Record<string, I18nKey>> = {
   ahv_number: 'people.stats.ahv',
   guardian1_contact: 'people.import.field.guardian1Contact',
   guardian2_contact: 'people.import.field.guardian2Contact',
+  // Slice 9B.5: the child's own number, the roles and the contact persons without an account.
+  student_phone: 'people.import.field.studentPhone',
+  guardian1_role: 'people.import.field.guardian1Role',
+  guardian2_role: 'people.import.field.guardian2Role',
+  contacts: 'people.import.field.contacts',
 };
 
 /** How a result is shown: icon and word, never colour alone. */
@@ -66,7 +72,7 @@ const RESULTS: Readonly<Record<number, { key: I18nKey; tone: ChipTone; icon: Ico
  */
 @Component({
   selector: 'sk-roster-import-page',
-  imports: [RouterLink, Button, Chip, Icon],
+  imports: [RouterLink, Button, Chip, Icon, PeopleTabs],
   templateUrl: './roster-import.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

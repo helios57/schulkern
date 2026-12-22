@@ -2509,8 +2509,10 @@ type Person struct {
 	EnteredOn *v1.LocalDate `protobuf:"bytes,32,opt,name=entered_on,json=enteredOn,proto3" json:"entered_on,omitempty"`
 	// Students: in reports the first name stands instead of sie/er. Only the office gets it: for a teacher it is always false.
 	ReportFirstName bool `protobuf:"varint,33,opt,name=report_first_name,json=reportFirstName,proto3" json:"report_first_name,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Students: her own mobile number in E.164, empty for none (REQ-CUST-GOV-049).
+	Mobile        string `protobuf:"bytes,40,opt,name=mobile,proto3" json:"mobile,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Person) Reset() {
@@ -2772,6 +2774,13 @@ func (x *Person) GetReportFirstName() bool {
 		return x.ReportFirstName
 	}
 	return false
+}
+
+func (x *Person) GetMobile() string {
+	if x != nil {
+		return x.Mobile
+	}
+	return ""
 }
 
 // A local correction of an imported field: the value here, the source's value and why.
@@ -5108,7 +5117,9 @@ type UpdateStudentRequest struct {
 	Statistics *StudentStatistics `protobuf:"bytes,9,opt,name=statistics,proto3" json:"statistics,omitempty"`
 	// What a text about the child needs (slice 6B.2, REQ-CUST-GOV-046); what is absent stays as it is. INVALID_ARGUMENT "entered_on" for a day
 	// before 1950 or after today.
-	ReportFacts   *ReportFacts `protobuf:"bytes,10,opt,name=report_facts,json=reportFacts,proto3" json:"report_facts,omitempty"`
+	ReportFacts *ReportFacts `protobuf:"bytes,10,opt,name=report_facts,json=reportFacts,proto3" json:"report_facts,omitempty"`
+	// Her own mobile number as typed, empty for none (REQ-CUST-GOV-049); absent leaves it as it is. INVALID_ARGUMENT "mobile" for text that is no number.
+	Mobile        *string `protobuf:"bytes,20,opt,name=mobile,proto3,oneof" json:"mobile,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5211,6 +5222,13 @@ func (x *UpdateStudentRequest) GetReportFacts() *ReportFacts {
 		return x.ReportFacts
 	}
 	return nil
+}
+
+func (x *UpdateStudentRequest) GetMobile() string {
+	if x != nil && x.Mobile != nil {
+		return *x.Mobile
+	}
+	return ""
 }
 
 // What a text that Schulkern puts together about a child needs from her master data, besides her sex and her day of birth.
@@ -7049,7 +7067,7 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"{\n" +
 	"\x11GetPersonResponse\x121\n" +
 	"\x06person\x18\x01 \x01(\v2\x19.schulkern.core.v1.PersonR\x06person\x123\n" +
-	"\x04plan\x18\x02 \x01(\v2\x1f.schulkern.core.v1.PlanStandingR\x04plan\"\xcd\v\n" +
+	"\x04plan\x18\x02 \x01(\v2\x1f.schulkern.core.v1.PlanStandingR\x04plan\"\xe5\v\n" +
 	"\x06Person\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x121\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x1d.schulkern.core.v1.PersonKindR\x04kind\x12\x1d\n" +
@@ -7093,7 +7111,8 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\x05level\x18\x1f \x01(\v2!.schulkern.common.v1.StudentLevelR\x05level\x12=\n" +
 	"\n" +
 	"entered_on\x18  \x01(\v2\x1e.schulkern.common.v1.LocalDateR\tenteredOn\x12*\n" +
-	"\x11report_first_name\x18! \x01(\bR\x0freportFirstName\"\xb8\x01\n" +
+	"\x11report_first_name\x18! \x01(\bR\x0freportFirstName\x12\x16\n" +
+	"\x06mobile\x18( \x01(\tR\x06mobile\"\xb8\x01\n" +
 	"\n" +
 	"Correction\x12\x14\n" +
 	"\x05field\x18\x01 \x01(\tR\x05field\x12\x14\n" +
@@ -7269,7 +7288,7 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\x06locale\x18\x05 \x01(\tR\x06locale\x12-\n" +
 	"\x05roles\x18\x06 \x03(\x0e2\x17.schulkern.core.v1.RoleR\x05roles\"%\n" +
 	"\x13CreateStaffResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\x8d\x04\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\xb5\x04\n" +
 	"\x14UpdateStudentRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x12\x1d\n" +
@@ -7285,10 +7304,12 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"statistics\x18\t \x01(\v2$.schulkern.core.v1.StudentStatisticsR\n" +
 	"statistics\x12A\n" +
 	"\freport_facts\x18\n" +
-	" \x01(\v2\x1e.schulkern.core.v1.ReportFactsR\vreportFacts\x1a:\n" +
+	" \x01(\v2\x1e.schulkern.core.v1.ReportFactsR\vreportFacts\x12\x1b\n" +
+	"\x06mobile\x18\x14 \x01(\tH\x00R\x06mobile\x88\x01\x01\x1a:\n" +
 	"\fReasonsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xa3\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\t\n" +
+	"\a_mobile\"\xa3\x01\n" +
 	"\vReportFacts\x12\"\n" +
 	"\n" +
 	"first_name\x18\x01 \x01(\bH\x00R\tfirstName\x88\x01\x01\x12=\n" +
@@ -7746,6 +7767,7 @@ func file_schulkern_core_v1_people_proto_init() {
 	file_schulkern_core_v1_override_proto_init()
 	file_schulkern_core_v1_session_proto_init()
 	file_schulkern_core_v1_staff_proto_init()
+	file_schulkern_core_v1_people_proto_msgTypes[58].OneofWrappers = []any{}
 	file_schulkern_core_v1_people_proto_msgTypes[59].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

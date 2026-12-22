@@ -268,6 +268,10 @@ export class DashboardPage {
         return this.i18n.t('people.audit.contact', { name, after: this.text.contact(entry.after) });
       case 'CLASS_LIST_EXPORTED':
         return this.i18n.t('people.audit.classList', { filter: this.text.classList(entry.after) });
+      case 'PHONE_LIST_EXPORTED':
+        return this.text.listExport(entry.after);
+      case 'CONTACT_ROLE_SET':
+        return this.text.contactRole(entry);
       case 'ENROLMENTS_EXPORTED':
         return this.i18n.t('people.audit.enrolmentsExported', this.text.enrolmentsExport(entry.after));
       case 'REPORT_EXPORTED':

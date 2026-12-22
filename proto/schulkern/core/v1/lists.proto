@@ -1,0 +1,269 @@
+// ContactListService: the telephone list of the children and their contact persons, the class list with the coaches, and what the two are
+// made of: the roles of the contact persons and the settings of the lists (REQ-CUST-GOV-049 to -052; UJ-17.S120 to S127, E120 to E127).
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/people.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// Authorization (PROFILES §3, "Telephone list and class list" and "Roles of the contact persons"): the lists for every teacher and the
+// office; the roles for the office; who sees which children for the school admin. Whom a person of the staff reads as a guardian elsewhere,
+// her own child, she reads here as a guardian too: never the address of the other household, never a pickup restriction. Every command
+// takes an idempotency_key: INVALID_ARGUMENT "idempotency_key" for a key that is no UUID or that another person or another call used.
+service ContactListService {
+  // Reads the telephone list: every child the caller may see, by last name, in pieces; the first piece also says what the lists are
+  // narrowed to. The page filters, searches and sorts what it holds. PERMISSION_DENIED "lists" for anyone but a teacher and the
+  // office; it has no other error.
+  rpc GetPhoneList(GetPhoneListRequest) returns (stream GetPhoneListResponse);
+  // Saves the site and the level the caller narrows both lists to, for herself alone; no audit row, nobody is told. INVALID_ARGUMENT
+  // "site_id" or "level_id" for an ID that is no UUID; NOT_FOUND "site" or "level" for one that is gone.
+  rpc SetListScope(SetListScopeRequest) returns (SetListScopeResponse);
+  // The telephone list as a PDF (A4 portrait) of the children named, in their order, in pieces. A child the caller may not see or who is
+  // not of the site and level is left out. One audit row with the site, the level and the number of children. INVALID_ARGUMENT "site_id",
+  // "level_id" or "student_ids" (none, or one that is no UUID); NOT_FOUND "site" or "level".
+  rpc ExportPhoneList(ExportPhoneListRequest) returns (stream ExportPhoneListResponse);
+  // The contact persons of one child as the telephone list has them, with the roles to choose from, for her page in the office.
+  // INVALID_ARGUMENT "student_id"; NOT_FOUND "student".
+  rpc GetContactPersons(GetContactPersonsRequest) returns (GetContactPersonsResponse);
+  // Says what a guardian is to a child, or takes it away. One audit row, nobody is told. INVALID_ARGUMENT "student_id", "guardian_id" or
+  // "role_id"; NOT_FOUND "guardian" for one who is not linked to the child today, or "role".
+  rpc SetGuardianRole(SetGuardianRoleRequest) returns (SetGuardianRoleResponse);
+  // The roles of the contact persons in the school's order, with how many people have each, and who sees which children. PERMISSION_DENIED for
+  // anyone but the office; it has no other error.
+  rpc GetContactRoles(GetContactRolesRequest) returns (GetContactRolesResponse);
+  // Replaces the list of the roles: a role with an ID is kept and renamed, one without is new, one that is missing goes. INVALID_ARGUMENT
+  // "name:<position>" (empty or more than 40 characters), "duplicate:<position>", "roles" (more than 30 or an unknown ID);
+  // FAILED_PRECONDITION "role_in_use:<number of people>:<name>" for a role that people have; ABORTED "stale" when somebody saved
+  // meanwhile. One audit row per changed role.
+  rpc SaveContactRoles(SaveContactRolesRequest) returns (SaveContactRolesResponse);
+  // Sets whether a teacher sees the children of the whole school or only those of her own sites. ABORTED "stale". One audit row.
+  rpc SaveContactListSettings(SaveContactListSettingsRequest) returns (SaveContactListSettingsResponse);
+}
+
+// A site or a level by its name.
+message ListPlace {
+  // The ID (UUID).
+  string id = 1;
+  // The name as the school writes it.
+  string name = 2;
+}
+
+// What the two lists are narrowed to.
+message ListScope {
+  // The site, empty for all.
+  string site_id = 1;
+  // The level, empty for all.
+  string level_id = 2;
+  // She chose it herself; false: it follows from her class or her coachees.
+  bool chosen = 3;
+}
+
+// Asks for the telephone list.
+message GetPhoneListRequest {}
+
+// A piece of the telephone list.
+message GetPhoneListResponse {
+  // Only in the first piece: what the list is and whom it shows.
+  ListHead head = 1;
+  // The children of the piece.
+  repeated PhoneListChild children = 2;
+}
+
+// What a list says about itself.
+message ListHead {
+  // What the caller narrows the lists to.
+  ListScope scope = 1;
+  // The sites that have children on the list, by name; none while the school has no site.
+  repeated ListPlace sites = 2;
+  // The levels that have children on the list, youngest first.
+  repeated ListPlace levels = 3;
+  // The school shows teachers only the children of their own sites, and the caller is one.
+  bool own_site_only = 4;
+  // How many children the whole list has.
+  int32 children = 5;
+}
+
+// A child of the telephone list.
+message PhoneListChild {
+  // The ID of the student (UUID).
+  string student_id = 1;
+  // The first name.
+  string first_name = 2;
+  // The last name.
+  string last_name = 3;
+  // The date of birth; unset when unknown.
+  schulkern.common.v1.LocalDate birth_date = 4;
+  // The name of her class.
+  string class_name = 5;
+  // The site of her class, empty while the school has none.
+  string site_id = 6;
+  // Her level, empty when none holds her grade.
+  string level_id = 7;
+  // Her own mobile number in E.164, empty for none.
+  string mobile = 8;
+  // Her email addresses: the one the office keeps, then the one of her account when it is another.
+  repeated string emails = 9;
+  // Where she lives: one entry per household of her guardians with custody.
+  repeated PhoneListHome homes = 10;
+  // Her contact persons: the guardians, then the emergency contacts, each in the order of the parents.
+  repeated ContactPerson persons = 11;
+  // Whom the school does not hand her over to, by name and without a reason. These people are not among the contact persons.
+  repeated string not_to = 12;
+  // The child is the caller's own: she reads what she reads as a guardian, and nothing else.
+  bool own_child = 13;
+}
+
+// A household of a child.
+message PhoneListHome {
+  // The address, unset when the school knows none.
+  Address address = 1;
+  // The private numbers of the guardians who live there, in E.164.
+  repeated string phones = 2;
+  // The first names of these guardians, to tell two households apart.
+  repeated string guardians = 3;
+}
+
+// Somebody the school calls about a child.
+message ContactPerson {
+  // The ID of the guardian or of the emergency contact (UUID).
+  string id = 1;
+  // She is a guardian: her name, numbers and address are kept with her person.
+  bool guardian = 2;
+  // The role from the school's list, empty for none.
+  string role_id = 3;
+  // The name of the role, or what the family wrote.
+  string role = 4;
+  // The first name; an emergency contact has her whole name here.
+  string first_name = 5;
+  // The last name, empty for an emergency contact.
+  string last_name = 6;
+  // The numbers in E.164 with their kind; an emergency contact may have two of one kind.
+  repeated Phone phones = 7;
+  // The email address, empty for none.
+  string email = 8;
+  // A guardian without custody.
+  bool no_custody = 9;
+}
+
+// Asks to save what the lists are narrowed to.
+message SetListScopeRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The site, empty for all.
+  string site_id = 2;
+  // The level, empty for all.
+  string level_id = 3;
+}
+
+// The choice as saved.
+message SetListScopeResponse {
+  // The choice.
+  ListScope scope = 1;
+}
+
+// Asks for the PDF of the telephone list.
+message ExportPhoneListRequest {
+  // The site the page is narrowed to, empty for all.
+  string site_id = 1;
+  // The level the page is narrowed to, empty for all.
+  string level_id = 2;
+  // The children on the page, in their order there.
+  repeated string student_ids = 3;
+}
+
+// A piece of the PDF.
+message ExportPhoneListResponse {
+  // The piece.
+  ListFile file = 1;
+}
+
+// A piece of a file: the pieces in their order are the file.
+message ListFile {
+  // The name of the file.
+  string file_name = 1;
+  // The bytes of the piece.
+  bytes data = 2;
+}
+
+// Asks for the contact persons of a child.
+message GetContactPersonsRequest {
+  // The ID of the student (UUID).
+  string student_id = 1;
+}
+
+// The contact persons of a child.
+message GetContactPersonsResponse {
+  // The people in the order of the telephone list.
+  repeated ContactPerson persons = 1;
+  // The roles of the school in its order.
+  repeated ContactRole roles = 2;
+}
+
+// Asks to say what a guardian is to a child.
+message SetGuardianRoleRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The ID of the student (UUID).
+  string student_id = 2;
+  // The ID of the guardian (UUID).
+  string guardian_id = 3;
+  // The role, empty to take it away.
+  string role_id = 4;
+}
+
+// Empty answer: the role was saved.
+message SetGuardianRoleResponse {}
+
+// A role of the contact persons.
+message ContactRole {
+  // The ID (UUID); empty for a new one.
+  string id = 1;
+  // The name, at most 40 characters.
+  string name = 2;
+  // How many people have it, guardians and emergency contacts, each once per child. Ignored on input.
+  int32 people = 3;
+}
+
+// Asks for the roles.
+message GetContactRolesRequest {}
+
+// The roles and the settings of the lists.
+message GetContactRolesResponse {
+  // The roles in the school's order.
+  repeated ContactRole roles = 1;
+  // Teachers see only the children of their own sites.
+  bool teachers_own_site = 2;
+  // The school has two sites or more, so the setting makes a difference.
+  bool several_sites = 3;
+  // The version; a save sends the one it saw.
+  int64 version = 4;
+}
+
+// Asks to replace the roles.
+message SaveContactRolesRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The version on the screen.
+  int64 expected_version = 2;
+  // The whole list in its order.
+  repeated ContactRole roles = 3;
+}
+
+// Empty answer: the roles were saved; the page reads them again.
+message SaveContactRolesResponse {}
+
+// Asks to set who sees which children.
+message SaveContactListSettingsRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The version on the screen.
+  int64 expected_version = 2;
+  // Teachers see only the children of their own sites.
+  bool teachers_own_site = 3;
+}
+
+// Empty answer: the setting was saved.
+message SaveContactListSettingsResponse {}

@@ -12,18 +12,7 @@
   >
 </header>
 
-<nav class="sk-tabs" [attr.aria-label]="i18n.t('people.tabs')">
-  <a class="sk-btn sk-btn--ghost" routerLink="/people" aria-current="page">{{ i18n.t('people.tab.list') }}</a>
-  <a class="sk-btn sk-btn--ghost" routerLink="/people/classes" data-e2e="people.tab.classes">{{
-    i18n.t('people.tab.classes')
-  }}</a>
-  <a class="sk-btn sk-btn--ghost" routerLink="/people/invitations" data-e2e="people.tab.invitations">{{
-    i18n.t('people.tab.invitations')
-  }}</a>
-  <a class="sk-btn sk-btn--ghost" routerLink="/people/import" data-e2e="people.tab.import">{{
-    i18n.t('people.tab.import')
-  }}</a>
-</nav>
+<sk-people-tabs />
 
 <div class="sk-seg sk-pp-groups" role="group" [attr.aria-label]="i18n.t('people.group.label')">
   @for (g of groups; track g.kind) {

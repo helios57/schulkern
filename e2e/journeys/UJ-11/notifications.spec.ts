@@ -7,6 +7,7 @@ import {
 } from '../../../frontend/src/gen/schulkern/core/v1/people';
 import { expect, test } from '../../fixtures';
 import type { Server } from '../../fixtures/harness';
+import { acceptInvitation, invite } from '../../fixtures/invitation';
 import { signIn, useSession } from '../../fixtures/login';
 import type { Mail } from '../../fixtures/mail';
 import { type RawRpc, rawRpc } from '../../fixtures/rpc';
@@ -74,25 +75,6 @@ async function moveCoach(rpc: RawRpc, studentIds: string[], coachName: string, m
       message,
     }),
   );
-}
-
-/** The office sends invitations by raw RPC; each person accepts hers in her own context. */
-async function invite(rpc: RawRpc, ids: string[]): Promise<void> {
-  const sent = await firstValueFrom(
-    rpc.transport.request(people, people.methods.invitePeople, { idempotencyKey: crypto.randomUUID(), ids }),
-  );
-  expect(sent.sent).toBe(ids.length);
-}
-
-async function acceptInvitation(page: Page, server: Server, mail: Mail, email: string): Promise<void> {
-  await server.quiesce();
-  const [message] = await mail.to(email);
-  const link = /https?:\/\/[^\s/]+\/invite#[\w-]{43}(?=\s|$)/.exec(message!.text);
-  expect(link, `the invitation of ${email}`).not.toBeNull();
-  await page.goto(link![0]);
-  await page.getByTestId('auth.invite.accept').click();
-  await page.getByTestId('auth.invite.finish').click();
-  await expect(page).toHaveURL('/');
 }
 
 /** Opens the notification list with the bell. */

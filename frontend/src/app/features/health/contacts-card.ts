@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { GrpcStatus } from 'nggorpc';
-import type { EmergencyContact, EmergencyContacts } from '../../../gen/schulkern/core/v1/contacts';
+import type { ContactRoleOption, EmergencyContact, EmergencyContacts } from '../../../gen/schulkern/core/v1/contacts';
+import { PhoneKind } from '../../../gen/schulkern/core/v1/people';
 import { I18n } from '../../core/i18n/i18n';
-import { formatPhone } from '../../core/people/contact';
+import { formatPhone, normalizePhone } from '../../core/people/contact';
 import { checked, value } from '../../core/people/labels';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
@@ -16,11 +17,25 @@ interface Draft {
   id: string;
   rowVersion: bigint;
   name: string;
+  /** A role of the school's list, OTHER for one in the words of the family, '' while none is chosen. */
+  role: string;
   relationship: string;
   phone: string;
   phone2: string;
+  /** What each number is; 0 as the number says (a Swiss mobile number is one, any other is private). */
+  kind: PhoneKind;
+  kind2: PhoneKind;
+  email: string;
   pickup: boolean;
   place: number;
+}
+
+const OTHER = 'other';
+
+/** What a number is: as somebody said, else as the number says. */
+function kindOf(text: string, kind: PhoneKind): PhoneKind {
+  if (kind !== PhoneKind.PHONE_KIND_UNSPECIFIED) return kind;
+  return /^\+417[5-9]/.test(normalizePhone(text) ?? '') ? PhoneKind.PHONE_KIND_MOBILE : PhoneKind.PHONE_KIND_PRIVATE;
 }
 
 /**
@@ -44,7 +59,18 @@ export class ContactsCard {
   /** The child's first name. */
   readonly name = input('');
 
+  protected readonly other = OTHER;
+  protected readonly kinds = [
+    { kind: PhoneKind.PHONE_KIND_UNSPECIFIED, key: 'health.contacts.kindAuto' },
+    { kind: PhoneKind.PHONE_KIND_MOBILE, key: 'health.contacts.kind.MOBILE' },
+    { kind: PhoneKind.PHONE_KIND_PRIVATE, key: 'health.contacts.kind.PRIVATE' },
+    { kind: PhoneKind.PHONE_KIND_WORK, key: 'health.contacts.kind.WORK' },
+  ] as const;
+
   protected readonly list = signal<EmergencyContacts | undefined>(undefined);
+  /** The roles of the school to choose from. */
+  protected readonly roles = signal<readonly ContactRoleOption[]>([]);
+  protected readonly wrongEmail = signal(false);
   protected readonly canEdit = signal(false);
   protected readonly draft = signal<Draft | null>(null);
   /** Something is typed that is not saved: the page asks before it goes. */
@@ -60,7 +86,11 @@ export class ContactsCard {
     return all.map((c, i) => ({
       contact: c,
       n: i + 1,
-      meta: [c.guardian ? this.i18n.t('health.contacts.guardian') : c.relationship, ...c.phones.map(formatPhone)]
+      meta: [
+        c.relationship || (c.guardian ? this.i18n.t('health.contacts.guardian') : ''),
+        ...c.phones.map(formatPhone),
+        c.email,
+      ]
         .filter(Boolean)
         .join(' · '),
       removable: !c.guardian && all.length > 1,
@@ -77,6 +107,11 @@ export class ContactsCard {
   protected readonly nameError = computed(() =>
     this.tried() && !this.draft()?.name.trim() ? this.i18n.t('health.contacts.nameMissing') : undefined,
   );
+  protected readonly roleError = computed(() => {
+    const d = this.draft();
+    const missing = d?.role === '' || (d?.role === OTHER && !d.relationship.trim());
+    return this.tried() && missing ? this.i18n.t('health.contacts.roleMissing') : undefined;
+  });
   protected readonly phoneError = computed(() =>
     (this.tried() && !this.draft()?.phone.trim()) || this.wrongPhone()
       ? this.i18n.t('health.contacts.phoneWrong')
@@ -107,6 +142,7 @@ export class ContactsCard {
     this.typed.set(false);
     this.tried.set(false);
     this.wrongPhone.set(false);
+    this.wrongEmail.set(false);
     this.problem.set('');
     this.busy.set(false);
   }
@@ -118,6 +154,7 @@ export class ContactsCard {
       if (call !== this.latest) return;
       this.list.set(answer.list);
       this.canEdit.set(answer.canEdit);
+      this.roles.set(answer.roles);
     } catch (error) {
       console.warn('the emergency contacts did not load', error);
       if (call === this.latest) this.problem.set(this.i18n.t('health.failed'));
@@ -125,7 +162,17 @@ export class ContactsCard {
   }
 
   protected add(): void {
-    this.open({ id: '', name: '', relationship: '', phones: [], pickup: false }, this.places().length);
+    const none = {
+      id: '',
+      name: '',
+      relationship: '',
+      phones: [],
+      pickup: false,
+      roleId: '',
+      phoneKinds: [],
+      email: '',
+    };
+    this.open(none, this.places().length);
   }
 
   protected change(c: EmergencyContact): void {
@@ -136,15 +183,20 @@ export class ContactsCard {
     this.key = crypto.randomUUID();
     this.tried.set(false);
     this.wrongPhone.set(false);
+    this.wrongEmail.set(false);
     this.problem.set('');
     this.typed.set(false);
     this.draft.set({
       id: c.id,
       rowVersion: this.list()?.rowVersion ?? 0n,
       name: c.name,
-      relationship: c.relationship,
+      role: c.roleId || (c.id ? OTHER : ''),
+      relationship: c.roleId ? '' : c.relationship,
       phone: formatPhone(c.phones[0] ?? ''),
       phone2: formatPhone(c.phones[1] ?? ''),
+      kind: c.phoneKinds[0] ?? PhoneKind.PHONE_KIND_UNSPECIFIED,
+      kind2: c.phoneKinds[1] ?? PhoneKind.PHONE_KIND_UNSPECIFIED,
+      email: c.email,
       pickup: c.pickup,
       place,
     });
@@ -152,6 +204,7 @@ export class ContactsCard {
 
   protected set(change: Partial<Draft>): void {
     this.wrongPhone.set(false);
+    this.wrongEmail.set(false);
     // The same content sent again (the answer got lost) keeps its key, so nobody stands on the list twice.
     this.key = crypto.randomUUID();
     this.typed.set(true);
@@ -167,7 +220,7 @@ export class ContactsCard {
   protected async save(): Promise<void> {
     const d = this.draft();
     this.tried.set(true);
-    if (!d || this.busy() || this.nameError() || this.phoneError()) return;
+    if (!d || this.busy() || this.nameError() || this.roleError() || this.phoneError()) return;
     const id = this.shown;
     await this.run(
       () =>
@@ -177,8 +230,11 @@ export class ContactsCard {
           rowVersion: d.rowVersion,
           contactId: d.id,
           name: d.name,
-          relationship: d.relationship,
+          relationship: d.role === OTHER ? d.relationship : '',
+          roleId: d.role === OTHER ? '' : d.role,
           phones: [d.phone, d.phone2],
+          phoneKinds: [kindOf(d.phone, d.kind), kindOf(d.phone2, d.kind2)],
+          email: d.email,
           pickup: d.pickup,
           place: d.place,
         }),
@@ -217,6 +273,7 @@ export class ContactsCard {
       console.warn('the emergency contacts were not changed', error);
       if (id !== this.shown) return;
       if (refusedWith(error, GrpcStatus.INVALID_ARGUMENT, 'phones')) this.wrongPhone.set(true);
+      else if (refusedWith(error, GrpcStatus.INVALID_ARGUMENT, 'email')) this.wrongEmail.set(true);
       else if (refusedWith(error, GrpcStatus.FAILED_PRECONDITION, 'full'))
         this.problem.set(this.i18n.t('health.contacts.full'));
       else if (refusedWith(error, GrpcStatus.ABORTED) || refusedWith(error, GrpcStatus.NOT_FOUND)) {

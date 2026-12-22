@@ -706,6 +706,8 @@ message Person {
   schulkern.common.v1.LocalDate entered_on = 32;
   // Students: in reports the first name stands instead of sie/er. Only the office gets it: for a teacher it is always false.
   bool report_first_name = 33;
+  // Students: her own mobile number in E.164, empty for none (REQ-CUST-GOV-049).
+  string mobile = 40;
 }
 
 // A local correction of an imported field: the value here, the source's value and why.
@@ -1114,6 +1116,8 @@ message UpdateStudentRequest {
   // What a text about the child needs (slice 6B.2, REQ-CUST-GOV-046); what is absent stays as it is. INVALID_ARGUMENT "entered_on" for a day
   // before 1950 or after today.
   ReportFacts report_facts = 10;
+  // Her own mobile number as typed, empty for none (REQ-CUST-GOV-049); absent leaves it as it is. INVALID_ARGUMENT "mobile" for text that is no number.
+  optional string mobile = 20;
 }
 
 // What a text that Schulkern puts together about a child needs from her master data, besides her sex and her day of birth.

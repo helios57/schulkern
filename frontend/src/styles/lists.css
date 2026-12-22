@@ -13,3 +13,257 @@
   min-width: 0;
   max-width: 320px;
 }
+
+/* The telephone list. */
+.sk-lp-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+
+.sk-lp-places {
+  flex: 2 1 280px;
+}
+
+.sk-lp-search {
+  flex: 2 1 200px;
+  min-width: 0;
+}
+
+.sk-lp-column {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+
+.sk-lp-order {
+  display: flex;
+  gap: 6px;
+}
+
+.sk-lp-order > .sk-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.sk-lp,
+.sk-lp tbody,
+.sk-lp tr {
+  display: block;
+}
+
+.sk-lp thead {
+  display: none;
+}
+
+.sk-lp tbody {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+  background: var(--sk-surface);
+  break-inside: avoid;
+}
+
+.sk-lp th,
+.sk-lp td {
+  padding: 0;
+  text-align: left;
+  font-weight: inherit;
+  overflow-wrap: anywhere;
+}
+
+.sk-lp tbody > tr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  padding: 6px 0;
+}
+
+.sk-lp tbody > tr + tr {
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-lp-child > th,
+.sk-lp-more > td {
+  flex: 1 1 100%;
+}
+
+.sk-lp-more > td {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sk-lp .sk-lp-none {
+  display: none;
+}
+
+.sk-lp-name {
+  display: block;
+  font-size: var(--sk-fs-md);
+  font-weight: 650;
+}
+
+a.sk-lp-name {
+  color: var(--sk-primary-text);
+  text-decoration: none;
+}
+
+.sk-lp-who {
+  font-weight: 650;
+}
+
+.sk-lp-role {
+  flex: 1;
+  color: var(--sk-muted);
+}
+
+.sk-lp td:not(.sk-lp-who, .sk-lp-role, .sk-lp-none) {
+  flex: 1 1 100%;
+}
+
+.sk-lp-label {
+  margin-right: 6px;
+  color: var(--sk-muted);
+  font-size: var(--sk-fs-xs);
+}
+
+.sk-lp-call {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-right: 12px;
+  color: var(--sk-primary-text);
+}
+
+.sk-lp-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (min-width: 900px), print {
+  .sk-lp {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+
+  .sk-lp thead {
+    display: table-header-group;
+    color: var(--sk-muted);
+    font-size: var(--sk-fs-xs);
+  }
+
+  .sk-lp thead th:nth-child(1) {
+    width: 18%;
+  }
+
+  .sk-lp thead th:nth-child(2) {
+    width: 14%;
+  }
+
+  .sk-lp thead th:last-child {
+    width: 23%;
+  }
+
+  .sk-lp tbody {
+    display: table-row-group;
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
+
+  .sk-lp tr,
+  .sk-lp tbody > tr {
+    display: table-row;
+  }
+
+  .sk-lp tbody > tr + tr {
+    border-top: 0;
+  }
+
+  .sk-lp th,
+  .sk-lp td,
+  .sk-lp .sk-lp-none {
+    display: table-cell;
+    padding: 3px 10px 3px 0;
+    vertical-align: top;
+  }
+
+  .sk-lp-child > th,
+  .sk-lp-child > td {
+    padding-top: 12px;
+  }
+
+  .sk-lp tbody > tr:last-child > td {
+    padding-bottom: 12px;
+  }
+
+  .sk-lp-more > td > div {
+    margin-bottom: 4px;
+  }
+
+  .sk-lp-label {
+    display: none;
+  }
+
+  .sk-lp-call {
+    display: block;
+    min-height: 24px;
+    margin-right: 0;
+  }
+}
+
+@media print {
+  .sk-lp-tools {
+    display: none;
+  }
+
+  .sk-lp-call {
+    min-height: 0;
+  }
+}
+
+/* The roles of the contact persons. */
+.sk-lr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-lr-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.sk-lr-name {
+  flex: 1;
+  min-width: 0;
+  max-width: 420px;
+}
+
+.sk-lr-tools {
+  display: flex;
+  gap: 4px;
+  padding-bottom: 20px;
+}
+
+.sk-lr-children {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

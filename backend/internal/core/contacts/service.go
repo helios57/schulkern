@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"strings"
 	"time"
 	"uuid"
 
@@ -127,6 +128,13 @@ func (s *Service) ListEmergencyContacts(ctx context.Context, req *corev1.ListEme
 		}
 		l, err := Of(ctx, tx, duty.DayOf(now), req.GetStudentId())
 		out.List, out.CanEdit = l.Proto(), edit
+		if err != nil || !edit {
+			return err
+		}
+		roles, err := Roles(ctx, tx)
+		for _, r := range roles {
+			out.Roles = append(out.Roles, &corev1.ContactRoleOption{Id: r.ID, Name: r.Name})
+		}
 		return err
 	})
 	if err != nil {
@@ -208,9 +216,17 @@ func (s *Service) SaveEmergencyContact(ctx context.Context, req *corev1.SaveEmer
 	if req.GetContactId() != "" && !isUUID(req.GetContactId()) {
 		return nil, status.Error(codes.InvalidArgument, "contact_id")
 	}
+	if req.GetRoleId() != "" && !isUUID(req.GetRoleId()) {
+		return nil, status.Error(codes.InvalidArgument, "role_id")
+	}
+	var kinds []string
+	for _, k := range req.GetPhoneKinds() {
+		kinds = append(kinds, strings.TrimPrefix(k.String(), "PHONE_KIND_"))
+	}
 	list, err := s.command(ctx, req.GetIdempotencyKey(), "SaveEmergencyContact", req.GetStudentId(), func(tx pgx.Tx, now, day time.Time, userID string) (List, error) {
 		return Save(ctx, tx, now, day, req.GetStudentId(), userID, req.GetRowVersion(), Input{ID: req.GetContactId(), Name: req.GetName(),
-			Relationship: req.GetRelationship(), Phones: req.GetPhones(), Pickup: req.GetPickup(), Place: int(req.GetPlace())})
+			Relationship: req.GetRelationship(), Phones: req.GetPhones(), Pickup: req.GetPickup(), Place: int(req.GetPlace()),
+			RoleID: req.GetRoleId(), Kinds: kinds, Email: req.GetEmail()})
 	})
 	if err != nil {
 		return nil, err

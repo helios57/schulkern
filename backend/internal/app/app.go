@@ -40,6 +40,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/core/ical"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/lists"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
@@ -364,6 +365,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// Whom the school calls about a student (slice 6A.1), and who is on duty and at school today: the enabled features say who is absent.
 	dutyHooks := &duty.Hooks{}
 	corev1.RegisterEmergencyContactServiceServer(rpc, contacts.NewService(a.pool, a.clock, a.log, dutyHooks))
+	corev1.RegisterContactListServiceServer(rpc, lists.NewService(a.pool, a.clock, a.log, dutyHooks))
 
 	// Feedback on a test build (ADR-25): everywhere but in production, which answers 404 and UNIMPLEMENTED.
 	feedbackStore := feedback.NewStore(a.pool)

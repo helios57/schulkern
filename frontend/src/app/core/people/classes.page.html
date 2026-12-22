@@ -7,15 +7,7 @@
   </div>
 </header>
 
-<nav class="sk-tabs" [attr.aria-label]="i18n.t('people.tabs')">
-  <a class="sk-btn sk-btn--ghost" routerLink="/people" data-e2e="people.tab.list">{{ i18n.t('people.tab.list') }}</a>
-  <a class="sk-btn sk-btn--ghost" routerLink="/people/classes" aria-current="page" data-e2e="people.tab.classes">{{
-    i18n.t('people.tab.classes')
-  }}</a>
-  <a class="sk-btn sk-btn--ghost" routerLink="/people/import" data-e2e="people.tab.import">{{
-    i18n.t('people.tab.import')
-  }}</a>
-</nav>
+<sk-people-tabs />
 
 @if (failed()) {
   <p class="sk-error" role="alert">{{ i18n.t('people.loadFailed') }}</p>

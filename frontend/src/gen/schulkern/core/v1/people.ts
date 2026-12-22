@@ -849,6 +849,8 @@ export interface Person {
     | undefined;
   /** Students: in reports the first name stands instead of sie/er. Only the office gets it: for a teacher it is always false. */
   reportFirstName: boolean;
+  /** Students: her own mobile number in E.164, empty for none (REQ-CUST-GOV-049). */
+  mobile: string;
 }
 
 /** A local correction of an imported field: the value here, the source's value and why. */
@@ -1304,7 +1306,11 @@ export interface UpdateStudentRequest {
    * What a text about the child needs (slice 6B.2, REQ-CUST-GOV-046); what is absent stays as it is. INVALID_ARGUMENT "entered_on" for a day
    * before 1950 or after today.
    */
-  reportFacts: ReportFacts | undefined;
+  reportFacts:
+    | ReportFacts
+    | undefined;
+  /** Her own mobile number as typed, empty for none (REQ-CUST-GOV-049); absent leaves it as it is. INVALID_ARGUMENT "mobile" for text that is no number. */
+  mobile?: string | undefined;
 }
 
 export interface UpdateStudentRequest_ReasonsEntry {
@@ -5387,6 +5393,7 @@ function createBasePerson(): Person {
     level: undefined,
     enteredOn: undefined,
     reportFirstName: false,
+    mobile: "",
   };
 }
 
@@ -5494,6 +5501,9 @@ export const Person: MessageFns<Person> = {
     }
     if (message.reportFirstName !== false) {
       writer.uint32(264).bool(message.reportFirstName);
+    }
+    if (message.mobile !== "") {
+      writer.uint32(322).string(message.mobile);
     }
     return writer;
   },
@@ -5785,6 +5795,14 @@ export const Person: MessageFns<Person> = {
             message.reportFirstName = reader.bool();
             continue;
           }
+          case 40: {
+            if (tag !== 322) {
+              break;
+            }
+
+            message.mobile = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5910,6 +5928,7 @@ export const Person: MessageFns<Person> = {
         : isSet(object.report_first_name)
         ? globalThis.Boolean(object.report_first_name)
         : false,
+      mobile: isSet(object.mobile) ? globalThis.String(object.mobile) : "",
     };
   },
 
@@ -6014,6 +6033,9 @@ export const Person: MessageFns<Person> = {
     if (message.reportFirstName !== false) {
       obj.reportFirstName = message.reportFirstName;
     }
+    if (message.mobile !== "") {
+      obj.mobile = message.mobile;
+    }
     return obj;
   },
 
@@ -6067,6 +6089,7 @@ export const Person: MessageFns<Person> = {
       ? LocalDate.fromPartial(object.enteredOn)
       : undefined;
     message.reportFirstName = object.reportFirstName ?? false;
+    message.mobile = object.mobile ?? "";
     return message;
   },
 };
@@ -10106,6 +10129,7 @@ function createBaseUpdateStudentRequest(): UpdateStudentRequest {
     reasons: {},
     statistics: undefined,
     reportFacts: undefined,
+    mobile: undefined,
   };
 }
 
@@ -10140,6 +10164,9 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
     }
     if (message.reportFacts !== undefined) {
       ReportFacts.encode(message.reportFacts, writer.uint32(82).fork()).join();
+    }
+    if (message.mobile !== undefined) {
+      writer.uint32(162).string(message.mobile);
     }
     return writer;
   },
@@ -10240,6 +10267,14 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
             message.reportFacts = ReportFacts.decode(reader, reader.uint32());
             continue;
           }
+          case 20: {
+            if (tag !== 162) {
+              break;
+            }
+
+            message.mobile = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -10297,6 +10332,7 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
         : isSet(object.report_facts)
         ? ReportFacts.fromJSON(object.report_facts)
         : undefined,
+      mobile: isSet(object.mobile) ? globalThis.String(object.mobile) : undefined,
     };
   },
 
@@ -10338,6 +10374,9 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
     if (message.reportFacts !== undefined) {
       obj.reportFacts = ReportFacts.toJSON(message.reportFacts);
     }
+    if (message.mobile !== undefined) {
+      obj.mobile = message.mobile;
+    }
     return obj;
   },
 
@@ -10370,6 +10409,7 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
     message.reportFacts = (object.reportFacts !== undefined && object.reportFacts !== null)
       ? ReportFacts.fromPartial(object.reportFacts)
       : undefined;
+    message.mobile = object.mobile ?? undefined;
     return message;
   },
 };
