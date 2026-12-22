@@ -11,6 +11,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -101,6 +102,14 @@ func mine(ctx context.Context, db catalog.DB, now time.Time, student string) (*e
 	}
 	for _, e := range list {
 		if e.First.After(day) {
+			continue
+		}
+		// An epoch in which her level gets a feedback has no completions (slice 2F.12).
+		modes, err := evaluation.ModesIn(ctx, db, now, e, student)
+		if err != nil {
+			return nil, err
+		}
+		if modes.Feedback(student) {
 			continue
 		}
 		rows, err := epochRows(ctx, db, student, e.ID)

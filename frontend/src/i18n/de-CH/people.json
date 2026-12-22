@@ -886,5 +886,9 @@
   "audit.reminders.none": "keine",
   "audit.reminders.1": "{a} Tage nach der Abschlusswoche",
   "audit.reminders.2": "{b} Tage danach",
-  "audit.reminders.3": "{c} Tage vor der nächsten Epoche"
+  "audit.reminders.3": "{c} Tage vor der nächsten Epoche",
+  "audit.evaluation": "Auswertung der Stufen: {after} (bisher {before})",
+  "audit.evaluation.sheet": "Abschlussblatt",
+  "audit.evaluation.feedback": "Rückmeldung",
+  "audit.evaluation.year": "Rückmeldung, im Jahresbericht"
 }

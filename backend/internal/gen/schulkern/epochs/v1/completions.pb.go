@@ -1324,7 +1324,9 @@ type SelfModuleCompletion struct {
 	// The day it was recorded or changed last; unset while nothing is recorded.
 	RecordedOn *v1.LocalDate `protobuf:"bytes,5,opt,name=recorded_on,json=recordedOn,proto3" json:"recorded_on,omitempty"`
 	// True for the student's coach and the school admin.
-	CanRecord     bool `protobuf:"varint,6,opt,name=can_record,json=canRecord,proto3" json:"can_record,omitempty"`
+	CanRecord bool `protobuf:"varint,6,opt,name=can_record,json=canRecord,proto3" json:"can_record,omitempty"`
+	// True when the student's level gets a feedback instead of completions (slice 2F.12): her self modules have none.
+	FeedbackLevel bool `protobuf:"varint,7,opt,name=feedback_level,json=feedbackLevel,proto3" json:"feedback_level,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1397,6 +1399,13 @@ func (x *SelfModuleCompletion) GetRecordedOn() *v1.LocalDate {
 func (x *SelfModuleCompletion) GetCanRecord() bool {
 	if x != nil {
 		return x.CanRecord
+	}
+	return false
+}
+
+func (x *SelfModuleCompletion) GetFeedbackLevel() bool {
+	if x != nil {
+		return x.FeedbackLevel
 	}
 	return false
 }
@@ -4570,7 +4579,7 @@ const file_schulkern_epochs_v1_completions_proto_rawDesc = "" +
 	"\tread_only\x18\x05 \x01(\bR\breadOnlyB\x0f\n" +
 	"\r_pass_percent\"F\n" +
 	"\x1eGetSelfModuleCompletionRequest\x12$\n" +
-	"\x0eself_module_id\x18\x01 \x01(\tR\fselfModuleId\"\x9f\x02\n" +
+	"\x0eself_module_id\x18\x01 \x01(\tR\fselfModuleId\"\xc6\x02\n" +
 	"\x14SelfModuleCompletion\x12$\n" +
 	"\x0eself_module_id\x18\x01 \x01(\tR\fselfModuleId\x12=\n" +
 	"\x06status\x18\x02 \x01(\x0e2%.schulkern.epochs.v1.CompletionStatusR\x06status\x12\x18\n" +
@@ -4579,7 +4588,8 @@ const file_schulkern_epochs_v1_completions_proto_rawDesc = "" +
 	"\vrecorded_on\x18\x05 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\n" +
 	"recordedOn\x12\x1d\n" +
 	"\n" +
-	"can_record\x18\x06 \x01(\bR\tcanRecord\"\xcb\x01\n" +
+	"can_record\x18\x06 \x01(\bR\tcanRecord\x12%\n" +
+	"\x0efeedback_level\x18\a \x01(\bR\rfeedbackLevel\"\xcb\x01\n" +
 	"!RecordSelfModuleCompletionRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12$\n" +
 	"\x0eself_module_id\x18\x02 \x01(\tR\fselfModuleId\x12=\n" +

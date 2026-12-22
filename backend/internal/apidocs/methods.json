@@ -12636,11 +12636,278 @@
   {
    "service": "EvaluationService",
    "package": "schulkern.epochs.v1",
+   "name": "GetMyEvaluation",
+   "path": "/api/v1/schulkern.epochs.v1.EvaluationService/GetMyEvaluation",
+   "feature": "epochs",
+   "summary": "Whether a student has completions (*Meine Abschlüsse*): false on a feedback level.",
+   "description": "Whether a student has completions (*Meine Abschlüsse*): false on a feedback level. For the student (student_id empty), her guardians with custody or academic view and her coach. Errors: INVALID_ARGUMENT \"student_id\"; PERMISSION_DENIED \"student\" for anyone else.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.plan.build",
+    "row": "Epoch plan: build and submit",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "student_id",
+    "student"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetMyEvaluationRequest",
+    "fullName": "schulkern.epochs.v1.GetMyEvaluationRequest",
+    "description": "Asks whether a student has completions.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The ID of the student (UUID); empty for the caller's own record."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetMyEvaluationResponse",
+    "fullName": "schulkern.epochs.v1.GetMyEvaluationResponse",
+    "description": "Whether a student has completions.",
+    "fields": [
+     {
+      "name": "completions",
+      "json": "completions",
+      "type": "bool",
+      "description": "True when her level has completion sheets, today or in an epoch of the school year that has started."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/GetMyEvaluation"
+  },
+  {
+   "service": "EvaluationService",
+   "package": "schulkern.epochs.v1",
+   "name": "GetOfferingFeedback",
+   "path": "/api/v1/schulkern.epochs.v1.EvaluationService/GetOfferingFeedback",
+   "feature": "epochs",
+   "summary": "The feedback of a released offering: the general part and one row per participant on a feedback level, for every teacher and the school admin; can_write is set for the offering's teachers and the school admin.",
+   "description": "The feedback of a released offering: the general part and one row per participant on a feedback level, for every teacher and the school admin; can_write is set for the offering's teachers and the school admin. The student and her guardians never read it. Errors: INVALID_ARGUMENT \"offering_id\"; NOT_FOUND \"offering\"; PERMISSION_DENIED \"permission denied\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.plans.read",
+    "row": "Plan of any student, read-only, in any epoch",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "offering_id",
+    "offering"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetOfferingFeedbackRequest",
+    "fullName": "schulkern.epochs.v1.GetOfferingFeedbackRequest",
+    "description": "Asks for the feedback of an offering.",
+    "fields": [
+     {
+      "name": "offering_id",
+      "json": "offeringId",
+      "type": "string",
+      "description": "The ID of the offering (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetOfferingFeedbackResponse",
+    "fullName": "schulkern.epochs.v1.GetOfferingFeedbackResponse",
+    "description": "The feedback of an offering.",
+    "fields": [
+     {
+      "name": "feedback",
+      "json": "feedback",
+      "type": "OfferingFeedback",
+      "description": "The feedback."
+     }
+    ]
+   },
+   "example": {
+    "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/GetOfferingFeedback"
+  },
+  {
+   "service": "EvaluationService",
+   "package": "schulkern.epochs.v1",
+   "name": "GetStudentFeedback",
+   "path": "/api/v1/schulkern.epochs.v1.EvaluationService/GetStudentFeedback",
+   "feature": "epochs",
+   "summary": "The feedback of the offerings a student attends in an epoch, read-only, for her coach, every teacher and the school admin; none while her level has completion sheets.",
+   "description": "The feedback of the offerings a student attends in an epoch, read-only, for her coach, every teacher and the school admin; none while her level has completion sheets. Errors: INVALID_ARGUMENT \"student_id\" or \"epoch_id\"; NOT_FOUND \"epoch\"; PERMISSION_DENIED \"permission denied\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.plans.read",
+    "row": "Plan of any student, read-only, in any epoch",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "student_id",
+    "epoch_id",
+    "epoch"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetStudentFeedbackRequest",
+    "fullName": "schulkern.epochs.v1.GetStudentFeedbackRequest",
+    "description": "Asks for the feedback of a student's offerings in an epoch.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The ID of the student (UUID)."
+     },
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "The ID of the epoch (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetStudentFeedbackResponse",
+    "fullName": "schulkern.epochs.v1.GetStudentFeedbackResponse",
+    "description": "The feedback of a student's offerings in an epoch.",
+    "fields": [
+     {
+      "name": "mode",
+      "json": "mode",
+      "type": "LevelEvaluationMode",
+      "description": "The evaluation of the student's level in the epoch.",
+      "values": [
+       "LEVEL_EVALUATION_MODE_UNSPECIFIED",
+       "LEVEL_EVALUATION_MODE_COMPLETION_SHEET",
+       "LEVEL_EVALUATION_MODE_FEEDBACK",
+       "LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT"
+      ]
+     },
+     {
+      "name": "offerings",
+      "json": "offerings",
+      "type": "StudentFeedback[]",
+      "description": "Her offerings in the order of the week; none while her level has completion sheets."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/GetStudentFeedback"
+  },
+  {
+   "service": "EvaluationService",
+   "package": "schulkern.epochs.v1",
+   "name": "ListLevelEvaluations",
+   "path": "/api/v1/schulkern.epochs.v1.EvaluationService/ListLevelEvaluations",
+   "feature": "epochs",
+   "summary": "How the modules of each level's students are evaluated, in the order of the levels' grades (the school admin).",
+   "description": "How the modules of each level's students are evaluated, in the order of the levels' grades (the school admin). A level the school set nothing for has completion sheets. Errors: PERMISSION_DENIED \"permission denied\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListLevelEvaluationsRequest",
+    "fullName": "schulkern.epochs.v1.ListLevelEvaluationsRequest",
+    "description": "Asks for the evaluation of every level.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListLevelEvaluationsResponse",
+    "fullName": "schulkern.epochs.v1.ListLevelEvaluationsResponse",
+    "description": "The evaluation of every level.",
+    "fields": [
+     {
+      "name": "levels",
+      "json": "levels",
+      "type": "LevelEvaluation[]",
+      "description": "The levels in the order of their grades."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/ListLevelEvaluations"
+  },
+  {
+   "service": "EvaluationService",
+   "package": "schulkern.epochs.v1",
    "name": "NotifyParents",
    "path": "/api/v1/schulkern.epochs.v1.EvaluationService/NotifyParents",
    "feature": "epochs",
    "summary": "*Eltern benachrichtigen*: tells the guardians with custody or academic view (never an information-only one) that the completions of the epoch are recorded, at most once per epoch (once per idempotency key).",
-   "description": "*Eltern benachrichtigen*: tells the guardians with custody or academic view (never an information-only one) that the completions of the epoch are recorded, at most once per epoch (once per idempotency key). Errors: as GetCompletionProgress, and INVALID_ARGUMENT \"idempotency_key\"; FAILED_PRECONDITION \"completions_open\" while a module of the epoch has no status (or waits for the removal after *Bitte abmelden*) and \"already_sent\" once the guardians were told, by the coach or on the next epoch's first day.",
+   "description": "*Eltern benachrichtigen*: tells the guardians with custody or academic view (never an information-only one) that the completions of the epoch are recorded, at most once per epoch (once per idempotency key). Errors: as GetCompletionProgress, and INVALID_ARGUMENT \"idempotency_key\"; FAILED_PRECONDITION \"completions_open\" while a module of the epoch has no status (or waits for the removal after *Bitte abmelden*) and \"already_sent\" once the guardians were told, by the coach or on the next epoch's first day, and \"feedback_level\" for a student whose level gets a feedback instead of completions.",
    "command": true,
    "template": true,
    "notes": [],
@@ -12664,7 +12931,8 @@
    "reasons": [
     "idempotency_key",
     "completions_open",
-    "already_sent"
+    "already_sent",
+    "feedback_level"
    ],
    "warningCodes": [],
    "request": {
@@ -12794,6 +13062,189 @@
     }
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"reminders\":{\"count\":\"\u003cnumber\u003e\",\"firstDays\":\"\u003cnumber\u003e\",\"secondDays\":\"\u003cnumber\u003e\",\"thirdDays\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/SaveCompletionReminders"
+  },
+  {
+   "service": "EvaluationService",
+   "package": "schulkern.epochs.v1",
+   "name": "SaveLevelEvaluation",
+   "path": "/api/v1/schulkern.epochs.v1.EvaluationService/SaveLevelEvaluation",
+   "feature": "epochs",
+   "summary": "Saves the evaluation of one or several levels in one step (the school admin; once per idempotency key).",
+   "description": "Saves the evaluation of one or several levels in one step (the school admin; once per idempotency key). It is read when it is used, so it holds for every epoch at once; saved sheets and feedback are kept. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\", \"level_id\" (none, malformed or twice) or \"mode\" (unset or unknown); NOT_FOUND \"level\"; PERMISSION_DENIED \"permission denied\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "level_id",
+    "mode",
+    "level"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveLevelEvaluationRequest",
+    "fullName": "schulkern.epochs.v1.SaveLevelEvaluationRequest",
+    "description": "Asks to save the evaluation of levels.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice."
+     },
+     {
+      "name": "levels",
+      "json": "levels",
+      "type": "LevelEvaluation[]",
+      "description": "The levels to change, each once; the others stay as they are."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveLevelEvaluationResponse",
+    "fullName": "schulkern.epochs.v1.SaveLevelEvaluationResponse",
+    "description": "The levels after the call.",
+    "fields": [
+     {
+      "name": "levels",
+      "json": "levels",
+      "type": "LevelEvaluation[]",
+      "description": "Every level in the order of its grades."
+     },
+     {
+      "name": "saved_at",
+      "json": "savedAt",
+      "type": "timestamp",
+      "description": "When they were saved."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "levels": [
+     {
+      "levelId": "\u003cid from a List... answer\u003e",
+      "name": "\u003cname\u003e",
+      "mode": "\u003cone of: LEVEL_EVALUATION_MODE_COMPLETION_SHEET, LEVEL_EVALUATION_MODE_FEEDBACK, LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\u003e"
+     }
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"levels\":[{\"levelId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"mode\":\"\u003cone of: LEVEL_EVALUATION_MODE_COMPLETION_SHEET, LEVEL_EVALUATION_MODE_FEEDBACK, LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/SaveLevelEvaluation"
+  },
+  {
+   "service": "EvaluationService",
+   "package": "schulkern.epochs.v1",
+   "name": "SaveOfferingFeedback",
+   "path": "/api/v1/schulkern.epochs.v1.EvaluationService/SaveOfferingFeedback",
+   "feature": "epochs",
+   "summary": "Saves the parts of a feedback a request carries (once per idempotency key; the screen saves as the teacher types); the others stay.",
+   "description": "Saves the parts of a feedback a request carries (once per idempotency key; the screen saves as the teacher types); the others stay. Nothing is required and nobody is told; the readers follow live. Errors: INVALID_ARGUMENT \"idempotency_key\", \"offering_id\", \"general_text\" (more than 1000 characters after trimming spaces), \"text\" (more than 400), \"student\" (malformed, twice or no participant) or \"entries\" (nothing to save); NOT_FOUND \"offering\"; PERMISSION_DENIED \"offering\" for another teacher and \"permission denied\" for every other role; FAILED_PRECONDITION \"sheet_level\" for a participant with a completion sheet, and for the general part of an offering without a participant on a feedback level.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.completions.record",
+    "row": "Module completion",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "offering_id",
+    "general_text",
+    "text",
+    "student",
+    "entries",
+    "offering",
+    "sheet_level"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveOfferingFeedbackRequest",
+    "fullName": "schulkern.epochs.v1.SaveOfferingFeedbackRequest",
+    "description": "Asks to save parts of a feedback.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and saves nothing twice."
+     },
+     {
+      "name": "offering_id",
+      "json": "offeringId",
+      "type": "string",
+      "description": "The ID of the offering (UUID)."
+     },
+     {
+      "name": "general_text",
+      "json": "generalText",
+      "type": "string",
+      "description": "The general part, at most 1000 characters after trimming spaces; unset leaves the saved one."
+     },
+     {
+      "name": "entries",
+      "json": "entries",
+      "type": "FeedbackEntry[]",
+      "description": "The sentences of some participants, each once."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveOfferingFeedbackResponse",
+    "fullName": "schulkern.epochs.v1.SaveOfferingFeedbackResponse",
+    "description": "The feedback after the call.",
+    "fields": [
+     {
+      "name": "feedback",
+      "json": "feedback",
+      "type": "OfferingFeedback",
+      "description": "The feedback."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "offeringId": "\u003cid from a List... answer\u003e",
+    "generalText": "\u003cgeneral text\u003e",
+    "entries": [
+     {
+      "studentId": "\u003cid from a List... answer\u003e",
+      "text": "\u003ctext\u003e"
+     }
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"generalText\":\"\u003cgeneral text\u003e\",\"entries\":[{\"studentId\":\"\u003cid from a List... answer\u003e\",\"text\":\"\u003ctext\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/SaveOfferingFeedback"
   },
   {
    "service": "ExportService",

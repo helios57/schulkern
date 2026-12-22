@@ -19,7 +19,8 @@ import (
 const ProgressEventType = "schulkern.epochs.v1.CompletionProgressChanged"
 
 // Settle tells the student and her coach, once per plan, that the completions of the epoch are recorded: when every module of the epoch
-// has a status other than *Bitte abmelden* and they were not told before. An entry and a removal that may complete the set call it in
+// has a status other than *Bitte abmelden* and they were not told before; a student on a feedback level has no completions and gets no
+// notice. An entry and a removal that may complete the set call it in
 // their transaction, after they wrote; the plan row is locked, so of two entries at the same moment the second one sees the first.
 // The batch carries the actor, who is never told.
 func Settle(ctx context.Context, tx pgx.Tx, batch *notify.Batch, now time.Time, planID string) error {
@@ -35,7 +36,11 @@ func Settle(ctx context.Context, tx pgx.Tx, batch *notify.Batch, now time.Time, 
 	if told {
 		return nil
 	}
-	list, err := modulesOf(ctx, tx, epoch, student)
+	e, err := catalog.Find(ctx, tx, epoch)
+	if err != nil {
+		return err
+	}
+	list, err := completionsOf(ctx, tx, now, e, student)
 	if err != nil {
 		return err
 	}

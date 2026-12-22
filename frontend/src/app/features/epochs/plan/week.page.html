@@ -63,12 +63,14 @@
   @if (full()) {
     <nav class="sk-seg sk-wk-tabs" [attr.aria-label]="i18n.t('plan.week.tabs')" data-e2e="week.tabs">
       <a href="/" aria-current="page" data-e2e="week.tab.week">{{ i18n.t('plan.week.tab.week') }}</a>
-      <a
-        routerLink="/plan/completions"
-        [queryParams]="{ student: api.child() || null }"
-        data-e2e="week.tab.completions"
-        >{{ i18n.t('plan.week.tab.completions') }}</a
-      >
+      @if (hasCompletions()) {
+        <a
+          routerLink="/plan/completions"
+          [queryParams]="{ student: api.child() || null }"
+          data-e2e="week.tab.completions"
+          >{{ i18n.t('plan.week.tab.completions') }}</a
+        >
+      }
       <a
         routerLink="/plan/reflections"
         [queryParams]="{ student: api.child() || null }"

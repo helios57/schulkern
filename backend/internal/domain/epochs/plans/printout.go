@@ -16,6 +16,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/printouts"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -99,18 +100,33 @@ func completionStates(ctx context.Context, db catalog.DB, now time.Time, e catal
 		}
 	}
 	out := map[string]string{}
-	rows, err := db.Query(ctx, `SELECT en.enrolment_id::text,
-		       CASE WHEN mc.status = 'COMPLETED' AND mc.upgrades IS NULL AND mc.retake_on IS NOT NULL THEN 'COMPLETED_UPGRADE' ELSE mc.status END
-		FROM enrolments en JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
-		WHERE en.enrolment_id = ANY($1::uuid[])`, ids)
+	// Study time has no sheet, and a student on a feedback level has no completions (slices 2F.10, 2F.12): nothing is printed for them.
+	students := make([]string, len(views))
+	for i, v := range views {
+		students[i] = v.StudentId
+	}
+	modes, err := evaluation.ModesIn(ctx, db, now, e, students...)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.Query(ctx, `SELECT en.enrolment_id::text, pl.student_id::text,
+		       CASE WHEN m.kind = 'STUDY_TIME' THEN $2 WHEN mc.status = 'COMPLETED' AND mc.upgrades IS NULL AND mc.retake_on IS NOT NULL
+		            THEN 'COMPLETED_UPGRADE' ELSE coalesce(mc.status, '') END
+		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
+		JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
+		LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
+		WHERE en.enrolment_id = ANY($1::uuid[])`, ids, printouts.NoCompletion)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var id, st string
-		if err := rows.Scan(&id, &st); err != nil {
+		var id, student, st string
+		if err := rows.Scan(&id, &student, &st); err != nil {
 			return nil, err
+		}
+		if modes.Feedback(student) {
+			st = printouts.NoCompletion
 		}
 		out[id] = st
 	}

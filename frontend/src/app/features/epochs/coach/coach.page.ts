@@ -45,6 +45,7 @@ import { CoachApi } from './coach.api';
 import { CompletionProgressCard } from './completion-progress';
 import { PlanNotes } from './plan-notes';
 import { SeriesRemoval } from './series-removal';
+import { StudentFeedbackCard } from './student-feedback';
 import {
   RowState,
   bandLabel,
@@ -77,6 +78,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
   selector: 'sk-coach-page',
   imports: [
     CompletionProgressCard,
+    StudentFeedbackCard,
     Button,
     Chip,
     CoachingCard,

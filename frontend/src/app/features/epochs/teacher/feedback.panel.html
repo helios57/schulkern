@@ -1,0 +1,60 @@
+@let f = feedback();
+<div class="sk-cluster">
+  <h2 class="sk-h3 sk-m0 sk-grow">{{ i18n.t('epochs.fb.title') }}</h2>
+  <span skChip data-e2e="fb.progress">{{ i18n.t('epochs.fb.progress', { n: f.written, total: f.rows.length }) }}</span>
+</div>
+<p class="sk-sm sk-muted sk-m0">{{ i18n.t('epochs.fb.lead') }}</p>
+@if (!f.canWrite) {
+  <p class="sk-sm sk-m0" role="note" data-e2e="fb.readonly">{{ i18n.t('epochs.fb.readonly') }}</p>
+}
+<div class="sk-vstack" data-e2e="fb.general">
+  @if (f.canWrite) {
+    <sk-field
+      [label]="i18n.t('epochs.fb.general')"
+      [help]="i18n.t('epochs.fb.general.help')"
+      [error]="general.tooLong() ? i18n.t('epochs.fb.tooLong', { n: general.max }) : undefined"
+    >
+      <textarea
+        skInput
+        rows="3"
+        [value]="general.text()"
+        (input)="general.type(value($event))"
+        data-e2e="fb.general.text"
+      ></textarea>
+    </sk-field>
+    <span class="sk-xs sk-muted sk-status-line" role="status" data-e2e="fb.general.status">{{ status(general) }}</span>
+  } @else {
+    <h3 class="sk-over sk-m0">{{ i18n.t('epochs.fb.general') }}</h3>
+    <p class="sk-sm sk-pre sk-m0" data-e2e="fb.general.read">{{ f.generalText || i18n.t('epochs.fb.none') }}</p>
+  }
+</div>
+<ul class="sk-tk-rows">
+  @for (r of rows(); track r.row.studentId) {
+    <li class="sk-vstack sk-of-row" data-e2e="fb.row">
+      <div class="sk-cluster">
+        <span class="sk-strong sk-grow" data-e2e="fb.row.name">{{ r.row.name }}</span>
+        <span class="sk-xs sk-muted">{{ r.row.className }}</span>
+      </div>
+      @if (f.canWrite) {
+        <sk-field
+          [label]="i18n.t('epochs.fb.personal', { first: r.row.firstName })"
+          [error]="r.field.tooLong() ? i18n.t('epochs.fb.tooLong', { n: r.field.max }) : undefined"
+        >
+          <textarea
+            skInput
+            rows="2"
+            [value]="r.field.text()"
+            (input)="r.field.type(value($event))"
+            data-e2e="fb.row.text"
+          ></textarea>
+        </sk-field>
+        <span class="sk-xs sk-muted sk-status-line" role="status" data-e2e="fb.row.status">{{ status(r.field) }}</span>
+      } @else {
+        <p class="sk-sm sk-pre sk-m0" data-e2e="fb.row.read">{{ r.row.text || i18n.t('epochs.fb.none') }}</p>
+      }
+    </li>
+  }
+</ul>
+@if (f.canWrite) {
+  <sk-effect-line>{{ i18n.t('epochs.fb.quiet') }}</sk-effect-line>
+}

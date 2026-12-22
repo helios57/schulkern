@@ -1,0 +1,41 @@
+<form
+  class="sk-form"
+  novalidate
+  aria-labelledby="st-t-eval"
+  (submit)="$event.preventDefault(); save()"
+  data-e2e="settings.evaluation"
+>
+  <h3 class="sk-strong sk-m0" id="st-t-eval">{{ i18n.t('epochs.ev.title') }}</h3>
+  <p class="sk-help sk-m0">{{ i18n.t('epochs.ev.lead') }}</p>
+  @for (l of levels(); track l.levelId) {
+    <div data-e2e="settings.evaluation.level">
+      <sk-field [label]="l.name">
+        <select skInput (change)="choose(l, $event)" data-e2e="settings.evaluation.mode">
+          @for (m of modes; track m.mode) {
+            <option [value]="m.mode" [selected]="modeOf(l) === m.mode">{{ i18n.t(m.key) }}</option>
+          }
+        </select>
+      </sk-field>
+    </div>
+  }
+  @if (failed(); as what) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="settings.evaluation.failed">
+      {{ i18n.t(what === 'load' ? 'epochs.ev.failed.load' : 'epochs.ev.failed.save') }}
+    </p>
+  }
+  @if (changed().length > 0) {
+    <div class="sk-actions">
+      <button skButton type="button" (click)="cancel()" data-e2e="settings.evaluation.cancel">
+        {{ i18n.t('settings.cancel') }}
+      </button>
+      <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.evaluation.save">
+        {{ i18n.t('settings.save') }}
+      </button>
+    </div>
+  }
+  <div class="sk-xs sk-muted" role="status" data-e2e="settings.evaluation.saved">
+    @if (savedAt()) {
+      {{ i18n.t('settings.saved', { time: savedAt() }) }}
+    }
+  </div>
+</form>

@@ -886,5 +886,9 @@
   "audit.reminders.none": "nessuno",
   "audit.reminders.1": "{a} giorni dopo la settimana di chiusura",
   "audit.reminders.2": "{b} giorni dopo",
-  "audit.reminders.3": "{c} giorni prima della prossima epoca"
+  "audit.reminders.3": "{c} giorni prima della prossima epoca",
+  "audit.evaluation": "Valutazione dei livelli: {after} (prima {before})",
+  "audit.evaluation.sheet": "scheda di conclusione",
+  "audit.evaluation.feedback": "riscontro",
+  "audit.evaluation.year": "riscontro, nel rapporto annuale"
 }

@@ -236,6 +236,23 @@ interface CoachingAudit {
   notify: boolean;
 }
 
+/** The evaluations as the trail stores them (slice 2F.12), in words. */
+const EVALUATIONS: Readonly<Record<string, I18nKey>> = {
+  COMPLETION_SHEET: 'people.audit.evaluation.sheet',
+  FEEDBACK: 'people.audit.evaluation.feedback',
+  FEEDBACK_YEAR_REPORT: 'people.audit.evaluation.year',
+};
+
+/** The levels of a change of the evaluations; none for a value it cannot read. */
+function evaluated(value: string): { level: string; mode: string }[] {
+  try {
+    const list = JSON.parse(value) as { level?: string; mode?: string }[];
+    return list.map((l) => ({ level: String(l.level ?? ''), mode: String(l.mode ?? '') }));
+  } catch {
+    return [];
+  }
+}
+
 /** The reminders of open completions as the trail stores them (slice 2F.10); none for a value it cannot read. */
 function reminded(value: string): { count: number; first: number; second: number; third: number } {
   try {
@@ -574,6 +591,14 @@ export class AuditText {
         );
       };
       return this.i18n.t('people.audit.reminders', { before: text(entry.before), after: text(entry.after) });
+    }
+    // Slice 2F.12: how the modules of the changed levels are evaluated.
+    if (entry.field === 'level_evaluations') {
+      const words = (stored: string) =>
+        evaluated(stored)
+          .map((l) => `${l.level}: ${this.i18n.t(EVALUATIONS[l.mode] ?? 'people.audit.evaluation.sheet')}`)
+          .join(', ');
+      return this.i18n.t('people.audit.evaluation', { before: words(entry.before), after: words(entry.after) });
     }
     // Slice 1D.17: the school's classes.
     if (entry.field === 'class') {

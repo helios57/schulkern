@@ -404,8 +404,8 @@ class Component extends DCLogic {
     const yearCase = stand === 'Jahreszusammenfassung';
     const fbCase = stand === 'Rückmeldung' || yearCase;
     const fbView = fbCase && st.view === 'done';
-    const fbTexts = Object.assign({ lea: 'Lea hat sich getraut, eine Hauptrolle zu übernehmen. Sie hat ihren Text sicher gelernt.', leo: '', mael: '' }, st.fb || {});
-    const fbKids = [['lea', 'Lea Studer', '5./6. Klasse'], ['leo', 'Leo Keller', '3./4. Klasse'], ['mael', 'Mael Wyss', '3./4. Klasse']];
+    const fbTexts = Object.assign({ julia: 'Julia hat sich getraut, eine Hauptrolle zu übernehmen. Sie hat ihren Text sicher gelernt.', leo: '', mael: '' }, st.fb || {});
+    const fbKids = [['julia', 'Julia Widmer', '5./6. Klasse'], ['leo', 'Leo Keller', '3./4. Klasse'], ['mael', 'Mael Wyss', '3./4. Klasse']];
     const fbAll = st.fbAll ?? 'Wir haben ein kurzes Stück geprobt und vor den Eltern aufgeführt.';
     const people = [
       ['david', 'David Gashi', 'OS 8', 'Petra Lang'],
@@ -498,15 +498,15 @@ class Component extends DCLogic {
         id: 'tm-fb-' + k[0], name: k[1], first: k[1].split(' ')[0], cls: k[2], group: 'Rückmeldung für ' + k[1], text: fbTexts[k[0]],
         bad: fbTexts[k[0]].length > 400, saved: st.fbSaved === k[0] && fbTexts[k[0]].length <= 400,
         set: (e) => this.setState({ fb: Object.assign({}, st.fb, { [k[0]]: e.target.value }), fbSaved: k[0] }),
-        year: yearCase, open: yearCase && (st.yearOpen ?? 'lea') === k[0],
-        toggle: () => this.setState({ yearOpen: (st.yearOpen ?? 'lea') === k[0] ? '' : k[0] }),
-        epochs: k[0] === 'lea' ? [
-          { title: 'Epoche 2 · Theater Mittelstufe', text: 'Lea hat sich getraut, eine Hauptrolle zu übernehmen. Sie hat ihren Text sicher gelernt.' },
-          { title: 'Epoche 4 · Theater Mittelstufe', text: 'Lea hat eine zweite Rolle übernommen und den anderen beim Text geholfen.' }
+        year: yearCase, open: yearCase && (st.yearOpen ?? 'julia') === k[0],
+        toggle: () => this.setState({ yearOpen: (st.yearOpen ?? 'julia') === k[0] ? '' : k[0] }),
+        epochs: k[0] === 'julia' ? [
+          { title: 'Epoche 2 · Theater Mittelstufe', text: 'Julia hat sich getraut, eine Hauptrolle zu übernehmen. Sie hat ihren Text sicher gelernt.' },
+          { title: 'Epoche 4 · Theater Mittelstufe', text: 'Julia hat eine zweite Rolle übernommen und den anderen beim Text geholfen.' }
         ] : [{ title: 'Epoche 4 · Theater Mittelstufe', text: 'Noch keine Rückmeldung.' }],
-        yearText: (st.years || {})[k[0]] ?? (k[0] === 'lea' ? 'Lea hat im Theater viel Mut gezeigt und ihre Rollen sicher gespielt.' : ''),
+        yearText: (st.years || {})[k[0]] ?? (k[0] === 'julia' ? 'Julia hat im Theater viel Mut gezeigt und ihre Rollen sicher gespielt.' : ''),
         setYear: (e) => this.setState({ years: Object.assign({}, st.years, { [k[0]]: e.target.value }) }),
-        yearState: k[0] === 'lea' ? 'Gespeichert. Zuletzt geändert von Ruth Ammann.' : ''
+        yearState: k[0] === 'julia' ? 'Gespeichert. Zuletzt geändert von Ruth Ammann.' : ''
       })),
       viewList: st.view === 'list', viewDone: st.view === 'done' && !fbCase,
       showList: () => this.setState({ view: 'list' }), showDone: () => this.setState({ view: 'done' }),

@@ -62,6 +62,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
   ],
   templateUrl: './week.page.html',
   host: { class: 'sk-page' },
+  providers: [EvaluationApi],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MyWeekPage {
@@ -232,11 +233,29 @@ export class MyWeekPage {
     return [...items, ...selfs];
   });
 
+  private readonly evaluation = inject(EvaluationApi);
+  /** False for a student on a feedback level, who has no *Abschlüsse* (slice 2F.12; REQ-CUST-ACAD-051). */
+  protected readonly hasCompletions = signal(true);
+
   constructor() {
     effect(() => {
       this.api.changes();
       untracked(() => void this.load());
     });
+    effect(() => {
+      this.evaluation.changes();
+      const child = this.api.child();
+      if (this.full()) untracked(() => void this.loadEvaluation(child));
+    });
+  }
+
+  private async loadEvaluation(child: string): Promise<void> {
+    try {
+      const has = await this.evaluation.hasCompletions(child);
+      if (child === this.api.child()) this.hasCompletions.set(has);
+    } catch (e) {
+      console.warn('the evaluation did not load', e);
+    }
   }
 
   private async load(): Promise<void> {

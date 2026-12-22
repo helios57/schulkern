@@ -215,3 +215,9 @@
   align-items: end;
   gap: 8px;
 }
+
+/* *Rückmeldung* of an offering (slice 2F.12): one block per child, the text over the full width. */
+.sk-of-row {
+  padding: 12px 0;
+  border-top: 1px solid var(--sk-border);
+}

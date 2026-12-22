@@ -19,6 +19,9 @@ import (
 	"github.com/helios57/schulkern/backend/internal/pdf"
 )
 
+// NoCompletion is the state of a module that takes no completion, in Common.Completions.
+const NoCompletion = "NONE"
+
 // Context is what every printout needs: the language of the reader, the school and its theme, and the print time.
 type Context struct {
 	Locale   i18n.Locale
@@ -27,6 +30,7 @@ type Context struct {
 	Now      time.Time
 	// Completions holds the completion of the confirmed enrolments a week plan prints, by enrolment ID: COMPLETED, NOT_COMPLETED or ""
 	// for one still open (slice 2F.1, UJ-15.S31). Nil while the plan does not show completions (before the closing week).
+	// NoCompletion stands for a module that has none (study time, a student on a feedback level, slice 2F.12): it prints no state.
 	Completions map[string]string
 	// Coaching holds the coaching appointments a week plan prints, by student (slice 2F.9d; REQ-CUST-ACAD-054): a card without WS.
 	Coaching map[string][]*epochsv1.CoachingAppointment

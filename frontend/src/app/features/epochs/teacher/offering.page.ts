@@ -6,10 +6,13 @@ import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Candidate } from '../../../../gen/schulkern/epochs/v1/enrolments';
 import { EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
 import { GetTeacherOfferingResponse, OfferingParticipant } from '../../../../gen/schulkern/epochs/v1/teacher';
+import { OfferingFeedback } from '../../../../gen/schulkern/epochs/v1/evaluation';
 import { I18n } from '../../../core/i18n/i18n';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { CompletionPanel } from './completion.panel';
+import { EvaluationApi } from '../evaluation/evaluation.api';
+import { FeedbackPanel } from './feedback.panel';
 import { ListDownloads } from '../exports/list-downloads';
 import { DecisionCard } from '../decide/decision-card';
 import { RequestList } from '../../../core/requests/request-list';
@@ -28,7 +31,8 @@ import { TeacherApi } from './teacher.api';
  */
 @Component({
   selector: 'sk-teacher-offering-page',
-  imports: [Chip, CompletionPanel, DecisionCard, Icon, ListDownloads, RequestList, RouterLink, SeveralPanel],
+  imports: [Chip, CompletionPanel, DecisionCard, FeedbackPanel, Icon, ListDownloads, RequestList, RouterLink, SeveralPanel],
+  providers: [EvaluationApi],
   templateUrl: './offering.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,7 +51,21 @@ export class TeacherOfferingPage {
   protected readonly denied = signal(false);
   protected readonly decisions = new DecisionList();
   /** The tab *Abschluss* (slice 2F.1) instead of the participants. */
-  protected readonly completionTab = signal(this.route.snapshot.queryParamMap.get('tab') === 'completion');
+  protected readonly completionTab = signal(
+    ['completion', 'feedback'].includes(this.route.snapshot.queryParamMap.get('tab') ?? ''),
+  );
+  /** The tab *Rückmeldung* (slice 2F.12) was chosen. */
+  private readonly feedbackChosen = signal(this.route.snapshot.queryParamMap.get('tab') === 'feedback');
+  private readonly evaluation = inject(EvaluationApi);
+  /** The feedback of the offering: its rows are the participants on a feedback level (REQ-CUST-ACAD-051). */
+  protected readonly feedback = signal<OfferingFeedback | undefined>(undefined);
+  protected readonly hasFeedback = computed(() => (this.feedback()?.rows.length ?? 0) > 0);
+  /** *Abschluss* stays unless every participant is on a feedback level. */
+  protected readonly hasSheets = computed(() => !this.hasFeedback() || (this.feedback()?.withSheet ?? 0) > 0);
+  protected readonly feedbackTab = computed(
+    () => this.completionTab() && this.hasFeedback() && (this.feedbackChosen() || !this.hasSheets()),
+  );
+  protected readonly sheetTab = computed(() => this.completionTab() && !this.feedbackTab());
   /** The students a panel offers: read when the first panel opens and after each run, not on every live reload. */
   protected readonly pool = signal<readonly Candidate[]>([]);
   private poolAsked = false;
@@ -100,6 +118,28 @@ export class TeacherOfferingPage {
       this.id();
       void untracked(() => this.load());
     });
+    effect(() => {
+      this.evaluation.changes();
+      this.api.changes();
+      const id = this.id();
+      untracked(() => void this.loadFeedback(id));
+    });
+  }
+
+  private async loadFeedback(id: string): Promise<void> {
+    if (!id) return;
+    try {
+      const f = await this.evaluation.feedback(id);
+      if (id === this.id()) this.feedback.set(f);
+    } catch (e) {
+      // The page says itself when the offering cannot be read; without the feedback the tab *Abschluss* stays.
+      console.warn('the feedback did not load', e);
+    }
+  }
+
+  protected show(tab: 'people' | 'sheet' | 'feedback'): void {
+    this.completionTab.set(tab !== 'people');
+    this.feedbackChosen.set(tab === 'feedback');
   }
 
   private async load(): Promise<void> {

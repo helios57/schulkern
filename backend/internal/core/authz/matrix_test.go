@@ -315,6 +315,13 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.EvaluationService/SaveCompletionReminders": schoolAdmin,
 	"/schulkern.epochs.v1.EvaluationService/GetCompletionProgress":   moduleWriters,
 	"/schulkern.epochs.v1.EvaluationService/NotifyParents":           moduleWriters,
+	// The evaluation per level and the feedback (slice 2F.12): the setting is the school admin's, the feedback the teachers'.
+	"/schulkern.epochs.v1.EvaluationService/ListLevelEvaluations": schoolAdmin,
+	"/schulkern.epochs.v1.EvaluationService/SaveLevelEvaluation":  schoolAdmin,
+	"/schulkern.epochs.v1.EvaluationService/GetMyEvaluation":      planBuilders,
+	"/schulkern.epochs.v1.EvaluationService/GetOfferingFeedback":  planReaders,
+	"/schulkern.epochs.v1.EvaluationService/SaveOfferingFeedback": moduleWriters,
+	"/schulkern.epochs.v1.EvaluationService/GetStudentFeedback":   planReaders,
 }
 
 // offeringReaders is the row of reading one offering: UP-01 (guardian) and UP-03 (student) read

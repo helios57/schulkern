@@ -1,0 +1,19 @@
+@if (data(); as d) {
+  @if (d.offerings.length > 0) {
+    <section class="sk-card sk-vstack" aria-labelledby="sf-title" data-e2e="coach.feedback">
+      <h3 class="sk-h3 sk-m0" id="sf-title">{{ i18n.t('epochs.sf.title', { epoch: epochNumber() }) }}</h3>
+      @for (o of d.offerings; track o.offeringId) {
+        <div class="sk-vstack sk-vstack--tight" data-e2e="coach.feedback.row">
+          <span class="sk-sm sk-strong" data-e2e="coach.feedback.title">{{ o.title }} · {{ o.teachers }}</span>
+          @if (o.generalText) {
+            <p class="sk-sm sk-pre sk-m0" data-e2e="coach.feedback.general">{{ o.generalText }}</p>
+          }
+          <p class="sk-sm sk-pre sk-m0" [class.sk-muted]="!o.text" data-e2e="coach.feedback.text">
+            {{ o.text || i18n.t('epochs.fb.none') }}
+          </p>
+        </div>
+      }
+      <p class="sk-xs sk-muted sk-m0">{{ i18n.t('epochs.sf.note', { first: firstName() }) }}</p>
+    </section>
+  }
+}

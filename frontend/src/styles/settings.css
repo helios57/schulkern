@@ -541,3 +541,10 @@
   margin: 0;
   padding-left: 24px;
 }
+
+/* *Auswertung* of the levels below their workload bands (slice 2F.12). */
+.sk-st-eval {
+  display: block;
+  padding-top: 12px;
+  border-top: 1px solid var(--sk-border);
+}

@@ -78,23 +78,37 @@
       <button
         type="button"
         [attr.aria-pressed]="!completionTab()"
-        (click)="completionTab.set(false)"
+        (click)="show('people')"
         data-e2e="tm.tab.people"
       >
         {{ i18n.t('epochs.tm.participants') }}
       </button>
-      <button
-        type="button"
-        [attr.aria-pressed]="completionTab()"
-        (click)="completionTab.set(true)"
-        data-e2e="tm.tab.completion"
-      >
-        {{ i18n.t('epochs.cmp.tab') }}
-      </button>
+      @if (hasSheets()) {
+        <button
+          type="button"
+          [attr.aria-pressed]="sheetTab()"
+          (click)="show('sheet')"
+          data-e2e="tm.tab.completion"
+        >
+          {{ i18n.t('epochs.cmp.tab') }}
+        </button>
+      }
+      @if (hasFeedback()) {
+        <button
+          type="button"
+          [attr.aria-pressed]="feedbackTab()"
+          (click)="show('feedback')"
+          data-e2e="tm.tab.feedback"
+        >
+          {{ i18n.t('epochs.fb.title') }}
+        </button>
+      }
     </div>
   </div>
 
-  @if (completionTab()) {
+  @if (feedbackTab() && feedback(); as f) {
+    <sk-feedback-panel class="sk-card sk-vstack" [feedback]="f" (saved)="feedback.set($event)" data-e2e="fb.panel" />
+  } @else if (completionTab()) {
     <sk-completion-panel class="sk-card sk-vstack" [offeringId]="id()" />
   } @else {
     <section class="sk-card sk-vstack" aria-labelledby="tm-people" data-e2e="tm.participants">

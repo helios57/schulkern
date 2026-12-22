@@ -1,5 +1,7 @@
 package seed
 
+import "github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
+
 // The time grids of slice 2D.10 (REQ-CUST-ACAD-038; UJ-17.S69, E44, E50, UJ-14.S26, UJ-15.S38, E28): what the
 // journeys add to the Spiel-Schule on top of the seed. The seed itself has no site and only the default
 // grid and the default levels (UJ-17.S62 and S71 start from them), so these are not written by Fill; the
@@ -59,6 +61,9 @@ const ClashGrid = "Spielhausen Blockzeit"
 // DemoLevels are the levels of the public demo school (wish #166): the *Basisstufe* with the playgroup, the *Mittelstufe* and the
 // *Oberstufe*. The e2e fixture seed keeps the default levels.
 var DemoLevels = []GridLevel{{"Basisstufe", 0, 4}, {"Mittelstufe", 5, 8}, {"Oberstufe", 9, 12}}
+
+// DemoEvaluations are the levels of the demo whose children get a feedback instead of a completion sheet (slice 2F.12; REQ-CUST-ACAD-051).
+var DemoEvaluations = map[string]string{"Basisstufe": evaluation.ModeFeedback, "Mittelstufe": evaluation.ModeYearReport}
 
 // BlockGrids (in the order of their names, as the settings list them) are the grids of the public demo school for the *Basisstufe* and the *Mittelstufe* at both sites (wish #166), with
 // the *Blockzeiten* of BlockWindows; a level has the same times at one site.

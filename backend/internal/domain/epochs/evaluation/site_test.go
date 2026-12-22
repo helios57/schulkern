@@ -267,3 +267,6 @@ func reminder(module, count string) []byte {
 }
 
 func doneWith(open string) []byte { return notify.Params{Before: "2", After: open}.Marshal() }
+
+// plansTeacher is the teacher's side of the plans, for her to-dos.
+func plansTeacher(s *site) *plans.TeacherService { return plans.NewTeacherService(s.plans) }

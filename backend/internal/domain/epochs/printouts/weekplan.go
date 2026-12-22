@@ -170,6 +170,7 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 			status = c.t(i18n.PrintWaitlist, nil)
 		case en.Status == epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED && c.Completions != nil:
 			switch c.Completions[en.Id] {
+			case NoCompletion:
 			case "COMPLETED":
 				status = c.t(i18n.CompletionStateCompleted, nil)
 			case "COMPLETED_UPGRADE":

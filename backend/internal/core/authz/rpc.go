@@ -291,6 +291,14 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.EvaluationService/SaveCompletionReminders": ActionSettings,
 	"/schulkern.epochs.v1.EvaluationService/GetCompletionProgress":   ActionCoachPlans,
 	"/schulkern.epochs.v1.EvaluationService/NotifyParents":           ActionCoachPlans,
+	// The evaluation of a level is the school admin's setting; the feedback of an offering (slice 2F.12) is written by its teachers and the
+	// school admin and read by every teacher, never by the family, who only learns whether she has completions.
+	"/schulkern.epochs.v1.EvaluationService/ListLevelEvaluations": ActionSettings,
+	"/schulkern.epochs.v1.EvaluationService/SaveLevelEvaluation":  ActionSettings,
+	"/schulkern.epochs.v1.EvaluationService/GetMyEvaluation":      ActionPlanBuild,
+	"/schulkern.epochs.v1.EvaluationService/GetOfferingFeedback":  ActionStudentPlansRead,
+	"/schulkern.epochs.v1.EvaluationService/SaveOfferingFeedback": ActionCompletionRecord,
+	"/schulkern.epochs.v1.EvaluationService/GetStudentFeedback":   ActionStudentPlansRead,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

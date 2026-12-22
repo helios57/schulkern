@@ -12,6 +12,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/kinds"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
@@ -169,29 +170,54 @@ func (t *TeacherService) GetTeacherWeek(ctx context.Context, req *epochsv1.GetTe
 }
 
 // completionsToRecord lists the offerings the caller teaches whose closing week has begun and that still have confirmed
-// participants without a completion (slice 2F.2; UJ-16.S11), the oldest epoch first; study time has no sheet (slice 2F.10).
+// participants without a completion (slice 2F.2; UJ-16.S11), the oldest epoch first; study time has no sheet (slice 2F.10), and a
+// participant on a feedback level neither (slice 2F.12).
 func completionsToRecord(ctx context.Context, db catalog.DB, teacher string, now time.Time) ([]*epochsv1.CompletionToRecord, error) {
 	rows, err := db.Query(ctx, `
-		SELECT o.offering_id::text, m.title || coalesce(' · ' || o.group_label, ''), count(*)
+		SELECT o.offering_id::text, m.title || coalesce(' · ' || o.group_label, ''), e.epoch_id::text, pl.student_id::text
 		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id JOIN epochs e ON e.epoch_id = o.epoch_id
 		JOIN module_offering_teachers t ON t.offering_id = o.offering_id AND t.user_id = $1::uuid
 		JOIN enrolments en ON en.offering_id = o.offering_id AND en.status = 'CONFIRMED' AND NOT en.trial
+		JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
 		WHERE o.status = 'RELEASED' AND m.kind <> 'STUDY_TIME' AND lower(e.closing_week) <= $2::date AND mc.enrolment_id IS NULL
-		GROUP BY o.offering_id, m.title, o.group_label, e.number
 		ORDER BY e.number, m.title, coalesce(o.group_label, ''), o.offering_id`, teacher, catalog.Day(now).Format(time.DateOnly))
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.CompletionToRecord, error) {
-		var c epochsv1.CompletionToRecord
-		var n int64
-		if err := r.Scan(&c.OfferingId, &c.Title, &n); err != nil {
+	type open struct{ offering, title, epoch, student string }
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (x open, err error) {
+		err = r.Scan(&x.offering, &x.title, &x.epoch, &x.student)
+		return
+	})
+	if err != nil {
+		return nil, err
+	}
+	students := map[string][]string{}
+	for _, x := range list {
+		students[x.epoch] = append(students[x.epoch], x.student)
+	}
+	modes := map[string]evaluation.Modes{}
+	for epoch, ids := range students {
+		e, err := catalog.Find(ctx, db, epoch)
+		if err != nil {
 			return nil, err
 		}
-		c.Open = int32(n)
-		return &c, nil
-	})
+		if modes[epoch], err = evaluation.ModesIn(ctx, db, now, e, ids...); err != nil {
+			return nil, err
+		}
+	}
+	var out []*epochsv1.CompletionToRecord
+	for _, x := range list {
+		if modes[x.epoch].Feedback(x.student) {
+			continue
+		}
+		if n := len(out); n == 0 || out[n-1].OfferingId != x.offering {
+			out = append(out, &epochsv1.CompletionToRecord{OfferingId: x.offering, Title: x.title})
+		}
+		out[len(out)-1].Open++
+	}
+	return out, nil
 }
 
 // GetTeacherOffering reads one offering with its participants and the decisions waiting. Every teacher reads every

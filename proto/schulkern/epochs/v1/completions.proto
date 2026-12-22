@@ -391,6 +391,8 @@ message SelfModuleCompletion {
   schulkern.common.v1.LocalDate recorded_on = 5;
   // True for the student's coach and the school admin.
   bool can_record = 6;
+  // True when the student's level gets a feedback instead of completions (slice 2F.12): her self modules have none.
+  bool feedback_level = 7;
 }
 
 // Asks to record the completion of an approved self module.

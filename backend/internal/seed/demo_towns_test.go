@@ -55,6 +55,11 @@ func TestReset_theDemoHasTwoTowns(t *testing.T) {
 	}
 	checkLevelsAndBlockGrids(t, pool)
 	checkDemoSettings(t, pool)
+	// REQ-CUST-ACAD-051: the Basisstufe and the Mittelstufe get a feedback, the Oberstufe keeps its completion sheets.
+	if got := scalar[string](t, pool, `SELECT string_agg(l.name || '=' || e.mode, ', ' ORDER BY l.grade_from) FROM level_evaluations e
+		JOIN school_levels l ON l.level_id = e.level_id`); got != "Basisstufe=FEEDBACK, Mittelstufe=FEEDBACK_YEAR_REPORT" {
+		t.Errorf("the evaluations of the demo: %s", got)
+	}
 }
 
 // REQ-CUST-ACAD-050: the demo has exactly one travel time, between its two towns.

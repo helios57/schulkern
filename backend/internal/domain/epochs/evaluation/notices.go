@@ -14,6 +14,8 @@ const (
 	// KindCompletionsOpen: a teacher's reminder (subject her account, related the offering; Params.Before the number of the epoch, After
 	// the offering's title, Message how many are open).
 	KindCompletionsOpen = "epochs.completions_open"
+	// KindFeedbackOpen: the same for participants on a feedback level without personal sentences (slice 2F.12).
+	KindFeedbackOpen = "epochs.feedback_open"
 	// KindSelfCompletionOpen: a coach's reminder of an open self module (subject the student, related the self module; Params.Before the
 	// number of the epoch, After the title).
 	KindSelfCompletionOpen = "epochs.self_completion_open"
@@ -23,6 +25,7 @@ const (
 func RegisterTopics() {
 	notify.RegisterTopic(KindCompletionsDone, i18n.NoticeTopicCompletion)
 	notify.RegisterTopic(KindCompletionsOpen, i18n.NoticeTopicCompletionReminder)
+	notify.RegisterTopic(KindFeedbackOpen, i18n.NoticeTopicFeedbackReminder)
 	notify.RegisterTopic(KindSelfCompletionOpen, i18n.NoticeTopicCompletionReminder)
 }
 
@@ -39,6 +42,7 @@ func Renderers() map[string]notify.Renderer {
 	return map[string]notify.Renderer{
 		KindCompletionsDone:    {AboutStudent: true, Render: renderDone},
 		KindCompletionsOpen:    {Render: renderOpen},
+		KindFeedbackOpen:       {Render: renderFeedbackOpen},
 		KindSelfCompletionOpen: {AboutStudent: true, Render: renderSelfOpen},
 	}
 }
@@ -76,6 +80,12 @@ func renderDone(l i18n.Locale, v notify.View) notify.Text {
 func renderOpen(l i18n.Locale, v notify.View) notify.Text {
 	return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicCompletionReminder, nil), Link: "/modules/offering/" + v.RelatedID + "?tab=completion",
 		What: i18n.T(l, counted(v.Params.Message, i18n.NoticeCompletionsOpenOne, i18n.NoticeCompletionsOpen),
+			map[string]string{"n": v.Params.Message, "module": v.Params.After, "epoch": v.Params.Before})}
+}
+
+func renderFeedbackOpen(l i18n.Locale, v notify.View) notify.Text {
+	return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicFeedbackReminder, nil), Link: "/modules/offering/" + v.RelatedID + "?tab=feedback",
+		What: i18n.T(l, counted(v.Params.Message, i18n.NoticeFeedbackOpenOne, i18n.NoticeFeedbackOpen),
 			map[string]string{"n": v.Params.Message, "module": v.Params.After, "epoch": v.Params.Before})}
 }
 

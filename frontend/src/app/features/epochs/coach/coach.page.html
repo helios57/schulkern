@@ -370,7 +370,15 @@
           <sk-request-list [studentId]="d.studentId" />
 
           @if (d.grid?.epoch?.id; as epochOfPlan) {
-            <sk-completion-progress [studentId]="d.studentId" [epochId]="epochOfPlan" [firstName]="d.firstName" />
+            @if (!readOnly()) {
+              <sk-completion-progress [studentId]="d.studentId" [epochId]="epochOfPlan" [firstName]="d.firstName" />
+            }
+            <sk-student-feedback
+              [studentId]="d.studentId"
+              [epochId]="epochOfPlan"
+              [epochNumber]="d.grid?.epoch?.number ?? 0"
+              [firstName]="d.firstName"
+            />
           }
 
           @if (d.grid?.gridId) {

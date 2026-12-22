@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
-import { EvaluationServiceDefinition } from '../../frontend/src/gen/schulkern/epochs/v1/evaluation';
+import { EvaluationServiceDefinition, LevelEvaluationMode } from '../../frontend/src/gen/schulkern/epochs/v1/evaluation';
 import { ModuleKind } from '../../frontend/src/gen/schulkern/epochs/v1/modules';
 import { withRpc } from './catalog';
+import { setUpLevels } from './grids';
 import type { Server } from './harness';
 import { signIn, useSession } from './login';
 import type { Mail } from './mail';
@@ -127,3 +128,110 @@ export const saveReminders = (
       }),
     ),
   );
+
+/** The evaluations of UJ-17.S89, by the name of the level (slice 2F.12). */
+export const EVALUATIONS = {
+  Spielgruppe: LevelEvaluationMode.LEVEL_EVALUATION_MODE_FEEDBACK,
+  Kindergarten: LevelEvaluationMode.LEVEL_EVALUATION_MODE_FEEDBACK,
+  Unterstufe: LevelEvaluationMode.LEVEL_EVALUATION_MODE_FEEDBACK,
+  Mittelstufe: LevelEvaluationMode.LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT,
+} as const;
+
+/** Sets the evaluation of levels by name as the school admin; the others stay. */
+export async function setEvaluations(rpc: RawRpc, modes: Record<string, LevelEvaluationMode>): Promise<void> {
+  const all = await firstValueFrom(rpc.transport.request(evaluation, evaluation.methods.listLevelEvaluations, {}));
+  await firstValueFrom(
+    rpc.transport.request(evaluation, evaluation.methods.saveLevelEvaluation, {
+      idempotencyKey: crypto.randomUUID(),
+      levels: all.levels.filter((l) => l.name in modes).map((l) => ({ ...l, mode: modes[l.name]! })),
+    }),
+  );
+}
+
+/** SaveLevelEvaluation of one level as the person of the page. */
+export const saveLevel = (page: Page, server: Server, levelId: string, mode: LevelEvaluationMode) =>
+  answerOf(page, server, (rpc) =>
+    firstValueFrom(
+      rpc.transport.request(evaluation, evaluation.methods.saveLevelEvaluation, {
+        idempotencyKey: crypto.randomUUID(),
+        levels: [{ levelId, name: '', mode }],
+      }),
+    ),
+  );
+
+/** SaveOfferingFeedback as the person of the page. */
+export const saveFeedback = (
+  page: Page,
+  server: Server,
+  offeringId: string,
+  generalText: string | undefined,
+  entries: { studentId: string; text: string }[] = [],
+) =>
+  answerOf(page, server, (rpc) =>
+    firstValueFrom(
+      rpc.transport.request(evaluation, evaluation.methods.saveOfferingFeedback, {
+        idempotencyKey: crypto.randomUUID(),
+        offeringId,
+        generalText,
+        entries,
+      }),
+    ),
+  );
+
+/** GetOfferingFeedback and GetStudentFeedback as the person of the page. */
+export const readFeedback = (page: Page, server: Server, offeringId: string) =>
+  answerOf(page, server, (rpc) =>
+    firstValueFrom(rpc.transport.request(evaluation, evaluation.methods.getOfferingFeedback, { offeringId })),
+  );
+export const readStudentFeedback = (page: Page, server: Server, studentId: string, epochId: string) =>
+  answerOf(page, server, (rpc) =>
+    firstValueFrom(rpc.transport.request(evaluation, evaluation.methods.getStudentFeedback, { studentId, epochId })),
+  );
+
+const staffMail = (name: string) => seed.roster.staff.find((s) => s.name === name)!.email;
+export const RUTH = staffMail('Ruth Ammann');
+export const RYSER = staffMail('Daniel Ryser');
+export const MIRIAM = staffMail('Miriam Hofer');
+export const JULIA = student('Julia Widmer');
+export const KATRIN = seed.roster.guardians.find((g) => g.name === 'Katrin Widmer')!;
+export const THEATER = 'Theater Mittelstufe';
+
+export interface TheaterWorld {
+  /** Epoch 2, the module and its offering by Ruth Ammann (Thu W4–W5) with Julia Widmer, Levin and Ben Kaufmann (*Mittelstufe*). */
+  epoch: string;
+  module: string;
+  offering: string;
+  ids: Map<string, string>;
+}
+
+/** The levels and evaluations of UJ-17.S89 and Ruth Ammann's *Theater Mittelstufe*, on the day of the journey as the school admin. */
+export async function theaterWorld(
+  server: Server,
+  office: Page,
+  more?: (admin: RawRpc, w: TheaterWorld) => Promise<void>,
+): Promise<TheaterWorld> {
+  await server.clock.set(JOURNEY_DAY);
+  await server.quiesce();
+  await useSession(office, 'karin');
+  return withRpc(office, server, async (admin) => {
+    await setUpLevels(admin);
+    await setEvaluations(admin, EVALUATIONS);
+    const epoch = (await epochOf(admin, 2)).id;
+    const module = await createModule(admin, THEATER, 'Theater', ModuleKind.MODULE_KIND_GUIDED, 20);
+    const offering = await offer(admin, module, 'Ruth Ammann', {
+      epochId: epoch,
+      weekday: 4,
+      firstWindow: 4,
+      lastWindow: 5,
+    });
+    const ids = await studentIds(admin);
+    await enrolAllFor(
+      admin,
+      [JULIA.name, 'Levin Kaufmann', 'Ben Kaufmann'].map((n) => [ids.get(n)!, offering] as const),
+    );
+    await moveWindow(admin, 2, '2026-09-28', '2026-10-09');
+    const w = { epoch, module, offering, ids };
+    await more?.(admin, w);
+    return w;
+  });
+}

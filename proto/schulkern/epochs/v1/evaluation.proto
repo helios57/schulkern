@@ -1,13 +1,15 @@
 // The messages of EvaluationService (PROTO-CONTRACTS §3, epochs.v1): what the school sets and what the coach does around the
 // completions of an epoch (slice 2F.10; REQ-CUST-ACAD-018; UJ-16.S52, S55, E45, UJ-15.S46, E32, UJ-17.S91, E91; boards SettingsSchool
 // and CoachPlans): the reminders of open completions as a setting of the school, how far the completions of a coachee's epoch are, and
-// *Eltern benachrichtigen*.
+// *Eltern benachrichtigen*. Slice 2F.12 adds the evaluation of each level and the feedback of an offering (REQ-CUST-ACAD-051;
+// UJ-17.S89, E73, UJ-16.S53, E42, E43; boards SettingsSchool, TeacherModule and CoachPlans).
 syntax = "proto3";
 
 package schulkern.epochs.v1;
 
 import "google/protobuf/timestamp.proto";
 import "schulkern/common/v1/types.proto";
+import "schulkern/epochs/v1/catalog.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
 
@@ -29,8 +31,35 @@ service EvaluationService {
   // *Eltern benachrichtigen*: tells the guardians with custody or academic view (never an information-only one) that the completions of
   // the epoch are recorded, at most once per epoch (once per idempotency key). Errors: as GetCompletionProgress, and
   // INVALID_ARGUMENT "idempotency_key"; FAILED_PRECONDITION "completions_open" while a module of the epoch has no status (or waits for
-  // the removal after *Bitte abmelden*) and "already_sent" once the guardians were told, by the coach or on the next epoch's first day.
+  // the removal after *Bitte abmelden*) and "already_sent" once the guardians were told, by the coach or on the next epoch's first day,
+  // and "feedback_level" for a student whose level gets a feedback instead of completions.
   rpc NotifyParents(NotifyParentsRequest) returns (NotifyParentsResponse);
+  // How the modules of each level's students are evaluated, in the order of the levels' grades (the school admin). A level the school
+  // set nothing for has completion sheets. Errors: PERMISSION_DENIED "permission denied".
+  rpc ListLevelEvaluations(ListLevelEvaluationsRequest) returns (ListLevelEvaluationsResponse);
+  // Saves the evaluation of one or several levels in one step (the school admin; once per idempotency key). It is read when it is used,
+  // so it holds for every epoch at once; saved sheets and feedback are kept. A change is one audit row and a live event; nobody is
+  // told. Errors: INVALID_ARGUMENT "idempotency_key", "level_id" (none, malformed or twice) or "mode" (unset or unknown); NOT_FOUND
+  // "level"; PERMISSION_DENIED "permission denied".
+  rpc SaveLevelEvaluation(SaveLevelEvaluationRequest) returns (SaveLevelEvaluationResponse);
+  // Whether a student has completions (*Meine Abschlüsse*): false on a feedback level. For the student (student_id empty), her guardians
+  // with custody or academic view and her coach. Errors: INVALID_ARGUMENT "student_id"; PERMISSION_DENIED "student" for anyone else.
+  rpc GetMyEvaluation(GetMyEvaluationRequest) returns (GetMyEvaluationResponse);
+  // The feedback of a released offering: the general part and one row per participant on a feedback level, for every teacher and the
+  // school admin; can_write is set for the offering's teachers and the school admin. The student and her guardians never read it.
+  // Errors: INVALID_ARGUMENT "offering_id"; NOT_FOUND "offering"; PERMISSION_DENIED "permission denied".
+  rpc GetOfferingFeedback(GetOfferingFeedbackRequest) returns (GetOfferingFeedbackResponse);
+  // Saves the parts of a feedback a request carries (once per idempotency key; the screen saves as the teacher types); the others stay.
+  // Nothing is required and nobody is told; the readers follow live. Errors: INVALID_ARGUMENT "idempotency_key", "offering_id",
+  // "general_text" (more than 1000 characters after trimming spaces), "text" (more than 400), "student" (malformed, twice or no
+  // participant) or "entries" (nothing to save); NOT_FOUND "offering"; PERMISSION_DENIED "offering" for another teacher and
+  // "permission denied" for every other role; FAILED_PRECONDITION "sheet_level" for a participant with a completion sheet, and for the
+  // general part of an offering without a participant on a feedback level.
+  rpc SaveOfferingFeedback(SaveOfferingFeedbackRequest) returns (SaveOfferingFeedbackResponse);
+  // The feedback of the offerings a student attends in an epoch, read-only, for her coach, every teacher and the school admin; none while
+  // her level has completion sheets. Errors: INVALID_ARGUMENT "student_id" or "epoch_id"; NOT_FOUND "epoch"; PERMISSION_DENIED
+  // "permission denied".
+  rpc GetStudentFeedback(GetStudentFeedbackRequest) returns (GetStudentFeedbackResponse);
 }
 
 // The reminders a teacher with open completions gets after an epoch.
@@ -138,4 +167,180 @@ message CompletionProgressChanged {
   string student_id = 1;
   // The ID of the epoch (UUID).
   string epoch_id = 2;
+}
+
+// How the modules of a level's students are evaluated.
+enum LevelEvaluationMode {
+  // Not set; refused in a request.
+  LEVEL_EVALUATION_MODE_UNSPECIFIED = 0;
+  // *Abschlussblatt*: a completion sheet per module, the default.
+  LEVEL_EVALUATION_MODE_COMPLETION_SHEET = 1;
+  // *Rückmeldung*: a feedback per offering and epoch, read by the coach and the teachers.
+  LEVEL_EVALUATION_MODE_FEEDBACK = 2;
+  // *Rückmeldung, im Jahresbericht*: the feedback, and a year summary per module that the *Jahresbericht* prints.
+  LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT = 3;
+}
+
+// One level of the school with its evaluation.
+message LevelEvaluation {
+  // The ID of the level (UUID).
+  string level_id = 1;
+  // The name of the level; ignored in a request.
+  string name = 2;
+  // The evaluation.
+  LevelEvaluationMode mode = 3;
+}
+
+// Asks for the evaluation of every level.
+message ListLevelEvaluationsRequest {}
+
+// The evaluation of every level.
+message ListLevelEvaluationsResponse {
+  // The levels in the order of their grades.
+  repeated LevelEvaluation levels = 1;
+}
+
+// Asks to save the evaluation of levels.
+message SaveLevelEvaluationRequest {
+  // UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.
+  string idempotency_key = 1;
+  // The levels to change, each once; the others stay as they are.
+  repeated LevelEvaluation levels = 2;
+}
+
+// The levels after the call.
+message SaveLevelEvaluationResponse {
+  // Every level in the order of its grades.
+  repeated LevelEvaluation levels = 1;
+  // When they were saved.
+  google.protobuf.Timestamp saved_at = 2;
+}
+
+// The live event of a change of the evaluations (scope school); no content.
+message LevelEvaluationsChanged {}
+
+// Asks whether a student has completions.
+message GetMyEvaluationRequest {
+  // The ID of the student (UUID); empty for the caller's own record.
+  string student_id = 1;
+}
+
+// Whether a student has completions.
+message GetMyEvaluationResponse {
+  // True when her level has completion sheets, today or in an epoch of the school year that has started.
+  bool completions = 1;
+}
+
+// One participant of an offering on a feedback level.
+message FeedbackRow {
+  // The ID of the student (UUID).
+  string student_id = 1;
+  // The student's display name.
+  string name = 2;
+  // The student's first name.
+  string first_name = 3;
+  // The name of the student's class; empty when she has none.
+  string class_name = 4;
+  // The personal sentences, at most 400 characters; empty while none are written.
+  string text = 5;
+  // The display name of the person who wrote them last; empty for none.
+  string written_by_name = 6;
+  // The evaluation of the student's level: FEEDBACK or FEEDBACK_YEAR_REPORT.
+  LevelEvaluationMode mode = 7;
+}
+
+// The feedback of an offering in its epoch.
+message OfferingFeedback {
+  // The ID of the offering (UUID).
+  string offering_id = 1;
+  // The title of the module with the group.
+  string title = 2;
+  // The offering's epoch.
+  Epoch epoch = 3;
+  // The general part, the same for every child, at most 1000 characters; empty while none is written.
+  string general_text = 4;
+  // The display name of the person who wrote the general part last; empty for none.
+  string general_by_name = 5;
+  // True when the caller may write: a teacher of the offering and the school admin.
+  bool can_write = 6;
+  // One row per confirmed participant on a feedback level (trial enrolments excluded), by class and name.
+  repeated FeedbackRow rows = 7;
+  // How many of the rows have personal sentences.
+  int32 written = 8;
+  // How many confirmed participants have a completion sheet instead.
+  int32 with_sheet = 9;
+}
+
+// Asks for the feedback of an offering.
+message GetOfferingFeedbackRequest {
+  // The ID of the offering (UUID).
+  string offering_id = 1;
+}
+
+// The feedback of an offering.
+message GetOfferingFeedbackResponse {
+  // The feedback.
+  OfferingFeedback feedback = 1;
+}
+
+// The personal sentences of one participant as the screen sends them.
+message FeedbackEntry {
+  // The ID of the student (UUID).
+  string student_id = 1;
+  // The sentences, at most 400 characters after trimming spaces; empty for none.
+  string text = 2;
+}
+
+// Asks to save parts of a feedback.
+message SaveOfferingFeedbackRequest {
+  // UUID that makes the command repeatable: a repeat with the same key returns the same result and saves nothing twice.
+  string idempotency_key = 1;
+  // The ID of the offering (UUID).
+  string offering_id = 2;
+  // The general part, at most 1000 characters after trimming spaces; unset leaves the saved one.
+  optional string general_text = 3;
+  // The sentences of some participants, each once.
+  repeated FeedbackEntry entries = 4;
+}
+
+// The feedback after the call.
+message SaveOfferingFeedbackResponse {
+  // The feedback.
+  OfferingFeedback feedback = 1;
+}
+
+// The live event of a feedback saved (scopes: the office and every teacher, never the family): the offering only.
+message OfferingFeedbackChanged {
+  // The ID of the offering (UUID).
+  string offering_id = 1;
+}
+
+// Asks for the feedback of a student's offerings in an epoch.
+message GetStudentFeedbackRequest {
+  // The ID of the student (UUID).
+  string student_id = 1;
+  // The ID of the epoch (UUID).
+  string epoch_id = 2;
+}
+
+// The feedback of one offering for one student.
+message StudentFeedback {
+  // The ID of the offering (UUID).
+  string offering_id = 1;
+  // The title of the module with the group.
+  string title = 2;
+  // The display names of the offering's teachers.
+  string teachers = 3;
+  // The general part; empty while none is written.
+  string general_text = 4;
+  // The personal sentences; empty while none are written.
+  string text = 5;
+}
+
+// The feedback of a student's offerings in an epoch.
+message GetStudentFeedbackResponse {
+  // The evaluation of the student's level in the epoch.
+  LevelEvaluationMode mode = 1;
+  // Her offerings in the order of the week; none while her level has completion sheets.
+  repeated StudentFeedback offerings = 2;
 }

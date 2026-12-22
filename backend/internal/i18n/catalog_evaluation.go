@@ -19,6 +19,11 @@ const (
 	NoticeCompletionsOpenOne Key = "notice.completions_open.one"
 	// NoticeSelfCompletionOpen takes {module}, {student} and {epoch}: a coach's reminder of a self module.
 	NoticeSelfCompletionOpen Key = "notice.self_completion_open"
+	// NoticeTopicFeedbackReminder is the topic of the reminders of feedback that is not written; NoticeFeedbackOpen takes {n}, {module} and
+	// {epoch} (slice 2F.12).
+	NoticeTopicFeedbackReminder Key = "notice.topic.feedback_reminder"
+	NoticeFeedbackOpen          Key = "notice.feedback_open"
+	NoticeFeedbackOpenOne       Key = "notice.feedback_open.one"
 )
 
 func init() {
@@ -43,6 +48,9 @@ var evaluationCatalogs = map[Locale]map[Key]string{
 		NoticeCompletionsOpen:          "{n} Abschlüsse offen: {module} (Epoche {epoch})",
 		NoticeCompletionsOpenOne:       "1 Abschluss offen: {module} (Epoche {epoch})",
 		NoticeSelfCompletionOpen:       "1 Abschluss offen: Selbstmodul «{module}» von {student} (Epoche {epoch})",
+		NoticeTopicFeedbackReminder:    "Erinnerung an offene Rückmeldungen",
+		NoticeFeedbackOpen:             "{n} Rückmeldungen offen: {module} (Epoche {epoch})",
+		NoticeFeedbackOpenOne:          "1 Rückmeldung offen: {module} (Epoche {epoch})",
 	},
 	FrCH: {
 		NoticeTopicCompletionReminder:  "Rappel des validations en suspens",
@@ -56,6 +64,9 @@ var evaluationCatalogs = map[Locale]map[Key]string{
 		NoticeCompletionsOpen:          "{n} validations en suspens : {module} (époque {epoch})",
 		NoticeCompletionsOpenOne:       "1 validation en suspens : {module} (époque {epoch})",
 		NoticeSelfCompletionOpen:       "1 validation en suspens : module personnel « {module} » de {student} (époque {epoch})",
+		NoticeTopicFeedbackReminder:    "Rappel des retours en suspens",
+		NoticeFeedbackOpen:             "{n} retours en suspens : {module} (époque {epoch})",
+		NoticeFeedbackOpenOne:          "1 retour en suspens : {module} (époque {epoch})",
 	},
 	ItCH: {
 		NoticeTopicCompletionReminder:  "Promemoria delle conclusioni aperte",
@@ -69,6 +80,9 @@ var evaluationCatalogs = map[Locale]map[Key]string{
 		NoticeCompletionsOpen:          "{n} conclusioni aperte: {module} (epoca {epoch})",
 		NoticeCompletionsOpenOne:       "1 conclusione aperta: {module} (epoca {epoch})",
 		NoticeSelfCompletionOpen:       "1 conclusione aperta: modulo personale «{module}» di {student} (epoca {epoch})",
+		NoticeTopicFeedbackReminder:    "Promemoria dei riscontri aperti",
+		NoticeFeedbackOpen:             "{n} riscontri aperti: {module} (epoca {epoch})",
+		NoticeFeedbackOpenOne:          "1 riscontro aperto: {module} (epoca {epoch})",
 	},
 	En: {
 		NoticeTopicCompletionReminder:  "Reminder of open completions",
@@ -82,5 +96,8 @@ var evaluationCatalogs = map[Locale]map[Key]string{
 		NoticeCompletionsOpen:          "{n} completions open: {module} (epoch {epoch})",
 		NoticeCompletionsOpenOne:       "1 completion open: {module} (epoch {epoch})",
 		NoticeSelfCompletionOpen:       "1 completion open: self module “{module}” of {student} (epoch {epoch})",
+		NoticeTopicFeedbackReminder:    "Reminder of open feedback",
+		NoticeFeedbackOpen:             "{n} feedback entries open: {module} (epoch {epoch})",
+		NoticeFeedbackOpenOne:          "1 feedback entry open: {module} (epoch {epoch})",
 	},
 }

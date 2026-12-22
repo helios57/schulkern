@@ -459,6 +459,8 @@ export interface SelfModuleCompletion {
     | undefined;
   /** True for the student's coach and the school admin. */
   canRecord: boolean;
+  /** True when the student's level gets a feedback instead of completions (slice 2F.12): her self modules have none. */
+  feedbackLevel: boolean;
 }
 
 /** Asks to record the completion of an approved self module. */
@@ -2958,7 +2960,15 @@ export const GetSelfModuleCompletionRequest: MessageFns<GetSelfModuleCompletionR
 };
 
 function createBaseSelfModuleCompletion(): SelfModuleCompletion {
-  return { selfModuleId: "", status: 0, comment: "", recordedByName: "", recordedOn: undefined, canRecord: false };
+  return {
+    selfModuleId: "",
+    status: 0,
+    comment: "",
+    recordedByName: "",
+    recordedOn: undefined,
+    canRecord: false,
+    feedbackLevel: false,
+  };
 }
 
 export const SelfModuleCompletion: MessageFns<SelfModuleCompletion> = {
@@ -2980,6 +2990,9 @@ export const SelfModuleCompletion: MessageFns<SelfModuleCompletion> = {
     }
     if (message.canRecord !== false) {
       writer.uint32(48).bool(message.canRecord);
+    }
+    if (message.feedbackLevel !== false) {
+      writer.uint32(56).bool(message.feedbackLevel);
     }
     return writer;
   },
@@ -3045,6 +3058,14 @@ export const SelfModuleCompletion: MessageFns<SelfModuleCompletion> = {
             message.canRecord = reader.bool();
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.feedbackLevel = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3081,6 +3102,11 @@ export const SelfModuleCompletion: MessageFns<SelfModuleCompletion> = {
         : isSet(object.can_record)
         ? globalThis.Boolean(object.can_record)
         : false,
+      feedbackLevel: isSet(object.feedbackLevel)
+        ? globalThis.Boolean(object.feedbackLevel)
+        : isSet(object.feedback_level)
+        ? globalThis.Boolean(object.feedback_level)
+        : false,
     };
   },
 
@@ -3104,6 +3130,9 @@ export const SelfModuleCompletion: MessageFns<SelfModuleCompletion> = {
     if (message.canRecord !== false) {
       obj.canRecord = message.canRecord;
     }
+    if (message.feedbackLevel !== false) {
+      obj.feedbackLevel = message.feedbackLevel;
+    }
     return obj;
   },
 
@@ -3120,6 +3149,7 @@ export const SelfModuleCompletion: MessageFns<SelfModuleCompletion> = {
       ? LocalDate.fromPartial(object.recordedOn)
       : undefined;
     message.canRecord = object.canRecord ?? false;
+    message.feedbackLevel = object.feedbackLevel ?? false;
     return message;
   },
 };

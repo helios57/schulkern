@@ -1,60 +1,63 @@
-<section class="sk-card sk-vstack" aria-labelledby="sc-title" data-e2e="selfcmp.panel">
-  <div class="sk-cluster">
-    <h2 class="sk-h3" id="sc-title">{{ i18n.t('epochs.scmp.title') }}</h2>
-    <span
-      skChip
-      [tone]="data()?.status === st.COMPLETION_STATUS_UNSPECIFIED ? 'warn' : 'neutral'"
-      data-e2e="selfcmp.state"
-      >{{ stateText() }}</span
-    >
-  </div>
-  @if (failed()) {
-    <p class="sk-error" role="alert" data-e2e="selfcmp.failed">
-      <sk-icon name="alert" />{{ i18n.t('epochs.tm.failed') }}
-    </p>
-  }
-  @if (by()) {
-    <p class="sk-xs sk-muted sk-m0 sk-num" data-e2e="selfcmp.by">{{ by() }}</p>
-  }
-  @if (canRecord()) {
-    <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('epochs.scmp.title')">
-      <button
-        type="button"
-        [attr.aria-pressed]="choice() === st.COMPLETION_STATUS_COMPLETED"
-        (click)="pick(st.COMPLETION_STATUS_COMPLETED)"
-        data-e2e="selfcmp.yes"
-      >
-        <sk-icon name="check" />{{ i18n.t('epochs.cmp.yes') }}
-      </button>
-      <button
-        type="button"
-        [attr.aria-pressed]="choice() === st.COMPLETION_STATUS_NOT_COMPLETED"
-        (click)="pick(st.COMPLETION_STATUS_NOT_COMPLETED)"
-        data-e2e="selfcmp.no"
-      >
-        <sk-icon name="close" />{{ i18n.t('epochs.cmp.no') }}
-      </button>
-    </div>
-    <sk-field [label]="i18n.t('epochs.cmp.comment')">
-      <textarea skInput rows="3" [value]="comment()" (input)="typed($event)" data-e2e="selfcmp.comment"></textarea>
-    </sk-field>
-    <p class="sk-xs sk-muted sk-m0">{{ i18n.t('epochs.scmp.effect') }}</p>
+<!-- A student on a feedback level has no completion of her self module (slice 2F.12). -->
+@if (!data()?.feedbackLevel) {
+  <section class="sk-card sk-vstack" aria-labelledby="sc-title" data-e2e="selfcmp.panel">
     <div class="sk-cluster">
-      <span class="sk-sm sk-muted sk-num" role="status" data-e2e="selfcmp.status">{{ status() }}</span>
-      <button
-        type="button"
-        class="sk-btn sk-btn--primary"
-        [disabled]="saving()"
-        (click)="save()"
-        data-e2e="selfcmp.save"
+      <h2 class="sk-h3" id="sc-title">{{ i18n.t('epochs.scmp.title') }}</h2>
+      <span
+        skChip
+        [tone]="data()?.status === st.COMPLETION_STATUS_UNSPECIFIED ? 'warn' : 'neutral'"
+        data-e2e="selfcmp.state"
+        >{{ stateText() }}</span
       >
-        {{ i18n.t('epochs.scmp.save') }}
-      </button>
     </div>
-  } @else {
-    <p class="sk-sm sk-m0" data-e2e="selfcmp.readonly">{{ i18n.t('epochs.scmp.readonly') }}</p>
-    @if (data()?.comment) {
-      <p class="sk-sm sk-pre sk-m0" data-e2e="selfcmp.comment.read">{{ data()?.comment }}</p>
+    @if (failed()) {
+      <p class="sk-error" role="alert" data-e2e="selfcmp.failed">
+        <sk-icon name="alert" />{{ i18n.t('epochs.tm.failed') }}
+      </p>
     }
-  }
-</section>
+    @if (by()) {
+      <p class="sk-xs sk-muted sk-m0 sk-num" data-e2e="selfcmp.by">{{ by() }}</p>
+    }
+    @if (canRecord()) {
+      <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('epochs.scmp.title')">
+        <button
+          type="button"
+          [attr.aria-pressed]="choice() === st.COMPLETION_STATUS_COMPLETED"
+          (click)="pick(st.COMPLETION_STATUS_COMPLETED)"
+          data-e2e="selfcmp.yes"
+        >
+          <sk-icon name="check" />{{ i18n.t('epochs.cmp.yes') }}
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="choice() === st.COMPLETION_STATUS_NOT_COMPLETED"
+          (click)="pick(st.COMPLETION_STATUS_NOT_COMPLETED)"
+          data-e2e="selfcmp.no"
+        >
+          <sk-icon name="close" />{{ i18n.t('epochs.cmp.no') }}
+        </button>
+      </div>
+      <sk-field [label]="i18n.t('epochs.cmp.comment')">
+        <textarea skInput rows="3" [value]="comment()" (input)="typed($event)" data-e2e="selfcmp.comment"></textarea>
+      </sk-field>
+      <p class="sk-xs sk-muted sk-m0">{{ i18n.t('epochs.scmp.effect') }}</p>
+      <div class="sk-cluster">
+        <span class="sk-sm sk-muted sk-num" role="status" data-e2e="selfcmp.status">{{ status() }}</span>
+        <button
+          type="button"
+          class="sk-btn sk-btn--primary"
+          [disabled]="saving()"
+          (click)="save()"
+          data-e2e="selfcmp.save"
+        >
+          {{ i18n.t('epochs.scmp.save') }}
+        </button>
+      </div>
+    } @else {
+      <p class="sk-sm sk-m0" data-e2e="selfcmp.readonly">{{ i18n.t('epochs.scmp.readonly') }}</p>
+      @if (data()?.comment) {
+        <p class="sk-sm sk-pre sk-m0" data-e2e="selfcmp.comment.read">{{ data()?.comment }}</p>
+      }
+    }
+  </section>
+}

@@ -79,6 +79,20 @@ describe('the texts of the audit trail', () => {
     expect(text.change({ ...change, before: 'x' })).toContain('"before":"people.audit.reminders.none"');
   });
 
+  it('names the changed evaluations of the levels in words (slice 2F.12)', () => {
+    const change = entry({
+      action: 'SETTINGS_CHANGED',
+      override: false,
+      field: 'level_evaluations',
+      before: '[{"level":"Mittelstufe","mode":"COMPLETION_SHEET"}]',
+      after: '[{"level":"Mittelstufe","mode":"FEEDBACK_YEAR_REPORT"}]',
+    });
+    expect(text.change(change)).toBe(
+      'people.audit.evaluation{"before":"Mittelstufe: people.audit.evaluation.sheet","after":"Mittelstufe: people.audit.evaluation.year"}',
+    );
+    expect(text.change({ ...change, before: 'x' })).toContain('"before":""');
+  });
+
   it('names the epochs of a series before and after, none as people.none (slice 2D.22)', () => {
     const change = entry({
       action: 'SETTINGS_CHANGED',

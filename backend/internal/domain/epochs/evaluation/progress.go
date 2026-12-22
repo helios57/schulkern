@@ -29,7 +29,7 @@ func findEpoch(ctx context.Context, db catalog.DB, id string) (catalog.Epoch, er
 
 // progressOf reads how far the completions of the student's epoch are.
 func progressOf(ctx context.Context, db catalog.DB, now time.Time, student string, e catalog.Epoch) (*epochsv1.CompletionProgress, error) {
-	list, err := modulesOf(ctx, db, e.ID, student)
+	list, err := completionsOf(ctx, db, now, e, student)
 	if err != nil {
 		return nil, err
 	}
@@ -123,6 +123,13 @@ func (s *Service) NotifyParents(ctx context.Context, req *epochsv1.NotifyParents
 		if err != nil {
 			return err
 		}
+		modes, err := ModesIn(ctx, tx, now, e, student)
+		if err != nil {
+			return err
+		}
+		if modes.Feedback(student) {
+			return status.Error(codes.FailedPrecondition, "feedback_level")
+		}
 		planID, told, err := s.lockPlan(ctx, tx, now, student, e.ID)
 		if err != nil {
 			return err
@@ -130,7 +137,7 @@ func (s *Service) NotifyParents(ctx context.Context, req *epochsv1.NotifyParents
 		if told.parents {
 			return status.Error(codes.FailedPrecondition, "already_sent")
 		}
-		list, err := modulesOf(ctx, tx, e.ID, student)
+		list, err := completionsOf(ctx, tx, now, e, student)
 		if err != nil {
 			return err
 		}

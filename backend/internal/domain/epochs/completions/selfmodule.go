@@ -29,6 +29,8 @@ import (
 type selfFacts struct {
 	student, epoch, title string
 	records               bool
+	// feedback: the student is on a feedback level, so her self modules have no completion (slice 2F.12).
+	feedback bool
 }
 
 // selfFactsOf reads an APPROVED self module; NOT_FOUND "self_module" for any other.
@@ -41,12 +43,25 @@ func selfFactsOf(ctx context.Context, db catalog.DB, p session.Principal, now ti
 	if errors.Is(err, pgx.ErrNoRows) {
 		return f, status.Error(codes.NotFound, "self_module")
 	}
+	if err != nil {
+		return f, err
+	}
 	f.records = p.Roles.Has(authz.RoleSchoolAdmin) || (coach != nil && *coach == p.UserID)
-	return f, err
+	switch err := refuseFeedbackLevel(ctx, db, now, f.epoch, f.student); status.Code(err) {
+	case codes.OK:
+	case codes.FailedPrecondition:
+		f.feedback = true
+	default:
+		return f, err
+	}
+	return f, nil
 }
 
 func selfView(ctx context.Context, db catalog.DB, f selfFacts, id string) (*epochsv1.SelfModuleCompletion, error) {
-	out := &epochsv1.SelfModuleCompletion{SelfModuleId: id, CanRecord: f.records}
+	out := &epochsv1.SelfModuleCompletion{SelfModuleId: id, CanRecord: f.records && !f.feedback, FeedbackLevel: f.feedback}
+	if f.feedback {
+		return out, nil
+	}
 	var st string
 	var at *time.Time
 	err := db.QueryRow(ctx, `
@@ -122,6 +137,9 @@ func (s *Service) RecordSelfModuleCompletion(ctx context.Context, req *epochsv1.
 		}
 		if !f.records {
 			return status.Error(codes.PermissionDenied, "self_module")
+		}
+		if f.feedback {
+			return status.Error(codes.FailedPrecondition, "feedback_level")
 		}
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('completions:' || $1))`, id); err != nil {
 			return err

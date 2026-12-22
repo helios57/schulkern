@@ -17,6 +17,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -108,6 +109,12 @@ func (y *year) blocks(ctx context.Context, siteIDs map[string]string) error {
 	levelIDs := map[string]string{}
 	for _, l := range saved {
 		levelIDs[l.Name] = l.ID
+	}
+	// The feedback levels of the demo (slice 2F.12; REQ-TECH-QA-012); the others keep the completion sheets, the default.
+	for name, mode := range DemoEvaluations {
+		if err := evaluation.SetLevel(ctx, y.tx, y.now, "", levelIDs[name], mode); err != nil {
+			return fmt.Errorf("evaluation of %s: %w", name, err)
+		}
 	}
 	save := func(g GridDef, day func(int) []GridWindow) (string, error) {
 		id, _, err := settings.SaveGrid(ctx, y.tx, settings.Grid{Name: g.Name, SiteID: siteIDs[g.Site], LevelID: levelIDs[g.Level]})

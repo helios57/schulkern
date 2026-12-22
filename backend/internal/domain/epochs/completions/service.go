@@ -148,7 +148,7 @@ func view(ctx context.Context, db catalog.DB, p session.Principal, now time.Time
 	if err != nil {
 		return nil, err
 	}
-	out.Rows, err = pgx.CollectRows(found, func(r pgx.CollectableRow) (*epochsv1.CompletionRow, error) {
+	all, err := pgx.CollectRows(found, func(r pgx.CollectableRow) (*epochsv1.CompletionRow, error) {
 		var row epochsv1.CompletionRow
 		var st string
 		var tests, tasks, required *int16
@@ -194,7 +194,43 @@ func view(ctx context.Context, db catalog.DB, p session.Principal, now time.Time
 		}
 		return &row, nil
 	})
-	return out, err
+	if err != nil {
+		return nil, err
+	}
+	// A participant on a feedback level has no sheet (slice 2F.12; REQ-CUST-ACAD-051): she is in the tab *Rückmeldung*.
+	students := make([]string, len(all))
+	for i, r := range all {
+		students[i] = r.StudentId
+	}
+	modes, err := evaluation.ModesIn(ctx, db, now, e, students...)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range all {
+		if !modes.Feedback(r.StudentId) {
+			out.Rows = append(out.Rows, r)
+		}
+	}
+	return out, nil
+}
+
+// refuseFeedbackLevel answers FAILED_PRECONDITION "feedback_level" when one of the students gets a feedback in the epoch instead of a
+// completion.
+func refuseFeedbackLevel(ctx context.Context, db catalog.DB, now time.Time, epochID string, students ...string) error {
+	e, err := catalog.Find(ctx, db, epochID)
+	if err != nil {
+		return err
+	}
+	modes, err := evaluation.ModesIn(ctx, db, now, e, students...)
+	if err != nil {
+		return err
+	}
+	for _, s := range students {
+		if modes.Feedback(s) {
+			return status.Error(codes.FailedPrecondition, "feedback_level")
+		}
+	}
+	return nil
 }
 
 // goalsOf is the learning goals of a sheet: the saved ones with their rating, else the module's current goals, unrated.
@@ -251,6 +287,9 @@ func (s *Service) GetCompletionSheet(ctx context.Context, req *epochsv1.GetCompl
 		if r.StudentId == req.GetStudentId() {
 			return &epochsv1.GetCompletionSheetResponse{OfferingId: v.OfferingId, Row: r, PassPercent: v.PassPercent, CanRecord: v.CanRecord, ReadOnly: v.ReadOnly}, nil
 		}
+	}
+	if err := refuseFeedbackLevel(ctx, s.db, s.clock.Now(), f.epochID, req.GetStudentId()); err != nil {
+		return nil, s.done("reading the evaluation of a student", err)
 	}
 	return nil, status.Error(codes.NotFound, "student")
 }
@@ -486,6 +525,9 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 		}
 		people, err := participants(ctx, tx, offering)
 		if err != nil {
+			return err
+		}
+		if err := refuseFeedbackLevel(ctx, tx, now, f.epochID, ids...); err != nil {
 			return err
 		}
 		type change struct {

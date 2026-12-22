@@ -87,8 +87,8 @@ func (s *Service) onItsDay(kind string, run func(context.Context, pgx.Tx, time.T
 
 func (s *Service) reminderJob(kind string) jobs.Handler { return s.onItsDay(kind, s.remind) }
 
-// remind tells each teacher of an offering with participants without a status how many are open, one notice per offering, and the coach of
-// each approved self module without a completion. Nobody else is told, and a teacher with nothing open gets nothing. Two reminders
+// remind tells each teacher of an offering with participants without a status, or on a feedback level without personal sentences, how many
+// are open, one notice per offering and kind, and the coach of each approved self module without a completion. Nobody else is told, and a teacher with nothing open gets nothing. Two reminders
 // whose days fall together are one.
 func (s *Service) remind(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.Epoch) error {
 	var today int
@@ -99,13 +99,14 @@ func (s *Service) remind(ctx context.Context, tx pgx.Tx, now time.Time, e catalo
 	if today > 1 {
 		return nil
 	}
-	list, err := modulesOf(ctx, tx, e.ID, "")
+	list, err := evaluatedModules(ctx, tx, now, e, "")
 	if err != nil {
 		return err
 	}
 	type offering struct {
 		id, title string
-		open      int
+		// open sheets and missing sentences: an offering with children of both kinds gets a notice for each.
+		open, missing int
 	}
 	var offerings []*offering
 	var selves []module
@@ -124,7 +125,11 @@ func (s *Service) remind(ctx context.Context, tx pgx.Tx, now time.Time, e catalo
 			byID[m.offering] = o
 			offerings = append(offerings, o)
 		}
-		o.open++
+		if m.feedback {
+			o.missing++
+		} else {
+			o.open++
+		}
 	}
 	slices.SortFunc(offerings, func(a, b *offering) int { return cmp.Or(cmp.Compare(a.title, b.title), cmp.Compare(a.id, b.id)) })
 	b := notify.NewBatch("", now)
@@ -139,9 +144,17 @@ func (s *Service) remind(ctx context.Context, tx pgx.Tx, now time.Time, e catalo
 			return err
 		}
 		for _, t := range teachers {
-			if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindCompletionsOpen, SubjectKind: notify.SubjectAccount, SubjectID: t, RelatedID: o.id,
-				Params: notify.Params{Before: number, After: o.title, Message: strconv.Itoa(o.open)}}, t); err != nil {
-				return err
+			for _, n := range []struct {
+				kind  string
+				count int
+			}{{KindCompletionsOpen, o.open}, {KindFeedbackOpen, o.missing}} {
+				if n.count == 0 {
+					continue
+				}
+				if _, err := b.Add(ctx, tx, notify.Notice{Kind: n.kind, SubjectKind: notify.SubjectAccount, SubjectID: t, RelatedID: o.id,
+					Params: notify.Params{Before: number, After: o.title, Message: strconv.Itoa(n.count)}}, t); err != nil {
+					return err
+				}
 			}
 		}
 	}
@@ -168,7 +181,7 @@ func (s *Service) firstDay(ctx context.Context, tx pgx.Tx, now time.Time, e cata
 	if _, err := tx.Exec(ctx, `SELECT 1 FROM epoch_plans WHERE epoch_id = $1::uuid ORDER BY plan_id FOR UPDATE`, e.ID); err != nil {
 		return err
 	}
-	list, err := modulesOf(ctx, tx, e.ID, "")
+	list, err := completionsOf(ctx, tx, now, e, "")
 	if err != nil {
 		return err
 	}

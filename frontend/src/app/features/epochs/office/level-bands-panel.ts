@@ -13,6 +13,7 @@ import { Icon } from '../../../ui/icon';
 import { epochsDictionary } from '../epochs.i18n';
 import { lowest, rangesText } from './level-bands';
 import { LevelBandsApi } from './level-bands.api';
+import { LevelEvaluationPanel } from './level-evaluation';
 
 /** The most bands a level has. */
 const MAX_BANDS = 3;
@@ -25,7 +26,7 @@ const MAX_BANDS = 3;
  */
 @Component({
   selector: 'sk-level-bands-panel',
-  imports: [Button, Chip, Field, Icon, Input, SaveNote],
+  imports: [Button, Chip, Field, Icon, Input, SaveNote, LevelEvaluationPanel],
   templateUrl: './level-bands-panel.html',
   providers: [LevelBandsApi],
   changeDetection: ChangeDetectionStrategy.OnPush,

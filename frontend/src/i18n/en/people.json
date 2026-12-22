@@ -886,5 +886,9 @@
   "audit.reminders.none": "none",
   "audit.reminders.1": "{a} days after the closing week",
   "audit.reminders.2": "{b} days after that",
-  "audit.reminders.3": "{c} days before the next epoch"
+  "audit.reminders.3": "{c} days before the next epoch",
+  "audit.evaluation": "Evaluation of the levels: {after} (before {before})",
+  "audit.evaluation.sheet": "completion sheet",
+  "audit.evaluation.feedback": "feedback",
+  "audit.evaluation.year": "feedback, in the year report"
 }

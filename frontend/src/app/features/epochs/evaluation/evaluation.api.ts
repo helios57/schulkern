@@ -5,6 +5,10 @@ import {
   CompletionProgress,
   CompletionReminders,
   EvaluationServiceDefinition,
+  FeedbackEntry,
+  GetStudentFeedbackResponse,
+  LevelEvaluation,
+  OfferingFeedback,
 } from '../../../../gen/schulkern/epochs/v1/evaluation';
 import { EventStream } from '../../../core/rpc/events';
 
@@ -14,11 +18,14 @@ const EVENTS = [
   'schulkern.epochs.v1.PlanChanged',
   'schulkern.epochs.v1.CompletionProgressChanged',
   'schulkern.epochs.v1.CompletionRemindersChanged',
+  'schulkern.epochs.v1.LevelEvaluationsChanged',
+  'schulkern.epochs.v1.OfferingFeedbackChanged',
 ];
 
 /**
  * What follows the completions of an epoch (slice 2F.10; REQ-CUST-ACAD-018): the reminders of open completions as a setting of the
- * school, how far the completions of a coachee's epoch are and *Eltern benachrichtigen*. `changes` moves with every event that may
+ * school, how far the completions of a coachee's epoch are and *Eltern benachrichtigen*; the evaluation of each level and the feedback of
+ * an offering (slice 2F.12; REQ-CUST-ACAD-051). `changes` moves with every event that may
  * change an answer and every reload the stream asks for, so the screens load again ("live").
  */
 @Injectable()
@@ -64,5 +71,59 @@ export class EvaluationApi {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.notifyParents, { idempotencyKey, studentId, epochId }),
     ).then((r) => r.progress!);
+  }
+
+  /** Every level with its evaluation, in the order of the grades. */
+  levels(): Promise<LevelEvaluation[]> {
+    return firstValueFrom(this.transport.request(this.service, this.service.methods.listLevelEvaluations, {})).then(
+      (r) => r.levels,
+    );
+  }
+
+  /** Saves the evaluation of some levels in one step; every level after the save and when the server saved it. */
+  saveLevels(
+    idempotencyKey: string,
+    levels: LevelEvaluation[],
+  ): Promise<{ levels: LevelEvaluation[]; savedAt: Date | undefined }> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.saveLevelEvaluation, { idempotencyKey, levels }),
+    ).then((r) => ({ levels: r.levels, savedAt: r.savedAt }));
+  }
+
+  /** Whether the student ("" for the caller's own record) has *Abschlüsse*; false on a feedback level. */
+  hasCompletions(studentId: string): Promise<boolean> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.getMyEvaluation, { studentId }),
+    ).then((r) => r.completions);
+  }
+
+  /** The feedback of an offering. */
+  feedback(offeringId: string): Promise<OfferingFeedback> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.getOfferingFeedback, { offeringId }),
+    ).then((r) => r.feedback!);
+  }
+
+  /** Saves the general part (undefined leaves it) and the sentences of some participants. */
+  saveFeedback(
+    offeringId: string,
+    generalText: string | undefined,
+    entries: FeedbackEntry[],
+  ): Promise<OfferingFeedback> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.saveOfferingFeedback, {
+        idempotencyKey: crypto.randomUUID(),
+        offeringId,
+        generalText,
+        entries,
+      }),
+    ).then((r) => r.feedback!);
+  }
+
+  /** The feedback of the offerings a student attends in an epoch. */
+  studentFeedback(studentId: string, epochId: string): Promise<GetStudentFeedbackResponse> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.getStudentFeedback, { studentId, epochId }),
+    );
   }
 }
