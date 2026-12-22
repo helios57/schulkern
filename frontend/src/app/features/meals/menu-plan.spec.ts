@@ -25,7 +25,9 @@ const curry = MenuDish.fromPartial({ day: day(17), menu: MealMenu.MEAL_MENU_VEGE
 describe('the weekly menu', () => {
   it('tells a missing declaration apart from a dish without allergens', () => {
     expect(allergensText(i18n, curry)).toBe('menuplan.undeclared');
-    expect(allergensText(i18n, { declared: true, allergens: [] })).toBe('menuplan.contains{"names":"menuplan.noneListed"}');
+    expect(allergensText(i18n, { declared: true, allergens: [] })).toBe(
+      'menuplan.contains{"names":"menuplan.noneListed"}',
+    );
     const two = [Allergen.ALLERGEN_GROUP_5, Allergen.ALLERGEN_GROUP_9];
     expect(allergensText(i18n, { declared: true, allergens: two })).toBe(
       'menuplan.contains{"names":"allergen.5, allergen.9"}',
