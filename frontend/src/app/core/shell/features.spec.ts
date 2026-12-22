@@ -80,7 +80,7 @@ describe('feature routes', () => {
     return { harness, store, loads: () => loads, asked: () => asked };
   }
 
-  it('knows the epochs feature under /modules, /plan, /coachees, /reports and /surveys, the half-days under /half-days', () => {
+  it('knows the epochs feature under /modules, /plan, /coachees, /reports and /surveys, the half-days under /half-days, the communication under /post', () => {
     expect(Object.keys(featureCatalog)).toEqual([
       'modules',
       'plan',
@@ -89,9 +89,11 @@ describe('feature routes', () => {
       'reports',
       'surveys',
       'exports',
+      'post',
     ]);
     expect(featureCatalog['half-days']?.feature).toBe('schedules');
     expect(featureCatalog['plan']?.feature).toBe('epochs');
+    expect(featureCatalog['post']?.feature).toBe('comm');
     expect(featureCatalog['modules']?.feature).toBe('epochs');
     expect(featureRoutes().map((r) => r.path)).toEqual([
       'modules',
@@ -101,6 +103,7 @@ describe('feature routes', () => {
       'reports',
       'surveys',
       'exports',
+      'post',
     ]);
   });
 
@@ -153,7 +156,7 @@ describe('feature routes', () => {
           provideRouter([...featureRoutes(areas), { path: '**', component: FallbackPage }]),
         ],
       });
-      TestBed.inject(SessionStore).me.set(whoAmI(['epochs', 'schedules'], role));
+      TestBed.inject(SessionStore).me.set(whoAmI([...new Set(Object.values(featureCatalog).map((entry) => entry.feature))], role));
       const harness = await RouterTestingHarness.create();
       for (const url of [`/${area}`, `/${area}/no/such/page`]) {
         await harness.navigateByUrl(url);

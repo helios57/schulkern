@@ -160,6 +160,19 @@ var reads = map[string]bool{
 	"/schulkern.epochs.v1.ReportService/GetCoachStatistics":              true,
 	"/schulkern.epochs.v1.ReportService/GetSchoolStatistics":             true,
 	"/schulkern.epochs.v1.ReportService/ListTeacherYear":                 true,
+	"/schulkern.comm.v1.AnnouncementService/ListAnnouncements":           true,
+	"/schulkern.comm.v1.AnnouncementService/GetAnnouncement":             true,
+	"/schulkern.comm.v1.AnnouncementService/GetAnnouncementForm":         true,
+	"/schulkern.comm.v1.AnnouncementService/CountAudience":               true,
+	"/schulkern.comm.v1.AnnouncementService/ListRegistrations":           true,
+	"/schulkern.comm.v1.AnnouncementService/GetReadReceipts":             true,
+	"/schulkern.comm.v1.AnnouncementService/ExportRegistrations":         true,
+	"/schulkern.comm.v1.ConferenceService/ListFamilyConferences":         true,
+	"/schulkern.comm.v1.ConferenceService/ListTeacherConferences":        true,
+	"/schulkern.comm.v1.ConferenceService/GetConferenceForm":             true,
+	"/schulkern.comm.v1.PhoneListService/GetPhoneList":                   true,
+	"/schulkern.comm.v1.PhoneListService/GetPhoneShare":                  true,
+	"/schulkern.comm.v1.CommSettingsService/GetCommSettings":             true,
 }
 
 // ReadOnlyRPC reports whether the RPC only reads.

@@ -34,9 +34,10 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// Authorization (PROFILES §3, *Soft Rules and Their Owners*): the RPC rule lets teachers and the school admin
-// in (the matrix row); the service decides whose request: the owner of the rule (the coach of the day of the
-// student, the teachers of the offering) and always the school admin. Everyone else gets PERMISSION_DENIED.
+// Authorization (PROFILES §3, *Soft Rules and Their Owners*): the RPC rule lets teachers, the secretary and the school
+// admin in (the matrix row); the service decides whose request: the owner of the rule (the coach of the day of the
+// student, the teachers of the offering, the author of the event, who may be the secretary) and always the school
+// admin. Everyone else gets PERMISSION_DENIED.
 type OverrideServiceClient interface {
 	// The open requests the caller owns (the school admin: all), oldest first; with decided = true the decided
 	// ones of the last 30 days, newest first. student_id and target_id narrow the list to one student's plan or
@@ -89,9 +90,10 @@ func (c *overrideServiceClient) DecideOverrideRequest(ctx context.Context, in *D
 // All implementations must embed UnimplementedOverrideServiceServer
 // for forward compatibility.
 //
-// Authorization (PROFILES §3, *Soft Rules and Their Owners*): the RPC rule lets teachers and the school admin
-// in (the matrix row); the service decides whose request: the owner of the rule (the coach of the day of the
-// student, the teachers of the offering) and always the school admin. Everyone else gets PERMISSION_DENIED.
+// Authorization (PROFILES §3, *Soft Rules and Their Owners*): the RPC rule lets teachers, the secretary and the school
+// admin in (the matrix row); the service decides whose request: the owner of the rule (the coach of the day of the
+// student, the teachers of the offering, the author of the event, who may be the secretary) and always the school
+// admin. Everyone else gets PERMISSION_DENIED.
 type OverrideServiceServer interface {
 	// The open requests the caller owns (the school admin: all), oldest first; with decided = true the decided
 	// ones of the last 30 days, newest first. student_id and target_id narrow the list to one student's plan or

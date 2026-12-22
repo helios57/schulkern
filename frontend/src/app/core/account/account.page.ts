@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { NgComponentOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, Type, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
+import commCss from '../../../styles/comm.css' with { loader: 'file' };
 import {
   AccountServiceDefinition,
   AccountSession,
@@ -20,6 +22,7 @@ import { zurichDay, zurichTime } from '../format/zurich-time';
 import { I18n, I18nKey, Locale } from '../i18n/i18n';
 import { when } from '../notifications/notifications.store';
 import { SessionStore } from '../rpc/session.store';
+import { loadStyles } from '../styles';
 import { School } from '../school';
 import { AccountApi } from './account.api';
 import { CalendarExport } from './calendar-export';
@@ -67,7 +70,18 @@ type Problem = 'too_short' | 'too_long' | 'current_required' | 'sign_in_again' |
  */
 @Component({
   selector: 'sk-account-page',
-  imports: [Button, CalendarExport, Card, Chip, Field, Icon, Input, NotificationChoicePanel, RouterLink],
+  imports: [
+    Button,
+    CalendarExport,
+    Card,
+    Chip,
+    Field,
+    Icon,
+    Input,
+    NgComponentOutlet,
+    NotificationChoicePanel,
+    RouterLink,
+  ],
   providers: [AccountApi],
   templateUrl: './account.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -148,7 +162,20 @@ export class AccountPage {
     }
   });
 
+  /** What the feature comm shows a guardian here (its phone list): loaded only when it is on (slice 8A.10; ADR-24). */
+  private readonly commPanel = signal<Type<unknown> | null>(null);
+  private readonly wantsComm = computed(
+    () => this.session.features().includes('comm') && this.session.view() === Role.ROLE_GUARDIAN,
+  );
+  protected readonly phonePanel = computed(() => (this.wantsComm() ? this.commPanel() : null));
+
   constructor() {
+    effect(() => {
+      if (this.wantsComm() && !untracked(this.commPanel))
+        void Promise.all([import('../../features/comm/phone-share-card'), loadStyles(commCss)]).then(([m]) =>
+          this.commPanel.set(m.PhoneShareCard),
+        );
+    });
     void this.load();
     void this.loadSessions();
   }

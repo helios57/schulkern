@@ -17,6 +17,12 @@
   "for": "Für {student} · {class}",
   "warn.WINDOW_CLOSED": "Einschreibefenster geschlossen",
   "warn.CAPACITY": "Das Angebot ist voll",
+  "kind.late": "Anmeldung nach der Frist",
+  "what.lateOn": "{requester} möchte {student} nach der Frist zu «{module}» anmelden.",
+  "what.lateOff": "{requester} möchte {student} nach der Frist von «{module}» abmelden.",
+  "what.late": "{requester} möchte die Anmeldung von {student} zu «{module}» nach der Frist ändern.",
+  "warn.REGISTRATION_CLOSED": "Anmeldefrist abgelaufen",
+  "owner.author": "Verfasst von {name}",
   "owner.coach": "Coach {name}",
   "owner.teacher": "Lehrperson {name}",
   "owner.admin": "Schuladmin",
@@ -38,7 +44,7 @@
   "result.APPROVED": "Angenommen",
   "result.DECLINED": "Zurückgewiesen",
   "decidedBy": "{name} · {when}: «{reason}»",
-  "superseded": "{when}: Das Angebot ist inzwischen abgesagt, die Anfrage hat sich erledigt.",
+  "superseded": "{when}: Das hat sich inzwischen erledigt, die Anfrage braucht keine Entscheidung mehr.",
   "informed": "Die Person, die gefragt hat, bekommt den Entscheid mit deiner Begründung.",
   "coach.one": "1 Anfrage offen",
   "coach.other": "{n} Anfragen offen",
@@ -52,5 +58,9 @@
   "what.withdrawSelf": "{student} möchte aus «{module}» abgemeldet werden.",
   "kind.cancel": "Angebot absagen",
   "what.cancel": "{requester} möchte «{module}» mit Einschreibungen absagen.",
-  "warn.HAS_ENROLMENTS": "Das Angebot hat Einschreibungen"
+  "warn.HAS_ENROLMENTS": "Das Angebot hat Einschreibungen",
+  "also": "{name} fragt dasselbe an.",
+  "also.reason": "{name} fragt dasselbe an: «{reason}»",
+  "yes": "Ja",
+  "no": "Nein"
 }

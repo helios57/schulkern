@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { GetSelfModuleResponse, SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
+import { Attempt } from '../../../core/rpc/attempt';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
@@ -11,7 +12,7 @@ import { date } from '../teacher/offering-labels';
 import { PlanModel, bound, confirmedHint, epochOver, mayChange, planConfirmed, tenths } from './plan';
 import { PlanApi } from './plan.api';
 import { TimeLogCard } from './time-log';
-import { Attempt, NO_WINDOW, SELF_WORKLOADS, WindowChoice, selfWindows, windowKey, windowOf } from './self-module';
+import { NO_WINDOW, SELF_WORKLOADS, WindowChoice, selfWindows, windowKey, windowOf } from './self-module';
 import { SelfModuleApi } from './self-module.api';
 
 const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];

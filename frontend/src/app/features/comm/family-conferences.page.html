@@ -1,0 +1,78 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1" data-e2e="conferences.title">{{ i18n.t('comm.conferences') }}</h1>
+    <sk-post-tabs />
+  </div>
+</header>
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="conferences.failed">
+    <sk-icon name="alert" />{{ i18n.t('comm.conferences.error.load') }}
+  </p>
+}
+@if (note(); as text) {
+  <div class="sk-row sk-row--info sk-strong sk-cm-wide" role="status" data-e2e="conferences.note">
+    <sk-icon name="check" /><span class="sk-grow">{{ text }}</span>
+  </div>
+}
+@if (error(); as text) {
+  <p class="sk-error" role="alert" data-e2e="conferences.error"><sk-icon name="alert" />{{ text }}</p>
+}
+@if (data(); as d) {
+  @if (d.bookings.length > 0) {
+    <section class="sk-vstack sk-cm-wide" aria-labelledby="cf-mine">
+      <h2 class="sk-h3" id="cf-mine">{{ i18n.t('comm.conferences.mine') }}</h2>
+      <ul class="sk-cm-plain">
+        @for (b of d.bookings; track b.bookingId) {
+          <li class="sk-card sk-cluster" data-e2e="conferences.booking">
+            <span class="sk-grow sk-cm-lines">
+              <span class="sk-strong">{{ title(b) }}</span>
+              <span class="sk-sm sk-muted sk-num">{{ when(b) }}</span>
+              @if (where(b); as text) {
+                <span class="sk-sm sk-muted">{{ text }}</span>
+              }
+            </span>
+            @if (!b.begun && movable(b) && moving() !== b.bookingId) {
+              <button
+                skButton
+                [attr.aria-label]="i18n.t('comm.conferences.move.label', { title: title(b), when: when(b) })"
+                (click)="moving.set(b.bookingId)"
+                data-e2e="conferences.move"
+              >
+                {{ i18n.t('comm.conferences.move') }}
+              </button>
+            }
+            @if (!b.begun) {
+              <button
+                skButton
+                [disabled]="busy() !== ''"
+                [attr.aria-label]="i18n.t('comm.conferences.off.label', { title: title(b), when: when(b) })"
+                (click)="cancel(b)"
+                data-e2e="conferences.cancel"
+              >
+                {{ i18n.t('comm.conferences.off') }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+      <p class="sk-xs sk-muted sk-m0">{{ i18n.t('comm.conferences.mine.help') }}</p>
+    </section>
+  }
+  @for (c of open(); track c.seriesId + c.studentId) {
+    <sk-conference-card
+      class="sk-cm-wide sk-block"
+      [conference]="c"
+      [moving]="moved()"
+      (booked)="done($event)"
+      (stopped)="moving.set('')"
+      (outdated)="load()"
+    />
+  }
+  @if (d.bookings.length === 0 && open().length === 0) {
+    <div class="sk-card sk-empty sk-cm-wide" data-e2e="conferences.empty">
+      <sk-icon name="calendar" />
+      <div class="sk-strong">{{ i18n.t('comm.conferences.none') }}</div>
+      <div>{{ i18n.t('comm.conferences.none.help') }}</div>
+    </div>
+  }
+}

@@ -102,7 +102,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Attendance overview of a class (counts without reasons, anonymous CSV; `REQ-CUST-SAFE-006`) | – | – | – | ◐ responsible adult: own class, else own coachees (`REQ-CUST-SAFE-001`) | ◐ window | R | – | – | – | – | ✓ | – | – | – |
 | Printouts for an outage (`REQ-CUST-OPS-016`) | – | – | – | – | – | ✓ emergency cards with a step-up | ◐ kitchen list | – | – | – | ✓ | – | – | – |
 | Settings of absences, bus, care and roll call | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
-| Announcements: read; send, change, cancel, read receipts and the registration list (author and school admin only) | R | R | R | ◐ send | ◐ urgent | ✓ send | – | ◐ delay notice | ◐ care | – | ✓ | – | – | – |
+| Announcements: read (a teacher those to the whole school, to her class or to her coachees); send, change, cancel, read receipts and the registration list (author and school admin only) | R | R | R | ◐ send | ◐ urgent | ✓ send | – | ◐ delay notice | ◐ care | – | ✓ | – | – | – |
 | Register a child for an event, answer its options (`REQ-CUST-COMM-002`) | ◐ own children (`custody`) | – | – | – | – | – | – | – | – | – | – | – | – | – |
 | Photo consent and consent forms: give, revoke, answer (`REQ-CUST-COMM-013`) | ◐ own children (`consent_authority`) | R own children | – | – (the author sees which tagged child has none) | – | R | – | – | – | – | R | – | – | – |
 | Serial letters: write, preview, send, print | – | – | – | ◐ class teacher: guardians and students of the own class | – | ✓ | – | – | – | – | ✓ | – | – | – |
@@ -306,15 +306,18 @@ Every change, decision, cancellation or override that affects other people write
 | Medication plan entered or changed; a dose not recorded | The care staff on duty, without the child and the drug; a recorded dose: live only; a reminder without an entry within the take-over time: every school admin and the guardians with `custody`, without the medicine; a dose given late or not given: the guardians with `custody`; an emergency medicine given: these guardians and every school admin at once, never with the medicine or the reason |
 | Settings of absences, bus, care and roll call changed | Nobody (audit row) |
 | Substitution set or ended | The substitute and the person replaced |
-| Announcement or event published; reminder to unread households | The guardians of the audience with `custody` or `academic_view` (and its OS students with a login); the reminder only the households that have not opened it |
+| Announcement or event published; reminder to unread households | The guardians of the audience with `custody` or `academic_view` (and its OS students with a login); the reminder only the households that have not opened it. A child who joins the audience of an event that is still to come: its family, with the same notice |
 | Registration for an event entered or changed in time; consent form answered; photo tagged | Live only (the author's list) |
 | Registration after the deadline: asked / decided | The event's author: to-do list live and a notice / the guardians of the child with `custody`, with the reason |
-| Event changed or cancelled | The registered families |
+| Request after the deadline closed by itself (the child is no longer among the recipients, or the guardian may not answer for her any more) | Whoever asked, with the reason, unless she has no link to the child any more; the author's to-do list live |
+| Event changed or cancelled | The registered families and those with an open request after the deadline; without a registration, and when an event that has passed gets a new day, the families of every child it reached who has not left |
+| Letter changed after it was published | Live only: its page says what changed, when and by whom |
 | Message delivered in a thread | The other participants of the thread (after the quiet hours of each; an urgent one the person on duty at once) |
 | Out-of-office set, changed or ended | The delegate (and the teacher at the end); guardians get the auto-reply once per thread |
 | The school's quiet hours changed | Teachers without own hours |
-| Conference slots published | The guardians who may book |
-| Conference slot changed or cancelled by the teacher / booked, joined or cancelled by a guardian | The guardians booked / the teacher, and on joining the guardian already booked |
+| Conference slots published; a child joins their audience later | The guardians who may book; the teacher, when the office publishes them for her |
+| Conference cancelled (one or a whole day), or a family entered in a slot, by the teacher or the office / booked, joined, moved or cancelled by a guardian | The guardians booked or entered, and the teacher when the office does it / the teacher, and the other guardian of the conference on joining, moving and signing off |
+| The right of a guardian who is booked ends; the child leaves the audience; the teacher leaves | The teacher and the other guardian (one parent does not come any more, without a reason); with nobody left, or without the child or the teacher, the guardians booked and the teacher (cancelled) |
 | Volunteer shift published / changed or cancelled / sign-up or swap / request over the places decided or a household entered by the school admin | All guardians with `custody` / the households signed up / live only / that household, with the reason |
 | Year-end draft lines for missing volunteer hours created; phone number shared or withdrawn | Nobody (the invoice shows the line; the list follows live) |
 | Invoice, credit note, dunning stage, statement of account, payment plan, refund, address confirmed | The debtor of that share only: its guardians with `billing`, a person finance made its debtor with a reason (also an info-only guardian), or the staff member who owes her staff meals; a statement sent by email with the PDF attached goes to each of them |

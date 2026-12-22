@@ -74,6 +74,18 @@ func CoachRelationsAt(ctx context.Context, db Querier, enrolled, today time.Time
 	return r, nil
 }
 
+// OwnCoachees are the students enrolled on the day whose coach the person is herself, by her own assignment or as the class teacher of a
+// student without one. The coachees of a colleague she stands in for are not hers: CoachRelations has them, for what a deputy does.
+func OwnCoachees(ctx context.Context, db Querier, day time.Time, userID string) ([]string, error) {
+	rows, err := db.Query(ctx, `
+		SELECT e.student_id::text FROM student_enrollments e JOIN classes c USING (class_id)
+		WHERE e.active_period @> $2::date AND coalesce(e.coach_user_id, c.class_teacher_user_id) = $1::uuid ORDER BY 1`, userID, day.Format(time.DateOnly))
+	if err != nil {
+		return nil, fmt.Errorf("people: reading the coachees: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
 // coachFacts adds to r the students enrolled today that the user acts as coach for and those of the classes she teaches
 // as class teacher. She acts as coach for a student whose coach she is (the student's own assignment, else the class
 // teacher) or whose coach she stands in for as the deputy of today: the SQL rule acts_as_coach (slice 2D.19), asked with

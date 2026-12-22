@@ -1,0 +1,230 @@
+package comm
+
+import (
+	"context"
+	"slices"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
+)
+
+// KindReminder: the author reminds the households that have not opened the announcement (slice 8A.2; Subject the title).
+const KindReminder = "comm.reminder"
+
+// MarkAnnouncementRead notes that the caller opened an announcement; the first time counts.
+func (s AnnouncementService) MarkAnnouncementRead(ctx context.Context, req *commv1.MarkAnnouncementReadRequest) (*commv1.MarkAnnouncementReadResponse, error) {
+	out := &commv1.MarkAnnouncementReadResponse{}
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return out, s.done("marking an announcement read", pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		now := s.Clock.Now()
+		r, err := s.readerOf(ctx, tx, p, now)
+		if err != nil {
+			return err
+		}
+		a, err := r.readable(ctx, tx, req.GetAnnouncementId(), "")
+		if err != nil || a.state == draft {
+			return err
+		}
+		tag, err := tx.Exec(ctx, `
+			INSERT INTO read_receipts (announcement_id, user_id, first_read_at) VALUES ($1::uuid, $2::uuid, $3) ON CONFLICT DO NOTHING`, a.id, p.UserID, now)
+		if err != nil || tag.RowsAffected() == 0 {
+			return err
+		}
+		return announce(ctx, tx, now, a.id, &commv1.AnnouncementChanged{AnnouncementId: a.id}, []string{p.UserID, a.author}, scopeOffice)
+	}))
+}
+
+// home is a household an announcement reached: its guardians who are told and their children concerned.
+type home struct {
+	guardians, absent, children []string
+	// to are the guardians with access, each with the first of her own children concerned: whom a reminder to her is about.
+	to   []recipient
+	read *time.Time
+}
+
+// counted is the counter of the households with someone who has access.
+func counted(list []*home) (read, of int32) {
+	for _, h := range list {
+		if len(h.to) > 0 {
+			of++
+			if h.read != nil {
+				read++
+			}
+		}
+	}
+	return read, of
+}
+
+// households reads the households the announcements reached, by announcement and in each by the first child's name, with the moment the
+// first of their guardians opened it.
+func households(ctx context.Context, tx pgx.Tx, today time.Time, ids []string) (map[string][]*home, error) {
+	reached := map[string]map[string]bool{} // the students, by announcement
+	names := map[string]string{}
+	rows, err := tx.Query(ctx, `
+		SELECT x.announcement_id::text, student_id::text, s.first_name FROM announcement_students x JOIN students s USING (student_id)
+		WHERE x.announcement_id = ANY($1::uuid[]) AND x.left_on IS NULL`, ids)
+	if err != nil {
+		return nil, err
+	}
+	var id, student, name, user string
+	if _, err := pgx.ForEachRow(rows, []any{&id, &student, &name}, func() error {
+		if reached[id] == nil {
+			reached[id] = map[string]bool{}
+		}
+		reached[id][student], names[student] = true, name
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	guardians, err := told(ctx, tx, today, keys(names))
+	if err != nil {
+		return nil, err
+	}
+	read := map[[2]string]time.Time{}
+	if rows, err = tx.Query(ctx, `SELECT announcement_id::text, user_id::text, first_read_at FROM read_receipts WHERE announcement_id = ANY($1::uuid[])`, ids); err != nil {
+		return nil, err
+	}
+	var at time.Time
+	if _, err := pgx.ForEachRow(rows, []any{&id, &user, &at}, func() error { read[[2]string{id, user}] = at; return nil }); err != nil {
+		return nil, err
+	}
+	out := map[string][]*home{}
+	for id, students := range reached {
+		var here []guardian
+		for _, g := range guardians {
+			if students[g.student] {
+				here = append(here, g)
+			}
+		}
+		key, byKey := homes(here), map[string]*home{}
+		for i, g := range here {
+			h := byKey[key[i]]
+			if h == nil {
+				h = &home{}
+				byKey[key[i]] = h
+				out[id] = append(out[id], h)
+			}
+			switch {
+			case !g.access:
+				if !slices.Contains(h.absent, g.name) {
+					h.absent = append(h.absent, g.name)
+				}
+			case !slices.ContainsFunc(h.to, func(r recipient) bool { return r.user == g.user }):
+				h.to, h.guardians = append(h.to, recipient{user: g.user, student: g.student}), append(h.guardians, g.name)
+				if t, ok := read[[2]string{id, g.user}]; ok && (h.read == nil || t.Before(*h.read)) {
+					h.read = &t
+				}
+			}
+			if n := names[g.student]; !slices.Contains(h.children, n) {
+				h.children = append(h.children, n)
+			}
+		}
+	}
+	return out, nil
+}
+
+// receipts is the counter of the author: which households have opened it, and the last reminder.
+func receipts(ctx context.Context, tx pgx.Tx, today time.Time, id string) (*commv1.ReadReceipts, []*home, error) {
+	all, err := households(ctx, tx, today, []string{id})
+	if err != nil {
+		return nil, nil, err
+	}
+	out, list := &commv1.ReadReceipts{}, all[id]
+	out.Read, out.Reachable = counted(list)
+	for _, h := range list {
+		x := &commv1.HouseholdReceipt{Guardians: h.guardians, Children: h.children, WithoutAccess: h.absent}
+		if h.read != nil {
+			x.ReadAt = timestamppb.New(*h.read)
+		}
+		out.Households = append(out.Households, x)
+	}
+	var last *time.Time
+	if err := tx.QueryRow(ctx, `SELECT max(created_at) FROM comm_sendings WHERE related_id = $1::uuid AND kind = $2`, id, KindReminder).Scan(&last); err != nil {
+		return nil, nil, err
+	}
+	if last != nil {
+		out.RemindedAt = timestamppb.New(*last)
+	}
+	return out, list, nil
+}
+
+// GetReadReceipts reads which households have opened an announcement.
+func (s AnnouncementService) GetReadReceipts(ctx context.Context, req *commv1.GetReadReceiptsRequest) (*commv1.GetReadReceiptsResponse, error) {
+	out := &commv1.GetReadReceiptsResponse{}
+	return out, s.read(ctx, "reading the receipts", func(tx pgx.Tx, p session.Principal, now time.Time) error {
+		a, err := load(ctx, tx, req.GetAnnouncementId(), "")
+		if err != nil {
+			return err
+		}
+		if !a.managedBy(p) {
+			return denied("announcement")
+		}
+		out.Receipts, _, err = receipts(ctx, tx, dayOf(now), a.id)
+		return err
+	})
+}
+
+// RemindUnread reminds the households that have not opened the announcement, every guardian who is told once.
+func (s AnnouncementService) RemindUnread(ctx context.Context, req *commv1.RemindUnreadRequest) (*commv1.RemindUnreadResponse, error) {
+	out := &commv1.RemindUnreadResponse{}
+	return out, s.command(ctx, req.GetIdempotencyKey(), "RemindUnread", out, func(tx pgx.Tx, p session.Principal, now time.Time) error {
+		a, err := load(ctx, tx, req.GetAnnouncementId(), " FOR UPDATE OF a")
+		if err != nil {
+			return err
+		}
+		switch {
+		case !a.managedBy(p):
+			return denied("announcement")
+		case a.state != published:
+			return refused("not_published")
+		case a.overOn(dayOf(now)):
+			return refused("over")
+		}
+		if err := s.follow(ctx, tx, now, a, false); err != nil {
+			return err
+		}
+		_, list, err := receipts(ctx, tx, dayOf(now), a.id)
+		if err != nil {
+			return err
+		}
+		var to []recipient
+		for _, h := range list {
+			if h.read == nil && len(h.to) > 0 {
+				out.Reminded++
+				to = append(to, h.to...)
+			}
+		}
+		if len(to) == 0 {
+			return refused("all_read")
+		}
+		if err := send(ctx, tx, now, p.UserID, KindReminder, a.id, notify.Params{Subject: a.title}, oncePerPerson(to)); err != nil {
+			return err
+		}
+		// A child who joined since gets the event itself, not a reminder of it.
+		if err := s.follow(ctx, tx, now, a, true); err != nil {
+			return err
+		}
+		if out.Receipts, _, err = receipts(ctx, tx, dayOf(now), a.id); err != nil {
+			return err
+		}
+		return announce(ctx, tx, now, a.id, &commv1.AnnouncementChanged{AnnouncementId: a.id}, []string{a.author}, scopeOffice)
+	}, func(tx pgx.Tx, p session.Principal, now time.Time) (err error) {
+		a, err := load(ctx, tx, req.GetAnnouncementId(), "")
+		if err != nil {
+			return err
+		}
+		if !a.managedBy(p) {
+			return denied("announcement")
+		}
+		out.Receipts, _, err = receipts(ctx, tx, dayOf(now), a.id)
+		return err
+	})
+}

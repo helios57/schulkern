@@ -50,6 +50,11 @@ export const featureCatalog: Readonly<Record<string, FeatureEntry>> = {
     feature: 'epochs',
     loadChildren: () => import('../../features/epochs/exports/exports.routes').then((m) => m.exportsRoutes),
   },
+  // *Post* of the comm feature (slice 8A.1): the announcements of the school.
+  post: {
+    feature: 'comm',
+    loadChildren: () => import('../../features/comm/comm.routes').then((m) => m.commRoutes),
+  },
 };
 
 /**

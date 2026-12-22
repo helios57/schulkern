@@ -13,6 +13,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import schedulesCss from '../../../styles/schedules.css' with { loader: 'file' };
+import commCss from '../../../styles/comm.css' with { loader: 'file' };
 import { loadStyles } from '../styles';
 import type { SchoolClass } from '../../../gen/schulkern/core/v1/people';
 import type { SaveSchoolSettingsRequest, SchoolSettings } from '../../../gen/schulkern/core/v1/settings';
@@ -278,6 +279,9 @@ export class SettingsPage {
   /** *Halbtage*, a part of the feature schedules: loaded only when it is on (milestone 5B; UJ-02.S30; ADR-24). */
   protected readonly halfDaysCard = signal<Type<unknown> | null>(null);
 
+  /** *Kommunikation*, the settings of the feature comm: loaded only when it is on (slice 8A.1; ADR-24). */
+  protected readonly commPanel = signal<Type<unknown> | null>(null);
+
   protected readonly calendarCheck = computed(() => checkCalendar(this.calendar()));
   protected readonly calendarErrors = computed<CalendarErrors>(() => this.calendarCheck().errors);
 
@@ -303,6 +307,13 @@ export class SettingsPage {
       if (this.session.features().includes('schedules') && !untracked(this.halfDaysCard)) {
         void Promise.all([import('../../features/schedules/half-days-card'), loadStyles(schedulesCss)]).then(([m]) =>
           this.halfDaysCard.set(m.HalfDaysCard),
+        );
+      }
+    });
+    effect(() => {
+      if (this.session.features().includes('comm') && !untracked(this.commPanel)) {
+        void Promise.all([import('../../features/comm/settings-card'), loadStyles(commCss)]).then(([m]) =>
+          this.commPanel.set(m.CommSettingsCard),
         );
       }
     });

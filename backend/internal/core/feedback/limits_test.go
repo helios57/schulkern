@@ -100,10 +100,10 @@ func TestSend_concurrentSendsNeverPassALimit(t *testing.T) {
 	}
 }
 
-// demo-reset deletes the demo visitors' items older than 7 days and returns their images; after the
-// commit RemoveImages deletes the files no remaining item shows. A file a kept item (here a
+// demo-reset deletes the demo visitors' items older than 7 days and returns their images; some
+// days later RemoveUnused deletes the files no remaining item shows. A file a kept item (here a
 // tester's) also shows stays, and so does every item younger than 7 days with its file.
-func TestDeleteOldDemoItems_andRemoveImages(t *testing.T) {
+func TestDeleteOldDemoItems_andTheirImages(t *testing.T) {
 	s := newSite(t)
 	ctx := context.Background()
 	visitor, tester := s.asDemo(seed.Mirjam), s.as(seed.Karin)
@@ -120,8 +120,10 @@ func TestDeleteOldDemoItems_andRemoveImages(t *testing.T) {
 	var images []string
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
-		deleted, images, err = feedback.DeleteOldDemoItems(ctx, tx, s.clock.Now().Add(-feedback.DemoRetention))
-		return err
+		if deleted, images, err = feedback.DeleteOldDemoItems(ctx, tx, s.clock.Now().Add(-feedback.DemoRetention)); err != nil {
+			return err
+		}
+		return blob.MarkUnused(ctx, tx, s.clock.Now(), images)
 	})
 	if err != nil || deleted != 3 || len(images) != 2 || !(images[0] == sha256Hex(onlyOld) && images[1] == sha256Hex(shared) || images[0] == sha256Hex(shared) && images[1] == sha256Hex(onlyOld)) {
 		t.Fatalf("DeleteOldDemoItems: %d, %v, %v", deleted, images, err)
@@ -129,9 +131,10 @@ func TestDeleteOldDemoItems_andRemoveImages(t *testing.T) {
 	if n := s.count(`SELECT count(*) FROM feedback_items`); n != 2 {
 		t.Fatalf("%d items left, want the tester's and the young one", n)
 	}
-	removed, err := feedback.RemoveImages(ctx, s.pool, s.blobs, images)
+	later := s.clock.Now().Add(blob.Grace)
+	removed, err := s.blobs.RemoveUnused(ctx, s.pool, later)
 	if err != nil || removed != 1 {
-		t.Fatalf("RemoveImages: %d, %v", removed, err)
+		t.Fatalf("RemoveUnused: %d, %v", removed, err)
 	}
 	if _, err := s.blobs.Get(sha256Hex(onlyOld)); err != blob.ErrNotFound {
 		t.Fatalf("the image only deleted items showed: %v", err)
@@ -141,19 +144,9 @@ func TestDeleteOldDemoItems_andRemoveImages(t *testing.T) {
 			t.Fatalf("the %s image: %v", name, err)
 		}
 	}
-	// Nothing to remove is no work; a second run finds the files gone already.
-	if n, err := feedback.RemoveImages(ctx, s.pool, s.blobs, nil); err != nil || n != 0 {
-		t.Fatalf("RemoveImages without images: %d, %v", n, err)
-	}
-	if n, err := feedback.RemoveImages(ctx, s.pool, s.blobs, images); err != nil || n != 1 {
-		t.Fatalf("RemoveImages again: %d, %v", n, err)
-	}
-	// A damaged blob volume fails the removal and says so.
-	if err := s.blobs.Close(); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := feedback.RemoveImages(ctx, s.pool, s.blobs, images); err == nil || !strings.Contains(err.Error(), "removing images") {
-		t.Fatalf("RemoveImages on a closed store: %v", err)
+	// A second run finds nothing left to do.
+	if n, err := s.blobs.RemoveUnused(ctx, s.pool, later); err != nil || n != 0 {
+		t.Fatalf("RemoveUnused again: %d, %v", n, err)
 	}
 }
 

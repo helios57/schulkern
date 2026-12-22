@@ -340,7 +340,8 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	corev1.RegisterOfficeCalendarServiceServer(rpc, ical.NewOffice(calendars, a.jobs.Wake))
 
 	// The enabled features (slice K7): services, jobs, routes, fact handlers, notices, import kinds.
-	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics, HalfDays: &halfdays.Hooks{}}, rpc, a.jobs); err != nil {
+	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics, HalfDays: &halfdays.Hooks{},
+		Blobs: a.blobs, Person: httpapi.PersonOf(sessions, a.log), Wake: a.jobs.Wake}, rpc, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
 	}
 	coreRoutes := routes

@@ -219,6 +219,7 @@ func Feature() feature.Feature {
 			// The dashboard, the person page and a coach move of the people pages (slice 2C.5).
 			if r.People != nil {
 				r.People.AddPlans(plans.Facts{})
+				r.People.AddTaught(plans.Facts{})
 			}
 			return nil
 		},

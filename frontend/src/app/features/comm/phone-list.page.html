@@ -1,0 +1,83 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1" data-e2e="phones.title">{{ i18n.t('comm.phones') }}</h1>
+    <sk-post-tabs />
+  </div>
+</header>
+@if (classes().length > 1) {
+  <div class="sk-seg sk-cm-seg" role="group" [attr.aria-label]="i18n.t('comm.phones.class')">
+    @for (c of classes(); track c.class!.id) {
+      <button
+        type="button"
+        [attr.aria-pressed]="c.class!.id === (data()?.classId || classId())"
+        (click)="classId.set(c.class!.id)"
+        data-e2e="phones.class"
+      >
+        {{ label(c) }}
+      </button>
+    }
+  </div>
+}
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="phones.failed">
+    <sk-icon name="alert" />{{ i18n.t('comm.phones.error.load') }}
+  </p>
+}
+@if (nobody()) {
+  <div class="sk-card sk-empty sk-cm-wide" data-e2e="phones.nobody">
+    <div class="sk-strong">{{ i18n.t('comm.phones.nobody') }}</div>
+    <div>{{ i18n.t('comm.phones.nobody.help') }}</div>
+  </div>
+}
+@if (data(); as d) {
+  @if (!d.offered) {
+    <div class="sk-card sk-empty sk-cm-wide" data-e2e="phones.off">
+      <div class="sk-strong">{{ i18n.t('comm.phones.off') }}</div>
+    </div>
+  } @else {
+    <p class="sk-m0 sk-cm-wide">{{ i18n.t('comm.phones.help') }}</p>
+    <div class="sk-row sk-row--info sk-cm-wide" data-e2e="phones.own">
+      <span class="sk-grow sk-cm-lines"
+        ><span class="sk-strong">{{ i18n.t(d.ownNumber ? 'comm.phones.on' : 'comm.phones.notOn') }}</span
+        ><span class="sk-sm sk-num">{{
+          d.ownNumber ? format(d.ownNumber) : i18n.t('comm.phones.notOn.help')
+        }}</span></span
+      >
+      <a class="sk-btn" routerLink="/account" fragment="phone-list" data-e2e="phones.account">{{
+        i18n.t(d.ownNumber ? 'comm.phones.change' : 'comm.phones.share')
+      }}</a>
+    </div>
+    @if (d.entries.length > 0) {
+      <section class="sk-card sk-vstack sk-cm-wide" [attr.aria-label]="i18n.t('comm.phones')">
+        <div class="sk-cluster">
+          <h2 class="sk-h3 sk-grow" data-e2e="phones.count">{{ count() }}</h2>
+          <span class="sk-xs sk-muted sk-cluster"
+            ><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('comm.live') }}</span
+          >
+        </div>
+        <ul class="sk-cm-homes">
+          @for (e of d.entries; track e.name + e.number) {
+            <li class="sk-cluster sk-cm-slotrow" data-e2e="phones.entry">
+              <span class="sk-grow sk-cm-lines"
+                ><span class="sk-strong">{{ e.own ? i18n.t('comm.phones.you', { name: e.name }) : e.name }}</span
+                ><span class="sk-sm sk-muted">{{ e.children.join(', ') }}</span></span
+              >
+              <a
+                class="sk-btn sk-num"
+                [href]="`tel:${e.number}`"
+                [attr.aria-label]="i18n.t('comm.phones.call', { name: e.name, number: format(e.number) })"
+                data-e2e="phones.call"
+                >{{ format(e.number) }}</a
+              >
+            </li>
+          }
+        </ul>
+      </section>
+    } @else {
+      <div class="sk-card sk-empty sk-cm-wide" data-e2e="phones.empty">
+        <div class="sk-strong">{{ i18n.t('comm.phones.none') }}</div>
+        <div>{{ i18n.t('comm.phones.none.help') }}</div>
+      </div>
+    }
+  }
+}

@@ -1,0 +1,114 @@
+@if (ready()) {
+  <section class="sk-card sk-st-card" aria-labelledby="st-t-comm" data-e2e="settings.comm">
+    <div class="sk-st-head">
+      <h2 class="sk-h3" id="st-t-comm">{{ i18n.t('comm.set.title') }}</h2>
+      @if (settings() && !draft()) {
+        <button
+          skButton
+          variant="ghost"
+          class="sk-st-edit"
+          [attr.aria-label]="i18n.t('comm.set.edit.label')"
+          (click)="open()"
+          data-e2e="settings.comm.edit"
+        >
+          {{ i18n.t('comm.edit') }}
+        </button>
+      }
+    </div>
+    @if (failed()) {
+      <p class="sk-error" role="alert">{{ i18n.t('comm.error.load') }}</p>
+    }
+    @if (draft(); as d) {
+      <form class="sk-form" novalidate (submit)="save($event)">
+        <fieldset class="sk-cm-set">
+          <legend class="sk-label">{{ i18n.t('comm.set.files') }}</legend>
+          <label class="sk-check"
+            ><input
+              type="checkbox"
+              [checked]="d.pdf"
+              (change)="set({ pdf: checked($event) })"
+              data-e2e="settings.comm.pdf"
+            />{{ i18n.t('comm.set.files.pdf') }}</label
+          >
+          <label class="sk-check"
+            ><input
+              type="checkbox"
+              [checked]="d.images"
+              (change)="set({ images: checked($event) })"
+              data-e2e="settings.comm.images"
+            />{{ i18n.t('comm.set.files.images') }}</label
+          >
+          @if (badTypes()) {
+            <p class="sk-error" role="alert"><sk-icon name="alert" />{{ i18n.t('comm.set.error.files') }}</p>
+          }
+        </fieldset>
+        <sk-field
+          [label]="i18n.t('comm.set.size')"
+          [help]="i18n.t('comm.set.size.help')"
+          [error]="badSize() ? i18n.t('comm.set.error.size') : ''"
+        >
+          <input
+            skInput
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [value]="d.megabytes"
+            (input)="set({ megabytes: value($event) })"
+            data-e2e="settings.comm.size"
+          />
+        </sk-field>
+        <label class="sk-switch">
+          <input
+            type="checkbox"
+            [checked]="d.separate"
+            (change)="set({ separate: checked($event) })"
+            data-e2e="settings.comm.separate"
+          /><span></span
+          ><span class="sk-grow sk-cm-lines"
+            ><span class="sk-strong sk-sm">{{ i18n.t('comm.conferences.separate') }}</span
+            ><span class="sk-xs sk-muted">{{ i18n.t('comm.set.separate.help') }}</span></span
+          >
+        </label>
+        <label class="sk-switch">
+          <input
+            type="checkbox"
+            [checked]="d.phoneList"
+            (change)="set({ phoneList: checked($event) })"
+            data-e2e="settings.comm.phones"
+          /><span></span
+          ><span class="sk-grow sk-cm-lines"
+            ><span class="sk-strong sk-sm">{{ i18n.t('comm.phones.offer') }}</span
+            ><span class="sk-xs sk-muted">{{ i18n.t('comm.phones.offer.help') }}</span></span
+          >
+        </label>
+        @if (error(); as text) {
+          <p class="sk-error" role="alert" data-e2e="settings.comm.error"><sk-icon name="alert" />{{ text }}</p>
+          @if (stale()) {
+            <button skButton class="sk-self-start" (click)="reload()" data-e2e="settings.comm.reload">
+              <sk-icon name="refresh" />{{ i18n.t('comm.reload') }}
+            </button>
+          }
+        }
+        <div class="sk-actions">
+          <button skButton (click)="close()" data-e2e="settings.comm.cancel">{{ i18n.t('comm.cancel') }}</button>
+          <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.comm.save">
+            {{ i18n.t('comm.save') }}
+          </button>
+        </div>
+      </form>
+    } @else if (settings(); as s) {
+      <dl class="sk-kv">
+        <dt>{{ i18n.t('comm.field.attachments') }}</dt>
+        <dd class="sk-num" data-e2e="settings.comm.files">
+          {{ i18n.t('comm.set.files.value', { types: types(), mb: s.attachmentMaxMb }) }}
+        </dd>
+        <dt>{{ i18n.t('comm.conferences.separate') }}</dt>
+        <dd data-e2e="settings.comm.separate.value">{{ i18n.t(s.separateConferences ? 'comm.yes' : 'comm.no') }}</dd>
+        <dt>{{ i18n.t('comm.phones.offer') }}</dt>
+        <dd data-e2e="settings.comm.phones.value">{{ i18n.t(s.phoneList ? 'comm.yes' : 'comm.no') }}</dd>
+      </dl>
+      <p class="sk-help sk-m0">{{ i18n.t('comm.set.help') }}</p>
+    }
+    <div class="sk-xs sk-muted" role="status" data-e2e="settings.comm.saved">{{ saved() }}</div>
+  </section>
+}

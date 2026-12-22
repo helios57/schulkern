@@ -81,6 +81,8 @@ export enum OwnerRole {
   OWNER_ROLE_TEACHER = 2,
   /** OWNER_ROLE_SCHOOL_ADMIN - The school admin: the owner of the rule of a cancellation request, who decides every request besides the owners. */
   OWNER_ROLE_SCHOOL_ADMIN = 3,
+  /** OWNER_ROLE_AUTHOR - The author of the event, a teacher or the office (a registration after the deadline, feature comm). */
+  OWNER_ROLE_AUTHOR = 4,
   UNRECOGNIZED = -1,
 }
 
@@ -98,6 +100,9 @@ export function ownerRoleFromJSON(object: any): OwnerRole {
     case 3:
     case "OWNER_ROLE_SCHOOL_ADMIN":
       return OwnerRole.OWNER_ROLE_SCHOOL_ADMIN;
+    case 4:
+    case "OWNER_ROLE_AUTHOR":
+      return OwnerRole.OWNER_ROLE_AUTHOR;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -115,7 +120,52 @@ export function ownerRoleToJSON(object: OwnerRole): string {
       return "OWNER_ROLE_TEACHER";
     case OwnerRole.OWNER_ROLE_SCHOOL_ADMIN:
       return "OWNER_ROLE_SCHOOL_ADMIN";
+    case OwnerRole.OWNER_ROLE_AUTHOR:
+      return "OWNER_ROLE_AUTHOR";
     case OwnerRole.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** An answer to a yes/no question. */
+export enum AnswerValue {
+  /** ANSWER_VALUE_UNSPECIFIED - No answer. */
+  ANSWER_VALUE_UNSPECIFIED = 0,
+  /** ANSWER_VALUE_YES - Yes. */
+  ANSWER_VALUE_YES = 1,
+  /** ANSWER_VALUE_NO - No. */
+  ANSWER_VALUE_NO = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function answerValueFromJSON(object: any): AnswerValue {
+  switch (object) {
+    case 0:
+    case "ANSWER_VALUE_UNSPECIFIED":
+      return AnswerValue.ANSWER_VALUE_UNSPECIFIED;
+    case 1:
+    case "ANSWER_VALUE_YES":
+      return AnswerValue.ANSWER_VALUE_YES;
+    case 2:
+    case "ANSWER_VALUE_NO":
+      return AnswerValue.ANSWER_VALUE_NO;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return AnswerValue.UNRECOGNIZED;
+  }
+}
+
+export function answerValueToJSON(object: AnswerValue): string {
+  switch (object) {
+    case AnswerValue.ANSWER_VALUE_UNSPECIFIED:
+      return "ANSWER_VALUE_UNSPECIFIED";
+    case AnswerValue.ANSWER_VALUE_YES:
+      return "ANSWER_VALUE_YES";
+    case AnswerValue.ANSWER_VALUE_NO:
+      return "ANSWER_VALUE_NO";
+    case AnswerValue.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
   }
@@ -194,6 +244,28 @@ export interface OverrideRequest {
   decidable: boolean;
   /** The requester is the student herself (her own account asks). */
   self: boolean;
+  /** The other people who asked for the same, each with her own message; they get the decision too. */
+  alsoAsked: AlsoAsked[];
+  /** The answers an open request changes, now and after it; empty for a request without questions. */
+  answers: AnswerChange[];
+}
+
+/** Another person who asked for the same. */
+export interface AlsoAsked {
+  /** First and last name. */
+  name: string;
+  /** Her message; empty for none. */
+  reason: string;
+}
+
+/** One answer a request changes. */
+export interface AnswerChange {
+  /** The question, as its author wrote it. */
+  question: string;
+  /** The answer that holds now. */
+  before: AnswerValue;
+  /** The answer the request asks for. */
+  after: AnswerValue;
 }
 
 /** Asks to approve or decline one override request. */
@@ -429,6 +501,8 @@ function createBaseOverrideRequest(): OverrideRequest {
     decisionReason: "",
     decidable: false,
     self: false,
+    alsoAsked: [],
+    answers: [],
   };
 }
 
@@ -496,6 +570,12 @@ export const OverrideRequest: MessageFns<OverrideRequest> = {
     }
     if (message.self !== false) {
       writer.uint32(168).bool(message.self);
+    }
+    for (const v of message.alsoAsked) {
+      AlsoAsked.encode(v!, writer.uint32(178).fork()).join();
+    }
+    for (const v of message.answers) {
+      AnswerChange.encode(v!, writer.uint32(186).fork()).join();
     }
     return writer;
   },
@@ -681,6 +761,22 @@ export const OverrideRequest: MessageFns<OverrideRequest> = {
             message.self = reader.bool();
             continue;
           }
+          case 22: {
+            if (tag !== 178) {
+              break;
+            }
+
+            message.alsoAsked.push(AlsoAsked.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 23: {
+            if (tag !== 186) {
+              break;
+            }
+
+            message.answers.push(AnswerChange.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -774,6 +870,14 @@ export const OverrideRequest: MessageFns<OverrideRequest> = {
         : "",
       decidable: isSet(object.decidable) ? globalThis.Boolean(object.decidable) : false,
       self: isSet(object.self) ? globalThis.Boolean(object.self) : false,
+      alsoAsked: globalThis.Array.isArray(object?.alsoAsked)
+        ? object.alsoAsked.map((e: any) => AlsoAsked.fromJSON(e))
+        : globalThis.Array.isArray(object?.also_asked)
+        ? object.also_asked.map((e: any) => AlsoAsked.fromJSON(e))
+        : [],
+      answers: globalThis.Array.isArray(object?.answers)
+        ? object.answers.map((e: any) => AnswerChange.fromJSON(e))
+        : [],
     };
   },
 
@@ -842,6 +946,12 @@ export const OverrideRequest: MessageFns<OverrideRequest> = {
     if (message.self !== false) {
       obj.self = message.self;
     }
+    if (message.alsoAsked?.length) {
+      obj.alsoAsked = message.alsoAsked.map((e) => AlsoAsked.toJSON(e));
+    }
+    if (message.answers?.length) {
+      obj.answers = message.answers.map((e) => AnswerChange.toJSON(e));
+    }
     return obj;
   },
 
@@ -871,6 +981,194 @@ export const OverrideRequest: MessageFns<OverrideRequest> = {
     message.decisionReason = object.decisionReason ?? "";
     message.decidable = object.decidable ?? false;
     message.self = object.self ?? false;
+    message.alsoAsked = object.alsoAsked?.map((e) => AlsoAsked.fromPartial(e)) || [];
+    message.answers = object.answers?.map((e) => AnswerChange.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseAlsoAsked(): AlsoAsked {
+  return { name: "", reason: "" };
+}
+
+export const AlsoAsked: MessageFns<AlsoAsked> = {
+  encode(message: AlsoAsked, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.name !== "") {
+      writer.uint32(10).string(message.name);
+    }
+    if (message.reason !== "") {
+      writer.uint32(18).string(message.reason);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AlsoAsked {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseAlsoAsked();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.reason = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): AlsoAsked {
+    return {
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
+    };
+  },
+
+  toJSON(message: AlsoAsked): unknown {
+    const obj: any = {};
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.reason !== "") {
+      obj.reason = message.reason;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<AlsoAsked>): AlsoAsked {
+    return AlsoAsked.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<AlsoAsked>): AlsoAsked {
+    const message = createBaseAlsoAsked();
+    message.name = object.name ?? "";
+    message.reason = object.reason ?? "";
+    return message;
+  },
+};
+
+function createBaseAnswerChange(): AnswerChange {
+  return { question: "", before: 0, after: 0 };
+}
+
+export const AnswerChange: MessageFns<AnswerChange> = {
+  encode(message: AnswerChange, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.question !== "") {
+      writer.uint32(10).string(message.question);
+    }
+    if (message.before !== 0) {
+      writer.uint32(16).int32(message.before);
+    }
+    if (message.after !== 0) {
+      writer.uint32(24).int32(message.after);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AnswerChange {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseAnswerChange();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.question = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.before = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.after = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): AnswerChange {
+    return {
+      question: isSet(object.question) ? globalThis.String(object.question) : "",
+      before: isSet(object.before) ? answerValueFromJSON(object.before) : 0,
+      after: isSet(object.after) ? answerValueFromJSON(object.after) : 0,
+    };
+  },
+
+  toJSON(message: AnswerChange): unknown {
+    const obj: any = {};
+    if (message.question !== "") {
+      obj.question = message.question;
+    }
+    if (message.before !== 0) {
+      obj.before = answerValueToJSON(message.before);
+    }
+    if (message.after !== 0) {
+      obj.after = answerValueToJSON(message.after);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<AnswerChange>): AnswerChange {
+    return AnswerChange.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<AnswerChange>): AnswerChange {
+    const message = createBaseAnswerChange();
+    message.question = object.question ?? "";
+    message.before = object.before ?? 0;
+    message.after = object.after ?? 0;
     return message;
   },
 };
@@ -1143,9 +1441,10 @@ export const OverrideRequestsChanged: MessageFns<OverrideRequestsChanged> = {
 };
 
 /**
- * Authorization (PROFILES §3, *Soft Rules and Their Owners*): the RPC rule lets teachers and the school admin
- * in (the matrix row); the service decides whose request: the owner of the rule (the coach of the day of the
- * student, the teachers of the offering) and always the school admin. Everyone else gets PERMISSION_DENIED.
+ * Authorization (PROFILES §3, *Soft Rules and Their Owners*): the RPC rule lets teachers, the secretary and the school
+ * admin in (the matrix row); the service decides whose request: the owner of the rule (the coach of the day of the
+ * student, the teachers of the offering, the author of the event, who may be the secretary) and always the school
+ * admin. Everyone else gets PERMISSION_DENIED.
  */
 export type OverrideServiceDefinition = typeof OverrideServiceDefinition;
 export const OverrideServiceDefinition = {

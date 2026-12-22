@@ -240,9 +240,9 @@ var rpcRules = map[string]Action{
 	// A place over the maximum (slice 2D.4): the school admin and the offering's teachers enrol, a coach of the student sends a
 	// request to the teachers (the service decides which); the rule lets the teacher and the school admin in.
 	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum": ActionOverrideRequests,
-	// The requests to the owners of soft rules (slice 2D.4): the owner (coach, offering's teacher) and the school admin.
-	"/schulkern.core.v1.OverrideService/ListOverrideRequests":     ActionOverrideRequests,
-	"/schulkern.core.v1.OverrideService/DecideOverrideRequest":    ActionOverrideRequests,
+	// The requests to the owners of soft rules (slice 2D.4): the owner (coach, offering's teacher, the author of an event) and the school admin.
+	"/schulkern.core.v1.OverrideService/ListOverrideRequests":     ActionRuleOwner,
+	"/schulkern.core.v1.OverrideService/DecideOverrideRequest":    ActionRuleOwner,
 	"/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment":    ActionEnrolmentsWrite,
 	"/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder": ActionEnrolmentsWrite,
 	// The exports (slice 2E.1): every teacher downloads any participant list, the office also the enrolments and the history.
@@ -352,6 +352,42 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.ReportService/GetYearReport":     ActionReportsRead,
 	"/schulkern.epochs.v1.ReportService/GetEpochReportPdf": ActionReportsRead,
 	"/schulkern.epochs.v1.ReportService/GetYearReportPdf":  ActionReportsRead,
+	// The announcements (feature comm, slice 8A.1): the families and the staff who send read, teachers and the office write, a guardian
+	// registers her child; the service decides which announcement, audience and child.
+	"/schulkern.comm.v1.AnnouncementService/ListAnnouncements":   ActionAnnouncementsRead,
+	"/schulkern.comm.v1.AnnouncementService/GetAnnouncement":     ActionAnnouncementsRead,
+	"/schulkern.comm.v1.AnnouncementService/GetAnnouncementForm": ActionAnnouncementsWrite,
+	"/schulkern.comm.v1.AnnouncementService/CountAudience":       ActionAnnouncementsWrite,
+	"/schulkern.comm.v1.AnnouncementService/SaveAnnouncement":    ActionAnnouncementsWrite,
+	"/schulkern.comm.v1.AnnouncementService/CancelAnnouncement":  ActionAnnouncementsWrite,
+	"/schulkern.comm.v1.AnnouncementService/DeleteAnnouncement":  ActionAnnouncementsWrite,
+	"/schulkern.comm.v1.AnnouncementService/ListRegistrations":   ActionAnnouncementsWrite,
+	"/schulkern.comm.v1.AnnouncementService/ExportRegistrations": ActionAnnouncementsWrite,
+	"/schulkern.comm.v1.AnnouncementService/RegisterChild":       ActionEventRegister,
+	// The read receipts (slice 8A.2): whoever reads notes it, the author counts and reminds.
+	"/schulkern.comm.v1.AnnouncementService/MarkAnnouncementRead": ActionAnnouncementsRead,
+	"/schulkern.comm.v1.AnnouncementService/GetReadReceipts":      ActionAnnouncementsWrite,
+	"/schulkern.comm.v1.AnnouncementService/RemindUnread":         ActionAnnouncementsWrite,
+	"/schulkern.comm.v1.AnnouncementService/WithdrawRequest":      ActionEventRegister,
+	// The conferences with parents (slice 8A.6): a guardian books and joins for her child, the teacher and the office keep the slots.
+	"/schulkern.comm.v1.ConferenceService/ListFamilyConferences":  ActionConferenceBook,
+	"/schulkern.comm.v1.ConferenceService/BookConference":         ActionConferenceBook,
+	"/schulkern.comm.v1.ConferenceService/MoveConference":         ActionConferenceBook,
+	"/schulkern.comm.v1.ConferenceService/JoinConference":         ActionConferenceBook,
+	"/schulkern.comm.v1.ConferenceService/CancelConference":       ActionConferenceCancel,
+	"/schulkern.comm.v1.ConferenceService/ListTeacherConferences": ActionConferenceKeep,
+	"/schulkern.comm.v1.ConferenceService/GetConferenceForm":      ActionConferenceKeep,
+	"/schulkern.comm.v1.ConferenceService/PublishConferences":     ActionConferenceKeep,
+	"/schulkern.comm.v1.ConferenceService/RemoveConferenceSlot":   ActionConferenceKeep,
+	"/schulkern.comm.v1.ConferenceService/CancelConferenceDay":    ActionConferenceKeep,
+	"/schulkern.comm.v1.ConferenceService/EnterConference":        ActionConferenceKeep,
+	// The phone list of a class (slice 8A.10): the guardians of its children.
+	"/schulkern.comm.v1.PhoneListService/GetPhoneList":  ActionPhoneList,
+	"/schulkern.comm.v1.PhoneListService/GetPhoneShare": ActionPhoneList,
+	"/schulkern.comm.v1.PhoneListService/SetPhoneShare": ActionPhoneList,
+	// The settings of the communication: the school admin.
+	"/schulkern.comm.v1.CommSettingsService/GetCommSettings":  ActionSettings,
+	"/schulkern.comm.v1.CommSettingsService/SaveCommSettings": ActionSettings,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

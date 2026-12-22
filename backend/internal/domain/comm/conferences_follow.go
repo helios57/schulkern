@@ -1,0 +1,184 @@
+package comm
+
+import (
+	"context"
+	"slices"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/wrapperspb"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+)
+
+// The slots of a teacher follow the people, every morning until their day (REQ-CUST-COMM-006, -007), as an event does (later.go). A child
+// who joins the class, the coachees or the offering can book, and its family is told. A child who left frees its slot. A guardian whose
+// right ended reads nothing from that moment on (may_confer) and is taken off the conference; the other guardian and the teacher read
+// that one parent does not come any more, not why. The slots of a teacher who left are taken back.
+
+// JobFollowSeries looks at one series in the morning; its payload is the ID as a protobuf StringValue.
+const JobFollowSeries = "comm.follow_conferences"
+
+func followSeriesLater(ctx context.Context, tx pgx.Tx, now time.Time, id string, day time.Time) error {
+	z := now.In(clock.Zurich)
+	next := time.Date(z.Year(), z.Month(), z.Day()+1, followHour, 0, 0, 0, clock.Zurich)
+	if dayOf(next).After(day) {
+		return nil
+	}
+	return jobs.Enqueue(ctx, tx, now, jobs.New{Feature: Name, Kind: JobFollowSeries, Payload: stringPayload(id), RunAt: next,
+		IdempotencyKey: JobFollowSeries + ":" + id + ":" + iso(dayOf(next))})
+}
+
+func (s *Service) followSeriesJob(ctx context.Context, job jobs.Job) error {
+	id := &wrapperspb.StringValue{}
+	if err := proto.Unmarshal(job.Payload, id); err != nil || !isUUID(id.GetValue()) {
+		s.Log.Error("comm: a job cannot be read", "class", "payload")
+		return nil
+	}
+	if err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error { return s.followSeries(ctx, tx, s.Clock.Now(), id.GetValue()) }); err != nil {
+		return jobs.Classify("database", err)
+	}
+	s.WakeJobs()
+	return nil
+}
+
+func (s *Service) followSeries(ctx context.Context, tx pgx.Tx, now time.Time, id string) error {
+	today := dayOf(now)
+	// The slots first, in the order of every other command.
+	ids, err := column(ctx, tx, `SELECT slot_id::text FROM conference_slots WHERE series_id = $1::uuid AND NOT removed AND lower(period) > $2 ORDER BY slot_id FOR UPDATE`, id, now)
+	if err != nil || len(ids) == 0 {
+		return err
+	}
+	all, err := slots(ctx, tx, ` WHERE s.slot_id = ANY($1::uuid[]) ORDER BY lower(s.period)`, ids)
+	if err != nil {
+		return err
+	}
+	if all[0].gone {
+		_, err := endSlots(ctx, tx, now, "", ids, "")
+		return err
+	}
+	var kind string
+	var named []string
+	if err := tx.QueryRow(ctx, `SELECT audience_kind, audience_ids::text[] FROM conference_series WHERE series_id = $1::uuid`, id).Scan(&kind, &named); err != nil {
+		return err
+	}
+	joined, err := s.regroup(ctx, tx, now, id, all[0].teacher, audience{kind: audienceOf(kind), ids: named})
+	if err != nil {
+		return err
+	}
+	moved := len(joined) > 0
+	if guardians, err := told(ctx, tx, today, joined); err != nil {
+		return err
+	} else if len(guardians) > 0 {
+		var to []recipient
+		for _, g := range guardians {
+			to = append(to, recipient{user: g.user, student: g.student})
+		}
+		if err := send(ctx, tx, now, "", KindConferencesOpen, id, notify.Params{Subject: all[0].teacherName, After: iso(dayOf(all[0].from))}, oncePerPerson(to)); err != nil {
+			return err
+		}
+	}
+	booked, err := bookings(ctx, tx, today, `WHERE b.status = 'CONFIRMED' AND b.slot_id = ANY($1::uuid[])`, ids)
+	if err != nil {
+		return err
+	}
+	left, err := column(ctx, tx, `SELECT student_id::text FROM conference_series_students WHERE series_id = $1::uuid AND left_on IS NOT NULL`, id)
+	if err != nil {
+		return err
+	}
+	for _, b := range booked {
+		switch {
+		case slices.Contains(left, b.student) || len(b.users) == 0:
+			err = end(ctx, tx, now, b, "", false, "")
+		case len(b.users) < len(b.all):
+			if _, err = tx.Exec(ctx, `DELETE FROM conference_booking_attendees WHERE booking_id = $1::uuid AND NOT (user_id = ANY($2::uuid[]))`, b.id, b.users); err == nil {
+				err = tell(ctx, tx, now, "", KindConferenceLeft, b.student, b.slot, "", append([]string{b.slot.teacher}, b.users...)...)
+			}
+		default:
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		moved = true
+	}
+	if moved {
+		if err := conferencesLive(ctx, tx, now, id, all[0].teacher); err != nil {
+			return err
+		}
+	}
+	return followSeriesLater(ctx, tx, now, id, dayOf(all[0].from))
+}
+
+// regroup marks the children who left the audience and adds those who came; it returns the new ones.
+func (s *Service) regroup(ctx context.Context, tx pgx.Tx, now time.Time, id, teacher string, a audience) ([]string, error) {
+	day, err := schoolDay(ctx, tx, dayOf(now))
+	if err != nil {
+		return nil, err
+	}
+	var here, joined []string
+	if a.kind == toOffering {
+		if joined, err = s.participants(ctx, tx, now, id, teacher, a.ids); err != nil {
+			return nil, err
+		}
+		here, err = column(ctx, tx, `
+			SELECT x.student_id::text FROM conference_series_students x WHERE x.series_id = $1::uuid AND x.offerings <> '{}'
+			  AND EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = x.student_id AND e.active_period @> $2::date)`, id, iso(day))
+		var enrolled bool
+		if err == nil && len(here) == 0 {
+			err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM student_enrollments WHERE active_period @> $1::date)`, iso(day)).Scan(&enrolled)
+			if err == nil && !enrolled {
+				// As below: before the new school year is set up nobody has left.
+				return joined, nil
+			}
+		}
+	} else if here, err = a.students(ctx, tx, day, teacher); err == nil && len(here) == 0 {
+		// Nobody at all: the new school year is not set up yet, and the slots stay with the children they have.
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE conference_series_students SET left_on = CASE WHEN student_id = ANY($2::uuid[]) THEN NULL ELSE $3::date END
+		WHERE series_id = $1::uuid AND (left_on IS NULL) <> (student_id = ANY($2::uuid[]))`, id, append([]string{}, here...), iso(dayOf(now))); err != nil {
+		return nil, err
+	}
+	if a.kind == toGroup || a.kind == toOffering {
+		return joined, nil
+	}
+	return column(ctx, tx, `
+		INSERT INTO conference_series_students (series_id, student_id) SELECT $1::uuid, unnest($2::uuid[]) ON CONFLICT DO NOTHING RETURNING student_id::text`, id, here)
+}
+
+// participants brings the children of the offerings of a series up to date: each knows which of them it is in. An offering that is over, or
+// that the teacher handed over, has no participants to ask any more: its children keep it, so they keep their slots. It returns the new
+// children.
+func (s *Service) participants(ctx context.Context, tx pgx.Tx, now time.Time, id, teacher string, offerings []string) ([]string, error) {
+	groups, err := s.taught(ctx, tx, now, teacher)
+	if err != nil {
+		return nil, err
+	}
+	running, students, of := []string{}, []string{}, []string{}
+	for _, g := range groups {
+		if slices.Contains(offerings, g.ID) {
+			running = append(running, g.ID)
+			for _, x := range g.Students {
+				students, of = append(students, x), append(of, g.ID)
+			}
+		}
+	}
+	joined, err := column(ctx, tx, `
+		INSERT INTO conference_series_students (series_id, student_id) SELECT DISTINCT $1::uuid, unnest($2::uuid[]) ON CONFLICT DO NOTHING RETURNING student_id::text`, id, students)
+	if err != nil {
+		return nil, err
+	}
+	_, err = tx.Exec(ctx, `
+		UPDATE conference_series_students x SET offerings = ARRAY(SELECT o FROM unnest(x.offerings) o WHERE NOT o = ANY($2::uuid[]))
+			|| ARRAY(SELECT m.offering FROM unnest($3::uuid[], $4::uuid[]) m(student, offering) WHERE m.student = x.student_id)
+		WHERE x.series_id = $1::uuid`, id, running, students, of)
+	return joined, err
+}

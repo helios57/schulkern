@@ -4,8 +4,11 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -202,4 +205,120 @@ func TestHooks_coachesChanged(t *testing.T) {
 		}
 		return hooks.CoachesChanged(bg, tx, now, today, people.Actor{UserID: petra}, old)
 	})
+}
+
+// observer hears of the numbers of a guardian and of the people.
+type observer struct {
+	heard []string
+	of    [][]string
+	err   error
+}
+
+func (o *observer) PhonesChanged(_ context.Context, _ pgx.Tx, _ time.Time, guardian string) error {
+	o.heard = append(o.heard, guardian)
+	return o.err
+}
+
+func (o *observer) PeopleChanged(_ context.Context, _ pgx.Tx, _ time.Time, ids ...string) error {
+	o.of = append(o.of, ids)
+	return o.err
+}
+
+type taught struct{ err error }
+
+func (x taught) TaughtGroups(context.Context, people.Querier, time.Time, string) ([]people.TaughtGroup, error) {
+	return []people.TaughtGroup{{ID: "a", Name: "Chor"}}, x.err
+}
+
+// The groups of all features together; none without one, and the error of one is told.
+func TestHooks_taught(t *testing.T) {
+	var none *people.Hooks
+	if got, err := none.Taught(context.Background(), nil, time.Time{}, "x"); err != nil || got != nil {
+		t.Errorf("without hooks: %v %v", got, err)
+	}
+	h := &people.Hooks{}
+	h.AddTaught(taught{})
+	h.AddTaught(taught{})
+	if got, err := h.Taught(context.Background(), nil, time.Time{}, "x"); err != nil || len(got) != 2 {
+		t.Errorf("two features: %v %v", got, err)
+	}
+	h.AddTaught(taught{errors.New("down")})
+	if _, err := h.Taught(context.Background(), nil, time.Time{}, "x"); err == nil {
+		t.Error("an error is swallowed")
+	}
+}
+
+// A feature that shows a guardian's number hears of every change of her contact, in its transaction: when the feature fails, nothing changes.
+func TestHooks_contacts(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-12")
+	mirjam, _ := s.guardian("mirjam@example.ch")
+	o := &observer{}
+	hooks := &people.Hooks{}
+	hooks.AddContacts(o)
+	s.svc.WithHooks(hooks)
+	if _, err := s.svc.UpdateGuardianContact(ctx, mirjamContact(1, mirjam)); err != nil {
+		t.Fatal(err)
+	}
+	if len(o.heard) != 1 || o.heard[0] != mirjam {
+		t.Errorf("heard of %v", o.heard)
+	}
+	o.err = errors.New("down")
+	other := mirjamContact(2, mirjam)
+	other.Phones = nil
+	if _, err := s.svc.UpdateGuardianContact(ctx, other); err == nil {
+		t.Error("an error is swallowed")
+	}
+	o.err = nil
+	if _, err := s.svc.UpdateGuardianContact(ctx, mirjamContact(3, mirjam)); err != nil || len(o.heard) != 2 {
+		t.Errorf("the contact as it was changed something: %v %v", o.heard, err)
+	}
+}
+
+// It hears of every change that decides who stands on a list as well: rights, links, accounts and the students themselves.
+func TestHooks_people(t *testing.T) {
+	s := newSite(t)
+	mirjam, _ := s.guardian("mirjam@example.ch")
+	leo := s.student("Leo", "Keller")
+	o := &observer{}
+	hooks := &people.Hooks{}
+	hooks.AddContacts(o)
+	s.svc.WithHooks(hooks)
+	ctx := s.as("UP-09")
+	calls := []func() error{
+		func() error {
+			_, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(1), StudentId: leo, GuardianId: mirjam, Flags: &corev1.GuardianFlags{InfoOnly: true}})
+			return err
+		},
+		func() error {
+			_, err := s.svc.LockAccount(ctx, &corev1.LockAccountRequest{IdempotencyKey: key(2), Id: mirjam})
+			return err
+		},
+		func() error {
+			_, err := s.svc.UnlockAccount(ctx, &corev1.UnlockAccountRequest{IdempotencyKey: key(3), Id: mirjam})
+			return err
+		},
+		func() error {
+			_, err := s.svc.UnlinkGuardian(ctx, &corev1.UnlinkGuardianRequest{IdempotencyKey: key(4), StudentId: leo, GuardianId: mirjam})
+			return err
+		},
+	}
+	want := [][]string{{leo, mirjam}, {mirjam}, {mirjam}, {leo, mirjam}}
+	for i, do := range calls {
+		o.err = errors.New("down")
+		if do() == nil {
+			t.Errorf("call %d: an error is swallowed", i)
+		}
+		o.err, o.of = nil, nil
+		if err := do(); err != nil {
+			t.Fatalf("call %d: %v", i, err)
+		}
+		if len(o.of) != 1 || !slices.Equal(o.of[0], want[i]) {
+			t.Errorf("call %d heard of %v", i, o.of)
+		}
+	}
+	var none *people.Hooks
+	if err := none.PeopleChanged(context.Background(), nil, time.Time{}, leo); err != nil {
+		t.Error(err)
+	}
 }

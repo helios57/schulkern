@@ -40,6 +40,14 @@
       {{ i18n.t('requests.asked', { reason: request().requestReason }) }}
     </p>
   }
+  @for (a of request().alsoAsked; track $index) {
+    <p class="sk-sm sk-m0" data-e2e="request.also">
+      {{ i18n.t(a.reason ? 'requests.also.reason' : 'requests.also', { name: a.name, reason: a.reason }) }}
+    </p>
+  }
+  @for (a of answers(); track $index) {
+    <p class="sk-sm sk-m0" data-e2e="request.answer">{{ a }}</p>
+  }
   @if (detail() && effect()) {
     <p class="sk-sm sk-m0" data-e2e="request.effect"><sk-icon name="info" /> {{ effect() }}</p>
   }

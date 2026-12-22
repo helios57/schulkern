@@ -17,6 +17,12 @@
   "for": "For {student} · {class}",
   "warn.WINDOW_CLOSED": "Enrolment window closed",
   "warn.CAPACITY": "The offering is full",
+  "kind.late": "Registration after the deadline",
+  "what.lateOn": "{requester} would like to register {student} for “{module}” after the deadline.",
+  "what.lateOff": "{requester} would like to sign {student} off from “{module}” after the deadline.",
+  "what.late": "{requester} would like to change the registration of {student} for “{module}” after the deadline.",
+  "warn.REGISTRATION_CLOSED": "Registration deadline passed",
+  "owner.author": "Written by {name}",
   "owner.coach": "Coach {name}",
   "owner.teacher": "Teacher {name}",
   "owner.admin": "School admin",
@@ -38,7 +44,7 @@
   "result.APPROVED": "Approved",
   "result.DECLINED": "Declined",
   "decidedBy": "{name} · {when}: “{reason}”",
-  "superseded": "{when}: The offering has been cancelled in the meantime, so the request is settled.",
+  "superseded": "{when}: this has been settled meanwhile, the request needs no decision any more.",
   "informed": "The person who asked is told the decision with your reason.",
   "coach.one": "1 request open",
   "coach.other": "{n} requests open",
@@ -52,5 +58,9 @@
   "what.withdrawSelf": "{student} would like to be removed from “{module}”.",
   "kind.cancel": "Cancel an offering",
   "what.cancel": "{requester} would like to cancel “{module}”, which has enrolments.",
-  "warn.HAS_ENROLMENTS": "The offering has enrolments"
+  "warn.HAS_ENROLMENTS": "The offering has enrolments",
+  "also": "{name} asks for the same.",
+  "also.reason": "{name} asks for the same: “{reason}”",
+  "yes": "Yes",
+  "no": "No"
 }

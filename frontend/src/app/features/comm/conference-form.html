@@ -1,0 +1,218 @@
+<form class="sk-form sk-card" novalidate (submit)="publish($event)" data-e2e="conferences.form">
+  <h2 class="sk-h3">{{ i18n.t('comm.conferences.create') }}</h2>
+  @if (failed()) {
+    <p class="sk-error" role="alert"><sk-icon name="alert" />{{ i18n.t('comm.conferences.error.load') }}</p>
+  }
+  @if (office()) {
+    <sk-field [label]="i18n.t('comm.conferences.teacher')">
+      <select skInput (change)="chooseTeacher(value($event))" data-e2e="conferences.form.teacher">
+        <option value="">{{ i18n.t('comm.conferences.enter.choose') }}</option>
+        @for (t of form()?.teachers ?? []; track t.id) {
+          <option [value]="t.id" [selected]="t.id === teacher()">{{ t.name }}</option>
+        }
+      </select>
+    </sk-field>
+  }
+  @if (form(); as f) {
+    @if (f.kinds.length > 0) {
+      <sk-field [label]="i18n.t('comm.conferences.for')">
+        <select skInput (change)="audience(+value($event))" data-e2e="conferences.form.audience">
+          @for (k of f.kinds; track k) {
+            <option [value]="k" [selected]="k === draft().audience">{{ i18n.t(choice[k]!) }}</option>
+          }
+        </select>
+      </sk-field>
+      @if (options().length > 0) {
+        <fieldset class="sk-cm-set">
+          <legend class="sk-label">{{ i18n.t(choice[draft().audience]!) }}</legend>
+          @for (c of options(); track c.id) {
+            <label class="sk-check"
+              ><input
+                type="checkbox"
+                [checked]="draft().ids.includes(c.id)"
+                (change)="toggle(c.id, checked($event))"
+                data-e2e="conferences.form.class"
+              />{{ c.name }}</label
+            >
+          }
+        </fieldset>
+      }
+      @if (group()) {
+        <sk-field
+          [label]="i18n.t('comm.group.name')"
+          [error]="tried() && bad().group ? i18n.t('comm.error.groupName') : ''"
+        >
+          <input
+            skInput
+            type="text"
+            autocomplete="off"
+            maxlength="60"
+            [value]="draft().group"
+            (input)="set({ group: value($event) })"
+            data-e2e="conferences.form.group"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('comm.group.add')">
+          <input
+            skInput
+            type="search"
+            autocomplete="off"
+            [attr.placeholder]="i18n.t('comm.group.search')"
+            [value]="search()"
+            (input)="search.set(value($event))"
+            data-e2e="conferences.form.search"
+          />
+        </sk-field>
+        @for (s of found(); track s.id) {
+          <button
+            type="button"
+            class="sk-row sk-cm-pick"
+            (click)="toggle(s.id, true)"
+            data-e2e="conferences.form.found"
+          >
+            <sk-icon name="plus" /><span class="sk-grow"
+              >{{ s.name }} <span class="sk-xs sk-muted">{{ s.className }}</span></span
+            >
+          </button>
+        }
+        <ul class="sk-cm-plain" [attr.aria-label]="i18n.t('comm.group.members')">
+          @for (s of members(); track s.id) {
+            <li class="sk-row sk-cm-file">
+              <span class="sk-grow sk-strong">{{ s.name }}</span>
+              <button
+                skButton
+                variant="ghost"
+                class="sk-btn--icon"
+                [attr.aria-label]="i18n.t('comm.remove', { name: s.name })"
+                (click)="toggle(s.id, false)"
+              >
+                <sk-icon name="close" />
+              </button>
+            </li>
+          }
+        </ul>
+      }
+      @if (tried() && bad().audience) {
+        <p class="sk-error" role="alert"><sk-icon name="alert" />{{ i18n.t('comm.error.audience.none') }}</p>
+      }
+      <div class="sk-fieldrow">
+        <sk-field
+          [label]="i18n.t('comm.field.day')"
+          [help]="dayName()"
+          [error]="tried() && bad().day ? i18n.t('comm.error.day') : ''"
+        >
+          <input
+            skInput
+            skDate
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [attr.placeholder]="i18n.t('comm.date.format')"
+            [value]="draft().day"
+            (input)="set({ day: value($event) })"
+            data-e2e="conferences.form.day"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('comm.conferences.room')">
+          <select skInput (change)="set({ room: value($event) })" data-e2e="conferences.form.room">
+            <option value="">{{ i18n.t('comm.conferences.room.none') }}</option>
+            @for (r of f.rooms; track r.id) {
+              <option [value]="r.id">{{ r.name }}</option>
+            }
+          </select>
+        </sk-field>
+        <sk-field [label]="i18n.t('comm.conferences.first')">
+          <input
+            skInput
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [value]="draft().first"
+            (input)="set({ first: value($event) })"
+            data-e2e="conferences.form.first"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('comm.conferences.number')">
+          <input
+            skInput
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [value]="draft().count"
+            (input)="set({ count: value($event) })"
+            data-e2e="conferences.form.count"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('comm.conferences.length')">
+          <input
+            skInput
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [value]="draft().minutes"
+            (input)="set({ minutes: value($event) })"
+            data-e2e="conferences.form.minutes"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('comm.conferences.pause')">
+          <input
+            skInput
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [value]="draft().pause"
+            (input)="set({ pause: value($event) })"
+            data-e2e="conferences.form.pause"
+          />
+        </sk-field>
+      </div>
+      <label class="sk-switch">
+        <input
+          type="checkbox"
+          [checked]="draft().separate"
+          (change)="set({ separate: checked($event) })"
+          data-e2e="conferences.form.separate"
+        /><span></span
+        ><span class="sk-grow sk-cm-lines"
+          ><span class="sk-strong sk-sm">{{ i18n.t('comm.conferences.separate') }}</span
+          ><span class="sk-xs sk-muted">{{
+            i18n.t(f.separateParents ? 'comm.conferences.separate.on' : 'comm.conferences.separate.off')
+          }}</span></span
+        >
+      </label>
+      <div>
+        <div class="sk-label">{{ i18n.t('comm.conferences.preview') }}</div>
+        <p class="sk-num sk-m0" role="status" data-e2e="conferences.form.preview">{{ times().join(' · ') || '–' }}</p>
+        @if (tried() && bad().times) {
+          <p class="sk-error" role="alert"><sk-icon name="alert" />{{ i18n.t('comm.conferences.error.count') }}</p>
+        }
+      </div>
+      <div class="sk-notice-line" role="note">
+        <sk-icon name="bell" /><span>{{ i18n.t('comm.conferences.tell') }}</span>
+      </div>
+      <sk-field [label]="i18n.t('comm.message')">
+        <textarea
+          skInput
+          rows="2"
+          maxlength="500"
+          [value]="draft().message"
+          (input)="set({ message: value($event) })"
+          data-e2e="conferences.form.message"
+        ></textarea>
+      </sk-field>
+    } @else if (!office() || teacher()) {
+      <p class="sk-m0" data-e2e="conferences.form.nobody">{{ i18n.t('comm.conferences.nobody') }}</p>
+    }
+  }
+  @if (error(); as text) {
+    <p class="sk-error" role="alert" data-e2e="conferences.form.error"><sk-icon name="alert" />{{ text }}</p>
+  }
+  <div class="sk-actions">
+    <button skButton (click)="cancelled.emit()" data-e2e="conferences.form.cancel">{{ i18n.t('comm.cancel') }}</button>
+    @if (form()?.kinds?.length) {
+      <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="conferences.form.publish">
+        {{ i18n.t('comm.conferences.publish', { n: times().length }) }}
+      </button>
+    }
+  </div>
+</form>

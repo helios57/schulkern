@@ -57,6 +57,48 @@
 - /api/v1/schulkern.account.v1.CalendarService/ListCalendarFeeds  [browser only]: The calendars the caller has: one entry per kind she may use (a student's own, the family's of a guardian, a teacher's), with whether a subscription link exists since when, never the link itself.
 - /api/v1/schulkern.account.v1.CalendarService/RenewCalendarFeed  [browser only]: Replaces the secret of the subscription at once: the old link answers 404 from this call on and the new link is returned once.
 
+### AnnouncementService
+
+- /api/v1/schulkern.comm.v1.AnnouncementService/CancelAnnouncement  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Cancels a published event: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.
+- /api/v1/schulkern.comm.v1.AnnouncementService/CountAudience  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: How many children and households an audience reaches today, before publishing.
+- /api/v1/schulkern.comm.v1.AnnouncementService/DeleteAnnouncement  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Deletes a draft with its files.
+- /api/v1/schulkern.comm.v1.AnnouncementService/ExportRegistrations  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The registrations as a CSV file, with the rights and errors of ListRegistrations (PERMISSION_DENIED "announcement").
+- /api/v1/schulkern.comm.v1.AnnouncementService/GetAnnouncement  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: One announcement with its files and, for a guardian or a student, the answers of the children concerned.
+- /api/v1/schulkern.comm.v1.AnnouncementService/GetAnnouncementForm  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: What the caller may write to: the classes, the levels, the children of a group, and the allowed files.
+- /api/v1/schulkern.comm.v1.AnnouncementService/GetReadReceipts  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Which households have opened an announcement, for the author and the school admin; PERMISSION_DENIED "announcement" for everyone else, NOT_FOUND "announcement".
+- /api/v1/schulkern.comm.v1.AnnouncementService/ListAnnouncements  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: The announcements the caller may read, newest first, and the ones she wrote (the school admin: all of the school), drafts first.
+- /api/v1/schulkern.comm.v1.AnnouncementService/ListRegistrations  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The registrations of an event, one row per child, for the author and the school admin; PERMISSION_DENIED "announcement" for everyone else, NOT_FOUND "announcement".
+- /api/v1/schulkern.comm.v1.AnnouncementService/MarkAnnouncementRead  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Notes that the caller opened an announcement; the first time counts, a repeat changes nothing.
+- /api/v1/schulkern.comm.v1.AnnouncementService/RegisterChild  [roles GUARDIAN]: Registers a child for an event with the answers to its questions, or says that the child does not come.
+- /api/v1/schulkern.comm.v1.AnnouncementService/RemindUnread  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Reminds the households that have not opened it, nobody else.
+- /api/v1/schulkern.comm.v1.AnnouncementService/SaveAnnouncement  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Creates a draft, changes it, publishes it, or changes a published announcement.
+- /api/v1/schulkern.comm.v1.AnnouncementService/WithdrawRequest  [roles GUARDIAN]: Takes back the caller's open request after the deadline.
+
+### CommSettingsService
+
+- /api/v1/schulkern.comm.v1.CommSettingsService/GetCommSettings  [read only; roles SCHOOL_ADMIN]: Reads the settings.
+- /api/v1/schulkern.comm.v1.CommSettingsService/SaveCommSettings  [roles SCHOOL_ADMIN]: Saves the settings; they hold for what is written from now on.
+
+### ConferenceService
+
+- /api/v1/schulkern.comm.v1.ConferenceService/BookConference  [roles GUARDIAN]: Books a slot for a child.
+- /api/v1/schulkern.comm.v1.ConferenceService/CancelConference  [roles GUARDIAN,TEACHER,SECRETARY,SCHOOL_ADMIN]: Cancels a conference.
+- /api/v1/schulkern.comm.v1.ConferenceService/CancelConferenceDay  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Cancels all conferences of a teacher on a day that have not begun and takes back her slots, with one message to all: she is ill.
+- /api/v1/schulkern.comm.v1.ConferenceService/EnterConference  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Enters a family in a free slot, for the teacher of the slot and the office: also a second conference for a child.
+- /api/v1/schulkern.comm.v1.ConferenceService/GetConferenceForm  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: What the form for new slots offers: the audiences, the rooms and the school's default for separated parents.
+- /api/v1/schulkern.comm.v1.ConferenceService/JoinConference  [roles GUARDIAN]: Joins the conference the other parent booked for the child, where both come to the same slot.
+- /api/v1/schulkern.comm.v1.ConferenceService/ListFamilyConferences  [read only; roles GUARDIAN]: The slots offered to the caller's children, by child and teacher, with her own bookings; slots that have begun are left out.
+- /api/v1/schulkern.comm.v1.ConferenceService/ListTeacherConferences  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The slots of the caller from today on with their bookings, by day; for the office those of every teacher.
+- /api/v1/schulkern.comm.v1.ConferenceService/MoveConference  [roles GUARDIAN]: Moves the caller's conference to another free slot of the series in one step: the new slot is hers before the old one is free, and when somebody else was faster nothing changes.
+- /api/v1/schulkern.comm.v1.ConferenceService/PublishConferences  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Offers slots and tells the guardians who may book.
+- /api/v1/schulkern.comm.v1.ConferenceService/RemoveConferenceSlot  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Takes back a free slot.
+
+### PhoneListService
+
+- /api/v1/schulkern.comm.v1.PhoneListService/GetPhoneList  [read only; roles GUARDIAN]: The numbers shared with a class of the caller's children.
+- /api/v1/schulkern.comm.v1.PhoneListService/GetPhoneShare  [read only; roles GUARDIAN]: What the caller shares, and the numbers she could share.
+- /api/v1/schulkern.comm.v1.PhoneListService/SetPhoneShare  [roles GUARDIAN]: Shares one of the caller's numbers with the class of a child, or withdraws it: her row disappears from every open list at once.
+
 ### AdapterService
 
 - /api/v1/schulkern.core.v1.AdapterService/ApplyRoster  [step-up; roles SECRETARY,SCHOOL_ADMIN]: Commits a dry run in one transaction: compared again with the people as they are now, valid rows applied, invalid rows not, missing records flagged and never deleted, local corrections kept.
@@ -129,8 +171,8 @@
 
 ### OverrideService
 
-- /api/v1/schulkern.core.v1.OverrideService/DecideOverrideRequest  [roles TEACHER,SCHOOL_ADMIN]: Approves or declines a request.
-- /api/v1/schulkern.core.v1.OverrideService/ListOverrideRequests  [read only; roles TEACHER,SCHOOL_ADMIN]: The open requests the caller owns (the school admin: all), oldest first; with decided = true the decided ones of the last 30 days, newest first.
+- /api/v1/schulkern.core.v1.OverrideService/DecideOverrideRequest  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Approves or declines a request.
+- /api/v1/schulkern.core.v1.OverrideService/ListOverrideRequests  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The open requests the caller owns (the school admin: all), oldest first; with decided = true the decided ones of the last 30 days, newest first.
 
 ### SessionService
 

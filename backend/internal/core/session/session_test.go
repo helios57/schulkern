@@ -187,3 +187,19 @@ func TestWhoAmI_ofAPersonalAPIKey(t *testing.T) {
 		t.Fatalf("a locked account: %v", err)
 	}
 }
+
+// UJ-11.S5: a chosen view narrows the roles; it never gives one.
+func TestPrincipal_inView(t *testing.T) {
+	both := session.Principal{UserID: "a", Roles: authz.RoleTeacher | authz.RoleGuardian}
+	for view, want := range map[corev1.Role]authz.Role{
+		corev1.Role_ROLE_TEACHER: authz.RoleTeacher, corev1.Role_ROLE_GUARDIAN: authz.RoleGuardian,
+		corev1.Role_ROLE_UNSPECIFIED: both.Roles, corev1.Role_ROLE_SCHOOL_ADMIN: both.Roles, 99: both.Roles,
+	} {
+		if got := both.InView(view); got.Roles != want || got.UserID != "a" {
+			t.Errorf("%v: %v, want %v", view, got.Roles, want)
+		}
+	}
+	if both.Roles != authz.RoleTeacher|authz.RoleGuardian {
+		t.Error("the person herself changed")
+	}
+}

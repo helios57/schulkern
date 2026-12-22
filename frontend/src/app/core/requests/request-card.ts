@@ -5,7 +5,7 @@ import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { I18n } from '../i18n/i18n';
 import { zurichDay } from '../people/labels';
-import { effectText, isOpen, kindText, ownerText, warningText, whatText } from './request';
+import { answerText, effectText, isOpen, kindText, ownerText, warningText, whatText } from './request';
 import { RequestsApi } from './requests.api';
 
 /**
@@ -40,6 +40,7 @@ export class RequestCard {
   protected readonly what = computed(() => whatText(this.i18n, this.request()));
   protected readonly kind = computed(() => kindText(this.i18n, this.request()));
   protected readonly effect = computed(() => effectText(this.i18n, this.request()));
+  protected readonly answers = computed(() => this.request().answers.map((a) => answerText(this.i18n, a)));
   protected readonly warnings = computed(() => this.request().warnings.map((w) => warningText(this.i18n, w)));
   protected readonly owner = computed(() =>
     this.i18n.t('requests.owner.label', {

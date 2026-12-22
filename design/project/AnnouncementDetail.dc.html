@@ -123,7 +123,14 @@ a{color:inherit}
           <div role="status"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Anfrage gesendet</span></div>
           <p style="margin: 0">Lukas Meier entscheidet. Du bekommst seine Antwort mit der Begründung.</p>
           <dl class="sk-kv"><dt>Regenstiefel der Schule</dt><dd>Ja</dd><dt>Gesendet</dt><dd class="sk-num">Sandra Wyss, 03.10.2026, 09:14</dd></dl>
+          <p class="sk-sm" style="margin: 0">Weitere Anfrage: Reto Wyss, 03.10.2026, 10:02: Anmelden · Regenstiefel der Schule Nein</p>
           <div class="sk-actions"><button type="button" class="sk-btn">Anfrage zurückziehen</button></div>
+        </section>
+      </sc-if>
+      <sc-if value="{{on_left}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-card" aria-labelledby="ad-left" style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+          <h2 class="sk-h3" id="ad-left">Maels Anmeldung</h2>
+          <p class="sk-sm sk-muted" style="margin: 0">Mael gehört nicht mehr zu den Empfängern dieses Anlasses. Du kannst ihn weiterhin lesen.</p>
         </section>
       </sc-if>
       <sc-if value="{{on_off}}" hint-placeholder-val="{{ false }}">
@@ -183,7 +190,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Elternteil: anmelden","options":["Elternteil: anmelden","Elternteil: angemeldet","Elternteil: Frist abgelaufen","Elternteil: Anfrage gesendet","Elternteil: abgesagt","Elternteil: Fotos","Elternteil: Fotos nach Widerruf","Einwilligung: antworten","Einwilligung: nur lesen","Lehrperson: Anmeldungen","Lehrperson: Lesebestätigung","Lehrperson: erinnert","Lehrperson: Foto ausgeblendet"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1040}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Elternteil: anmelden","options":["Elternteil: anmelden","Elternteil: angemeldet","Elternteil: Frist abgelaufen","Elternteil: Anfrage gesendet","Elternteil: abgesagt","Elternteil: Kind nicht mehr dabei","Elternteil: Fotos","Elternteil: Fotos nach Widerruf","Einwilligung: antworten","Einwilligung: nur lesen","Lehrperson: Anmeldungen","Lehrperson: Lesebestätigung","Lehrperson: erinnert","Lehrperson: Foto ausgeblendet"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1040}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -199,6 +206,7 @@ class Component extends DCLogic {
       'Elternteil: Frist abgelaufen': ['late', 'sandra'],
       'Elternteil: Anfrage gesendet': ['asked', 'sandra'],
       'Elternteil: abgesagt': ['off', 'mirjam'],
+      'Elternteil: Kind nicht mehr dabei': ['left', 'sandra'],
       'Elternteil: Fotos': ['photos', 'sandra'],
       'Elternteil: Fotos nach Widerruf': ['hidden', 'sandra'],
       'Einwilligung: antworten': ['consent', 'anna'],
@@ -222,7 +230,7 @@ class Component extends DCLogic {
     };
     const person = Object.values(VIEWS).find((v) => v[0] === view)[1];
     const [part, who, initials, role] = PEOPLE[person] || ['', '', '', ''];
-    const isWood = on('ask', 'in', 'late', 'asked', 'off', 'list');
+    const isWood = on('ask', 'in', 'late', 'asked', 'off', 'list', 'left');
     const isTheatre = on('consent', 'read');
     const isGroup = on('unread', 'reminded');
     const over = isWood ? 'Anlass · 3./4. Klasse' : isTheatre ? 'Einwilligung · Basisstufe' : isGroup ? 'Mitteilung · Gruppe «Waldgruppe»' : 'Mitteilung · 3./4. Klasse';
@@ -241,7 +249,7 @@ class Component extends DCLogic {
     ];
     const seen = view === 'reminded' ? '2 / 3 Haushalten gelesen' : '1 / 3 Haushalten gelesen';
     const home = (name, kid, at) => ({ name: name, kid: kid, at: at, yes: !!at, no: !at });
-    const homes = [home('Mirjam Keller', 'Leo', '16.09., 18:20'), home('Reto Wyss', 'Mael', view === 'reminded' ? 'Heute, 14:09' : ''), home('Sandra Wyss', 'Mael', '')];
+    const homes = [home('Mirjam Keller', 'Leo', '16.09., 18:20'), home('Reto Wyss', 'Mael', view === 'reminded' ? 'Heute, 14:09' : ''), home('Sandra Wyss', 'Mael', ''), home('Hélène Favre (ohne Zugang)', 'Chloé', '')];
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
@@ -251,7 +259,8 @@ class Component extends DCLogic {
       is_guardian: part === 'guardian', is_teacher: part === 'teacher',
       on_list: on('list'),
       on_off: on('off'),
-      on_ask_in_late_asked_off_list: on('ask', 'in', 'late', 'asked', 'off', 'list'),
+      on_left: on('left'),
+      on_ask_in_late_asked_off_list: on('ask', 'in', 'late', 'asked', 'off', 'list', 'left'),
       on_consent_read: on('consent', 'read'),
       on_photos_hidden_gone: on('photos', 'hidden', 'gone'),
       on_gone: on('gone'),

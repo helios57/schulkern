@@ -2,6 +2,7 @@ package app
 
 import (
 	"github.com/helios57/schulkern/backend/internal/core/feature"
+	"github.com/helios57/schulkern/backend/internal/domain/comm"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs"
 	"github.com/helios57/schulkern/backend/internal/domain/schedules"
 )
@@ -10,5 +11,5 @@ import (
 // composition roots are the only places that import internal/domain/<feature> (ci/gates-inner.sh,
 // import-graph).
 func Catalog() []feature.Feature {
-	return []feature.Feature{epochs.Feature(), schedules.Feature()}
+	return []feature.Feature{epochs.Feature(), schedules.Feature(), comm.Feature()}
 }

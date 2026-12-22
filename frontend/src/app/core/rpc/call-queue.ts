@@ -8,14 +8,14 @@ import { Observable, Subscriber, Subscription, retry, throwError, timer } from '
 export const MAX_STREAMS = 8;
 
 /** The verbs of the calls that only read; every other call is a command. */
-const READS = /^(Get|List|Search|Find|Export|DryRun|Preview|WhoAmI)/;
+const READS = /^(Get|List|Search|Find|Count|Export|DryRun|Preview|WhoAmI)/;
 
 /**
  * The commands without an idempotency key: they are never sent twice. A Go test (backend/internal/apidocs) keeps the list equal to the
  * proto files.
  */
 const ONCE =
-  /^(ApplyCatalogImport|ApplyRoster|CreateCalendarFeed|CreatePersonCalendarFeed|MarkNotificationsRead|RenewCalendarFeed|RenewPersonCalendarFeed|Send|SetAppearance|SetNotificationPreference)$/;
+  /^(ApplyCatalogImport|ApplyRoster|CreateCalendarFeed|CreatePersonCalendarFeed|MarkAnnouncementRead|MarkNotificationsRead|RenewCalendarFeed|RenewPersonCalendarFeed|Send|SetAppearance|SetNotificationPreference)$/;
 
 /** The waits before a refused call is sent again: about four seconds in all, longer than any answer of a page takes. */
 const WAITS_MS = [100, 200, 400, 800, 1200, 1200];

@@ -77,14 +77,13 @@ func cut(entry string) (string, string, bool) {
 // Kept: feedback_items with their images (their senders are personas, whose accounts stay: a
 // persona's account is the one demo_personas names, also after its tester left or changed her
 // address), the testers' sessions and second factors, and the API access with the API keys of the personas (testers may use them). The demo visitors' items older than 7 days
-// go, and after the commit their image files in blobs too, unless a kept item shows the same file.
+// go, and their image files some days later (blob.Grace), unless another record shows the same file.
 // A second run changes nothing more. It refuses a database that `schulkern init` initialised
 // (ErrNotDemo). now is the instant of the clock.
 func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time, testers Testers, domain notify.MailDomain) error {
 	if domain != "" && len(testers) > 0 {
 		return errors.New("demo-reset: testers and a demo mail domain exclude each other")
 	}
-	var images []string
 	err := pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, int64(demoLock)); err != nil {
 			return err
@@ -157,6 +156,24 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		kept := []string{}
 		for id := range claimed {
 			kept = append(kept, id)
+		}
+		// The communication (feature comm): what visitors wrote, booked and set goes, with the files; the personas keep their accounts, so
+		// nothing of it would go with them.
+		files, err := commFiles(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if err := blob.MarkUnused(ctx, tx, now, files); err != nil {
+			return err
+		}
+		for _, table := range []string{"announcements", "announcement_attachments", "comm_sendings", "conference_series", "phone_list_consents"} {
+			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE comm_settings SET attachment_types = DEFAULT, attachment_max_mb = DEFAULT, separate_conferences = DEFAULT, phone_list = DEFAULT, row_version = row_version + 1`); err != nil {
+			return err
 		}
 		// The module catalog (it names subjects and teachers) and the roster go first (classes name
 		// their teachers, whose accounts go next); they are written
@@ -284,7 +301,11 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 			return err
 		}
 		// The anonymous demo visitors' feedback goes after a week; the testers' stays.
-		if _, images, err = feedback.DeleteOldDemoItems(ctx, tx, now.Add(-feedback.DemoRetention)); err != nil {
+		_, images, err := feedback.DeleteOldDemoItems(ctx, tx, now.Add(-feedback.DemoRetention))
+		if err != nil {
+			return err
+		}
+		if err := blob.MarkUnused(ctx, tx, now, images); err != nil {
 			return err
 		}
 		// Everyone but the testers starts signed out, without a second factor and without a password.
@@ -302,8 +323,8 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 	if err != nil {
 		return fmt.Errorf("demo-reset: %w", err)
 	}
-	// Their images go once the deletion has committed, unless another item still shows the same file.
-	if _, err := feedback.RemoveImages(ctx, conn, blobs, images); err != nil {
+	// The images and files that nothing shows any more go some days later, by a later reset (blob.Grace).
+	if _, err := blobs.RemoveUnused(ctx, conn, now); err != nil {
 		return fmt.Errorf("demo-reset: %w", err)
 	}
 	return nil
@@ -323,4 +344,13 @@ func restore(ctx context.Context, tx pgx.Tx, now time.Time, p Person, id, email 
 		       last_sign_in_at = NULL, status_before_lock = NULL
 		WHERE user_id = $1::uuid`, id, email, p.FirstName, p.LastName, int32(p.Roles), string(p.Locale), now)
 	return id, err
+}
+
+// commFiles are the names of the files of the announcements, saved or still waiting.
+func commFiles(ctx context.Context, tx pgx.Tx) ([]string, error) {
+	rows, err := tx.Query(ctx, `SELECT DISTINCT sha256 FROM announcement_attachments`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }

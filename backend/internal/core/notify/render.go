@@ -51,7 +51,10 @@ type Renderer struct {
 	// may still see her (authz.SeesStudent; PROFILES §3). An entry that is not is about the reader's
 	// own account alone (the notice that a link was removed stays when the child is gone).
 	AboutStudent bool
-	Render       func(l i18n.Locale, v View) Text
+	// MessageInText: the text says what Params.Message holds (a name), so the list does not show it a second time as the message of
+	// the person who made the change.
+	MessageInText bool
+	Render        func(l i18n.Locale, v View) Text
 }
 
 // Registry holds the renderer of every kind. It is filled at start, before the server serves.

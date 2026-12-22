@@ -258,16 +258,22 @@ a{color:inherit}
         <sc-if value="{{isParent}}" hint-placeholder-val="{{ true }}">
           <section class="sk-card" aria-labelledby="ac-phone" style="display: flex; flex-direction: column; gap: 12px">
             <h2 class="sk-h3" id="ac-phone">Telefonliste der Klasse</h2>
+            <div class="sk-field"><label class="sk-label" for="ac-nr">Welche Nummer?</label><select class="sk-input" id="ac-nr"><option selected>Handy +41 79 000 11 22</option><option>Privat +41 44 000 33 44</option></select></div>
+            <p style="margin: 0">Auf der Liste stehen dein Name, der ganze Name deines Kindes und diese Nummer. Sehen können sie nur die Eltern der Klasse deines Kindes, keine Adresse und keine E-Mail.</p>
             <label class="sk-switch">
               <input type="checkbox" checked="{{share}}" onChange="{{toggleShare}}"><span></span>
               <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
-                <span class="sk-strong sk-sm">Meine Nummer mit den Klassen von Leo und Nora teilen</span>
-                <span class="sk-xs sk-muted">Sichtbar nur für Eltern dieser Klassen, ohne Adresse und E-Mail</span>
+                <span class="sk-strong sk-sm">Mit der Klasse von Leo Keller teilen (3./4. Klasse)</span>
+                <span class="sk-xs sk-muted sk-num">{{shareState}}</span>
               </span>
             </label>
-            <sc-if value="{{share}}" hint-placeholder-val="{{ false }}">
-              <div class="sk-field"><label class="sk-label" for="ac-nr">Welche Nummer?</label><select class="sk-input" id="ac-nr"><option selected>Handy 079 000 11 22</option><option>Privat 044 000 33 44</option></select></div>
-            </sc-if>
+            <label class="sk-switch">
+              <input type="checkbox"><span></span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+                <span class="sk-strong sk-sm">Mit der Klasse von Nora Keller teilen (OS 8)</span>
+                <span class="sk-xs sk-muted">Nicht auf der Liste</span>
+              </span>
+            </label>
             <div class="sk-xs sk-muted" role="status">{{shareStatus}}</div>
             <a href="PhoneList.dc.html" class="sk-btn" style="align-self: flex-start">Telefonliste öffnen</a>
           </section>
@@ -394,7 +400,7 @@ class Component extends DCLogic {
       over: teacher ? 'Lukas Meier · Lehrperson und Coach' : 'Mirjam Keller · Elternteil von Leo und Nora', mail: teacher ? 'lukas.meier@example.ch' : 'mirjam@example.ch',
       mfaText: teacher ? 'Pflicht für Mitarbeitende · eingerichtet am 15.09.2026' : 'Freiwillig für Eltern, Schülerinnen und Schüler · mit Wiederherstellungscodes', mfaCta: teacher ? 'Verwalten' : 'Einrichten', mfaLabel: teacher ? 'Zweiten Faktor verwalten' : 'Zweiten Faktor einrichten',
       calText: teacher ? 'Dein Kalender mit deinen freigegebenen Angeboten. Er zeigt nur Titel, Zeit und Raum.' : 'Familienkalender für Leo und Nora mit allem, was im Kalender deiner Kinder steht. Jeder Eintrag beginnt mit dem Vornamen des Kindes und zeigt nur einen neutralen Titel, Zeit und Raum.',
-      share: st.share, toggleShare: () => this.setState({ share: !st.share, shareStatus: st.share ? 'Zurückgezogen: Deine Nummer steht auf keiner Liste mehr.' : 'Gespeichert: Handy 079 000 11 22 ist auf der Telefonliste.' }), shareStatus: st.shareStatus,
+      share: st.share, toggleShare: () => this.setState({ share: !st.share, shareStatus: st.share ? 'Deine Nummer steht nicht mehr auf der Liste der Klasse von Leo.' : 'Gespeichert: Deine Nummer steht auf der Liste der Klasse von Leo.' }), shareStatus: st.shareStatus, shareState: st.share ? 'Auf der Liste mit +41 79 000 11 22' : 'Nicht auf der Liste',
       quietSchool: st.quiet === 'school', quietOwn: st.quiet === 'own', pickSchool: () => this.setState({ quiet: 'school', quietStatus: 'Gespeichert: Es gilt die Ruhezeit der Schule.' }), pickOwn: () => this.setState({ quiet: 'own', quietStatus: '' }),
       saveQuiet: () => this.setState({ quietStatus: 'Gespeichert: Mo–Fr 18:30–07:00 und das ganze Wochenende.' }), quietStatus: st.quietStatus,
       awaySet: st.away, awayForm: !st.away, saveAway: () => this.setState({ away: true }), editAway: () => this.setState({ away: false }),

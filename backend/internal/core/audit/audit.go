@@ -202,6 +202,11 @@ const (
 	// left, after the title of the new one, reason the required reason).
 	EnrolmentMoved Action = "ENROLMENT_MOVED"
 
+	// RegisteredLate: the author of an event or the school admin accepted an answer after the deadline of the registration (slice 8A.1,
+	// UJ-04.E8; subject the student, related the event, field its title, before and after "open", "registered" or "not_coming", reason the
+	// required reason; override).
+	RegisteredLate Action = "REGISTERED_LATE"
+
 	// OverrideDeclined: the owner of a soft rule or the school admin declined a request (slice 2D.4, UJ-17.S46; subject
 	// the student, related the record the request names, field "request", before the kind of request, after the
 	// record's title, reason the required reason). An approved request writes the row of the command it replays.

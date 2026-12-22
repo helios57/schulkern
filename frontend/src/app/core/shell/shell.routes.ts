@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import accountCss from '../../../styles/account.css' with { loader: 'file' };
 import { accountDictionary } from '../account/account.i18n';
-import { auditOnly, officeOnly, teacherOnly } from '../people/office';
+import { auditOnly, officeOnly, officeOrTeacher, teacherOnly } from '../people/office';
 import { adminOnly } from '../settings/admin';
 import { NotificationStore } from '../notifications/notifications.store';
 import { EventStream } from '../rpc/events';
@@ -79,10 +79,11 @@ export const shellRoutes: Routes = [
         canMatch: [auditOnly],
         loadChildren: () => import('../people/people.routes').then((m) => m.auditRoutes),
       },
-      // The requests to the owners of soft rules (slice 2D.4, board Requests): only for the school admin's view.
+      // The requests to the owners of soft rules (slice 2D.4, board Requests): the school admin decides all, a teacher and the
+      // secretary those to their own rules (slice 8A.1: a registration after the deadline of an event they wrote).
       {
         path: 'requests',
-        canMatch: [adminOnly],
+        canMatch: [officeOrTeacher],
         loadChildren: () => import('../requests/requests.routes').then((m) => m.requestsRoutes),
       },
       // The notification list of everyone signed in (slice 1A.9, board Notifications).

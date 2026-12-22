@@ -69,38 +69,3 @@ export function stateKey(
       return 'plan.self.chip.proposed';
   }
 }
-
-/**
- * The idempotency key of one attempt to send a form (PROTO-CONTRACTS §4): a second tap or a retry after a lost
- * answer sends the same key, so the server makes the change once; only a change that went through starts a new
- * attempt.
- */
-export class Attempt {
-  private key = '';
-  private content = '';
-  private readonly fresh: () => string;
-
-  constructor(fresh: () => string = () => crypto.randomUUID()) {
-    this.fresh = fresh;
-  }
-
-  /**
-   * The key of the attempt in progress for what is being sent to a target (the child and the self module, or
-   * the self module alone): the same target and content (a double tap, a retry after a lost answer) keep the
-   * key, edited content or another target starts a new attempt, so a replay never reaches another target.
-   */
-  keyFor(target: string, content: string): string {
-    const both = JSON.stringify([target, content]);
-    if (!this.key || both !== this.content) {
-      this.key = this.fresh();
-      this.content = both;
-    }
-    return this.key;
-  }
-
-  /** The change went through: the next send is a new attempt. */
-  done(): void {
-    this.key = '';
-    this.content = '';
-  }
-}

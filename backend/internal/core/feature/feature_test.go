@@ -441,3 +441,13 @@ func TestStart_onceAndNoRegistrationAfterwards(t *testing.T) {
 		}()
 	}
 }
+
+// WakeJobs is safe where nothing runs jobs, and wakes the runner where one does (slice 8A.1).
+func TestDeps_WakeJobs(t *testing.T) {
+	feature.Deps{}.WakeJobs()
+	woken := 0
+	feature.Deps{Wake: func() { woken++ }}.WakeJobs()
+	if woken != 1 {
+		t.Errorf("woken %d times", woken)
+	}
+}

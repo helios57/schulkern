@@ -262,6 +262,55 @@ func TestCancelRequest_closesAndTellsTheCoach(t *testing.T) {
 	}
 }
 
+// Two teachers of one offering ask to cancel it, each with her own message: two requests, and one approval answers both, because the
+// offering is cancelled (ADR-23).
+// UJ-14.E4
+func TestCancelRequest_twoTeachersAsk(t *testing.T) {
+	s := newSite(t)
+	s.svc.Places = plans.NewService(s.pool, s.clk, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	adminID := s.only(authz.RoleSchoolAdmin, 0)
+	admin := s.as(adminID)
+	one := s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Töpfern'`)
+	two := s.id(`SELECT user_id::text FROM users WHERE roles & $1 <> 0 AND user_id <> $2::uuid ORDER BY user_id LIMIT 1`, int32(authz.RoleTeacher), one)
+	epoch2 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 2`)
+	offering := s.released(admin, "G1", 0)
+	s.exec(`INSERT INTO module_offering_teachers (offering_id, user_id) VALUES ($1::uuid, $2::uuid)`, offering, two)
+	for _, st := range s.students(2) {
+		s.enrol(st, epoch2, offering, "CONFIRMED")
+	}
+	var first string
+	for _, who := range []string{one, two} {
+		got, err := s.svc.CancelOffering(s.as(who), &epochsv1.CancelOfferingRequest{IdempotencyKey: key(), OfferingId: offering, OverrideReason: "krank", Message: "Nachricht von " + who})
+		if err != nil || !got.Requested {
+			t.Fatalf("%v %v", got, err)
+		}
+		if first == "" {
+			first = got.RequestId
+		}
+	}
+	open := func() int {
+		return s.count(`SELECT count(*) FROM override_requests WHERE target_id = $1::uuid AND status = 'PENDING'`, offering)
+	}
+	if open() != 2 {
+		t.Fatalf("%d open requests", open())
+	}
+	requests := override.NewService(s.pool, s.clk, slog.New(slog.NewTextHandler(io.Discard, nil)), s.svc.Overrides(), nil)
+	if _, err := requests.DecideOverrideRequest(admin, &corev1.DecideOverrideRequestRequest{IdempotencyKey: key(), RequestId: first, Approve: true, Reason: "ja"}); err != nil {
+		t.Fatal(err)
+	}
+	if open() != 0 {
+		t.Errorf("%d requests stay open for an offering that is cancelled", open())
+	}
+	for _, who := range []string{one, two} {
+		if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, offerings.KindCancelDecided, who); n != 1 {
+			t.Errorf("a teacher who asked has %d notices of the decision", n)
+		}
+		if n := s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, offerings.KindOfferingCancelled, who); n != 0 {
+			t.Errorf("a teacher who asked reads the cancel %d times more", n)
+		}
+	}
+}
+
 // A direct cancel and the decision on a teacher's request to cancel the same offering take their locks in one order (plans,
 // offering, request), so neither deadlocks: whichever wins, the other is refused with a reason of its own (slice 2D.27).
 // UJ-14.E4

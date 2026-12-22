@@ -32,10 +32,82 @@ type PlanFacts interface {
 	OwnGridEnrolments(ctx context.Context, tx Querier, now time.Time, studentID string) ([]string, error)
 }
 
-// Hooks are the PlanFacts of the enabled features, registered once at start (feature.Registrar) and
+// Hooks are the PlanFacts and TaughtGroups of the enabled features, registered once at start (feature.Registrar) and
 // read-only afterwards. The zero value and nil know nothing.
 type Hooks struct {
-	plans []PlanFacts
+	plans    []PlanFacts
+	taught   []TaughtGroups
+	contacts []ContactObserver
+}
+
+// ContactObserver hears, in the transaction of the change, what a feature that shows the numbers of guardians to each other has to follow
+// (REQ-CUST-COMM-017).
+type ContactObserver interface {
+	// PhonesChanged: the phone numbers of a guardian changed, and one she agreed to is forgotten.
+	PhonesChanged(ctx context.Context, tx pgx.Tx, now time.Time, guardianID string) error
+	// PeopleChanged: something about these students or guardians changed that decides who stands where: a link or its rights, an account, a
+	// class. The IDs are those of students, guardians or accounts.
+	PeopleChanged(ctx context.Context, tx pgx.Tx, now time.Time, ids ...string) error
+}
+
+// AddContacts registers a feature's ContactObserver.
+func (h *Hooks) AddContacts(x ContactObserver) { h.contacts = append(h.contacts, x) }
+
+func (h *Hooks) phonesChanged(ctx context.Context, tx pgx.Tx, now time.Time, guardianID string) error {
+	if h == nil {
+		return nil
+	}
+	for _, x := range h.contacts {
+		if err := x.PhonesChanged(ctx, tx, now, guardianID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// PeopleChanged tells every registered feature about the people (ContactObserver).
+func (h *Hooks) PeopleChanged(ctx context.Context, tx pgx.Tx, now time.Time, ids ...string) error {
+	if h == nil || len(ids) == 0 {
+		return nil
+	}
+	for _, x := range h.contacts {
+		if err := x.PeopleChanged(ctx, tx, now, ids...); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// TaughtGroups is what a feature with lessons tells about whom a teacher teaches beyond her class and her coachees (REQ-CUST-COMM-006;
+// ADR-24): a subject teacher without a class can offer conferences to these families. Without such a feature nobody has any.
+type TaughtGroups interface {
+	// TaughtGroups are the groups of the teacher on the day, by name.
+	TaughtGroups(ctx context.Context, db Querier, day time.Time, teacher string) ([]TaughtGroup, error)
+}
+
+// TaughtGroup is one group a teacher teaches, for example the participants of an offering.
+type TaughtGroup struct {
+	ID, Name string
+	Students []string
+}
+
+// AddTaught registers a feature's TaughtGroups.
+func (h *Hooks) AddTaught(x TaughtGroups) { h.taught = append(h.taught, x) }
+
+// Taught are the groups of all enabled features.
+func (h *Hooks) Taught(ctx context.Context, db Querier, day time.Time, teacher string) ([]TaughtGroup, error) {
+	if h == nil {
+		return nil, nil
+	}
+	var out []TaughtGroup
+	for _, x := range h.taught {
+		got, err := x.TaughtGroups(ctx, db, day, teacher)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, got...)
+	}
+	return out, nil
 }
 
 // AddPlans registers a feature's PlanFacts.

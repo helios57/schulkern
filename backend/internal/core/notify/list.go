@@ -136,9 +136,13 @@ func (rd *Reader) render(l i18n.Locale, reader authz.Subject, r row) (Entry, boo
 	}
 	v.Params = params
 	v.By = by(l, r.actorFirst, r.actorLast, authz.Role(r.actorRoles))
+	message := params.Message
+	if renderer.MessageInText {
+		message = ""
+	}
 	return Entry{
 		ID: r.id, CreatedAt: r.createdAt, Read: r.read, Text: renderer.Render(l, v),
-		By: v.By, Message: params.Message,
+		By: v.By, Message: message,
 	}, true
 }
 

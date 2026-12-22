@@ -1,0 +1,65 @@
+// Package comm is the feature of the communication (ADR-24; PLAN Phase 8, milestone 8A): the letters and events of the school with
+// their registrations. It imports only core and the shared libraries and works without any other feature; disabled, its services
+// answer UNIMPLEMENTED, its routes do not exist and its data stays.
+package comm
+
+import (
+	"net/http"
+
+	"google.golang.org/grpc"
+
+	"github.com/helios57/schulkern/backend/internal/core/feature"
+	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+// Name is the feature's name in SCHULKERN_FEATURES.
+const Name = "comm"
+
+// Feature is the comm feature for the catalog of the composition root (internal/app).
+func Feature() feature.Feature {
+	return feature.Feature{
+		Name:     Name,
+		Services: []*grpc.ServiceDesc{&commv1.AnnouncementService_ServiceDesc, &commv1.ConferenceService_ServiceDesc, &commv1.PhoneListService_ServiceDesc, &commv1.CommSettingsService_ServiceDesc},
+		Register: func(r *feature.Registrar) error {
+			s := NewService(r.Deps)
+			r.Service(&commv1.AnnouncementService_ServiceDesc, AnnouncementService{Service: s})
+			// The conferences with parents (slice 8A.6).
+			r.Service(&commv1.ConferenceService_ServiceDesc, ConferenceService{Service: s})
+			// The phone list of a class (slice 8A.10).
+			r.Service(&commv1.PhoneListService_ServiceDesc, PhoneListService{Service: s})
+			r.Service(&commv1.CommSettingsService_ServiceDesc, SettingsService{Service: s})
+			// One notice to many people (slice 8A.1): in the background, in steps that survive a restart.
+			r.Job(JobSend, s.sendJob)
+			// An event follows its audience until its day; a file goes when nothing shows it any more.
+			r.Job(JobFollow, s.followJob)
+			r.Job(JobFile, s.fileJob)
+			r.Job(JobFollowSeries, s.followSeriesJob)
+			r.Job(JobPhones, s.phonesJob)
+			if r.People != nil {
+				r.People.AddContacts(s)
+			}
+			if r.Overrides != nil {
+				r.Overrides.Register(s.lateKind())
+			}
+			if r.Calendar != nil {
+				r.Calendar.Add(CalendarSource{})
+			}
+			// The files of the announcements: uploaded and served by HTTP, streamed (REQ-TECH-SYS-005).
+			if r.Blobs != nil && r.Person != nil {
+				r.Route("POST "+FilesPath, http.NewCrossOriginProtection().Handler(http.HandlerFunc(s.upload)))
+				r.Route("GET "+FilesPath+"/{id}", http.HandlerFunc(s.download))
+			}
+			RegisterTopics()
+			if r.Topics != nil {
+				r.Topics.Register(Name, i18n.NoticeTopicAnnouncement)
+			}
+			if r.Notices != nil {
+				for kind, renderer := range Renderers() {
+					r.Notices.Register(kind, renderer)
+				}
+			}
+			return nil
+		},
+	}
+}

@@ -6,6 +6,7 @@
 package override
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -62,6 +63,14 @@ type Detail struct {
 	Subject string
 	// Before and After count what the request changes (the confirmed participants of an offering).
 	Before, After int32
+	// Answers are the answers the request changes, as they hold now and as they would be; none for a request without questions.
+	Answers []Answer
+}
+
+// Answer is the answer to one question of the record; nil is no answer.
+type Answer struct {
+	Question      string
+	Before, After *bool
 }
 
 // Kind is one command a feature stores as a request and replays when it is approved.
@@ -88,6 +97,9 @@ type Kind struct {
 	// RequestedSelf is the notice kind of a request that the student made herself (her own account asks), "" to use Requested.
 	RequestedSelf string
 	Settled       func(ctx context.Context, tx pgx.Tx, now time.Time, r Request) error
+	// Apart: two open requests about the same student and record may ask for different things and are decided one by one (two guardians
+	// who disagree). Otherwise an approval answers every other open one about the same thing too: it has happened.
+	Apart bool
 	// Requested and Decided are the kinds of the notices: the owners are told of a new request (Params.Before the
 	// student's name, After the title, Message the requester), the requester of the decision (Params.Before "approved"
 	// or "declined", After the title, Message the decider, Subject the reason). The feature registers their renderers.
@@ -131,30 +143,104 @@ type New struct {
 // EventType is the type of the live event of a request made or decided.
 var EventType = string((&corev1.OverrideRequestsChanged{}).ProtoReflect().Descriptor().FullName())
 
-// Pending finds the open request of a kind about a student and a record: the same ask is not stored twice.
-func (r *Registry) Pending(ctx context.Context, db Querier, kind, student, target string) (string, error) {
-	var id string
-	err := db.QueryRow(ctx, `
-		SELECT request_id::text FROM override_requests
-		WHERE status = 'PENDING' AND kind = $1 AND student_id IS NOT DISTINCT FROM NULLIF($2, '')::uuid AND target_id IS NOT DISTINCT FROM NULLIF($3, '')::uuid
-		ORDER BY requested_at LIMIT 1`, kind, student, target).Scan(&id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", nil
-	}
-	return id, err
+// opened is an open request while a person joins or leaves it, with the message of everyone who asked.
+type opened struct {
+	Request
+	alsoReasons []string // one for each of Also, "" for none
 }
 
-// Ask stores a request unless the same one is open already (the same kind about the same student and record): it returns the
-// request's ID and whether this call made it. The commands of a feature use it, so that asking twice is one request.
+// people are the accounts that asked, the requester first; asks tells whether a person is one of them.
+func (o opened) people() []string        { return append([]string{o.RequestedBy}, o.Also...) }
+func (o opened) asks(person string) bool { return slices.Contains(o.people(), person) }
+func (o opened) messages() []string      { return append([]string{o.Reason}, o.alsoReasons...) }
+
+// open reads and locks the open requests of a kind about a student and a record, the oldest first.
+func (r *Registry) open(ctx context.Context, tx pgx.Tx, kind, student, target string) ([]opened, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT request_id::text, payload, requested_by::text, also_requested_by::text[], coalesce(request_reason, ''), also_reasons, requested_at FROM override_requests
+		WHERE status = 'PENDING' AND kind = $1 AND student_id IS NOT DISTINCT FROM NULLIF($2, '')::uuid AND target_id IS NOT DISTINCT FROM NULLIF($3, '')::uuid
+		ORDER BY requested_at, request_id FOR UPDATE`, kind, student, target)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(x pgx.CollectableRow) (o opened, err error) {
+		o.Request = Request{Kind: kind, Status: Pending, StudentID: student, TargetID: target}
+		err = x.Scan(&o.ID, &o.Payload, &o.RequestedBy, &o.Also, &o.Reason, &o.alsoReasons, &o.RequestedAt)
+		o.alsoReasons = append(o.alsoReasons, make([]string, max(0, len(o.Also)-len(o.alsoReasons)))...)
+		return o, err
+	})
+}
+
+// write stores who asks and with which message, and tells the live lists. people is never empty.
+func (r *Registry) write(ctx context.Context, tx pgx.Tx, now time.Time, k Kind, o opened, people, messages []string) error {
+	if _, err := tx.Exec(ctx, `
+		UPDATE override_requests SET requested_by = $2::uuid, also_requested_by = $3::uuid[], request_reason = NULLIF($4, ''), also_reasons = $5, row_version = row_version + 1
+		WHERE request_id = $1::uuid`, o.ID, people[0], people[1:], messages[0], messages[1:]); err != nil {
+		return err
+	}
+	return r.moved(ctx, tx, now, k, o, people)
+}
+
+// moved tells the owners and the people of an open request that it changed or is gone.
+func (r *Registry) moved(ctx context.Context, tx pgx.Tx, now time.Time, k Kind, o opened, people []string) error {
+	owners, err := k.Owners(ctx, tx, now, o.Request)
+	if err != nil {
+		return err
+	}
+	return changed(ctx, tx, now, o.ID, append(append(owners, people...), o.people()...)...)
+}
+
+// leave takes a person out of an open request: the others keep it, the last one takes it along.
+func (r *Registry) leave(ctx context.Context, tx pgx.Tx, now time.Time, k Kind, o opened, person string) error {
+	i := slices.Index(o.people(), person)
+	people, messages := slices.Delete(o.people(), i, i+1), slices.Delete(o.messages(), i, i+1)
+	if len(people) > 0 {
+		return r.write(ctx, tx, now, k, o, people, messages)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM override_requests WHERE request_id = $1::uuid`, o.ID); err != nil {
+		return err
+	}
+	return r.moved(ctx, tx, now, k, o, nil)
+}
+
+// Ask stores what a person asks for and returns the ID of her request and whether this call made it. Nothing is dropped:
+//   - the same command as an open request about the same student and record joins it: she gets its decision too, and her message stands
+//     next to the first one;
+//   - another command is a request of its own, so each decision answers the one it belongs to;
+//   - whoever has an open request already and asks for something else replaces hers.
+//
+// The commands of a feature use it, so that asking twice is one request.
 func (r *Registry) Ask(ctx context.Context, tx pgx.Tx, now time.Time, n New) (id string, created bool, err error) {
-	if id, err = r.Pending(ctx, tx, n.Kind, n.StudentID, n.TargetID); err != nil || id != "" {
-		if err == nil {
-			// Another person asks for the same: she is recorded and gets the decision as well.
-			_, err = tx.Exec(ctx, `
-				UPDATE override_requests SET also_requested_by = array_append(also_requested_by, $2::uuid)
-				WHERE request_id = $1::uuid AND requested_by <> $2::uuid AND NOT ($2::uuid = ANY(also_requested_by))`, id, n.Requester)
+	k, ok := r.kind(n.Kind)
+	if !ok {
+		return "", false, fmt.Errorf("override: no kind %q is registered", n.Kind)
+	}
+	list, err := r.open(ctx, tx, n.Kind, n.StudentID, n.TargetID)
+	if err != nil {
+		return "", false, err
+	}
+	for _, o := range list {
+		if !bytes.Equal(o.Payload, n.Payload) && o.asks(n.Requester) {
+			if err := r.leave(ctx, tx, now, k, o, n.Requester); err != nil {
+				return "", false, err
+			}
 		}
-		return id, false, err
+	}
+	for _, o := range list {
+		if !bytes.Equal(o.Payload, n.Payload) {
+			continue
+		}
+		people, messages := o.people(), o.messages()
+		i := slices.Index(people, n.Requester)
+		switch {
+		case i < 0:
+			people, messages = append(people, n.Requester), append(messages, n.Reason)
+		case n.Reason == "" || messages[i] == n.Reason:
+			return o.ID, false, nil
+		default:
+			messages[i] = n.Reason
+		}
+		return o.ID, false, r.write(ctx, tx, now, k, o, people, messages)
 	}
 	id, err = r.Create(ctx, tx, now, n)
 	return id, err == nil, err
@@ -241,6 +327,70 @@ func (r *Registry) Supersede(ctx context.Context, tx pgx.Tx, now time.Time, acto
 		}
 	}
 	return nil
+}
+
+// Asked is a person who asked for something about a student.
+type Asked struct{ Person, Student string }
+
+// CloseWithout takes the people out of the open requests about a record who may not ask for it any more (a guardian without custody, the
+// family of a child who left), as Withdraw does for each: a request nobody is left on is gone. may tells whether a person still may ask
+// for a student; the caller tells those it returns.
+func (r *Registry) CloseWithout(ctx context.Context, tx pgx.Tx, now time.Time, kind, target string, may func(person, student string) (bool, error)) (out []Asked, err error) {
+	rows, err := tx.Query(ctx, `
+		SELECT DISTINCT p::text, q.student_id::text FROM override_requests q, unnest(ARRAY[q.requested_by] || q.also_requested_by) p
+		WHERE q.status = 'PENDING' AND q.kind = $1 AND q.target_id = $2::uuid AND q.student_id IS NOT NULL ORDER BY 1, 2`, kind, target)
+	if err != nil {
+		return nil, err
+	}
+	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Asked])
+	if err != nil {
+		return nil, err
+	}
+	for _, x := range list {
+		ok, err := may(x.Person, x.Student)
+		if err == nil && !ok {
+			_, err = r.Withdraw(ctx, tx, now, kind, x.Student, target, x.Person)
+			out = append(out, x)
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// Askers are the people of the open requests of a kind about a record.
+func (r *Registry) Askers(ctx context.Context, tx pgx.Tx, kind, target string) ([]string, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT DISTINCT p::text FROM override_requests q, unnest(ARRAY[q.requested_by] || q.also_requested_by) p
+		WHERE q.status = 'PENDING' AND q.kind = $1 AND q.target_id = $2::uuid ORDER BY 1`, kind, target)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+// Withdraw takes back the open request of a kind about a student and a record for a person who asked for it. When others asked for
+// the same, theirs stays open with their messages; otherwise the request is gone. ok is false when she has none open. The owners'
+// lists follow live; the caller holds the locks of the command (Kind.Lock).
+func (r *Registry) Withdraw(ctx context.Context, tx pgx.Tx, now time.Time, kind, student, target, person string) (ok bool, err error) {
+	k, known := r.kind(kind)
+	if !known {
+		return false, fmt.Errorf("override: no kind %q is registered", kind)
+	}
+	list, err := r.open(ctx, tx, kind, student, target)
+	if err != nil {
+		return false, err
+	}
+	for _, o := range list {
+		if o.asks(person) {
+			if err := r.leave(ctx, tx, now, k, o, person); err != nil {
+				return false, err
+			}
+			ok = true
+		}
+	}
+	return ok, nil
 }
 
 // changed sends the live event of a request: to the office, the owners and the requester. The payload is the

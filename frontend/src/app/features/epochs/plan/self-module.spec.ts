@@ -3,7 +3,7 @@ import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { Enrolment, EnrolmentStatus, GetWeekGridResponse, Plan } from '../../../../gen/schulkern/epochs/v1/plans';
 import { SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { PlanModel } from './plan';
-import { Attempt, NO_WINDOW, approved, selfWindows, stateKey, windowKey, windowOf } from './self-module';
+import { NO_WINDOW, approved, selfWindows, stateKey, windowKey, windowOf } from './self-module';
 
 // The self module in the plan (slice 2D.1; UJ-02.S3, UJ-15.S21): the windows the form offers, what an approved
 // self module holds and counts, and the words of its states.
@@ -95,33 +95,5 @@ describe('self module in the plan', () => {
     expect(stateKey(list[0]!)).toBe('plan.self.step.approved');
     expect(stateKey(list[2]!)).toBe('plan.self.chip.proposed');
     expect(stateKey(list[3]!)).toBe('plan.self.chip.revision');
-  });
-});
-
-describe('the key of an attempt to send the self-module form', () => {
-  it('stays the same for a second tap and a retry, and is new once the change went through', () => {
-    let n = 0;
-    const attempt = new Attempt(() => `key-${++n}`);
-    expect(attempt.keyFor('t', 'a')).toBe('key-1');
-    expect(attempt.keyFor('t', 'a')).toBe('key-1');
-    attempt.done();
-    expect(attempt.keyFor('t', 'a')).toBe('key-2');
-  });
-
-  it('is new when the form was edited after a lost answer, and the same again for the resend of that edit', () => {
-    let n = 0;
-    const attempt = new Attempt(() => `key-${++n}`);
-    expect(attempt.keyFor('t', 'a')).toBe('key-1');
-    expect(attempt.keyFor('t', 'b')).toBe('key-2');
-    expect(attempt.keyFor('t', 'b')).toBe('key-2');
-  });
-
-  it('is new for another target with the same content, so a replay never reaches another self module', () => {
-    let n = 0;
-    const attempt = new Attempt(() => `key-${++n}`);
-    expect(attempt.keyFor('child-1|new', 'a')).toBe('key-1');
-    expect(attempt.keyFor('child-2|new', 'a')).toBe('key-2');
-    expect(attempt.keyFor('child-2|sm-9', 'a')).toBe('key-3');
-    expect(attempt.keyFor('child-2|sm-9', 'a')).toBe('key-3');
   });
 });

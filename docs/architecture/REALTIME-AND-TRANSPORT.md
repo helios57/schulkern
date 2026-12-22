@@ -8,7 +8,7 @@ Rationale: [ADR-05, ADR-24](../DECISIONS.md). Requirements: `REQ-TECH-RPC-*`, `R
 2. **Plain HTTP**, only where HTTP semantics are needed:
    - core: `POST /auth/*` (login flows, `ws-ticket`), `GET /auth/oauth/{provider}/callback`, `GET /theme.css` and `GET /logo.png` (public, `ETag`), `GET /api/v1/documents/{id}`, `GET /api/v1/print/{list}`, `POST /api/v1/uploads/{kind}` (streamed, size-capped), `GET /ical/v1/{file}` (the file is `<token>.ics`; a `ServeMux` wildcard must be a whole path segment, so the handler strips the suffix), `GET /healthz`, `/readyz`;
    - core, only when `SCHULKERN_ENV` is `test` or `development` (production answers 404 to `GET` and `POST`; the disabled routes name their methods so they do not clash with `GET /`): `GET /feedback/export`, `POST /feedback/{id}/close?ref=<commit>` and `GET /feedback/{id}/image`, all behind the bearer token `SCHULKERN_FEEDBACK_TOKEN`;
-   - features (registered only when enabled; a disabled feature's RPCs answer `UNIMPLEMENTED` before authorization): `GET /api/v1/invoices/{id}/qr.pdf` (`finance`), `GET|POST /inquiry` (`admissions`).
+   - features (registered only when enabled; a disabled feature's RPCs answer `UNIMPLEMENTED` before authorization): `GET /api/v1/invoices/{id}/qr.pdf` (`finance`), `GET|POST /inquiry` (`admissions`), `POST /api/comm/attachments?name=…` and `GET /api/comm/attachments/{id}` (`comm`: one file as the body, its magic bytes, type and size checked before it is stored; served to whoever reads the announcement, `404` for everyone else). A feature's route asks `Deps.Person` who calls: a full browser session, never an API key.
 
 `/metrics` is served only on a loopback listener, never through the ingress. State-changing HTTP routes are wrapped in `http.CrossOriginProtection`.
 

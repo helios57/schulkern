@@ -18,6 +18,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"

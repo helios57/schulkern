@@ -59,11 +59,14 @@ a{color:inherit}
     <sc-if value="{{on_none}}" hint-placeholder-val="{{ false }}">
       <div class="sk-card sk-empty" style="max-width: 680px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><div class="sk-strong">Noch niemand teilt eine Nummer.</div><div>Du kannst den Anfang machen: Im Konto entscheidest du, ob deine Nummer hier steht.</div></div>
     </sc-if>
+    <sc-if value="{{on_stop}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-card sk-empty" style="max-width: 760px"><div class="sk-strong">Die Schule bietet keine Telefonliste an.</div></div>
+    </sc-if>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Liste, eigene Nummer geteilt","options":["Liste, eigene Nummer geteilt","Liste ohne eigene Nummer","Noch keine Nummern"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Liste, eigene Nummer geteilt","options":["Liste, eigene Nummer geteilt","Liste ohne eigene Nummer","Noch keine Nummern","Die Schule bietet keine an"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -76,7 +79,8 @@ class Component extends DCLogic {
     const VIEWS = {
       'Liste, eigene Nummer geteilt': ['list', 'mirjam'],
       'Liste ohne eigene Nummer': ['off', 'mirjam'],
-      'Noch keine Nummern': ['none', 'mirjam']
+      'Noch keine Nummern': ['none', 'mirjam'],
+      'Die Schule bietet keine an': ['stop', 'mirjam']
     };
     const [want] = VIEWS[this.props.ansicht ?? 'Liste, eigene Nummer geteilt'];
     if (this._want !== want) { this._want = want; this.state.view = want; }
@@ -101,6 +105,7 @@ class Component extends DCLogic {
       on_off_none: on('off', 'none'),
       on_list_off: on('list', 'off'),
       on_none: on('none'),
+      on_stop: on('stop'),
       people: people, count: count
     };
   }

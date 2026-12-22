@@ -43,6 +43,7 @@ var visitorSettings = [][2]string{
 	{"catalog_scopes", `INSERT INTO catalog_scopes (user_id, updated_at) SELECT user_id, now() FROM demo_personas LIMIT 1`},
 	{"schedule_settings", `UPDATE schedule_settings SET min_halfdays = 3, notice_days = 28, epoch_start_only = true, row_version = row_version + 1`},
 	{"schedule_level_halfdays", `INSERT INTO schedule_level_halfdays (level_id, mandatory_mask) SELECT level_id, B'1000000000' FROM school_levels LIMIT 1`},
+	{"comm_settings", `UPDATE comm_settings SET attachment_types = '{image/png}', attachment_max_mb = 1, separate_conferences = false, phone_list = false, row_version = row_version + 1`},
 }
 
 // keptSettings are what the reset leaves as it is, with the reason: what sets each one, and the count that is 1 while it is there.
@@ -56,7 +57,7 @@ var keptSettings = []struct{ name, reason, set, there string }{
 
 // noSettings are the tables that look like settings and are none.
 var noSettings = []string{
-	"backup_runs", "demo_personas", "demo_seed", "outbox_cursor", "schema_migrations", // the installation's own bookkeeping
+	"backup_runs", "demo_personas", "demo_seed", "outbox_cursor", "schema_migrations", "unused_files", // the installation's own bookkeeping
 	"module_code_numbers", "module_rules", // they belong to the modules of the catalog
 }
 

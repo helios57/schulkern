@@ -1,0 +1,639 @@
+// AnnouncementService: the letters and events of the school (feature comm, slice 8A.1; REQ-CUST-COMM-001, -002, -005; UJ-04.S1,
+// E8; boards Announcements, AnnouncementEdit, AnnouncementDetail). A teacher or the office writes to the school, a level, classes,
+// the own coachees or a group of children; the families read it in the portal, register their child for an event and answer its
+// questions. A registration after the deadline is a request to the author (ADR-23).
+syntax = "proto3";
+
+package schulkern.comm.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/session.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1;commv1";
+
+// Authorization (PROFILES §3, rows "Announcements" and "Register a child for an event"): guardians, information-only ones included,
+// and students read what is addressed to their children or to them; teachers write to the own class, the own coachees or a group of
+// these children, the office to everyone; counters and the registration list belong to the author and the school admin; a guardian
+// with custody registers. An announcement the caller may not read answers like one that does not exist.
+service AnnouncementService {
+  // The announcements the caller may read, newest first, and the ones she wrote (the school admin: all of the school), drafts first.
+  // UNAUTHENTICATED "no session" without a session.
+  rpc ListAnnouncements(ListAnnouncementsRequest) returns (ListAnnouncementsResponse);
+  // One announcement with its files and, for a guardian or a student, the answers of the children concerned. The author and the
+  // school admin also read a draft. NOT_FOUND "announcement" for an unknown one and for one the caller may not read;
+  // INVALID_ARGUMENT "announcement_id".
+  rpc GetAnnouncement(GetAnnouncementRequest) returns (GetAnnouncementResponse);
+  // What the caller may write to: the classes, the levels, the children of a group, and the allowed files. PERMISSION_DENIED for
+  // everyone but teachers and the office.
+  rpc GetAnnouncementForm(GetAnnouncementFormRequest) returns (GetAnnouncementFormResponse);
+  // How many children and households an audience reaches today, before publishing. INVALID_ARGUMENT "audience" for one without a
+  // child or with an unknown ID; PERMISSION_DENIED "audience" for a class or a child the caller may not write to.
+  rpc CountAudience(CountAudienceRequest) returns (CountAudienceResponse);
+  // Creates a draft, changes it, publishes it, or changes a published announcement. Publishing fixes the children concerned and
+  // sends the notices in the background. A change of a published event tells the registered families what changed. INVALID_ARGUMENT
+  // names the field ("title", "text", "audience", "day", "times", "place", "register_until", "questions", "attachments",
+  // "message"); PERMISSION_DENIED "audience", or "announcement" for one that is not the caller's; NOT_FOUND "announcement"; ABORTED
+  // "stale" when someone else saved since the version was read; FAILED_PRECONDITION "cancelled" for a cancelled event, "answered"
+  // when the questions or the registration change although a family has answered.
+  rpc SaveAnnouncement(SaveAnnouncementRequest) returns (SaveAnnouncementResponse);
+  // Cancels a published event: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.
+  // NOT_FOUND "announcement", PERMISSION_DENIED "announcement", ABORTED "stale", FAILED_PRECONDITION "cancelled" when it is
+  // cancelled already or "not_published" for a draft or a letter, INVALID_ARGUMENT "message".
+  rpc CancelAnnouncement(CancelAnnouncementRequest) returns (CancelAnnouncementResponse);
+  // Deletes a draft with its files. NOT_FOUND "announcement", PERMISSION_DENIED "announcement", FAILED_PRECONDITION "published",
+  // ABORTED "stale".
+  rpc DeleteAnnouncement(DeleteAnnouncementRequest) returns (DeleteAnnouncementResponse);
+  // Registers a child for an event with the answers to its questions, or says that the child does not come. Until the last day of
+  // the deadline it holds at once; afterwards it is saved as a request to the author (state REQUESTED). INVALID_ARGUMENT "answers"
+  // when not every question is answered, "message"; ABORTED "stale" when the author changed the questions meanwhile; NOT_FOUND "announcement" for one the caller may not read; PERMISSION_DENIED
+  // "student" for a child the caller has no custody of; FAILED_PRECONDITION "cancelled", "no_registration", or "over" once the day
+  // of the event has passed.
+  rpc RegisterChild(RegisterChildRequest) returns (RegisterChildResponse);
+  // Takes back the caller's open request after the deadline. FAILED_PRECONDITION "decided" when none is open any more; NOT_FOUND
+  // "announcement"; PERMISSION_DENIED "student".
+  rpc WithdrawRequest(WithdrawRequestRequest) returns (WithdrawRequestResponse);
+  // The registrations of an event, one row per child, for the author and the school admin; PERMISSION_DENIED "announcement" for
+  // everyone else, NOT_FOUND "announcement".
+  rpc ListRegistrations(ListRegistrationsRequest) returns (ListRegistrationsResponse);
+  // The registrations as a CSV file, with the rights and errors of ListRegistrations (PERMISSION_DENIED "announcement").
+  rpc ExportRegistrations(ExportRegistrationsRequest) returns (ExportRegistrationsResponse);
+  // Notes that the caller opened an announcement (slice 8A.2, UJ-04.S9); the first time counts, a repeat changes nothing. NOT_FOUND
+  // "announcement" for one the caller may not read; INVALID_ARGUMENT "announcement_id".
+  rpc MarkAnnouncementRead(MarkAnnouncementReadRequest) returns (MarkAnnouncementReadResponse);
+  // Which households have opened an announcement, for the author and the school admin; PERMISSION_DENIED "announcement" for everyone
+  // else, NOT_FOUND "announcement".
+  rpc GetReadReceipts(GetReadReceiptsRequest) returns (GetReadReceiptsResponse);
+  // Reminds the households that have not opened it, nobody else. PERMISSION_DENIED "announcement", NOT_FOUND "announcement",
+  // FAILED_PRECONDITION "all_read" when there is none, "not_published" for a draft and a cancelled event, or "over" for one that has
+  // passed.
+  rpc RemindUnread(RemindUnreadRequest) returns (RemindUnreadResponse);
+}
+
+// What an announcement is.
+enum AnnouncementKind {
+  // Not a valid kind; never sent by the server.
+  ANNOUNCEMENT_KIND_UNSPECIFIED = 0;
+  // A letter: a text with files.
+  ANNOUNCEMENT_KIND_LETTER = 1;
+  // An event with a day and a place, with a registration if wished.
+  ANNOUNCEMENT_KIND_EVENT = 2;
+}
+
+// The state of an announcement.
+enum AnnouncementState {
+  // Not a valid state; never sent by the server.
+  ANNOUNCEMENT_STATE_UNSPECIFIED = 0;
+  // A draft: only its author and the school admin see it.
+  ANNOUNCEMENT_STATE_DRAFT = 1;
+  // Published: the families concerned read it.
+  ANNOUNCEMENT_STATE_PUBLISHED = 2;
+  // A published event that was cancelled; it stays readable.
+  ANNOUNCEMENT_STATE_CANCELLED = 3;
+}
+
+// Whom an announcement is addressed to.
+enum AudienceKind {
+  // Not a valid audience; never sent by the server.
+  AUDIENCE_KIND_UNSPECIFIED = 0;
+  // The whole school (the office only).
+  AUDIENCE_KIND_SCHOOL = 1;
+  // One or more levels of the school (the office only); ids are level IDs.
+  AUDIENCE_KIND_LEVELS = 2;
+  // One or more classes; ids are class IDs. A teacher writes to the classes she is the class teacher of.
+  AUDIENCE_KIND_CLASSES = 3;
+  // The coachees of the author (teachers only).
+  AUDIENCE_KIND_COACHEES = 4;
+  // A named group of children; ids are student IDs. A teacher picks among her class and her coachees.
+  AUDIENCE_KIND_GROUP = 5;
+  // The confirmed participants of offerings the teacher teaches; only for conference slots and only with a feature that has lessons.
+  AUDIENCE_KIND_OFFERING = 6;
+}
+
+// How the registration of a child stands.
+enum RegistrationState {
+  // Not a valid state; never sent by the server.
+  REGISTRATION_STATE_UNSPECIFIED = 0;
+  // No answer yet.
+  REGISTRATION_STATE_OPEN = 1;
+  // Registered.
+  REGISTRATION_STATE_REGISTERED = 2;
+  // The child does not come.
+  REGISTRATION_STATE_NOT_COMING = 3;
+  // A request after the deadline waits for the author.
+  REGISTRATION_STATE_REQUESTED = 4;
+}
+
+// An audience.
+message Audience {
+  // Whom it names.
+  AudienceKind kind = 1;
+  // The levels, classes or students, by the kind; empty for the school and the coachees.
+  repeated string ids = 2;
+  // The name of a group; empty for every other kind.
+  string group_name = 3;
+}
+
+// The day, place and registration of an event.
+message EventDetails {
+  // The day of the event.
+  schulkern.common.v1.LocalDate day = 1;
+  // Its beginning, "08:30".
+  string starts_at = 2;
+  // Its end, "15:30", after the beginning.
+  string ends_at = 3;
+  // The meeting point, at most 120 characters; empty for none.
+  string place = 4;
+  // Whether the families register their child.
+  bool registration = 5;
+  // The last day of the registration, not after the day of the event; unset without a registration.
+  schulkern.common.v1.LocalDate register_until = 6;
+  // Questions answered with yes or no per child, at most 5 of at most 200 characters; empty without a registration.
+  repeated string questions = 7;
+}
+
+// What an author writes.
+message AnnouncementContent {
+  // The kind; fixed once published.
+  AnnouncementKind kind = 1;
+  // The title, 1 to 120 characters.
+  string title = 2;
+  // The text as plain text, at most 5000 characters.
+  string text = 3;
+  // The audience; fixed once published.
+  Audience audience = 4;
+  // The event; set exactly for an event.
+  EventDetails event = 5;
+  // The files in their order, at most 10, uploaded before with POST /api/comm/attachments by the caller.
+  repeated string attachment_ids = 6;
+}
+
+// A file of an announcement, served by GET /api/comm/attachments/{id}.
+message Attachment {
+  // The ID.
+  string id = 1;
+  // The file name.
+  string name = 2;
+  // The media type.
+  string content_type = 3;
+  // The size in bytes.
+  int64 size = 4;
+}
+
+// The answer for one child.
+message ChildRegistration {
+  // The student.
+  string student_id = 1;
+  // Her first name.
+  string first_name = 2;
+  // How the registration stands.
+  RegistrationState state = 3;
+  // The answers in the order of the questions; those of the request while it is open; empty when there are none.
+  repeated bool answers = 4;
+  // Who answered or asked; empty for no one.
+  string by_name = 5;
+  // When; unset for no answer.
+  google.protobuf.Timestamp at = 6;
+  // An open request asks to register (true) or to sign the child off (false).
+  bool asks_to_come = 7;
+  // The caller may answer for this child: a guardian with custody, before the day of the event is over.
+  bool may_answer = 8;
+  // The caller sent the open request and may take it back.
+  bool own_request = 9;
+  // What holds until a request is decided; the same as state without an own request.
+  RegistrationState holds = 10;
+  // The answers that hold.
+  repeated bool holding_answers = 11;
+  // The open requests of other guardians for this child: each is decided by itself.
+  repeated LateRequest other_requests = 12;
+  // The child left the school or the group the event was sent to: its family reads what it received and answers no more.
+  bool left = 13;
+}
+
+// An open request of another guardian after the deadline.
+message LateRequest {
+  // Who asked, several when they asked for the same.
+  string by_name = 1;
+  // When.
+  google.protobuf.Timestamp at = 2;
+  // It asks to register the child (true) or to sign it off (false).
+  bool asks_to_come = 3;
+  // The answers it asks for.
+  repeated bool answers = 4;
+}
+
+// One field of a published announcement that was changed.
+message FieldChange {
+  // The field: "title", "text", "day", "starts_at", "ends_at", "place", "register_until", "attachments", "questions", "registration".
+  string field = 1;
+  // The old value; days as "2026-10-06"; empty for a text, a file or the questions.
+  string before = 2;
+  // The new value, as before.
+  string after = 3;
+}
+
+// A change after publishing.
+message AnnouncementChange {
+  // When.
+  google.protobuf.Timestamp at = 1;
+  // Who.
+  string by_name = 2;
+  // What.
+  repeated FieldChange fields = 3;
+  // The message to the families; empty for none.
+  string message = 4;
+}
+
+// An announcement as its page shows it.
+message Announcement {
+  // The ID.
+  string id = 1;
+  // The version to send with a change.
+  int64 version = 2;
+  // The state.
+  AnnouncementState state = 3;
+  // What the author wrote; for a reader who is not the author or the school admin the audience has no IDs.
+  AnnouncementContent content = 4;
+  // The names of the classes, levels or the group of the audience; empty for the school and the coachees.
+  repeated string audience_names = 5;
+  // The author's name.
+  string author_name = 6;
+  // When it was published; unset for a draft.
+  google.protobuf.Timestamp published_at = 7;
+  // The files.
+  repeated Attachment attachments = 8;
+  // The changes after publishing, newest first.
+  repeated AnnouncementChange changes = 9;
+  // The message with the cancellation; empty for none.
+  string cancel_message = 10;
+  // Who cancelled it; empty while it is not cancelled.
+  string cancelled_by = 11;
+  // When it was cancelled.
+  google.protobuf.Timestamp cancelled_at = 12;
+  // The children of the caller, or herself, that it is addressed to.
+  repeated ChildRegistration children = 13;
+  // The deadline of the registration has passed: an answer is a request to the author.
+  bool after_deadline = 14;
+  // The day of the event is over.
+  bool over = 15;
+  // The caller may change it: the author and the school admin.
+  bool manages = 16;
+  // A family has answered: the questions and the registration are fixed. Only for whoever manages it.
+  bool answered = 17;
+  // The children of the group of a draft, for whoever may change it; also those who can no longer be chosen.
+  repeated AudienceStudent group = 18;
+}
+
+// An announcement in a list.
+message AnnouncementRow {
+  // The ID.
+  string id = 1;
+  // The kind.
+  AnnouncementKind kind = 2;
+  // The state.
+  AnnouncementState state = 3;
+  // The title.
+  string title = 4;
+  // Whom it is addressed to, without IDs.
+  Audience audience = 5;
+  // The names of the classes, levels or the group.
+  repeated string audience_names = 6;
+  // The author's name.
+  string author_name = 7;
+  // When it was published, for a draft when it was last changed.
+  google.protobuf.Timestamp at = 8;
+  // The day of the event; unset for a letter.
+  schulkern.common.v1.LocalDate day = 9;
+  // For a family: the children concerned with their answers.
+  repeated ChildRegistration children = 10;
+  // For a family: an answer of the caller is still open, until register_until.
+  bool to_do = 11;
+  // The last day of the registration; unset without one.
+  schulkern.common.v1.LocalDate register_until = 12;
+  // For whoever manages it: how many children it reaches.
+  int32 students = 13;
+  // For whoever manages it: how many of them are registered.
+  int32 registered = 14;
+  // For whoever manages it: the open requests after the deadline.
+  int32 requests = 15;
+  // For whoever reads it: the caller has not opened it yet.
+  bool unread = 16;
+  // For whoever manages it: the households it reached.
+  int32 households = 17;
+  // For whoever manages it: how many of them have opened it.
+  int32 households_read = 18;
+}
+
+// Lists the announcements of the caller.
+message ListAnnouncementsRequest {
+  // The role whose view the caller chose, when she has several (UJ-11.S5): a guardian's or a student's holds what reached the family and
+  // nothing to manage, a teacher's what she wrote and reads as one. Unset for all of her roles together.
+  schulkern.core.v1.Role view = 1;
+  // How many announcements each list holds; 0 for 50.
+  int32 limit = 2;
+}
+
+// The announcements of the caller.
+message ListAnnouncementsResponse {
+  // What the caller reads: addressed to her children, to her, or for staff to the school or to children she looks after.
+  repeated AnnouncementRow received = 1;
+  // What the caller wrote; for the school admin everything that was written.
+  repeated AnnouncementRow written = 2;
+  // The caller may write.
+  bool may_write = 3;
+  // There are more received ones than the limit.
+  bool more_received = 4;
+  // There are more written ones than the limit.
+  bool more_written = 5;
+  // Every event that waits for the caller's answer, the next deadline first, however long the list is.
+  repeated AnnouncementRow to_do = 6;
+  // The author and the school admin see by name when the caller opened an announcement; false for an information-only guardian and a
+  // student.
+  bool counted = 7;
+}
+
+// Asks for one announcement.
+message GetAnnouncementRequest {
+  // The announcement.
+  string announcement_id = 1;
+  // As in ListAnnouncementsRequest: in the view of the family the caller manages nothing.
+  schulkern.core.v1.Role view = 2;
+}
+
+// One announcement.
+message GetAnnouncementResponse {
+  // The announcement.
+  Announcement announcement = 1;
+}
+
+// Asks what the caller may write to.
+message GetAnnouncementFormRequest {
+  // As in ListAnnouncementsRequest: a teacher's view offers her own classes and children.
+  schulkern.core.v1.Role view = 1;
+}
+
+// A class or a level to choose.
+message AudienceOption {
+  // The ID.
+  string id = 1;
+  // The name.
+  string name = 2;
+}
+
+// A child to choose for a group.
+message AudienceStudent {
+  // The student.
+  string id = 1;
+  // First and last name.
+  string name = 2;
+  // The name of the class.
+  string class_name = 3;
+}
+
+// What the caller may write to.
+message GetAnnouncementFormResponse {
+  // The kinds of audience she may choose, in the order of the form.
+  repeated AudienceKind kinds = 1;
+  // The classes: her own ones for a teacher, all for the office.
+  repeated AudienceOption classes = 2;
+  // The levels, for the office.
+  repeated AudienceOption levels = 3;
+  // The children of a group: her class and her coachees for a teacher, all for the office.
+  repeated AudienceStudent students = 4;
+  // The media types of files the school allows.
+  repeated string attachment_types = 5;
+  // The largest file in megabytes.
+  int32 attachment_max_mb = 6;
+}
+
+// Asks for the reach of an audience.
+message CountAudienceRequest {
+  // The audience.
+  Audience audience = 1;
+  // The draft it belongs to; the coachees are those of its author. Empty for a new one.
+  string announcement_id = 2;
+}
+
+// The reach of an audience.
+message CountAudienceResponse {
+  // The children.
+  int32 students = 1;
+  // Their households with a guardian who gets the notice; separated parents with an own household count as two.
+  int32 households = 2;
+}
+
+// Saves an announcement.
+message SaveAnnouncementRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The announcement to change; empty for a new one.
+  string announcement_id = 2;
+  // The version the form was opened with; 0 for a new one.
+  int64 version = 3;
+  // What the author writes.
+  AnnouncementContent content = 4;
+  // Publish it; ignored for one that is published.
+  bool publish = 5;
+  // A message to the families told of a change, at most 500 characters.
+  string message = 6;
+}
+
+// The saved announcement.
+message SaveAnnouncementResponse {
+  // The announcement as saved.
+  Announcement announcement = 1;
+}
+
+// Cancels an event.
+message CancelAnnouncementRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The event.
+  string announcement_id = 2;
+  // The version the page was opened with.
+  int64 version = 3;
+  // A message to the families, at most 500 characters.
+  string message = 4;
+}
+
+// The cancelled event.
+message CancelAnnouncementResponse {
+  // The event.
+  Announcement announcement = 1;
+}
+
+// Deletes a draft.
+message DeleteAnnouncementRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The draft.
+  string announcement_id = 2;
+  // The version the form was opened with.
+  int64 version = 3;
+}
+
+// The draft is gone.
+message DeleteAnnouncementResponse {}
+
+// Answers for one child.
+message RegisterChildRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The event.
+  string announcement_id = 2;
+  // The child.
+  string student_id = 3;
+  // She comes; false signs her off.
+  bool coming = 4;
+  // The answers in the order of the questions; empty when she does not come.
+  repeated bool answers = 5;
+  // A message to the author with a request after the deadline, at most 500 characters.
+  string message = 6;
+  // The questions the answers belong to, as the caller read them; empty when she does not come.
+  repeated string questions = 7;
+}
+
+// The answer as saved.
+message RegisterChildResponse {
+  // The registration of the child.
+  ChildRegistration child = 1;
+}
+
+// Takes back a request.
+message WithdrawRequestRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The event.
+  string announcement_id = 2;
+  // The child.
+  string student_id = 3;
+}
+
+// The registration without the request.
+message WithdrawRequestResponse {
+  // The registration of the child.
+  ChildRegistration child = 1;
+}
+
+// Asks for the registrations.
+message ListRegistrationsRequest {
+  // The event.
+  string announcement_id = 1;
+}
+
+// A child in the list of the registrations.
+message RegistrationRow {
+  // The student.
+  string student_id = 1;
+  // First and last name.
+  string name = 2;
+  // The name of the class.
+  string class_name = 3;
+  // How the registration stands.
+  RegistrationState state = 4;
+  // The answers in the order of the questions.
+  repeated bool answers = 5;
+  // Who answered.
+  string by_name = 6;
+  // When.
+  google.protobuf.Timestamp at = 7;
+  // The author accepted it after the deadline, with this reason; empty for one in time.
+  string exception_reason = 8;
+  // The open requests after the deadline, each decided by itself.
+  repeated LateRequest requests = 9;
+}
+
+// The registrations.
+message ListRegistrationsResponse {
+  // One row per child concerned, by name.
+  repeated RegistrationRow rows = 1;
+  // The questions.
+  repeated string questions = 2;
+  // How many children are registered.
+  int32 registered = 3;
+  // How many requests after the deadline are open.
+  int32 requests = 4;
+}
+
+// Asks for the registrations as a file.
+message ExportRegistrationsRequest {
+  // The event.
+  string announcement_id = 1;
+}
+
+// The file.
+message ExportRegistrationsResponse {
+  // The suggested file name.
+  string file_name = 1;
+  // The media type.
+  string content_type = 2;
+  // The file.
+  bytes data = 3;
+}
+
+// Notes that the caller opened an announcement.
+message MarkAnnouncementReadRequest {
+  // The announcement.
+  string announcement_id = 1;
+}
+
+// It is noted.
+message MarkAnnouncementReadResponse {}
+
+// A household an announcement reached.
+message HouseholdReceipt {
+  // Its guardians who are told and have access, first and last name.
+  repeated string guardians = 1;
+  // The first names of its children concerned.
+  repeated string children = 2;
+  // When the first of the guardians opened it; unset while none has.
+  google.protobuf.Timestamp read_at = 3;
+  // Its guardians who were never invited: they have no access, read nothing and are not reminded.
+  repeated string without_access = 4;
+}
+
+// Which households have opened an announcement.
+message ReadReceipts {
+  // The households, also those nobody of which has access.
+  repeated HouseholdReceipt households = 1;
+  // How many of them have opened it.
+  int32 read = 2;
+  // When the author reminded the others last; unset for never.
+  google.protobuf.Timestamp reminded_at = 3;
+  // How many households have someone with access: the counter is of these.
+  int32 reachable = 4;
+}
+
+// Asks for the read receipts.
+message GetReadReceiptsRequest {
+  // The announcement.
+  string announcement_id = 1;
+}
+
+// The read receipts.
+message GetReadReceiptsResponse {
+  // The receipts.
+  ReadReceipts receipts = 1;
+}
+
+// Reminds the households that have not opened an announcement.
+message RemindUnreadRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The announcement.
+  string announcement_id = 2;
+}
+
+// The reminder is on its way.
+message RemindUnreadResponse {
+  // How many households are reminded.
+  int32 reminded = 1;
+  // The receipts.
+  ReadReceipts receipts = 2;
+}
+
+// Live event: an announcement was saved, published, cancelled, deleted or answered; the payload names it and nothing else.
+message AnnouncementChanged {
+  // The announcement.
+  string announcement_id = 1;
+}

@@ -1,0 +1,185 @@
+package comm
+
+import (
+	"context"
+	"slices"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/wrapperspb"
+
+	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/override"
+)
+
+// An event that is still to come follows its audience (REQ-CUST-COMM-001): a child who joins the class, the level, the school or the
+// coachees gets it with a notice and the normal deadline. A letter stays with the children it reached. Whoever left is told nothing any
+// more, of a letter once she left the school, of an event also once she left the group, unless she is registered. The group can change on
+// many ways (an import, a move, a new coach, a new school year), so the event looks itself: every morning, and before each change.
+
+// JobFollow looks at one event in the morning; its payload is the ID as a protobuf StringValue.
+const JobFollow = "comm.follow"
+
+// followHour is when the job runs, in Zurich: before the families read their emails.
+const followHour = 5
+
+// stringPayload is the payload of the jobs that name one thing.
+func stringPayload(text string) []byte {
+	b, _ := proto.Marshal(wrapperspb.String(text)) // a string always marshals
+	return b
+}
+
+// followLater queues the next look at an event, once per morning, until its day.
+func followLater(ctx context.Context, tx pgx.Tx, now time.Time, a record) error {
+	z := now.In(clock.Zurich)
+	next := time.Date(z.Year(), z.Month(), z.Day()+1, followHour, 0, 0, 0, clock.Zurich)
+	if a.kind != event || a.state != published || a.overOn(dayOf(next)) {
+		return nil
+	}
+	return jobs.Enqueue(ctx, tx, now, jobs.New{Feature: Name, Kind: JobFollow, Payload: stringPayload(a.id), RunAt: next,
+		IdempotencyKey: JobFollow + ":" + a.id + ":" + iso(dayOf(next))})
+}
+
+// followJob is the look in the morning.
+func (s *Service) followJob(ctx context.Context, job jobs.Job) error {
+	id := &wrapperspb.StringValue{}
+	if err := proto.Unmarshal(job.Payload, id); err != nil || !isUUID(id.GetValue()) {
+		s.Log.Error("comm: a job cannot be read", "class", "payload")
+		return nil
+	}
+	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		now := s.Clock.Now()
+		rows, err := tx.Query(ctx, selectRecord+` WHERE a.announcement_id = $1::uuid AND a.state = 'PUBLISHED' FOR UPDATE OF a`, id.GetValue())
+		if err != nil {
+			return err
+		}
+		list, err := pgx.CollectRows(rows, scanRecord)
+		if err != nil || len(list) == 0 {
+			return err
+		}
+		if err := s.follow(ctx, tx, now, list[0], true); err != nil {
+			return err
+		}
+		return followLater(ctx, tx, now, list[0])
+	})
+	if err != nil {
+		return jobs.Classify("database", err)
+	}
+	s.WakeJobs()
+	return nil
+}
+
+// atSchool are the students of an announcement who have not left the school. Between two school years, when no enrolment is current,
+// that is whoever was there on the last day.
+const atSchool = `
+	SELECT x.student_id::text FROM announcement_students x WHERE x.announcement_id = $1::uuid AND EXISTS (
+		SELECT 1 FROM student_enrollments e WHERE e.student_id = x.student_id AND coalesce(upper(e.active_period), 'infinity') > (
+			SELECT CASE WHEN EXISTS (SELECT 1 FROM academic_years WHERE period @> $2::date) THEN $2::date
+			            ELSE coalesce((SELECT max(upper(period)) - 1 FROM academic_years WHERE upper(period) <= $2::date), $2::date) END))`
+
+// follow brings the children of a published announcement up to date. With join a child who came to the audience of an event that is
+// still to come gets it, with a notice; the caller holds the lock of the announcement.
+func (s *Service) follow(ctx context.Context, tx pgx.Tx, now time.Time, a record, join bool) error {
+	today := dayOf(now)
+	stay, err := column(ctx, tx, atSchool, a.id, iso(today))
+	if err != nil {
+		return err
+	}
+	moves := a.kind == event && a.audience != audienceNames[toGroup] && !a.overOn(today)
+	var here []string
+	if moves {
+		day, err := schoolDay(ctx, tx, today)
+		if err != nil {
+			return err
+		}
+		if here, err = (audience{kind: audienceOf(a.audience), ids: a.ids}).students(ctx, tx, day, a.author); err != nil {
+			return err
+		}
+	}
+	// Nobody at all means that the new school year is not set up yet, or that the author left: the event stays with the children it has.
+	if len(here) > 0 {
+		coming, err := column(ctx, tx, `
+			SELECT student_id::text FROM announcement_responses WHERE announcement_id = $1::uuid AND coming`, a.id)
+		if err != nil {
+			return err
+		}
+		stay = slices.DeleteFunc(stay, func(id string) bool { return !slices.Contains(here, id) && !slices.Contains(coming, id) })
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE announcement_students SET left_on = CASE WHEN student_id = ANY($2::uuid[]) THEN NULL ELSE $3::date END
+		WHERE announcement_id = $1::uuid AND (left_on IS NULL) <> (student_id = ANY($2::uuid[]))`, a.id, append([]string{}, stay...), iso(today)); err != nil {
+		return err
+	}
+	// A request after the deadline whose child left, or whose guardian lost custody, has nobody to answer for any more.
+	if s.overrides() != nil {
+		closed, err := s.overrides().CloseWithout(ctx, tx, now, KindLate, a.id, func(person, student string) (ok bool, err error) {
+			if !slices.Contains(stay, student) {
+				return false, nil
+			}
+			kids, err := family(ctx, tx, today, person)
+			return kids[student].custody, err
+		})
+		if err != nil {
+			return err
+		}
+		if err := s.tellClosed(ctx, tx, now, a, closed, stay); err != nil {
+			return err
+		}
+	}
+	if !join || len(here) == 0 {
+		return nil
+	}
+	joined, err := column(ctx, tx, `
+		INSERT INTO announcement_students (announcement_id, student_id) SELECT $1::uuid, unnest($2::uuid[]) ON CONFLICT DO NOTHING RETURNING student_id::text`, a.id, here)
+	if err != nil || len(joined) == 0 {
+		return err
+	}
+	to, err := familyOf(ctx, tx, today, joined)
+	if err != nil {
+		return err
+	}
+	if err := send(ctx, tx, now, "", KindPublished, a.id, a.news(today), oncePerPerson(to)); err != nil {
+		return err
+	}
+	return s.changed(ctx, tx, now, a)
+}
+
+// tellClosed tells whoever asked after the deadline that her request closed by itself, and why; the open pages of the announcement follow.
+func (s *Service) tellClosed(ctx context.Context, tx pgx.Tx, now time.Time, a record, closed []override.Asked, stay []string) error {
+	if len(closed) == 0 {
+		return nil
+	}
+	batch := notify.NewBatch("", now)
+	for _, x := range closed {
+		if kids, err := family(ctx, tx, dayOf(now), x.Person); err != nil {
+			return err
+		} else if _, hers := kids[x.Student]; !hers {
+			// She has no link to the child any more, and nobody is told about something she may not see.
+			continue
+		}
+		why := "right"
+		if !slices.Contains(stay, x.Student) {
+			why = "left"
+		}
+		if _, err := batch.Add(ctx, tx, notify.Notice{Kind: KindLateClosed, SubjectKind: notify.SubjectStudent, SubjectID: x.Student, RelatedID: a.id,
+			Params: notify.Params{Before: why, After: a.title}}, x.Person); err != nil {
+			return err
+		}
+	}
+	if err := batch.Close(ctx, tx); err != nil {
+		return err
+	}
+	return s.changed(ctx, tx, now, a)
+}
+
+// news are the parameters of the notice of an announcement: its title, the day and, while it runs, the deadline.
+func (a record) news(today time.Time) notify.Params {
+	x := notify.Params{Subject: a.title, After: dayText(a.day)}
+	if !a.lateOn(today) {
+		x.From = dayText(a.until)
+	}
+	return x
+}

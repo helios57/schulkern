@@ -65,7 +65,7 @@ a{color:inherit}
             <sc-for list="{{mine}}" as="b" hint-placeholder-count="3">
               <li class="sk-card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px">
                 <span style="flex: 1 1 200px; min-width: 0"><span class="sk-strong" style="display: block">{{b.title}}</span><span class="sk-sm sk-muted sk-num" style="display: block">{{b.when}}</span><span class="sk-sm sk-muted" style="display: block">{{b.who}}</span></span>
-                <button type="button" class="sk-btn" aria-label="{{b.off}}">Absagen</button>
+                <button type="button" class="sk-btn" aria-label="{{b.shift}}" onClick="{{go_shift}}">Verschieben</button><button type="button" class="sk-btn" aria-label="{{b.off}}">Absagen</button>
               </li>
             </sc-for>
           </ul>
@@ -94,12 +94,17 @@ a{color:inherit}
             <div class="sk-banner" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px"><strong>Mael hat schon ein Gespräch (17:00)</strong><span>Mittwoch, 07.10.2026, 17:00–17:30 bei Lukas Meier. Pro Kind ist ein Gespräch vorgesehen. Du kannst dazukommen.</span></div></div>
             <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_joined}}">Beim Gespräch um 17:00 dabei sein</button></div>
             <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Lukas Meier und der andere Elternteil werden informiert.</span></div>
-            <p class="sk-sm sk-muted" style="margin: 0">Brauchst du einen eigenen Termin? <a href="Messages.dc.html">Schreib Lukas Meier</a>, er kann ihn eintragen.</p>
+            <p class="sk-sm sk-muted" style="margin: 0">Brauchst du einen eigenen Termin? Frag Lukas Meier, die Lehrperson kann ihn eintragen.</p>
           </sc-if>
           <sc-if value="{{on_pick_race_moved}}" hint-placeholder-val="{{ true }}">
             <div class="sk-field"><label class="sk-label" for="cf-note">Worüber möchtest du sprechen? (freiwillig)</label><input class="sk-input" id="cf-note" type="text" autocomplete="off" value=""></div>
             <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Lukas Meier wird informiert.</span></div>
             <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_booked}}">{{cta}}</button></div>
+          </sc-if>
+          <sc-if value="{{on_shift}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Lukas Meier wird informiert.</span></div>
+            <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_booked}}">Auf {{sel}} verschieben</button></div>
+            <button type="button" class="sk-btn sk-btn--ghost" style="align-self: flex-start" onClick="{{go_booked}}">Beim alten Termin bleiben</button>
           </sc-if>
         </section>
       </sc-if>
@@ -114,10 +119,41 @@ a{color:inherit}
             <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--sk-border)">
               <span class="sk-num sk-strong" style="flex: 0 0 48px">{{b.t}}</span>
               <sc-if value="{{b.full}}" hint-placeholder-val="{{ false }}"><span style="flex: 1 1 90px; min-width: 0"><span class="sk-strong" style="display: block">{{b.kid}}</span><span class="sk-sm sk-muted" style="display: block">{{b.who}}</span><sc-if value="{{b.said}}" hint-placeholder-val="{{ false }}"><span class="sk-sm" style="display: block">«{{b.note}}»</span></sc-if></span><button type="button" class="sk-btn" aria-label="{{b.off}}" onClick="{{go_drop}}">Absagen</button></sc-if>
-              <sc-if value="{{b.free}}" hint-placeholder-val="{{ false }}"><span class="sk-muted" style="flex: 1 1 90px">Frei</span><button type="button" class="sk-btn sk-btn--ghost" aria-label="{{b.del}}">Entfernen</button></sc-if>
+              <sc-if value="{{b.free}}" hint-placeholder-val="{{ false }}"><span class="sk-muted" style="flex: 1 1 90px">Frei</span><button type="button" class="sk-btn sk-btn--ghost" aria-label="{{b.put}}" onClick="{{go_enter}}">Eintragen</button><button type="button" class="sk-btn sk-btn--ghost" aria-label="{{b.del}}">Entfernen</button></sc-if>
             </li>
           </sc-for>
         </ul>
+        <button type="button" class="sk-btn sk-btn--ghost" style="align-self: flex-start" onClick="{{go_day}}">Ganzen Tag absagen</button>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{on_enter}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-sheet" aria-labelledby="cf-enter" style="max-width: 560px; display: flex; flex-direction: column; gap: 14px">
+        <h2 class="sk-h2" id="cf-enter">Familie eintragen</h2>
+        <p style="margin: 0">Mittwoch, 07.10.2026, 16:30 · Lukas Meier</p>
+        <div class="sk-field"><label class="sk-label" for="cf-kid">Kind</label><select class="sk-input" id="cf-kid"><option selected>Mael Wyss</option><option>Leo Keller</option></select></div>
+        <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0"><legend class="sk-label" style="padding: 0 0 6px">Wer kommt?</legend><label class="sk-check"><input type="checkbox" checked>Reto Wyss</label><label class="sk-check"><input type="checkbox">Sandra Wyss</label></fieldset>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Eltern werden informiert.</span></div>
+        <div class="sk-field"><label class="sk-label" for="cf-emsg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="cf-emsg" rows="2"></textarea></div>
+        <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{go_teacher}}">Zurück</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_teacher}}">Eintragen</button></div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{on_nobody}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-form sk-card" style="max-width: 680px; gap: 14px" aria-labelledby="cf-nobody">
+        <h2 class="sk-h3" id="cf-nobody">Termine aufschalten</h2>
+        <div class="sk-field"><label class="sk-label" for="cf-who">Lehrperson</label><select class="sk-input" id="cf-who"><option selected>Simon Hunziker</option><option>Lukas Meier</option></select></div>
+        <p style="margin: 0">Diese Lehrperson hat keine Klasse, keine Coachees und keine laufenden Angebote. Darum gibt es niemanden einzuladen.</p>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{on_day}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-sheet" aria-labelledby="cf-day" style="max-width: 560px; display: flex; flex-direction: column; gap: 14px">
+        <h2 class="sk-h2" id="cf-day">Alle Gespräche dieses Tages absagen?</h2>
+        <p style="margin: 0">Mittwoch, 07.10.2026 · Lukas Meier</p>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Alle Familien mit einem Gespräch werden informiert. Die freien Termine verschwinden.</span></div>
+        <div class="sk-field"><label class="sk-label" for="cf-daymsg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="cf-daymsg" rows="2">Lukas Meier ist krank. Neue Termine folgen.</textarea></div>
+        <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{go_teacher}}">Zurück</button><button type="button" class="sk-btn sk-btn--danger">Ganzen Tag absagen</button></div>
       </section>
     </sc-if>
 
@@ -125,7 +161,7 @@ a{color:inherit}
       <form class="sk-form sk-card" style="max-width: 680px; gap: 14px" aria-labelledby="cf-new">
         <button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start" onClick="{{go_teacher}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Buchungen</button>
         <h2 class="sk-h3" id="cf-new">Termine aufschalten</h2>
-        <div class="sk-field"><label class="sk-label" for="cf-for">Für</label><select class="sk-input" id="cf-for"><option selected>3./4. Klasse</option><option>Meine Coachees</option><option>Eigene Gruppe</option></select></div>
+        <div class="sk-field"><label class="sk-label" for="cf-for">Für</label><select class="sk-input" id="cf-for"><option selected>3./4. Klasse</option><option>Meine Coachees</option><option>Meine Angebote</option><option>Eigene Gruppe</option></select></div>
         <div class="sk-fieldrow">
           <div class="sk-field"><label class="sk-label" for="cf-date">Datum</label><input class="sk-input" id="cf-date" type="text" autocomplete="off" value="07.10.2026" inputmode="numeric"><div class="sk-help">Mittwoch</div></div>
           <div class="sk-field"><label class="sk-label" for="cf-room">Raum (freiwillig)</label><select class="sk-input" id="cf-room"><option selected>Zimmer 3</option><option>Zimmer 4</option><option>Aula</option><option>Kein Raum</option></select></div>
@@ -160,7 +196,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Elternteil: Termin wählen","options":["Elternteil: Termin wählen","Elternteil: Überschneidung","Elternteil: gebucht","Elternteil: Termin eben vergeben","Getrennte Termine","Gemeinsamer Termin: beitreten","Gemeinsamer Termin: beigetreten","Elternteil: abgesagt","Lehrperson: Buchungen","Lehrperson: Termine aufschalten","Lehrperson: Termin absagen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1020}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Elternteil: Termin wählen","options":["Elternteil: Termin wählen","Elternteil: Überschneidung","Elternteil: gebucht","Elternteil: Termin eben vergeben","Getrennte Termine","Gemeinsamer Termin: beitreten","Gemeinsamer Termin: beigetreten","Elternteil: abgesagt","Elternteil: verschieben","Lehrperson: Buchungen","Lehrperson: Termine aufschalten","Lehrperson: Termin absagen","Büro: ganzen Tag absagen","Lehrperson: Familie eintragen","Büro: niemand einzuladen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1020}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -179,9 +215,13 @@ class Component extends DCLogic {
       'Gemeinsamer Termin: beitreten': ['join', 'sandra'],
       'Gemeinsamer Termin: beigetreten': ['joined', 'sandra'],
       'Elternteil: abgesagt': ['moved', 'mirjam'],
+      'Elternteil: verschieben': ['shift', 'mirjam'],
       'Lehrperson: Buchungen': ['teacher', 'lukas'],
       'Lehrperson: Termine aufschalten': ['create', 'lukas'],
-      'Lehrperson: Termin absagen': ['drop', 'lukas']
+      'Lehrperson: Termin absagen': ['drop', 'lukas'],
+      'Büro: ganzen Tag absagen': ['day', 'andrea'],
+      'Lehrperson: Familie eintragen': ['enter', 'lukas'],
+      'Büro: niemand einzuladen': ['nobody', 'andrea']
     };
     const [want] = VIEWS[this.props.ansicht ?? 'Elternteil: Termin wählen'];
     if (this._want !== want) { this._want = want; this.state.view = want; }
@@ -192,26 +232,27 @@ class Component extends DCLogic {
       mirjam: ['guardian', 'Mirjam Keller', 'MK', 'Mutter von Nora und Leo'],
       reto: ['guardian', 'Reto Wyss', 'RW', 'Vater von Mael'],
       sandra: ['guardian', 'Sandra Wyss', 'SW', 'Mutter von Mael'],
-      lukas: ['teacher', 'Lukas Meier', 'LM', 'Lehrperson und Coach']
+      lukas: ['teacher', 'Lukas Meier', 'LM', 'Lehrperson und Coach'],
+      andrea: ['teacher', 'Andrea Brunner', 'AB', 'Sekretariat']
     };
     const person = Object.values(VIEWS).find((v) => v[0] === view)[1];
     const [part, who, initials, role] = PEOPLE[person] || ['', '', '', ''];
     const mirjam = person === 'mirjam';
-    const meet = (title, when, w) => ({ title: title, when: when, who: w, off: title + ', ' + when + ' absagen' });
-    const mine = on('clash', 'booked', 'race') && view !== 'race' ? [meet('Leo bei Lukas Meier', 'Mittwoch, 07.10.2026, 16:00–16:30', 'Zimmer 3')]
+    const meet = (title, when, w) => ({ title: title, when: when, who: w, off: title + ', ' + when + ' absagen', shift: title + ', ' + when + ' verschieben' });
+    const mine = on('clash', 'booked', 'race', 'shift') && view !== 'race' ? [meet('Leo bei Lukas Meier', 'Mittwoch, 07.10.2026, 16:00–16:30', 'Zimmer 3')]
       : view === 'apart' ? [meet('Mael bei Lukas Meier', 'Mittwoch, 07.10.2026, 17:00–17:30', 'Zimmer 3')]
       : view === 'joined' ? [meet('Mael bei Lukas Meier', 'Mittwoch, 07.10.2026, 17:00–17:30', 'Zimmer 3 · gemeinsam mit Reto Wyss')] : [];
     const hasMine = mine.length > 0;
-    const hasPick = on('pick', 'clash', 'race', 'join', 'moved');
+    const hasPick = on('pick', 'clash', 'race', 'join', 'moved', 'shift');
     const sib = view === 'clash';
     const pOver = sib ? 'Nora · OS 8' : mirjam ? 'Leo · 3. Klasse' : 'Mael · 4. Klasse';
-    const pTitle = sib ? 'Gespräch mit Simon Hunziker' : 'Gespräch mit Lukas Meier';
+    const pTitle = view === 'shift' ? 'Gespräch mit Lukas Meier verschieben' : sib ? 'Gespräch mit Simon Hunziker' : 'Gespräch mit Lukas Meier';
     const pInfo = 'Mittwoch, 07.10.2026 · ' + (sib ? 'Zimmer 9' : 'Zimmer 3') + ' · 30 Minuten';
     const sel = this.state.slot || (view === 'pick' || sib ? '16:00' : view === 'join' ? '17:30' : '16:30');
     const cta = sel + ' buchen';
-    const gone = { pick: ['18:30'], clash: ['17:00'], race: ['16:00', '17:00', '18:30'], join: ['16:00', '17:00'], moved: ['16:00', '17:00'] }[view] || [];
+    const gone = { pick: ['18:30'], clash: ['17:00'], race: ['16:00', '17:00', '18:30'], join: ['16:00', '17:00'], moved: ['16:00', '17:00'], shift: ['16:00', '17:00'] }[view] || [];
     const slots = ['16:00', '16:30', '17:00', '17:30', '18:00', '18:30'].filter((t) => !(view === 'moved' && t === '16:00')).map((t) => ({ t: t, free: !gone.includes(t), taken: gone.includes(t), why: 'vergeben', on: sel === t, pick: () => this.setState({ slot: t }) }));
-    const book = (t, kidName, w, note) => ({ t: t, kid: kidName, who: w || '', note: note || '', said: !!note, full: !!kidName, free: !kidName, off: 'Gespräch um ' + t + ' absagen', del: 'Termin um ' + t + ' entfernen' });
+    const book = (t, kidName, w, note) => ({ t: t, kid: kidName, who: w || '', note: note || '', said: !!note, full: !!kidName, free: !kidName, off: 'Gespräch um ' + t + ' absagen', del: 'Termin um ' + t + ' entfernen', put: 'Familie um ' + t + ' eintragen' });
     const bookings = [
       book('16:00', 'Leo Keller', 'Mirjam Keller', 'Lesen zu Hause'), book('16:30'), book('17:00', 'Mael Wyss', 'Reto Wyss und Sandra Wyss, gemeinsam'),
       book('17:30', 'Anna Nussbaum', 'Esther Nussbaum'), book('18:00'), book('18:30')
@@ -234,6 +275,14 @@ class Component extends DCLogic {
       on_pick_race_moved: on('pick', 'race', 'moved'),
       on_create: on('create'),
       on_drop: on('drop'),
+      on_day: on('day'),
+      on_enter: on('enter'),
+      on_nobody: on('nobody'),
+      go_enter: go('enter'),
+      on_shift: on('shift'),
+      go_day: go('day'),
+      go_shift: go('shift'),
+      sel: sel,
       go_create: go('create'),
       go_joined: go('joined'),
       go_booked: go('booked'),

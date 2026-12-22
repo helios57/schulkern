@@ -1,0 +1,115 @@
+// PhoneListService: the phone list of a class, opt-in per guardian (feature comm, slice 8A.10; REQ-CUST-COMM-017; UJ-04.S12, E11; boards
+// PhoneList and Account).
+syntax = "proto3";
+
+package schulkern.comm.v1;
+
+import "schulkern/comm/v1/announcements.proto";
+import "schulkern/core/v1/people.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1;commv1";
+
+// Authorization (PROFILES §3, row "Class phone list"): a guardian reads the list of the classes of her own children and decides about her
+// own number, never an information-only one; everybody else, teachers and the office included, is denied. No address and no email is ever
+// part of an answer.
+service PhoneListService {
+  // The numbers shared with a class of the caller's children. Without a class the first one. PERMISSION_DENIED "class" for a class none
+  // of her children is in; INVALID_ARGUMENT "class_id". While the school offers no list, offered is false and nothing else is set.
+  rpc GetPhoneList(GetPhoneListRequest) returns (GetPhoneListResponse);
+  // What the caller shares, and the numbers she could share. PERMISSION_DENIED for everyone but guardians.
+  rpc GetPhoneShare(GetPhoneShareRequest) returns (GetPhoneShareResponse);
+  // Shares one of the caller's numbers with the class of a child, or withdraws it: her row disappears from every open list at once. A
+  // consent is for this child and this number. INVALID_ARGUMENT "kind" for a number she does not have, "student_id"; PERMISSION_DENIED
+  // "phone_list" for a child she may not agree for; FAILED_PRECONDITION "not_offered" while the school offers no list; ABORTED "stale" when
+  // the text or the number changed since she read it. Withdrawing always works.
+  rpc SetPhoneShare(SetPhoneShareRequest) returns (SetPhoneShareResponse);
+}
+
+// A guardian on the list.
+message PhoneListEntry {
+  // First and last name.
+  string name = 1;
+  // The names of her children in the class.
+  repeated string children = 2;
+  // The number she shares, E.164.
+  string number = 3;
+  // It is the caller herself.
+  bool own = 4;
+}
+
+// Asks for the list of a class.
+message GetPhoneListRequest {
+  // The class; empty for the first one of the caller's children.
+  string class_id = 1;
+}
+
+// The list of a class.
+message GetPhoneListResponse {
+  // The school offers phone lists.
+  bool offered = 1;
+  // The classes of the caller's children, each with their first names.
+  repeated PhoneListClass classes = 2;
+  // The class the entries are of.
+  string class_id = 3;
+  // The guardians who share a number, by child.
+  repeated PhoneListEntry entries = 4;
+  // The number the caller shares; empty for none.
+  string own_number = 5;
+}
+
+// A class of the caller's children.
+message PhoneListClass {
+  // The class with its name.
+  AudienceOption class = 1;
+  // The first names of her children in it.
+  repeated string children = 2;
+}
+
+// Asks what the caller shares.
+message GetPhoneShareRequest {}
+
+// What the caller shares.
+message GetPhoneShareResponse {
+  // The school offers phone lists, and the caller is a guardian who may be on one; otherwise nothing else is set.
+  bool offered = 1;
+  // Her numbers.
+  repeated schulkern.core.v1.Phone phones = 2;
+  // Her children, each with the number she shares with its class.
+  repeated PhoneShareChild children = 3;
+  // The version of the text she agrees to, to send with a consent.
+  int32 text_version = 4;
+}
+
+// A child of the caller, whose class has a list.
+message PhoneShareChild {
+  // The student.
+  string student_id = 1;
+  // The first name.
+  string first_name = 2;
+  // First and last name, as the list shows them.
+  string name = 3;
+  // The class.
+  string class_name = 4;
+  // The number the caller shares with the class, E.164; empty for none.
+  string number = 5;
+}
+
+// Shares or withdraws a number for one child.
+message SetPhoneShareRequest {
+  // A UUID made by the client: the same key runs the command once.
+  string idempotency_key = 1;
+  // The kind of the number; unspecified withdraws.
+  schulkern.core.v1.PhoneKind kind = 2;
+  // The child.
+  string student_id = 3;
+  // The version of the text she read (GetPhoneShareResponse); not needed to withdraw.
+  int32 text_version = 4;
+  // The number she saw when she agreed, E.164: another one stored since is not shared; not needed to withdraw.
+  string number = 5;
+}
+
+// Done. A number is never part of the answer, which is kept for a retry.
+message SetPhoneShareResponse {}
+
+// Live event: a list or the caller's own numbers changed. Neither the payload nor the ID of the event names anybody.
+message PhoneListChanged {}

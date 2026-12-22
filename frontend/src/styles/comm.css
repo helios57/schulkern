@@ -1,0 +1,185 @@
+/* The communication (feature comm, milestone 8A; boards Announcements, AnnouncementEdit, AnnouncementDetail, Conferences and their phone
+   wrappers): what
+   the boards express with inline styles. Semantic tokens only, no colour literals. Phone first: one column. */
+
+.sk-cm-wide {
+  max-width: 860px;
+}
+
+.sk-cm-sheet {
+  max-width: 560px;
+}
+
+.sk-cm-seg {
+  display: flex;
+  max-width: 420px;
+}
+
+.sk-cm-plain {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A text people typed keeps its line breaks; a long address breaks instead of widening the page. */
+.sk-cm-text {
+  display: block;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.sk-list > li.sk-cm-item {
+  display: block;
+  padding: 0;
+}
+
+.sk-cm-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.sk-cm-row > sk-icon {
+  align-self: center;
+  color: var(--sk-muted);
+}
+
+.sk-cm-file {
+  padding: 4px 4px 4px 12px;
+}
+
+.sk-cm-pick {
+  width: 100%;
+  text-align: start;
+}
+
+.sk-cm-set {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sk-cm-set > .sk-seg {
+  display: flex;
+  max-width: 320px;
+}
+
+.sk-cm-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* The file picker is the whole button; the ring shows while the hidden input has the focus. */
+.sk-cm-upload {
+  position: relative;
+  cursor: pointer;
+}
+
+.sk-cm-upload:focus-within {
+  outline: 3px solid var(--sk-focus);
+  outline-offset: 2px;
+}
+
+.sk-cm-busy {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.sk-cm-col {
+  flex: 1 1 360px;
+}
+
+.sk-cm-side {
+  display: block;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.sk-cm-table {
+  flex: 2 1 420px;
+  min-width: 0;
+}
+
+@media print {
+  .sk-cm-row > sk-icon {
+    display: none;
+  }
+}
+
+.sk-cm-dot {
+  margin-top: 6px;
+}
+
+.sk-cm-count {
+  font-size: var(--sk-fs-xl);
+  font-weight: 700;
+}
+
+.sk-cm-homes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-cm-homes > li {
+  min-height: 44px;
+  border-top: 1px solid var(--sk-border);
+}
+
+/* The tabs of Post scroll sideways on a phone; the page never does. */
+.sk-cm-tab[aria-current='page'] {
+  background: var(--sk-primary-soft);
+  color: var(--sk-primary-soft-ink);
+  font-weight: 600;
+}
+
+.sk-cm-lines {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* The slots of a teacher: a radio group of times. */
+.sk-cm-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+
+.sk-cm-slot {
+  justify-content: center;
+  min-height: 44px;
+}
+
+.sk-cm-slot[aria-checked='true'] {
+  border-color: var(--sk-primary);
+  background: var(--sk-primary-soft);
+  color: var(--sk-primary-soft-ink);
+}
+
+.sk-cm-taken {
+  flex-direction: column;
+  gap: 0;
+  color: var(--sk-muted);
+}
+
+.sk-cm-taken > .sk-num {
+  text-decoration: line-through;
+}
+
+.sk-cm-slotrow {
+  padding: 6px 0;
+}
+
+.sk-cm-time {
+  min-width: 52px;
+}

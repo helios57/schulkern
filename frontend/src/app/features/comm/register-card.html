@@ -1,0 +1,167 @@
+<section
+  class="sk-card sk-vstack"
+  [attr.aria-label]="i18n.t('comm.register.title', { name: child().firstName })"
+  data-e2e="comm.register"
+>
+  <h2 class="sk-h3">
+    {{ i18n.t(form() ? 'comm.register.title' : 'comm.register.state', { name: child().firstName }) }}
+  </h2>
+  @if (gone()) {
+    <p class="sk-m0" data-e2e="comm.register.gone">
+      {{ i18n.t(holds() ? 'comm.register.gone.registered' : 'comm.register.gone', { name: child().firstName }) }}
+    </p>
+  } @else if (form()) {
+    @for (q of child().otherRequests; track q.byName + $index) {
+      <p class="sk-sm sk-m0" data-e2e="comm.register.other">{{ i18n.t('comm.register.other', { what: other(q) }) }}</p>
+    }
+    @if (late()) {
+      <div class="sk-banner" role="note" data-e2e="comm.register.late">
+        <sk-icon name="alert" />
+        <div class="sk-grow">
+          <strong class="sk-block">{{ i18n.t('comm.register.late') }}</strong>
+          <span>{{
+            i18n.t('comm.register.late.help', {
+              day: date(announcement().content!.event!.registerUntil),
+              name: child().firstName,
+              author: announcement().authorName,
+            })
+          }}</span>
+        </div>
+      </div>
+    }
+    @for (q of questions(); track $index) {
+      <fieldset class="sk-cm-set">
+        <legend class="sk-label">{{ q }}</legend>
+        <div class="sk-seg" role="group" [attr.aria-label]="q">
+          <button
+            type="button"
+            [attr.aria-pressed]="answers()[$index] === true"
+            (click)="pick($index, true)"
+            data-e2e="comm.register.yes"
+          >
+            {{ i18n.t('comm.yes') }}
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="answers()[$index] === false"
+            (click)="pick($index, false)"
+            data-e2e="comm.register.no"
+          >
+            {{ i18n.t('comm.no') }}
+          </button>
+        </div>
+        @if (open($index)) {
+          <p class="sk-error" role="alert" data-e2e="comm.register.question.error">
+            <sk-icon name="alert" />{{ i18n.t('comm.register.answer') }}
+          </p>
+        }
+      </fieldset>
+    }
+    @if (late()) {
+      <div class="sk-notice-line" role="note">
+        <sk-icon name="bell" /><span>{{ i18n.t('comm.informed', { name: announcement().authorName }) }}</span>
+      </div>
+      <sk-field [label]="i18n.t('comm.message')">
+        <textarea
+          skInput
+          rows="2"
+          maxlength="500"
+          [value]="message()"
+          (input)="message.set(value($event))"
+          data-e2e="comm.register.message"
+        ></textarea>
+      </sk-field>
+    }
+    @if (error(); as text) {
+      <p class="sk-error" role="alert" data-e2e="comm.register.error"><sk-icon name="alert" />{{ text }}</p>
+    }
+    <div class="sk-actions">
+      @if (editing()) {
+        <button skButton (click)="editing.set(false)" data-e2e="comm.register.back">{{ i18n.t('comm.cancel') }}</button>
+      }
+      @if (!late() && !registered()) {
+        <button skButton [disabled]="busy()" (click)="decline()" data-e2e="comm.register.decline">
+          {{ i18n.t('comm.register.decline', { name: child().firstName }) }}
+        </button>
+      }
+      <button skButton variant="primary" [disabled]="busy()" (click)="register()" data-e2e="comm.register.send">
+        {{
+          late()
+            ? i18n.t('comm.register.request')
+            : i18n.t(registered() ? 'comm.save' : 'comm.register.title', { name: child().firstName })
+        }}
+      </button>
+    </div>
+    @if (!late()) {
+      <p class="sk-xs sk-muted sk-m0">
+        {{ i18n.t('comm.register.until', { day: date(announcement().content!.event!.registerUntil) }) }}
+      </p>
+    }
+  } @else {
+    <div role="status">
+      <span skChip [tone]="states[child().state]!.tone" data-e2e="comm.register.chip"
+        ><sk-icon [name]="states[child().state]!.icon" />{{ i18n.t(states[child().state]!.key) }}</span
+      >
+    </div>
+    @if (requested() && !child().left) {
+      <p class="sk-m0">{{ i18n.t('comm.register.decides', { author: announcement().authorName }) }}</p>
+    }
+    @if (child().byName) {
+      <dl class="sk-kv">
+        @if (requested()) {
+          <dt>{{ i18n.t('comm.register.asks') }}</dt>
+          <dd>{{ i18n.t(child().asksToCome ? 'comm.register.asks.come' : 'comm.register.asks.off') }}</dd>
+        }
+        @for (yes of child().answers; track $index) {
+          <dt>{{ questions()[$index] }}</dt>
+          <dd>{{ i18n.t(yes ? 'comm.yes' : 'comm.no') }}</dd>
+        }
+        <dt>{{ i18n.t('comm.register.by') }}</dt>
+        <dd class="sk-num">{{ child().byName }}, {{ at(child().at) }}</dd>
+      </dl>
+    }
+    @if (registered()) {
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('comm.register.calendar', { name: child().firstName }) }}</p>
+    }
+    @if (requested() && holds() && !child().left) {
+      <p class="sk-sm sk-muted sk-m0" data-e2e="comm.register.holds">
+        {{ i18n.t('comm.register.holds', { name: child().firstName }) }}
+      </p>
+    }
+    @for (q of child().otherRequests; track q.byName + $index) {
+      <p class="sk-sm sk-m0" data-e2e="comm.register.other">{{ i18n.t('comm.register.other', { what: other(q) }) }}</p>
+    }
+    @if (error(); as text) {
+      <p class="sk-error" role="alert" data-e2e="comm.register.error"><sk-icon name="alert" />{{ text }}</p>
+    }
+    @if (requested() && child().mayAnswer) {
+      <div class="sk-actions">
+        <button skButton [disabled]="busy()" (click)="withdraw()" data-e2e="comm.register.withdraw">
+          {{ i18n.t('comm.register.withdraw') }}
+        </button>
+      </div>
+    } @else if (child().mayAnswer) {
+      <div class="sk-actions">
+        @if (registered()) {
+          <button skButton [disabled]="busy()" (click)="decline()" data-e2e="comm.register.off">
+            {{ i18n.t(late() ? 'comm.register.off.request' : 'comm.register.off') }}
+          </button>
+        }
+        @if (!registered() || questions().length > 0) {
+          <button skButton (click)="edit()" data-e2e="comm.register.change">
+            {{ i18n.t(registered() ? 'comm.register.change' : 'comm.register.title', { name: child().firstName }) }}
+          </button>
+        }
+      </div>
+    } @else {
+      <p class="sk-sm sk-muted sk-m0" data-e2e="comm.register.reads">
+        {{
+          i18n.t(
+            child().left ? 'comm.register.left' : announcement().over ? 'comm.register.over' : 'comm.register.reads',
+            { name: child().firstName }
+          )
+        }}
+      </p>
+    }
+  }
+</section>

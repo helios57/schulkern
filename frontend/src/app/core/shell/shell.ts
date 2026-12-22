@@ -146,6 +146,10 @@ export class Shell {
   );
   /** A teacher's view has *Module* while epochs is on: her own modules and the catalog (slice 2A.2). */
   protected readonly teacher = computed(() => this.session.view() === Role.ROLE_TEACHER);
+  /** *Post* while the comm feature is on (slice 8A.1): the families, teachers and the office. */
+  protected readonly post = computed(
+    () => this.session.features().includes('comm') && (this.planner() || this.teacher() || this.office()),
+  );
   /** The DPO's view has the audit trail in its menu (slice 1B.3); the school admin's reaches it from the settings. */
   protected readonly dpo = computed(() => this.session.view() === Role.ROLE_DPO_AUDITOR);
   /** The socket is down and being restored: the system banner says so (live region). */

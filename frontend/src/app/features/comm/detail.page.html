@@ -1,0 +1,174 @@
+<a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/post/announcements" data-e2e="comm.back">
+  <sk-icon name="back" />{{ i18n.t('comm.title.short') }}
+</a>
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="comm.failed"><sk-icon name="alert" />{{ i18n.t('comm.error.load') }}</p>
+}
+@if (missing()) {
+  <div class="sk-card sk-empty sk-cm-wide" data-e2e="comm.missing">
+    <h1 class="sk-h3">{{ i18n.t('comm.missing') }}</h1>
+    <div>{{ i18n.t('comm.missing.help') }}</div>
+  </div>
+}
+@if (item(); as a) {
+  <header class="sk-pagehead">
+    <div>
+      <div class="sk-over" data-e2e="comm.item.over">{{ over() }}</div>
+      <h1 class="sk-h1 sk-wrap-anywhere" data-e2e="comm.item.title">{{ a.content!.title }}</h1>
+      <div class="sk-sm sk-muted sk-num" data-e2e="comm.item.by">{{ a.authorName }} · {{ at(a.publishedAt) }}</div>
+    </div>
+    @if (a.manages && !cancelled()) {
+      <a skButton [routerLink]="['/post/announcements', a.id, 'edit']" data-e2e="comm.item.edit">
+        <sk-icon name="edit" />{{ i18n.t('comm.edit') }}
+      </a>
+    }
+  </header>
+  @if (cancelled()) {
+    <div class="sk-banner" role="status" data-e2e="comm.item.cancelled">
+      <sk-icon name="alert" />
+      <div class="sk-grow">
+        <strong>{{ i18n.t('comm.cancelled') }}</strong>
+        <div>
+          @if (a.cancelMessage) {
+            «{{ a.cancelMessage }}»
+          }
+          {{ a.cancelledBy }}, {{ at(a.cancelledAt) }}
+        </div>
+      </div>
+    </div>
+  }
+  <div class="sk-cols">
+    <section class="sk-card sk-vstack sk-cm-col" [attr.aria-label]="i18n.t('comm.content')">
+      @if (a.content!.text) {
+        <sk-plain-text [text]="a.content!.text" data-e2e="comm.item.text" />
+      }
+      @if (event(); as e) {
+        <dl class="sk-kv">
+          <dt>{{ i18n.t('comm.field.day') }}</dt>
+          <dd class="sk-num" data-e2e="comm.item.when">{{ when() }}</dd>
+          @if (e.place) {
+            <dt>{{ i18n.t('comm.field.place') }}</dt>
+            <dd>{{ e.place }}</dd>
+          }
+          @if (e.registration) {
+            <dt>{{ i18n.t('comm.field.registerUntil') }}</dt>
+            <dd class="sk-num">{{ date(e.registerUntil) }}</dd>
+          }
+        </dl>
+      }
+      @for (f of a.attachments; track f.id) {
+        <div class="sk-row sk-cm-file" data-e2e="comm.item.file">
+          <sk-icon name="file" />
+          <span class="sk-grow">
+            <span class="sk-strong sk-block sk-wrap-anywhere">{{ f.name }}</span>
+            <span class="sk-xs sk-muted sk-num sk-block">{{ fileMeta(f) }}</span>
+          </span>
+          <button
+            skButton
+            variant="ghost"
+            class="sk-btn--icon"
+            [attr.aria-label]="i18n.t('comm.file.open', { name: f.name })"
+            (click)="open(f)"
+            data-e2e="comm.item.file.open"
+          >
+            <sk-icon name="download" />
+          </button>
+        </div>
+      }
+      @if (fileFailed()) {
+        <p class="sk-error" role="alert"><sk-icon name="alert" />{{ i18n.t('comm.error.file') }}</p>
+      }
+      @for (c of a.changes; track $index) {
+        <div class="sk-notice-line" role="note" data-e2e="comm.item.change">
+          <sk-icon name="info" />
+          <span>
+            {{ i18n.t('comm.changed', { by: c.byName, at: at(c.at) }) }} {{ changed(c) }}
+            @if (c.message) {
+              <span class="sk-block">«{{ c.message }}»</span>
+            }
+          </span>
+        </div>
+      }
+    </section>
+    @if (event()?.registration) {
+      @for (c of a.children; track c.studentId) {
+        <sk-register-card class="sk-cm-side" [announcement]="a" [child]="c" (changed)="take($event)" />
+      }
+    }
+    @if (list(); as l) {
+      <section class="sk-card sk-vstack sk-cm-table" aria-labelledby="cm-regs" data-e2e="comm.registrations">
+        <div class="sk-cluster">
+          <h2 class="sk-h3 sk-grow" id="cm-regs">{{ i18n.t('comm.registrations') }}</h2>
+          <span skChip tone="primary" data-e2e="comm.registrations.count"><sk-icon name="people" />{{ count() }}</span>
+          <span class="sk-xs sk-muted sk-cluster"
+            ><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('comm.live') }}</span
+          >
+        </div>
+        <table class="sk-table sk-table--cards">
+          <thead>
+            <tr>
+              <th scope="col">{{ i18n.t('comm.child') }}</th>
+              @for (q of l.questions; track $index) {
+                <th scope="col">{{ q }}</th>
+              }
+              <th scope="col">{{ i18n.t('comm.registrations.state') }}</th>
+              <th scope="col">{{ i18n.t('comm.registrations.by') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of l.rows; track r.studentId) {
+              <tr data-e2e="comm.registrations.row">
+                <td>
+                  {{ r.name }} <span class="sk-xs sk-muted">{{ r.className }}</span>
+                </td>
+                @for (q of l.questions; track $index) {
+                  <td [attr.data-label]="q">{{ answer(r, $index) }}</td>
+                }
+                <td [attr.data-label]="i18n.t('comm.registrations.state')">
+                  <span class="sk-stack">
+                    <span skChip [tone]="states[r.state]!.tone"
+                      ><sk-icon [name]="states[r.state]!.icon" />{{ i18n.t(states[r.state]!.key) }}</span
+                    >
+                    @if (r.exceptionReason) {
+                      <span skChip tone="warn" [attr.title]="r.exceptionReason" data-e2e="comm.registrations.exception"
+                        ><sk-icon name="alert" />{{ i18n.t('comm.registrations.exception') }}</span
+                      >
+                      <span class="sk-xs sk-muted">«{{ r.exceptionReason }}»</span>
+                    }
+                    @for (q of r.requests; track $index) {
+                      <span class="sk-xs sk-muted" data-e2e="comm.registrations.request">{{
+                        request(q, l.questions)
+                      }}</span>
+                    }
+                  </span>
+                </td>
+                <td class="sk-num" [attr.data-label]="i18n.t('comm.registrations.by')">
+                  <span>{{ by(r) }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="sk-actions">
+          <button skButton (click)="csv()" data-e2e="comm.registrations.csv">
+            <sk-icon name="download" />{{ i18n.t('comm.registrations.csv') }}
+          </button>
+          @if (l.requests > 0) {
+            <a skButton routerLink="/requests" data-e2e="comm.registrations.requests">
+              {{ i18n.t('comm.registrations.requests', { n: l.requests }) }}
+            </a>
+          }
+        </div>
+      </section>
+    }
+    @if (receipts(); as r) {
+      <sk-receipts-card
+        class="sk-cm-side"
+        [announcementId]="a.id"
+        [receipts]="r"
+        [open]="!cancelled() && !a.over"
+        (changed)="receipts.set($event)"
+      />
+    }
+  </div>
+}

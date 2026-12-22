@@ -191,13 +191,10 @@ var (
 
 // The advisory locks of the limits and the blob store. A limit is counted and the item inserted
 // under the sender's lock (her DEMO session, else her account), a demo visitor's also under the
-// instance's demo lock, always in that order. A new image is written under the blob lock in shared
-// mode; RemoveImages holds it exclusively while it checks and deletes.
+// instance's demo lock, always in that order. A new image is written under blob.LockWrite.
 const (
-	lockKey      = `SELECT pg_advisory_xact_lock(hashtext('feedback:' || $1::text))`
-	demoKey      = "demo-instance"
-	blobLockRead = `SELECT pg_advisory_xact_lock_shared(hashtext('feedback:blobs'))`
-	blobLock     = `SELECT pg_advisory_xact_lock(hashtext('feedback:blobs'))`
+	lockKey = `SELECT pg_advisory_xact_lock(hashtext('feedback:' || $1::text))`
+	demoKey = "demo-instance"
 )
 
 // insert stores a checked draft in one transaction: it takes the locks of the limits, counts the
@@ -214,7 +211,7 @@ func (s *Store) insert(ctx context.Context, now time.Time, d Draft, imageType st
 	}
 	var sha, kind, demo *string
 	if d.Image != nil {
-		if _, err := tx.Exec(ctx, blobLockRead); err != nil {
+		if err := blob.LockWrite(ctx, tx); err != nil {
 			return Item{}, fmt.Errorf("feedback: %w", err)
 		}
 		key, err := blobs.Put(d.Image)
@@ -290,8 +287,8 @@ func (s *Store) demoSession(ctx context.Context, sessionID string) (string, erro
 var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 // DeleteOldDemoItems deletes the demo visitors' items sent before the instant (demo-reset) and
-// returns the SHA-256 of their images, each once. The files stay until RemoveImages, after the
-// transaction has committed, deletes those that no item refers to any more.
+// returns the SHA-256 of their images, each once. The files stay until blob.RemoveUnused, after the
+// transaction has committed, deletes those that no record refers to any more.
 func DeleteOldDemoItems(ctx context.Context, tx pgx.Tx, before time.Time) (int64, []string, error) {
 	rows, err := tx.Query(ctx, `DELETE FROM feedback_items WHERE from_demo AND created_at < $1 RETURNING coalesce(image_sha256, '')`, before)
 	if err != nil {
@@ -308,47 +305,6 @@ func DeleteOldDemoItems(ctx context.Context, tx pgx.Tx, before time.Time) (int64
 		}
 	}
 	return int64(len(shas)), images, nil
-}
-
-// Beginner starts a transaction: a *pgx.Conn or a *pgxpool.Pool.
-type Beginner interface {
-	Begin(ctx context.Context) (pgx.Tx, error)
-}
-
-// RemoveImages deletes the image files among shas that no feedback item refers to (feedback items
-// are the blob store's only users). It holds the blob lock exclusively, so no Send writes one of
-// them and refers to it meanwhile; it returns how many files it removed.
-func RemoveImages(ctx context.Context, db Beginner, blobs *blob.Store, shas []string) (int, error) {
-	if len(shas) == 0 {
-		return 0, nil
-	}
-	removed := 0
-	err := pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, blobLock); err != nil {
-			return err
-		}
-		rows, err := tx.Query(ctx, `
-			SELECT sha FROM unnest($1::text[]) AS sha
-			WHERE NOT EXISTS (SELECT 1 FROM feedback_items WHERE image_sha256 = sha)`, shas)
-		if err != nil {
-			return err
-		}
-		unused, err := pgx.CollectRows(rows, pgx.RowTo[string])
-		if err != nil {
-			return err
-		}
-		for _, sha := range unused {
-			if err := blobs.Remove(sha); err != nil {
-				return err
-			}
-			removed++
-		}
-		return nil
-	})
-	if err != nil {
-		return removed, fmt.Errorf("feedback: removing images: %w", err)
-	}
-	return removed, nil
 }
 
 // write runs one statement that returns an item and appends its event, in one transaction.

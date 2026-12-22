@@ -1,0 +1,61 @@
+@if (ready() && failed()) {
+  <section class="sk-card sk-account-card" aria-labelledby="phone-list">
+    <h2 class="sk-h3" id="phone-list">{{ i18n.t('comm.phones.card') }}</h2>
+    <p class="sk-error" role="alert" data-e2e="account.phones.failed">
+      <sk-icon name="alert" />{{ i18n.t('comm.phones.error.share') }}
+    </p>
+  </section>
+}
+@if (ready() && data(); as d) {
+  @if (d.offered) {
+    <section class="sk-card sk-account-card" aria-labelledby="phone-list" data-e2e="account.phones">
+      <h2 class="sk-h3" id="phone-list">{{ i18n.t('comm.phones.card') }}</h2>
+      @if (phone(); as own) {
+        @if (d.phones.length > 1) {
+          <sk-field [label]="i18n.t('comm.phones.which')">
+            <select skInput [disabled]="busy()" (change)="choose(value($event))" data-e2e="account.phones.which">
+              @for (p of d.phones; track p.kind) {
+                <option [value]="p.kind" [selected]="p.kind === own.kind">{{ label(p) }}</option>
+              }
+            </select>
+          </sk-field>
+        } @else {
+          <p class="sk-m0" data-e2e="account.phones.number">
+            {{ i18n.t('comm.phones.yours') }} <strong class="sk-num">{{ label(own) }}</strong>
+          </p>
+        }
+        <p class="sk-m0" data-e2e="account.phones.text">{{ i18n.t('comm.phones.agree') }}</p>
+      } @else {
+        <p class="sk-m0" data-e2e="account.phones.none">{{ i18n.t('comm.phones.noNumber') }}</p>
+      }
+      @for (c of d.children; track c.studentId) {
+        @if (c.number || phone()) {
+          <label class="sk-switch" data-e2e="account.phones.child">
+            <input
+              type="checkbox"
+              [checked]="c.number !== ''"
+              [disabled]="busy()"
+              (click)="flip($event, c)"
+              data-e2e="account.phones.share"
+            /><span></span
+            ><span class="sk-grow sk-cm-lines"
+              ><span class="sk-strong sk-sm">{{
+                i18n.t('comm.phones.agree.child', { name: c.name, class: c.className })
+              }}</span
+              ><span class="sk-xs sk-muted sk-num" data-e2e="account.phones.state">{{
+                c.number ? i18n.t('comm.phones.listed', { number: format(c.number) }) : i18n.t('comm.phones.unlisted')
+              }}</span></span
+            >
+          </label>
+        }
+      }
+      @if (error(); as text) {
+        <p class="sk-error" role="alert" data-e2e="account.phones.error"><sk-icon name="alert" />{{ text }}</p>
+      }
+      <div class="sk-xs sk-muted" role="status" data-e2e="account.phones.said">{{ said() }}</div>
+      <a class="sk-btn sk-self-start" routerLink="/post/phones" data-e2e="account.phones.open">{{
+        i18n.t('comm.phones.open')
+      }}</a>
+    </section>
+  }
+}

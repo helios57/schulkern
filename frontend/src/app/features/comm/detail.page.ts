@@ -1,0 +1,165 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import { map } from 'rxjs';
+import {
+  Announcement,
+  AnnouncementChange,
+  AnnouncementKind,
+  AnnouncementState,
+  Attachment,
+  ChildRegistration,
+  LateRequest,
+  ListRegistrationsResponse,
+  ReadReceipts,
+  RegistrationRow,
+} from '../../../gen/schulkern/comm/v1/announcements';
+import { Role } from '../../../gen/schulkern/core/v1/session';
+import { I18n } from '../../core/i18n/i18n';
+import { numericDate, zurichDateTime } from '../../core/people/labels';
+import { SessionStore } from '../../core/rpc/session.store';
+import { Button } from '../../ui/button';
+import { Chip } from '../../ui/chip';
+import { Icon } from '../../ui/icon';
+import { CommApi } from './comm.api';
+import { Files } from './files';
+import { STATES, audienceName, changeText, fileMeta, kindName, weekday } from './labels';
+import { PlainText } from './plain-text';
+import { ReceiptsCard } from './receipts-card';
+import { RegisterCard } from './register-card';
+
+/**
+ * One announcement (board AnnouncementDetail; UJ-04.S1, E8, S9, S41): the text with its files, for a family the registration of each child,
+ * for the author and the school admin the list of the registrations and the households that have read it, live. Opening it counts as
+ * read.
+ */
+@Component({
+  selector: 'sk-announcement-page',
+  imports: [Button, Chip, Icon, PlainText, ReceiptsCard, RegisterCard, RouterLink],
+  templateUrl: './detail.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AnnouncementPage {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(CommApi);
+  protected readonly files = inject(Files);
+  private readonly session = inject(SessionStore);
+  private readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')), {
+    initialValue: '',
+  });
+
+  protected readonly item = signal<Announcement | undefined>(undefined);
+  protected readonly list = signal<ListRegistrationsResponse | undefined>(undefined);
+  protected readonly receipts = signal<ReadReceipts | undefined>(undefined);
+  protected readonly missing = signal(false);
+  protected readonly failed = signal(false);
+  protected readonly fileFailed = signal(false);
+  protected readonly states = STATES;
+  protected readonly fileMeta = fileMeta;
+  protected readonly at = zurichDateTime;
+  protected readonly date = numericDate;
+
+  protected readonly event = computed(() => this.item()?.content?.event);
+  protected readonly cancelled = computed(() => this.item()?.state === AnnouncementState.ANNOUNCEMENT_STATE_CANCELLED);
+  protected readonly over = computed(() => {
+    const c = this.item()?.content;
+    if (!c) return '';
+    return `${kindName(this.i18n, c.kind)} · ${audienceName(this.i18n, c.audience!.kind, this.item()!.audienceNames, this.item()!.authorName)}`;
+  });
+  protected readonly when = computed(() => {
+    const e = this.event();
+    return e ? `${weekday(e.day, this.i18n.locale())}, ${numericDate(e.day)}, ${e.startsAt}–${e.endsAt}` : '';
+  });
+  protected readonly isEvent = computed(() => this.item()?.content?.kind === AnnouncementKind.ANNOUNCEMENT_KIND_EVENT);
+  protected readonly count = computed(() =>
+    this.i18n.t('comm.list.count', { n: this.list()?.registered ?? 0, of: this.list()?.rows.length ?? 0 }),
+  );
+
+  /** The announcement the server was told is read. */
+  private read = '';
+
+  constructor() {
+    let latest = 0;
+    effect(() => {
+      this.api.changes();
+      const [id, view] = [this.id(), this.session.view()];
+      const call = ++latest;
+      untracked(() => void this.load(id, view, () => call === latest));
+    });
+  }
+
+  private async load(id: string, view: Role, current: () => boolean): Promise<void> {
+    if (!id) return;
+    try {
+      const item = await this.api.get(id, view);
+      const list = item.manages && item.content?.event?.registration ? await this.api.registrations(id) : undefined;
+      const draft = item.state === AnnouncementState.ANNOUNCEMENT_STATE_DRAFT;
+      const receipts = item.manages && !draft ? await this.api.receipts(id) : undefined;
+      if (!current()) return;
+      this.item.set(item);
+      this.list.set(list);
+      this.receipts.set(receipts);
+      this.missing.set(false);
+      this.failed.set(false);
+      if (this.read !== id && !draft) {
+        this.read = id;
+        // Without it the announcement stays marked as new; opening it again tries again.
+        this.api.read(id).catch((error: unknown) => console.warn('the receipt was not noted', error));
+      }
+    } catch (error) {
+      if (!current()) return;
+      const gone =
+        error instanceof GrpcError && [GrpcStatus.NOT_FOUND, GrpcStatus.INVALID_ARGUMENT].includes(error.code);
+      if (gone) this.item.set(undefined);
+      this.missing.set(gone);
+      this.failed.set(!gone);
+    }
+  }
+
+  protected take(child: ChildRegistration): void {
+    this.item.update(
+      (a) => a && { ...a, children: a.children.map((c) => (c.studentId === child.studentId ? child : c)) },
+    );
+  }
+
+  protected changed(c: AnnouncementChange): string {
+    return c.fields.map((f) => changeText(this.i18n, f)).join(', ');
+  }
+
+  protected answer(row: RegistrationRow, index: number): string {
+    if (index >= row.answers.length) return '–';
+    return this.i18n.t(row.answers[index] ? 'comm.yes' : 'comm.no');
+  }
+
+  /** "Reto Wyss: abmelden" or "Sandra Wyss: anmelden · Braucht Regenstiefel der Schule? Nein". */
+  protected request(q: LateRequest, questions: readonly string[]): string {
+    const answers = q.answers.map((yes, i) => `${questions[i]} ${this.i18n.t(yes ? 'comm.yes' : 'comm.no')}`);
+    const what = this.i18n.t(q.asksToCome ? 'comm.register.asks.come' : 'comm.register.asks.off');
+    return `${q.byName}: ${[what, ...answers].join(' · ')}`;
+  }
+
+  protected by(row: RegistrationRow): string {
+    return row.byName ? `${row.byName}, ${zurichDateTime(row.at)}` : '–';
+  }
+
+  protected async open(file: Attachment): Promise<void> {
+    this.fileFailed.set(false);
+    try {
+      await this.files.open(file);
+    } catch {
+      this.fileFailed.set(true);
+    }
+  }
+
+  protected async csv(): Promise<void> {
+    this.fileFailed.set(false);
+    try {
+      const file = await this.api.export(this.item()!.id);
+      this.files.save(new Blob([file.data.slice()], { type: file.contentType }), file.fileName);
+    } catch {
+      this.fileFailed.set(true);
+    }
+  }
+}

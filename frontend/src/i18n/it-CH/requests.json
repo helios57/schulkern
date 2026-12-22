@@ -17,6 +17,12 @@
   "for": "Per {student} · {class}",
   "warn.WINDOW_CLOSED": "Periodo di iscrizione chiuso",
   "warn.CAPACITY": "L'offerta è al completo",
+  "kind.late": "Iscrizione dopo il termine",
+  "what.lateOn": "{requester} vorrebbe iscrivere {student} a «{module}» dopo il termine.",
+  "what.lateOff": "{requester} vorrebbe cancellare {student} da «{module}» dopo il termine.",
+  "what.late": "{requester} vorrebbe modificare l'iscrizione di {student} a «{module}» dopo il termine.",
+  "warn.REGISTRATION_CLOSED": "Termine d'iscrizione scaduto",
+  "owner.author": "Scritto da {name}",
   "owner.coach": "Coach {name}",
   "owner.teacher": "Docente {name}",
   "owner.admin": "Amministrazione della scuola",
@@ -38,7 +44,7 @@
   "result.APPROVED": "Accettata",
   "result.DECLINED": "Respinta",
   "decidedBy": "{name} · {when}: «{reason}»",
-  "superseded": "{when}: L'offerta è nel frattempo stata annullata, la richiesta è risolta.",
+  "superseded": "{when}: la questione si è risolta nel frattempo, la richiesta non richiede più una decisione.",
   "informed": "La persona che ha chiesto riceve la decisione con il tuo motivo.",
   "coach.one": "1 richiesta aperta",
   "coach.other": "{n} richieste aperte",
@@ -52,5 +58,9 @@
   "what.withdrawSelf": "{student} desidera essere cancellato/a da «{module}».",
   "kind.cancel": "Annullare un'offerta",
   "what.cancel": "{requester} vorrebbe annullare «{module}», che ha iscrizioni.",
-  "warn.HAS_ENROLMENTS": "L'offerta ha iscrizioni"
+  "warn.HAS_ENROLMENTS": "L'offerta ha iscrizioni",
+  "also": "{name} chiede la stessa cosa.",
+  "also.reason": "{name} chiede la stessa cosa: «{reason}»",
+  "yes": "Sì",
+  "no": "No"
 }

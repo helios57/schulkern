@@ -34,6 +34,8 @@ const SETTINGS_SECTIONS: Readonly<Record<string, I18nKey>> = {
   levels: 'people.audit.settings.levels',
   grade_labels: 'people.audit.settings.grade_labels',
   epoch: 'people.audit.settings.epoch',
+  // Slice 8A.1: the settings of the communication (feature comm).
+  comm: 'people.audit.settings.comm',
 };
 
 /** The lists of the settings (slice 1B.2): an entry added, renamed or removed. */
@@ -117,6 +119,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   ENROLMENT_REJECTED: 'people.trail.action.ENROLMENT_REJECTED',
   ENROLMENT_MOVED: 'people.trail.action.ENROLMENT_MOVED',
   OVERRIDE_DECLINED: 'people.trail.action.OVERRIDE_DECLINED',
+  REGISTERED_LATE: 'people.trail.action.REGISTERED_LATE',
   PLAN_CONFIRMED_OVERRIDE: 'people.trail.action.PLAN_CONFIRMED_OVERRIDE',
   COMPLETION_RECORDED_LATE: 'people.trail.action.COMPLETION_RECORDED_LATE',
   COACHING_CHANGED: 'people.trail.action.COACHING_CHANGED',
@@ -918,6 +921,11 @@ export class AuditText {
         return this.i18n.t('people.trail.change.enrolmentRejected', { offering: entry.after });
       case 'OVERRIDE_DECLINED':
         return this.i18n.t('people.trail.change.overrideDeclined', { offering: entry.after });
+      case 'REGISTERED_LATE':
+        return this.i18n.t(
+          entry.after === 'registered' ? 'people.trail.change.registeredLate' : 'people.trail.change.signedOffLate',
+          { event: entry.field },
+        );
       case 'ENROLMENT_MOVED':
         return this.i18n.t('people.trail.change.enrolmentMoved', { before: entry.before, after: entry.after });
       case 'PLAN_CONFIRMED_OVERRIDE':

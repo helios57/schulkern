@@ -104,8 +104,13 @@ func (s *Service) replayCancel(ctx context.Context, tx pgx.Tx, now time.Time, de
 	if s.Places == nil {
 		return errors.New("offerings: no places to cancel the enrolments in")
 	}
+	// Whoever asked for the same in a request of her own reads its decision too.
+	others, err := s.overrides.Askers(ctx, tx, KindCancelRequest, req.GetOfferingId())
+	if err != nil {
+		return err
+	}
 	// The plans and the offering are locked already (Kind.Lock, before the request).
-	return s.cancelIn(ctx, tx, now, decider, &req, reason, req.GetMessage(), skip, &epochsv1.CancelOfferingResponse{})
+	return s.cancelIn(ctx, tx, now, decider, &req, reason, req.GetMessage(), append(others, skip...), &epochsv1.CancelOfferingResponse{})
 }
 
 // RequestRenderers are the texts of the notices of the cancel request in the notification list.

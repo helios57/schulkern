@@ -7,6 +7,7 @@ package session
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -32,6 +33,17 @@ type Principal struct {
 
 // ViaAPIKey reports whether the call came with a personal API key instead of a browser session.
 func (p Principal) ViaAPIKey() bool { return p.APIKeyID != "" }
+
+// InView narrows a person with several roles to the one whose view she chose (UJ-11.S5): the lists, pages and forms show what belongs to
+// that view. It takes rights away and gives none, and a role she does not have changes nothing. Commands
+// carry the view where one person can act in two capacities.
+func (p Principal) InView(view corev1.Role) Principal {
+	name, known := strings.CutPrefix(corev1.Role_name[int32(view)], "ROLE_")
+	if role := authz.ParseRoles([]string{name}); known && role != 0 && p.Roles.Has(role) {
+		p.Roles = role
+	}
+	return p
+}
 
 type principalKey struct{}
 

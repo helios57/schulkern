@@ -145,9 +145,6 @@ func TestRequests(t *testing.T) {
 
 	// A request is stored and its owner told, the requester not.
 	id := s.create(requester, student, offering, now)
-	if again, err := s.reg.Pending(context.Background(), s.pool, kindName, student, offering); err != nil || again != id {
-		t.Fatalf("the open request is found: %q %v", again, err)
-	}
 	if n := s.count(`SELECT count(*) FROM notifications WHERE kind = 'test.requested' AND user_id = $1::uuid`, lukas); n != 1 {
 		t.Fatalf("the owner's notices: %d", n)
 	}
@@ -361,10 +358,6 @@ func TestRequests(t *testing.T) {
 	if got := list(lukasCtx, &corev1.ListOverrideRequestsRequest{}); len(got) != 0 {
 		t.Fatalf("a request nobody owns, listed for a teacher: %v", got)
 	}
-	var nilRegistry *override.Registry
-	if _, err := nilRegistry.Pending(context.Background(), s.pool, kindName, student, offering); err != nil {
-		t.Fatal(err)
-	}
 }
 
 func TestFailures(t *testing.T) {
@@ -490,12 +483,6 @@ func TestRetriedAfterADeadlock(t *testing.T) {
 	var none *override.Registry
 	if _, err := none.Create(context.Background(), nil, time.Now(), override.New{Kind: "x"}); err == nil {
 		t.Fatal("a request without a registry")
-	}
-	s := newSite(t)
-	gone, cancel := context.WithCancel(context.Background())
-	cancel()
-	if _, err := s.reg.Pending(gone, s.pool, kindName, uuid.New().String(), ""); err == nil {
-		t.Fatal("a failing lookup")
 	}
 	if !override.Retryable(&pgconn.PgError{Code: "40P01"}) || !override.Retryable(&pgconn.PgError{Code: "40001"}) ||
 		override.Retryable(errors.New("x")) || override.Retryable(&pgconn.PgError{Code: "23505"}) {
@@ -743,7 +730,7 @@ func TestUnreadableOwnersAndFailingLocks(t *testing.T) {
 			return err
 		},
 		func(tx pgx.Tx) error {
-			_, err := s.reg.Pending(failing, tx, "t.lock", "", target)
+			_, err := s.reg.Withdraw(failing, tx, s.clock.Now(), "t.lock", "", target, requester)
 			return err
 		},
 	} {

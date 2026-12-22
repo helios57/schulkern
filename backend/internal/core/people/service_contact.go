@@ -94,6 +94,9 @@ func (s *Service) UpdateGuardianContact(ctx context.Context, req *corev1.UpdateG
 			SubjectKind: audit.KindGuardian, SubjectID: req.GetId(), Field: "contact", Before: before.String(), After: after.String()}); err != nil {
 			return err
 		}
+		if err := s.hooks.phonesChanged(ctx, tx, now, req.GetId()); err != nil {
+			return err
+		}
 		return changed(ctx, tx, now, req.GetId())
 	})
 	if err != nil {

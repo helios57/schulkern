@@ -10,7 +10,7 @@ import { SessionStore } from '../../../core/rpc/session.store';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { tenths } from '../plan/plan';
-import { Attempt } from '../plan/self-module';
+import { Attempt } from '../../../core/rpc/attempt';
 import { SelfModuleApi } from '../plan/self-module.api';
 import { DAYS, date } from '../teacher/offering-labels';
 import { initials } from './coach';

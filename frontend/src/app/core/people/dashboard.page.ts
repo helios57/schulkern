@@ -271,6 +271,11 @@ export class DashboardPage {
         return this.i18n.t('people.trail.change.overrideDeclined', { offering: entry.after });
       case 'SCHEDULE_CHANGED':
         return this.i18n.t('people.audit.schedule', { name, change: this.text.schedule(entry) });
+      case 'REGISTERED_LATE':
+        return this.i18n.t(
+          entry.after === 'registered' ? 'people.trail.change.registeredLate' : 'people.trail.change.signedOffLate',
+          { event: entry.field },
+        );
       case 'COACHING_CHANGED':
         if (!entry.before) return this.i18n.t('people.trail.change.coachingNew', { after: entry.after });
         if (!entry.after) return this.i18n.t('people.trail.change.coachingRemoved', { before: entry.before });

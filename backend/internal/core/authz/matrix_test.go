@@ -15,6 +15,7 @@ import (
 	// Every generated package registers its services; a new package is added here, and
 	// TestMatrix_seesEveryProtoFile fails until it is.
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"
@@ -273,9 +274,10 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.EnrolmentAdminService/AddToWaitlist":         schoolAdmin,
 	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolStudents":         moduleWriters,
 	"/schulkern.epochs.v1.EnrolmentAdminService/EnrolOverMaximum":      moduleWriters,
-	// The requests to the owners of soft rules (slice 2D.4): ◐ own coachees and offerings for a teacher (the service decides), ✓ school admin.
-	"/schulkern.core.v1.OverrideService/ListOverrideRequests":       moduleWriters,
-	"/schulkern.core.v1.OverrideService/DecideOverrideRequest":      moduleWriters,
+	// The requests to the owners of soft rules (slice 2D.4): ◐ own coachees, offerings and events for a teacher, ◐ own events for the
+	// secretary (slice 8A.1; the service decides), ✓ school admin.
+	"/schulkern.core.v1.OverrideService/ListOverrideRequests":       moduleReaders,
+	"/schulkern.core.v1.OverrideService/DecideOverrideRequest":      moduleReaders,
 	"/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment":      schoolAdmin,
 	"/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder":   schoolAdmin,
 	"/schulkern.epochs.v1.CatalogService/CopyEpochOfferings":        schoolAdmin,
@@ -376,12 +378,57 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.SurveyService/ListSurveyResults":   moduleWriters,
 	"/schulkern.epochs.v1.SurveyService/GetSurveyResults":    moduleWriters,
 	"/schulkern.epochs.v1.SurveyService/ExportSurveyResults": schoolAdmin,
+	// The announcements (slice 8A.1): R guardians and students, ◐ teachers, ✓ secretary and school admin; registering ◐ guardians alone.
+	"/schulkern.comm.v1.AnnouncementService/ListAnnouncements":    announcementReaders,
+	"/schulkern.comm.v1.AnnouncementService/GetAnnouncement":      announcementReaders,
+	"/schulkern.comm.v1.AnnouncementService/GetAnnouncementForm":  moduleReaders,
+	"/schulkern.comm.v1.AnnouncementService/CountAudience":        moduleReaders,
+	"/schulkern.comm.v1.AnnouncementService/SaveAnnouncement":     moduleReaders,
+	"/schulkern.comm.v1.AnnouncementService/CancelAnnouncement":   moduleReaders,
+	"/schulkern.comm.v1.AnnouncementService/DeleteAnnouncement":   moduleReaders,
+	"/schulkern.comm.v1.AnnouncementService/ListRegistrations":    moduleReaders,
+	"/schulkern.comm.v1.AnnouncementService/ExportRegistrations":  moduleReaders,
+	"/schulkern.comm.v1.AnnouncementService/RegisterChild":        guardians,
+	"/schulkern.comm.v1.AnnouncementService/MarkAnnouncementRead": announcementReaders,
+	"/schulkern.comm.v1.AnnouncementService/GetReadReceipts":      moduleReaders,
+	"/schulkern.comm.v1.AnnouncementService/RemindUnread":         moduleReaders,
+	"/schulkern.comm.v1.AnnouncementService/WithdrawRequest":      guardians,
+	// The conferences (slice 8A.6): ◐ guardians book, ◐ teachers and ✓ the office keep the slots, both sides cancel.
+	"/schulkern.comm.v1.ConferenceService/ListFamilyConferences":  guardians,
+	"/schulkern.comm.v1.ConferenceService/BookConference":         guardians,
+	"/schulkern.comm.v1.ConferenceService/MoveConference":         guardians,
+	"/schulkern.comm.v1.ConferenceService/JoinConference":         guardians,
+	"/schulkern.comm.v1.ConferenceService/CancelConference":       conferenceCancellers,
+	"/schulkern.comm.v1.ConferenceService/ListTeacherConferences": moduleReaders,
+	"/schulkern.comm.v1.ConferenceService/GetConferenceForm":      moduleReaders,
+	"/schulkern.comm.v1.ConferenceService/PublishConferences":     moduleReaders,
+	"/schulkern.comm.v1.ConferenceService/RemoveConferenceSlot":   moduleReaders,
+	"/schulkern.comm.v1.ConferenceService/CancelConferenceDay":    moduleReaders,
+	"/schulkern.comm.v1.ConferenceService/EnterConference":        moduleReaders,
+	// The phone list (slice 8A.10): ◐ guardians alone.
+	"/schulkern.comm.v1.PhoneListService/GetPhoneList":        guardians,
+	"/schulkern.comm.v1.PhoneListService/GetPhoneShare":       guardians,
+	"/schulkern.comm.v1.PhoneListService/SetPhoneShare":       guardians,
+	"/schulkern.comm.v1.CommSettingsService/GetCommSettings":  schoolAdmin,
+	"/schulkern.comm.v1.CommSettingsService/SaveCommSettings": schoolAdmin,
 }
 
 // reportReaders is the row "Epoch and year reports": the family, every teacher and the school admin; the secretary has none.
 var reportReaders = map[string]bool{
 	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
+}
+
+// announcementReaders read announcements: the families and the staff who write some.
+var announcementReaders = map[string]bool{
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
+}
+
+// conferenceCancellers cancel a conference: its guardian, its teacher and the office (the service decides which).
+var conferenceCancellers = map[string]bool{
+	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
 }
 
 // guardians is the row of what only a guardian does (the service checks custody of the child).

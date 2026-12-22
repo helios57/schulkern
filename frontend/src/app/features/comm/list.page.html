@@ -1,0 +1,138 @@
+<header class="sk-pagehead">
+  <div>
+    <h1 class="sk-h1" data-e2e="comm.title">{{ i18n.t('comm.title') }}</h1>
+    <sk-post-tabs />
+  </div>
+  @if (data()?.mayWrite) {
+    <a skButton variant="primary" routerLink="/post/announcements/new" data-e2e="comm.write">
+      <sk-icon name="edit" />{{ i18n.t('comm.write') }}
+    </a>
+  }
+</header>
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="comm.failed"><sk-icon name="alert" />{{ i18n.t('comm.error.load') }}</p>
+}
+@if (data(); as d) {
+  @if (d.mayWrite) {
+    <section class="sk-vstack sk-cm-wide" aria-labelledby="cm-mine" data-e2e="comm.written">
+      <div class="sk-cluster">
+        <h2 class="sk-h3 sk-grow" id="cm-mine">{{ i18n.t('comm.list.mine') }}</h2>
+        <span class="sk-xs sk-muted sk-cluster"
+          ><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('comm.live') }}</span
+        >
+      </div>
+      @if (d.written.length > 0) {
+        <ul class="sk-list">
+          @for (r of d.written; track r.id) {
+            <li class="sk-cm-item">
+              <a class="sk-cm-row" [routerLink]="link(r)" data-e2e="comm.written.row">
+                <span class="sk-list-main">
+                  <span class="sk-list-meta">{{ meta(r) }}</span>
+                  <span class="sk-list-title">{{ r.title }}</span>
+                  <span class="sk-list-meta sk-num">{{ when(r) }}</span>
+                  <span class="sk-cluster">
+                    @if (draft(r)) {
+                      <span skChip><sk-icon name="edit" />{{ i18n.t('comm.state.draft') }}</span>
+                    } @else {
+                      @if (cancelled(r)) {
+                        <span skChip tone="danger"><sk-icon name="close" />{{ i18n.t('comm.state.cancelled') }}</span>
+                      }
+                      <span skChip tone="primary" data-e2e="comm.written.count"
+                        ><sk-icon name="people" />{{ counter(r) }}</span
+                      >
+                    }
+                    @if (r.requests > 0) {
+                      <span skChip tone="warn" data-e2e="comm.written.requests"
+                        ><sk-icon name="clock" />{{ requests(r.requests) }}</span
+                      >
+                    }
+                  </span>
+                </span>
+                <sk-icon name="chevron" />
+              </a>
+            </li>
+          }
+        </ul>
+        @if (d.moreWritten) {
+          <button skButton class="sk-self-start" [disabled]="loading()" (click)="more()" data-e2e="comm.written.more">
+            {{ i18n.t('comm.list.more') }}
+          </button>
+        }
+      } @else {
+        <div class="sk-card sk-empty" data-e2e="comm.written.empty">
+          <div class="sk-strong">{{ i18n.t('comm.list.mine.none') }}</div>
+          <div>{{ i18n.t('comm.list.mine.none.help') }}</div>
+        </div>
+      }
+    </section>
+    @if (d.received.length > 0) {
+      <h2 class="sk-h3">{{ i18n.t('comm.list.others') }}</h2>
+    }
+  }
+  @if (todo().length > 0 || todoOnly()) {
+    <div class="sk-seg sk-cm-seg" role="group" [attr.aria-label]="i18n.t('comm.list.choice')">
+      <button type="button" [attr.aria-pressed]="!todoOnly()" (click)="show(false)" data-e2e="comm.all">
+        {{ i18n.t('comm.list.all') }}
+      </button>
+      <button type="button" [attr.aria-pressed]="todoOnly()" (click)="show(true)" data-e2e="comm.todo">
+        {{ i18n.t('comm.list.todo', { n: todo().length }) }}
+      </button>
+    </div>
+  }
+  @if (received().length > 0) {
+    <ul class="sk-list sk-cm-wide" [attr.aria-label]="i18n.t('comm.title')" data-e2e="comm.received">
+      @for (r of received(); track r.id) {
+        <li class="sk-cm-item">
+          <a class="sk-cm-row" [routerLink]="link(r)" [attr.data-unread]="r.unread" data-e2e="comm.received.row">
+            <span aria-hidden="true" class="sk-dot sk-cm-dot" [class.sk-dot--read]="!r.unread"></span>
+            <span class="sk-list-main">
+              <span class="sk-list-meta">
+                {{ meta(r) }}
+                @if (r.unread) {
+                  · <span class="sk-strong" data-e2e="comm.received.new">{{ i18n.t('comm.list.new') }}</span>
+                }
+              </span>
+              <span class="sk-list-title">{{ r.title }}</span>
+              <span class="sk-list-meta sk-num">{{ r.authorName }} · {{ zurichDay(r.at) }}</span>
+              <span class="sk-cluster">
+                @if (cancelled(r)) {
+                  <span skChip tone="danger"><sk-icon name="close" />{{ i18n.t('comm.state.cancelled') }}</span>
+                }
+                @if (due(r); as text) {
+                  <span skChip tone="warn" data-e2e="comm.received.due"><sk-icon name="clock" />{{ text }}</span>
+                }
+                @for (a of answers(r); track a.text) {
+                  <span skChip [tone]="a.waits ? 'warn' : 'ok'"
+                    ><sk-icon [name]="a.waits ? 'clock' : 'check'" />{{ a.text }}</span
+                  >
+                }
+              </span>
+            </span>
+            <sk-icon name="chevron" />
+          </a>
+        </li>
+      }
+    </ul>
+    @if (d.moreReceived && !todoOnly()) {
+      <button skButton class="sk-self-start" [disabled]="loading()" (click)="more()" data-e2e="comm.received.more">
+        {{ i18n.t('comm.list.more') }}
+      </button>
+    }
+    @if (!d.mayWrite) {
+      <p class="sk-xs sk-muted sk-m0" data-e2e="comm.list.help">
+        {{ i18n.t(d.counted ? 'comm.list.help' : 'comm.list.help.uncounted') }}
+      </p>
+    }
+  } @else if (todoOnly()) {
+    <div class="sk-card sk-empty sk-cm-wide" data-e2e="comm.todo.empty">
+      <sk-icon name="check" />
+      <div class="sk-strong">{{ i18n.t('comm.list.todo.none') }}</div>
+    </div>
+  } @else if (!d.mayWrite) {
+    <div class="sk-card sk-empty sk-cm-wide" data-e2e="comm.empty">
+      <sk-icon name="mail" />
+      <div class="sk-strong">{{ i18n.t('comm.list.none') }}</div>
+      <div>{{ i18n.t('comm.list.none.help') }}</div>
+    </div>
+  }
+}

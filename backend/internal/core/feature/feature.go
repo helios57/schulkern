@@ -23,6 +23,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/core/ical"
@@ -30,6 +31,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 )
 
@@ -74,6 +76,20 @@ type Deps struct {
 	// feature that keeps them sets its Presence, a feature that a change touches adds its Effects, the one with the epochs sets its
 	// Terms; nil where nothing asks.
 	HalfDays *halfdays.Hooks
+	// Blobs is the file store for the files a feature takes and serves (slice 8A.1); nil where none is open.
+	Blobs *blob.Store
+	// Person is who an HTTP request of a feature's route belongs to: a full browser session, never an API key (slice 8A.1). ok is
+	// false without one. Nil where no route is served.
+	Person func(r *http.Request) (session.Principal, bool)
+	// Wake makes the job runner look at once; a feature calls it after a commit that queued a job. Nil: the next look finds it.
+	Wake func()
+}
+
+// WakeJobs calls Wake when there is one.
+func (d Deps) WakeJobs() {
+	if d.Wake != nil {
+		d.Wake()
+	}
 }
 
 // Fact is a business fact that core declares (REALTIME-AND-TRANSPORT §2), such as

@@ -297,3 +297,45 @@ func TestFacts_levelChanged(t *testing.T) {
 		t.Fatalf("by hand: %v", lv)
 	}
 }
+
+// REQ-CUST-COMM-006: the offerings a teacher teaches with their confirmed participants, for the conferences with the parents.
+func TestFacts_taughtGroups(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	ctx := context.Background()
+	math := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true)
+	leo := s.id(`SELECT student_id::text FROM students WHERE first_name = 'Leo' AND last_name = 'Keller'`)
+	if _, err := s.svc.Enrol(s.as(s.user("mirjam@example.ch")), &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: leo, OfferingId: math}); err != nil {
+		t.Fatal(err)
+	}
+	teacher := s.id(`SELECT user_id::text FROM module_offering_teachers WHERE offering_id = $1::uuid LIMIT 1`, math)
+	groups := func(at time.Time, who string) []people.TaughtGroup {
+		t.Helper()
+		got, err := plans.Facts{}.TaughtGroups(ctx, s.pool, at, who)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	now := s.clock.Now()
+	if got := groups(now, teacher); len(got) != 1 || got[0].ID != math || got[0].Name != "Mathematik: Prozentrechnen, E2" || len(got[0].Students) != 1 || got[0].Students[0] != leo {
+		t.Errorf("the teacher's groups: %v", got)
+	}
+	if got := groups(now, leo); len(got) != 0 {
+		t.Errorf("somebody who teaches none: %v", got)
+	}
+	last := s.id(`SELECT (upper(active_period) - 1)::text FROM epochs WHERE number = 2`)
+	over, _ := time.Parse(time.DateOnly, last)
+	if len(groups(over, teacher)) != 1 || len(groups(over.AddDate(0, 0, 1), teacher)) != 0 {
+		t.Error("the group ends with the epoch")
+	}
+	s.exec(`UPDATE enrolments SET status = 'WAITLISTED' WHERE offering_id = $1::uuid`, math)
+	if got := groups(now, teacher); len(got) != 0 {
+		t.Errorf("a place on the waitlist is none: %v", got)
+	}
+	gone, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := (plans.Facts{}).TaughtGroups(gone, s.pool, now, teacher); err == nil {
+		t.Error("without a database")
+	}
+}

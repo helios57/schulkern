@@ -98,6 +98,8 @@ const (
 	OwnerRole_OWNER_ROLE_TEACHER OwnerRole = 2
 	// The school admin: the owner of the rule of a cancellation request, who decides every request besides the owners.
 	OwnerRole_OWNER_ROLE_SCHOOL_ADMIN OwnerRole = 3
+	// The author of the event, a teacher or the office (a registration after the deadline, feature comm).
+	OwnerRole_OWNER_ROLE_AUTHOR OwnerRole = 4
 )
 
 // Enum value maps for OwnerRole.
@@ -107,12 +109,14 @@ var (
 		1: "OWNER_ROLE_COACH",
 		2: "OWNER_ROLE_TEACHER",
 		3: "OWNER_ROLE_SCHOOL_ADMIN",
+		4: "OWNER_ROLE_AUTHOR",
 	}
 	OwnerRole_value = map[string]int32{
 		"OWNER_ROLE_UNSPECIFIED":  0,
 		"OWNER_ROLE_COACH":        1,
 		"OWNER_ROLE_TEACHER":      2,
 		"OWNER_ROLE_SCHOOL_ADMIN": 3,
+		"OWNER_ROLE_AUTHOR":       4,
 	}
 )
 
@@ -141,6 +145,59 @@ func (x OwnerRole) Number() protoreflect.EnumNumber {
 // Deprecated: Use OwnerRole.Descriptor instead.
 func (OwnerRole) EnumDescriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_override_proto_rawDescGZIP(), []int{1}
+}
+
+// An answer to a yes/no question.
+type AnswerValue int32
+
+const (
+	// No answer.
+	AnswerValue_ANSWER_VALUE_UNSPECIFIED AnswerValue = 0
+	// Yes.
+	AnswerValue_ANSWER_VALUE_YES AnswerValue = 1
+	// No.
+	AnswerValue_ANSWER_VALUE_NO AnswerValue = 2
+)
+
+// Enum value maps for AnswerValue.
+var (
+	AnswerValue_name = map[int32]string{
+		0: "ANSWER_VALUE_UNSPECIFIED",
+		1: "ANSWER_VALUE_YES",
+		2: "ANSWER_VALUE_NO",
+	}
+	AnswerValue_value = map[string]int32{
+		"ANSWER_VALUE_UNSPECIFIED": 0,
+		"ANSWER_VALUE_YES":         1,
+		"ANSWER_VALUE_NO":          2,
+	}
+)
+
+func (x AnswerValue) Enum() *AnswerValue {
+	p := new(AnswerValue)
+	*p = x
+	return p
+}
+
+func (x AnswerValue) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AnswerValue) Descriptor() protoreflect.EnumDescriptor {
+	return file_schulkern_core_v1_override_proto_enumTypes[2].Descriptor()
+}
+
+func (AnswerValue) Type() protoreflect.EnumType {
+	return &file_schulkern_core_v1_override_proto_enumTypes[2]
+}
+
+func (x AnswerValue) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use AnswerValue.Descriptor instead.
+func (AnswerValue) EnumDescriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_override_proto_rawDescGZIP(), []int{2}
 }
 
 // Asks for the override requests the caller may decide or has decided.
@@ -300,7 +357,11 @@ type OverrideRequest struct {
 	// is the owner of the rule or the school admin; false for a decided request.
 	Decidable bool `protobuf:"varint,20,opt,name=decidable,proto3" json:"decidable,omitempty"`
 	// The requester is the student herself (her own account asks).
-	Self          bool `protobuf:"varint,21,opt,name=self,proto3" json:"self,omitempty"`
+	Self bool `protobuf:"varint,21,opt,name=self,proto3" json:"self,omitempty"`
+	// The other people who asked for the same, each with her own message; they get the decision too.
+	AlsoAsked []*AlsoAsked `protobuf:"bytes,22,rep,name=also_asked,json=alsoAsked,proto3" json:"also_asked,omitempty"`
+	// The answers an open request changes, now and after it; empty for a request without questions.
+	Answers       []*AnswerChange `protobuf:"bytes,23,rep,name=answers,proto3" json:"answers,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -482,6 +543,139 @@ func (x *OverrideRequest) GetSelf() bool {
 	return false
 }
 
+func (x *OverrideRequest) GetAlsoAsked() []*AlsoAsked {
+	if x != nil {
+		return x.AlsoAsked
+	}
+	return nil
+}
+
+func (x *OverrideRequest) GetAnswers() []*AnswerChange {
+	if x != nil {
+		return x.Answers
+	}
+	return nil
+}
+
+// Another person who asked for the same.
+type AlsoAsked struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// First and last name.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Her message; empty for none.
+	Reason        string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AlsoAsked) Reset() {
+	*x = AlsoAsked{}
+	mi := &file_schulkern_core_v1_override_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AlsoAsked) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AlsoAsked) ProtoMessage() {}
+
+func (x *AlsoAsked) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_override_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AlsoAsked.ProtoReflect.Descriptor instead.
+func (*AlsoAsked) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_override_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *AlsoAsked) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *AlsoAsked) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+// One answer a request changes.
+type AnswerChange struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The question, as its author wrote it.
+	Question string `protobuf:"bytes,1,opt,name=question,proto3" json:"question,omitempty"`
+	// The answer that holds now.
+	Before AnswerValue `protobuf:"varint,2,opt,name=before,proto3,enum=schulkern.core.v1.AnswerValue" json:"before,omitempty"`
+	// The answer the request asks for.
+	After         AnswerValue `protobuf:"varint,3,opt,name=after,proto3,enum=schulkern.core.v1.AnswerValue" json:"after,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AnswerChange) Reset() {
+	*x = AnswerChange{}
+	mi := &file_schulkern_core_v1_override_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerChange) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerChange) ProtoMessage() {}
+
+func (x *AnswerChange) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_override_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnswerChange.ProtoReflect.Descriptor instead.
+func (*AnswerChange) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_override_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *AnswerChange) GetQuestion() string {
+	if x != nil {
+		return x.Question
+	}
+	return ""
+}
+
+func (x *AnswerChange) GetBefore() AnswerValue {
+	if x != nil {
+		return x.Before
+	}
+	return AnswerValue_ANSWER_VALUE_UNSPECIFIED
+}
+
+func (x *AnswerChange) GetAfter() AnswerValue {
+	if x != nil {
+		return x.After
+	}
+	return AnswerValue_ANSWER_VALUE_UNSPECIFIED
+}
+
 // Asks to approve or decline one override request.
 type DecideOverrideRequestRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -500,7 +694,7 @@ type DecideOverrideRequestRequest struct {
 
 func (x *DecideOverrideRequestRequest) Reset() {
 	*x = DecideOverrideRequestRequest{}
-	mi := &file_schulkern_core_v1_override_proto_msgTypes[3]
+	mi := &file_schulkern_core_v1_override_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -512,7 +706,7 @@ func (x *DecideOverrideRequestRequest) String() string {
 func (*DecideOverrideRequestRequest) ProtoMessage() {}
 
 func (x *DecideOverrideRequestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_override_proto_msgTypes[3]
+	mi := &file_schulkern_core_v1_override_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -525,7 +719,7 @@ func (x *DecideOverrideRequestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DecideOverrideRequestRequest.ProtoReflect.Descriptor instead.
 func (*DecideOverrideRequestRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_override_proto_rawDescGZIP(), []int{3}
+	return file_schulkern_core_v1_override_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *DecideOverrideRequestRequest) GetIdempotencyKey() string {
@@ -567,7 +761,7 @@ type DecideOverrideRequestResponse struct {
 
 func (x *DecideOverrideRequestResponse) Reset() {
 	*x = DecideOverrideRequestResponse{}
-	mi := &file_schulkern_core_v1_override_proto_msgTypes[4]
+	mi := &file_schulkern_core_v1_override_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -579,7 +773,7 @@ func (x *DecideOverrideRequestResponse) String() string {
 func (*DecideOverrideRequestResponse) ProtoMessage() {}
 
 func (x *DecideOverrideRequestResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_override_proto_msgTypes[4]
+	mi := &file_schulkern_core_v1_override_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -592,7 +786,7 @@ func (x *DecideOverrideRequestResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DecideOverrideRequestResponse.ProtoReflect.Descriptor instead.
 func (*DecideOverrideRequestResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_override_proto_rawDescGZIP(), []int{4}
+	return file_schulkern_core_v1_override_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *DecideOverrideRequestResponse) GetRequest() *OverrideRequest {
@@ -614,7 +808,7 @@ type OverrideRequestsChanged struct {
 
 func (x *OverrideRequestsChanged) Reset() {
 	*x = OverrideRequestsChanged{}
-	mi := &file_schulkern_core_v1_override_proto_msgTypes[5]
+	mi := &file_schulkern_core_v1_override_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -626,7 +820,7 @@ func (x *OverrideRequestsChanged) String() string {
 func (*OverrideRequestsChanged) ProtoMessage() {}
 
 func (x *OverrideRequestsChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_override_proto_msgTypes[5]
+	mi := &file_schulkern_core_v1_override_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -639,7 +833,7 @@ func (x *OverrideRequestsChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OverrideRequestsChanged.ProtoReflect.Descriptor instead.
 func (*OverrideRequestsChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_override_proto_rawDescGZIP(), []int{5}
+	return file_schulkern_core_v1_override_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *OverrideRequestsChanged) GetRequestId() string {
@@ -660,7 +854,7 @@ const file_schulkern_core_v1_override_proto_rawDesc = "" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x12\x1b\n" +
 	"\ttarget_id\x18\x03 \x01(\tR\btargetId\"^\n" +
 	"\x1cListOverrideRequestsResponse\x12>\n" +
-	"\brequests\x18\x01 \x03(\v2\".schulkern.core.v1.OverrideRequestR\brequests\"\x8c\x06\n" +
+	"\brequests\x18\x01 \x03(\v2\".schulkern.core.v1.OverrideRequestR\brequests\"\x84\a\n" +
 	"\x0fOverrideRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x129\n" +
@@ -689,7 +883,17 @@ const file_schulkern_core_v1_override_proto_rawDesc = "" +
 	"decided_at\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\tdecidedAt\x12'\n" +
 	"\x0fdecision_reason\x18\x13 \x01(\tR\x0edecisionReason\x12\x1c\n" +
 	"\tdecidable\x18\x14 \x01(\bR\tdecidable\x12\x12\n" +
-	"\x04self\x18\x15 \x01(\bR\x04self\"\x98\x01\n" +
+	"\x04self\x18\x15 \x01(\bR\x04self\x12;\n" +
+	"\n" +
+	"also_asked\x18\x16 \x03(\v2\x1c.schulkern.core.v1.AlsoAskedR\talsoAsked\x129\n" +
+	"\aanswers\x18\x17 \x03(\v2\x1f.schulkern.core.v1.AnswerChangeR\aanswers\"7\n" +
+	"\tAlsoAsked\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\"\x98\x01\n" +
+	"\fAnswerChange\x12\x1a\n" +
+	"\bquestion\x18\x01 \x01(\tR\bquestion\x126\n" +
+	"\x06before\x18\x02 \x01(\x0e2\x1e.schulkern.core.v1.AnswerValueR\x06before\x124\n" +
+	"\x05after\x18\x03 \x01(\x0e2\x1e.schulkern.core.v1.AnswerValueR\x05after\"\x98\x01\n" +
 	"\x1cDecideOverrideRequestRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -705,12 +909,17 @@ const file_schulkern_core_v1_override_proto_rawDesc = "" +
 	"\x1bOVERRIDE_STATUS_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17OVERRIDE_STATUS_PENDING\x10\x01\x12\x1c\n" +
 	"\x18OVERRIDE_STATUS_APPROVED\x10\x02\x12\x1c\n" +
-	"\x18OVERRIDE_STATUS_DECLINED\x10\x03*r\n" +
+	"\x18OVERRIDE_STATUS_DECLINED\x10\x03*\x89\x01\n" +
 	"\tOwnerRole\x12\x1a\n" +
 	"\x16OWNER_ROLE_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10OWNER_ROLE_COACH\x10\x01\x12\x16\n" +
 	"\x12OWNER_ROLE_TEACHER\x10\x02\x12\x1b\n" +
-	"\x17OWNER_ROLE_SCHOOL_ADMIN\x10\x032\x86\x02\n" +
+	"\x17OWNER_ROLE_SCHOOL_ADMIN\x10\x03\x12\x15\n" +
+	"\x11OWNER_ROLE_AUTHOR\x10\x04*V\n" +
+	"\vAnswerValue\x12\x1c\n" +
+	"\x18ANSWER_VALUE_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10ANSWER_VALUE_YES\x10\x01\x12\x13\n" +
+	"\x0fANSWER_VALUE_NO\x10\x022\x86\x02\n" +
 	"\x0fOverrideService\x12w\n" +
 	"\x14ListOverrideRequests\x12..schulkern.core.v1.ListOverrideRequestsRequest\x1a/.schulkern.core.v1.ListOverrideRequestsResponse\x12z\n" +
 	"\x15DecideOverrideRequest\x12/.schulkern.core.v1.DecideOverrideRequestRequest\x1a0.schulkern.core.v1.DecideOverrideRequestResponseBMZKgithub.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1b\x06proto3"
@@ -727,35 +936,42 @@ func file_schulkern_core_v1_override_proto_rawDescGZIP() []byte {
 	return file_schulkern_core_v1_override_proto_rawDescData
 }
 
-var file_schulkern_core_v1_override_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_schulkern_core_v1_override_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_schulkern_core_v1_override_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_schulkern_core_v1_override_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_schulkern_core_v1_override_proto_goTypes = []any{
 	(OverrideStatus)(0),                   // 0: schulkern.core.v1.OverrideStatus
 	(OwnerRole)(0),                        // 1: schulkern.core.v1.OwnerRole
-	(*ListOverrideRequestsRequest)(nil),   // 2: schulkern.core.v1.ListOverrideRequestsRequest
-	(*ListOverrideRequestsResponse)(nil),  // 3: schulkern.core.v1.ListOverrideRequestsResponse
-	(*OverrideRequest)(nil),               // 4: schulkern.core.v1.OverrideRequest
-	(*DecideOverrideRequestRequest)(nil),  // 5: schulkern.core.v1.DecideOverrideRequestRequest
-	(*DecideOverrideRequestResponse)(nil), // 6: schulkern.core.v1.DecideOverrideRequestResponse
-	(*OverrideRequestsChanged)(nil),       // 7: schulkern.core.v1.OverrideRequestsChanged
-	(*timestamppb.Timestamp)(nil),         // 8: google.protobuf.Timestamp
+	(AnswerValue)(0),                      // 2: schulkern.core.v1.AnswerValue
+	(*ListOverrideRequestsRequest)(nil),   // 3: schulkern.core.v1.ListOverrideRequestsRequest
+	(*ListOverrideRequestsResponse)(nil),  // 4: schulkern.core.v1.ListOverrideRequestsResponse
+	(*OverrideRequest)(nil),               // 5: schulkern.core.v1.OverrideRequest
+	(*AlsoAsked)(nil),                     // 6: schulkern.core.v1.AlsoAsked
+	(*AnswerChange)(nil),                  // 7: schulkern.core.v1.AnswerChange
+	(*DecideOverrideRequestRequest)(nil),  // 8: schulkern.core.v1.DecideOverrideRequestRequest
+	(*DecideOverrideRequestResponse)(nil), // 9: schulkern.core.v1.DecideOverrideRequestResponse
+	(*OverrideRequestsChanged)(nil),       // 10: schulkern.core.v1.OverrideRequestsChanged
+	(*timestamppb.Timestamp)(nil),         // 11: google.protobuf.Timestamp
 }
 var file_schulkern_core_v1_override_proto_depIdxs = []int32{
-	4, // 0: schulkern.core.v1.ListOverrideRequestsResponse.requests:type_name -> schulkern.core.v1.OverrideRequest
-	0, // 1: schulkern.core.v1.OverrideRequest.status:type_name -> schulkern.core.v1.OverrideStatus
-	1, // 2: schulkern.core.v1.OverrideRequest.owner_role:type_name -> schulkern.core.v1.OwnerRole
-	8, // 3: schulkern.core.v1.OverrideRequest.requested_at:type_name -> google.protobuf.Timestamp
-	8, // 4: schulkern.core.v1.OverrideRequest.decided_at:type_name -> google.protobuf.Timestamp
-	4, // 5: schulkern.core.v1.DecideOverrideRequestResponse.request:type_name -> schulkern.core.v1.OverrideRequest
-	2, // 6: schulkern.core.v1.OverrideService.ListOverrideRequests:input_type -> schulkern.core.v1.ListOverrideRequestsRequest
-	5, // 7: schulkern.core.v1.OverrideService.DecideOverrideRequest:input_type -> schulkern.core.v1.DecideOverrideRequestRequest
-	3, // 8: schulkern.core.v1.OverrideService.ListOverrideRequests:output_type -> schulkern.core.v1.ListOverrideRequestsResponse
-	6, // 9: schulkern.core.v1.OverrideService.DecideOverrideRequest:output_type -> schulkern.core.v1.DecideOverrideRequestResponse
-	8, // [8:10] is the sub-list for method output_type
-	6, // [6:8] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	5,  // 0: schulkern.core.v1.ListOverrideRequestsResponse.requests:type_name -> schulkern.core.v1.OverrideRequest
+	0,  // 1: schulkern.core.v1.OverrideRequest.status:type_name -> schulkern.core.v1.OverrideStatus
+	1,  // 2: schulkern.core.v1.OverrideRequest.owner_role:type_name -> schulkern.core.v1.OwnerRole
+	11, // 3: schulkern.core.v1.OverrideRequest.requested_at:type_name -> google.protobuf.Timestamp
+	11, // 4: schulkern.core.v1.OverrideRequest.decided_at:type_name -> google.protobuf.Timestamp
+	6,  // 5: schulkern.core.v1.OverrideRequest.also_asked:type_name -> schulkern.core.v1.AlsoAsked
+	7,  // 6: schulkern.core.v1.OverrideRequest.answers:type_name -> schulkern.core.v1.AnswerChange
+	2,  // 7: schulkern.core.v1.AnswerChange.before:type_name -> schulkern.core.v1.AnswerValue
+	2,  // 8: schulkern.core.v1.AnswerChange.after:type_name -> schulkern.core.v1.AnswerValue
+	5,  // 9: schulkern.core.v1.DecideOverrideRequestResponse.request:type_name -> schulkern.core.v1.OverrideRequest
+	3,  // 10: schulkern.core.v1.OverrideService.ListOverrideRequests:input_type -> schulkern.core.v1.ListOverrideRequestsRequest
+	8,  // 11: schulkern.core.v1.OverrideService.DecideOverrideRequest:input_type -> schulkern.core.v1.DecideOverrideRequestRequest
+	4,  // 12: schulkern.core.v1.OverrideService.ListOverrideRequests:output_type -> schulkern.core.v1.ListOverrideRequestsResponse
+	9,  // 13: schulkern.core.v1.OverrideService.DecideOverrideRequest:output_type -> schulkern.core.v1.DecideOverrideRequestResponse
+	12, // [12:14] is the sub-list for method output_type
+	10, // [10:12] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_override_proto_init() }
@@ -768,8 +984,8 @@ func file_schulkern_core_v1_override_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_core_v1_override_proto_rawDesc), len(file_schulkern_core_v1_override_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   6,
+			NumEnums:      3,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

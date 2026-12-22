@@ -1,0 +1,154 @@
+<section class="sk-card sk-vstack" [attr.aria-labelledby]="id" data-e2e="conferences.offer">
+  @if (gone(); as text) {
+    <div class="sk-banner" role="status" data-e2e="conferences.gone">
+      <sk-icon name="alert" />
+      <div class="sk-grow">
+        <strong class="sk-block">{{ text }}</strong>
+        @if (conference().cancelled!.message) {
+          <span class="sk-block">«{{ conference().cancelled!.message }}»</span>
+        }
+        <span data-e2e="conferences.gone.next">{{ goneNext() }}</span>
+      </div>
+    </div>
+  }
+  <div>
+    <div class="sk-over">{{ over() }}</div>
+    <h2 class="sk-h2" [id]="id">
+      {{
+        i18n.t(moving() ? 'comm.conferences.move.title' : 'comm.conferences.at', { teacher: conference().teacherName })
+      }}
+    </h2>
+    <p class="sk-sm sk-muted sk-num sk-m0" data-e2e="conferences.offer.info">{{ info() }}</p>
+  </div>
+  @if (conference().separate) {
+    <p class="sk-sm sk-muted sk-m0" data-e2e="conferences.offer.apart">{{ i18n.t('comm.conferences.apart') }}</p>
+  }
+  @if (lostText(); as text) {
+    <p class="sk-error" role="alert" data-e2e="conferences.lost">
+      <sk-icon name="alert" /><span>{{ text }}</span>
+    </p>
+  }
+  <div
+    class="sk-cm-slots"
+    role="radiogroup"
+    [attr.aria-label]="i18n.t('comm.conferences.pick')"
+    tabindex="-1"
+    (keydown)="move($event)"
+  >
+    @for (s of conference().slots; track s.slotId) {
+      @if (s.free) {
+        <button
+          type="button"
+          role="radio"
+          class="sk-row sk-cm-slot"
+          [attr.aria-checked]="s.slotId === slot()?.slotId"
+          [attr.tabindex]="tab(s)"
+          [attr.data-slot]="s.slotId"
+          (click)="pick(s)"
+          data-e2e="conferences.slot"
+        >
+          <span class="sk-num sk-strong">{{ s.startsAt }}</span>
+        </button>
+      } @else {
+        <div class="sk-row sk-cm-slot sk-cm-taken" data-e2e="conferences.taken">
+          <span class="sk-num">{{ s.startsAt }}</span>
+          <span class="sk-xs">{{ i18n.t('comm.conferences.taken') }}</span>
+        </div>
+      }
+    }
+  </div>
+  @if (full() && !lost() && conference().slots.length > 0) {
+    <p class="sk-m0" data-e2e="conferences.full">{{ i18n.t('comm.conferences.full') }}</p>
+  }
+  @if (overlap()) {
+    <div class="sk-banner" role="alert" data-e2e="conferences.overlap">
+      <sk-icon name="alert" />
+      <div class="sk-grow">
+        <strong class="sk-block">{{ i18n.t('comm.conferences.overlap', { time: asked()!.other!.startsAt }) }}</strong>
+        <span>{{ other() }}.</span>
+        @if (asked()!.next; as next) {
+          <span> {{ i18n.t('comm.conferences.next', { time: next.startsAt }) }}</span>
+        }
+      </div>
+    </div>
+    <div class="sk-actions">
+      @if (joining()) {
+        <button skButton [disabled]="busy()" (click)="joinIn(true)" data-e2e="conferences.join.anyway">
+          {{ i18n.t('comm.conferences.join', { time: joining() }) }}
+        </button>
+      } @else {
+        <button skButton [disabled]="busy()" (click)="book(true)" data-e2e="conferences.anyway">
+          {{ i18n.t('comm.conferences.anyway', { time: slot()?.startsAt ?? '' }) }}
+        </button>
+      }
+      @if (asked()!.next; as next) {
+        <button skButton variant="primary" [disabled]="busy()" (click)="takeNext()" data-e2e="conferences.next">
+          {{ i18n.t('comm.conferences.book', { time: next.startsAt }) }}
+        </button>
+      }
+    </div>
+  } @else if (join(); as theirs) {
+    <div class="sk-banner" role="alert" data-e2e="conferences.join.banner">
+      <sk-icon name="alert" />
+      <div class="sk-grow">
+        <strong class="sk-block">{{
+          i18n.t('comm.conferences.child', { student: conference().studentName, time: theirs.startsAt })
+        }}</strong>
+        <span>{{ i18n.t('comm.conferences.child.help') }}</span>
+      </div>
+    </div>
+    <div class="sk-actions">
+      <button skButton variant="primary" [disabled]="busy()" (click)="joinIn(false)" data-e2e="conferences.join">
+        {{ i18n.t('comm.conferences.join', { time: theirs.startsAt }) }}
+      </button>
+    </div>
+    <div class="sk-notice-line" role="note">
+      <sk-icon name="bell" /><span>{{
+        i18n.t('comm.conferences.join.tell', { teacher: conference().teacherName })
+      }}</span>
+    </div>
+    <p class="sk-sm sk-muted sk-m0">
+      {{ i18n.t('comm.conferences.own', { teacher: conference().teacherName }) }}
+    </p>
+  } @else if (!full()) {
+    @if (!moving()) {
+      <sk-field [label]="i18n.t('comm.conferences.note')">
+        <input
+          skInput
+          type="text"
+          autocomplete="off"
+          maxlength="200"
+          [value]="note()"
+          (input)="note.set(value($event))"
+          data-e2e="conferences.topic"
+        />
+      </sk-field>
+    }
+    <div class="sk-notice-line" role="note">
+      <sk-icon name="bell" /><span>{{ i18n.t('comm.informed', { name: conference().teacherName }) }}</span>
+    </div>
+    <div class="sk-actions">
+      <button
+        skButton
+        variant="primary"
+        [disabled]="busy() || !slot()"
+        (click)="book(false)"
+        data-e2e="conferences.book"
+      >
+        {{
+          slot()
+            ? i18n.t(moving() ? 'comm.conferences.move.to' : 'comm.conferences.book', { time: slot()!.startsAt })
+            : i18n.t('comm.conferences.pick')
+        }}
+      </button>
+    </div>
+  }
+  @if (moving()) {
+    <button skButton variant="ghost" class="sk-self-start" (click)="stopped.emit()" data-e2e="conferences.move.stop">
+      {{ i18n.t('comm.conferences.move.stop') }}
+    </button>
+  }
+  @if (error(); as text) {
+    <p class="sk-error" role="alert" data-e2e="conferences.offer.error"><sk-icon name="alert" />{{ text }}</p>
+  }
+</section>

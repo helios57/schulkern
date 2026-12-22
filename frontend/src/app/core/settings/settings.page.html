@@ -892,6 +892,10 @@
       @if (halfDaysCard(); as card) {
         <ng-container [ngComponentOutlet]="card" />
       }
+      <!-- Kommunikation (slice 8A.1): the card of the feature comm, only while it is on -->
+      @if (commPanel(); as panel) {
+        <ng-container [ngComponentOutlet]="panel" />
+      }
     </div>
   </div>
 }

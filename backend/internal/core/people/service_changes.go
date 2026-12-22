@@ -156,6 +156,9 @@ func (s *Service) studentChanged(ctx context.Context, tx pgx.Tx, now time.Time, 
 	if err := childrenChanged(ctx, tx, now, id, guardians...); err != nil {
 		return err
 	}
+	if err := s.hooks.PeopleChanged(ctx, tx, now, id); err != nil {
+		return err
+	}
 	return changed(ctx, tx, now, id)
 }
 
@@ -254,6 +257,9 @@ func (s *Service) SetGuardianFlags(ctx context.Context, req *corev1.SetGuardianF
 		if err := childrenChanged(ctx, tx, now, req.GetStudentId(), userID); err != nil {
 			return err
 		}
+		if err := s.hooks.PeopleChanged(ctx, tx, now, req.GetStudentId(), req.GetGuardianId()); err != nil {
+			return err
+		}
 		return changed(ctx, tx, now, req.GetStudentId())
 	})
 	if err != nil {
@@ -290,6 +296,9 @@ func (s *Service) UnlinkGuardian(ctx context.Context, req *corev1.UnlinkGuardian
 		if err := childrenChanged(ctx, tx, now, req.GetStudentId(), userID); err != nil {
 			return err
 		}
+		if err := s.hooks.PeopleChanged(ctx, tx, now, req.GetStudentId(), req.GetGuardianId()); err != nil {
+			return err
+		}
 		return changed(ctx, tx, now, req.GetStudentId())
 	})
 	if err != nil {
@@ -317,6 +326,9 @@ func (s *Service) LockAccount(ctx context.Context, req *corev1.LockAccountReques
 			return err
 		}
 		ended = sessions
+		if err := s.hooks.PeopleChanged(ctx, tx, now, req.GetId()); err != nil {
+			return err
+		}
 		return changed(ctx, tx, now, req.GetId())
 	})
 	if err != nil {
@@ -340,6 +352,9 @@ func (s *Service) UnlockAccount(ctx context.Context, req *corev1.UnlockAccountRe
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "UnlockAccount", out, func(tx pgx.Tx, now time.Time) error {
 		done, err := Unlock(ctx, tx, now, actorOf(p), req.GetId())
 		if err != nil || !done {
+			return err
+		}
+		if err := s.hooks.PeopleChanged(ctx, tx, now, req.GetId()); err != nil {
 			return err
 		}
 		return changed(ctx, tx, now, req.GetId())

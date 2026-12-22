@@ -1,0 +1,429 @@
+<a
+  skButton
+  variant="ghost"
+  class="sk-btn--flush sk-self-start"
+  [routerLink]="published() ? ['/post/announcements', item()!.id] : ['/post/announcements']"
+  data-e2e="comm.back"
+>
+  <sk-icon name="back" />{{ published() ? item()!.content!.title : i18n.t('comm.title.short') }}
+</a>
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="comm.failed"><sk-icon name="alert" />{{ i18n.t('comm.error.load') }}</p>
+}
+@if (draft(); as d) {
+  @if (asking()) {
+    <section class="sk-sheet sk-vstack sk-cm-sheet" aria-labelledby="cm-ask" data-e2e="comm.ask">
+      <h1 class="sk-h2" id="cm-ask">
+        {{
+          i18n.t(asking() === 'cancel' ? 'comm.cancelEvent.ask' : 'comm.delete.ask', { title: item()!.content!.title })
+        }}
+      </h1>
+      @if (asking() === 'cancel') {
+        <p class="sk-m0">{{ i18n.t('comm.cancelEvent.help') }}</p>
+        <div class="sk-notice-line" role="note">
+          <sk-icon name="bell" /><span>{{ i18n.t('comm.tell.registered') }}</span>
+        </div>
+        <sk-field [label]="i18n.t('comm.message')">
+          <textarea
+            skInput
+            rows="2"
+            maxlength="500"
+            [value]="farewell()"
+            (input)="farewell.set(value($event))"
+            data-e2e="comm.ask.message"
+          ></textarea>
+        </sk-field>
+      } @else {
+        <p class="sk-m0">{{ i18n.t('comm.delete.help') }}</p>
+      }
+      <ng-container [ngTemplateOutlet]="refusal" />
+      <div class="sk-actions">
+        <button skButton (click)="ask('')" data-e2e="comm.ask.back">{{ i18n.t('comm.back') }}</button>
+        <button
+          skButton
+          variant="danger"
+          [disabled]="busy()"
+          (click)="asking() === 'cancel' ? cancelEvent() : remove()"
+          data-e2e="comm.ask.confirm"
+        >
+          {{ i18n.t(asking() === 'cancel' ? 'comm.cancelEvent' : 'comm.delete') }}
+        </button>
+      </div>
+    </section>
+  } @else {
+    <h1 class="sk-h1" data-e2e="comm.edit.title">{{ heading() }}</h1>
+    <form class="sk-form sk-cm-wide" novalidate (submit)="$event.preventDefault(); save(true)">
+      <section class="sk-card sk-vstack" aria-labelledby="cm-what">
+        <h2 class="sk-h3" id="cm-what">{{ i18n.t('comm.content') }}</h2>
+        @if (!published()) {
+          <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('comm.kind')">
+            <button
+              type="button"
+              [attr.aria-pressed]="!event()"
+              (click)="set({ kind: letterKind })"
+              data-e2e="comm.edit.letter"
+            >
+              {{ i18n.t('comm.kind.letter') }}
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="event()"
+              (click)="set({ kind: eventKind })"
+              data-e2e="comm.edit.event"
+            >
+              {{ i18n.t('comm.kind.event') }}
+            </button>
+          </div>
+        }
+        <sk-field [label]="i18n.t('comm.field.title')" [error]="errors().title ? i18n.t(errors().title!) : ''">
+          <input
+            skInput
+            type="text"
+            autocomplete="off"
+            maxlength="120"
+            [value]="d.title"
+            (input)="set({ title: value($event) })"
+            data-e2e="comm.edit.name"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('comm.field.text')" [help]="i18n.t('comm.field.text.help')">
+          <textarea
+            skInput
+            rows="5"
+            maxlength="5000"
+            [value]="d.text"
+            (input)="set({ text: value($event) })"
+            data-e2e="comm.edit.text"
+          ></textarea>
+        </sk-field>
+        @if (event()) {
+          <div class="sk-fieldrow">
+            <sk-field
+              [label]="i18n.t('comm.field.day')"
+              [help]="dayName()"
+              [error]="errors().day ? i18n.t(errors().day!) : ''"
+            >
+              <input
+                skInput
+                skDate
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [attr.placeholder]="i18n.t('comm.date.format')"
+                [value]="d.day"
+                (input)="set({ day: value($event) })"
+                data-e2e="comm.edit.day"
+              />
+            </sk-field>
+            <div class="sk-cm-times">
+              <sk-field [label]="i18n.t('comm.from')" [error]="errors().times ? i18n.t(errors().times!) : ''">
+                <input
+                  skInput
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  [attr.placeholder]="i18n.t('comm.time.format')"
+                  [value]="d.from"
+                  (input)="set({ from: value($event) })"
+                  data-e2e="comm.edit.from"
+                />
+              </sk-field>
+              <sk-field [label]="i18n.t('comm.to')">
+                <input
+                  skInput
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  [attr.placeholder]="i18n.t('comm.time.format')"
+                  [value]="d.to"
+                  (input)="set({ to: value($event) })"
+                  data-e2e="comm.edit.to"
+                />
+              </sk-field>
+            </div>
+          </div>
+          <sk-field [label]="i18n.t('comm.field.place')">
+            <input
+              skInput
+              type="text"
+              autocomplete="off"
+              maxlength="120"
+              [value]="d.place"
+              (input)="set({ place: value($event) })"
+              data-e2e="comm.edit.place"
+            />
+          </sk-field>
+        }
+      </section>
+      @if (!published()) {
+        <section class="sk-card sk-vstack" aria-labelledby="cm-to">
+          <h2 class="sk-h3" id="cm-to">{{ i18n.t('comm.recipients') }}</h2>
+          @if (kinds().length === 0) {
+            <p class="sk-m0" data-e2e="comm.edit.nobody">{{ i18n.t('comm.recipients.none') }}</p>
+          }
+          <sk-field [label]="i18n.t('comm.recipients.to')">
+            <select skInput (change)="audience(+value($event))" data-e2e="comm.edit.audience">
+              @for (k of kinds(); track k) {
+                <option [value]="k" [selected]="k === d.audience">{{ i18n.t(choice[k]!) }}</option>
+              }
+            </select>
+          </sk-field>
+          @if (options().length > 0) {
+            <fieldset class="sk-cm-set">
+              <legend class="sk-label">{{ i18n.t(choice[d.audience]!) }}</legend>
+              @for (o of options(); track o.id) {
+                <label class="sk-check">
+                  <input
+                    type="checkbox"
+                    [checked]="d.ids.includes(o.id)"
+                    (change)="toggle(o.id, checked($event))"
+                    data-e2e="comm.edit.option"
+                  />{{ o.name }}</label
+                >
+              }
+            </fieldset>
+          }
+          @if (group()) {
+            <sk-field [label]="i18n.t('comm.group.name')" [error]="errors().group ? i18n.t(errors().group!) : ''">
+              <input
+                skInput
+                type="text"
+                autocomplete="off"
+                maxlength="60"
+                [value]="d.group"
+                (input)="set({ group: value($event) })"
+                data-e2e="comm.edit.group"
+              />
+            </sk-field>
+            <sk-field [label]="i18n.t('comm.group.add')">
+              <input
+                skInput
+                type="search"
+                autocomplete="off"
+                [attr.placeholder]="i18n.t('comm.group.search')"
+                [value]="search()"
+                (input)="search.set(value($event))"
+                data-e2e="comm.edit.search"
+              />
+            </sk-field>
+            @for (s of found(); track s.id) {
+              <button type="button" class="sk-row sk-cm-pick" (click)="add(s.id)" data-e2e="comm.edit.found">
+                <sk-icon name="plus" /><span class="sk-grow"
+                  >{{ s.name }} <span class="sk-xs sk-muted">{{ s.className }}</span></span
+                >
+              </button>
+            }
+            <ul class="sk-cm-plain" [attr.aria-label]="i18n.t('comm.group.members')">
+              @for (s of members(); track s.id) {
+                <li class="sk-row sk-cm-file" data-e2e="comm.edit.member">
+                  <span class="sk-grow"
+                    ><span class="sk-strong">{{ s.name }}</span
+                    >&ngsp; <span class="sk-xs sk-muted">{{ s.className }}</span>&ngsp;
+                    @if (s.gone) {
+                      <span class="sk-xs sk-block" data-e2e="comm.edit.member.gone">{{
+                        i18n.t('comm.group.gone')
+                      }}</span>
+                    }
+                  </span>
+                  <button
+                    skButton
+                    variant="ghost"
+                    class="sk-btn--icon"
+                    [attr.aria-label]="i18n.t('comm.remove', { name: s.name })"
+                    (click)="toggle(s.id, false)"
+                  >
+                    <sk-icon name="close" />
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+          @if (errors().audience; as key) {
+            <p class="sk-error" role="alert" data-e2e="comm.edit.audience.error">
+              <sk-icon name="alert" />{{ i18n.t(key) }}
+            </p>
+          }
+          <p class="sk-sm sk-m0" role="status">
+            <span class="sk-strong sk-num" data-e2e="comm.edit.reach">{{ reach() }}</span>&ngsp;
+            <span class="sk-muted">{{ i18n.t('comm.recipients.infoOnly') }}</span>
+          </p>
+        </section>
+      }
+      @if (event()) {
+        <section class="sk-card sk-vstack" aria-labelledby="cm-reg">
+          <h2 class="sk-h3" id="cm-reg">{{ i18n.t('comm.field.registration') }}</h2>
+          @if (item()?.answered) {
+            <p class="sk-sm sk-muted sk-m0" data-e2e="comm.edit.answered">{{ i18n.t('comm.registration.fixed') }}</p>
+          } @else {
+            <label class="sk-switch">
+              <input
+                type="checkbox"
+                [checked]="d.registration"
+                (change)="set({ registration: checked($event) })"
+                data-e2e="comm.edit.registration"
+              /><span></span>{{ i18n.t('comm.registration.on') }}</label
+            >
+          }
+          @if (d.registration) {
+            <sk-field
+              [label]="i18n.t('comm.field.registerUntil')"
+              [help]="i18n.t('comm.registration.late')"
+              [error]="errors().until ? i18n.t(errors().until!) : ''"
+            >
+              <input
+                skInput
+                skDate
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [attr.placeholder]="i18n.t('comm.date.format')"
+                [value]="d.until"
+                (input)="set({ until: value($event) })"
+                data-e2e="comm.edit.until"
+              />
+            </sk-field>
+            @if (!item()?.answered) {
+              @for (q of d.questions; track $index) {
+                <sk-field [label]="i18n.t('comm.question', { n: $index + 1 })">
+                  <input
+                    skInput
+                    type="text"
+                    autocomplete="off"
+                    maxlength="200"
+                    [value]="q"
+                    (input)="question($index, value($event))"
+                    data-e2e="comm.edit.question"
+                  />
+                </sk-field>
+              }
+              @if (d.questions.length < 5) {
+                <button skButton class="sk-self-start" (click)="moreQuestions()" data-e2e="comm.edit.more">
+                  <sk-icon name="plus" />{{ i18n.t('comm.question.more') }}
+                </button>
+              }
+            }
+          }
+        </section>
+      }
+      <section class="sk-card sk-vstack" aria-labelledby="cm-files">
+        <h2 class="sk-h3" id="cm-files">{{ i18n.t('comm.field.attachments') }}</h2>
+        @for (f of d.files; track f.id) {
+          <div class="sk-row sk-cm-file" data-e2e="comm.edit.file">
+            <sk-icon name="file" />
+            <span class="sk-grow">
+              <span class="sk-strong sk-block sk-wrap-anywhere">{{ f.name }}</span>
+              <span class="sk-xs sk-muted sk-num sk-block">{{ fileMeta(f) }}</span>
+            </span>
+            <button
+              skButton
+              variant="ghost"
+              class="sk-btn--icon"
+              [attr.aria-label]="i18n.t('comm.remove', { name: f.name })"
+              (click)="removeFile(f)"
+              data-e2e="comm.edit.file.remove"
+            >
+              <sk-icon name="close" />
+            </button>
+          </div>
+        }
+        @if (refused(); as r) {
+          <p class="sk-error" role="alert" data-e2e="comm.edit.file.error">
+            <sk-icon name="alert" /><span
+              ><strong class="sk-wrap-anywhere">{{ r.name }}</strong
+              >: {{ r.text }}</span
+            >
+          </p>
+        }
+        @if (d.files.length < 10) {
+          <label class="sk-btn sk-self-start sk-cm-upload" [class.sk-cm-busy]="uploading() > 0">
+            <input
+              type="file"
+              class="sk-vh"
+              multiple
+              [accept]="accept()"
+              [disabled]="uploading() > 0"
+              (change)="pick($event)"
+              data-e2e="comm.edit.upload"
+            />
+            <sk-icon name="plus" />{{ i18n.t(uploading() > 0 ? 'comm.file.uploading' : 'comm.file.add') }}
+          </label>
+        }
+        <p class="sk-help sk-m0">{{ i18n.t('comm.file.limits', limits()) }}</p>
+      </section>
+      <div class="sk-notice-line" role="note" data-e2e="comm.edit.tell">
+        <sk-icon name="bell" />
+        <span>{{
+          i18n.t(!published() ? 'comm.tell.new' : event() ? 'comm.tell.registered' : 'comm.tell.letter')
+        }}</span>
+      </div>
+      @if (published() && event()) {
+        <sk-field [label]="i18n.t('comm.message')">
+          <textarea
+            skInput
+            rows="2"
+            maxlength="500"
+            [value]="message()"
+            (input)="message.set(value($event))"
+            data-e2e="comm.edit.message"
+          ></textarea>
+        </sk-field>
+      }
+      <ng-container [ngTemplateOutlet]="refusal" />
+      <div class="sk-actions">
+        @if (published()) {
+          <a skButton [routerLink]="['/post/announcements', item()!.id]" data-e2e="comm.edit.cancel">{{
+            i18n.t('comm.cancel')
+          }}</a>
+          <button
+            skButton
+            variant="primary"
+            type="submit"
+            [disabled]="busy() || uploading() > 0"
+            data-e2e="comm.edit.save"
+          >
+            {{ i18n.t('comm.save') }}
+          </button>
+        } @else {
+          @if (item()) {
+            <button skButton variant="ghost" (click)="ask('delete')" data-e2e="comm.edit.delete">
+              <sk-icon name="trash" />{{ i18n.t('comm.delete') }}
+            </button>
+          }
+          <button skButton [disabled]="busy() || uploading() > 0" (click)="save(false)" data-e2e="comm.edit.draft">
+            {{ i18n.t('comm.saveDraft') }}
+          </button>
+          <button
+            skButton
+            variant="primary"
+            type="submit"
+            [disabled]="busy() || uploading() > 0"
+            data-e2e="comm.edit.publish"
+          >
+            {{ i18n.t('comm.publish') }}
+          </button>
+        }
+      </div>
+      @if (published() && event()) {
+        <section class="sk-card sk-cluster" aria-labelledby="cm-off">
+          <div class="sk-grow">
+            <h2 class="sk-h3" id="cm-off">{{ i18n.t('comm.cancelEvent') }}</h2>
+            <p class="sk-sm sk-muted sk-m0">{{ i18n.t('comm.cancelEvent.help') }}</p>
+          </div>
+          <button skButton variant="danger" (click)="ask('cancel')" data-e2e="comm.edit.cancelEvent">
+            {{ i18n.t('comm.cancelEvent') }}
+          </button>
+        </section>
+      }
+    </form>
+  }
+}
+<ng-template #refusal>
+  @if (error(); as text) {
+    <p class="sk-error" role="alert" data-e2e="comm.edit.error"><sk-icon name="alert" />{{ text }}</p>
+    @if (stale()) {
+      <button skButton class="sk-self-start" (click)="reload()" data-e2e="comm.edit.reload">
+        <sk-icon name="refresh" />{{ i18n.t('comm.reload') }}
+      </button>
+    }
+  }
+</ng-template>

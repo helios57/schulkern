@@ -54,7 +54,7 @@ a{color:inherit}
       </sc-if>
     </header>
 
-    <sc-if value="{{on_family_todo}}" hint-placeholder-val="{{ true }}">
+    <sc-if value="{{on_family_todo_reads}}" hint-placeholder-val="{{ true }}">
       <div class="sk-seg" role="group" aria-label="Auswahl" style="display: flex; max-width: 420px">
         <button type="button" aria-pressed="{{all}}" onClick="{{go_family}}">Alle</button>
         <button type="button" aria-pressed="{{open}}" onClick="{{go_todo}}">Zu erledigen (2)</button>
@@ -76,7 +76,9 @@ a{color:inherit}
           </a>
         </sc-for>
       </ul>
-      <p class="sk-xs sk-muted" style="margin: 0; max-width: 760px">Eine Mitteilung gilt als gelesen, sobald du sie öffnest. Ob du dazu auch eine E-Mail bekommst, stellst du im <a href="Account.dc.html">Konto</a> ein.</p>
+      <button type="button" class="sk-btn" style="align-self: flex-start">Mehr laden</button>
+      <sc-if value="{{on_family_todo}}" hint-placeholder-val="{{ true }}"><p class="sk-xs sk-muted" style="margin: 0; max-width: 760px">Eine Mitteilung gilt als gelesen, sobald du sie öffnest. Wer sie geschrieben hat und die Schulleitung sehen deinen Namen und wann das war. Ob du dazu auch eine E-Mail bekommst, stellst du im <a href="Account.dc.html">Konto</a> ein.</p></sc-if>
+      <sc-if value="{{on_reads}}" hint-placeholder-val="{{ false }}"><p class="sk-xs sk-muted" style="margin: 0; max-width: 760px">Eine Mitteilung gilt als gelesen, sobald du sie öffnest. Das siehst nur du. Ob du dazu auch eine E-Mail bekommst, stellst du im <a href="Account.dc.html">Konto</a> ein.</p></sc-if>
     </sc-if>
 
     <sc-if value="{{on_empty}}" hint-placeholder-val="{{ false }}">
@@ -119,7 +121,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Elternteil","options":["Elternteil","Elternteil: nur zu erledigen","Elternteil: noch keine","Lehrperson"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Elternteil","options":["Elternteil","Elternteil: nur zu erledigen","Elternteil: noch keine","Elternteil: nur Information","Lehrperson"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -133,6 +135,7 @@ class Component extends DCLogic {
       'Elternteil': ['family', 'mirjam'],
       'Elternteil: nur zu erledigen': ['todo', 'mirjam'],
       'Elternteil: noch keine': ['empty', 'mirjam'],
+      'Elternteil: nur Information': ['reads', 'daniel'],
       'Lehrperson': ['teacher', 'lukas']
     };
     const [want] = VIEWS[this.props.ansicht ?? 'Elternteil'];
@@ -142,6 +145,7 @@ class Component extends DCLogic {
     const go = (key) => () => this.setState({ view: key });
     const PEOPLE = {
       mirjam: ['guardian', 'Mirjam Keller', 'MK', 'Mutter von Nora und Leo'],
+      daniel: ['guardian', 'Daniel Graf', 'DG', 'Vater von Lina, nur Information'],
       lukas: ['teacher', 'Lukas Meier', 'LM', 'Lehrperson und Coach']
     };
     const person = Object.values(VIEWS).find((v) => v[0] === view)[1];
@@ -154,7 +158,7 @@ class Component extends DCLogic {
       row('Mitteilung', 'Leo und Nora', 'Bibliothek: neue Öffnungszeiten', 'Andrea Brunner', '14.09.2026', false, '', ''),
       row('Anlass', 'Nora', 'Klassenlager der Oberstufe', 'Simon Hunziker', '25.08.2026', false, '', 'Nora ist angemeldet')
     ];
-    const all = view === 'family';
+    const all = on('family', 'reads');
     const open = view === 'todo';
     const rows = open ? list.filter((r) => r.due) : list;
     const own = (kind, to, title, when, count, asks) => ({ kind: kind, to: to, title: title, when: when, sent: !!count, draft: !count, count: count, asks: !!asks, href: count ? 'AnnouncementDetail.dc.html' : 'AnnouncementEdit.dc.html' });
@@ -171,7 +175,9 @@ class Component extends DCLogic {
       who: who, initials: initials, role: role,
       is_guardian: part === 'guardian', is_teacher: part === 'teacher',
       on_teacher: on('teacher'),
+      on_family_todo_reads: on('family', 'todo', 'reads'),
       on_family_todo: on('family', 'todo'),
+      on_reads: on('reads'),
       on_empty: on('empty'),
       go_family: go('family'),
       go_todo: go('todo'),

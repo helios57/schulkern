@@ -6,9 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"io"
-	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -242,8 +240,12 @@ func TestDemoReset_restoresTheSeedAndKeepsFeedbackAndTesters(t *testing.T) {
 	if n := count(t, pool, `SELECT count(*) FROM feedback_items WHERE note LIKE '%Woche alt'`); n != 0 {
 		t.Fatal("a demo visitor's item older than 7 days survived the reset")
 	}
-	if _, err := os.Stat(filepath.Join(blobs, oldKey[:2], oldKey)); !errors.Is(err, fs.ErrNotExist) {
-		t.Fatalf("the image only a deleted item showed is still stored: %v", err)
+	// The image only a deleted item showed waits for the clean-up some days later (blob.Grace).
+	if n := count(t, pool, `SELECT count(*) FROM unused_files WHERE file_key = '`+oldKey+`'`); n != 1 {
+		t.Fatalf("the image only a deleted item showed is marked %d times", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM unused_files`); n != 1 {
+		t.Fatalf("%d files are marked, want only that of the deleted item", n)
 	}
 	// The export lists the visitor's item apart, after the tester's, as untrusted.
 	export := schulkern(t, bin, resetEnv(db, testers, blobs), "feedback", "export")

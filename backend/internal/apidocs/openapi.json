@@ -682,6 +682,2218 @@
         },
         "type": "object"
       },
+      "schulkern.comm.v1.Announcement": {
+        "description": "An announcement as its page shows it.",
+        "properties": {
+          "afterDeadline": {
+            "description": "The deadline of the registration has passed: an answer is a request to the author.",
+            "type": "boolean"
+          },
+          "answered": {
+            "description": "A family has answered: the questions and the registration are fixed. Only for whoever manages it.",
+            "type": "boolean"
+          },
+          "attachments": {
+            "description": "The files.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.Attachment"
+            },
+            "type": "array"
+          },
+          "audienceNames": {
+            "description": "The names of the classes, levels or the group of the audience; empty for the school and the coachees.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "authorName": {
+            "description": "The author's name.",
+            "type": "string"
+          },
+          "cancelMessage": {
+            "description": "The message with the cancellation; empty for none.",
+            "type": "string"
+          },
+          "cancelledAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was cancelled."
+          },
+          "cancelledBy": {
+            "description": "Who cancelled it; empty while it is not cancelled.",
+            "type": "string"
+          },
+          "changes": {
+            "description": "The changes after publishing, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.AnnouncementChange"
+            },
+            "type": "array"
+          },
+          "children": {
+            "description": "The children of the caller, or herself, that it is addressed to.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ChildRegistration"
+            },
+            "type": "array"
+          },
+          "content": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.AnnouncementContent",
+            "description": "What the author wrote; for a reader who is not the author or the school admin the audience has no IDs."
+          },
+          "group": {
+            "description": "The children of the group of a draft, for whoever may change it; also those who can no longer be chosen.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.AudienceStudent"
+            },
+            "type": "array"
+          },
+          "id": {
+            "description": "The ID.",
+            "type": "string"
+          },
+          "manages": {
+            "description": "The caller may change it: the author and the school admin.",
+            "type": "boolean"
+          },
+          "over": {
+            "description": "The day of the event is over.",
+            "type": "boolean"
+          },
+          "publishedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was published; unset for a draft."
+          },
+          "state": {
+            "description": "The state.",
+            "enum": [
+              "ANNOUNCEMENT_STATE_UNSPECIFIED",
+              "ANNOUNCEMENT_STATE_DRAFT",
+              "ANNOUNCEMENT_STATE_PUBLISHED",
+              "ANNOUNCEMENT_STATE_CANCELLED"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "description": "The version to send with a change.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.AnnouncementChange": {
+        "description": "A change after publishing.",
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When."
+          },
+          "byName": {
+            "description": "Who.",
+            "type": "string"
+          },
+          "fields": {
+            "description": "What.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.FieldChange"
+            },
+            "type": "array"
+          },
+          "message": {
+            "description": "The message to the families; empty for none.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.AnnouncementContent": {
+        "description": "What an author writes.",
+        "properties": {
+          "attachmentIds": {
+            "description": "The files in their order, at most 10, uploaded before with POST /api/comm/attachments by the caller.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "audience": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.Audience",
+            "description": "The audience; fixed once published."
+          },
+          "event": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.EventDetails",
+            "description": "The event; set exactly for an event."
+          },
+          "kind": {
+            "description": "The kind; fixed once published.",
+            "enum": [
+              "ANNOUNCEMENT_KIND_UNSPECIFIED",
+              "ANNOUNCEMENT_KIND_LETTER",
+              "ANNOUNCEMENT_KIND_EVENT"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "description": "The text as plain text, at most 5000 characters.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The title, 1 to 120 characters.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.AnnouncementRow": {
+        "description": "An announcement in a list.",
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was published, for a draft when it was last changed."
+          },
+          "audience": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.Audience",
+            "description": "Whom it is addressed to, without IDs."
+          },
+          "audienceNames": {
+            "description": "The names of the classes, levels or the group.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "authorName": {
+            "description": "The author's name.",
+            "type": "string"
+          },
+          "children": {
+            "description": "For a family: the children concerned with their answers.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ChildRegistration"
+            },
+            "type": "array"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day of the event; unset for a letter."
+          },
+          "households": {
+            "description": "For whoever manages it: the households it reached.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "householdsRead": {
+            "description": "For whoever manages it: how many of them have opened it.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "description": "The ID.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "The kind.",
+            "enum": [
+              "ANNOUNCEMENT_KIND_UNSPECIFIED",
+              "ANNOUNCEMENT_KIND_LETTER",
+              "ANNOUNCEMENT_KIND_EVENT"
+            ],
+            "type": "string"
+          },
+          "registerUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day of the registration; unset without one."
+          },
+          "registered": {
+            "description": "For whoever manages it: how many of them are registered.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "requests": {
+            "description": "For whoever manages it: the open requests after the deadline.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "state": {
+            "description": "The state.",
+            "enum": [
+              "ANNOUNCEMENT_STATE_UNSPECIFIED",
+              "ANNOUNCEMENT_STATE_DRAFT",
+              "ANNOUNCEMENT_STATE_PUBLISHED",
+              "ANNOUNCEMENT_STATE_CANCELLED"
+            ],
+            "type": "string"
+          },
+          "students": {
+            "description": "For whoever manages it: how many children it reaches.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "description": "The title.",
+            "type": "string"
+          },
+          "toDo": {
+            "description": "For a family: an answer of the caller is still open, until register_until.",
+            "type": "boolean"
+          },
+          "unread": {
+            "description": "For whoever reads it: the caller has not opened it yet.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.Attachment": {
+        "description": "A file of an announcement, served by GET /api/comm/attachments/{id}.",
+        "properties": {
+          "contentType": {
+            "description": "The media type.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The ID.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The file name.",
+            "type": "string"
+          },
+          "size": {
+            "description": "The size in bytes.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.Audience": {
+        "description": "An audience.",
+        "properties": {
+          "groupName": {
+            "description": "The name of a group; empty for every other kind.",
+            "type": "string"
+          },
+          "ids": {
+            "description": "The levels, classes or students, by the kind; empty for the school and the coachees.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "description": "Whom it names.",
+            "enum": [
+              "AUDIENCE_KIND_UNSPECIFIED",
+              "AUDIENCE_KIND_SCHOOL",
+              "AUDIENCE_KIND_LEVELS",
+              "AUDIENCE_KIND_CLASSES",
+              "AUDIENCE_KIND_COACHEES",
+              "AUDIENCE_KIND_GROUP",
+              "AUDIENCE_KIND_OFFERING"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.AudienceOption": {
+        "description": "A class or a level to choose.",
+        "properties": {
+          "id": {
+            "description": "The ID.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.AudienceStudent": {
+        "description": "A child to choose for a group.",
+        "properties": {
+          "className": {
+            "description": "The name of the class.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The student.",
+            "type": "string"
+          },
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.BookConferenceRequest": {
+        "description": "Books a slot.",
+        "properties": {
+          "acceptOverlap": {
+            "description": "Book although the caller has another conference at this time.",
+            "type": "boolean"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "note": {
+            "description": "What the guardian would like to talk about, at most 200 characters; read by the teacher and the office.",
+            "type": "string"
+          },
+          "slotId": {
+            "description": "The slot.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.BookConferenceResponse": {
+        "description": "The booking, or why the caller is asked first.",
+        "properties": {
+          "booking": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.FamilyBooking",
+            "description": "The booking; unset with a warning."
+          },
+          "next": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.FamilySlot",
+            "description": "The next free slot of the series without an overlap; unset when there is none."
+          },
+          "other": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.FamilyBooking",
+            "description": "With an overlap the caller's other conference, with CHILD_BOOKED the one of the child."
+          },
+          "warning": {
+            "description": "The warning; nothing is stored then.",
+            "enum": [
+              "CONFERENCE_WARNING_UNSPECIFIED",
+              "CONFERENCE_WARNING_OVERLAP",
+              "CONFERENCE_WARNING_CHILD_BOOKED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.CancelAnnouncementRequest": {
+        "description": "Cancels an event.",
+        "properties": {
+          "announcementId": {
+            "description": "The event.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "message": {
+            "description": "A message to the families, at most 500 characters.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version the page was opened with.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.CancelAnnouncementResponse": {
+        "description": "The cancelled event.",
+        "properties": {
+          "announcement": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.Announcement",
+            "description": "The event."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.CancelConferenceDayRequest": {
+        "description": "Cancels a day of a teacher.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "message": {
+            "description": "A message to all families booked, at most 500 characters.",
+            "type": "string"
+          },
+          "teacherId": {
+            "description": "The teacher; empty for the caller herself.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.CancelConferenceDayResponse": {
+        "description": "The day is cancelled.",
+        "properties": {
+          "cancelled": {
+            "description": "How many conferences were cancelled.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.CancelConferenceRequest": {
+        "description": "Cancels a conference.",
+        "properties": {
+          "bookingId": {
+            "description": "The booking.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "message": {
+            "description": "A message to the family from the teacher or the office, at most 500 characters.",
+            "type": "string"
+          },
+          "removeSlot": {
+            "description": "Take back the slot too; only for the teacher and the office.",
+            "type": "boolean"
+          },
+          "slotId": {
+            "description": "The slot as the caller saw it; ABORTED \"stale\" when the family moved the conference meanwhile.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.CancelConferenceResponse": {
+        "description": "The conference is cancelled.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.CancelledConference": {
+        "description": "A conference the school cancelled, while the caller has no new one.",
+        "properties": {
+          "byName": {
+            "description": "Who cancelled it.",
+            "type": "string"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "message": {
+            "description": "The message; empty for none.",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "Its beginning.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ChildRegistration": {
+        "description": "The answer for one child.",
+        "properties": {
+          "answers": {
+            "description": "The answers in the order of the questions; those of the request while it is open; empty when there are none.",
+            "items": {
+              "type": "boolean"
+            },
+            "type": "array"
+          },
+          "asksToCome": {
+            "description": "An open request asks to register (true) or to sign the child off (false).",
+            "type": "boolean"
+          },
+          "at": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When; unset for no answer."
+          },
+          "byName": {
+            "description": "Who answered or asked; empty for no one.",
+            "type": "string"
+          },
+          "firstName": {
+            "description": "Her first name.",
+            "type": "string"
+          },
+          "holdingAnswers": {
+            "description": "The answers that hold.",
+            "items": {
+              "type": "boolean"
+            },
+            "type": "array"
+          },
+          "holds": {
+            "description": "What holds until a request is decided; the same as state without an own request.",
+            "enum": [
+              "REGISTRATION_STATE_UNSPECIFIED",
+              "REGISTRATION_STATE_OPEN",
+              "REGISTRATION_STATE_REGISTERED",
+              "REGISTRATION_STATE_NOT_COMING",
+              "REGISTRATION_STATE_REQUESTED"
+            ],
+            "type": "string"
+          },
+          "left": {
+            "description": "The child left the school or the group the event was sent to: its family reads what it received and answers no more.",
+            "type": "boolean"
+          },
+          "mayAnswer": {
+            "description": "The caller may answer for this child: a guardian with custody, before the day of the event is over.",
+            "type": "boolean"
+          },
+          "otherRequests": {
+            "description": "The open requests of other guardians for this child: each is decided by itself.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.LateRequest"
+            },
+            "type": "array"
+          },
+          "ownRequest": {
+            "description": "The caller sent the open request and may take it back.",
+            "type": "boolean"
+          },
+          "state": {
+            "description": "How the registration stands.",
+            "enum": [
+              "REGISTRATION_STATE_UNSPECIFIED",
+              "REGISTRATION_STATE_OPEN",
+              "REGISTRATION_STATE_REGISTERED",
+              "REGISTRATION_STATE_NOT_COMING",
+              "REGISTRATION_STATE_REQUESTED"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.CommSettings": {
+        "description": "The settings of the communication.",
+        "properties": {
+          "attachmentMaxMb": {
+            "description": "The largest file in megabytes, 1 to 25.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "attachmentTypes": {
+            "description": "The media types of the files the school allows, among \"application/pdf\", \"image/jpeg\" and \"image/png\"; at least one.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "phoneList": {
+            "description": "*Telefonliste anbieten*: guardians may share a number with the classes of their children.",
+            "type": "boolean"
+          },
+          "separateConferences": {
+            "description": "*Getrennte Termine für getrennte Eltern*: the default for new conference slots.",
+            "type": "boolean"
+          },
+          "version": {
+            "description": "The version to send with a change.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ConferenceGuardian": {
+        "description": "A guardian who may be entered.",
+        "properties": {
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The account.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ConferenceStudent": {
+        "description": "A child of a series with the guardians who may come.",
+        "properties": {
+          "guardians": {
+            "description": "The guardians.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceGuardian"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          },
+          "together": {
+            "description": "They share a household record, or there is one alone: the form ticks them all. Otherwise it ticks nobody in advance.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.CountAudienceRequest": {
+        "description": "Asks for the reach of an audience.",
+        "properties": {
+          "announcementId": {
+            "description": "The draft it belongs to; the coachees are those of its author. Empty for a new one.",
+            "type": "string"
+          },
+          "audience": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.Audience",
+            "description": "The audience."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.CountAudienceResponse": {
+        "description": "The reach of an audience.",
+        "properties": {
+          "households": {
+            "description": "Their households with a guardian who gets the notice; separated parents with an own household count as two.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "students": {
+            "description": "The children.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.DeleteAnnouncementRequest": {
+        "description": "Deletes a draft.",
+        "properties": {
+          "announcementId": {
+            "description": "The draft.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version the form was opened with.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.DeleteAnnouncementResponse": {
+        "description": "The draft is gone.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.EnterConferenceRequest": {
+        "description": "Enters a family.",
+        "properties": {
+          "acceptOverlap": {
+            "description": "Enter them although one of them has another conference at this time, or the child one in this series.",
+            "type": "boolean"
+          },
+          "guardians": {
+            "description": "The accounts of the guardians who come, at least one.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "message": {
+            "description": "A message to them, at most 500 characters.",
+            "type": "string"
+          },
+          "slotId": {
+            "description": "The slot.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child, one of the series.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.EnterConferenceResponse": {
+        "description": "The family is entered.",
+        "properties": {
+          "names": {
+            "description": "The guardians who have another conference at this time.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "warning": {
+            "description": "Why the caller is asked first; nothing is stored then.",
+            "enum": [
+              "CONFERENCE_WARNING_UNSPECIFIED",
+              "CONFERENCE_WARNING_OVERLAP",
+              "CONFERENCE_WARNING_CHILD_BOOKED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.EventDetails": {
+        "description": "The day, place and registration of an event.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day of the event."
+          },
+          "endsAt": {
+            "description": "Its end, \"15:30\", after the beginning.",
+            "type": "string"
+          },
+          "place": {
+            "description": "The meeting point, at most 120 characters; empty for none.",
+            "type": "string"
+          },
+          "questions": {
+            "description": "Questions answered with yes or no per child, at most 5 of at most 200 characters; empty without a registration.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "registerUntil": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day of the registration, not after the day of the event; unset without a registration."
+          },
+          "registration": {
+            "description": "Whether the families register their child.",
+            "type": "boolean"
+          },
+          "startsAt": {
+            "description": "Its beginning, \"08:30\".",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ExportRegistrationsRequest": {
+        "description": "Asks for the registrations as a file.",
+        "properties": {
+          "announcementId": {
+            "description": "The event.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ExportRegistrationsResponse": {
+        "description": "The file.",
+        "properties": {
+          "contentType": {
+            "description": "The media type.",
+            "type": "string"
+          },
+          "data": {
+            "contentEncoding": "base64",
+            "description": "The file.",
+            "type": "string"
+          },
+          "fileName": {
+            "description": "The suggested file name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.FamilyBooking": {
+        "description": "A conference as its guardian sees it.",
+        "properties": {
+          "begun": {
+            "description": "It has begun: it cannot be cancelled any more.",
+            "type": "boolean"
+          },
+          "bookingId": {
+            "description": "The booking.",
+            "type": "string"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "endsAt": {
+            "description": "Its end.",
+            "type": "string"
+          },
+          "roomName": {
+            "description": "The room; empty for none.",
+            "type": "string"
+          },
+          "seriesId": {
+            "description": "The series.",
+            "type": "string"
+          },
+          "slotId": {
+            "description": "The slot.",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "Its beginning.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "studentName": {
+            "description": "The child's first name.",
+            "type": "string"
+          },
+          "teacherName": {
+            "description": "The teacher.",
+            "type": "string"
+          },
+          "withNames": {
+            "description": "The other guardians who come.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.FamilyConference": {
+        "description": "The slots of a teacher offered to one child of the caller.",
+        "properties": {
+          "booked": {
+            "description": "The caller has a conference for this child in this series.",
+            "type": "boolean"
+          },
+          "cancelled": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.CancelledConference",
+            "description": "The school cancelled the caller's conference of this series; unset otherwise."
+          },
+          "className": {
+            "description": "The name of the child's class.",
+            "type": "string"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "minutes": {
+            "description": "The length of a slot in minutes.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "roomName": {
+            "description": "The room; empty for none.",
+            "type": "string"
+          },
+          "separate": {
+            "description": "Another guardian of the child lives in another household, and each of them books a slot; the other's booking stays unknown.",
+            "type": "boolean"
+          },
+          "seriesId": {
+            "description": "The series.",
+            "type": "string"
+          },
+          "slots": {
+            "description": "The slots, in order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.FamilySlot"
+            },
+            "type": "array"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "studentName": {
+            "description": "The child's first name.",
+            "type": "string"
+          },
+          "teacherName": {
+            "description": "The teacher.",
+            "type": "string"
+          },
+          "theirs": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.FamilyBooking",
+            "description": "The conference of another guardian for this child that the caller may join, also when no slot is free; unset without one, with one of her own, and when the two do not know of each other."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.FamilySlot": {
+        "description": "A slot as a guardian sees it.",
+        "properties": {
+          "endsAt": {
+            "description": "Its end, \"16:30\".",
+            "type": "string"
+          },
+          "free": {
+            "description": "It can be booked; false for a taken one, whoever took it.",
+            "type": "boolean"
+          },
+          "slotId": {
+            "description": "The slot.",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "Its beginning, \"16:00\".",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.FieldChange": {
+        "description": "One field of a published announcement that was changed.",
+        "properties": {
+          "after": {
+            "description": "The new value, as before.",
+            "type": "string"
+          },
+          "before": {
+            "description": "The old value; days as \"2026-10-06\"; empty for a text, a file or the questions.",
+            "type": "string"
+          },
+          "field": {
+            "description": "The field: \"title\", \"text\", \"day\", \"starts_at\", \"ends_at\", \"place\", \"register_until\", \"attachments\", \"questions\", \"registration\".",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetAnnouncementFormRequest": {
+        "description": "Asks what the caller may write to.",
+        "properties": {
+          "view": {
+            "description": "As in ListAnnouncementsRequest: a teacher's view offers her own classes and children.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetAnnouncementFormResponse": {
+        "description": "What the caller may write to.",
+        "properties": {
+          "attachmentMaxMb": {
+            "description": "The largest file in megabytes.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "attachmentTypes": {
+            "description": "The media types of files the school allows.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "classes": {
+            "description": "The classes: her own ones for a teacher, all for the office.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.AudienceOption"
+            },
+            "type": "array"
+          },
+          "kinds": {
+            "description": "The kinds of audience she may choose, in the order of the form.",
+            "items": {
+              "description": "Whom an announcement is addressed to.",
+              "enum": [
+                "AUDIENCE_KIND_UNSPECIFIED",
+                "AUDIENCE_KIND_SCHOOL",
+                "AUDIENCE_KIND_LEVELS",
+                "AUDIENCE_KIND_CLASSES",
+                "AUDIENCE_KIND_COACHEES",
+                "AUDIENCE_KIND_GROUP",
+                "AUDIENCE_KIND_OFFERING"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "levels": {
+            "description": "The levels, for the office.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.AudienceOption"
+            },
+            "type": "array"
+          },
+          "students": {
+            "description": "The children of a group: her class and her coachees for a teacher, all for the office.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.AudienceStudent"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetAnnouncementRequest": {
+        "description": "Asks for one announcement.",
+        "properties": {
+          "announcementId": {
+            "description": "The announcement.",
+            "type": "string"
+          },
+          "view": {
+            "description": "As in ListAnnouncementsRequest: in the view of the family the caller manages nothing.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetAnnouncementResponse": {
+        "description": "One announcement.",
+        "properties": {
+          "announcement": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.Announcement",
+            "description": "The announcement."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetCommSettingsRequest": {
+        "description": "Asks for the settings.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetCommSettingsResponse": {
+        "description": "The settings.",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.CommSettings",
+            "description": "The settings."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetConferenceFormRequest": {
+        "description": "Asks for the choices of the form.",
+        "properties": {
+          "teacherId": {
+            "description": "For the office: the teacher the slots are for; empty for the caller herself.",
+            "type": "string"
+          },
+          "view": {
+            "description": "As in ListTeacherConferencesRequest.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetConferenceFormResponse": {
+        "description": "The choices of the form.",
+        "properties": {
+          "classes": {
+            "description": "The classes of the teacher.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.AudienceOption"
+            },
+            "type": "array"
+          },
+          "kinds": {
+            "description": "The kinds of audience: classes, coachees, a group, offerings.",
+            "items": {
+              "description": "Whom an announcement is addressed to.",
+              "enum": [
+                "AUDIENCE_KIND_UNSPECIFIED",
+                "AUDIENCE_KIND_SCHOOL",
+                "AUDIENCE_KIND_LEVELS",
+                "AUDIENCE_KIND_CLASSES",
+                "AUDIENCE_KIND_COACHEES",
+                "AUDIENCE_KIND_GROUP",
+                "AUDIENCE_KIND_OFFERING"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "offerings": {
+            "description": "The offerings the teacher teaches with confirmed participants; empty without a feature that has lessons.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.AudienceOption"
+            },
+            "type": "array"
+          },
+          "rooms": {
+            "description": "The rooms of the school.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.AudienceOption"
+            },
+            "type": "array"
+          },
+          "separateParents": {
+            "description": "The school's default for separated parents.",
+            "type": "boolean"
+          },
+          "students": {
+            "description": "The children of a group.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.AudienceStudent"
+            },
+            "type": "array"
+          },
+          "teachers": {
+            "description": "For the office: the teachers; empty for a teacher.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.AudienceOption"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetPhoneListRequest": {
+        "description": "Asks for the list of a class.",
+        "properties": {
+          "classId": {
+            "description": "The class; empty for the first one of the caller's children.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetPhoneListResponse": {
+        "description": "The list of a class.",
+        "properties": {
+          "classId": {
+            "description": "The class the entries are of.",
+            "type": "string"
+          },
+          "classes": {
+            "description": "The classes of the caller's children, each with their first names.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.PhoneListClass"
+            },
+            "type": "array"
+          },
+          "entries": {
+            "description": "The guardians who share a number, by child.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.PhoneListEntry"
+            },
+            "type": "array"
+          },
+          "offered": {
+            "description": "The school offers phone lists.",
+            "type": "boolean"
+          },
+          "ownNumber": {
+            "description": "The number the caller shares; empty for none.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetPhoneShareRequest": {
+        "description": "Asks what the caller shares.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetPhoneShareResponse": {
+        "description": "What the caller shares.",
+        "properties": {
+          "children": {
+            "description": "Her children, each with the number she shares with its class.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.PhoneShareChild"
+            },
+            "type": "array"
+          },
+          "offered": {
+            "description": "The school offers phone lists, and the caller is a guardian who may be on one; otherwise nothing else is set.",
+            "type": "boolean"
+          },
+          "phones": {
+            "description": "Her numbers.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.Phone"
+            },
+            "type": "array"
+          },
+          "textVersion": {
+            "description": "The version of the text she agrees to, to send with a consent.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetReadReceiptsRequest": {
+        "description": "Asks for the read receipts.",
+        "properties": {
+          "announcementId": {
+            "description": "The announcement.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.GetReadReceiptsResponse": {
+        "description": "The read receipts.",
+        "properties": {
+          "receipts": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.ReadReceipts",
+            "description": "The receipts."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.HouseholdReceipt": {
+        "description": "A household an announcement reached.",
+        "properties": {
+          "children": {
+            "description": "The first names of its children concerned.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "guardians": {
+            "description": "Its guardians who are told and have access, first and last name.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "readAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the first of the guardians opened it; unset while none has."
+          },
+          "withoutAccess": {
+            "description": "Its guardians who were never invited: they have no access, read nothing and are not reminded.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.JoinConferenceRequest": {
+        "description": "Joins the conference of the other parent.",
+        "properties": {
+          "acceptOverlap": {
+            "description": "Join although the caller has another conference at this time.",
+            "type": "boolean"
+          },
+          "bookingId": {
+            "description": "The booking, from the warning CHILD_BOOKED.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.JoinConferenceResponse": {
+        "description": "The conference both come to.",
+        "properties": {
+          "booking": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.FamilyBooking",
+            "description": "The booking; unset with a warning."
+          },
+          "other": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.FamilyBooking",
+            "description": "The caller's other conference."
+          },
+          "warning": {
+            "description": "OVERLAP or nothing.",
+            "enum": [
+              "CONFERENCE_WARNING_UNSPECIFIED",
+              "CONFERENCE_WARNING_OVERLAP",
+              "CONFERENCE_WARNING_CHILD_BOOKED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.LateRequest": {
+        "description": "An open request of another guardian after the deadline.",
+        "properties": {
+          "answers": {
+            "description": "The answers it asks for.",
+            "items": {
+              "type": "boolean"
+            },
+            "type": "array"
+          },
+          "asksToCome": {
+            "description": "It asks to register the child (true) or to sign it off (false).",
+            "type": "boolean"
+          },
+          "at": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When."
+          },
+          "byName": {
+            "description": "Who asked, several when they asked for the same.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListAnnouncementsRequest": {
+        "description": "Lists the announcements of the caller.",
+        "properties": {
+          "limit": {
+            "description": "How many announcements each list holds; 0 for 50.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "view": {
+            "description": "The role whose view the caller chose, when she has several: a guardian's or a student's holds what reached the family and nothing to manage, a teacher's what she wrote and reads as one. Unset for all of her roles together.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListAnnouncementsResponse": {
+        "description": "The announcements of the caller.",
+        "properties": {
+          "counted": {
+            "description": "The author and the school admin see by name when the caller opened an announcement; false for an information-only guardian and a student.",
+            "type": "boolean"
+          },
+          "mayWrite": {
+            "description": "The caller may write.",
+            "type": "boolean"
+          },
+          "moreReceived": {
+            "description": "There are more received ones than the limit.",
+            "type": "boolean"
+          },
+          "moreWritten": {
+            "description": "There are more written ones than the limit.",
+            "type": "boolean"
+          },
+          "received": {
+            "description": "What the caller reads: addressed to her children, to her, or for staff to the school or to children she looks after.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.AnnouncementRow"
+            },
+            "type": "array"
+          },
+          "toDo": {
+            "description": "Every event that waits for the caller's answer, the next deadline first, however long the list is.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.AnnouncementRow"
+            },
+            "type": "array"
+          },
+          "written": {
+            "description": "What the caller wrote; for the school admin everything that was written.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.AnnouncementRow"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListFamilyConferencesRequest": {
+        "description": "Lists the conferences of the caller's family.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListFamilyConferencesResponse": {
+        "description": "The conferences of the family.",
+        "properties": {
+          "bookings": {
+            "description": "The caller's conferences from today on.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.FamilyBooking"
+            },
+            "type": "array"
+          },
+          "conferences": {
+            "description": "The slots offered to her children.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.FamilyConference"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListRegistrationsRequest": {
+        "description": "Asks for the registrations.",
+        "properties": {
+          "announcementId": {
+            "description": "The event.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListRegistrationsResponse": {
+        "description": "The registrations.",
+        "properties": {
+          "questions": {
+            "description": "The questions.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "registered": {
+            "description": "How many children are registered.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "requests": {
+            "description": "How many requests after the deadline are open.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "rows": {
+            "description": "One row per child concerned, by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.RegistrationRow"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListTeacherConferencesRequest": {
+        "description": "Lists the slots of the caller.",
+        "properties": {
+          "view": {
+            "description": "The role whose view the caller chose, when she has several: a teacher's holds her own slots, the office's those of everybody.",
+            "enum": [
+              "ROLE_UNSPECIFIED",
+              "ROLE_GUARDIAN",
+              "ROLE_STUDENT_OS",
+              "ROLE_TEACHER",
+              "ROLE_SECRETARY",
+              "ROLE_KITCHEN_STAFF",
+              "ROLE_CARE_STAFF",
+              "ROLE_BUS_DRIVER",
+              "ROLE_FINANCE_ADMIN",
+              "ROLE_SCHOOL_ADMIN",
+              "ROLE_DPO_AUDITOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ListTeacherConferencesResponse": {
+        "description": "The slots.",
+        "properties": {
+          "conferences": {
+            "description": "The series from today on, by day.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.TeacherConference"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.MarkAnnouncementReadRequest": {
+        "description": "Notes that the caller opened an announcement.",
+        "properties": {
+          "announcementId": {
+            "description": "The announcement.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.MarkAnnouncementReadResponse": {
+        "description": "It is noted.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.MoveConferenceRequest": {
+        "description": "Moves a conference.",
+        "properties": {
+          "acceptOverlap": {
+            "description": "Move although the caller has another conference at this time.",
+            "type": "boolean"
+          },
+          "bookingId": {
+            "description": "The booking.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "slotId": {
+            "description": "The free slot, of the same series.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.MoveConferenceResponse": {
+        "description": "The moved conference, or why the caller is asked first.",
+        "properties": {
+          "booking": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.FamilyBooking",
+            "description": "The booking; unset with a warning."
+          },
+          "next": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.FamilySlot",
+            "description": "The next free slot without an overlap; unset when there is none."
+          },
+          "other": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.FamilyBooking",
+            "description": "The caller's other conference."
+          },
+          "warning": {
+            "description": "OVERLAP or nothing.",
+            "enum": [
+              "CONFERENCE_WARNING_UNSPECIFIED",
+              "CONFERENCE_WARNING_OVERLAP",
+              "CONFERENCE_WARNING_CHILD_BOOKED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.PhoneListClass": {
+        "description": "A class of the caller's children.",
+        "properties": {
+          "children": {
+            "description": "The first names of her children in it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "class": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.AudienceOption",
+            "description": "The class with its name."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.PhoneListEntry": {
+        "description": "A guardian on the list.",
+        "properties": {
+          "children": {
+            "description": "The names of her children in the class.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "number": {
+            "description": "The number she shares, E.164.",
+            "type": "string"
+          },
+          "own": {
+            "description": "It is the caller herself.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.PhoneShareChild": {
+        "description": "A child of the caller, whose class has a list.",
+        "properties": {
+          "className": {
+            "description": "The class.",
+            "type": "string"
+          },
+          "firstName": {
+            "description": "The first name.",
+            "type": "string"
+          },
+          "name": {
+            "description": "First and last name, as the list shows them.",
+            "type": "string"
+          },
+          "number": {
+            "description": "The number the caller shares with the class, E.164; empty for none.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.PublishConferencesRequest": {
+        "description": "Offers slots.",
+        "properties": {
+          "audience": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.Audience",
+            "description": "Whom they are for: classes, coachees, a group or offerings."
+          },
+          "count": {
+            "description": "How many slots, 1 to 40; the last one ends on the same day.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day, not in the past."
+          },
+          "first": {
+            "description": "The beginning of the first slot, \"16:00\", in the future.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "message": {
+            "description": "A message to the guardians, at most 500 characters.",
+            "type": "string"
+          },
+          "minutes": {
+            "description": "The length of a slot, 5 to 240 minutes.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "pause": {
+            "description": "The pause between two slots, 0 to 120 minutes.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "roomId": {
+            "description": "The room; empty for none.",
+            "type": "string"
+          },
+          "separateParents": {
+            "description": "Separated parents book a slot each.",
+            "type": "boolean"
+          },
+          "teacherId": {
+            "description": "For the office: the teacher; empty for the caller herself.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.PublishConferencesResponse": {
+        "description": "The slots are offered.",
+        "properties": {
+          "conference": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.TeacherConference",
+            "description": "The series."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.ReadReceipts": {
+        "description": "Which households have opened an announcement.",
+        "properties": {
+          "households": {
+            "description": "The households, also those nobody of which has access.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.HouseholdReceipt"
+            },
+            "type": "array"
+          },
+          "reachable": {
+            "description": "How many households have someone with access: the counter is of these.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "read": {
+            "description": "How many of them have opened it.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "remindedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the author reminded the others last; unset for never."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.RegisterChildRequest": {
+        "description": "Answers for one child.",
+        "properties": {
+          "announcementId": {
+            "description": "The event.",
+            "type": "string"
+          },
+          "answers": {
+            "description": "The answers in the order of the questions; empty when she does not come.",
+            "items": {
+              "type": "boolean"
+            },
+            "type": "array"
+          },
+          "coming": {
+            "description": "She comes; false signs her off.",
+            "type": "boolean"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "message": {
+            "description": "A message to the author with a request after the deadline, at most 500 characters.",
+            "type": "string"
+          },
+          "questions": {
+            "description": "The questions the answers belong to, as the caller read them; empty when she does not come.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.RegisterChildResponse": {
+        "description": "The answer as saved.",
+        "properties": {
+          "child": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.ChildRegistration",
+            "description": "The registration of the child."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.RegistrationRow": {
+        "description": "A child in the list of the registrations.",
+        "properties": {
+          "answers": {
+            "description": "The answers in the order of the questions.",
+            "items": {
+              "type": "boolean"
+            },
+            "type": "array"
+          },
+          "at": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When."
+          },
+          "byName": {
+            "description": "Who answered.",
+            "type": "string"
+          },
+          "className": {
+            "description": "The name of the class.",
+            "type": "string"
+          },
+          "exceptionReason": {
+            "description": "The author accepted it after the deadline, with this reason; empty for one in time.",
+            "type": "string"
+          },
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "requests": {
+            "description": "The open requests after the deadline, each decided by itself.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.LateRequest"
+            },
+            "type": "array"
+          },
+          "state": {
+            "description": "How the registration stands.",
+            "enum": [
+              "REGISTRATION_STATE_UNSPECIFIED",
+              "REGISTRATION_STATE_OPEN",
+              "REGISTRATION_STATE_REGISTERED",
+              "REGISTRATION_STATE_NOT_COMING",
+              "REGISTRATION_STATE_REQUESTED"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.RemindUnreadRequest": {
+        "description": "Reminds the households that have not opened an announcement.",
+        "properties": {
+          "announcementId": {
+            "description": "The announcement.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.RemindUnreadResponse": {
+        "description": "The reminder is on its way.",
+        "properties": {
+          "receipts": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.ReadReceipts",
+            "description": "The receipts."
+          },
+          "reminded": {
+            "description": "How many households are reminded.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.RemoveConferenceSlotRequest": {
+        "description": "Takes back a free slot.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "slotId": {
+            "description": "The slot.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.RemoveConferenceSlotResponse": {
+        "description": "The slot is gone.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.SaveAnnouncementRequest": {
+        "description": "Saves an announcement.",
+        "properties": {
+          "announcementId": {
+            "description": "The announcement to change; empty for a new one.",
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.AnnouncementContent",
+            "description": "What the author writes."
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "message": {
+            "description": "A message to the families told of a change, at most 500 characters.",
+            "type": "string"
+          },
+          "publish": {
+            "description": "Publish it; ignored for one that is published.",
+            "type": "boolean"
+          },
+          "version": {
+            "description": "The version the form was opened with; 0 for a new one.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SaveAnnouncementResponse": {
+        "description": "The saved announcement.",
+        "properties": {
+          "announcement": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.Announcement",
+            "description": "The announcement as saved."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SaveCommSettingsRequest": {
+        "description": "Saves the settings.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.CommSettings",
+            "description": "The settings with the version they were read with."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SaveCommSettingsResponse": {
+        "description": "The saved settings.",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.CommSettings",
+            "description": "The settings."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SetPhoneShareRequest": {
+        "description": "Shares or withdraws a number for one child.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "The kind of the number; unspecified withdraws.",
+            "enum": [
+              "PHONE_KIND_UNSPECIFIED",
+              "PHONE_KIND_MOBILE",
+              "PHONE_KIND_PRIVATE",
+              "PHONE_KIND_WORK"
+            ],
+            "type": "string"
+          },
+          "number": {
+            "description": "The number she saw when she agreed, E.164: another one stored since is not shared; not needed to withdraw.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          },
+          "textVersion": {
+            "description": "The version of the text she read (GetPhoneShareResponse); not needed to withdraw.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.SetPhoneShareResponse": {
+        "description": "Done. A number is never part of the answer, which is kept for a retry.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.comm.v1.TeacherConference": {
+        "description": "The slots a teacher offered in one action.",
+        "properties": {
+          "audience": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.Audience",
+            "description": "Whom they are for."
+          },
+          "audienceName": {
+            "description": "The names of the classes or the group.",
+            "type": "string"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "minutes": {
+            "description": "The length of a slot in minutes.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "roomName": {
+            "description": "The room; empty for none.",
+            "type": "string"
+          },
+          "separate": {
+            "description": "Separated parents book a slot each.",
+            "type": "boolean"
+          },
+          "seriesId": {
+            "description": "The series.",
+            "type": "string"
+          },
+          "slots": {
+            "description": "The slots, in order.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.TeacherSlot"
+            },
+            "type": "array"
+          },
+          "students": {
+            "description": "The children whose guardians may book.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.comm.v1.ConferenceStudent"
+            },
+            "type": "array"
+          },
+          "teacherId": {
+            "description": "The account of the teacher.",
+            "type": "string"
+          },
+          "teacherName": {
+            "description": "The teacher.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.TeacherSlot": {
+        "description": "A slot as its teacher sees it.",
+        "properties": {
+          "begun": {
+            "description": "It has begun.",
+            "type": "boolean"
+          },
+          "bookingId": {
+            "description": "The booking; empty for a free slot.",
+            "type": "string"
+          },
+          "endsAt": {
+            "description": "Its end.",
+            "type": "string"
+          },
+          "guardianNames": {
+            "description": "The guardians who come.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "note": {
+            "description": "What the family would like to talk about.",
+            "type": "string"
+          },
+          "slotId": {
+            "description": "The slot.",
+            "type": "string"
+          },
+          "startsAt": {
+            "description": "Its beginning.",
+            "type": "string"
+          },
+          "studentName": {
+            "description": "The child, first and last name.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.WithdrawRequestRequest": {
+        "description": "Takes back a request.",
+        "properties": {
+          "announcementId": {
+            "description": "The event.",
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: the same key runs the command once.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The child.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.comm.v1.WithdrawRequestResponse": {
+        "description": "The registration without the request.",
+        "properties": {
+          "child": {
+            "$ref": "#/components/schemas/schulkern.comm.v1.ChildRegistration",
+            "description": "The registration of the child."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.common.v1.LocalDate": {
         "description": "A calendar day in Europe/Zurich (DATE in PostgreSQL).",
         "properties": {
@@ -858,6 +3070,48 @@
           },
           "town": {
             "description": "Required, at most 35 characters.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.AlsoAsked": {
+        "description": "Another person who asked for the same.",
+        "properties": {
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Her message; empty for none.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.core.v1.AnswerChange": {
+        "description": "One answer a request changes.",
+        "properties": {
+          "after": {
+            "description": "The answer the request asks for.",
+            "enum": [
+              "ANSWER_VALUE_UNSPECIFIED",
+              "ANSWER_VALUE_YES",
+              "ANSWER_VALUE_NO"
+            ],
+            "type": "string"
+          },
+          "before": {
+            "description": "The answer that holds now.",
+            "enum": [
+              "ANSWER_VALUE_UNSPECIFIED",
+              "ANSWER_VALUE_YES",
+              "ANSWER_VALUE_NO"
+            ],
+            "type": "string"
+          },
+          "question": {
+            "description": "The question, as its author wrote it.",
             "type": "string"
           }
         },
@@ -3244,7 +5498,8 @@
               "OWNER_ROLE_UNSPECIFIED",
               "OWNER_ROLE_COACH",
               "OWNER_ROLE_TEACHER",
-              "OWNER_ROLE_SCHOOL_ADMIN"
+              "OWNER_ROLE_SCHOOL_ADMIN",
+              "OWNER_ROLE_AUTHOR"
             ],
             "type": "string"
           },
@@ -3258,6 +5513,20 @@
       "schulkern.core.v1.OverrideRequest": {
         "description": "A stored command that its requester may not override herself, waiting for the owner of the rule or decided.",
         "properties": {
+          "alsoAsked": {
+            "description": "The other people who asked for the same, each with her own message; they get the decision too.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.AlsoAsked"
+            },
+            "type": "array"
+          },
+          "answers": {
+            "description": "The answers an open request changes, now and after it; empty for a request without questions.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.core.v1.AnswerChange"
+            },
+            "type": "array"
+          },
           "className": {
             "description": "The name of the student's class; empty when student_id is empty or she has none.",
             "type": "string"
@@ -3309,7 +5578,8 @@
               "OWNER_ROLE_UNSPECIFIED",
               "OWNER_ROLE_COACH",
               "OWNER_ROLE_TEACHER",
-              "OWNER_ROLE_SCHOOL_ADMIN"
+              "OWNER_ROLE_SCHOOL_ADMIN",
+              "OWNER_ROLE_AUTHOR"
             ],
             "type": "string"
           },
@@ -19150,6 +21420,2485 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.comm.v1.AnnouncementService/CancelAnnouncement": {
+      "post": {
+        "description": "Cancels a published event: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told. NOT_FOUND \"announcement\", PERMISSION_DENIED \"announcement\", ABORTED \"stale\", FAILED_PRECONDITION \"cancelled\" when it is cancelled already or \"not_published\" for a draft or a letter, INVALID_ARGUMENT \"message\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AnnouncementService_CancelAnnouncement",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "announcementId": "\u003cid from a List... answer\u003e",
+                "version": "\u003cnumber\u003e",
+                "message": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.CancelAnnouncementRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.CancelAnnouncementResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Cancels a published event: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.",
+        "tags": [
+          "AnnouncementService"
+        ],
+        "x-schulkern-action": "comm.announcements.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "ABORTED",
+          "FAILED_PRECONDITION",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Announcements: read",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "announcement",
+          "stale",
+          "cancelled",
+          "not_published",
+          "message"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.AnnouncementService/CountAudience": {
+      "post": {
+        "description": "How many children and households an audience reaches today, before publishing. INVALID_ARGUMENT \"audience\" for one without a child or with an unknown ID; PERMISSION_DENIED \"audience\" for a class or a child the caller may not write to.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AnnouncementService_CountAudience",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "audience": {
+                  "kind": "AUDIENCE_KIND_SCHOOL",
+                  "ids": [
+                    "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+                  ],
+                  "groupName": "Beispiel"
+                },
+                "announcementId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.CountAudienceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.CountAudienceResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "How many children and households an audience reaches today, before publishing.",
+        "tags": [
+          "AnnouncementService"
+        ],
+        "x-schulkern-action": "comm.announcements.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Announcements: read",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "audience"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.AnnouncementService/DeleteAnnouncement": {
+      "post": {
+        "description": "Deletes a draft with its files. NOT_FOUND \"announcement\", PERMISSION_DENIED \"announcement\", FAILED_PRECONDITION \"published\", ABORTED \"stale\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AnnouncementService_DeleteAnnouncement",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "announcementId": "\u003cid from a List... answer\u003e",
+                "version": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.DeleteAnnouncementRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.DeleteAnnouncementResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Deletes a draft with its files.",
+        "tags": [
+          "AnnouncementService"
+        ],
+        "x-schulkern-action": "comm.announcements.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Announcements: read",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "announcement",
+          "published",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.AnnouncementService/ExportRegistrations": {
+      "post": {
+        "description": "The registrations as a CSV file, with the rights and errors of ListRegistrations (PERMISSION_DENIED \"announcement\").\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AnnouncementService_ExportRegistrations",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "announcementId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.ExportRegistrationsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.ExportRegistrationsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The registrations as a CSV file, with the rights and errors of ListRegistrations (PERMISSION_DENIED \"announcement\").",
+        "tags": [
+          "AnnouncementService"
+        ],
+        "x-schulkern-action": "comm.announcements.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Announcements: read",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "announcement"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.AnnouncementService/GetAnnouncement": {
+      "post": {
+        "description": "One announcement with its files and, for a guardian or a student, the answers of the children concerned. The author and the school admin also read a draft. NOT_FOUND \"announcement\" for an unknown one and for one the caller may not read; INVALID_ARGUMENT \"announcement_id\".\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AnnouncementService_GetAnnouncement",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "announcementId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.GetAnnouncementRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.GetAnnouncementResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "One announcement with its files and, for a guardian or a student, the answers of the children concerned.",
+        "tags": [
+          "AnnouncementService"
+        ],
+        "x-schulkern-action": "comm.announcements.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Announcements: read",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "announcement",
+          "announcement_id"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.AnnouncementService/GetAnnouncementForm": {
+      "post": {
+        "description": "What the caller may write to: the classes, the levels, the children of a group, and the allowed files. PERMISSION_DENIED for everyone but teachers and the office.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AnnouncementService_GetAnnouncementForm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "view": "ROLE_GUARDIAN"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.GetAnnouncementFormRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.GetAnnouncementFormResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "What the caller may write to: the classes, the levels, the children of a group, and the allowed files.",
+        "tags": [
+          "AnnouncementService"
+        ],
+        "x-schulkern-action": "comm.announcements.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Announcements: read",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.AnnouncementService/GetReadReceipts": {
+      "post": {
+        "description": "Which households have opened an announcement, for the author and the school admin; PERMISSION_DENIED \"announcement\" for everyone else, NOT_FOUND \"announcement\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AnnouncementService_GetReadReceipts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "announcementId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.GetReadReceiptsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.GetReadReceiptsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Which households have opened an announcement, for the author and the school admin; PERMISSION_DENIED \"announcement\" for everyone else, NOT_FOUND \"announcement\".",
+        "tags": [
+          "AnnouncementService"
+        ],
+        "x-schulkern-action": "comm.announcements.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Announcements: read",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "announcement"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.AnnouncementService/ListAnnouncements": {
+      "post": {
+        "description": "The announcements the caller may read, newest first, and the ones she wrote (the school admin: all of the school), drafts first. UNAUTHENTICATED \"no session\" without a session.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AnnouncementService_ListAnnouncements",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "view": "ROLE_GUARDIAN"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.ListAnnouncementsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.ListAnnouncementsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The announcements the caller may read, newest first, and the ones she wrote (the school admin: all of the school), drafts first.",
+        "tags": [
+          "AnnouncementService"
+        ],
+        "x-schulkern-action": "comm.announcements.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "UNAUTHENTICATED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Announcements: read",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.AnnouncementService/ListRegistrations": {
+      "post": {
+        "description": "The registrations of an event, one row per child, for the author and the school admin; PERMISSION_DENIED \"announcement\" for everyone else, NOT_FOUND \"announcement\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AnnouncementService_ListRegistrations",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "announcementId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.ListRegistrationsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.ListRegistrationsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The registrations of an event, one row per child, for the author and the school admin; PERMISSION_DENIED \"announcement\" for everyone else, NOT_FOUND \"announcement\".",
+        "tags": [
+          "AnnouncementService"
+        ],
+        "x-schulkern-action": "comm.announcements.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Announcements: read",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "announcement"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.AnnouncementService/MarkAnnouncementRead": {
+      "post": {
+        "description": "Notes that the caller opened an announcement; the first time counts, a repeat changes nothing. NOT_FOUND \"announcement\" for one the caller may not read; INVALID_ARGUMENT \"announcement_id\".\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AnnouncementService_MarkAnnouncementRead",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "announcementId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.MarkAnnouncementReadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.MarkAnnouncementReadResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Notes that the caller opened an announcement; the first time counts, a repeat changes nothing.",
+        "tags": [
+          "AnnouncementService"
+        ],
+        "x-schulkern-action": "comm.announcements.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Announcements: read",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "announcement",
+          "announcement_id"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.AnnouncementService/RegisterChild": {
+      "post": {
+        "description": "Registers a child for an event with the answers to its questions, or says that the child does not come. Until the last day of the deadline it holds at once; afterwards it is saved as a request to the author (state REQUESTED). INVALID_ARGUMENT \"answers\" when not every question is answered, \"message\"; ABORTED \"stale\" when the author changed the questions meanwhile; NOT_FOUND \"announcement\" for one the caller may not read; PERMISSION_DENIED \"student\" for a child the caller has no custody of; FAILED_PRECONDITION \"cancelled\", \"no_registration\", or \"over\" once the day of the event has passed.\n\nRights: roles GUARDIAN (row \"Register a child for an event, answer its options\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AnnouncementService_RegisterChild",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "announcementId": "\u003cid from a List... answer\u003e",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "coming": "\u003ctrue or false: ask the person\u003e",
+                "answers": [
+                  "\u003ctrue or false: ask the person\u003e"
+                ],
+                "message": "\u003cfree text from the person\u003e",
+                "questions": [
+                  "\u003cquestions\u003e"
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.RegisterChildRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.RegisterChildResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Registers a child for an event with the answers to its questions, or says that the child does not come.",
+        "tags": [
+          "AnnouncementService"
+        ],
+        "x-schulkern-action": "comm.events.register",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ABORTED",
+          "NOT_FOUND",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Register a child for an event, answer its options",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "answers",
+          "message",
+          "stale",
+          "announcement",
+          "student",
+          "cancelled",
+          "no_registration",
+          "over"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.AnnouncementService/RemindUnread": {
+      "post": {
+        "description": "Reminds the households that have not opened it, nobody else. PERMISSION_DENIED \"announcement\", NOT_FOUND \"announcement\", FAILED_PRECONDITION \"all_read\" when there is none, \"not_published\" for a draft and a cancelled event, or \"over\" for one that has passed.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AnnouncementService_RemindUnread",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "announcementId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.RemindUnreadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.RemindUnreadResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reminds the households that have not opened it, nobody else.",
+        "tags": [
+          "AnnouncementService"
+        ],
+        "x-schulkern-action": "comm.announcements.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Announcements: read",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "announcement",
+          "all_read",
+          "not_published",
+          "over"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.AnnouncementService/SaveAnnouncement": {
+      "post": {
+        "description": "Creates a draft, changes it, publishes it, or changes a published announcement. Publishing fixes the children concerned and sends the notices in the background. A change of a published event tells the registered families what changed. INVALID_ARGUMENT names the field (\"title\", \"text\", \"audience\", \"day\", \"times\", \"place\", \"register_until\", \"questions\", \"attachments\", \"message\"); PERMISSION_DENIED \"audience\", or \"announcement\" for one that is not the caller's; NOT_FOUND \"announcement\"; ABORTED \"stale\" when someone else saved since the version was read; FAILED_PRECONDITION \"cancelled\" for a cancelled event, \"answered\" when the questions or the registration change although a family has answered.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Announcements: read\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AnnouncementService_SaveAnnouncement",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "announcementId": "\u003cid from a List... answer\u003e",
+                "version": "\u003cnumber\u003e",
+                "content": {
+                  "kind": "\u003cone of: ANNOUNCEMENT_KIND_LETTER, ANNOUNCEMENT_KIND_EVENT\u003e",
+                  "title": "\u003ctitle\u003e",
+                  "text": "\u003ctext\u003e",
+                  "audience": {
+                    "kind": "\u003cone of: AUDIENCE_KIND_SCHOOL, AUDIENCE_KIND_LEVELS, AUDIENCE_KIND_CLASSES, AUDIENCE_KIND_COACHEES, AUDIENCE_KIND_GROUP, AUDIENCE_KIND_OFFERING\u003e",
+                    "ids": [
+                      "\u003cid from a List... answer\u003e"
+                    ],
+                    "groupName": "\u003cgroup name\u003e"
+                  },
+                  "event": {
+                    "startsAt": "\u003cstarts at\u003e",
+                    "endsAt": "\u003cends at\u003e",
+                    "place": "\u003cplace\u003e",
+                    "registration": "\u003ctrue or false: ask the person\u003e",
+                    "questions": [
+                      "\u003cquestions\u003e"
+                    ]
+                  },
+                  "attachmentIds": [
+                    "\u003cid from a List... answer\u003e"
+                  ]
+                },
+                "publish": "\u003ctrue or false: ask the person\u003e",
+                "message": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.SaveAnnouncementRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.SaveAnnouncementResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Creates a draft, changes it, publishes it, or changes a published announcement.",
+        "tags": [
+          "AnnouncementService"
+        ],
+        "x-schulkern-action": "comm.announcements.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "ABORTED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Announcements: read",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "title",
+          "text",
+          "audience",
+          "day",
+          "times",
+          "place",
+          "register_until",
+          "questions",
+          "attachments",
+          "message",
+          "announcement",
+          "stale",
+          "cancelled",
+          "answered"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.AnnouncementService/WithdrawRequest": {
+      "post": {
+        "description": "Takes back the caller's open request after the deadline. FAILED_PRECONDITION \"decided\" when none is open any more; NOT_FOUND \"announcement\"; PERMISSION_DENIED \"student\".\n\nRights: roles GUARDIAN (row \"Register a child for an event, answer its options\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "AnnouncementService_WithdrawRequest",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "announcementId": "\u003cid from a List... answer\u003e",
+                "studentId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.WithdrawRequestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.WithdrawRequestResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Takes back the caller's open request after the deadline.",
+        "tags": [
+          "AnnouncementService"
+        ],
+        "x-schulkern-action": "comm.events.register",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "NOT_FOUND",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Register a child for an event, answer its options",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "decided",
+          "announcement",
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.CommSettingsService/GetCommSettings": {
+      "post": {
+        "description": "Reads the settings. PERMISSION_DENIED for everyone but the school admin.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CommSettingsService_GetCommSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.GetCommSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.GetCommSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the settings.",
+        "tags": [
+          "CommSettingsService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.CommSettingsService/SaveCommSettings": {
+      "post": {
+        "description": "Saves the settings; they hold for what is written from now on. INVALID_ARGUMENT names the field (\"attachment_types\", \"attachment_max_mb\"); ABORTED \"stale\" when someone else saved since the version was read; PERMISSION_DENIED.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "CommSettingsService_SaveCommSettings",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "settings": {
+                  "version": "\u003cnumber\u003e",
+                  "attachmentTypes": [
+                    "\u003cattachment types\u003e"
+                  ],
+                  "attachmentMaxMb": "\u003cnumber\u003e",
+                  "separateConferences": "\u003ctrue or false: ask the person\u003e",
+                  "phoneList": "\u003ctrue or false: ask the person\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.SaveCommSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.SaveCommSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the settings; they hold for what is written from now on.",
+        "tags": [
+          "CommSettingsService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ABORTED",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "attachment_types",
+          "attachment_max_mb",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceService/BookConference": {
+      "post": {
+        "description": "Books a slot for a child. A conference of the caller at the same time, or without separate slots one the other parent has booked for the child, is answered with a warning and nothing is stored: she takes the next free slot, books anyway (accept_overlap) or joins (JoinConference). ALREADY_EXISTS \"taken\" when someone else was faster; FAILED_PRECONDITION \"booked\" when she has a conference for this child in the series already, \"begun\" for a slot that has begun, \"removed\" for one the teacher took back; PERMISSION_DENIED \"student\"; NOT_FOUND \"slot\"; INVALID_ARGUMENT \"note\".\n\nRights: roles GUARDIAN (row \"Conference booking\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceService_BookConference",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "slotId": "\u003cid from a List... answer\u003e",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "note": "\u003cfree text from the person\u003e",
+                "acceptOverlap": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.BookConferenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.BookConferenceResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Books a slot for a child.",
+        "tags": [
+          "ConferenceService"
+        ],
+        "x-schulkern-action": "comm.conferences.book",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "ALREADY_EXISTS",
+          "FAILED_PRECONDITION",
+          "PERMISSION_DENIED",
+          "NOT_FOUND",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Conference booking",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "taken",
+          "booked",
+          "begun",
+          "removed",
+          "student",
+          "slot",
+          "note"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceService/CancelConference": {
+      "post": {
+        "description": "Cancels a conference. A guardian signs herself off; the last one frees the slot. The teacher and the office cancel it for the family, with a message, and may take back the slot. PERMISSION_DENIED \"booking\"; FAILED_PRECONDITION \"cancelled\", \"begun\"; INVALID_ARGUMENT \"message\". ABORTED \"stale\" when the conference is at another slot by now.\n\nRights: roles GUARDIAN, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Conference booking\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceService_CancelConference",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "bookingId": "\u003cid from a List... answer\u003e",
+                "message": "\u003cfree text from the person\u003e",
+                "removeSlot": "\u003ctrue or false: ask the person\u003e",
+                "slotId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.CancelConferenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.CancelConferenceResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Cancels a conference.",
+        "tags": [
+          "ConferenceService"
+        ],
+        "x-schulkern-action": "comm.conferences.cancel",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION",
+          "INVALID_ARGUMENT",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Conference booking",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "booking",
+          "cancelled",
+          "begun",
+          "message",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceService/CancelConferenceDay": {
+      "post": {
+        "description": "Cancels all conferences of a teacher on a day that have not begun and takes back her slots, with one message to all: she is ill. For the teacher herself and the office. PERMISSION_DENIED \"teacher_id\"; INVALID_ARGUMENT \"teacher_id\", \"day\", \"message\"; FAILED_PRECONDITION \"no_slots\" when she has none to come on that day.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Conference booking\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceService_CancelConferenceDay",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "teacherId": "\u003cid from a List... answer\u003e",
+                "day": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "message": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.CancelConferenceDayRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.CancelConferenceDayResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Cancels all conferences of a teacher on a day that have not begun and takes back her slots, with one message to all: she is ill.",
+        "tags": [
+          "ConferenceService"
+        ],
+        "x-schulkern-action": "comm.conferences.keep",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Conference booking",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "teacher_id",
+          "day",
+          "message",
+          "no_slots"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceService/EnterConference": {
+      "post": {
+        "description": "Enters a family in a free slot, for the teacher of the slot and the office: also a second conference for a child. The guardians are told. ALREADY_EXISTS \"taken\"; PERMISSION_DENIED \"slot\"; INVALID_ARGUMENT \"guardians\" when there is none or one who may not book for the child; FAILED_PRECONDITION \"begun\", \"removed\"; NOT_FOUND \"slot\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Conference booking\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceService_EnterConference",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "slotId": "\u003cid from a List... answer\u003e",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "guardians": [
+                  "\u003cguardians\u003e"
+                ],
+                "message": "\u003cfree text from the person\u003e",
+                "acceptOverlap": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.EnterConferenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.EnterConferenceResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Enters a family in a free slot, for the teacher of the slot and the office: also a second conference for a child.",
+        "tags": [
+          "ConferenceService"
+        ],
+        "x-schulkern-action": "comm.conferences.keep",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "ALREADY_EXISTS",
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Conference booking",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "taken",
+          "slot",
+          "guardians",
+          "begun",
+          "removed"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceService/GetConferenceForm": {
+      "post": {
+        "description": "What the form for new slots offers: the audiences, the rooms and the school's default for separated parents. PERMISSION_DENIED.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Conference booking\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceService_GetConferenceForm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "teacherId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "view": "ROLE_GUARDIAN"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.GetConferenceFormRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.GetConferenceFormResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "What the form for new slots offers: the audiences, the rooms and the school's default for separated parents.",
+        "tags": [
+          "ConferenceService"
+        ],
+        "x-schulkern-action": "comm.conferences.keep",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Conference booking",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceService/JoinConference": {
+      "post": {
+        "description": "Joins the conference the other parent booked for the child, where both come to the same slot. An overlap warns as in BookConference. PERMISSION_DENIED \"booking\" for a conference the caller may not know about; FAILED_PRECONDITION \"cancelled\", \"booked\", \"begun\".\n\nRights: roles GUARDIAN (row \"Conference booking\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceService_JoinConference",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "bookingId": "\u003cid from a List... answer\u003e",
+                "acceptOverlap": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.JoinConferenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.JoinConferenceResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Joins the conference the other parent booked for the child, where both come to the same slot.",
+        "tags": [
+          "ConferenceService"
+        ],
+        "x-schulkern-action": "comm.conferences.book",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Conference booking",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "booking",
+          "cancelled",
+          "booked",
+          "begun"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceService/ListFamilyConferences": {
+      "post": {
+        "description": "The slots offered to the caller's children, by child and teacher, with her own bookings; slots that have begun are left out. PERMISSION_DENIED for everyone but guardians.\n\nRights: roles GUARDIAN (row \"Conference booking\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceService_ListFamilyConferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.ListFamilyConferencesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.ListFamilyConferencesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The slots offered to the caller's children, by child and teacher, with her own bookings; slots that have begun are left out.",
+        "tags": [
+          "ConferenceService"
+        ],
+        "x-schulkern-action": "comm.conferences.book",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Conference booking",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceService/ListTeacherConferences": {
+      "post": {
+        "description": "The slots of the caller from today on with their bookings, by day; for the office those of every teacher. PERMISSION_DENIED for everyone but teachers and the office.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Conference booking\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceService_ListTeacherConferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "view": "ROLE_GUARDIAN"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.ListTeacherConferencesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.ListTeacherConferencesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The slots of the caller from today on with their bookings, by day; for the office those of every teacher.",
+        "tags": [
+          "ConferenceService"
+        ],
+        "x-schulkern-action": "comm.conferences.keep",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Conference booking",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceService/MoveConference": {
+      "post": {
+        "description": "Moves the caller's conference to another free slot of the series in one step: the new slot is hers before the old one is free, and when somebody else was faster nothing changes. Warnings and errors as in BookConference; PERMISSION_DENIED \"booking\"; INVALID_ARGUMENT \"slot_id\" for a slot of another series; FAILED_PRECONDITION \"cancelled\".\n\nRights: roles GUARDIAN (row \"Conference booking\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceService_MoveConference",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "bookingId": "\u003cid from a List... answer\u003e",
+                "slotId": "\u003cid from a List... answer\u003e",
+                "acceptOverlap": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.MoveConferenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.MoveConferenceResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Moves the caller's conference to another free slot of the series in one step: the new slot is hers before the old one is free, and when somebody else was faster nothing changes.",
+        "tags": [
+          "ConferenceService"
+        ],
+        "x-schulkern-action": "comm.conferences.book",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Conference booking",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "booking",
+          "slot_id",
+          "cancelled"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceService/PublishConferences": {
+      "post": {
+        "description": "Offers slots and tells the guardians who may book. INVALID_ARGUMENT names the field (\"audience\", \"day\", \"times\", \"count\", \"minutes\", \"pause\", \"room_id\", \"teacher_id\", \"message\"); PERMISSION_DENIED \"audience\" or \"teacher_id\"; FAILED_PRECONDITION \"overlap\" when the teacher has a slot at one of these times already.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Conference booking\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceService_PublishConferences",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "teacherId": "\u003cid from a List... answer\u003e",
+                "audience": {
+                  "kind": "\u003cone of: AUDIENCE_KIND_SCHOOL, AUDIENCE_KIND_LEVELS, AUDIENCE_KIND_CLASSES, AUDIENCE_KIND_COACHEES, AUDIENCE_KIND_GROUP, AUDIENCE_KIND_OFFERING\u003e",
+                  "ids": [
+                    "\u003cid from a List... answer\u003e"
+                  ],
+                  "groupName": "\u003cgroup name\u003e"
+                },
+                "day": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "first": "\u003cfirst\u003e",
+                "count": "\u003cnumber\u003e",
+                "minutes": "\u003cnumber\u003e",
+                "pause": "\u003cnumber\u003e",
+                "roomId": "\u003cid from a List... answer\u003e",
+                "separateParents": "\u003ctrue or false: ask the person\u003e",
+                "message": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.PublishConferencesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.PublishConferencesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Offers slots and tells the guardians who may book.",
+        "tags": [
+          "ConferenceService"
+        ],
+        "x-schulkern-action": "comm.conferences.keep",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Conference booking",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "audience",
+          "day",
+          "times",
+          "count",
+          "minutes",
+          "pause",
+          "room_id",
+          "teacher_id",
+          "message",
+          "overlap"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.ConferenceService/RemoveConferenceSlot": {
+      "post": {
+        "description": "Takes back a free slot. FAILED_PRECONDITION \"booked\" for a booked one: cancel it first; PERMISSION_DENIED \"slot\"; NOT_FOUND \"slot\".\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Conference booking\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ConferenceService_RemoveConferenceSlot",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "slotId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.RemoveConferenceSlotRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.RemoveConferenceSlotResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Takes back a free slot.",
+        "tags": [
+          "ConferenceService"
+        ],
+        "x-schulkern-action": "comm.conferences.keep",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "PERMISSION_DENIED",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Conference booking",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "booked",
+          "slot"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.PhoneListService/GetPhoneList": {
+      "post": {
+        "description": "The numbers shared with a class of the caller's children. Without a class the first one. PERMISSION_DENIED \"class\" for a class none of her children is in; INVALID_ARGUMENT \"class_id\". While the school offers no list, offered is false and nothing else is set.\n\nRights: roles GUARDIAN (row \"Class phone list\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "PhoneListService_GetPhoneList",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.GetPhoneListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.GetPhoneListResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The numbers shared with a class of the caller's children.",
+        "tags": [
+          "PhoneListService"
+        ],
+        "x-schulkern-action": "comm.phones",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Class phone list",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "class",
+          "class_id"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.PhoneListService/GetPhoneShare": {
+      "post": {
+        "description": "What the caller shares, and the numbers she could share. PERMISSION_DENIED for everyone but guardians.\n\nRights: roles GUARDIAN (row \"Class phone list\" of PROFILES §3); a read-only key may call it. Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "PhoneListService_GetPhoneShare",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.GetPhoneShareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.GetPhoneShareResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "What the caller shares, and the numbers she could share.",
+        "tags": [
+          "PhoneListService"
+        ],
+        "x-schulkern-action": "comm.phones",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Class phone list",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.comm.v1.PhoneListService/SetPhoneShare": {
+      "post": {
+        "description": "Shares one of the caller's numbers with the class of a child, or withdraws it: her row disappears from every open list at once. A consent is for this child and this number. INVALID_ARGUMENT \"kind\" for a number she does not have, \"student_id\"; PERMISSION_DENIED \"phone_list\" for a child she may not agree for; FAILED_PRECONDITION \"not_offered\" while the school offers no list; ABORTED \"stale\" when the text or the number changed since she read it. Withdrawing always works.\n\nRights: roles GUARDIAN (row \"Class phone list\" of PROFILES §3). Only while the feature comm is on; otherwise UNIMPLEMENTED.",
+        "operationId": "PhoneListService_SetPhoneShare",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "kind": "\u003cone of: PHONE_KIND_MOBILE, PHONE_KIND_PRIVATE, PHONE_KIND_WORK\u003e",
+                "studentId": "\u003cid from a List... answer\u003e",
+                "textVersion": "\u003cnumber\u003e",
+                "number": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.comm.v1.SetPhoneShareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.comm.v1.SetPhoneShareResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Shares one of the caller's numbers with the class of a child, or withdraws it: her row disappears from every open list at once.",
+        "tags": [
+          "PhoneListService"
+        ],
+        "x-schulkern-action": "comm.phones",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION",
+          "ABORTED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "comm",
+        "x-schulkern-profiles-row": "Class phone list",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "kind",
+          "student_id",
+          "phone_list",
+          "not_offered",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.core.v1.AdapterService/ApplyRoster": {
       "post": {
         "description": "Commits a dry run in one transaction: compared again with the people as they are now, valid rows applied, invalid rows not, missing records flagged and never deleted, local corrections kept. The run's ID is the command's idempotency key: committing a committed run answers with its report and changes nothing. A sensitive action: with a second factor older than 10 minutes it answers FAILED_PRECONDITION \"STEP_UP_REQUIRED\" and changes nothing; the page asks for the code and sends the same request again. NOT_FOUND \"no such run\" for an unknown run or an ID that is not a UUID, FAILED_PRECONDITION \"not_committable\" for a run whose files cannot be read, are gone (24 hours) or do not open. ABORTED \"conflict\" when a concurrent change touched the same people: send it again.\n\nRights: roles SECRETARY, SCHOOL_ADMIN (row \"Roster import/sync, exports, pupil lists\" of PROFILES §3); asks for a second factor: not through a key.",
@@ -23107,7 +27856,7 @@
     },
     "/api/v1/schulkern.core.v1.OverrideService/DecideOverrideRequest": {
       "post": {
-        "description": "Approves or declines a request. The reason is required for both (INVALID_ARGUMENT \"reason\", at most 500 characters), \"request_id\" or \"idempotency_key\" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED \"owner\" for a request the caller does not own, an unknown ID included (so no ID can be probed); NOT_FOUND \"request\" for an unknown ID, the school admin only; FAILED_PRECONDITION \"decided\" for a request someone decided already (reload the list), \"unavailable\" for a request whose kind's feature is off. Approving replays the stored command as the caller, with the reason, in the same transaction; when the situation changed so that the command cannot run any more, the call fails with the command's own error (INTERNAL \"replay_failed\" when it has none), nothing changes and the request stays open. The requester is told the decision; an approved command then tells whom it affects like any such command (PROFILES §3, *Changes and who is informed*).\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Override a soft rule\" of PROFILES §3).",
+        "description": "Approves or declines a request. The reason is required for both (INVALID_ARGUMENT \"reason\", at most 500 characters), \"request_id\" or \"idempotency_key\" (no UUID, or a key used before by another person or for another call); PERMISSION_DENIED \"owner\" for a request the caller does not own, an unknown ID included (so no ID can be probed); NOT_FOUND \"request\" for an unknown ID, the school admin only; FAILED_PRECONDITION \"decided\" for a request someone decided already (reload the list), \"unavailable\" for a request whose kind's feature is off. Approving replays the stored command as the caller, with the reason, in the same transaction; when the situation changed so that the command cannot run any more, the call fails with the command's own error (INTERNAL \"replay_failed\" when it has none), nothing changes and the request stays open. The requester is told the decision; an approved command then tells whom it affects like any such command (PROFILES §3, *Changes and who is informed*).\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Override a soft rule\" of PROFILES §3).",
         "operationId": "OverrideService_DecideOverrideRequest",
         "parameters": [
           {
@@ -23167,7 +27916,7 @@
         "tags": [
           "OverrideService"
         ],
-        "x-schulkern-action": "override.requests",
+        "x-schulkern-action": "override.decide",
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
           "INVALID_ARGUMENT",
@@ -23191,6 +27940,7 @@
         ],
         "x-schulkern-roles": [
           "TEACHER",
+          "SECRETARY",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -23200,7 +27950,7 @@
     },
     "/api/v1/schulkern.core.v1.OverrideService/ListOverrideRequests": {
       "post": {
-        "description": "The open requests the caller owns (the school admin: all), oldest first; with decided = true the decided ones of the last 30 days, newest first. student_id and target_id narrow the list to one student's plan or one offering's participant list. Each request carries `decidable` (true only for an open request whose kind is registered, that is whose feature is on). INVALID_ARGUMENT \"student_id\" or \"target_id\" for a filter that is no UUID. A request whose record can no longer be read is left out of the list instead of failing it.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Override a soft rule\" of PROFILES §3); a read-only key may call it.",
+        "description": "The open requests the caller owns (the school admin: all), oldest first; with decided = true the decided ones of the last 30 days, newest first. student_id and target_id narrow the list to one student's plan or one offering's participant list. Each request carries `decidable` (true only for an open request whose kind is registered, that is whose feature is on). INVALID_ARGUMENT \"student_id\" or \"target_id\" for a filter that is no UUID. A request whose record can no longer be read is left out of the list instead of failing it.\n\nRights: roles TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Override a soft rule\" of PROFILES §3); a read-only key may call it.",
         "operationId": "OverrideService_ListOverrideRequests",
         "requestBody": {
           "content": {
@@ -23248,7 +27998,7 @@
         "tags": [
           "OverrideService"
         ],
-        "x-schulkern-action": "override.requests",
+        "x-schulkern-action": "override.decide",
         "x-schulkern-browser-only": false,
         "x-schulkern-codes": [
           "INVALID_ARGUMENT"
@@ -23262,6 +28012,7 @@
         ],
         "x-schulkern-roles": [
           "TEACHER",
+          "SECRETARY",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
@@ -37760,6 +42511,10 @@
       "name": "AdapterService"
     },
     {
+      "description": "The RPCs of schulkern.comm.v1.AnnouncementService.",
+      "name": "AnnouncementService"
+    },
+    {
       "description": "The RPCs of schulkern.account.v1.CalendarService.",
       "name": "CalendarService"
     },
@@ -37784,8 +42539,16 @@
       "name": "CoachingService"
     },
     {
+      "description": "The RPCs of schulkern.comm.v1.CommSettingsService.",
+      "name": "CommSettingsService"
+    },
+    {
       "description": "The RPCs of schulkern.epochs.v1.CompletionService.",
       "name": "CompletionService"
+    },
+    {
+      "description": "The RPCs of schulkern.comm.v1.ConferenceService.",
+      "name": "ConferenceService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.DaySheetService.",
@@ -37830,6 +42593,10 @@
     {
       "description": "The RPCs of schulkern.core.v1.OverrideService.",
       "name": "OverrideService"
+    },
+    {
+      "description": "The RPCs of schulkern.comm.v1.PhoneListService.",
+      "name": "PhoneListService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.PlanService.",

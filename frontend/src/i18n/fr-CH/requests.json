@@ -17,6 +17,12 @@
   "for": "Pour {student} · {class}",
   "warn.WINDOW_CLOSED": "Période d'inscription close",
   "warn.CAPACITY": "L'offre est complète",
+  "kind.late": "Inscription après le délai",
+  "what.lateOn": "{requester} souhaite inscrire {student} à « {module} » après le délai.",
+  "what.lateOff": "{requester} souhaite désinscrire {student} de « {module} » après le délai.",
+  "what.late": "{requester} souhaite modifier l'inscription de {student} à « {module} » après le délai.",
+  "warn.REGISTRATION_CLOSED": "Délai d'inscription dépassé",
+  "owner.author": "Rédigé par {name}",
   "owner.coach": "Coach {name}",
   "owner.teacher": "Enseignant·e {name}",
   "owner.admin": "Administration de l'école",
@@ -38,7 +44,7 @@
   "result.APPROVED": "Acceptée",
   "result.DECLINED": "Refusée",
   "decidedBy": "{name} · {when} : « {reason} »",
-  "superseded": "{when} : L'offre a entre-temps été annulée, la demande est réglée.",
+  "superseded": "{when} : la question est réglée entre-temps, la demande n'a plus besoin de décision.",
   "informed": "La personne qui a demandé reçoit la décision avec ton motif.",
   "coach.one": "1 demande ouverte",
   "coach.other": "{n} demandes ouvertes",
@@ -52,5 +58,9 @@
   "what.withdrawSelf": "{student} souhaite être désinscrit·e de « {module} ».",
   "kind.cancel": "Annuler une offre",
   "what.cancel": "{requester} souhaite annuler « {module} », qui a des inscriptions.",
-  "warn.HAS_ENROLMENTS": "L'offre a des inscriptions"
+  "warn.HAS_ENROLMENTS": "L'offre a des inscriptions",
+  "also": "{name} demande la même chose.",
+  "also.reason": "{name} demande la même chose : « {reason} »",
+  "yes": "Oui",
+  "no": "Non"
 }

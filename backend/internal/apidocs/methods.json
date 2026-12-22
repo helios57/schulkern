@@ -1336,6 +1336,2758 @@
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"kind\":\"\u003cone of: CALENDAR_KIND_STUDENT, CALENDAR_KIND_FAMILY, CALENDAR_KIND_TEACHER\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.account.v1.CalendarService/RenewCalendarFeed"
   },
   {
+   "service": "AnnouncementService",
+   "package": "schulkern.comm.v1",
+   "name": "CancelAnnouncement",
+   "path": "/api/v1/schulkern.comm.v1.AnnouncementService/CancelAnnouncement",
+   "feature": "comm",
+   "summary": "Cancels a published event: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.",
+   "description": "Cancels a published event: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told. NOT_FOUND \"announcement\", PERMISSION_DENIED \"announcement\", ABORTED \"stale\", FAILED_PRECONDITION \"cancelled\" when it is cancelled already or \"not_published\" for a draft or a letter, INVALID_ARGUMENT \"message\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.announcements.write",
+    "row": "Announcements: read",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "ABORTED",
+    "FAILED_PRECONDITION",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "announcement",
+    "stale",
+    "cancelled",
+    "not_published",
+    "message"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "CancelAnnouncementRequest",
+    "fullName": "schulkern.comm.v1.CancelAnnouncementRequest",
+    "description": "Cancels an event.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made by the client: the same key runs the command once."
+     },
+     {
+      "name": "announcement_id",
+      "json": "announcementId",
+      "type": "string",
+      "description": "The event."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The version the page was opened with."
+     },
+     {
+      "name": "message",
+      "json": "message",
+      "type": "string",
+      "description": "A message to the families, at most 500 characters."
+     }
+    ]
+   },
+   "response": {
+    "name": "CancelAnnouncementResponse",
+    "fullName": "schulkern.comm.v1.CancelAnnouncementResponse",
+    "description": "The cancelled event.",
+    "fields": [
+     {
+      "name": "announcement",
+      "json": "announcement",
+      "type": "Announcement",
+      "description": "The event."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "announcementId": "\u003cid from a List... answer\u003e",
+    "version": "\u003cnumber\u003e",
+    "message": "\u003cfree text from the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"announcementId\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\",\"message\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.AnnouncementService/CancelAnnouncement"
+  },
+  {
+   "service": "AnnouncementService",
+   "package": "schulkern.comm.v1",
+   "name": "CountAudience",
+   "path": "/api/v1/schulkern.comm.v1.AnnouncementService/CountAudience",
+   "feature": "comm",
+   "summary": "How many children and households an audience reaches today, before publishing.",
+   "description": "How many children and households an audience reaches today, before publishing. INVALID_ARGUMENT \"audience\" for one without a child or with an unknown ID; PERMISSION_DENIED \"audience\" for a class or a child the caller may not write to.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.announcements.write",
+    "row": "Announcements: read",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "audience"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "CountAudienceRequest",
+    "fullName": "schulkern.comm.v1.CountAudienceRequest",
+    "description": "Asks for the reach of an audience.",
+    "fields": [
+     {
+      "name": "audience",
+      "json": "audience",
+      "type": "Audience",
+      "description": "The audience."
+     },
+     {
+      "name": "announcement_id",
+      "json": "announcementId",
+      "type": "string",
+      "description": "The draft it belongs to; the coachees are those of its author. Empty for a new one."
+     }
+    ]
+   },
+   "response": {
+    "name": "CountAudienceResponse",
+    "fullName": "schulkern.comm.v1.CountAudienceResponse",
+    "description": "The reach of an audience.",
+    "fields": [
+     {
+      "name": "students",
+      "json": "students",
+      "type": "int32",
+      "description": "The children."
+     },
+     {
+      "name": "households",
+      "json": "households",
+      "type": "int32",
+      "description": "Their households with a guardian who gets the notice; separated parents with an own household count as two."
+     }
+    ]
+   },
+   "example": {
+    "audience": {
+     "kind": "AUDIENCE_KIND_SCHOOL",
+     "ids": [
+      "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+     ],
+     "groupName": "Beispiel"
+    },
+    "announcementId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"audience\":{\"kind\":\"AUDIENCE_KIND_SCHOOL\",\"ids\":[\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"],\"groupName\":\"Beispiel\"},\"announcementId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.AnnouncementService/CountAudience"
+  },
+  {
+   "service": "AnnouncementService",
+   "package": "schulkern.comm.v1",
+   "name": "DeleteAnnouncement",
+   "path": "/api/v1/schulkern.comm.v1.AnnouncementService/DeleteAnnouncement",
+   "feature": "comm",
+   "summary": "Deletes a draft with its files.",
+   "description": "Deletes a draft with its files. NOT_FOUND \"announcement\", PERMISSION_DENIED \"announcement\", FAILED_PRECONDITION \"published\", ABORTED \"stale\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.announcements.write",
+    "row": "Announcements: read",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "announcement",
+    "published",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "DeleteAnnouncementRequest",
+    "fullName": "schulkern.comm.v1.DeleteAnnouncementRequest",
+    "description": "Deletes a draft.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made by the client: the same key runs the command once."
+     },
+     {
+      "name": "announcement_id",
+      "json": "announcementId",
+      "type": "string",
+      "description": "The draft."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The version the form was opened with."
+     }
+    ]
+   },
+   "response": {
+    "name": "DeleteAnnouncementResponse",
+    "fullName": "schulkern.comm.v1.DeleteAnnouncementResponse",
+    "description": "The draft is gone.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "announcementId": "\u003cid from a List... answer\u003e",
+    "version": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"announcementId\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.AnnouncementService/DeleteAnnouncement"
+  },
+  {
+   "service": "AnnouncementService",
+   "package": "schulkern.comm.v1",
+   "name": "ExportRegistrations",
+   "path": "/api/v1/schulkern.comm.v1.AnnouncementService/ExportRegistrations",
+   "feature": "comm",
+   "summary": "The registrations as a CSV file, with the rights and errors of ListRegistrations (PERMISSION_DENIED \"announcement\").",
+   "description": "The registrations as a CSV file, with the rights and errors of ListRegistrations (PERMISSION_DENIED \"announcement\").",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.announcements.write",
+    "row": "Announcements: read",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "announcement"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ExportRegistrationsRequest",
+    "fullName": "schulkern.comm.v1.ExportRegistrationsRequest",
+    "description": "Asks for the registrations as a file.",
+    "fields": [
+     {
+      "name": "announcement_id",
+      "json": "announcementId",
+      "type": "string",
+      "description": "The event."
+     }
+    ]
+   },
+   "response": {
+    "name": "ExportRegistrationsResponse",
+    "fullName": "schulkern.comm.v1.ExportRegistrationsResponse",
+    "description": "The file.",
+    "fields": [
+     {
+      "name": "file_name",
+      "json": "fileName",
+      "type": "string",
+      "description": "The suggested file name."
+     },
+     {
+      "name": "content_type",
+      "json": "contentType",
+      "type": "string",
+      "description": "The media type."
+     },
+     {
+      "name": "data",
+      "json": "data",
+      "type": "bytes (base64)",
+      "description": "The file."
+     }
+    ]
+   },
+   "example": {
+    "announcementId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"announcementId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.AnnouncementService/ExportRegistrations"
+  },
+  {
+   "service": "AnnouncementService",
+   "package": "schulkern.comm.v1",
+   "name": "GetAnnouncement",
+   "path": "/api/v1/schulkern.comm.v1.AnnouncementService/GetAnnouncement",
+   "feature": "comm",
+   "summary": "One announcement with its files and, for a guardian or a student, the answers of the children concerned.",
+   "description": "One announcement with its files and, for a guardian or a student, the answers of the children concerned. The author and the school admin also read a draft. NOT_FOUND \"announcement\" for an unknown one and for one the caller may not read; INVALID_ARGUMENT \"announcement_id\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.announcements.read",
+    "row": "Announcements: read",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "announcement",
+    "announcement_id"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetAnnouncementRequest",
+    "fullName": "schulkern.comm.v1.GetAnnouncementRequest",
+    "description": "Asks for one announcement.",
+    "fields": [
+     {
+      "name": "announcement_id",
+      "json": "announcementId",
+      "type": "string",
+      "description": "The announcement."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "As in ListAnnouncementsRequest: in the view of the family the caller manages nothing.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "GetAnnouncementResponse",
+    "fullName": "schulkern.comm.v1.GetAnnouncementResponse",
+    "description": "One announcement.",
+    "fields": [
+     {
+      "name": "announcement",
+      "json": "announcement",
+      "type": "Announcement",
+      "description": "The announcement."
+     }
+    ]
+   },
+   "example": {
+    "announcementId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "view": "ROLE_GUARDIAN"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"announcementId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.AnnouncementService/GetAnnouncement"
+  },
+  {
+   "service": "AnnouncementService",
+   "package": "schulkern.comm.v1",
+   "name": "GetAnnouncementForm",
+   "path": "/api/v1/schulkern.comm.v1.AnnouncementService/GetAnnouncementForm",
+   "feature": "comm",
+   "summary": "What the caller may write to: the classes, the levels, the children of a group, and the allowed files.",
+   "description": "What the caller may write to: the classes, the levels, the children of a group, and the allowed files. PERMISSION_DENIED for everyone but teachers and the office.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.announcements.write",
+    "row": "Announcements: read",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetAnnouncementFormRequest",
+    "fullName": "schulkern.comm.v1.GetAnnouncementFormRequest",
+    "description": "Asks what the caller may write to.",
+    "fields": [
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "As in ListAnnouncementsRequest: a teacher's view offers her own classes and children.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "GetAnnouncementFormResponse",
+    "fullName": "schulkern.comm.v1.GetAnnouncementFormResponse",
+    "description": "What the caller may write to.",
+    "fields": [
+     {
+      "name": "kinds",
+      "json": "kinds",
+      "type": "AudienceKind[]",
+      "description": "The kinds of audience she may choose, in the order of the form.",
+      "values": [
+       "AUDIENCE_KIND_UNSPECIFIED",
+       "AUDIENCE_KIND_SCHOOL",
+       "AUDIENCE_KIND_LEVELS",
+       "AUDIENCE_KIND_CLASSES",
+       "AUDIENCE_KIND_COACHEES",
+       "AUDIENCE_KIND_GROUP",
+       "AUDIENCE_KIND_OFFERING"
+      ]
+     },
+     {
+      "name": "classes",
+      "json": "classes",
+      "type": "AudienceOption[]",
+      "description": "The classes: her own ones for a teacher, all for the office."
+     },
+     {
+      "name": "levels",
+      "json": "levels",
+      "type": "AudienceOption[]",
+      "description": "The levels, for the office."
+     },
+     {
+      "name": "students",
+      "json": "students",
+      "type": "AudienceStudent[]",
+      "description": "The children of a group: her class and her coachees for a teacher, all for the office."
+     },
+     {
+      "name": "attachment_types",
+      "json": "attachmentTypes",
+      "type": "string[]",
+      "description": "The media types of files the school allows."
+     },
+     {
+      "name": "attachment_max_mb",
+      "json": "attachmentMaxMb",
+      "type": "int32",
+      "description": "The largest file in megabytes."
+     }
+    ]
+   },
+   "example": {
+    "view": "ROLE_GUARDIAN"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.AnnouncementService/GetAnnouncementForm"
+  },
+  {
+   "service": "AnnouncementService",
+   "package": "schulkern.comm.v1",
+   "name": "GetReadReceipts",
+   "path": "/api/v1/schulkern.comm.v1.AnnouncementService/GetReadReceipts",
+   "feature": "comm",
+   "summary": "Which households have opened an announcement, for the author and the school admin; PERMISSION_DENIED \"announcement\" for everyone else, NOT_FOUND \"announcement\".",
+   "description": "Which households have opened an announcement, for the author and the school admin; PERMISSION_DENIED \"announcement\" for everyone else, NOT_FOUND \"announcement\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.announcements.write",
+    "row": "Announcements: read",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "announcement"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetReadReceiptsRequest",
+    "fullName": "schulkern.comm.v1.GetReadReceiptsRequest",
+    "description": "Asks for the read receipts.",
+    "fields": [
+     {
+      "name": "announcement_id",
+      "json": "announcementId",
+      "type": "string",
+      "description": "The announcement."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetReadReceiptsResponse",
+    "fullName": "schulkern.comm.v1.GetReadReceiptsResponse",
+    "description": "The read receipts.",
+    "fields": [
+     {
+      "name": "receipts",
+      "json": "receipts",
+      "type": "ReadReceipts",
+      "description": "The receipts."
+     }
+    ]
+   },
+   "example": {
+    "announcementId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"announcementId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.AnnouncementService/GetReadReceipts"
+  },
+  {
+   "service": "AnnouncementService",
+   "package": "schulkern.comm.v1",
+   "name": "ListAnnouncements",
+   "path": "/api/v1/schulkern.comm.v1.AnnouncementService/ListAnnouncements",
+   "feature": "comm",
+   "summary": "The announcements the caller may read, newest first, and the ones she wrote (the school admin: all of the school), drafts first.",
+   "description": "The announcements the caller may read, newest first, and the ones she wrote (the school admin: all of the school), drafts first. UNAUTHENTICATED \"no session\" without a session.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.announcements.read",
+    "row": "Announcements: read",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "UNAUTHENTICATED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListAnnouncementsRequest",
+    "fullName": "schulkern.comm.v1.ListAnnouncementsRequest",
+    "description": "Lists the announcements of the caller.",
+    "fields": [
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The role whose view the caller chose, when she has several: a guardian's or a student's holds what reached the family and nothing to manage, a teacher's what she wrote and reads as one. Unset for all of her roles together.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
+     },
+     {
+      "name": "limit",
+      "json": "limit",
+      "type": "int32",
+      "description": "How many announcements each list holds; 0 for 50."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListAnnouncementsResponse",
+    "fullName": "schulkern.comm.v1.ListAnnouncementsResponse",
+    "description": "The announcements of the caller.",
+    "fields": [
+     {
+      "name": "received",
+      "json": "received",
+      "type": "AnnouncementRow[]",
+      "description": "What the caller reads: addressed to her children, to her, or for staff to the school or to children she looks after."
+     },
+     {
+      "name": "written",
+      "json": "written",
+      "type": "AnnouncementRow[]",
+      "description": "What the caller wrote; for the school admin everything that was written."
+     },
+     {
+      "name": "may_write",
+      "json": "mayWrite",
+      "type": "bool",
+      "description": "The caller may write."
+     },
+     {
+      "name": "more_received",
+      "json": "moreReceived",
+      "type": "bool",
+      "description": "There are more received ones than the limit."
+     },
+     {
+      "name": "more_written",
+      "json": "moreWritten",
+      "type": "bool",
+      "description": "There are more written ones than the limit."
+     },
+     {
+      "name": "to_do",
+      "json": "toDo",
+      "type": "AnnouncementRow[]",
+      "description": "Every event that waits for the caller's answer, the next deadline first, however long the list is."
+     },
+     {
+      "name": "counted",
+      "json": "counted",
+      "type": "bool",
+      "description": "The author and the school admin see by name when the caller opened an announcement; false for an information-only guardian and a student."
+     }
+    ]
+   },
+   "example": {
+    "view": "ROLE_GUARDIAN"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.AnnouncementService/ListAnnouncements"
+  },
+  {
+   "service": "AnnouncementService",
+   "package": "schulkern.comm.v1",
+   "name": "ListRegistrations",
+   "path": "/api/v1/schulkern.comm.v1.AnnouncementService/ListRegistrations",
+   "feature": "comm",
+   "summary": "The registrations of an event, one row per child, for the author and the school admin; PERMISSION_DENIED \"announcement\" for everyone else, NOT_FOUND \"announcement\".",
+   "description": "The registrations of an event, one row per child, for the author and the school admin; PERMISSION_DENIED \"announcement\" for everyone else, NOT_FOUND \"announcement\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.announcements.write",
+    "row": "Announcements: read",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "announcement"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListRegistrationsRequest",
+    "fullName": "schulkern.comm.v1.ListRegistrationsRequest",
+    "description": "Asks for the registrations.",
+    "fields": [
+     {
+      "name": "announcement_id",
+      "json": "announcementId",
+      "type": "string",
+      "description": "The event."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListRegistrationsResponse",
+    "fullName": "schulkern.comm.v1.ListRegistrationsResponse",
+    "description": "The registrations.",
+    "fields": [
+     {
+      "name": "rows",
+      "json": "rows",
+      "type": "RegistrationRow[]",
+      "description": "One row per child concerned, by name."
+     },
+     {
+      "name": "questions",
+      "json": "questions",
+      "type": "string[]",
+      "description": "The questions."
+     },
+     {
+      "name": "registered",
+      "json": "registered",
+      "type": "int32",
+      "description": "How many children are registered."
+     },
+     {
+      "name": "requests",
+      "json": "requests",
+      "type": "int32",
+      "description": "How many requests after the deadline are open."
+     }
+    ]
+   },
+   "example": {
+    "announcementId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"announcementId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.AnnouncementService/ListRegistrations"
+  },
+  {
+   "service": "AnnouncementService",
+   "package": "schulkern.comm.v1",
+   "name": "MarkAnnouncementRead",
+   "path": "/api/v1/schulkern.comm.v1.AnnouncementService/MarkAnnouncementRead",
+   "feature": "comm",
+   "summary": "Notes that the caller opened an announcement; the first time counts, a repeat changes nothing.",
+   "description": "Notes that the caller opened an announcement; the first time counts, a repeat changes nothing. NOT_FOUND \"announcement\" for one the caller may not read; INVALID_ARGUMENT \"announcement_id\".",
+   "command": false,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.announcements.read",
+    "row": "Announcements: read",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "NOT_FOUND",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "announcement",
+    "announcement_id"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "MarkAnnouncementReadRequest",
+    "fullName": "schulkern.comm.v1.MarkAnnouncementReadRequest",
+    "description": "Notes that the caller opened an announcement.",
+    "fields": [
+     {
+      "name": "announcement_id",
+      "json": "announcementId",
+      "type": "string",
+      "description": "The announcement."
+     }
+    ]
+   },
+   "response": {
+    "name": "MarkAnnouncementReadResponse",
+    "fullName": "schulkern.comm.v1.MarkAnnouncementReadResponse",
+    "description": "It is noted.",
+    "fields": []
+   },
+   "example": {
+    "announcementId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"announcementId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.AnnouncementService/MarkAnnouncementRead"
+  },
+  {
+   "service": "AnnouncementService",
+   "package": "schulkern.comm.v1",
+   "name": "RegisterChild",
+   "path": "/api/v1/schulkern.comm.v1.AnnouncementService/RegisterChild",
+   "feature": "comm",
+   "summary": "Registers a child for an event with the answers to its questions, or says that the child does not come.",
+   "description": "Registers a child for an event with the answers to its questions, or says that the child does not come. Until the last day of the deadline it holds at once; afterwards it is saved as a request to the author (state REQUESTED). INVALID_ARGUMENT \"answers\" when not every question is answered, \"message\"; ABORTED \"stale\" when the author changed the questions meanwhile; NOT_FOUND \"announcement\" for one the caller may not read; PERMISSION_DENIED \"student\" for a child the caller has no custody of; FAILED_PRECONDITION \"cancelled\", \"no_registration\", or \"over\" once the day of the event has passed.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.events.register",
+    "row": "Register a child for an event, answer its options",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "ABORTED",
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "answers",
+    "message",
+    "stale",
+    "announcement",
+    "student",
+    "cancelled",
+    "no_registration",
+    "over"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RegisterChildRequest",
+    "fullName": "schulkern.comm.v1.RegisterChildRequest",
+    "description": "Answers for one child.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made by the client: the same key runs the command once."
+     },
+     {
+      "name": "announcement_id",
+      "json": "announcementId",
+      "type": "string",
+      "description": "The event."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
+     },
+     {
+      "name": "coming",
+      "json": "coming",
+      "type": "bool",
+      "description": "She comes; false signs her off."
+     },
+     {
+      "name": "answers",
+      "json": "answers",
+      "type": "bool[]",
+      "description": "The answers in the order of the questions; empty when she does not come."
+     },
+     {
+      "name": "message",
+      "json": "message",
+      "type": "string",
+      "description": "A message to the author with a request after the deadline, at most 500 characters."
+     },
+     {
+      "name": "questions",
+      "json": "questions",
+      "type": "string[]",
+      "description": "The questions the answers belong to, as the caller read them; empty when she does not come."
+     }
+    ]
+   },
+   "response": {
+    "name": "RegisterChildResponse",
+    "fullName": "schulkern.comm.v1.RegisterChildResponse",
+    "description": "The answer as saved.",
+    "fields": [
+     {
+      "name": "child",
+      "json": "child",
+      "type": "ChildRegistration",
+      "description": "The registration of the child."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "announcementId": "\u003cid from a List... answer\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "coming": "\u003ctrue or false: ask the person\u003e",
+    "answers": [
+     "\u003ctrue or false: ask the person\u003e"
+    ],
+    "message": "\u003cfree text from the person\u003e",
+    "questions": [
+     "\u003cquestions\u003e"
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"announcementId\":\"\u003cid from a List... answer\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\",\"coming\":\"\u003ctrue or false: ask the person\u003e\",\"answers\":[\"\u003ctrue or false: ask the person\u003e\"],\"message\":\"\u003cfree text from the person\u003e\",\"questions\":[\"\u003cquestions\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.AnnouncementService/RegisterChild"
+  },
+  {
+   "service": "AnnouncementService",
+   "package": "schulkern.comm.v1",
+   "name": "RemindUnread",
+   "path": "/api/v1/schulkern.comm.v1.AnnouncementService/RemindUnread",
+   "feature": "comm",
+   "summary": "Reminds the households that have not opened it, nobody else.",
+   "description": "Reminds the households that have not opened it, nobody else. PERMISSION_DENIED \"announcement\", NOT_FOUND \"announcement\", FAILED_PRECONDITION \"all_read\" when there is none, \"not_published\" for a draft and a cancelled event, or \"over\" for one that has passed.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.announcements.write",
+    "row": "Announcements: read",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "announcement",
+    "all_read",
+    "not_published",
+    "over"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RemindUnreadRequest",
+    "fullName": "schulkern.comm.v1.RemindUnreadRequest",
+    "description": "Reminds the households that have not opened an announcement.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made by the client: the same key runs the command once."
+     },
+     {
+      "name": "announcement_id",
+      "json": "announcementId",
+      "type": "string",
+      "description": "The announcement."
+     }
+    ]
+   },
+   "response": {
+    "name": "RemindUnreadResponse",
+    "fullName": "schulkern.comm.v1.RemindUnreadResponse",
+    "description": "The reminder is on its way.",
+    "fields": [
+     {
+      "name": "reminded",
+      "json": "reminded",
+      "type": "int32",
+      "description": "How many households are reminded."
+     },
+     {
+      "name": "receipts",
+      "json": "receipts",
+      "type": "ReadReceipts",
+      "description": "The receipts."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "announcementId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"announcementId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.AnnouncementService/RemindUnread"
+  },
+  {
+   "service": "AnnouncementService",
+   "package": "schulkern.comm.v1",
+   "name": "SaveAnnouncement",
+   "path": "/api/v1/schulkern.comm.v1.AnnouncementService/SaveAnnouncement",
+   "feature": "comm",
+   "summary": "Creates a draft, changes it, publishes it, or changes a published announcement.",
+   "description": "Creates a draft, changes it, publishes it, or changes a published announcement. Publishing fixes the children concerned and sends the notices in the background. A change of a published event tells the registered families what changed. INVALID_ARGUMENT names the field (\"title\", \"text\", \"audience\", \"day\", \"times\", \"place\", \"register_until\", \"questions\", \"attachments\", \"message\"); PERMISSION_DENIED \"audience\", or \"announcement\" for one that is not the caller's; NOT_FOUND \"announcement\"; ABORTED \"stale\" when someone else saved since the version was read; FAILED_PRECONDITION \"cancelled\" for a cancelled event, \"answered\" when the questions or the registration change although a family has answered.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.announcements.write",
+    "row": "Announcements: read",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "ABORTED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "title",
+    "text",
+    "audience",
+    "day",
+    "times",
+    "place",
+    "register_until",
+    "questions",
+    "attachments",
+    "message",
+    "announcement",
+    "stale",
+    "cancelled",
+    "answered"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveAnnouncementRequest",
+    "fullName": "schulkern.comm.v1.SaveAnnouncementRequest",
+    "description": "Saves an announcement.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made by the client: the same key runs the command once."
+     },
+     {
+      "name": "announcement_id",
+      "json": "announcementId",
+      "type": "string",
+      "description": "The announcement to change; empty for a new one."
+     },
+     {
+      "name": "version",
+      "json": "version",
+      "type": "int64 (as a string)",
+      "description": "The version the form was opened with; 0 for a new one."
+     },
+     {
+      "name": "content",
+      "json": "content",
+      "type": "AnnouncementContent",
+      "description": "What the author writes."
+     },
+     {
+      "name": "publish",
+      "json": "publish",
+      "type": "bool",
+      "description": "Publish it; ignored for one that is published."
+     },
+     {
+      "name": "message",
+      "json": "message",
+      "type": "string",
+      "description": "A message to the families told of a change, at most 500 characters."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveAnnouncementResponse",
+    "fullName": "schulkern.comm.v1.SaveAnnouncementResponse",
+    "description": "The saved announcement.",
+    "fields": [
+     {
+      "name": "announcement",
+      "json": "announcement",
+      "type": "Announcement",
+      "description": "The announcement as saved."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "announcementId": "\u003cid from a List... answer\u003e",
+    "version": "\u003cnumber\u003e",
+    "content": {
+     "kind": "\u003cone of: ANNOUNCEMENT_KIND_LETTER, ANNOUNCEMENT_KIND_EVENT\u003e",
+     "title": "\u003ctitle\u003e",
+     "text": "\u003ctext\u003e",
+     "audience": {
+      "kind": "\u003cone of: AUDIENCE_KIND_SCHOOL, AUDIENCE_KIND_LEVELS, AUDIENCE_KIND_CLASSES, AUDIENCE_KIND_COACHEES, AUDIENCE_KIND_GROUP, AUDIENCE_KIND_OFFERING\u003e",
+      "ids": [
+       "\u003cid from a List... answer\u003e"
+      ],
+      "groupName": "\u003cgroup name\u003e"
+     },
+     "event": {
+      "startsAt": "\u003cstarts at\u003e",
+      "endsAt": "\u003cends at\u003e",
+      "place": "\u003cplace\u003e",
+      "registration": "\u003ctrue or false: ask the person\u003e",
+      "questions": [
+       "\u003cquestions\u003e"
+      ]
+     },
+     "attachmentIds": [
+      "\u003cid from a List... answer\u003e"
+     ]
+    },
+    "publish": "\u003ctrue or false: ask the person\u003e",
+    "message": "\u003cfree text from the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"announcementId\":\"\u003cid from a List... answer\u003e\",\"version\":\"\u003cnumber\u003e\",\"content\":{\"kind\":\"\u003cone of: ANNOUNCEMENT_KIND_LETTER, ANNOUNCEMENT_KIND_EVENT\u003e\",\"title\":\"\u003ctitle\u003e\",\"text\":\"\u003ctext\u003e\",\"audience\":{\"kind\":\"\u003cone of: AUDIENCE_KIND_SCHOOL, AUDIENCE_KIND_LEVELS, AUDIENCE_KIND_CLASSES, AUDIENCE_KIND_COACHEES, AUDIENCE_KIND_GROUP, AUDIENCE_KIND_OFFERING\u003e\",\"ids\":[\"\u003cid from a List... answer\u003e\"],\"groupName\":\"\u003cgroup name\u003e\"},\"event\":{\"startsAt\":\"\u003cstarts at\u003e\",\"endsAt\":\"\u003cends at\u003e\",\"place\":\"\u003cplace\u003e\",\"registration\":\"\u003ctrue or false: ask the person\u003e\",\"questions\":[\"\u003cquestions\u003e\"]},\"attachmentIds\":[\"\u003cid from a List... answer\u003e\"]},\"publish\":\"\u003ctrue or false: ask the person\u003e\",\"message\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.AnnouncementService/SaveAnnouncement"
+  },
+  {
+   "service": "AnnouncementService",
+   "package": "schulkern.comm.v1",
+   "name": "WithdrawRequest",
+   "path": "/api/v1/schulkern.comm.v1.AnnouncementService/WithdrawRequest",
+   "feature": "comm",
+   "summary": "Takes back the caller's open request after the deadline.",
+   "description": "Takes back the caller's open request after the deadline. FAILED_PRECONDITION \"decided\" when none is open any more; NOT_FOUND \"announcement\"; PERMISSION_DENIED \"student\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.events.register",
+    "row": "Register a child for an event, answer its options",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION",
+    "NOT_FOUND",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "decided",
+    "announcement",
+    "student"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "WithdrawRequestRequest",
+    "fullName": "schulkern.comm.v1.WithdrawRequestRequest",
+    "description": "Takes back a request.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made by the client: the same key runs the command once."
+     },
+     {
+      "name": "announcement_id",
+      "json": "announcementId",
+      "type": "string",
+      "description": "The event."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
+     }
+    ]
+   },
+   "response": {
+    "name": "WithdrawRequestResponse",
+    "fullName": "schulkern.comm.v1.WithdrawRequestResponse",
+    "description": "The registration without the request.",
+    "fields": [
+     {
+      "name": "child",
+      "json": "child",
+      "type": "ChildRegistration",
+      "description": "The registration of the child."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "announcementId": "\u003cid from a List... answer\u003e",
+    "studentId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"announcementId\":\"\u003cid from a List... answer\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.AnnouncementService/WithdrawRequest"
+  },
+  {
+   "service": "CommSettingsService",
+   "package": "schulkern.comm.v1",
+   "name": "GetCommSettings",
+   "path": "/api/v1/schulkern.comm.v1.CommSettingsService/GetCommSettings",
+   "feature": "comm",
+   "summary": "Reads the settings.",
+   "description": "Reads the settings. PERMISSION_DENIED for everyone but the school admin.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetCommSettingsRequest",
+    "fullName": "schulkern.comm.v1.GetCommSettingsRequest",
+    "description": "Asks for the settings.",
+    "fields": []
+   },
+   "response": {
+    "name": "GetCommSettingsResponse",
+    "fullName": "schulkern.comm.v1.GetCommSettingsResponse",
+    "description": "The settings.",
+    "fields": [
+     {
+      "name": "settings",
+      "json": "settings",
+      "type": "CommSettings",
+      "description": "The settings."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.CommSettingsService/GetCommSettings"
+  },
+  {
+   "service": "CommSettingsService",
+   "package": "schulkern.comm.v1",
+   "name": "SaveCommSettings",
+   "path": "/api/v1/schulkern.comm.v1.CommSettingsService/SaveCommSettings",
+   "feature": "comm",
+   "summary": "Saves the settings; they hold for what is written from now on.",
+   "description": "Saves the settings; they hold for what is written from now on. INVALID_ARGUMENT names the field (\"attachment_types\", \"attachment_max_mb\"); ABORTED \"stale\" when someone else saved since the version was read; PERMISSION_DENIED.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "ABORTED",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "attachment_types",
+    "attachment_max_mb",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveCommSettingsRequest",
+    "fullName": "schulkern.comm.v1.SaveCommSettingsRequest",
+    "description": "Saves the settings.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made by the client: the same key runs the command once."
+     },
+     {
+      "name": "settings",
+      "json": "settings",
+      "type": "CommSettings",
+      "description": "The settings with the version they were read with."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveCommSettingsResponse",
+    "fullName": "schulkern.comm.v1.SaveCommSettingsResponse",
+    "description": "The saved settings.",
+    "fields": [
+     {
+      "name": "settings",
+      "json": "settings",
+      "type": "CommSettings",
+      "description": "The settings."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "settings": {
+     "version": "\u003cnumber\u003e",
+     "attachmentTypes": [
+      "\u003cattachment types\u003e"
+     ],
+     "attachmentMaxMb": "\u003cnumber\u003e",
+     "separateConferences": "\u003ctrue or false: ask the person\u003e",
+     "phoneList": "\u003ctrue or false: ask the person\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"settings\":{\"version\":\"\u003cnumber\u003e\",\"attachmentTypes\":[\"\u003cattachment types\u003e\"],\"attachmentMaxMb\":\"\u003cnumber\u003e\",\"separateConferences\":\"\u003ctrue or false: ask the person\u003e\",\"phoneList\":\"\u003ctrue or false: ask the person\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.CommSettingsService/SaveCommSettings"
+  },
+  {
+   "service": "ConferenceService",
+   "package": "schulkern.comm.v1",
+   "name": "BookConference",
+   "path": "/api/v1/schulkern.comm.v1.ConferenceService/BookConference",
+   "feature": "comm",
+   "summary": "Books a slot for a child.",
+   "description": "Books a slot for a child. A conference of the caller at the same time, or without separate slots one the other parent has booked for the child, is answered with a warning and nothing is stored: she takes the next free slot, books anyway (accept_overlap) or joins (JoinConference). ALREADY_EXISTS \"taken\" when someone else was faster; FAILED_PRECONDITION \"booked\" when she has a conference for this child in the series already, \"begun\" for a slot that has begun, \"removed\" for one the teacher took back; PERMISSION_DENIED \"student\"; NOT_FOUND \"slot\"; INVALID_ARGUMENT \"note\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": true,
+   "rights": {
+    "action": "comm.conferences.book",
+    "row": "Conference booking",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "ALREADY_EXISTS",
+    "FAILED_PRECONDITION",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "taken",
+    "booked",
+    "begun",
+    "removed",
+    "student",
+    "slot",
+    "note"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "BookConferenceRequest",
+    "fullName": "schulkern.comm.v1.BookConferenceRequest",
+    "description": "Books a slot.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made by the client: the same key runs the command once."
+     },
+     {
+      "name": "slot_id",
+      "json": "slotId",
+      "type": "string",
+      "description": "The slot."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
+     },
+     {
+      "name": "note",
+      "json": "note",
+      "type": "string",
+      "description": "What the guardian would like to talk about, at most 200 characters; read by the teacher and the office."
+     },
+     {
+      "name": "accept_overlap",
+      "json": "acceptOverlap",
+      "type": "bool",
+      "description": "Book although the caller has another conference at this time."
+     }
+    ]
+   },
+   "response": {
+    "name": "BookConferenceResponse",
+    "fullName": "schulkern.comm.v1.BookConferenceResponse",
+    "description": "The booking, or why the caller is asked first.",
+    "fields": [
+     {
+      "name": "booking",
+      "json": "booking",
+      "type": "FamilyBooking",
+      "description": "The booking; unset with a warning."
+     },
+     {
+      "name": "warning",
+      "json": "warning",
+      "type": "ConferenceWarning",
+      "description": "The warning; nothing is stored then.",
+      "values": [
+       "CONFERENCE_WARNING_UNSPECIFIED",
+       "CONFERENCE_WARNING_OVERLAP",
+       "CONFERENCE_WARNING_CHILD_BOOKED"
+      ]
+     },
+     {
+      "name": "other",
+      "json": "other",
+      "type": "FamilyBooking",
+      "description": "With an overlap the caller's other conference, with CHILD_BOOKED the one of the child."
+     },
+     {
+      "name": "next",
+      "json": "next",
+      "type": "FamilySlot",
+      "description": "The next free slot of the series without an overlap; unset when there is none."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "slotId": "\u003cid from a List... answer\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "note": "\u003cfree text from the person\u003e",
+    "acceptOverlap": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"slotId\":\"\u003cid from a List... answer\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\",\"note\":\"\u003cfree text from the person\u003e\",\"acceptOverlap\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceService/BookConference"
+  },
+  {
+   "service": "ConferenceService",
+   "package": "schulkern.comm.v1",
+   "name": "CancelConference",
+   "path": "/api/v1/schulkern.comm.v1.ConferenceService/CancelConference",
+   "feature": "comm",
+   "summary": "Cancels a conference.",
+   "description": "Cancels a conference. A guardian signs herself off; the last one frees the slot. The teacher and the office cancel it for the family, with a message, and may take back the slot. PERMISSION_DENIED \"booking\"; FAILED_PRECONDITION \"cancelled\", \"begun\"; INVALID_ARGUMENT \"message\". ABORTED \"stale\" when the conference is at another slot by now.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.conferences.cancel",
+    "row": "Conference booking",
+    "roles": [
+     "GUARDIAN",
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION",
+    "INVALID_ARGUMENT",
+    "ABORTED"
+   ],
+   "reasons": [
+    "booking",
+    "cancelled",
+    "begun",
+    "message",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "CancelConferenceRequest",
+    "fullName": "schulkern.comm.v1.CancelConferenceRequest",
+    "description": "Cancels a conference.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made by the client: the same key runs the command once."
+     },
+     {
+      "name": "booking_id",
+      "json": "bookingId",
+      "type": "string",
+      "description": "The booking."
+     },
+     {
+      "name": "message",
+      "json": "message",
+      "type": "string",
+      "description": "A message to the family from the teacher or the office, at most 500 characters."
+     },
+     {
+      "name": "remove_slot",
+      "json": "removeSlot",
+      "type": "bool",
+      "description": "Take back the slot too; only for the teacher and the office."
+     },
+     {
+      "name": "slot_id",
+      "json": "slotId",
+      "type": "string",
+      "description": "The slot as the caller saw it; ABORTED \"stale\" when the family moved the conference meanwhile."
+     }
+    ]
+   },
+   "response": {
+    "name": "CancelConferenceResponse",
+    "fullName": "schulkern.comm.v1.CancelConferenceResponse",
+    "description": "The conference is cancelled.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "bookingId": "\u003cid from a List... answer\u003e",
+    "message": "\u003cfree text from the person\u003e",
+    "removeSlot": "\u003ctrue or false: ask the person\u003e",
+    "slotId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"bookingId\":\"\u003cid from a List... answer\u003e\",\"message\":\"\u003cfree text from the person\u003e\",\"removeSlot\":\"\u003ctrue or false: ask the person\u003e\",\"slotId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceService/CancelConference"
+  },
+  {
+   "service": "ConferenceService",
+   "package": "schulkern.comm.v1",
+   "name": "CancelConferenceDay",
+   "path": "/api/v1/schulkern.comm.v1.ConferenceService/CancelConferenceDay",
+   "feature": "comm",
+   "summary": "Cancels all conferences of a teacher on a day that have not begun and takes back her slots, with one message to all: she is ill.",
+   "description": "Cancels all conferences of a teacher on a day that have not begun and takes back her slots, with one message to all: she is ill. For the teacher herself and the office. PERMISSION_DENIED \"teacher_id\"; INVALID_ARGUMENT \"teacher_id\", \"day\", \"message\"; FAILED_PRECONDITION \"no_slots\" when she has none to come on that day.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.conferences.keep",
+    "row": "Conference booking",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "teacher_id",
+    "day",
+    "message",
+    "no_slots"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "CancelConferenceDayRequest",
+    "fullName": "schulkern.comm.v1.CancelConferenceDayRequest",
+    "description": "Cancels a day of a teacher.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made by the client: the same key runs the command once."
+     },
+     {
+      "name": "teacher_id",
+      "json": "teacherId",
+      "type": "string",
+      "description": "The teacher; empty for the caller herself."
+     },
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "The day."
+     },
+     {
+      "name": "message",
+      "json": "message",
+      "type": "string",
+      "description": "A message to all families booked, at most 500 characters."
+     }
+    ]
+   },
+   "response": {
+    "name": "CancelConferenceDayResponse",
+    "fullName": "schulkern.comm.v1.CancelConferenceDayResponse",
+    "description": "The day is cancelled.",
+    "fields": [
+     {
+      "name": "cancelled",
+      "json": "cancelled",
+      "type": "int32",
+      "description": "How many conferences were cancelled."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "teacherId": "\u003cid from a List... answer\u003e",
+    "day": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "message": "\u003cfree text from the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"teacherId\":\"\u003cid from a List... answer\u003e\",\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"message\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceService/CancelConferenceDay"
+  },
+  {
+   "service": "ConferenceService",
+   "package": "schulkern.comm.v1",
+   "name": "EnterConference",
+   "path": "/api/v1/schulkern.comm.v1.ConferenceService/EnterConference",
+   "feature": "comm",
+   "summary": "Enters a family in a free slot, for the teacher of the slot and the office: also a second conference for a child.",
+   "description": "Enters a family in a free slot, for the teacher of the slot and the office: also a second conference for a child. The guardians are told. ALREADY_EXISTS \"taken\"; PERMISSION_DENIED \"slot\"; INVALID_ARGUMENT \"guardians\" when there is none or one who may not book for the child; FAILED_PRECONDITION \"begun\", \"removed\"; NOT_FOUND \"slot\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.conferences.keep",
+    "row": "Conference booking",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "ALREADY_EXISTS",
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "taken",
+    "slot",
+    "guardians",
+    "begun",
+    "removed"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "EnterConferenceRequest",
+    "fullName": "schulkern.comm.v1.EnterConferenceRequest",
+    "description": "Enters a family.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made by the client: the same key runs the command once."
+     },
+     {
+      "name": "slot_id",
+      "json": "slotId",
+      "type": "string",
+      "description": "The slot."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child, one of the series."
+     },
+     {
+      "name": "guardians",
+      "json": "guardians",
+      "type": "string[]",
+      "description": "The accounts of the guardians who come, at least one."
+     },
+     {
+      "name": "message",
+      "json": "message",
+      "type": "string",
+      "description": "A message to them, at most 500 characters."
+     },
+     {
+      "name": "accept_overlap",
+      "json": "acceptOverlap",
+      "type": "bool",
+      "description": "Enter them although one of them has another conference at this time, or the child one in this series."
+     }
+    ]
+   },
+   "response": {
+    "name": "EnterConferenceResponse",
+    "fullName": "schulkern.comm.v1.EnterConferenceResponse",
+    "description": "The family is entered.",
+    "fields": [
+     {
+      "name": "warning",
+      "json": "warning",
+      "type": "ConferenceWarning",
+      "description": "Why the caller is asked first; nothing is stored then.",
+      "values": [
+       "CONFERENCE_WARNING_UNSPECIFIED",
+       "CONFERENCE_WARNING_OVERLAP",
+       "CONFERENCE_WARNING_CHILD_BOOKED"
+      ]
+     },
+     {
+      "name": "names",
+      "json": "names",
+      "type": "string[]",
+      "description": "The guardians who have another conference at this time."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "slotId": "\u003cid from a List... answer\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "guardians": [
+     "\u003cguardians\u003e"
+    ],
+    "message": "\u003cfree text from the person\u003e",
+    "acceptOverlap": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"slotId\":\"\u003cid from a List... answer\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\",\"guardians\":[\"\u003cguardians\u003e\"],\"message\":\"\u003cfree text from the person\u003e\",\"acceptOverlap\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceService/EnterConference"
+  },
+  {
+   "service": "ConferenceService",
+   "package": "schulkern.comm.v1",
+   "name": "GetConferenceForm",
+   "path": "/api/v1/schulkern.comm.v1.ConferenceService/GetConferenceForm",
+   "feature": "comm",
+   "summary": "What the form for new slots offers: the audiences, the rooms and the school's default for separated parents.",
+   "description": "What the form for new slots offers: the audiences, the rooms and the school's default for separated parents. PERMISSION_DENIED.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.conferences.keep",
+    "row": "Conference booking",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetConferenceFormRequest",
+    "fullName": "schulkern.comm.v1.GetConferenceFormRequest",
+    "description": "Asks for the choices of the form.",
+    "fields": [
+     {
+      "name": "teacher_id",
+      "json": "teacherId",
+      "type": "string",
+      "description": "For the office: the teacher the slots are for; empty for the caller herself."
+     },
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "As in ListTeacherConferencesRequest.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "GetConferenceFormResponse",
+    "fullName": "schulkern.comm.v1.GetConferenceFormResponse",
+    "description": "The choices of the form.",
+    "fields": [
+     {
+      "name": "kinds",
+      "json": "kinds",
+      "type": "AudienceKind[]",
+      "description": "The kinds of audience: classes, coachees, a group, offerings.",
+      "values": [
+       "AUDIENCE_KIND_UNSPECIFIED",
+       "AUDIENCE_KIND_SCHOOL",
+       "AUDIENCE_KIND_LEVELS",
+       "AUDIENCE_KIND_CLASSES",
+       "AUDIENCE_KIND_COACHEES",
+       "AUDIENCE_KIND_GROUP",
+       "AUDIENCE_KIND_OFFERING"
+      ]
+     },
+     {
+      "name": "classes",
+      "json": "classes",
+      "type": "AudienceOption[]",
+      "description": "The classes of the teacher."
+     },
+     {
+      "name": "students",
+      "json": "students",
+      "type": "AudienceStudent[]",
+      "description": "The children of a group."
+     },
+     {
+      "name": "rooms",
+      "json": "rooms",
+      "type": "AudienceOption[]",
+      "description": "The rooms of the school."
+     },
+     {
+      "name": "separate_parents",
+      "json": "separateParents",
+      "type": "bool",
+      "description": "The school's default for separated parents."
+     },
+     {
+      "name": "teachers",
+      "json": "teachers",
+      "type": "AudienceOption[]",
+      "description": "For the office: the teachers; empty for a teacher."
+     },
+     {
+      "name": "offerings",
+      "json": "offerings",
+      "type": "AudienceOption[]",
+      "description": "The offerings the teacher teaches with confirmed participants; empty without a feature that has lessons."
+     }
+    ]
+   },
+   "example": {
+    "teacherId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "view": "ROLE_GUARDIAN"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"teacherId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceService/GetConferenceForm"
+  },
+  {
+   "service": "ConferenceService",
+   "package": "schulkern.comm.v1",
+   "name": "JoinConference",
+   "path": "/api/v1/schulkern.comm.v1.ConferenceService/JoinConference",
+   "feature": "comm",
+   "summary": "Joins the conference the other parent booked for the child, where both come to the same slot.",
+   "description": "Joins the conference the other parent booked for the child, where both come to the same slot. An overlap warns as in BookConference. PERMISSION_DENIED \"booking\" for a conference the caller may not know about; FAILED_PRECONDITION \"cancelled\", \"booked\", \"begun\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.conferences.book",
+    "row": "Conference booking",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "booking",
+    "cancelled",
+    "booked",
+    "begun"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "JoinConferenceRequest",
+    "fullName": "schulkern.comm.v1.JoinConferenceRequest",
+    "description": "Joins the conference of the other parent.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made by the client: the same key runs the command once."
+     },
+     {
+      "name": "booking_id",
+      "json": "bookingId",
+      "type": "string",
+      "description": "The booking, from the warning CHILD_BOOKED."
+     },
+     {
+      "name": "accept_overlap",
+      "json": "acceptOverlap",
+      "type": "bool",
+      "description": "Join although the caller has another conference at this time."
+     }
+    ]
+   },
+   "response": {
+    "name": "JoinConferenceResponse",
+    "fullName": "schulkern.comm.v1.JoinConferenceResponse",
+    "description": "The conference both come to.",
+    "fields": [
+     {
+      "name": "booking",
+      "json": "booking",
+      "type": "FamilyBooking",
+      "description": "The booking; unset with a warning."
+     },
+     {
+      "name": "warning",
+      "json": "warning",
+      "type": "ConferenceWarning",
+      "description": "OVERLAP or nothing.",
+      "values": [
+       "CONFERENCE_WARNING_UNSPECIFIED",
+       "CONFERENCE_WARNING_OVERLAP",
+       "CONFERENCE_WARNING_CHILD_BOOKED"
+      ]
+     },
+     {
+      "name": "other",
+      "json": "other",
+      "type": "FamilyBooking",
+      "description": "The caller's other conference."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "bookingId": "\u003cid from a List... answer\u003e",
+    "acceptOverlap": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"bookingId\":\"\u003cid from a List... answer\u003e\",\"acceptOverlap\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceService/JoinConference"
+  },
+  {
+   "service": "ConferenceService",
+   "package": "schulkern.comm.v1",
+   "name": "ListFamilyConferences",
+   "path": "/api/v1/schulkern.comm.v1.ConferenceService/ListFamilyConferences",
+   "feature": "comm",
+   "summary": "The slots offered to the caller's children, by child and teacher, with her own bookings; slots that have begun are left out.",
+   "description": "The slots offered to the caller's children, by child and teacher, with her own bookings; slots that have begun are left out. PERMISSION_DENIED for everyone but guardians.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.conferences.book",
+    "row": "Conference booking",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListFamilyConferencesRequest",
+    "fullName": "schulkern.comm.v1.ListFamilyConferencesRequest",
+    "description": "Lists the conferences of the caller's family.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListFamilyConferencesResponse",
+    "fullName": "schulkern.comm.v1.ListFamilyConferencesResponse",
+    "description": "The conferences of the family.",
+    "fields": [
+     {
+      "name": "bookings",
+      "json": "bookings",
+      "type": "FamilyBooking[]",
+      "description": "The caller's conferences from today on."
+     },
+     {
+      "name": "conferences",
+      "json": "conferences",
+      "type": "FamilyConference[]",
+      "description": "The slots offered to her children."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceService/ListFamilyConferences"
+  },
+  {
+   "service": "ConferenceService",
+   "package": "schulkern.comm.v1",
+   "name": "ListTeacherConferences",
+   "path": "/api/v1/schulkern.comm.v1.ConferenceService/ListTeacherConferences",
+   "feature": "comm",
+   "summary": "The slots of the caller from today on with their bookings, by day; for the office those of every teacher.",
+   "description": "The slots of the caller from today on with their bookings, by day; for the office those of every teacher. PERMISSION_DENIED for everyone but teachers and the office.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.conferences.keep",
+    "row": "Conference booking",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListTeacherConferencesRequest",
+    "fullName": "schulkern.comm.v1.ListTeacherConferencesRequest",
+    "description": "Lists the slots of the caller.",
+    "fields": [
+     {
+      "name": "view",
+      "json": "view",
+      "type": "Role",
+      "description": "The role whose view the caller chose, when she has several: a teacher's holds her own slots, the office's those of everybody.",
+      "values": [
+       "ROLE_UNSPECIFIED",
+       "ROLE_GUARDIAN",
+       "ROLE_STUDENT_OS",
+       "ROLE_TEACHER",
+       "ROLE_SECRETARY",
+       "ROLE_KITCHEN_STAFF",
+       "ROLE_CARE_STAFF",
+       "ROLE_BUS_DRIVER",
+       "ROLE_FINANCE_ADMIN",
+       "ROLE_SCHOOL_ADMIN",
+       "ROLE_DPO_AUDITOR"
+      ]
+     }
+    ]
+   },
+   "response": {
+    "name": "ListTeacherConferencesResponse",
+    "fullName": "schulkern.comm.v1.ListTeacherConferencesResponse",
+    "description": "The slots.",
+    "fields": [
+     {
+      "name": "conferences",
+      "json": "conferences",
+      "type": "TeacherConference[]",
+      "description": "The series from today on, by day."
+     }
+    ]
+   },
+   "example": {
+    "view": "ROLE_GUARDIAN"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"view\":\"ROLE_GUARDIAN\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceService/ListTeacherConferences"
+  },
+  {
+   "service": "ConferenceService",
+   "package": "schulkern.comm.v1",
+   "name": "MoveConference",
+   "path": "/api/v1/schulkern.comm.v1.ConferenceService/MoveConference",
+   "feature": "comm",
+   "summary": "Moves the caller's conference to another free slot of the series in one step: the new slot is hers before the old one is free, and when somebody else was faster nothing changes.",
+   "description": "Moves the caller's conference to another free slot of the series in one step: the new slot is hers before the old one is free, and when somebody else was faster nothing changes. Warnings and errors as in BookConference; PERMISSION_DENIED \"booking\"; INVALID_ARGUMENT \"slot_id\" for a slot of another series; FAILED_PRECONDITION \"cancelled\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": true,
+   "rights": {
+    "action": "comm.conferences.book",
+    "row": "Conference booking",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "booking",
+    "slot_id",
+    "cancelled"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "MoveConferenceRequest",
+    "fullName": "schulkern.comm.v1.MoveConferenceRequest",
+    "description": "Moves a conference.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made by the client: the same key runs the command once."
+     },
+     {
+      "name": "booking_id",
+      "json": "bookingId",
+      "type": "string",
+      "description": "The booking."
+     },
+     {
+      "name": "slot_id",
+      "json": "slotId",
+      "type": "string",
+      "description": "The free slot, of the same series."
+     },
+     {
+      "name": "accept_overlap",
+      "json": "acceptOverlap",
+      "type": "bool",
+      "description": "Move although the caller has another conference at this time."
+     }
+    ]
+   },
+   "response": {
+    "name": "MoveConferenceResponse",
+    "fullName": "schulkern.comm.v1.MoveConferenceResponse",
+    "description": "The moved conference, or why the caller is asked first.",
+    "fields": [
+     {
+      "name": "booking",
+      "json": "booking",
+      "type": "FamilyBooking",
+      "description": "The booking; unset with a warning."
+     },
+     {
+      "name": "warning",
+      "json": "warning",
+      "type": "ConferenceWarning",
+      "description": "OVERLAP or nothing.",
+      "values": [
+       "CONFERENCE_WARNING_UNSPECIFIED",
+       "CONFERENCE_WARNING_OVERLAP",
+       "CONFERENCE_WARNING_CHILD_BOOKED"
+      ]
+     },
+     {
+      "name": "other",
+      "json": "other",
+      "type": "FamilyBooking",
+      "description": "The caller's other conference."
+     },
+     {
+      "name": "next",
+      "json": "next",
+      "type": "FamilySlot",
+      "description": "The next free slot without an overlap; unset when there is none."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "bookingId": "\u003cid from a List... answer\u003e",
+    "slotId": "\u003cid from a List... answer\u003e",
+    "acceptOverlap": "\u003ctrue or false: ask the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"bookingId\":\"\u003cid from a List... answer\u003e\",\"slotId\":\"\u003cid from a List... answer\u003e\",\"acceptOverlap\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceService/MoveConference"
+  },
+  {
+   "service": "ConferenceService",
+   "package": "schulkern.comm.v1",
+   "name": "PublishConferences",
+   "path": "/api/v1/schulkern.comm.v1.ConferenceService/PublishConferences",
+   "feature": "comm",
+   "summary": "Offers slots and tells the guardians who may book.",
+   "description": "Offers slots and tells the guardians who may book. INVALID_ARGUMENT names the field (\"audience\", \"day\", \"times\", \"count\", \"minutes\", \"pause\", \"room_id\", \"teacher_id\", \"message\"); PERMISSION_DENIED \"audience\" or \"teacher_id\"; FAILED_PRECONDITION \"overlap\" when the teacher has a slot at one of these times already.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.conferences.keep",
+    "row": "Conference booking",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "audience",
+    "day",
+    "times",
+    "count",
+    "minutes",
+    "pause",
+    "room_id",
+    "teacher_id",
+    "message",
+    "overlap"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "PublishConferencesRequest",
+    "fullName": "schulkern.comm.v1.PublishConferencesRequest",
+    "description": "Offers slots.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made by the client: the same key runs the command once."
+     },
+     {
+      "name": "teacher_id",
+      "json": "teacherId",
+      "type": "string",
+      "description": "For the office: the teacher; empty for the caller herself."
+     },
+     {
+      "name": "audience",
+      "json": "audience",
+      "type": "Audience",
+      "description": "Whom they are for: classes, coachees, a group or offerings."
+     },
+     {
+      "name": "day",
+      "json": "day",
+      "type": "LocalDate",
+      "description": "The day, not in the past."
+     },
+     {
+      "name": "first",
+      "json": "first",
+      "type": "string",
+      "description": "The beginning of the first slot, \"16:00\", in the future."
+     },
+     {
+      "name": "count",
+      "json": "count",
+      "type": "int32",
+      "description": "How many slots, 1 to 40; the last one ends on the same day."
+     },
+     {
+      "name": "minutes",
+      "json": "minutes",
+      "type": "int32",
+      "description": "The length of a slot, 5 to 240 minutes."
+     },
+     {
+      "name": "pause",
+      "json": "pause",
+      "type": "int32",
+      "description": "The pause between two slots, 0 to 120 minutes."
+     },
+     {
+      "name": "room_id",
+      "json": "roomId",
+      "type": "string",
+      "description": "The room; empty for none."
+     },
+     {
+      "name": "separate_parents",
+      "json": "separateParents",
+      "type": "bool",
+      "description": "Separated parents book a slot each."
+     },
+     {
+      "name": "message",
+      "json": "message",
+      "type": "string",
+      "description": "A message to the guardians, at most 500 characters."
+     }
+    ]
+   },
+   "response": {
+    "name": "PublishConferencesResponse",
+    "fullName": "schulkern.comm.v1.PublishConferencesResponse",
+    "description": "The slots are offered.",
+    "fields": [
+     {
+      "name": "conference",
+      "json": "conference",
+      "type": "TeacherConference",
+      "description": "The series."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "teacherId": "\u003cid from a List... answer\u003e",
+    "audience": {
+     "kind": "\u003cone of: AUDIENCE_KIND_SCHOOL, AUDIENCE_KIND_LEVELS, AUDIENCE_KIND_CLASSES, AUDIENCE_KIND_COACHEES, AUDIENCE_KIND_GROUP, AUDIENCE_KIND_OFFERING\u003e",
+     "ids": [
+      "\u003cid from a List... answer\u003e"
+     ],
+     "groupName": "\u003cgroup name\u003e"
+    },
+    "day": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "first": "\u003cfirst\u003e",
+    "count": "\u003cnumber\u003e",
+    "minutes": "\u003cnumber\u003e",
+    "pause": "\u003cnumber\u003e",
+    "roomId": "\u003cid from a List... answer\u003e",
+    "separateParents": "\u003ctrue or false: ask the person\u003e",
+    "message": "\u003cfree text from the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"teacherId\":\"\u003cid from a List... answer\u003e\",\"audience\":{\"kind\":\"\u003cone of: AUDIENCE_KIND_SCHOOL, AUDIENCE_KIND_LEVELS, AUDIENCE_KIND_CLASSES, AUDIENCE_KIND_COACHEES, AUDIENCE_KIND_GROUP, AUDIENCE_KIND_OFFERING\u003e\",\"ids\":[\"\u003cid from a List... answer\u003e\"],\"groupName\":\"\u003cgroup name\u003e\"},\"day\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"first\":\"\u003cfirst\u003e\",\"count\":\"\u003cnumber\u003e\",\"minutes\":\"\u003cnumber\u003e\",\"pause\":\"\u003cnumber\u003e\",\"roomId\":\"\u003cid from a List... answer\u003e\",\"separateParents\":\"\u003ctrue or false: ask the person\u003e\",\"message\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceService/PublishConferences"
+  },
+  {
+   "service": "ConferenceService",
+   "package": "schulkern.comm.v1",
+   "name": "RemoveConferenceSlot",
+   "path": "/api/v1/schulkern.comm.v1.ConferenceService/RemoveConferenceSlot",
+   "feature": "comm",
+   "summary": "Takes back a free slot.",
+   "description": "Takes back a free slot. FAILED_PRECONDITION \"booked\" for a booked one: cancel it first; PERMISSION_DENIED \"slot\"; NOT_FOUND \"slot\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.conferences.keep",
+    "row": "Conference booking",
+    "roles": [
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "FAILED_PRECONDITION",
+    "PERMISSION_DENIED",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "booked",
+    "slot"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RemoveConferenceSlotRequest",
+    "fullName": "schulkern.comm.v1.RemoveConferenceSlotRequest",
+    "description": "Takes back a free slot.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made by the client: the same key runs the command once."
+     },
+     {
+      "name": "slot_id",
+      "json": "slotId",
+      "type": "string",
+      "description": "The slot."
+     }
+    ]
+   },
+   "response": {
+    "name": "RemoveConferenceSlotResponse",
+    "fullName": "schulkern.comm.v1.RemoveConferenceSlotResponse",
+    "description": "The slot is gone.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "slotId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"slotId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.ConferenceService/RemoveConferenceSlot"
+  },
+  {
+   "service": "PhoneListService",
+   "package": "schulkern.comm.v1",
+   "name": "GetPhoneList",
+   "path": "/api/v1/schulkern.comm.v1.PhoneListService/GetPhoneList",
+   "feature": "comm",
+   "summary": "The numbers shared with a class of the caller's children.",
+   "description": "The numbers shared with a class of the caller's children. Without a class the first one. PERMISSION_DENIED \"class\" for a class none of her children is in; INVALID_ARGUMENT \"class_id\". While the school offers no list, offered is false and nothing else is set.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.phones",
+    "row": "Class phone list",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "class",
+    "class_id"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetPhoneListRequest",
+    "fullName": "schulkern.comm.v1.GetPhoneListRequest",
+    "description": "Asks for the list of a class.",
+    "fields": [
+     {
+      "name": "class_id",
+      "json": "classId",
+      "type": "string",
+      "description": "The class; empty for the first one of the caller's children."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetPhoneListResponse",
+    "fullName": "schulkern.comm.v1.GetPhoneListResponse",
+    "description": "The list of a class.",
+    "fields": [
+     {
+      "name": "offered",
+      "json": "offered",
+      "type": "bool",
+      "description": "The school offers phone lists."
+     },
+     {
+      "name": "classes",
+      "json": "classes",
+      "type": "PhoneListClass[]",
+      "description": "The classes of the caller's children, each with their first names."
+     },
+     {
+      "name": "class_id",
+      "json": "classId",
+      "type": "string",
+      "description": "The class the entries are of."
+     },
+     {
+      "name": "entries",
+      "json": "entries",
+      "type": "PhoneListEntry[]",
+      "description": "The guardians who share a number, by child."
+     },
+     {
+      "name": "own_number",
+      "json": "ownNumber",
+      "type": "string",
+      "description": "The number the caller shares; empty for none."
+     }
+    ]
+   },
+   "example": {
+    "classId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"classId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.PhoneListService/GetPhoneList"
+  },
+  {
+   "service": "PhoneListService",
+   "package": "schulkern.comm.v1",
+   "name": "GetPhoneShare",
+   "path": "/api/v1/schulkern.comm.v1.PhoneListService/GetPhoneShare",
+   "feature": "comm",
+   "summary": "What the caller shares, and the numbers she could share.",
+   "description": "What the caller shares, and the numbers she could share. PERMISSION_DENIED for everyone but guardians.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.phones",
+    "row": "Class phone list",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetPhoneShareRequest",
+    "fullName": "schulkern.comm.v1.GetPhoneShareRequest",
+    "description": "Asks what the caller shares.",
+    "fields": []
+   },
+   "response": {
+    "name": "GetPhoneShareResponse",
+    "fullName": "schulkern.comm.v1.GetPhoneShareResponse",
+    "description": "What the caller shares.",
+    "fields": [
+     {
+      "name": "offered",
+      "json": "offered",
+      "type": "bool",
+      "description": "The school offers phone lists, and the caller is a guardian who may be on one; otherwise nothing else is set."
+     },
+     {
+      "name": "phones",
+      "json": "phones",
+      "type": "Phone[]",
+      "description": "Her numbers."
+     },
+     {
+      "name": "children",
+      "json": "children",
+      "type": "PhoneShareChild[]",
+      "description": "Her children, each with the number she shares with its class."
+     },
+     {
+      "name": "text_version",
+      "json": "textVersion",
+      "type": "int32",
+      "description": "The version of the text she agrees to, to send with a consent."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.PhoneListService/GetPhoneShare"
+  },
+  {
+   "service": "PhoneListService",
+   "package": "schulkern.comm.v1",
+   "name": "SetPhoneShare",
+   "path": "/api/v1/schulkern.comm.v1.PhoneListService/SetPhoneShare",
+   "feature": "comm",
+   "summary": "Shares one of the caller's numbers with the class of a child, or withdraws it: her row disappears from every open list at once.",
+   "description": "Shares one of the caller's numbers with the class of a child, or withdraws it: her row disappears from every open list at once. A consent is for this child and this number. INVALID_ARGUMENT \"kind\" for a number she does not have, \"student_id\"; PERMISSION_DENIED \"phone_list\" for a child she may not agree for; FAILED_PRECONDITION \"not_offered\" while the school offers no list; ABORTED \"stale\" when the text or the number changed since she read it. Withdrawing always works.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "comm.phones",
+    "row": "Class phone list",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "kind",
+    "student_id",
+    "phone_list",
+    "not_offered",
+    "stale"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SetPhoneShareRequest",
+    "fullName": "schulkern.comm.v1.SetPhoneShareRequest",
+    "description": "Shares or withdraws a number for one child.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID made by the client: the same key runs the command once."
+     },
+     {
+      "name": "kind",
+      "json": "kind",
+      "type": "PhoneKind",
+      "description": "The kind of the number; unspecified withdraws.",
+      "values": [
+       "PHONE_KIND_UNSPECIFIED",
+       "PHONE_KIND_MOBILE",
+       "PHONE_KIND_PRIVATE",
+       "PHONE_KIND_WORK"
+      ]
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The child."
+     },
+     {
+      "name": "text_version",
+      "json": "textVersion",
+      "type": "int32",
+      "description": "The version of the text she read (GetPhoneShareResponse); not needed to withdraw."
+     },
+     {
+      "name": "number",
+      "json": "number",
+      "type": "string",
+      "description": "The number she saw when she agreed, E.164: another one stored since is not shared; not needed to withdraw."
+     }
+    ]
+   },
+   "response": {
+    "name": "SetPhoneShareResponse",
+    "fullName": "schulkern.comm.v1.SetPhoneShareResponse",
+    "description": "Done. A number is never part of the answer, which is kept for a retry.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "kind": "\u003cone of: PHONE_KIND_MOBILE, PHONE_KIND_PRIVATE, PHONE_KIND_WORK\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "textVersion": "\u003cnumber\u003e",
+    "number": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"kind\":\"\u003cone of: PHONE_KIND_MOBILE, PHONE_KIND_PRIVATE, PHONE_KIND_WORK\u003e\",\"studentId\":\"\u003cid from a List... answer\u003e\",\"textVersion\":\"\u003cnumber\u003e\",\"number\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.comm.v1.PhoneListService/SetPhoneShare"
+  },
+  {
    "service": "AdapterService",
    "package": "schulkern.core.v1",
    "name": "ApplyRoster",
@@ -5459,10 +8211,11 @@
    "overridable": false,
    "warnings": false,
    "rights": {
-    "action": "override.requests",
+    "action": "override.decide",
     "row": "Override a soft rule",
     "roles": [
      "TEACHER",
+     "SECRETARY",
      "SCHOOL_ADMIN"
     ],
     "readOnly": false,
@@ -5552,10 +8305,11 @@
    "overridable": false,
    "warnings": false,
    "rights": {
-    "action": "override.requests",
+    "action": "override.decide",
     "row": "Override a soft rule",
     "roles": [
      "TEACHER",
+     "SECRETARY",
      "SCHOOL_ADMIN"
     ],
     "readOnly": true,

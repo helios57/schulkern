@@ -12,9 +12,10 @@ import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
 
-// Authorization (PROFILES §3, *Soft Rules and Their Owners*): the RPC rule lets teachers and the school admin
-// in (the matrix row); the service decides whose request: the owner of the rule (the coach of the day of the
-// student, the teachers of the offering) and always the school admin. Everyone else gets PERMISSION_DENIED.
+// Authorization (PROFILES §3, *Soft Rules and Their Owners*): the RPC rule lets teachers, the secretary and the school
+// admin in (the matrix row); the service decides whose request: the owner of the rule (the coach of the day of the
+// student, the teachers of the offering, the author of the event, who may be the secretary) and always the school
+// admin. Everyone else gets PERMISSION_DENIED.
 service OverrideService {
   // The open requests the caller owns (the school admin: all), oldest first; with decided = true the decided
   // ones of the last 30 days, newest first. student_id and target_id narrow the list to one student's plan or
@@ -57,6 +58,8 @@ enum OwnerRole {
   OWNER_ROLE_TEACHER = 2;
   // The school admin: the owner of the rule of a cancellation request, who decides every request besides the owners.
   OWNER_ROLE_SCHOOL_ADMIN = 3;
+  // The author of the event, a teacher or the office (a registration after the deadline, feature comm).
+  OWNER_ROLE_AUTHOR = 4;
 }
 
 // Asks for the override requests the caller may decide or has decided.
@@ -122,6 +125,38 @@ message OverrideRequest {
   bool decidable = 20;
   // The requester is the student herself (her own account asks).
   bool self = 21;
+  // The other people who asked for the same, each with her own message; they get the decision too.
+  repeated AlsoAsked also_asked = 22;
+  // The answers an open request changes, now and after it; empty for a request without questions.
+  repeated AnswerChange answers = 23;
+}
+
+// Another person who asked for the same.
+message AlsoAsked {
+  // First and last name.
+  string name = 1;
+  // Her message; empty for none.
+  string reason = 2;
+}
+
+// An answer to a yes/no question.
+enum AnswerValue {
+  // No answer.
+  ANSWER_VALUE_UNSPECIFIED = 0;
+  // Yes.
+  ANSWER_VALUE_YES = 1;
+  // No.
+  ANSWER_VALUE_NO = 2;
+}
+
+// One answer a request changes.
+message AnswerChange {
+  // The question, as its author wrote it.
+  string question = 1;
+  // The answer that holds now.
+  AnswerValue before = 2;
+  // The answer the request asks for.
+  AnswerValue after = 3;
 }
 
 // Asks to approve or decline one override request.

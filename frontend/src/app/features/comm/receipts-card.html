@@ -1,0 +1,47 @@
+<section class="sk-card sk-vstack" aria-labelledby="cm-read" data-e2e="comm.read">
+  <div class="sk-cluster">
+    <h2 class="sk-h3 sk-grow" id="cm-read">{{ i18n.t('comm.read') }}</h2>
+    <span class="sk-xs sk-muted sk-cluster"
+      ><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('comm.live') }}</span
+    >
+  </div>
+  <div class="sk-num sk-cm-count" role="status" data-e2e="comm.read.count">{{ counter() }}</div>
+  <ul class="sk-cm-homes" [attr.aria-label]="i18n.t('comm.read.households')">
+    @for (h of receipts().households; track $index) {
+      <li class="sk-cluster" data-e2e="comm.read.household">
+        <span class="sk-grow"
+          >{{ names(h) }} <span class="sk-xs sk-muted">{{ h.children.join(', ') }}</span></span
+        >
+        @if (h.readAt) {
+          <span skChip tone="ok"><sk-icon name="check" />{{ at(h.readAt) }}</span>
+        } @else if (h.guardians.length === 0) {
+          <span skChip data-e2e="comm.read.none">{{ i18n.t('comm.read.none') }}</span>
+        } @else {
+          <span skChip>{{ i18n.t('comm.read.unread') }}</span>
+        }
+      </li>
+    }
+  </ul>
+  @if (reminded()) {
+    <div class="sk-row sk-row--info sk-strong" role="status" data-e2e="comm.read.reminded">
+      <sk-icon name="check" /><span class="sk-grow">{{ reminded() }}</span>
+    </div>
+  } @else if (receipts().remindedAt) {
+    <p class="sk-sm sk-muted sk-m0" data-e2e="comm.read.last">
+      {{ i18n.t('comm.read.last', { at: at(receipts().remindedAt) }) }}
+    </p>
+  }
+  @if (open() && unread().length > 0) {
+    <div class="sk-notice-line" role="note">
+      <sk-icon name="bell" /><span data-e2e="comm.read.who">{{ who() }}</span>
+    </div>
+    @if (error(); as text) {
+      <p class="sk-error" role="alert" data-e2e="comm.read.error"><sk-icon name="alert" />{{ text }}</p>
+    }
+    <div class="sk-actions">
+      <button skButton variant="primary" [disabled]="busy()" (click)="remind()" data-e2e="comm.read.remind">
+        {{ i18n.t('comm.read.remind', { n: unread().length }) }}
+      </button>
+    </div>
+  }
+</section>

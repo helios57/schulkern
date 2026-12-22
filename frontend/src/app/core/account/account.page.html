@@ -233,6 +233,10 @@
     </div>
   </section>
 
+  @if (phonePanel(); as panel) {
+    <ng-container [ngComponentOutlet]="panel" />
+  }
+
   <sk-notification-choice />
 
   <sk-calendar-export [kind]="calendarKinds.student" />

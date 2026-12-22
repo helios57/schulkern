@@ -329,11 +329,16 @@ const ActionGridUnlock Action = "epochs.grid.unlock"
 // PROFILES §3 row "Catalog import", the school admin alone. The secretary, teachers and everyone else are denied.
 const ActionCatalogImport Action = "epochs.catalog.import"
 
-// ActionOverrideRequests is listing and deciding the requests to the owner of a soft rule (OverrideService, slice 2D.4): the
+// ActionOverrideRequests is a command that may become a request to the owner of a soft rule (slice 2D.4): the
 // PROFILES §3 rows "Override a soft rule" and *Soft Rules and Their Owners*, ◐ own coachees, offerings, ✓ school admin. The
 // RPC rule lets the teacher and the school admin in; the service decides whose request (PERMISSION_DENIED for a teacher who
 // does not own the rule). The secretary, students, guardians and everyone else are denied.
 const ActionOverrideRequests Action = "override.requests"
+
+// ActionRuleOwner is listing and deciding the requests to the owner of a soft rule (OverrideService): as ActionOverrideRequests, and the
+// secretary, who owns the deadline of an event she wrote (slice 8A.1; PROFILES §3, *Soft Rules and Their Owners*: "The event's author
+// (teacher or office)"). The service decides whose request, so she reads and decides her own ones only.
+const ActionRuleOwner Action = "override.decide"
 
 // ActionDaySheet is reading the day sheet *Blockzeiten* and the marks *nicht da* (DaySheetService GetDaySheet, ListNotThere and
 // GetDaySheetPdf, slice 2E.6): the PROFILES §3 row "Day sheet *Blockzeiten* (PDF)", R every teacher (ADR-27), ✓ secretary and school
@@ -377,6 +382,34 @@ const ActionSurveyAnswer Action = "epochs.surveys.answer"
 // ActionSurveyResults is reading the results of a closed survey (SurveyService ListSurveyResults and GetSurveyResults, slice 2H.1): the
 // PROFILES §3 row "Survey results after closing", ◐ own for a teacher (the service decides), ✓ school admin.
 const ActionSurveyResults Action = "epochs.surveys.results"
+
+// ActionAnnouncementsRead is reading the announcements of the school (feature comm, AnnouncementService, slice 8A.1): the PROFILES §3
+// row "Announcements", R guardians (information-only ones included), students and the staff who send. Which ones a person reads is
+// decided in the service from her relations. The kitchen, the bus, care, finance and the DPO are denied.
+const ActionAnnouncementsRead Action = "comm.announcements.read"
+
+// ActionAnnouncementsWrite is writing, changing and cancelling announcements and reading their registrations (slice 8A.1): the same row,
+// ◐ send for a teacher (her class, her coachees), ✓ secretary and school admin; the service keeps to the author and the school admin.
+const ActionAnnouncementsWrite Action = "comm.announcements.write"
+
+// ActionEventRegister is registering a child for an event (slice 8A.1): the row "Register a child for an event, answer its options",
+// ◐ own children with custody for a guardian (the service checks the child); everyone else is denied.
+const ActionEventRegister Action = "comm.events.register"
+
+// ActionConferenceBook is booking a conference with a teacher (feature comm, ConferenceService, slice 8A.6): the PROFILES §3 row
+// "Conference booking", ◐ guardians for their own children (the service keeps out an information-only one).
+const ActionConferenceBook Action = "comm.conferences.book"
+
+// ActionConferenceKeep is offering slots, entering and cancelling them (slice 8A.6): the same row, ◐ a teacher her own ones, ✓ the
+// secretary and the school admin.
+const ActionConferenceKeep Action = "comm.conferences.keep"
+
+// ActionConferenceCancel is cancelling a conference: a guardian signs herself off, the teacher and the office cancel it for her.
+const ActionConferenceCancel Action = "comm.conferences.cancel"
+
+// ActionPhoneList is reading the phone list of a class and sharing the own number (feature comm, PhoneListService, slice 8A.10): the
+// PROFILES §3 row "Class phone list", ◐ guardians for the classes of their own children (the service keeps out an information-only one).
+const ActionPhoneList Action = "comm.phones"
 
 // NotThereFacts are the relationship facts that decide whether a teacher marks one student: she teaches an offering the student
 // is confirmed in during the epoch of the date, or she is the student's coach (also as her deputy) on the date.
@@ -430,7 +463,7 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleStudentOS) != 0
 	case ActionSurveyResults:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
-	case ActionGridUnlock:
+	case ActionGridUnlock, ActionRuleOwner:
 		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionDaySheet, ActionNotThere:
 		return s.Roles&(RoleTeacher|Office) != 0
@@ -444,7 +477,13 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionScheduleRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
-	case ActionScheduleRequest:
+	case ActionAnnouncementsRead:
+		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
+	case ActionConferenceCancel:
+		return s.Roles&(RoleGuardian|RoleTeacher|Office) != 0
+	case ActionAnnouncementsWrite, ActionConferenceKeep:
+		return s.Roles&(RoleTeacher|Office) != 0
+	case ActionEventRegister, ActionConferenceBook, ActionPhoneList, ActionScheduleRequest:
 		return s.Roles.Has(RoleGuardian)
 	}
 	return false
