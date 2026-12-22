@@ -484,6 +484,17 @@ test.describe('UJ-16 coaching appointments of the coach', () => {
     await lukas.getByTestId('coach.filter.nocoaching').click();
     await expect(lukas.getByTestId('coach.row')).toHaveCount(10);
     await expect(row(lukas, 'Mael Wyss').getByTestId('coach.row.nocoaching')).toHaveCount(0);
+    // A ticked coachee stays in the filtered list, so nobody is saved unseen.
+    await lukas.getByTestId('coach.select').click();
+    const picks = lukas.getByTestId('coach.select.row');
+    await picks.filter({ hasText: 'Mael Wyss' }).getByTestId('coach.select.box').check();
+    await lukas.getByTestId('coach.filter.nocoaching').click();
+    await expect(picks).toHaveCount(10);
+    await expect(picks.filter({ hasText: 'Mael Wyss' }).getByTestId('coach.select.box')).toBeChecked();
+    await lukas.getByTestId('coach.select.cancel').click();
+    await expect(lukas.getByTestId('coach.row')).toHaveCount(9);
+    await expect(row(lukas, 'Mael Wyss')).toHaveCount(0);
+    await lukas.getByTestId('coach.filter.nocoaching').click();
     await shot('UJ-16.S59', 'CoachPlans', lukas);
   });
 

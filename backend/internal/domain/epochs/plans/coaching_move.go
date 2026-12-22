@@ -10,6 +10,10 @@ import (
 	"slices"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/core/events"
@@ -25,6 +29,17 @@ func leaveOldCoaches(ctx context.Context, tx people.Querier, now time.Time, stud
 		return errors.New("plans: a coach move runs in a transaction")
 	}
 	today := catalog.Day(now)
+	// The students' rows, then the appointments, each in one order: the lock order of a save (lockAppointment). A save that checked
+	// the old coach commits before the appointments are read here, a later one waits and then finds the new coach.
+	if err := people.LockStudents(ctx, db, students); err != nil {
+		return err
+	}
+	if _, err := db.Exec(ctx, `
+		SELECT 1 FROM coaching_appointments a WHERE a.coach_user_id = ANY($2::uuid[]) AND EXISTS (SELECT 1 FROM coaching_appointment_students x
+		       WHERE x.appointment_id = a.appointment_id AND x.student_id = ANY($1::uuid[]))
+		ORDER BY a.appointment_id FOR UPDATE`, students, coaches); err != nil {
+		return err
+	}
 	for _, s := range students {
 		list, err := loadAppts(ctx, db, `EXISTS (SELECT 1 FROM coaching_appointment_students x WHERE x.appointment_id = a.appointment_id AND x.student_id = $1::uuid)
 			AND a.coach_user_id = ANY($3::uuid[]) AND a.coach_user_id IS DISTINCT FROM `+catalog.CoachSQL("$1::uuid", "$2::date")+`
@@ -86,4 +101,36 @@ func appointmentMoved(ctx context.Context, tx execQuerier, now time.Time, a *app
 	}
 	payload, _ := proto.Marshal(&epochsv1.CoachingAppointmentChanged{AppointmentId: a.id})
 	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: CoachingEventType, EntityID: a.id, RowVersion: now.UnixMicro(), Payload: payload})
+}
+
+// errRegrouped aborts a save whose appointment got another student while it waited: its transaction runs again from the start
+// (catalog.Retried), because locking that student now would break the lock order.
+var errRegrouped = &pgconn.PgError{Code: "40001", Message: "the students of the appointment changed"}
+
+// lockAppointment locks the students of a stored appointment and the students of the request, then the appointment, and reads it.
+// A coach move takes the same locks in the same order, so neither waits for the other in a circle.
+func lockAppointment(ctx context.Context, tx querier, id string, students []string) (*appt, error) {
+	rows, err := tx.Query(ctx, `SELECT student_id::text FROM coaching_appointment_students WHERE appointment_id = $1::uuid`, id)
+	if err != nil {
+		return nil, err
+	}
+	held, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	held = append(held, students...)
+	if err := people.LockStudents(ctx, tx, held); err != nil {
+		return nil, err
+	}
+	found, err := loadAppts(ctx, tx, `a.appointment_id = $1::uuid`, true, id)
+	if err != nil {
+		return nil, err
+	}
+	if len(found) == 0 {
+		return nil, status.Error(codes.NotFound, "appointment")
+	}
+	if slices.ContainsFunc(found[0].students, func(s string) bool { return !slices.Contains(held, s) }) {
+		return nil, errRegrouped
+	}
+	return found[0], nil
 }

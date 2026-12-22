@@ -104,25 +104,31 @@ func TestCoaching_changeFromADay(t *testing.T) {
 		c.told(plans.KindCoachingRemoved, c.noraUser) != 1 {
 		t.Errorf("no day left: %v", err)
 	}
-	// Carried on from 12.11. at another time: the ended one keeps its last day.
-	on := weekly("", "15:00", "15:30", c.nora)
-	on.Id = changed.Appointment.Id
+	// One that ends in mid-week (Fri 13.11.) carried on from 12.11. at another time: it keeps its last day.
+	short := weekly("", "15:00", "15:30", c.nora)
+	short.FirstDay, short.LastDay = cday(2026, 11, 3), cday(2026, 11, 13)
+	ending, err := c.save(c.lukas, short, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	on := weekly("", "16:00", "16:30", c.nora)
+	on.Id = ending.Appointment.Id
 	if got, err := c.svc.SaveCoachingAppointment(c.lukas, &epochsv1.SaveCoachingAppointmentRequest{IdempotencyKey: key(), Appointment: on, FromDay: cday(2026, 11, 12)}); err != nil || got.Appointment.FirstDay.GetDay() != 17 {
 		t.Errorf("carried on: %v %v", got, err)
 	}
-	if _, last, _ := c.period(changed.Appointment.Id); last != "2026-11-16" {
+	if _, last, _ := c.period(ending.Appointment.Id); last != "2026-11-13" {
 		t.Errorf("the ended one now ends on %s", last)
 	}
-	// A day before the current week is refused (the past stays); without a day the appointment goes whole.
+	// A day before the current week is refused (the past stays), and so is a removal of one that has no day left from today on.
 	if _, err := c.svc.DeleteCoachingAppointment(c.lukas, &epochsv1.DeleteCoachingAppointmentRequest{AppointmentId: ended, IdempotencyKey: key(), FromDay: cday(2026, 10, 20)}); code(err) != codes.InvalidArgument {
 		t.Errorf("before the week: %v", err)
 	}
 	if _, err := c.svc.SaveCoachingAppointment(c.lukas, &epochsv1.SaveCoachingAppointmentRequest{IdempotencyKey: key(), Appointment: moved, FromDay: cday(2026, 10, 20)}); code(err) != codes.InvalidArgument {
 		t.Errorf("save before the week: %v", err)
 	}
-	if _, err := c.svc.DeleteCoachingAppointment(c.lukas, &epochsv1.DeleteCoachingAppointmentRequest{AppointmentId: ended, IdempotencyKey: key()}); err != nil ||
-		c.count(`SELECT count(*)::integer FROM coaching_appointments WHERE appointment_id = $1::uuid`, ended) != 0 {
-		t.Errorf("whole: %v", err)
+	if _, err := c.svc.DeleteCoachingAppointment(c.lukas, &epochsv1.DeleteCoachingAppointmentRequest{AppointmentId: ended, IdempotencyKey: key()}); code(err) != codes.InvalidArgument ||
+		c.count(`SELECT count(*)::integer FROM coaching_appointments WHERE appointment_id = $1::uuid`, ended) != 1 {
+		t.Errorf("no day left from today on: %v", err)
 	}
 	if _, err := c.svc.DeleteCoachingAppointment(c.lukas, &epochsv1.DeleteCoachingAppointmentRequest{AppointmentId: changed.Appointment.Id, IdempotencyKey: key(), FromDay: cday(2028, 1, 4)}); code(err) != codes.InvalidArgument {
 		t.Errorf("after the last day: %v", err)

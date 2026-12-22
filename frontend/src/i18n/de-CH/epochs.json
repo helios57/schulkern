@@ -875,5 +875,7 @@
   "coaching.error.failed": "Das hat nicht geklappt. Bitte noch einmal versuchen.",
   "coach.row.nocoaching": "Coaching nicht eingetragen",
   "coach.filter.nocoaching": "ohne Coaching ({n})",
-  "coach.select.coaching": "Coaching eintragen ({n})"
+  "coach.select.coaching": "Coaching eintragen ({n})",
+  "coach.filter.empty": "Alle Coachees haben ein Coaching.",
+  "coach.select.coaches": "Die ausgewählten Coachees haben verschiedene Coaches."
 }

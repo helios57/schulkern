@@ -75,6 +75,8 @@ export interface Coachee {
    * eingetragen*, filter *ohne Coaching*; slice 2F.9e, REQ-CUST-ACAD-054).
    */
   coachingMissing: boolean;
+  /** The grid takes coaching appointments (*Coaching-Termine* on): the list offers *Coaching eintragen* for the chosen coachees only then. */
+  coachingEnabled: boolean;
 }
 
 /** Asks for the caller's coachees with the state of their plan for one epoch. */
@@ -449,6 +451,7 @@ function createBaseCoachee(): Coachee {
     targetIndividual: false,
     gridId: "",
     coachingMissing: false,
+    coachingEnabled: false,
   };
 }
 
@@ -504,6 +507,9 @@ export const Coachee: MessageFns<Coachee> = {
     }
     if (message.coachingMissing !== false) {
       writer.uint32(136).bool(message.coachingMissing);
+    }
+    if (message.coachingEnabled !== false) {
+      writer.uint32(144).bool(message.coachingEnabled);
     }
     return writer;
   },
@@ -657,6 +663,14 @@ export const Coachee: MessageFns<Coachee> = {
             message.coachingMissing = reader.bool();
             continue;
           }
+          case 18: {
+            if (tag !== 144) {
+              break;
+            }
+
+            message.coachingEnabled = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -738,6 +752,11 @@ export const Coachee: MessageFns<Coachee> = {
         : isSet(object.coaching_missing)
         ? globalThis.Boolean(object.coaching_missing)
         : false,
+      coachingEnabled: isSet(object.coachingEnabled)
+        ? globalThis.Boolean(object.coachingEnabled)
+        : isSet(object.coaching_enabled)
+        ? globalThis.Boolean(object.coaching_enabled)
+        : false,
     };
   },
 
@@ -794,6 +813,9 @@ export const Coachee: MessageFns<Coachee> = {
     if (message.coachingMissing !== false) {
       obj.coachingMissing = message.coachingMissing;
     }
+    if (message.coachingEnabled !== false) {
+      obj.coachingEnabled = message.coachingEnabled;
+    }
     return obj;
   },
 
@@ -819,6 +841,7 @@ export const Coachee: MessageFns<Coachee> = {
     message.targetIndividual = object.targetIndividual ?? false;
     message.gridId = object.gridId ?? "";
     message.coachingMissing = object.coachingMissing ?? false;
+    message.coachingEnabled = object.coachingEnabled ?? false;
     return message;
   },
 };

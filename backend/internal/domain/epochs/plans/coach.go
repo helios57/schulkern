@@ -216,7 +216,7 @@ func (c *CoachService) coacheesOf(ctx context.Context, coach, epoch string, now 
 	return out, c.coachingOf(ctx, now, out)
 }
 
-// coachingOf fills the grid of each coachee and whether she has no coaching yet (slice 2F.9e, REQ-CUST-ACAD-054): her grid takes
+// coachingOf fills the grid of each coachee, whether it takes appointments and whether she has no coaching yet (slice 2F.9e, REQ-CUST-ACAD-054): her grid takes
 // appointments and none of them has a day from the current week on.
 func (c *CoachService) coachingOf(ctx context.Context, now time.Time, list []*epochsv1.Coachee) error {
 	if len(list) == 0 {
@@ -264,7 +264,7 @@ func (c *CoachService) coachingOf(ctx context.Context, now time.Time, list []*ep
 		}
 	}
 	for _, x := range list {
-		x.GridId = grids[x.StudentId].grid
+		x.GridId, x.CoachingEnabled = grids[x.StudentId].grid, grids[x.StudentId].on
 		x.CoachingMissing = grids[x.StudentId].on && !has[x.StudentId]
 	}
 	return nil

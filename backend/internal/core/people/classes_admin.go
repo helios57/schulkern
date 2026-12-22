@@ -338,7 +338,14 @@ type coachee struct{ id, name, userID string }
 
 // coacheesOfClass returns the students of the class (now or from a later day on) without an own coach: the class teacher is theirs.
 func coacheesOfClass(ctx context.Context, db Querier, classID string, today time.Time) ([]coachee, error) {
-	// Lock every enrolment of the class first, in the order of MoveCoachees, and read them in a second statement: a move of a
+	// The students first (LockStudents); the class's row is held, so no other student joins meanwhile.
+	if err := lockRows(ctx, db, `
+		SELECT 1 FROM students WHERE student_id IN (SELECT e.student_id FROM student_enrollments e
+		       WHERE e.class_id = $1::uuid AND e.active_period && daterange($2::date, NULL))
+		ORDER BY student_id FOR NO KEY UPDATE`, classID, today.Format(time.DateOnly)); err != nil {
+		return nil, fmt.Errorf("people: locking the class's students: %w", err)
+	}
+	// Then lock every enrolment of the class, in the order of MoveCoachees, and read them in a second statement: a move of a
 	// coachee (which gives or takes her own coach) that is still running is waited for, and the list then shows the coach it set.
 	if err := lockRows(ctx, db, `
 		SELECT 1 FROM student_enrollments e

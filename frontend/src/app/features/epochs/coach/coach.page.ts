@@ -166,9 +166,11 @@ export class CoachPage {
   /** *ohne Coaching*: only the coachees whose grid takes coaching appointments and who have none yet (slice 2F.9e). */
   protected readonly withoutCoaching = signal(false);
   protected readonly missing = computed(() => this.all().filter((c) => c.coachingMissing).length);
-  /** The coachees the list shows (the filter *ohne Coaching* applies). */
+  /** The coachees the list shows: the filter *ohne Coaching* applies, but a ticked one stays in sight while *Auswählen* is on. */
   protected readonly coachees = computed(() =>
-    this.withoutCoaching() ? this.all().filter((c) => c.coachingMissing) : this.all(),
+    this.withoutCoaching()
+      ? this.all().filter((c) => c.coachingMissing || (this.selecting() && this.picked().has(c.studentId)))
+      : this.all(),
   );
   /** The coaches she stands in for today with their coachees (slice 2D.19): *In Stellvertretung für … · bis …*. */
   protected readonly deputyFor = computed(() => this.list()?.deputyFor ?? []);
@@ -182,16 +184,22 @@ export class CoachPage {
   protected readonly selecting = signal(false);
   protected readonly picked = signal<ReadonlySet<string>>(new Set());
   protected readonly unlocking = signal(false);
-  /** The coachees ticked, in the order of the list; the filter *ohne Coaching* hides a ticked one but never drops her. */
+  /** The coachees ticked, in the order of the lists: her own, then those of the coaches she stands in for; each with her coach
+   * (empty for the caller). */
+  private readonly pickedCoachees = computed(() =>
+    [
+      ...this.all().map((c) => ({ c, coach: '' })),
+      ...this.deputyFor().flatMap((d) => d.coachees.map((c) => ({ c, coach: d.coachUserId }))),
+    ].filter((x) => this.picked().has(x.c.studentId)),
+  );
   protected readonly pickedStudents = computed<UnlockStudent[]>(() =>
-    this.all()
-      .filter((c) => this.picked().has(c.studentId))
-      .map((c) => ({ id: c.studentId, name: c.name, className: c.className })),
+    this.pickedCoachees().map(({ c }) => ({ id: c.studentId, name: c.name, className: c.className })),
   );
   /** Unlocking is for the current school year only. */
   protected readonly canSelect = computed(() => {
     const id = this.list()?.epoch?.id;
-    return this.all().length > 0 && !!this.epochs().find((c) => c.epoch?.id === id)?.currentYear;
+    const some = this.all().length > 0 || this.deputyFor().some((d) => d.coachees.length > 0);
+    return some && !!this.epochs().find((c) => c.epoch?.id === id)?.currentYear;
   });
   protected readonly over = computed(() => {
     const e = this.list()?.epoch;
@@ -505,13 +513,15 @@ export class CoachPage {
 
   /** The one grid of the ticked coachees; empty for none or for several (no *Coaching eintragen*, `coaching_mixed_grids`). */
   protected readonly pickedGrid = computed(() => {
-    const grids = new Set(
-      this.all()
-        .filter((c) => this.picked().has(c.studentId))
-        .map((c) => c.gridId),
-    );
+    const grids = new Set(this.pickedCoachees().map(({ c }) => c.gridId));
     return grids.size === 1 ? [...grids][0] : '';
   });
+  /** The ticked coachees have several coaches (her own and those of a coach she stands in for): an appointment has one coach. */
+  protected readonly mixedCoaches = computed(() => new Set(this.pickedCoachees().map((x) => x.coach)).size > 1);
+  /** *Coaching eintragen (n)*: one grid, whose *Coaching-Termine* are on, and one coach. */
+  protected readonly canCoachMany = computed(
+    () => !!this.pickedGrid() && !this.mixedCoaches() && this.pickedCoachees().every(({ c }) => c.coachingEnabled),
+  );
   protected readonly pickedIds = computed(() => this.pickedStudents().map((s) => s.id));
   protected readonly pickedNames = computed(() => this.pickedStudents().map((s) => s.name));
   protected readonly mixedGrids = computed(() => this.picked().size > 1 && !this.pickedGrid());

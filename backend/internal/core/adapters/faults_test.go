@@ -156,12 +156,12 @@ func TestRun_everyFailedStatementStopsIt(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	everyStatementFails(t, "commit", pool, func(tx pgx.Tx) error { _, err := applyRun(ctx, tx, id, actor, "", keys, now, today); return err })
+	everyStatementFails(t, "commit", pool, func(tx pgx.Tx) error { _, err := applyRun(ctx, tx, id, actor, "", keys, nil, now, today); return err })
 	s := &Service{}
 	everyStatementFails(t, "read", pool, func(tx pgx.Tx) error { _, err := s.load(ctx, tx, id); return err })
 
 	// The run commits once nothing fails, and what it wrote is there.
-	if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { _, err := applyRun(ctx, tx, id, actor, "", keys, now, today); return err }); err != nil {
+	if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { _, err := applyRun(ctx, tx, id, actor, "", keys, nil, now, today); return err }); err != nil {
 		t.Fatal(err)
 	}
 	run, err := s.load(ctx, pool, id)

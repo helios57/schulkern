@@ -82,7 +82,7 @@
               >
                 {{ i18n.t('epochs.unlockMany.open', { n: picked().size }) }}
               </button>
-              @if (pickedGrid()) {
+              @if (canCoachMany()) {
                 <button
                   skButton
                   variant="primary"
@@ -102,8 +102,10 @@
         }
         @if (selecting() && mixedGrids()) {
           <p class="sk-sm sk-muted" data-e2e="coach.select.mixed">{{ i18n.t('plan.coaching.error.grids') }}</p>
+        } @else if (selecting() && mixedCoaches()) {
+          <p class="sk-sm sk-muted" data-e2e="coach.select.coaches">{{ i18n.t('epochs.coach.select.coaches') }}</p>
         }
-        @if (selecting() && coachingMany()) {
+        @if (selecting() && coachingMany() && canCoachMany()) {
           <sk-coaching-form
             [studentIds]="pickedIds()"
             [studentNames]="pickedNames()"
@@ -121,25 +123,13 @@
             data-e2e="coach.unlockMany"
           />
         }
+        @if (withoutCoaching() && all().length > 0 && coachees().length === 0) {
+          <p class="sk-sm sk-muted" data-e2e="coach.filter.empty">{{ i18n.t('epochs.coach.filter.empty') }}</p>
+        }
         <ul class="sk-co-rows">
           @for (c of coachees(); track c.studentId) {
             <li>
-              @if (selecting()) {
-                <label class="sk-check" data-e2e="coach.select.row" [attr.data-student]="c.studentId">
-                  <input
-                    type="checkbox"
-                    [checked]="picked().has(c.studentId)"
-                    (change)="toggle(c)"
-                    data-e2e="coach.select.box"
-                  />
-                  <span
-                    ><span class="sk-strong" data-e2e="coach.select.name">{{ c.name }}</span>
-                    <span class="sk-xs sk-muted"> {{ c.className }}</span></span
-                  >
-                </label>
-              } @else {
-                <ng-container *ngTemplateOutlet="coacheeRow; context: { $implicit: c }" />
-              }
+              <ng-container *ngTemplateOutlet="selecting() ? pickRow : coacheeRow; context: { $implicit: c }" />
             </li>
           }
         </ul>
@@ -149,7 +139,7 @@
             <ul class="sk-co-rows">
               @for (c of dep.coachees; track c.studentId) {
                 <li>
-                  <ng-container *ngTemplateOutlet="coacheeRow; context: { $implicit: c }" />
+                  <ng-container *ngTemplateOutlet="selecting() ? pickRow : coacheeRow; context: { $implicit: c }" />
                 </li>
               }
             </ul>
@@ -728,6 +718,17 @@
     </div>
   </div>
 }
+
+<!-- *Auswählen*: one coachee with a box, the own coachees and those of a coach she stands in for (slices 2D.18, 2F.9e). -->
+<ng-template #pickRow let-c>
+  <label class="sk-check" data-e2e="coach.select.row" [attr.data-student]="c.studentId">
+    <input type="checkbox" [checked]="picked().has(c.studentId)" (change)="toggle(c)" data-e2e="coach.select.box" />
+    <span
+      ><span class="sk-strong" data-e2e="coach.select.name">{{ c.name }}</span>
+      <span class="sk-xs sk-muted"> {{ c.className }}</span></span
+    >
+  </label>
+</ng-template>
 
 <!-- One coachee's row: the own coachees and those of a coach she stands in for (slice 2D.19). -->
 <ng-template #coacheeRow let-c>

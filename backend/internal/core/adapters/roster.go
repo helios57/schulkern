@@ -180,6 +180,15 @@ func readSnapshot(ctx context.Context, db people.TxDB, today time.Time, lock boo
 			return nil, fmt.Errorf("adapters: reading classes: %w", err)
 		}
 	}
+	if lock {
+		// Also the students the school entered itself: a new class teacher changes their coach too (people.LockStudents).
+		if _, err := db.Exec(ctx, `
+			SELECT 1 FROM students s WHERE s.external_source = $1 OR EXISTS (SELECT 1 FROM student_enrollments e
+			       WHERE e.student_id = s.student_id AND e.active_period && daterange($2::date, NULL))
+			ORDER BY s.student_id FOR NO KEY UPDATE`, people.SourceRoster, day); err != nil {
+			return nil, fmt.Errorf("adapters: locking the students: %w", err)
+		}
+	}
 	// The students first, in the order of their IDs: the lock order of every change of a student
 	// (people.UpdateStudent, people.WriteFromSource), then their corrections.
 	rows, err := db.Query(ctx, `

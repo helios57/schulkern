@@ -116,6 +116,8 @@ message Coachee {
   // The grid takes coaching appointments and the coachee has none from the current week to the end of the school year (*Coaching nicht
   // eingetragen*, filter *ohne Coaching*; slice 2F.9e, REQ-CUST-ACAD-054).
   bool coaching_missing = 17;
+  // The grid takes coaching appointments (*Coaching-Termine* on): the list offers *Coaching eintragen* for the chosen coachees only then.
+  bool coaching_enabled = 18;
 }
 
 // Asks for the caller's coachees with the state of their plan for one epoch.
