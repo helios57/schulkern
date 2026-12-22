@@ -252,7 +252,11 @@ func (s *Service) ListCalendarFeeds(ctx context.Context, _ *accountv1.ListCalend
 	}); err != nil {
 		return nil, s.internal("listing the feeds")
 	}
-	out := &accountv1.ListCalendarFeedsResponse{}
+	demo, err := s.isDemo(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	out := &accountv1.ListCalendarFeedsResponse{Demo: demo}
 	today := day(s.clock.Now())
 	for _, k := range kinds {
 		sc, err := s.scopeOf(ctx, today, p.UserID, p.Roles, k)
@@ -299,13 +303,21 @@ func hashOf(token string) []byte {
 	return h[:]
 }
 
+// isDemo tells whether the call comes from a demo visitor's session.
+func (s *Service) isDemo(ctx context.Context, p session.Principal) (demo bool, err error) {
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM auth_sessions WHERE session_id = NULLIF($1, '')::uuid AND method = 'DEMO')`,
+		p.SessionID).Scan(&demo); err != nil {
+		return false, s.internal("reading the session")
+	}
+	return demo, nil
+}
+
 // notDemo refuses a link to the session of a demo visitor (FAILED_PRECONDITION "demo"): the visitors share the persona's account, so
 // one would renew the link another one uses.
 func (s *Service) notDemo(ctx context.Context, p session.Principal) error {
-	var demo bool
-	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM auth_sessions WHERE session_id = NULLIF($1, '')::uuid AND method = 'DEMO')`,
-		p.SessionID).Scan(&demo); err != nil {
-		return s.internal("reading the session")
+	demo, err := s.isDemo(ctx, p)
+	if err != nil {
+		return err
 	}
 	if demo {
 		return status.Error(codes.FailedPrecondition, "demo")

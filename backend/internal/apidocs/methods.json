@@ -1233,6 +1233,12 @@
       "json": "feeds",
       "type": "CalendarFeed[]",
       "description": "One entry per kind the caller has, in the order student, family, teacher."
+     },
+     {
+      "name": "demo",
+      "json": "demo",
+      "type": "bool",
+      "description": "The caller is a visitor of a demo instance: she shares the account with the others and gets no link, so CreateCalendarFeed and RenewCalendarFeed refuse her (\"demo\"). The one-time file stays open to her."
      }
     ]
    },

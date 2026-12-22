@@ -398,6 +398,11 @@ func TestFeed_aDemoVisitorHasNoLink(t *testing.T) {
 			t.Fatalf("%s in a demo session: %v", what, err)
 		}
 	}
+	for ctx, want := range map[context.Context]bool{demo: true, s.as(student): false} {
+		if got, err := s.svc.ListCalendarFeeds(ctx, &accountv1.ListCalendarFeedsRequest{}); err != nil || got.Demo != want || len(got.Feeds) != 1 {
+			t.Fatalf("the list says demo %v: %v %v", want, got, err)
+		}
+	}
 	_, err := s.svc.CreateCalendarFeed(demo, &accountv1.CreateCalendarFeedRequest{Kind: kind})
 	refused("a new link", err)
 	made, err := s.svc.CreateCalendarFeed(s.as(student), &accountv1.CreateCalendarFeedRequest{Kind: kind})
@@ -416,5 +421,8 @@ func TestFeed_aDemoVisitorHasNoLink(t *testing.T) {
 	s.exec(`ALTER TABLE auth_sessions RENAME TO gone_auth_sessions`)
 	if _, err := s.svc.RenewCalendarFeed(s.as(student), &accountv1.RenewCalendarFeedRequest{Kind: kind}); code(err) != codes.Internal {
 		t.Fatalf("without the sessions: %v", err)
+	}
+	if _, err := s.svc.ListCalendarFeeds(s.as(student), &accountv1.ListCalendarFeedsRequest{}); code(err) != codes.Internal {
+		t.Fatalf("the list without the sessions: %v", err)
 	}
 }

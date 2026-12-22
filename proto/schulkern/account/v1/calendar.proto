@@ -68,6 +68,9 @@ message ListCalendarFeedsRequest {}
 message ListCalendarFeedsResponse {
   // One entry per kind the caller has, in the order student, family, teacher.
   repeated CalendarFeed feeds = 1;
+  // The caller is a visitor of a demo instance: she shares the account with the others and gets no link, so CreateCalendarFeed
+  // and RenewCalendarFeed refuse her ("demo"). The one-time file stays open to her.
+  bool demo = 2;
 }
 
 // Asks for the file of one calendar.

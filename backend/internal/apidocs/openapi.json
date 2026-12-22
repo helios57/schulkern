@@ -401,6 +401,10 @@
       "schulkern.account.v1.ListCalendarFeedsResponse": {
         "description": "The caller's calendars.",
         "properties": {
+          "demo": {
+            "description": "The caller is a visitor of a demo instance: she shares the account with the others and gets no link, so CreateCalendarFeed and RenewCalendarFeed refuse her (\"demo\"). The one-time file stays open to her.",
+            "type": "boolean"
+          },
           "feeds": {
             "description": "One entry per kind the caller has, in the order student, family, teacher.",
             "items": {

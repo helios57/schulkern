@@ -197,7 +197,10 @@ func (*ListCalendarFeedsRequest) Descriptor() ([]byte, []int) {
 type ListCalendarFeedsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// One entry per kind the caller has, in the order student, family, teacher.
-	Feeds         []*CalendarFeed `protobuf:"bytes,1,rep,name=feeds,proto3" json:"feeds,omitempty"`
+	Feeds []*CalendarFeed `protobuf:"bytes,1,rep,name=feeds,proto3" json:"feeds,omitempty"`
+	// The caller is a visitor of a demo instance: she shares the account with the others and gets no link, so CreateCalendarFeed
+	// and RenewCalendarFeed refuse her ("demo"). The one-time file stays open to her.
+	Demo          bool `protobuf:"varint,2,opt,name=demo,proto3" json:"demo,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -237,6 +240,13 @@ func (x *ListCalendarFeedsResponse) GetFeeds() []*CalendarFeed {
 		return x.Feeds
 	}
 	return nil
+}
+
+func (x *ListCalendarFeedsResponse) GetDemo() bool {
+	if x != nil {
+		return x.Demo
+	}
+	return false
 }
 
 // Asks for the file of one calendar.
@@ -570,9 +580,10 @@ const file_schulkern_account_v1_calendar_proto_rawDesc = "" +
 	"\x06active\x18\x02 \x01(\bR\x06active\x120\n" +
 	"\x05since\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x12\x1a\n" +
 	"\bchildren\x18\x04 \x03(\tR\bchildren\"\x1a\n" +
-	"\x18ListCalendarFeedsRequest\"U\n" +
+	"\x18ListCalendarFeedsRequest\"i\n" +
 	"\x19ListCalendarFeedsResponse\x128\n" +
-	"\x05feeds\x18\x01 \x03(\v2\".schulkern.account.v1.CalendarFeedR\x05feeds\"O\n" +
+	"\x05feeds\x18\x01 \x03(\v2\".schulkern.account.v1.CalendarFeedR\x05feeds\x12\x12\n" +
+	"\x04demo\x18\x02 \x01(\bR\x04demo\"O\n" +
 	"\x15ExportCalendarRequest\x126\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\".schulkern.account.v1.CalendarKindR\x04kind\"\x84\x01\n" +
 	"\x16ExportCalendarResponse\x12\x1b\n" +

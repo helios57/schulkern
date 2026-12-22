@@ -6,6 +6,7 @@ import {
   CalendarKind,
   CalendarServiceDefinition,
   ExportCalendarResponse,
+  ListCalendarFeedsResponse,
 } from '../../../gen/schulkern/account/v1/calendar';
 
 /** The own calendar file and subscription links (CalendarService, slice 2E.2; boards MyWeek, TeacherWeek, Account). */
@@ -14,10 +15,9 @@ export class CalendarApi {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly service = CalendarServiceDefinition;
 
-  /** The calendars the person has, with whether a subscription link exists. */
-  async list(): Promise<readonly CalendarFeed[]> {
-    return (await firstValueFrom(this.transport.request(this.service, this.service.methods.listCalendarFeeds, {})))
-      .feeds;
+  /** The calendars the person has, with whether a subscription link exists, and whether she is a demo visitor (no links). */
+  list(): Promise<ListCalendarFeedsResponse> {
+    return firstValueFrom(this.transport.request(this.service, this.service.methods.listCalendarFeeds, {}));
   }
 
   /** The one-time file of today's state. */

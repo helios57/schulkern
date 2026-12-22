@@ -7,7 +7,6 @@ import { zurichDay } from '../format/zurich-time';
 import { I18n } from '../i18n/i18n';
 import { accountDictionary } from './account.i18n';
 import { CalendarApi } from './calendar.api';
-import { isDemoRefusal } from './notification-choice';
 
 /** The id of a section's heading per kind, so the three boards can have several sections on one page. */
 const KIND_NAME: Readonly<Record<number, string>> = {
@@ -41,7 +40,7 @@ export class CalendarExport implements OnInit {
   protected readonly link = signal('');
   protected readonly status = signal('');
   protected readonly failed = signal(false);
-  /** A demo visitor asked for a link: the visitors share the persona's account, so there is none (REQ-TECH-QA-012). */
+  /** A demo visitor: the visitors share the persona's account, so she gets no link (REQ-TECH-QA-012). */
   protected readonly demo = signal(false);
   protected readonly busy = signal(false);
 
@@ -73,7 +72,9 @@ export class CalendarExport implements OnInit {
   private async load(): Promise<void> {
     await this.i18n.register('account', accountDictionary);
     try {
-      this.feed.set((await this.api.list()).find((f) => f.kind === this.kind()));
+      const answer = await this.api.list();
+      this.demo.set(answer.demo);
+      this.feed.set(answer.feeds.find((f) => f.kind === this.kind()));
     } catch {
       this.failed.set(true);
     }
@@ -119,16 +120,14 @@ export class CalendarExport implements OnInit {
     this.status.set(this.i18n.t(message));
   }
 
-  /** Runs a call with the buttons off; a failure shows the one message of the section, a demo refusal says why. */
+  /** Runs a call with the buttons off; a failure shows the one message of the section. */
   private async run(call: () => Promise<void>): Promise<void> {
     this.busy.set(true);
     this.failed.set(false);
-    this.demo.set(false);
     try {
       await call();
-    } catch (error) {
-      if (isDemoRefusal(error)) this.demo.set(true);
-      else this.failed.set(true);
+    } catch {
+      this.failed.set(true);
     } finally {
       this.busy.set(false);
     }

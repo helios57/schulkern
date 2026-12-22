@@ -90,6 +90,11 @@ export interface ListCalendarFeedsRequest {
 export interface ListCalendarFeedsResponse {
   /** One entry per kind the caller has, in the order student, family, teacher. */
   feeds: CalendarFeed[];
+  /**
+   * The caller is a visitor of a demo instance: she shares the account with the others and gets no link, so CreateCalendarFeed
+   * and RenewCalendarFeed refuse her ("demo"). The one-time file stays open to her.
+   */
+  demo: boolean;
 }
 
 /** Asks for the file of one calendar. */
@@ -312,13 +317,16 @@ export const ListCalendarFeedsRequest: MessageFns<ListCalendarFeedsRequest> = {
 };
 
 function createBaseListCalendarFeedsResponse(): ListCalendarFeedsResponse {
-  return { feeds: [] };
+  return { feeds: [], demo: false };
 }
 
 export const ListCalendarFeedsResponse: MessageFns<ListCalendarFeedsResponse> = {
   encode(message: ListCalendarFeedsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     for (const v of message.feeds) {
       CalendarFeed.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.demo !== false) {
+      writer.uint32(16).bool(message.demo);
     }
     return writer;
   },
@@ -344,6 +352,14 @@ export const ListCalendarFeedsResponse: MessageFns<ListCalendarFeedsResponse> = 
             message.feeds.push(CalendarFeed.decode(reader, reader.uint32()));
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.demo = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -359,6 +375,7 @@ export const ListCalendarFeedsResponse: MessageFns<ListCalendarFeedsResponse> = 
   fromJSON(object: any): ListCalendarFeedsResponse {
     return {
       feeds: globalThis.Array.isArray(object?.feeds) ? object.feeds.map((e: any) => CalendarFeed.fromJSON(e)) : [],
+      demo: isSet(object.demo) ? globalThis.Boolean(object.demo) : false,
     };
   },
 
@@ -366,6 +383,9 @@ export const ListCalendarFeedsResponse: MessageFns<ListCalendarFeedsResponse> = 
     const obj: any = {};
     if (message.feeds?.length) {
       obj.feeds = message.feeds.map((e) => CalendarFeed.toJSON(e));
+    }
+    if (message.demo !== false) {
+      obj.demo = message.demo;
     }
     return obj;
   },
@@ -376,6 +396,7 @@ export const ListCalendarFeedsResponse: MessageFns<ListCalendarFeedsResponse> = 
   fromPartial(object: DeepPartial<ListCalendarFeedsResponse>): ListCalendarFeedsResponse {
     const message = createBaseListCalendarFeedsResponse();
     message.feeds = object.feeds?.map((e) => CalendarFeed.fromPartial(e)) || [];
+    message.demo = object.demo ?? false;
     return message;
   },
 };
