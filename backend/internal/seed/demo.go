@@ -75,7 +75,7 @@ func cut(entry string) (string, string, bool) {
 // address), no other account, and no session, sign-in link or second factor except the testers'.
 // Kept: feedback_items with their images (their senders are personas, whose accounts stay: a
 // persona's account is the one demo_personas names, also after its tester left or changed her
-// address) and the testers' sessions and second factors. The demo visitors' items older than 7 days
+// address), the testers' sessions and second factors, and the API access with the API keys of the personas (testers may use them). The demo visitors' items older than 7 days
 // go, and after the commit their image files in blobs too, unless a kept item shows the same file.
 // A second run changes nothing more. It refuses a database that `schulkern init` initialised
 // (ErrNotDemo). now is the instant of the clock.
@@ -187,12 +187,12 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		// The default grid stays, but not what a visitor made of it: its name, its Arten and its coaching settings. The questions of the
 		// reflection a visitor wrote go too (their answers went with the students): without a row the built-in set holds again. So do the
 		// names of the grades, whether families see the timetable and the weekly hours of a level (a level the demo keeps by name keeps
-		// its row).
+		// its row). A coach's deputy a visitor set goes as well: the personas keep their accounts, and the next visitor would see it.
 		if _, err := tx.Exec(ctx, `UPDATE time_grids SET name = $1 WHERE is_default`, DefaultGridName); err != nil {
 			return err
 		}
 		for _, table := range []string{"offering_types", "coaching_grid_settings", "reflection_catalogs", "grade_labels", "epoch_timetable_settings",
-			"level_workload_bands"} {
+			"level_workload_bands", "coach_deputies"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
 				return err
 			}

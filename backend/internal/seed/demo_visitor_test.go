@@ -32,7 +32,18 @@ var visitorSettings = [][2]string{
 		ON CONFLICT (academic_year_id) DO UPDATE SET year_planning_from = excluded.year_planning_from`},
 	{"epoch_timetable_settings", `INSERT INTO epoch_timetable_settings (families) VALUES (false)`},
 	{"reflection_catalogs", `INSERT INTO reflection_catalogs (version, payload, created_at) VALUES (1, '\x00', now())`},
+	{"coach_deputies", `INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_at) SELECT min(user_id::text)::uuid, max(user_id::text)::uuid, '[2026-10-01,2026-11-01)', now()
+		FROM demo_personas`},
 	{"catalog_scopes", `INSERT INTO catalog_scopes (user_id, updated_at) SELECT user_id, now() FROM demo_personas LIMIT 1`},
+}
+
+// keptSettings are what the reset leaves as it is, with the reason: what sets each one, and the count that is 1 while it is there.
+var keptSettings = []struct{ name, reason, set, there string }{
+	{"school_settings.api_access", "testers may use the API on the demo", `UPDATE school_settings SET api_access = 'all'`,
+		`SELECT count(*) FROM school_settings WHERE api_access = 'all'`},
+	{"api_keys", "testers may use the API on the demo", `INSERT INTO api_keys (user_id, name, key_hash, mode, roles, created_at, expires_at)
+		SELECT user_id, 'Testschlüssel', sha256('test'), 'READ', 1, '2026-10-05', '2027-10-05' FROM demo_personas LIMIT 1`,
+		`SELECT count(*) FROM api_keys WHERE name = 'Testschlüssel' AND revoked_at IS NULL`},
 }
 
 // noSettings are the tables that look like settings and are none.
@@ -41,7 +52,7 @@ var noSettings = []string{
 	"module_code_numbers", "module_rules", // they belong to the modules of the catalog
 }
 
-// REQ-TECH-QA-012: the reset puts back every setting of the school that a visitor changed. A new table of settings (without
+// REQ-TECH-QA-012: the reset puts back every setting of the school that a visitor changed, but for keptSettings. A new table of settings (without
 // personal data, or named like one) needs a line above, so the reset cannot forget it.
 func TestReset_everySettingOfAVisitorGoes(t *testing.T) {
 	t.Parallel()
@@ -76,7 +87,17 @@ func TestReset_everySettingOfAVisitorGoes(t *testing.T) {
 			t.Errorf("%s: the visitor changed nothing", v[0])
 		}
 	}
+	for _, k := range keptSettings {
+		if _, err := pool.Exec(ctx, k.set); err != nil {
+			t.Fatalf("%s: %v", k.name, err)
+		}
+	}
 	resetAt(t, pool, townsDay)
+	for _, k := range keptSettings {
+		if n := scalar[int](t, pool, k.there); n != 1 {
+			t.Errorf("%s did not survive the reset, but %s", k.name, k.reason)
+		}
+	}
 	for _, v := range visitorSettings {
 		if got := content(t, pool, v[0]); got != before[v[0]] {
 			t.Errorf("%s after the reset:\n%s\nwant\n%s", v[0], got, before[v[0]])
@@ -84,9 +105,9 @@ func TestReset_everySettingOfAVisitorGoes(t *testing.T) {
 	}
 }
 
-// content is what a table says: its rows without the IDs and without the counter of the saves.
+// content is what a table says: its rows without the IDs, the counter of the saves and the API access (keptSettings).
 func content(t *testing.T, pool *pgxpool.Pool, table string) string {
 	t.Helper()
 	return scalar[string](t, pool, `SELECT coalesce(string_agg(x.r, E'\n' ORDER BY x.r), '') FROM (
-		SELECT regexp_replace((to_jsonb(t) - 'version')::text, '"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]{22}"', '"ID"', 'g') AS r FROM `+pgx.Identifier{table}.Sanitize()+` t) x`)
+		SELECT regexp_replace((to_jsonb(t) - 'version' - 'api_access')::text, '"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]{22}"', '"ID"', 'g') AS r FROM `+pgx.Identifier{table}.Sanitize()+` t) x`)
 }
