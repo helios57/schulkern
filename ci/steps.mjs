@@ -693,7 +693,7 @@ if (command === 'write') {
   for (const line of open) console.log(`steps: open in milestone ${currentMilestone}: ${line}`);
   const inMilestone = rows.filter((r) => milestones.has(r.milestone)).length;
   console.log(
-    `steps: ${rows.length} steps in phases 0-2; finished slices (${finished.size}): ${green} of ${required} required tests ` +
+    `steps: ${rows.length} steps in phases 0-${Math.max(...rows.map((r) => Number(r.phase)))}; finished slices (${finished.size}): ${green} of ${required} required tests ` +
       `${results ? 'passed (judged by the Playwright and go test reports)' : 'present (sources only, results not judged)'}; ` +
       `milestone ${currentMilestone}: ${inMilestone - open.length} of ${inMilestone} steps tested, ${open.length} open` +
       (results?.specs

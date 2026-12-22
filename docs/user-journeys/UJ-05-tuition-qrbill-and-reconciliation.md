@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-08` (Finance Thomas), `UP-04` (Teacher Lukas), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra)
 - **Requirements:** `REQ-CUST-COMM-010`, `REQ-CUST-FIN-001`–`REQ-CUST-FIN-010`, `REQ-CUST-FIN-012`–`REQ-CUST-FIN-021`, `REQ-CUST-GOV-009`, `REQ-CUST-GOV-015`, `REQ-CUST-GOV-021`, `REQ-CUST-GOV-028`, `REQ-CUST-OPS-014`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-006`, `REQ-TECH-SYS-011`, `REQ-TECH-SYS-009`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-010`
-- **Features:** `finance` for every step (Phase 3, together with `meals`); meal, bus and care lines come from core `billable_lines` and appear only if those features are on. S19 also needs `meals` (Phase 3). S7 is Phase 3: the care share of the tuition and paid meals; paid *Hort* and holiday care join once `care` is on (Phase 6).
+- **Features:** `finance` for every step (Phase 3, together with `meals`); meal, bus and care lines come from core `billable_lines` and appear only if those features are on. S19 also needs `meals` (Phase 3). E13 follows with the withdrawal in Phase 9. S7 is Phase 3: the care share of the tuition and paid meals; paid *Hort* and holiday care join once `care` is on (Phase 6).
 - **Preconditions:**
   1. Creditor QR-IBAN `CH44 3199 9123 0008 8901 2`, 6-digit participant prefix, Type S address.
   2. Keller (`UP-01`): single debtor (*Seefeldstrasse 42, 8008 Zürich*), 10 % sibling discount, monthly instalments plus meal lines (bus and care lines once those features are on).

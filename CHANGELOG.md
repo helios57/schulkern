@@ -2,6 +2,20 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: boards and specs for milestones 2G, 3A, 3B, 3C and 5A
+
+**2G, reports and statistics** (issues 188 to 193): the boards show the six statuses, what is not counted, the year list with the percentage, a child without weekly hours (her modules are counted) and a child whose level has feedback instead of a report; the coach statistics with the remark, the deputy and the coachees with feedback; the school statistics per student and per subject with their PDF (`StatisticsPdf`). A module marked *Zählt nicht in der Auswertung* is not on the epoch and year reports unless its level shows it (wish 163). New steps `UJ-15.S68`, `S69`, `UJ-16.S76`, `S77`, `UJ-17.S108`, `S109`.
+
+**3A, lunch** (issue 220): boards for the subscription, the kitchen's tablet, the weekly menu, staff and guest meals, the import, shared devices and the pairing screen. A meal cancelled before the cutoff stays billed (credit only as *Kulanz*); month and quarter are one line over all weekdays; a guest meal is a line with the cost centre and no debtor. New steps `UJ-03.S15`, `S16`, `E16`, `E17`, `UJ-11.E26`, `E27`.
+
+**3B, invoices, QR-bill, payments and dunning** (issue 221): ten boards, three of them PDFs with the measures of the SIX guidelines v2.4. The dunning stages start by themselves; refunds need a normal IBAN of the school; a character outside the SIX set is transliterated, *Łódź* stays; the school admin reads the accounting export and creates none. New steps `UJ-05.S31`, `E31`, `E32`.
+
+**3C, reports, year end, opening items and certificates** (issue 222): boards for the overviews, the year-end report, the import of the open items, the income declaration, the finance settings and the childcare certificate. The billing account gets an external number for the import; the end of the fiscal year is a finance setting; only the declaring guardian and finance see an income declaration.
+
+**5A** (issue 225): the missing states of the theme studio, the login, the languages, the sign-in methods and the calendar links.
+
+A role with more than five menu entries keeps four and *Mehr* in the phone's bottom bar. PLAN lists the 26 slices of Phase 3 (63 steps), and `e2e/steps.tsv` holds their steps.
+
 ## 2026-12-21: slice 2F.9e, group appointments, changes from a day on and coachees without coaching (issue 350, wish 176)
 
 A coach selects several coachees of one grid in *Coachees* and enters one coaching appointment for all of them (*Coaching eintragen (n)*; a choice from different grids offers none). Changing an appointment asks *Ab* (the weeks before stay as they were) and *Entfernen* of a group appointment takes out one child or all from a day on; the appointment ends the day before and the changed one is new, so only the children concerned are told. A day before the current week or after the last appointment, and a one-off moved before *Ab*, are refused next to the field. The warning over *Höchstens pro Woche* names the child, the week, the count and the maximum. Every change of a student's coach, also by a roster import, takes her out of the old coach's appointments from that day on. A deputy enters a group appointment for the coach's coachees in her period; a grid with *Coaching-Termine* off offers none. *Coachees* marks *Coaching nicht eingetragen* and filters *ohne Coaching*, live; cards say *ab* and *bis* where an appointment does not hold the whole epoch. `from_day` on `SaveCoachingAppointment` and `DeleteCoachingAppointment` (today when it is not set); no migration.
