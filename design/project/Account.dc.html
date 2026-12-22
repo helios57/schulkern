@@ -55,7 +55,7 @@ a{color:inherit}
         <dl class="sk-kv">
           <dt style="margin-top: 0">Name</dt><dd>{{who}}</dd>
           <dt>E-Mail für die Anmeldung</dt><dd style="overflow-wrap: anywhere">{{signMail}}</dd>
-          <dt>Adresse</dt><dd>Seefeldstrasse 42, 8008 Zürich</dd>
+          <dt>Adresse</dt><dd>{{homeAddress}}</dd>
           <dt>Sprache</dt><dd>Deutsch</dd>
         </dl>
         <div class="sk-actions">
@@ -400,6 +400,7 @@ class Component extends DCLogic {
       quietSchool: st.quiet === 'school', quietOwn: st.quiet === 'own', pickSchool: () => this.setState({ quiet: 'school', quietStatus: 'Gespeichert: Es gilt die Ruhezeit der Schule.' }), pickOwn: () => this.setState({ quiet: 'own', quietStatus: '' }),
       saveQuiet: () => this.setState({ quietStatus: 'Gespeichert: Mo–Fr 18:30–07:00 und das ganze Wochenende.' }), quietStatus: st.quietStatus,
       awaySet: st.away, awayForm: !st.away, saveAway: () => this.setState({ away: true }), editAway: () => this.setState({ away: false }),
+      homeAddress: teacher ? 'Bahnhofstrasse 12, 3000 Spielhausen' : 'Seefeldstrasse 42, 8008 Zürich',
       signMail: teacher ? 'lukas.meier@example.ch' : this.props.email === 'E-Mail geändert' ? 'mirjam.keller@example.ch' : 'mirjam@example.ch',
       devices: devices,
       deviceStatus: st.deviceStatus,
