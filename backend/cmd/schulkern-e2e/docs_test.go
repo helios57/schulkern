@@ -54,8 +54,8 @@ func TestDocs_filesNeedASessionOrAKeyAndAreTheCheckedInOnes(t *testing.T) {
 		}
 	}
 	files := map[string][]byte{
-		"/api/v1/openapi.json": apidocs.OpenAPI,
-		"/api/v1/methods.json": apidocs.Methods,
+		"/api/v1/openapi.json": apidocs.OpenAPI.Bytes(),
+		"/api/v1/methods.json": apidocs.Methods.Bytes(),
 		"/llms.txt":            apidocs.LLMS,
 	}
 	cookies := h.fullSession(seed.Andrea)

@@ -59,7 +59,7 @@ type document struct {
 
 func TestOpenAPI_isValidAndNamesEveryRPC(t *testing.T) {
 	var doc document
-	if err := json.Unmarshal(apidocs.OpenAPI, &doc); err != nil {
+	if err := json.Unmarshal(apidocs.OpenAPI.Bytes(), &doc); err != nil {
 		t.Fatal(err)
 	}
 	if doc.OpenAPI != "3.1.0" || doc.Info.Title == "" || doc.Info.Version == "" || len(doc.Paths) == 0 {
@@ -105,7 +105,7 @@ func TestOpenAPI_isValidAndNamesEveryRPC(t *testing.T) {
 		}
 	}
 	var whole map[string]any
-	_ = json.Unmarshal(apidocs.OpenAPI, &whole)
+	_ = json.Unmarshal(apidocs.OpenAPI.Bytes(), &whole)
 	refs(whole)
 	// Every RPC with a rule is in the document, but the streams.
 	streams := []string{"/schulkern.events.v1.EventService/Subscribe", "/schulkern.epochs.v1.SurveyService/ExportSurveyResults"}
@@ -146,11 +146,11 @@ func TestMethodsAndGuide_agreeWithTheDocument(t *testing.T) {
 			Curl        string `json:"curl"`
 		} `json:"methods"`
 	}
-	if err := json.Unmarshal(apidocs.Methods, &data); err != nil {
+	if err := json.Unmarshal(apidocs.Methods.Bytes(), &data); err != nil {
 		t.Fatal(err)
 	}
 	var doc document
-	_ = json.Unmarshal(apidocs.OpenAPI, &doc)
+	_ = json.Unmarshal(apidocs.OpenAPI.Bytes(), &doc)
 	if data.Version != 1 || len(data.Methods) != len(doc.Paths) {
 		t.Fatalf("methods.json holds %d methods (version %d), openapi.json %d", len(data.Methods), data.Version, len(doc.Paths))
 	}
@@ -206,7 +206,7 @@ func TestExamples_carryNoDecisionsAndNoFixedKey(t *testing.T) {
 			Command bool           `json:"command"`
 		} `json:"methods"`
 	}
-	if err := json.Unmarshal(apidocs.Methods, &data); err != nil {
+	if err := json.Unmarshal(apidocs.Methods.Bytes(), &data); err != nil {
 		t.Fatal(err)
 	}
 	var walk func(path string, v any)
@@ -269,7 +269,7 @@ func methodsOf(t *testing.T) []methodData {
 	var data struct {
 		Methods []methodData `json:"methods"`
 	}
-	if err := json.Unmarshal(apidocs.Methods, &data); err != nil {
+	if err := json.Unmarshal(apidocs.Methods.Bytes(), &data); err != nil {
 		t.Fatal(err)
 	}
 	return data.Methods
@@ -416,7 +416,7 @@ func TestCurls_parseAsShell(t *testing.T) {
 			Curl string `json:"curl"`
 		} `json:"methods"`
 	}
-	if err := json.Unmarshal(apidocs.Methods, &data); err != nil {
+	if err := json.Unmarshal(apidocs.Methods.Bytes(), &data); err != nil {
 		t.Fatal(err)
 	}
 	for _, m := range data.Methods {

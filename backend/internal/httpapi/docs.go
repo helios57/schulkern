@@ -1,10 +1,12 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -31,22 +33,27 @@ const (
 
 type docFile struct {
 	path, contentType, etag string
-	body                    []byte
+	open                    func() io.Reader
 }
 
-// docFileOf computes the ETag once: the files never change while the server runs.
-func docFileOf(path, contentType string, body []byte) docFile {
-	sum := sha256.Sum256(body)
-	return docFile{path: path, contentType: contentType, body: body, etag: `"` + hex.EncodeToString(sum[:12]) + `"`}
+// docFileOf computes the ETag once: the files never change while the server runs. It comes from the embedded form (in a
+// release the packed one), so a start does not unpack anything.
+func docFileOf(path, contentType string, embedded io.Reader, open func() io.Reader) docFile {
+	sum := sha256.New()
+	_, _ = io.Copy(sum, embedded)
+	return docFile{path: path, contentType: contentType, open: open, etag: `"` + hex.EncodeToString(sum.Sum(nil)[:12]) + `"`}
 }
 
 // docsRoutes registers the files and the page. A person is who her session cookie or her key says; without either the
 // answer is 401, with a key that does not work the answer of the API (401, or 403 api_disabled).
 func docsRoutes(mux *http.ServeMux, sessions *auth.Service, api *API, page http.Handler, log *slog.Logger) {
+	openAPI, _ := apidocs.OpenAPI.Embedded()
+	methods, _ := apidocs.Methods.Embedded()
+	llms := func() io.Reader { return bytes.NewReader(apidocs.LLMS) }
 	files := []docFile{
-		docFileOf(DocsOpenAPIPath, "application/json; charset=utf-8", apidocs.OpenAPI),
-		docFileOf(DocsMethodsPath, "application/json; charset=utf-8", apidocs.Methods),
-		docFileOf(DocsLLMSPath, "text/plain; charset=utf-8", apidocs.LLMS),
+		docFileOf(DocsOpenAPIPath, "application/json; charset=utf-8", openAPI, apidocs.OpenAPI.Open),
+		docFileOf(DocsMethodsPath, "application/json; charset=utf-8", methods, apidocs.Methods.Open),
+		docFileOf(DocsLLMSPath, "text/plain; charset=utf-8", llms(), llms),
 	}
 	for _, f := range files {
 		mux.HandleFunc("GET "+f.path, func(w http.ResponseWriter, r *http.Request) {
@@ -61,7 +68,7 @@ func docsRoutes(mux *http.ServeMux, sessions *auth.Service, api *API, page http.
 				return
 			}
 			h.Set("Content-Type", f.contentType)
-			_, _ = w.Write(f.body)
+			_, _ = io.Copy(w, f.open())
 		})
 	}
 	// The app serves its own page; the server only keeps /api/ from being a missing route.
