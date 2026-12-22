@@ -4,6 +4,7 @@ import { GrpcError, GrpcStatus } from 'nggorpc';
 import { NewGuardian, SchoolClass, StaffRef } from '../../../gen/schulkern/core/v1/people';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
+import { DateDots } from '../../ui/date-input';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey, LOCALES } from '../i18n/i18n';
@@ -40,7 +41,7 @@ interface GuardianErrors {
  */
 @Component({
   selector: 'sk-person-new-page',
-  imports: [RouterLink, Button, Field, Input, Icon],
+  imports: [DateDots, RouterLink, Button, Field, Input, Icon],
   templateUrl: './person-new.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

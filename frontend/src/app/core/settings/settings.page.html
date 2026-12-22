@@ -97,9 +97,6 @@
                 data-e2e="settings.school.privacy"
               />
             </sk-field>
-            @if (formError(); as e) {
-              <p class="sk-error sk-m0" role="alert" data-e2e="settings.school.failed">{{ i18n.t(e.key, e.params) }}</p>
-            }
             <div class="sk-actions">
               <button skButton (click)="cancel()" data-e2e="settings.school.cancel">
                 {{ i18n.t('settings.cancel') }}
@@ -122,16 +119,13 @@
           </dl>
           <p class="sk-help sk-m0">{{ i18n.t('settings.school.help') }}</p>
         }
-        @if (stale() === 'school') {
-          <p class="sk-error sk-m0" role="alert" data-e2e="settings.school.stale">
-            {{ i18n.t('settings.error.stale') }}
-          </p>
-        }
-        <div class="sk-xs sk-muted" role="status" data-e2e="settings.school.saved">
-          @if (saved()?.section === 'school') {
-            {{ i18n.t('settings.saved', { time: saved()!.time }) }}
-          }
-        </div>
+        <sk-save-note
+          okId="settings.school.saved"
+          badId="settings.school.failed"
+          [saved]="savedText('school')"
+          [failed]="unsavedText('school')"
+          [jump]="toEntry('school')"
+        />
       </section>
 
       <!-- Schuljahr und Ferien -->
@@ -162,6 +156,7 @@
             <div class="sk-fieldrow">
               <sk-field [label]="i18n.t('settings.calendar.first')" [error]="shown().from">
                 <input
+                  skDate
                   skInput
                   type="text"
                   inputmode="numeric"
@@ -174,6 +169,7 @@
               </sk-field>
               <sk-field [label]="i18n.t('settings.calendar.last')" [error]="shown().to">
                 <input
+                  skDate
                   skInput
                   type="text"
                   inputmode="numeric"
@@ -222,6 +218,7 @@
                         "
                       >
                         <input
+                          skDate
                           skInput
                           type="text"
                           inputmode="numeric"
@@ -241,6 +238,7 @@
                         "
                       >
                         <input
+                          skDate
                           skInput
                           type="text"
                           inputmode="numeric"
@@ -260,11 +258,6 @@
               <sk-icon name="plus" />{{ i18n.t('settings.calendar.add') }}
             </button>
             <p class="sk-help sk-m0">{{ i18n.t('settings.calendar.formHelp') }}</p>
-            @if (formError(); as e) {
-              <p class="sk-error sk-m0" role="alert" data-e2e="settings.calendar.failed">
-                {{ i18n.t(e.key, e.params) }}
-              </p>
-            }
             <div class="sk-actions">
               <button skButton (click)="cancel()" data-e2e="settings.calendar.cancel">
                 {{ i18n.t('settings.cancel') }}
@@ -318,16 +311,13 @@
             </button>
           }
         }
-        @if (stale() === 'calendar') {
-          <p class="sk-error sk-m0" role="alert" data-e2e="settings.calendar.stale">
-            {{ i18n.t('settings.error.stale') }}
-          </p>
-        }
-        <div class="sk-xs sk-muted" role="status" data-e2e="settings.calendar.saved">
-          @if (saved()?.section === 'calendar') {
-            {{ i18n.t('settings.saved', { time: saved()!.time }) }}
-          }
-        </div>
+        <sk-save-note
+          okId="settings.calendar.saved"
+          badId="settings.calendar.failed"
+          [saved]="savedText('calendar')"
+          [failed]="unsavedText('calendar')"
+          [jump]="toEntry('calendar')"
+        />
       </section>
     </div>
 
@@ -389,9 +379,6 @@
                 }
               </select>
             </sk-field>
-            @if (formError(); as e) {
-              <p class="sk-error sk-m0" role="alert" data-e2e="settings.signin.failed">{{ i18n.t(e.key, e.params) }}</p>
-            }
             <div class="sk-actions">
               <button skButton (click)="cancel()" data-e2e="settings.signin.cancel">
                 {{ i18n.t('settings.cancel') }}
@@ -435,16 +422,13 @@
           </dl>
           <p class="sk-help sk-m0">{{ i18n.t('settings.signin.help') }}</p>
         }
-        @if (stale() === 'signIn') {
-          <p class="sk-error sk-m0" role="alert" data-e2e="settings.signin.stale">
-            {{ i18n.t('settings.error.stale') }}
-          </p>
-        }
-        <div class="sk-xs sk-muted" role="status" data-e2e="settings.signin.saved">
-          @if (saved()?.section === 'signIn') {
-            {{ i18n.t('settings.saved', { time: saved()!.time }) }}
-          }
-        </div>
+        <sk-save-note
+          okId="settings.signin.saved"
+          badId="settings.signin.failed"
+          [saved]="savedText('signIn')"
+          [failed]="unsavedText('signIn')"
+          [jump]="toEntry('signIn')"
+        />
       </section>
 
       <!-- API-Zugang (slice 1D.20) -->
@@ -520,9 +504,6 @@
             <div class="sk-notice-line" role="note">
               <sk-icon name="bell" /><span>{{ i18n.t('settings.list.notice') }}</span>
             </div>
-            @if (formError(); as e) {
-              <p class="sk-error sk-m0" role="alert" data-e2e="settings.rooms.failed">{{ i18n.t(e.key, e.params) }}</p>
-            }
             <div class="sk-actions">
               <button skButton (click)="cancel()" data-e2e="settings.rooms.cancel">
                 {{ i18n.t('settings.cancel') }}
@@ -543,16 +524,13 @@
             <p class="sk-sm sk-muted sk-m0" data-e2e="settings.rooms.none">{{ i18n.t('settings.rooms.none') }}</p>
           }
         }
-        @if (stale() === 'rooms') {
-          <p class="sk-error sk-m0" role="alert" data-e2e="settings.rooms.stale">
-            {{ i18n.t('settings.error.stale') }}
-          </p>
-        }
-        <div class="sk-xs sk-muted" role="status" data-e2e="settings.rooms.saved">
-          @if (saved()?.section === 'rooms') {
-            {{ i18n.t('settings.saved', { time: saved()!.time }) }}
-          }
-        </div>
+        <sk-save-note
+          okId="settings.rooms.saved"
+          badId="settings.rooms.failed"
+          [saved]="savedText('rooms')"
+          [failed]="unsavedText('rooms')"
+          [jump]="toEntry('rooms')"
+        />
         <p class="sk-help sk-m0">{{ i18n.t('settings.rooms.help') }}</p>
       </section>
 
@@ -649,11 +627,6 @@
             <div class="sk-notice-line" role="note">
               <sk-icon name="bell" /><span>{{ i18n.t('settings.list.notice') }}</span>
             </div>
-            @if (formError(); as e) {
-              <p class="sk-error sk-m0" role="alert" data-e2e="settings.subjects.failed">
-                {{ i18n.t(e.key, e.params) }}
-              </p>
-            }
             <div class="sk-actions">
               <button skButton (click)="cancel()" data-e2e="settings.subjects.cancel">
                 {{ i18n.t('settings.cancel') }}
@@ -692,16 +665,13 @@
             <p class="sk-sm sk-muted sk-m0" data-e2e="settings.subjects.none">{{ i18n.t('settings.subjects.none') }}</p>
           }
         }
-        @if (stale() === 'subjects') {
-          <p class="sk-error sk-m0" role="alert" data-e2e="settings.subjects.stale">
-            {{ i18n.t('settings.error.stale') }}
-          </p>
-        }
-        <div class="sk-xs sk-muted" role="status" data-e2e="settings.subjects.saved">
-          @if (saved()?.section === 'subjects') {
-            {{ i18n.t('settings.saved', { time: saved()!.time }) }}
-          }
-        </div>
+        <sk-save-note
+          okId="settings.subjects.saved"
+          badId="settings.subjects.failed"
+          [saved]="savedText('subjects')"
+          [failed]="unsavedText('subjects')"
+          [jump]="toEntry('subjects')"
+        />
         <p class="sk-help sk-m0">{{ i18n.t('settings.subjects.help') }}</p>
       </section>
 
@@ -825,9 +795,6 @@
             <div class="sk-notice-line" role="note">
               <sk-icon name="bell" /><span>{{ i18n.t('settings.list.notice') }}</span>
             </div>
-            @if (formError(); as e) {
-              <p class="sk-error sk-m0" role="alert" data-e2e="settings.sites.failed">{{ i18n.t(e.key, e.params) }}</p>
-            }
             <div class="sk-actions">
               <button skButton (click)="cancel()" data-e2e="settings.sites.cancel">
                 {{ i18n.t('settings.cancel') }}
@@ -866,16 +833,13 @@
             <p class="sk-sm sk-muted sk-m0" data-e2e="settings.sites.single">{{ i18n.t('settings.sites.single') }}</p>
           }
         }
-        @if (stale() === 'sites') {
-          <p class="sk-error sk-m0" role="alert" data-e2e="settings.sites.stale">
-            {{ i18n.t('settings.error.stale') }}
-          </p>
-        }
-        <div class="sk-xs sk-muted" role="status" data-e2e="settings.sites.saved">
-          @if (saved()?.section === 'sites') {
-            {{ i18n.t('settings.saved', { time: saved()!.time }) }}
-          }
-        </div>
+        <sk-save-note
+          okId="settings.sites.saved"
+          badId="settings.sites.failed"
+          [saved]="savedText('sites')"
+          [failed]="unsavedText('sites')"
+          [jump]="toEntry('sites')"
+        />
         <p class="sk-help sk-m0">{{ i18n.t('settings.sites.help') }}</p>
       </section>
 

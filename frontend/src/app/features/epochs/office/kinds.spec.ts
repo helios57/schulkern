@@ -72,11 +72,13 @@ describe('the kinds of a grid', () => {
     expect(toSave(added, [], builtin)).toEqual([{ id: '', label: '', kind: guided, colour: 0 }]);
   });
 
-  it('puts a new row after the last row of its kind, so the list stays grouped', () => {
+  it('puts a new row at the bottom, and shows it with its kind once it is stored', () => {
     const rows = withAdded(rowsOf([stored('a', 'Input', guided), stored('b', 'Werkstatt', guided)], builtin), guided);
-    expect(rows.map((r) => r.id)).toEqual(['a', 'b', '', '', '', '', '']);
-    expect(rows[2]!.added).toBe(true);
-    expect(rows[2]!.kind).toBe(guided);
+    expect(rows).toHaveLength(7);
+    expect(rows[6]).toMatchObject({ added: true, kind: guided, label: '' });
+    const tasks = ModuleKind.MODULE_KIND_TASKS;
+    const after = [stored('a', 'Input', guided), stored('t', 'Auftrag', tasks), stored('c', 'Neu', guided)];
+    expect(rowsOf(after, builtin).map((r) => r.id)).toEqual(['a', 'c', 't', '', '', '']);
   });
 
   it('keeps what was typed in the other rows when one stored Art is removed', () => {
@@ -87,11 +89,11 @@ describe('the kinds of a grid', () => {
     const merged = mergeRows(rows, left, builtin);
     expect(merged.map((r) => `${r.id}:${r.label}`)).toEqual([
       'b:Werkstatt neu',
-      ':Neu',
       `:built-in ${ModuleKind.MODULE_KIND_GUIDED_TASKS}`,
       `:built-in ${ModuleKind.MODULE_KIND_TASKS}`,
       `:built-in ${ModuleKind.MODULE_KIND_SELF}`,
       `:built-in ${ModuleKind.MODULE_KIND_STUDY_TIME}`,
+      ':Neu',
     ]);
     expect(merged[0]!.uses).toBe(1);
     // When the last Art of a kind goes, the kind falls back to its built-in row.

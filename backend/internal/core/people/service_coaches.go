@@ -121,6 +121,7 @@ func (s *Service) SaveClass(ctx context.Context, req *corev1.SaveClassRequest) (
 	var saved ClassSaved
 	out := &corev1.SaveClassResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SaveClass", out, func(tx pgx.Tx, now time.Time) error {
+		out.SavedAt = timestamppb.New(now)
 		batch := notify.NewBatch(p.UserID, now)
 		r, err := SaveClass(ctx, tx, now, s.today(), actorOf(p), ClassSave{ID: req.GetClassId(), Name: req.GetName(), SiteID: req.GetSiteId(),
 			TeacherID: req.GetClassTeacherId(), ConfirmNoCoach: req.GetConfirmNoCoach()}, batch)

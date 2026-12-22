@@ -1115,7 +1115,11 @@ export interface SaveClassRequest {
 /** The class as saved. */
 export interface SaveClassResponse {
   /** The saved class. */
-  class: SchoolClass | undefined;
+  class:
+    | SchoolClass
+    | undefined;
+  /** When the change was saved (the clock of the server). */
+  savedAt: Date | undefined;
 }
 
 /** Asks to archive a class without students. */
@@ -8756,13 +8760,16 @@ export const SaveClassRequest: MessageFns<SaveClassRequest> = {
 };
 
 function createBaseSaveClassResponse(): SaveClassResponse {
-  return { class: undefined };
+  return { class: undefined, savedAt: undefined };
 }
 
 export const SaveClassResponse: MessageFns<SaveClassResponse> = {
   encode(message: SaveClassResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.class !== undefined) {
       SchoolClass.encode(message.class, writer.uint32(10).fork()).join();
+    }
+    if (message.savedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.savedAt), writer.uint32(18).fork()).join();
     }
     return writer;
   },
@@ -8788,6 +8795,14 @@ export const SaveClassResponse: MessageFns<SaveClassResponse> = {
             message.class = SchoolClass.decode(reader, reader.uint32());
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.savedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -8801,13 +8816,23 @@ export const SaveClassResponse: MessageFns<SaveClassResponse> = {
   },
 
   fromJSON(object: any): SaveClassResponse {
-    return { class: isSet(object.class) ? SchoolClass.fromJSON(object.class) : undefined };
+    return {
+      class: isSet(object.class) ? SchoolClass.fromJSON(object.class) : undefined,
+      savedAt: isSet(object.savedAt)
+        ? fromJsonTimestamp(object.savedAt)
+        : isSet(object.saved_at)
+        ? fromJsonTimestamp(object.saved_at)
+        : undefined,
+    };
   },
 
   toJSON(message: SaveClassResponse): unknown {
     const obj: any = {};
     if (message.class !== undefined) {
       obj.class = SchoolClass.toJSON(message.class);
+    }
+    if (message.savedAt !== undefined) {
+      obj.savedAt = message.savedAt.toISOString();
     }
     return obj;
   },
@@ -8820,6 +8845,7 @@ export const SaveClassResponse: MessageFns<SaveClassResponse> = {
     message.class = (object.class !== undefined && object.class !== null)
       ? SchoolClass.fromPartial(object.class)
       : undefined;
+    message.savedAt = object.savedAt ?? undefined;
     return message;
   },
 };

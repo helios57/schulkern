@@ -125,7 +125,7 @@ a{color:inherit}
             </div>
           </sc-if>
           <sc-if value="{{savedSchool}}" hint-placeholder-val="{{ false }}">
-            <div class="sk-xs sk-muted" role="status">Gespeichert um 14:02</div>
+            <div class="sk-save-ok" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Gespeichert um 14:02</div>
           </sc-if>
         </section>
 
@@ -194,7 +194,7 @@ a{color:inherit}
             </div>
           </sc-if>
           <sc-if value="{{savedCal}}" hint-placeholder-val="{{ false }}">
-            <div class="sk-xs sk-muted" role="status">Gespeichert um 14:02</div>
+            <div class="sk-save-ok" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Gespeichert um 14:02</div>
           </sc-if>
         </section>
 
@@ -303,7 +303,7 @@ Schlüssel und Material zurück</textarea></div>
             </div>
           </sc-if>
           <sc-if value="{{savedLangs}}" hint-placeholder-val="{{ false }}">
-            <div class="sk-xs sk-muted" role="status">Gespeichert um 14:02</div>
+            <div class="sk-save-ok" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Gespeichert um 14:02</div>
           </sc-if>
         </section>
 
@@ -367,7 +367,7 @@ Schlüssel und Material zurück</textarea></div>
             </div>
           </sc-if>
           <sc-if value="{{savedSignin}}" hint-placeholder-val="{{ false }}">
-            <div class="sk-xs sk-muted" role="status">Gespeichert um 14:02</div>
+            <div class="sk-save-ok" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Gespeichert um 14:02</div>
           </sc-if>
         </section>
 
@@ -599,6 +599,13 @@ Notizen</textarea><div class="sk-help">Eine Zeile pro Feld.</div></div>
           <p class="sk-error" role="alert" style="margin: 0">Die Stufe «Mittelstufe» wird von 2 Zeitrastern genutzt. Sie kann darum nicht entfernt werden.</p>
           <div class="sk-field"><label class="sk-label" for="ss-g9">Eigene Bezeichnung</label><span class="sk-xs sk-muted sk-num">9 · OS 7</span>
             <div style="display: flex; gap: 8px"><input class="sk-input" id="ss-g9" value="7. Klasse" style="flex: 1"><button type="button" class="sk-btn sk-btn--ghost">Standard</button></div></div>
+          <div class="sk-actions"><button type="button" class="sk-btn">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary">Speichern</button></div>
+          <!-- Nach «Speichern» steht hier, beim Knopf, eine der beiden Meldungen; auf dem Telefon ohne Scrollen sichtbar (#359). -->
+          <div class="sk-save-note">
+            <div class="sk-save-ok" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Gespeichert um 14:02</div>
+            <div class="sk-save-bad" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5m0 3.5v.01M10.4 3.9 2.6 17.5a1.8 1.8 0 0 0 1.6 2.7h15.6a1.8 1.8 0 0 0 1.6-2.7L13.6 3.9a1.8 1.8 0 0 0-3.2 0z"/></svg>Nicht gespeichert: Weiter oben stimmt eine Eingabe noch nicht.</div>
+            <button type="button" class="sk-btn sk-btn--ghost" style="align-self: flex-start">Zur Eingabe</button>
+          </div>
         </section>
 
         <section class="sk-card" aria-labelledby="ss-t-subjects" style="display: flex; flex-direction: column; gap: 12px">
@@ -706,7 +713,7 @@ Notizen</textarea><div class="sk-help">Eine Zeile pro Feld.</div></div>
             </div>
           </sc-if>
           <sc-if value="{{savedBands}}" hint-placeholder-val="{{ false }}">
-            <div class="sk-xs sk-muted" role="status">Gespeichert um 14:02</div>
+            <div class="sk-save-ok" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Gespeichert um 14:02</div>
           </sc-if>
         </section>
 
@@ -1113,7 +1120,7 @@ class Component extends DCLogic {
       saveSignin: only('signin', () => commit('signin', copy(d))),
 
       apiOpts: API_MODES.map((m) => ({ name: m[1], on: api.draft === m[0], pick: () => setApi({ draft: m[0], status: '' }) })),
-      saveApi: () => setApi({ mode: api.draft, status: 'Gespeichert.' }),
+      saveApi: () => setApi({ mode: api.draft, status: 'Gespeichert um 14:02' }),
       apiStatus: api.status,
       apiHelp: API_HELP[api.mode],
       apiKeys: st.apiList.map((k) => Object.assign({}, k, {

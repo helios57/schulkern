@@ -95,6 +95,7 @@
         </div>
       </form>
     }
+    <sk-save-note okId="tw.grid.saved" badId="tw.grid.failed" [saved]="gridNote()" />
   </section>
   @if (rulesPanel(); as panel) {
     <ng-container [ngComponentOutlet]="panel" [ngComponentOutletInputs]="rulesInputs()" />
@@ -309,10 +310,7 @@
         } @else {
           <div class="sk-sm sk-muted" data-e2e="tw.clean">{{ i18n.t('settings.tw.nothing') }}</div>
         }
-        @if (saveError()) {
-          <p class="sk-error sk-m0" role="alert" data-e2e="tw.error">{{ saveError() }}</p>
-        }
-        <div class="sk-sm sk-strong" role="status" data-e2e="tw.note">{{ saveNote() }}</div>
+        <sk-save-note okId="tw.note" badId="tw.error" [saved]="saveNote()" [failed]="saveError()" />
       </section>
     </div>
   </div>

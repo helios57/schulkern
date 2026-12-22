@@ -107,13 +107,19 @@ test.describe('UJ-17 kinds of a time grid', () => {
     await page.getByTestId('kinds.add.kind').selectOption({ label: 'Treffpunkt' });
     await page.getByTestId('kinds.add').click();
     await expect(page.getByTestId('kinds.row')).toHaveCount(6);
+    // The new Art is the last row, on the screen and with the cursor in its name (issue #359).
+    const fresh = page.getByTestId('kinds.row').last();
+    await expect(fresh.getByTestId('kinds.row.kind')).toHaveText('Treffpunkt');
+    await expect(fresh.getByTestId('kinds.row.label')).toBeFocused();
+    await expect(fresh.getByTestId('kinds.row.label')).toBeInViewport({ ratio: 1 });
     await row(page, GUIDED).nth(1).getByTestId('kinds.row.label').fill('Werkstatt');
     await row(page, GUIDED).nth(1).locator(`[data-e2e="kinds.row.colour"][data-n="${GREEN}"]`).click();
     await row(page, TASKS).getByTestId('kinds.row.label').fill('Input mit Auftrag');
     await swatch(page, TASKS, ORANGE).click();
     await shot('UJ-17.S70', 'TimeWindows');
     await page.getByTestId('kinds.save').click();
-    await expect(page.getByTestId('kinds.note')).toHaveText('Die Arten sind gespeichert.');
+    await expect(page.getByTestId('kinds.note')).toHaveText('Gespeichert um 09:00');
+    await expect(page.getByTestId('kinds.note')).toBeInViewport({ ratio: 1 });
     await expectLabels(page, [
       'Input',
       'Werkstatt',
@@ -141,7 +147,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
     await row(page, STUDY).getByTestId('kinds.row.label').fill('Blockzeit');
     await swatch(page, STUDY, GREEN).click();
     await page.getByTestId('kinds.save').click();
-    await expect(page.getByTestId('kinds.note')).toHaveText('Die Arten sind gespeichert.');
+    await expect(page.getByTestId('kinds.note')).toHaveText('Gespeichert um 09:00');
     await expectLabels(page, ['Blockzeit', ...BUILT_IN.slice(0, 4)]);
     // Mittelstufe Lernwil is unchanged.
     await page.getByTestId('tw.grid.select').selectOption({ label: lernwil });
@@ -330,7 +336,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
     await row(page, GUIDED).nth(1).getByTestId('kinds.row.label').fill('Werkstatt');
     await swatch(page, GUIDED, GREEN).nth(1).click();
     await page.getByTestId('kinds.save').click();
-    await expect(page.getByTestId('kinds.note')).toHaveText('Die Arten sind gespeichert.');
+    await expect(page.getByTestId('kinds.note')).toHaveText('Gespeichert um 09:00');
     await expectLabels(page, ['Treffpunkt', 'Werkstatt', ...BUILT_IN.slice(1)]);
     const haupt = await withRpc(page, server, async (rpc) =>
       firstValueFrom(
@@ -363,7 +369,7 @@ test.describe('UJ-17 kinds of a time grid', () => {
     await page.getByTestId('tw.grid.select').selectOption({ label: spielhausen });
     await swatch(page, GUIDED, ORANGE).click();
     await page.getByTestId('kinds.save').click();
-    await expect(page.getByTestId('kinds.note')).toHaveText('Die Arten sind gespeichert.');
+    await expect(page.getByTestId('kinds.note')).toHaveText('Gespeichert um 09:00');
     await lukas.getByTestId('shell.nav.modules').click();
     const chip = lukas
       .getByTestId('modules.card')

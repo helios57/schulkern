@@ -130,7 +130,7 @@ test.describe('UJ-17 the school shows the offerings of another grid to a grade',
     await expect(page.getByTestId('rules.row.siteFixed')).toContainText('Spielhausen');
     await shot('UJ-17.S79', 'TimeWindows', page);
     await page.getByTestId('rules.save').click();
-    await expect(page.getByTestId('rules.note')).toHaveText('Gespeichert.');
+    await expect(page.getByTestId('rules.note')).toHaveText('Gespeichert um 09:00');
     await expect(page.getByTestId('rules.row.title')).toHaveText(`${RULE_LABEL} · Spielhausen`);
     await expect(page.getByTestId('rules.row.count')).toHaveText('4 Schülerinnen und Schüler');
     await expect(page.getByTestId('rules.row.students')).toHaveText(RULE_STUDENTS.join(', '));
@@ -303,7 +303,7 @@ test.describe('UJ-17 the school shows the offerings of another grid to a grade',
     await page.getByTestId('rules.row.remove').click();
     await shot('UJ-17.E58', 'TimeWindows', page);
     await page.getByTestId('rules.save').click();
-    await expect(page.getByTestId('rules.note')).toHaveText('Gespeichert.');
+    await expect(page.getByTestId('rules.note')).toHaveText('Gespeichert um 09:00');
     await expect(page.getByTestId('rules.row')).toHaveCount(0);
 
     // Live: Schach is gone, Fotografie stays with its state and its real times.

@@ -2,6 +2,7 @@ import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, Type, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
+import type { SchoolSettings } from '../../../gen/schulkern/core/v1/settings';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Field, Input } from '../../ui/field';
@@ -13,6 +14,7 @@ import { gradeNames, value } from '../people/labels';
 import { CoachingNotes } from './coaching-notes';
 import { GridRuleNotes } from './grid-rule-notes';
 import { SessionStore } from '../rpc/session.store';
+import { SaveNote } from './save-note';
 import { SettingsApi } from './settings.api';
 import {
   GridDraft,
@@ -53,7 +55,7 @@ export const MAX_LABEL = 40;
  */
 @Component({
   selector: 'sk-time-windows-page',
-  imports: [NgComponentOutlet, RouterLink, Button, Chip, Field, Icon, Input, WeekGrid],
+  imports: [SaveNote, NgComponentOutlet, RouterLink, Button, Chip, Field, Icon, Input, WeekGrid],
   templateUrl: './time-windows.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -84,6 +86,8 @@ export class TimeWindowsPage {
   protected readonly copyTo = signal<ReadonlySet<number>>(new Set());
   protected readonly copyNote = signal('');
   protected readonly saveNote = signal('');
+  /** "Gespeichert um 10:04" after a new grid was saved. */
+  protected readonly gridNote = signal('');
   protected readonly saveError = signal('');
   protected readonly saving = signal(false);
   /** The window in use whose bin was clicked: it stays, and the row says why (slice 2A.8, UJ-17.E13). */
@@ -92,7 +96,7 @@ export class TimeWindowsPage {
   protected readonly reason = signal('');
   protected readonly reasonMissing = signal(false);
   private key = crypto.randomUUID();
-  private openedVersion = 0n;
+  private opened: SchoolSettings | null = null;
 
   /** The grid being edited (its id; the default grid until another is chosen; slice 2D.10). */
   protected readonly gridId = signal('');
@@ -239,7 +243,7 @@ export class TimeWindowsPage {
       const s = this.settings();
       if (!s) return;
       untracked(() => {
-        if (this.dirty() && this.openedVersion !== 0n) return;
+        if (this.dirty() && this.opened) return;
         this.reset();
       });
     });
@@ -252,7 +256,7 @@ export class TimeWindowsPage {
     const grid = draftOf(windowsOfGrid(s, this.gridId()), this.draft());
     this.base.set(grid);
     this.draft.set(grid);
-    this.openedVersion = s.version;
+    this.opened = s;
     this.key = crypto.randomUUID();
     this.reason.set('');
     this.reasonMissing.set(false);
@@ -273,6 +277,7 @@ export class TimeWindowsPage {
   protected chooseGrid(id: string): void {
     if (id === this.gridId()) return;
     this.gridId.set(id);
+    this.gridNote.set('');
     this.reset();
     this.day.set(1);
     this.pick(1);
@@ -282,6 +287,7 @@ export class TimeWindowsPage {
   }
 
   protected openForm(): void {
+    this.gridNote.set('');
     this.formOpen.set(true);
     this.gName.set('');
     this.gSite.set('');
@@ -315,6 +321,9 @@ export class TimeWindowsPage {
         levelId: this.gLevel(),
       });
       this.formOpen.set(false);
+      this.gridNote.set(
+        this.i18n.t('settings.saved', { time: answer.savedAt ? zurichTime(answer.savedAt.toISOString()) : '' }),
+      );
       this.gridId.set(answer.gridId);
       this.reset();
       this.pick(1);
@@ -340,6 +349,7 @@ export class TimeWindowsPage {
   protected async removeGrid(): Promise<void> {
     const g = this.grid();
     if (!g || g.isDefault || this.saving()) return;
+    this.gridNote.set('');
     this.removeError.set('');
     try {
       await this.api.deleteTimeGrid(g.id);
@@ -494,13 +504,15 @@ export class TimeWindowsPage {
     if (this.saving()) return;
     this.saving.set(true);
     try {
-      const answer = await this.api.saveTimeWindows({
-        idempotencyKey: this.key,
-        expectedVersion: this.openedVersion,
-        timeWindows: windowsOf(this.draft(), this.gridId()),
-        gridId: this.gridId(),
-        overrideReason: why,
-      });
+      const answer = await this.api.saveTimeWindows(
+        {
+          idempotencyKey: this.key,
+          timeWindows: windowsOf(this.draft(), this.gridId()),
+          gridId: this.gridId(),
+          overrideReason: why,
+        },
+        this.opened,
+      );
       if (answer.warnings.length > 0) {
         // Another admin made a window in use meanwhile: the saved grid is shown again.
         await this.api.load().catch(() => undefined);
@@ -514,8 +526,7 @@ export class TimeWindowsPage {
     } catch (error) {
       console.warn('saving the time windows failed', error);
       if (error instanceof GrpcError && error.code === GrpcStatus.ABORTED) {
-        // Someone changed the settings meanwhile: the saved grid is shown again.
-        await this.api.load().catch(() => undefined);
+        // Someone changed the windows of this grid meanwhile: the saved grid is shown again.
         this.reset();
         this.saveError.set(this.i18n.t('settings.error.stale'));
       } else if (

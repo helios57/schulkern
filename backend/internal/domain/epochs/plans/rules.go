@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/events"
@@ -254,6 +255,7 @@ func (r *RuleService) SaveGridGradeRules(ctx context.Context, req *epochsv1.Save
 	var family []string
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SaveGridGradeRules", out, func(tx pgx.Tx, now time.Time) error {
 		family = nil
+		out.SavedAt = timestamppb.New(now)
 		var name string
 		var def bool
 		var gridSite *string

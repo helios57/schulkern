@@ -70,9 +70,6 @@
       </label>
       <p class="sk-help sk-m0">{{ i18n.t('epochs.coaching.notify.help') }}</p>
     }
-    @if (error()) {
-      <p class="sk-error sk-m0" role="alert" data-e2e="coaching.error">{{ error() }}</p>
-    }
     <div class="sk-actions">
       <button
         skButton
@@ -86,8 +83,12 @@
         {{ i18n.t('epochs.coaching.save') }}
       </button>
     </div>
-    @if (note()) {
-      <p class="sk-sm sk-strong sk-m0" role="status" data-e2e="coaching.note">{{ note() }}</p>
-    }
+    <sk-save-note
+      okId="coaching.note"
+      badId="coaching.error"
+      [saved]="note()"
+      [failed]="unsaved()"
+      [jump]="!!maxError()"
+    />
   </section>
 }

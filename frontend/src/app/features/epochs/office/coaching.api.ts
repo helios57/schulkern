@@ -38,11 +38,14 @@ export class CoachingApi {
     return answer.settings[0];
   }
 
-  /** Saves the settings of a grid; the settings after the save. */
-  async save(idempotencyKey: string, settings: CoachingSettings): Promise<CoachingSettings | undefined> {
+  /** Saves the settings of a grid; the settings after the save and when the server saved them. */
+  async save(
+    idempotencyKey: string,
+    settings: CoachingSettings,
+  ): Promise<{ stored: CoachingSettings | undefined; savedAt: Date | undefined }> {
     const answer = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.saveCoachingSettings, { idempotencyKey, settings }),
     );
-    return answer.settings;
+    return { stored: answer.settings, savedAt: answer.savedAt };
   }
 }

@@ -110,11 +110,16 @@ a{color:inherit}
           <div class="sk-field"><label class="sk-label" for="tw-a3">Bezeichnung</label><input class="sk-input" id="tw-a3" type="text" value="Selbstauftrag"></div>
           <p class="sk-sm" style="margin: 0"><span class="sk-muted">Sorte:</span> <span class="sk-strong">Selbstauftrag</span></p>
         </li>
+        <!-- Eine neue Art steht zuunterst, kommt ins Bild und hat den Cursor im Namen; nach dem Speichern steht sie bei ihrer Sorte (#359). -->
+        <li style="display: grid; gap: 8px; padding: 12px; border: 1px solid var(--sk-primary); border-radius: var(--sk-r)">
+          <div class="sk-field"><label class="sk-label" for="tw-a4">Bezeichnung</label><input class="sk-input" id="tw-a4" type="text" value=""></div>
+          <p class="sk-sm" style="margin: 0"><span class="sk-muted">Sorte:</span> <span class="sk-strong">Treffpunkt</span></p>
+        </li>
       </ul>
       <div class="sk-field"><label class="sk-label" for="tw-akind">Sorte der neuen Art</label><select class="sk-input" id="tw-akind"><option>Treffpunkt</option><option>Treffpunkt mit Aufträgen</option><option>Selbstauftrag</option><option>Selbstmodul</option><option>Lernzeit/Blockzeit</option></select></div>
       <button type="button" class="sk-btn" style="min-height: 44px; width: 100%">Art hinzufügen</button>
       <button type="button" class="sk-btn sk-btn--primary" style="min-height: 44px; width: 100%">Arten speichern</button>
-      <p class="sk-sm sk-strong" role="status" style="margin: 0">Die Arten sind gespeichert.</p>
+      <div class="sk-save-ok" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Gespeichert um 14:07</div>
     </section>
 
     <!-- Coaching-Termine des gewaehlten Rasters (Folge 2F.9c): Schalter, wählbare Fenster, Höchstzahl, Eltern; die Zusammenfassung zeigt den gespeicherten Stand. Ein fester Block steht ohne Auswahl da. -->
@@ -136,7 +141,7 @@ a{color:inherit}
       <label class="sk-check"><input type="checkbox" checked>Eltern benachrichtigen</label>
       <p class="sk-help" style="margin: 0">Ein neuer, geänderter oder entfernter Termin wird auch den Eltern gemeldet. Ausgeschaltet erfährt es nur das Kind.</p>
       <button type="button" class="sk-btn sk-btn--primary" style="min-height: 44px; width: 100%">Speichern</button>
-      <p class="sk-sm sk-strong" role="status" style="margin: 0">Gespeichert.</p>
+      <div class="sk-save-ok" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Gespeichert um 14:07</div>
     </section>
 
     <div class="sk-cols">

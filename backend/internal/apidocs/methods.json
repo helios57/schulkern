@@ -4347,6 +4347,12 @@
       "json": "class",
       "type": "SchoolClass",
       "description": "The saved class."
+     },
+     {
+      "name": "saved_at",
+      "json": "savedAt",
+      "type": "timestamp",
+      "description": "When the change was saved (the clock of the server)."
      }
     ]
    },
@@ -7605,6 +7611,12 @@
       "json": "settings",
       "type": "CoachingSettings",
       "description": "The stored settings."
+     },
+     {
+      "name": "saved_at",
+      "json": "savedAt",
+      "type": "timestamp",
+      "description": "When the change was saved (the clock of the server)."
      }
     ]
    },
@@ -7858,6 +7870,12 @@
       "json": "rules",
       "type": "GridGradeRule[]",
       "description": "By grade, then site."
+     },
+     {
+      "name": "saved_at",
+      "json": "savedAt",
+      "type": "timestamp",
+      "description": "When the change was saved (the clock of the server)."
      }
     ]
    },
@@ -8126,6 +8144,12 @@
       "json": "types",
       "type": "OfferingType[]",
       "description": "The Arten of the grid after the save."
+     },
+     {
+      "name": "saved_at",
+      "json": "savedAt",
+      "type": "timestamp",
+      "description": "When the change was saved (the clock of the server)."
      }
     ]
    },

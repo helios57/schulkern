@@ -5,11 +5,13 @@ import type { SchoolClass, SiteRef, StaffRef } from '../../../gen/schulkern/core
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
+import { zurichTime } from '../format/zurich-time';
 import { I18n } from '../i18n/i18n';
 import { PEOPLE_EVENT } from '../people/people.api';
 import { value } from '../people/labels';
 import { EventStream } from '../rpc/events';
 import { ClassRefusal, MAX_CLASS_NAME, classRefusal } from './classes';
+import { SaveNote } from './save-note';
 import { SettingsApi } from './settings.api';
 
 /** The form of a class: a new one ('' as ID) or the one with that ID. */
@@ -30,7 +32,7 @@ interface Draft {
  */
 @Component({
   selector: 'sk-classes-card',
-  imports: [Button, Field, Icon, Input, NgTemplateOutlet],
+  imports: [Button, Field, Icon, Input, NgTemplateOutlet, SaveNote],
   templateUrl: './classes-card.html',
   host: { id: 'classes' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,9 +71,13 @@ export class ClassesCard {
       return this.i18n.t('settings.classes.error.empty');
     return undefined;
   });
-  protected readonly formError = computed(() =>
-    this.refusal()?.kind === 'other' ? this.i18n.t('settings.error.save') : '',
-  );
+  /** What stands at the button when nothing was saved. */
+  protected readonly formError = computed(() => {
+    if (this.nameError()) return this.i18n.t('settings.error.entry');
+    return this.refusal()?.kind === 'other' ? this.i18n.t('settings.error.save') : '';
+  });
+  /** The class saved last and "Gespeichert um 10:04". */
+  protected readonly saved = signal<{ id: string; text: string } | null>(null);
 
   constructor() {
     const events = inject(EventStream);
@@ -122,6 +128,7 @@ export class ClassesCard {
   }
 
   private open(d: Draft): void {
+    this.saved.set(null);
     this.key = crypto.randomUUID();
     this.draft.set(d);
     this.tried.set(false);
@@ -153,7 +160,7 @@ export class ClassesCard {
     this.saving.set(true);
     this.refusal.set(null);
     try {
-      await this.api.saveClass({
+      const answer = await this.api.saveClass({
         idempotencyKey: this.key,
         classId: d.id,
         name: d.name.trim(),
@@ -164,6 +171,10 @@ export class ClassesCard {
       this.draft.set(null);
       this.noCoach.set(null);
       await this.load();
+      this.saved.set({
+        id: answer.class?.id ?? '',
+        text: this.i18n.t('settings.saved', { time: answer.savedAt ? zurichTime(answer.savedAt.toISOString()) : '' }),
+      });
     } catch (error) {
       console.warn('saving the class failed', error);
       const r = error instanceof GrpcError ? classRefusal(error.message) : ({ kind: 'other' } as const);

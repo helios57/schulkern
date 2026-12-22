@@ -17,11 +17,15 @@ export class GridRulesApi {
     return answer.rules;
   }
 
-  /** Saves the whole list of a grid; the rules after the save. */
-  async save(idempotencyKey: string, gridId: string, rules: GridGradeRule[]): Promise<GridGradeRule[]> {
+  /** Saves the whole list of a grid; the rules after the save and when the server saved them. */
+  async save(
+    idempotencyKey: string,
+    gridId: string,
+    rules: GridGradeRule[],
+  ): Promise<{ rules: GridGradeRule[]; savedAt: Date | undefined }> {
     const answer = await firstValueFrom(
       this.transport.request(this.service, this.service.methods.saveGridGradeRules, { idempotencyKey, gridId, rules }),
     );
-    return answer.rules;
+    return { rules: answer.rules, savedAt: answer.savedAt };
   }
 }

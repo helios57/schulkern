@@ -3838,6 +3838,10 @@
           "class": {
             "$ref": "#/components/schemas/schulkern.core.v1.SchoolClass",
             "description": "The saved class."
+          },
+          "savedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the change was saved (the clock of the server)."
           }
         },
         "type": "object"
@@ -11366,6 +11370,10 @@
       "schulkern.epochs.v1.SaveCoachingSettingsResponse": {
         "description": "The settings of the grid after the save.",
         "properties": {
+          "savedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the change was saved (the clock of the server)."
+          },
           "settings": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.CoachingSettings",
             "description": "The stored settings."
@@ -11458,6 +11466,10 @@
               "$ref": "#/components/schemas/schulkern.epochs.v1.GridGradeRule"
             },
             "type": "array"
+          },
+          "savedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the change was saved (the clock of the server)."
           }
         },
         "type": "object"
@@ -11588,6 +11600,10 @@
       "schulkern.epochs.v1.SaveOfferingTypesResponse": {
         "description": "The Arten of the grid after the save.",
         "properties": {
+          "savedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the change was saved (the clock of the server)."
+          },
           "types": {
             "description": "The Arten of the grid after the save.",
             "items": {

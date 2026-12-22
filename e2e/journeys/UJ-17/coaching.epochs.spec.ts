@@ -71,7 +71,7 @@ test.describe('UJ-17 coaching settings of a time grid', () => {
     await expect(page.getByTestId('coaching.notify')).toBeChecked();
     await shot('UJ-17.S90', 'TimeWindows');
     await page.getByTestId('coaching.save').click();
-    await expect(page.getByTestId('coaching.note')).toHaveText('Gespeichert.');
+    await expect(page.getByTestId('coaching.note')).toHaveText('Gespeichert um 09:00');
     const summary = 'Coaching-Termine: 2 Fenster wählbar · höchstens 2 pro Woche · Eltern werden benachrichtigt';
     await expect(page.getByTestId('coaching.summary')).toHaveText(summary);
     // The window rows and the fixed block: the two windows carry the mark, the fixed block Coaching stays as it is.
@@ -97,7 +97,7 @@ test.describe('UJ-17 coaching settings of a time grid', () => {
     await page.getByTestId('coaching.enabled').check();
     await page.getByTestId('coaching.notify').uncheck();
     await page.getByTestId('coaching.save').click();
-    await expect(page.getByTestId('coaching.note')).toHaveText('Gespeichert.');
+    await expect(page.getByTestId('coaching.note')).toHaveText('Gespeichert um 09:00');
     await expect(page.getByTestId('coaching.summary')).toHaveText(
       'Coaching-Termine: alle Zeiten · ohne Höchstzahl · nur das Kind wird benachrichtigt',
     );

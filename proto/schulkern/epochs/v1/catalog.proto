@@ -285,6 +285,8 @@ message SaveOfferingTypesRequest {
 message SaveOfferingTypesResponse {
   // The Arten of the grid after the save.
   repeated OfferingType types = 1;
+  // When the change was saved (the clock of the server).
+  google.protobuf.Timestamp saved_at = 2;
 }
 
 // Removes an unused kind (*Art*).
@@ -342,6 +344,8 @@ message SaveGridGradeRulesRequest {
 message SaveGridGradeRulesResponse {
   // By grade, then site.
   repeated GridGradeRule rules = 1;
+  // When the change was saved (the clock of the server).
+  google.protobuf.Timestamp saved_at = 2;
 }
 
 // The coaching settings of one time grid.
@@ -383,6 +387,8 @@ message SaveCoachingSettingsRequest {
 message SaveCoachingSettingsResponse {
   // The stored settings.
   CoachingSettings settings = 1;
+  // When the change was saved (the clock of the server).
+  google.protobuf.Timestamp saved_at = 2;
 }
 
 // The live event of a change of the coaching settings of a grid (scope school): the grid's ID only. Open clients load

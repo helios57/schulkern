@@ -283,7 +283,12 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     await expect(page.getByTestId('people.person.child')).toHaveCount(2);
   });
 
-  test('a student added by hand, with a new and a known guardian @UJ-17.S7', async ({ page, server, mail, shot }) => {
+  test('a student added by hand, with a new and a known guardian @UJ-17.S7 @phone', async ({
+    page,
+    server,
+    mail,
+    shot,
+  }) => {
     const { milan, jana } = roster.additions;
     const mirjam = seed.people.mirjam;
     await useSession(page, 'karin');
@@ -294,6 +299,9 @@ test.describe('UJ-17 the office: people and dashboard', () => {
 
     await page.getByTestId('people.new.firstName').fill(milan.firstName);
     await page.getByTestId('people.new.lastName').fill(milan.lastName);
+    // The number keypad of a phone has no dot: the field sets the dots while she types (issue #359).
+    await page.getByTestId('people.new.birthDate').pressSequentially('15032012');
+    await expect(page.getByTestId('people.new.birthDate')).toHaveValue('15.03.2012');
     await page.getByTestId('people.new.grade').selectOption({ label: gradePick(milan.grade!) });
     await page.getByTestId('people.new.class').selectOption({ label: milan.class! });
     const classTeacher = roster.classes.find((c) => c.name === milan.class)!.classTeacher;
@@ -314,6 +322,7 @@ test.describe('UJ-17 the office: people and dashboard', () => {
 
     // Milan: Manuell, no external ID, the class teacher as coach, not invited yet.
     await expect(page.getByTestId('people.person.name')).toHaveText(milan.name);
+    await expect(page.getByTestId('people.person.birthDate')).toHaveText('15.03.2012');
     await expect(page.getByTestId('people.person.source')).toHaveText('Manuell');
     await expect(page.getByTestId('people.person.externalId')).toHaveText('keine');
     await expect(page.getByTestId('people.person.coach')).toHaveText(`${classTeacher} (Klassenlehrperson)`);

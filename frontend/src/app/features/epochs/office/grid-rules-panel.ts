@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { GridGradeRule } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { zurichTime } from '../../../core/format/zurich-time';
 import { I18n } from '../../../core/i18n/i18n';
 import { GRADES, gradePick, value } from '../../../core/people/labels';
 import { GridRuleNotes } from '../../../core/settings/grid-rule-notes';
+import { SaveNote } from '../../../core/settings/save-note';
 import { Button } from '../../../ui/button';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
@@ -19,7 +21,7 @@ import { RuleRow, hasDuplicate, isDirty, rowsOf, storedFor, toSave, withAdded } 
  */
 @Component({
   selector: 'sk-grid-rules-panel',
-  imports: [Button, Field, Icon, Input],
+  imports: [Button, Field, Icon, Input, SaveNote],
   templateUrl: './grid-rules-panel.html',
   providers: [GridRulesApi],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +47,12 @@ export class GridRulesPanel {
   protected readonly note = signal('');
   protected readonly errors = signal<Record<number, string>>({});
   protected readonly dirty = computed(() => isDirty(this.rows(), this.saved()));
+  /** A refusal that stands at one row, which may be far above the button. */
+  protected readonly atRow = computed(() => Object.keys(this.errors()).some((k) => k !== '0'));
+  /** What stands at the button when nothing was saved. */
+  protected readonly unsaved = computed(() =>
+    this.atRow() ? this.i18n.t('settings.error.entry') : (this.errors()[0] ?? ''),
+  );
   private key = crypto.randomUUID();
   /** The grid whose rules are on the page: set only after a successful load, so nothing can be changed while another grid is shown. */
   private readonly loadedGrid = signal('');
@@ -143,8 +151,9 @@ export class GridRulesPanel {
     this.saving.set(true);
     this.note.set('');
     try {
-      this.take(await this.api.save(this.key, this.gridId(), toSave(this.rows())));
-      this.note.set(this.i18n.t('epochs.rules.saved'));
+      const { rules, savedAt } = await this.api.save(this.key, this.gridId(), toSave(this.rows()));
+      this.take(rules);
+      this.note.set(this.i18n.t('settings.saved', { time: savedAt ? zurichTime(savedAt.toISOString()) : '' }));
     } catch (error) {
       console.warn('saving the rules failed', error);
       this.key = crypto.randomUUID();

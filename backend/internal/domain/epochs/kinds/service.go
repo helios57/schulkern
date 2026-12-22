@@ -16,6 +16,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/audit"
@@ -179,6 +180,7 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 	}
 	out := &epochsv1.SaveOfferingTypesResponse{}
 	err := s.command(ctx, p, req.GetIdempotencyKey(), "SaveOfferingTypes", out, func(tx pgx.Tx, now time.Time) error {
+		out.SavedAt = timestamppb.New(now)
 		var locked string
 		err := tx.QueryRow(ctx, `SELECT time_grid_id::text FROM time_grids WHERE time_grid_id = $1::uuid FOR UPDATE`, grid).Scan(&locked)
 		if errors.Is(err, pgx.ErrNoRows) {

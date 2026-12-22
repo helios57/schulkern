@@ -4,6 +4,7 @@ import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Person, PersonKind } from '../../../gen/schulkern/core/v1/people';
 import { Button } from '../../ui/button';
 import { EffectLine } from '../../ui/effect-line';
+import { DateDots } from '../../ui/date-input';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
@@ -66,7 +67,7 @@ const EMPTY_STATS: StatsForm = { sex: '', nationality: '', firstLanguage: '', ah
  */
 @Component({
   selector: 'sk-person-edit-page',
-  imports: [RouterLink, Button, EffectLine, Field, Input, Icon, StudentLevelPanel],
+  imports: [DateDots, RouterLink, Button, EffectLine, Field, Input, Icon, StudentLevelPanel],
   templateUrl: './person-edit.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -19,10 +19,7 @@
       </button>
     </div>
   }
-  @if (error(); as e) {
-    <p class="sk-error sk-m0" role="alert" data-e2e="settings.api.error"><sk-icon name="alert" /> {{ e }}</p>
-  }
-  <div class="sk-xs sk-muted" role="status" data-e2e="settings.api.status">{{ status() }}</div>
+  <sk-save-note okId="settings.api.status" badId="settings.api.error" [saved]="status()" [failed]="error()" />
 
   <h3 class="sk-h3" id="st-t-api-keys">{{ i18n.t('settings.api.keys') }}</h3>
   @if (failed()) {

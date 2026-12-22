@@ -3,9 +3,10 @@ import { ChangeDetectionStrategy, Component, Type, computed, effect, inject, sig
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { SchoolClass } from '../../../gen/schulkern/core/v1/people';
-import type { SaveSchoolSettingsRequest } from '../../../gen/schulkern/core/v1/settings';
+import type { SaveSchoolSettingsRequest, SchoolSettings } from '../../../gen/schulkern/core/v1/settings';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
+import { DateDots } from '../../ui/date-input';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { zurichTime } from '../format/zurich-time';
@@ -22,6 +23,7 @@ import {
   rowNamed,
   subjectErrors,
 } from './lists';
+import { SaveNote } from './save-note';
 import { SettingsApi } from './settings.api';
 import { SessionStore } from '../rpc/session.store';
 import { DAY_SHORT, gridSummary } from './time-windows';
@@ -85,7 +87,20 @@ interface ServerError {
  */
 @Component({
   selector: 'sk-settings-page',
-  imports: [NgComponentOutlet, RouterLink, ApiAccessCard, Button, Chip, ClassesCard, Field, Icon, Input, LevelsCard],
+  imports: [
+    DateDots,
+    NgComponentOutlet,
+    RouterLink,
+    ApiAccessCard,
+    Button,
+    Chip,
+    ClassesCard,
+    Field,
+    Icon,
+    Input,
+    LevelsCard,
+    SaveNote,
+  ],
   templateUrl: './settings.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -146,10 +161,32 @@ export class SettingsPage {
   protected readonly serverError = signal<ServerError | null>(null);
   /** The card whose save was refused because the settings changed meanwhile: it shows the new state. */
   protected readonly stale = signal<Section | null>(null);
+  /** *Speichern* was clicked and an entry of the open card is wrong: said at the button, the entry may be far above. */
+  private readonly entryWrong = computed(() => {
+    const server = this.serverError();
+    if (server && (server.field !== undefined || server.row !== undefined)) return true;
+    if (!this.tried()) return false;
+    switch (this.editing()) {
+      case 'school':
+        return Object.keys(this.schoolErrors()).length > 0;
+      case 'calendar':
+        return !this.calendarCheck().calendar;
+      case 'rooms':
+        return Object.keys(this.roomErrors()).length > 0;
+      case 'subjects': {
+        const check = this.subjectCheck();
+        return Object.keys(check.name).length > 0 || Object.keys(check.prefix).length > 0;
+      }
+      case 'sites':
+        return Object.keys(this.siteErrors()).length > 0;
+      default:
+        return false;
+    }
+  });
   /** One key per opened form: a repeated click or a retry after a lost answer saves once. */
   private key = '';
-  /** The version the form opened with: a save over a newer one is refused (ABORTED). */
-  private openedVersion = 0n;
+  /** The settings the form opened with: a save over a newer version of what it edits is refused (ABORTED). */
+  private opened: SchoolSettings | null = null;
 
   protected readonly school = signal<SchoolDraft>({ name: '', shortName: '', privacyUrl: '' });
   protected readonly calendar = signal<CalendarDraft>({ yearId: '', from: '', to: '', holidays: [] });
@@ -308,7 +345,7 @@ export class SettingsPage {
     this.serverError.set(null);
     this.saved.set(null);
     this.stale.set(null);
-    this.openedVersion = s.version;
+    this.opened = s;
     if (section === 'school') {
       this.school.set({
         name: s.school?.name ?? '',
@@ -496,6 +533,26 @@ export class SettingsPage {
     this.signIn.update((d) => ({ ...d, ...patch }));
   }
 
+  /** "Gespeichert um 10:04" at the card saved last, else empty. */
+  protected savedText(section: Section): string {
+    const saved = this.saved();
+    return saved?.section === section ? this.i18n.t('settings.saved', { time: saved.time }) : '';
+  }
+
+  /** What stands at the button of a card when nothing was saved, else empty. */
+  protected unsavedText(section: Section): string {
+    if (this.stale() === section) return this.i18n.t('settings.error.stale');
+    if (this.editing() !== section) return '';
+    if (this.entryWrong()) return this.i18n.t('settings.error.entry');
+    const e = this.formError();
+    return e ? this.i18n.t(e.key, e.params) : '';
+  }
+
+  /** The refusal is about an entry of the form above the button. */
+  protected toEntry(section: Section): boolean {
+    return this.editing() === section && this.entryWrong();
+  }
+
   protected holidayLabel(name: string): string {
     return name.trim() || this.i18n.t('settings.calendar.holiday.new');
   }
@@ -508,7 +565,6 @@ export class SettingsPage {
       const d = this.school();
       return this.send(section, {
         idempotencyKey: this.key,
-        expectedVersion: this.openedVersion,
         section: {
           $case: 'school',
           school: { name: d.name.trim(), shortName: d.shortName.trim(), privacyUrl: d.privacyUrl.trim() },
@@ -520,7 +576,6 @@ export class SettingsPage {
       if (!calendar) return Promise.resolve();
       return this.send(section, {
         idempotencyKey: this.key,
-        expectedVersion: this.openedVersion,
         section: { $case: 'calendar', calendar },
       });
     }
@@ -529,7 +584,6 @@ export class SettingsPage {
       const rooms = this.rooms().map((r) => ({ id: r.id, name: r.name.trim(), siteId: '', inUse: false, uses: 0 }));
       return this.send(section, {
         idempotencyKey: this.key,
-        expectedVersion: this.openedVersion,
         section: { $case: 'rooms', rooms: { rooms } },
       });
     }
@@ -546,7 +600,6 @@ export class SettingsPage {
       }));
       return this.send(section, {
         idempotencyKey: this.key,
-        expectedVersion: this.openedVersion,
         section: { $case: 'subjects', subjects: { subjects } },
       });
     }
@@ -563,7 +616,6 @@ export class SettingsPage {
       const roomSite = new Map((s?.rooms ?? []).map((r) => [r.id, r.siteId]));
       return this.send(section, {
         idempotencyKey: this.key,
-        expectedVersion: this.openedVersion,
         section: {
           $case: 'sites',
           sites: {
@@ -580,7 +632,6 @@ export class SettingsPage {
     const d = this.signIn();
     return this.send(section, {
       idempotencyKey: this.key,
-      expectedVersion: this.openedVersion,
       section: { $case: 'signIn', signIn: { microsoft: d.microsoft, google: d.google, loginGrade: d.grade } },
     });
   }
@@ -599,12 +650,12 @@ export class SettingsPage {
     return row ? { key: found.key, row: row.key, prefix: found.prefix } : { key: found.key };
   }
 
-  private async send(section: Section, request: SaveSchoolSettingsRequest): Promise<void> {
+  private async send(section: Section, request: Omit<SaveSchoolSettingsRequest, 'expectedVersion'>): Promise<void> {
     if (this.saving()) return;
     this.saving.set(true);
     try {
       const created = this.creatingNext();
-      const answer = await this.api.save(request);
+      const answer = await this.api.save(request, this.opened);
       this.editing.set(null);
       // The new year is in the settings now: show it, then the form no longer counts as creating.
       if (created) this.yearView.set('next');
@@ -613,11 +664,10 @@ export class SettingsPage {
     } catch (error) {
       console.warn('saving the settings failed', error);
       if (error instanceof GrpcError && error.code === GrpcStatus.ABORTED) {
-        // Someone changed the settings since the form opened (or the school year has ended): the
+        // Someone changed what this card edits since the form opened (or the school year has ended): the
         // card shows the new state, and the admin enters the change again.
         this.editing.set(null);
         this.stale.set(section);
-        await this.api.load().catch(() => undefined);
       } else {
         this.serverError.set(this.atRow(serverErrorOf(error), error));
       }

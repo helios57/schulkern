@@ -40,7 +40,7 @@ test.describe('UJ-17 the API access of the school', () => {
     );
     await card.getByTestId('settings.api.staff').click();
     await card.getByTestId('settings.api.save').click();
-    await expect(card.getByTestId('settings.api.status')).toHaveText('Gespeichert.');
+    await expect(card.getByTestId('settings.api.status')).toHaveText('Gespeichert um 08:00');
     await expect(card.getByTestId('settings.api.current')).toHaveText('Gespeichert: Nur Mitarbeitende');
 
     // Every key of the school, never a value.

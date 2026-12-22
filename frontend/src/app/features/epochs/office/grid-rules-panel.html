@@ -64,9 +64,6 @@
     @if (rows().length === 0) {
       <p class="sk-sm sk-muted sk-m0" data-e2e="rules.empty">{{ i18n.t('epochs.rules.empty') }}</p>
     }
-    @if (errors()[0]) {
-      <p class="sk-error sk-m0" role="alert" data-e2e="rules.error">{{ errors()[0] }}</p>
-    }
     <button skButton class="sk-btn--block" type="button" [disabled]="!editable()" (click)="add()" data-e2e="rules.add">
       <sk-icon name="plus" />{{ i18n.t('epochs.rules.add') }}
     </button>
@@ -83,8 +80,6 @@
         {{ i18n.t('epochs.rules.save') }}
       </button>
     </div>
-    @if (note()) {
-      <p class="sk-sm sk-strong sk-m0" role="status" data-e2e="rules.note">{{ note() }}</p>
-    }
+    <sk-save-note okId="rules.note" badId="rules.error" [saved]="note()" [failed]="unsaved()" [jump]="atRow()" />
   </section>
 }

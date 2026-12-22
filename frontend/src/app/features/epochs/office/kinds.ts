@@ -36,7 +36,14 @@ export const KIND_ORDER: readonly ModuleKind[] = [
 let counter = 0;
 const nextKey = () => ++counter;
 
-/** The rows of a grid: its stored Arten, then the built-in label of each kind without one. */
+/** The rows with those of one kind together, the kinds in the order in which each comes first. */
+function grouped(rows: readonly KindRow[]): KindRow[] {
+  const first = new Map<ModuleKind, number>();
+  rows.forEach((r, i) => first.set(r.kind, first.get(r.kind) ?? i));
+  return [...rows].sort((a, b) => first.get(a.kind)! - first.get(b.kind)!);
+}
+
+/** The rows of a grid: its stored Arten, those of one kind together, then the built-in label of each kind without one. */
 export function rowsOf(types: readonly OfferingType[], builtin: (kind: ModuleKind) => string): KindRow[] {
   const stored: KindRow[] = types.map((t) => ({
     key: nextKey(),
@@ -57,7 +64,7 @@ export function rowsOf(types: readonly OfferingType[], builtin: (kind: ModuleKin
     uses: 0,
     added: false,
   }));
-  return [...stored, ...left];
+  return [...grouped(stored), ...left];
 }
 
 /**
@@ -76,12 +83,7 @@ export function mergeRows(
     );
     return mine ? { ...mine, uses: fresh.uses } : fresh;
   });
-  let rows: KindRow[] = out;
-  for (const added of draft.filter((r) => r.added)) {
-    const at = rows.map((r) => r.kind).lastIndexOf(added.kind);
-    rows = [...rows.slice(0, at + 1), added, ...rows.slice(at + 1)];
-  }
-  return rows;
+  return [...out, ...draft.filter((r) => r.added)];
 }
 
 /** The rows on the page are those of the grid shown: only then may they be changed, saved or removed (never grid A's rows into grid B). */
@@ -114,16 +116,9 @@ export class GridDrafts {
   }
 }
 
-/** A new row of a kind after the last row of that kind, so the list stays grouped. */
+/** A new row at the bottom of the list, where the button is (issue 359); once saved it stands with its kind. */
 export function withAdded(rows: readonly KindRow[], kind: ModuleKind): KindRow[] {
-  const fresh: KindRow = { key: nextKey(), id: '', kind, label: '', colour: 0, uses: 0, added: true };
-  let at = -1;
-  rows.forEach((r, i) => {
-    if (r.kind === kind) at = i;
-  });
-  const out = [...rows];
-  out.splice(at + 1, 0, fresh);
-  return out;
+  return [...rows, { key: nextKey(), id: '', kind, label: '', colour: 0, uses: 0, added: true }];
 }
 
 /**
@@ -139,7 +134,7 @@ export function toSave(
   // The kinds that have a stored Art, or that this save gives one: a new row of any other kind brings the built-in
   // label of its kind along, so the offerings that show the kind keep their label.
   const stored = new Set(saved.map((t) => t.kind));
-  for (const r of rows) {
+  for (const r of grouped(rows)) {
     const was = saved.find((t) => t.id === r.id && r.id !== '');
     const edited = was
       ? (was.label || builtin(was.kind)) !== r.label.trim() || was.colour !== r.colour

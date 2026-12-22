@@ -20,6 +20,7 @@
   <div class="sk-at-filters">
     <sk-field [label]="i18n.t('people.trail.from')" [error]="from().wrong ? i18n.t('people.trail.dateWrong') : ''">
       <input
+        skDate
         skInput
         type="text"
         inputmode="numeric"
@@ -32,6 +33,7 @@
     </sk-field>
     <sk-field [label]="i18n.t('people.trail.to')" [error]="to().wrong ? i18n.t('people.trail.dateWrong') : ''">
       <input
+        skDate
         skInput
         type="text"
         inputmode="numeric"

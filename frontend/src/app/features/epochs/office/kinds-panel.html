@@ -10,6 +10,7 @@
         <li class="sk-kinds-row" [attr.data-kind]="r.kind" [attr.data-new]="r.added || null" data-e2e="kinds.row">
           <sk-field [label]="i18n.t('epochs.kinds.label')" [error]="errors()[r.key]">
             <input
+              #label
               skInput
               type="text"
               autocomplete="off"
@@ -76,9 +77,6 @@
         </li>
       }
     </ul>
-    @if (errors()[0]) {
-      <p class="sk-error sk-m0" role="alert" data-e2e="kinds.error">{{ errors()[0] }}</p>
-    }
     <div class="sk-kinds-add">
       <sk-field [label]="i18n.t('epochs.kinds.addKind')">
         <select skInput (change)="addKind.set(+value($event))" data-e2e="kinds.add.kind">
@@ -111,8 +109,6 @@
         {{ i18n.t('epochs.kinds.save') }}
       </button>
     </div>
-    @if (note()) {
-      <p class="sk-sm sk-strong sk-m0" role="status" data-e2e="kinds.note">{{ note() }}</p>
-    }
+    <sk-save-note okId="kinds.note" badId="kinds.error" [saved]="note()" [failed]="unsaved()" [jump]="atRow()" />
   </section>
 }

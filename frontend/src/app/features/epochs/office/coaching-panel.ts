@@ -2,9 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { TimeWindow } from '../../../../gen/schulkern/core/v1/settings';
 import { CoachingSettings } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { zurichTime } from '../../../core/format/zurich-time';
 import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
 import { CoachingNotes } from '../../../core/settings/coaching-notes';
+import { SaveNote } from '../../../core/settings/save-note';
 import { DAY_LONG, WEEKDAYS } from '../../../core/settings/time-windows';
 import { Button } from '../../../ui/button';
 import { Field, Input } from '../../../ui/field';
@@ -31,7 +33,7 @@ import {
  */
 @Component({
   selector: 'sk-coaching-panel',
-  imports: [Button, Field, Input],
+  imports: [Button, Field, Input, SaveNote],
   templateUrl: './coaching-panel.html',
   providers: [CoachingApi],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,6 +56,8 @@ export class CoachingPanel {
   protected readonly note = signal('');
   protected readonly error = signal('');
   protected readonly maxError = signal('');
+  /** What stands at the button when nothing was saved. */
+  protected readonly unsaved = computed(() => (this.maxError() ? this.i18n.t('settings.error.entry') : this.error()));
   protected readonly dirty = computed(() => isDirty(this.draft(), draftOf(this.saved())));
   protected readonly rows = computed(() => windowRows(this.windows()));
   protected readonly days = computed(() =>
@@ -185,12 +189,12 @@ export class CoachingPanel {
     this.note.set('');
     this.error.set('');
     try {
-      const stored = await this.api.save(this.key, settings);
+      const { stored, savedAt } = await this.api.save(this.key, settings);
       this.saved.set(stored);
       this.draft.set(draftOf(stored));
       this.share();
       this.key = crypto.randomUUID();
-      this.note.set(this.i18n.t('epochs.coaching.saved'));
+      this.note.set(this.i18n.t('settings.saved', { time: savedAt ? zurichTime(savedAt.toISOString()) : '' }));
     } catch (error) {
       console.warn('saving the coaching settings failed', error);
       this.key = crypto.randomUUID();

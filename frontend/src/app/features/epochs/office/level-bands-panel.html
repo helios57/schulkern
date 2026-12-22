@@ -94,11 +94,6 @@
         @if (drafts().length === 0 && defaults().length > 0) {
           <p class="sk-sm sk-m0" data-e2e="settings.bands.empty">{{ emptyNote() }}</p>
         }
-        @if (saveFailed()) {
-          <p class="sk-error sk-m0" role="alert" data-e2e="settings.bands.failed">
-            {{ i18n.t('epochs.bands.failed.save') }}
-          </p>
-        }
         <div class="sk-actions">
           <button skButton type="button" (click)="cancel()" data-e2e="settings.bands.cancel">
             {{ i18n.t('settings.cancel') }}
@@ -109,11 +104,13 @@
         </div>
       </form>
     }
-    <div class="sk-xs sk-muted" role="status" data-e2e="settings.bands.saved">
-      @if (saved(); as s) {
-        {{ i18n.t('settings.saved', { time: s.time }) }}
-      }
-    </div>
+    <sk-save-note
+      okId="settings.bands.saved"
+      badId="settings.bands.failed"
+      [saved]="savedText()"
+      [failed]="unsaved()"
+      [jump]="wrong()"
+    />
     @if (saved(); as s) {
       @if (s.defaults) {
         <p class="sk-sm sk-m0" role="status" data-e2e="settings.bands.hint">

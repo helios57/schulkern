@@ -117,6 +117,8 @@ export interface SaveOfferingTypesRequest {
 export interface SaveOfferingTypesResponse {
   /** The Arten of the grid after the save. */
   types: OfferingType[];
+  /** When the change was saved (the clock of the server). */
+  savedAt: Date | undefined;
 }
 
 /** Removes an unused kind (*Art*). */
@@ -176,6 +178,8 @@ export interface SaveGridGradeRulesRequest {
 export interface SaveGridGradeRulesResponse {
   /** By grade, then site. */
   rules: GridGradeRule[];
+  /** When the change was saved (the clock of the server). */
+  savedAt: Date | undefined;
 }
 
 /** The coaching settings of one time grid. */
@@ -218,7 +222,11 @@ export interface SaveCoachingSettingsRequest {
 /** The settings of the grid after the save. */
 export interface SaveCoachingSettingsResponse {
   /** The stored settings. */
-  settings: CoachingSettings | undefined;
+  settings:
+    | CoachingSettings
+    | undefined;
+  /** When the change was saved (the clock of the server). */
+  savedAt: Date | undefined;
 }
 
 /**
@@ -1130,13 +1138,16 @@ export const SaveOfferingTypesRequest: MessageFns<SaveOfferingTypesRequest> = {
 };
 
 function createBaseSaveOfferingTypesResponse(): SaveOfferingTypesResponse {
-  return { types: [] };
+  return { types: [], savedAt: undefined };
 }
 
 export const SaveOfferingTypesResponse: MessageFns<SaveOfferingTypesResponse> = {
   encode(message: SaveOfferingTypesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     for (const v of message.types) {
       OfferingType.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.savedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.savedAt), writer.uint32(18).fork()).join();
     }
     return writer;
   },
@@ -1162,6 +1173,14 @@ export const SaveOfferingTypesResponse: MessageFns<SaveOfferingTypesResponse> = 
             message.types.push(OfferingType.decode(reader, reader.uint32()));
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.savedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1177,6 +1196,11 @@ export const SaveOfferingTypesResponse: MessageFns<SaveOfferingTypesResponse> = 
   fromJSON(object: any): SaveOfferingTypesResponse {
     return {
       types: globalThis.Array.isArray(object?.types) ? object.types.map((e: any) => OfferingType.fromJSON(e)) : [],
+      savedAt: isSet(object.savedAt)
+        ? fromJsonTimestamp(object.savedAt)
+        : isSet(object.saved_at)
+        ? fromJsonTimestamp(object.saved_at)
+        : undefined,
     };
   },
 
@@ -1184,6 +1208,9 @@ export const SaveOfferingTypesResponse: MessageFns<SaveOfferingTypesResponse> = 
     const obj: any = {};
     if (message.types?.length) {
       obj.types = message.types.map((e) => OfferingType.toJSON(e));
+    }
+    if (message.savedAt !== undefined) {
+      obj.savedAt = message.savedAt.toISOString();
     }
     return obj;
   },
@@ -1194,6 +1221,7 @@ export const SaveOfferingTypesResponse: MessageFns<SaveOfferingTypesResponse> = 
   fromPartial(object: DeepPartial<SaveOfferingTypesResponse>): SaveOfferingTypesResponse {
     const message = createBaseSaveOfferingTypesResponse();
     message.types = object.types?.map((e) => OfferingType.fromPartial(e)) || [];
+    message.savedAt = object.savedAt ?? undefined;
     return message;
   },
 };
@@ -1755,13 +1783,16 @@ export const SaveGridGradeRulesRequest: MessageFns<SaveGridGradeRulesRequest> = 
 };
 
 function createBaseSaveGridGradeRulesResponse(): SaveGridGradeRulesResponse {
-  return { rules: [] };
+  return { rules: [], savedAt: undefined };
 }
 
 export const SaveGridGradeRulesResponse: MessageFns<SaveGridGradeRulesResponse> = {
   encode(message: SaveGridGradeRulesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     for (const v of message.rules) {
       GridGradeRule.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.savedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.savedAt), writer.uint32(18).fork()).join();
     }
     return writer;
   },
@@ -1787,6 +1818,14 @@ export const SaveGridGradeRulesResponse: MessageFns<SaveGridGradeRulesResponse> 
             message.rules.push(GridGradeRule.decode(reader, reader.uint32()));
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.savedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1802,6 +1841,11 @@ export const SaveGridGradeRulesResponse: MessageFns<SaveGridGradeRulesResponse> 
   fromJSON(object: any): SaveGridGradeRulesResponse {
     return {
       rules: globalThis.Array.isArray(object?.rules) ? object.rules.map((e: any) => GridGradeRule.fromJSON(e)) : [],
+      savedAt: isSet(object.savedAt)
+        ? fromJsonTimestamp(object.savedAt)
+        : isSet(object.saved_at)
+        ? fromJsonTimestamp(object.saved_at)
+        : undefined,
     };
   },
 
@@ -1809,6 +1853,9 @@ export const SaveGridGradeRulesResponse: MessageFns<SaveGridGradeRulesResponse> 
     const obj: any = {};
     if (message.rules?.length) {
       obj.rules = message.rules.map((e) => GridGradeRule.toJSON(e));
+    }
+    if (message.savedAt !== undefined) {
+      obj.savedAt = message.savedAt.toISOString();
     }
     return obj;
   },
@@ -1819,6 +1866,7 @@ export const SaveGridGradeRulesResponse: MessageFns<SaveGridGradeRulesResponse> 
   fromPartial(object: DeepPartial<SaveGridGradeRulesResponse>): SaveGridGradeRulesResponse {
     const message = createBaseSaveGridGradeRulesResponse();
     message.rules = object.rules?.map((e) => GridGradeRule.fromPartial(e)) || [];
+    message.savedAt = object.savedAt ?? undefined;
     return message;
   },
 };
@@ -2208,13 +2256,16 @@ export const SaveCoachingSettingsRequest: MessageFns<SaveCoachingSettingsRequest
 };
 
 function createBaseSaveCoachingSettingsResponse(): SaveCoachingSettingsResponse {
-  return { settings: undefined };
+  return { settings: undefined, savedAt: undefined };
 }
 
 export const SaveCoachingSettingsResponse: MessageFns<SaveCoachingSettingsResponse> = {
   encode(message: SaveCoachingSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.settings !== undefined) {
       CoachingSettings.encode(message.settings, writer.uint32(10).fork()).join();
+    }
+    if (message.savedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.savedAt), writer.uint32(18).fork()).join();
     }
     return writer;
   },
@@ -2240,6 +2291,14 @@ export const SaveCoachingSettingsResponse: MessageFns<SaveCoachingSettingsRespon
             message.settings = CoachingSettings.decode(reader, reader.uint32());
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.savedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2253,13 +2312,23 @@ export const SaveCoachingSettingsResponse: MessageFns<SaveCoachingSettingsRespon
   },
 
   fromJSON(object: any): SaveCoachingSettingsResponse {
-    return { settings: isSet(object.settings) ? CoachingSettings.fromJSON(object.settings) : undefined };
+    return {
+      settings: isSet(object.settings) ? CoachingSettings.fromJSON(object.settings) : undefined,
+      savedAt: isSet(object.savedAt)
+        ? fromJsonTimestamp(object.savedAt)
+        : isSet(object.saved_at)
+        ? fromJsonTimestamp(object.saved_at)
+        : undefined,
+    };
   },
 
   toJSON(message: SaveCoachingSettingsResponse): unknown {
     const obj: any = {};
     if (message.settings !== undefined) {
       obj.settings = CoachingSettings.toJSON(message.settings);
+    }
+    if (message.savedAt !== undefined) {
+      obj.savedAt = message.savedAt.toISOString();
     }
     return obj;
   },
@@ -2272,6 +2341,7 @@ export const SaveCoachingSettingsResponse: MessageFns<SaveCoachingSettingsRespon
     message.settings = (object.settings !== undefined && object.settings !== null)
       ? CoachingSettings.fromPartial(object.settings)
       : undefined;
+    message.savedAt = object.savedAt ?? undefined;
     return message;
   },
 };

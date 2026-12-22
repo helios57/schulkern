@@ -10,6 +10,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 	"uuid"
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
@@ -132,7 +133,7 @@ func (s *Service) SaveCoachingSettings(ctx context.Context, req *epochsv1.SaveCo
 		}
 	}
 	now := s.clock.Now()
-	out := &epochsv1.SaveCoachingSettingsResponse{}
+	out := &epochsv1.SaveCoachingSettingsResponse{SavedAt: timestamppb.New(now)}
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('command:' || $1))`, key); err != nil {
 			return err

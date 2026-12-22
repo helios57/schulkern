@@ -78,6 +78,11 @@
               <p class="sk-error sk-m0" role="alert" data-e2e="settings.classes.item.error">{{ r.text }}</p>
             }
           }
+          <sk-save-note
+            okId="settings.classes.item.saved"
+            badId="settings.classes.item.failed"
+            [saved]="saved()?.id === c.id ? saved()!.text : ''"
+          />
         }
       </li>
     }
@@ -144,9 +149,6 @@
         }
       </select>
     </sk-field>
-    @if (formError(); as e) {
-      <p class="sk-error sk-m0" role="alert" data-e2e="settings.class.failed">{{ e }}</p>
-    }
     @if (noCoach() !== null) {
       <div
         class="sk-sheet sk-cl-sheet"
@@ -178,5 +180,11 @@
         </button>
       </div>
     }
+    <sk-save-note
+      okId="settings.class.formSaved"
+      badId="settings.class.failed"
+      [failed]="formError()"
+      [jump]="!!nameError()"
+    />
   }
 </ng-template>

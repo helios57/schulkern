@@ -4,6 +4,7 @@ import { zurichTime } from '../../../core/format/zurich-time';
 import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
 import { BandDraft, bandDrafts, checkBands, formatWs } from '../../../core/settings/bands';
+import { SaveNote } from '../../../core/settings/save-note';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
@@ -23,7 +24,7 @@ const MAX_BANDS = 3;
  */
 @Component({
   selector: 'sk-level-bands-panel',
-  imports: [Button, Chip, Field, Icon, Input],
+  imports: [Button, Chip, Field, Icon, Input, SaveNote],
   templateUrl: './level-bands-panel.html',
   providers: [LevelBandsApi],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,6 +52,17 @@ export class LevelBandsPanel {
   private readonly savedDefaults = signal<readonly LevelBand[]>([]);
   /** The bands a level has without its own: those of any level that has none, as the server returns them. */
   protected readonly defaults = computed(() => this.levels().find((l) => !l.own)?.bands ?? this.savedDefaults());
+  protected readonly savedText = computed(() => {
+    const s = this.saved();
+    return s ? this.i18n.t('settings.saved', { time: s.time }) : '';
+  });
+  /** *Speichern* was clicked while a band is wrong. */
+  protected readonly wrong = computed(() => this.editing() !== '' && this.tried() && !this.check().bands);
+  /** What stands at the button when nothing was saved. */
+  protected readonly unsaved = computed(() => {
+    if (this.wrong()) return this.i18n.t('settings.error.entry');
+    return this.editing() !== '' && this.saveFailed() ? this.i18n.t('epochs.bands.failed.save') : '';
+  });
   private key = crypto.randomUUID();
 
   constructor() {

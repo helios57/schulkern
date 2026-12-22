@@ -1,7 +1,11 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
-import { NG_GO_RPC_CLIENT } from 'nggorpc';
+import { GrpcError, GrpcStatus, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
-import { ListClassesResponse, MasterDataServiceDefinition } from '../../../gen/schulkern/core/v1/people';
+import {
+  ListClassesResponse,
+  MasterDataServiceDefinition,
+  SaveClassResponse,
+} from '../../../gen/schulkern/core/v1/people';
 import {
   SaveSchoolSettingsRequest,
   SaveSchoolSettingsResponse,
@@ -17,6 +21,7 @@ import {
 } from '../../../gen/schulkern/core/v1/settings';
 import { EventStream } from '../rpc/events';
 import { SETTINGS_CHANGED } from '../rpc/session.store';
+import { SavedPart, untouched } from './sections';
 
 /**
  * The school settings (SettingsService) for the settings pages (the settings and the time windows). `settings` holds the newest version
@@ -55,17 +60,28 @@ export class SettingsApi {
     if (answer.settings) this.take(answer.settings);
   }
 
-  async save(request: SaveSchoolSettingsRequest): Promise<SaveSchoolSettingsResponse> {
-    const answer = await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.saveSchoolSettings, request),
+  /** Saves one card; `opened` is the settings its form started from (see `fresh`). */
+  async save(
+    request: Omit<SaveSchoolSettingsRequest, 'expectedVersion'>,
+    opened: SchoolSettings | null,
+  ): Promise<SaveSchoolSettingsResponse> {
+    const answer = await this.fresh(opened, request.section!.$case, (expectedVersion) =>
+      firstValueFrom(
+        this.transport.request(this.service, this.service.methods.saveSchoolSettings, { ...request, expectedVersion }),
+      ),
     );
     if (answer.settings) this.take(answer.settings);
     return answer;
   }
 
-  async saveTimeWindows(request: SaveTimeWindowsRequest): Promise<SaveTimeWindowsResponse> {
-    const answer = await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.saveTimeWindows, request),
+  async saveTimeWindows(
+    request: Omit<SaveTimeWindowsRequest, 'expectedVersion'>,
+    opened: SchoolSettings | null,
+  ): Promise<SaveTimeWindowsResponse> {
+    const answer = await this.fresh(opened, { windowsOf: request.gridId }, (expectedVersion) =>
+      firstValueFrom(
+        this.transport.request(this.service, this.service.methods.saveTimeWindows, { ...request, expectedVersion }),
+      ),
     );
     if (answer.settings) this.take(answer.settings);
     return answer;
@@ -120,9 +136,9 @@ export class SettingsApi {
     siteId: string;
     classTeacherId: string;
     confirmNoCoach: boolean;
-  }): Promise<void> {
+  }): Promise<SaveClassResponse> {
     const people = MasterDataServiceDefinition;
-    await firstValueFrom(this.transport.request(people, people.methods.saveClass, request));
+    return firstValueFrom(this.transport.request(people, people.methods.saveClass, request));
   }
 
   async archiveClass(classId: string): Promise<void> {
@@ -137,6 +153,28 @@ export class SettingsApi {
     await firstValueFrom(
       this.transport.request(people, people.methods.restoreClass, { idempotencyKey: crypto.randomUUID(), classId }),
     );
+  }
+
+  /**
+   * Sends a save with the version its form started from. All cards share one version, so the server refuses it as stale
+   * (ABORTED) also when only another card was saved meanwhile; then nothing speaks against the change, and it is sent once
+   * more on the new version (issue 359). When the part itself changed, the refusal stands: nobody's change is overwritten.
+   * The settings are the new ones in both cases.
+   */
+  private async fresh<T>(
+    opened: SchoolSettings | null,
+    part: SavedPart,
+    send: (expectedVersion: bigint) => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await send(opened?.version ?? 0n);
+    } catch (error) {
+      if (!(error instanceof GrpcError) || error.code !== GrpcStatus.ABORTED) throw error;
+      await this.load().catch(() => undefined);
+      const now = this.settings();
+      if (!opened || !now || now.version === opened.version || !untouched(opened, now, part)) throw error;
+      return send(now.version);
+    }
   }
 
   /** Keeps the newer of two versions: a live change older than what the page holds is dropped. */

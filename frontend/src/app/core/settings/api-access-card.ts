@@ -3,10 +3,11 @@ import { GrpcError, GrpcStatus } from 'nggorpc';
 import { ApiKey } from '../../../gen/schulkern/core/v1/api_keys';
 import { ApiAccess } from '../../../gen/schulkern/core/v1/settings';
 import { Button } from '../../ui/button';
-import { Icon } from '../../ui/icon';
 import { ApiKeysApi, apiKeyLine, usedKey } from '../account/api-keys';
+import { zurichTime } from '../format/zurich-time';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { ROLE_KEYS } from '../shell/shell';
+import { SaveNote } from './save-note';
 import { SettingsApi } from './settings.api';
 
 /** The three choices of the school's API access, in the order the card shows them. */
@@ -24,7 +25,7 @@ const CHOICES: readonly { value: ApiAccess; key: I18nKey; e2e: string }[] = [
  */
 @Component({
   selector: 'sk-api-access-card',
-  imports: [Button, Icon],
+  imports: [Button, SaveNote],
   providers: [ApiKeysApi],
   templateUrl: './api-access-card.html',
   host: { id: 'api' },
@@ -81,13 +82,14 @@ export class ApiAccessCard {
     this.saving.set(true);
     this.error.set('');
     try {
-      await this.settings.save({
-        idempotencyKey: this.key,
-        expectedVersion: this.settings.settings()?.version ?? 0n,
-        section: { $case: 'apiAccess', apiAccess: value },
-      });
+      const answer = await this.settings.save(
+        { idempotencyKey: this.key, section: { $case: 'apiAccess', apiAccess: value } },
+        this.settings.settings(),
+      );
       this.choice.set(null);
-      this.status.set(this.i18n.t('settings.api.saved'));
+      this.status.set(
+        this.i18n.t('settings.saved', { time: answer.savedAt ? zurichTime(answer.savedAt.toISOString()) : '' }),
+      );
     } catch (error) {
       this.error.set(
         this.i18n.t(

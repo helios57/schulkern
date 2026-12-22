@@ -9,6 +9,7 @@ import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { numericDate, parseDate, value } from '../../../core/people/labels';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
+import { DateDots } from '../../../ui/date-input';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { EpochsApi } from '../epochs.api';
@@ -42,7 +43,7 @@ interface StatusLine {
  */
 @Component({
   selector: 'sk-epochs-page',
-  imports: [RouterLink, Button, Chip, Field, Icon, Input],
+  imports: [DateDots, RouterLink, Button, Chip, Field, Icon, Input],
   templateUrl: './epochs.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

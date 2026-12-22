@@ -1,10 +1,25 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChildren,
+} from '@angular/core';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { OfferingType } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { zurichTime } from '../../../core/format/zurich-time';
 import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
 import { PALETTE, PALETTE_NAMES } from '../../../core/settings/palette';
+import { SaveNote } from '../../../core/settings/save-note';
 import { Button } from '../../../ui/button';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
@@ -35,7 +50,7 @@ import {
  */
 @Component({
   selector: 'sk-kinds-panel',
-  imports: [Button, Field, Icon, Input],
+  imports: [Button, Field, Icon, Input, SaveNote],
   templateUrl: './kinds-panel.html',
   providers: [KindsApi],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +58,8 @@ import {
 export class KindsPanel {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(KindsApi);
+  private readonly injector = inject(Injector);
+  private readonly labels = viewChildren<ElementRef<HTMLInputElement>>('label');
 
   /** The grid whose kinds are edited. */
   readonly gridId = input.required<string>();
@@ -64,6 +81,12 @@ export class KindsPanel {
   protected readonly errors = signal<Record<number, string>>({});
   /** The refusal of a removal by row key: the Art is used by offerings. */
   protected readonly blocked = signal<Record<number, string>>({});
+  /** A refusal of one row, which may be far above the button. */
+  protected readonly atRow = computed(() => Object.keys(this.errors()).some((k) => k !== '0'));
+  /** What stands at the button when nothing was saved. */
+  protected readonly unsaved = computed(() =>
+    this.atRow() ? this.i18n.t('settings.error.entry') : (this.errors()[0] ?? ''),
+  );
   protected readonly dirty = computed(() => isDirty(this.rows(), this.saved(), this.builtin));
   private key = crypto.randomUUID();
   /** The unsaved rows of the grids left behind, so that choosing another grid drops nothing. */
@@ -154,10 +177,19 @@ export class KindsPanel {
     this.errors.update((all) => Object.fromEntries(Object.entries(all).filter(([k]) => Number(k) !== key)));
   }
 
+  /** A new row at the bottom of the list: into view, with the cursor in its name (issue 359). */
   protected add(): void {
     if (!this.editable()) return;
     this.rows.update((rows) => withAdded(rows, this.addKind()));
     this.note.set('');
+    afterNextRender(
+      () => {
+        const label = this.labels().at(-1)?.nativeElement;
+        label?.scrollIntoView?.({ block: 'center' });
+        label?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   /** Whether *Entfernen* shows: for a stored Art and a new row, not for the built-in label of a kind. */
@@ -185,9 +217,10 @@ export class KindsPanel {
     this.saving.set(true);
     this.note.set('');
     try {
-      this.take(await this.api.save(this.key, this.gridId(), send));
+      const { types, savedAt } = await this.api.save(this.key, this.gridId(), send);
+      this.take(types);
       this.drafts.forget(this.gridId());
-      this.note.set(this.i18n.t('epochs.kinds.saved'));
+      this.note.set(this.i18n.t('settings.saved', { time: savedAt ? zurichTime(savedAt.toISOString()) : '' }));
     } catch (error) {
       console.warn('saving the kinds failed', error);
       this.refused(error);

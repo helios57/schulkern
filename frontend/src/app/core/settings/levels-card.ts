@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import type { GradeCount } from '../../../gen/schulkern/core/v1/settings';
+import type { GradeCount, SchoolSettings } from '../../../gen/schulkern/core/v1/settings';
 import { Button } from '../../ui/button';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
@@ -22,6 +22,7 @@ import {
   levelRequest,
   newLevel,
 } from './levels';
+import { SaveNote } from './save-note';
 import { SettingsApi } from './settings.api';
 
 /**
@@ -33,7 +34,7 @@ import { SettingsApi } from './settings.api';
  */
 @Component({
   selector: 'sk-levels-card',
-  imports: [Button, Field, Icon, Input],
+  imports: [Button, Field, Icon, Input, SaveNote],
   templateUrl: './levels-card.html',
   host: { id: 'levels' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,15 +54,34 @@ export class LevelsCard {
   protected readonly tried = signal(false);
   protected readonly saving = signal(false);
   protected readonly saved = signal<string | null>(null);
+  /** *Speichern* was clicked while an entry of the form is wrong: said at the button, the entry may be far above. */
+  protected readonly refused = computed(
+    () => this.editing() && this.tried() && (!this.valid() || !!this.entryRefused()),
+  );
   protected readonly stale = signal(false);
   /** The grades no level holds after the last save, with their current students. */
   protected readonly without = signal<readonly GradeCount[]>([]);
   /** A refusal of the server the form could not foresee (a stored list changed meanwhile). */
   private readonly server = signal<Refusal | null>(null);
   private key = '';
-  private openedVersion = 0n;
+  private opened: SchoolSettings | null = null;
 
-  /** A refusal without an entry of its own: below the form. */
+  /** The server's refusal of one entry, shown next to it. */
+  private readonly entryRefused = computed(() => {
+    const s = this.server();
+    return s && (s.levelKey !== undefined || s.grade !== undefined) ? s : null;
+  });
+  protected readonly savedText = computed(() => {
+    const time = this.saved();
+    return time === null ? '' : this.i18n.t('settings.saved', { time });
+  });
+  /** What stands at the button when nothing was saved. */
+  protected readonly unsaved = computed(() => {
+    if (this.stale()) return this.i18n.t('settings.error.stale');
+    if (this.refused()) return this.i18n.t('settings.error.entry');
+    return this.editing() ? this.formError() : '';
+  });
+  /** A refusal without an entry of its own. */
   protected readonly formError = computed(() => {
     const s = this.server();
     return s && s.levelKey === undefined && s.grade === undefined ? this.i18n.t(s.key, s.params) : '';
@@ -161,7 +181,7 @@ export class LevelsCard {
     const s = this.settings();
     if (!s) return;
     this.key = crypto.randomUUID();
-    this.openedVersion = s.version;
+    this.opened = s;
     this.levels.set(levelDrafts(s.levels));
     this.labels.set(labelDrafts(s.gradeLabels));
     this.tried.set(false);
@@ -206,14 +226,16 @@ export class LevelsCard {
     if (!this.valid() || this.saving()) return;
     this.saving.set(true);
     try {
-      const answer = await this.api.save({
-        idempotencyKey: this.key,
-        expectedVersion: this.openedVersion,
-        section: {
-          $case: 'levels',
-          levels: { levels: levelRequest(this.levels()), gradeLabels: labelRequest(this.labels()) },
+      const answer = await this.api.save(
+        {
+          idempotencyKey: this.key,
+          section: {
+            $case: 'levels',
+            levels: { levels: levelRequest(this.levels()), gradeLabels: labelRequest(this.labels()) },
+          },
         },
-      });
+        this.opened,
+      );
       this.without.set(answer.withoutLevel);
       this.editing.set(false);
       this.saved.set(answer.savedAt ? zurichTime(answer.savedAt.toISOString()) : '');
@@ -222,7 +244,6 @@ export class LevelsCard {
       if (error instanceof GrpcError && error.code === GrpcStatus.ABORTED) {
         this.editing.set(false);
         this.stale.set(true);
-        await this.api.load().catch(() => undefined);
       } else {
         this.server.set(this.refusal(error));
       }

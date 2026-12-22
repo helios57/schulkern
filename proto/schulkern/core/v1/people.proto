@@ -966,6 +966,8 @@ message SaveClassRequest {
 message SaveClassResponse {
   // The saved class.
   SchoolClass class = 1;
+  // When the change was saved (the clock of the server).
+  google.protobuf.Timestamp saved_at = 2;
 }
 
 // Asks to archive a class without students.

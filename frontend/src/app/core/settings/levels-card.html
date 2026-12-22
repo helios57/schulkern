@@ -111,9 +111,6 @@
         <div class="sk-notice-line" role="note">
           <sk-icon name="bell" /><span>{{ i18n.t('settings.list.notice') }}</span>
         </div>
-        @if (formError(); as e) {
-          <p class="sk-error sk-m0" role="alert" data-e2e="settings.levels.failed">{{ e }}</p>
-        }
         <div class="sk-actions">
           <button skButton (click)="cancel()" data-e2e="settings.levels.cancel">{{ i18n.t('settings.cancel') }}</button>
           <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.levels.save">
@@ -146,19 +143,18 @@
         }
       </ul>
     }
+    <sk-save-note
+      okId="settings.levels.saved"
+      badId="settings.levels.failed"
+      [saved]="savedText()"
+      [failed]="unsaved()"
+      [jump]="refused()"
+    />
     @if (warning(); as w) {
       <p class="sk-notice-line" role="status" data-e2e="settings.levels.warning">
         <sk-icon name="alert" /><span>{{ w }}</span>
       </p>
     }
-    @if (stale()) {
-      <p class="sk-error sk-m0" role="alert" data-e2e="settings.levels.stale">{{ i18n.t('settings.error.stale') }}</p>
-    }
-    <div class="sk-xs sk-muted" role="status" data-e2e="settings.levels.saved">
-      @if (saved() !== null) {
-        {{ i18n.t('settings.saved', { time: saved()! }) }}
-      }
-    </div>
     <p class="sk-help sk-m0">{{ i18n.t('settings.levels.help') }}</p>
   </section>
 }
