@@ -262,7 +262,11 @@ func (y *year) planEpoch(e catalog.Epoch, specs []*spec, pupils []pupil, at time
 	}
 	y.remember(chosen)
 	svc := plans.NewServiceOn(y.tx, y.at(at), y.log)
-	later := plans.NewServiceOn(y.tx, y.at(at.Add(time.Hour)), y.log)
+	submitted := at.Add(time.Hour)
+	if submitted.After(y.now) { // the open epoch: the students choose at the instant of the reset
+		submitted = y.now
+	}
+	later := plans.NewServiceOn(y.tx, y.at(submitted), y.log)
 	coachSvc := plans.NewCoachService(plans.NewServiceOn(y.tx, y.at(at.Add(2*time.Hour)), y.log))
 	student := func(p pupil) context.Context {
 		return y.as(session.Principal{UserID: p.userID, SessionID: "demo-seed", Roles: authz.RoleStudentOS})

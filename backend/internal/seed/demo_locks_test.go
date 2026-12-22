@@ -3,11 +3,10 @@ package seed_test
 import (
 	"context"
 	"testing"
-	"time"
 
-	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/helios57/schulkern/backend/internal/seed"
-	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 // maxResetLocks is the most locks a reset may hold. A server with the settings of deploy/k8s (max_connections=30, the default 64
@@ -17,11 +16,10 @@ import (
 const maxResetLocks = 2000
 
 // REQ-TECH-QA-011: the reset is one transaction, which keeps every lock to its end. The longest one (the summer: five epochs with their
-// plans, completions and feedbacks) stays far below the room of the demo's server.
-func TestReset_holdsFewLocks(t *testing.T) {
-	t.Parallel()
-	ctx := context.Background()
-	pool := testfx.NewPool(t)
+// plans, completions and feedbacks) stays far below the room of the demo's server. watchLocks counts them in the next reset, checkLocks
+// judges it (run by TestReset_theDemoHoldsASchoolYear in the summer break).
+func watchLocks(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
 	// A deferred trigger runs at the commit, inside the transaction of the reset, when it holds all its locks.
 	for _, sql := range []string{
 		`CREATE TABLE reset_locks (kind text, n integer)`,
@@ -30,11 +28,14 @@ func TestReset_holdsFewLocks(t *testing.T) {
 		`CREATE CONSTRAINT TRIGGER reset_locks AFTER INSERT ON demo_personas DEFERRABLE INITIALLY DEFERRED
 			FOR EACH ROW WHEN (NEW.persona = '` + seed.Karin.Persona + `') EXECUTE FUNCTION count_reset_locks()`,
 	} {
-		if _, err := pool.Exec(ctx, sql); err != nil {
+		if _, err := pool.Exec(context.Background(), sql); err != nil {
 			t.Fatal(err)
 		}
 	}
-	resetAt(t, pool, time.Date(2027, 7, 20, 10, 0, 0, 0, clock.Zurich))
+}
+
+func checkLocks(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
 	t.Logf("locks by kind: %s", one[string](t, pool, `SELECT string_agg(kind || ' ' || n, ', ' ORDER BY n DESC) FROM reset_locks`))
 	if n := one[int](t, pool, `SELECT coalesce(sum(n), 0)::integer FROM reset_locks`); n == 0 || n > maxResetLocks {
 		t.Errorf("the reset holds %d locks at its end, want 1 to %d", n, maxResetLocks)

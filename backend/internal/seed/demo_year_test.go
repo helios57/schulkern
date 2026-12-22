@@ -167,7 +167,8 @@ func one[T any](t *testing.T, pool *pgxpool.Pool, sql string, args ...any) T {
 // The demo seed holds a school year at the size of a real school (REQ-TECH-QA-011): about 50
 // students, 60 to 80 released offerings per epoch with a study-time offering in every module window,
 // an open enrolment window at the reset instant (an existing one, or the next epoch's moved to it),
-// and the plans of the students with a login. A second reset gives the same.
+// and the plans of the students with a login. A second reset gives the same. A reset takes many seconds, so what other files check of one
+// runs here too: the towns and what a visitor changed (checkTowns, visit), and the locks of the longest one (checkLocks).
 func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 	t.Parallel()
 	from, to, _ := seed.SchoolYear(seed.FixtureStart())
@@ -179,18 +180,29 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 		moved   bool // no window is open by itself: the reset opens one
 		running int  // the epoch that runs at the instant (0 for none)
 		again   bool // reset a second time: once with the window as it was, once with a moved one
+		visited bool // the towns are looked at, and visitors change everything before the second reset
+		locks   bool // the locks of the reset are counted
 	}{
-		"inside the window of epoch 2": {time.Date(2026, 10, 5, 10, 0, 0, 0, clock.Zurich), true, false, 1, true},
-		"between two windows":          {seed.FixtureStart(), true, true, 3, true},
-		"the summer break":             {time.Date(2027, 7, 20, 10, 0, 0, 0, clock.Zurich), false, false, 0, false},
-		"while the last epoch runs":    {time.Date(last.Year(), last.Month(), last.Day()+2, 10, 0, 0, 0, clock.Zurich), false, false, 5, false},
-		"the evening before an epoch":  {time.Date(eps[1].First.Year(), eps[1].First.Month(), eps[1].First.Day()-1, 19, 0, 0, 0, clock.Zurich), false, false, 0, false},
+		"inside the window of epoch 2": {townsDay, true, false, 1, true, true, false},
+		"between two windows":          {seed.FixtureStart(), true, true, 3, true, false, false},
+		"the summer break":             {time.Date(2027, 7, 20, 10, 0, 0, 0, clock.Zurich), false, false, 0, false, false, true},
+		"while the last epoch runs":    {time.Date(last.Year(), last.Month(), last.Day()+2, 10, 0, 0, 0, clock.Zurich), false, false, 5, false, false, false},
+		"the evening before an epoch":  {time.Date(eps[1].First.Year(), eps[1].First.Month(), eps[1].First.Day()-1, 19, 0, 0, 0, clock.Zurich), false, false, 0, false, false, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			pool := testfx.NewPool(t)
+			if tc.locks {
+				watchLocks(t, pool)
+			}
 			took := resetAt(t, pool, tc.now)
 			t.Logf("the reset took %s", took)
+			if tc.locks {
+				checkLocks(t, pool)
+			}
+			if tc.visited {
+				checkTowns(t, pool)
+			}
 			first := countsOf(t, pool)
 			if first.students < 45 || first.students > 60 || len(first.released) != 5 {
 				t.Fatalf("%d students, %d epochs", first.students, len(first.released))
@@ -283,8 +295,13 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
+			gone := func() {}
+			if tc.visited {
+				gone = visit(t, pool)
+			}
 			// A second reset gives the same.
 			resetWith(t, pool, tc.now, seed.Testers{seed.Nora.Persona: "tester@example.ch"}) // Nora is a tester: her notices stay
+			gone()
 			for what, sql := range map[string]string{
 				"the unrelated job":              `SELECT count(*) FROM background_jobs WHERE idempotency_key = 'keep-unrelated'`,
 				"the earlier enrolment-open job": `SELECT count(*) FROM background_jobs WHERE idempotency_key = 'keep-open'`,
@@ -379,6 +396,13 @@ func checkPastEpochs(t *testing.T, pool *pgxpool.Pool, now time.Time, logins int
 				t.Errorf("epoch %d, %s: %d of %d feedbacks are written", e.Number, r.GetName(), r.GetWritten(), r.GetOfferings())
 			}
 		}
+	}
+	// Nothing the seed wrote lies after the reset: the last plans are made and submitted at its instant.
+	if n := one[int](t, pool, `SELECT count(*) FROM (SELECT greatest(created_at, updated_at, submitted_at, confirmed_at, completions_notified_at, parents_notified_at) AS at FROM epoch_plans
+		UNION ALL SELECT greatest(created_at, updated_at, override_at) FROM enrolments UNION ALL SELECT recorded_at FROM module_completions
+		UNION ALL SELECT updated_at FROM offering_feedback UNION ALL SELECT updated_at FROM offering_feedback_entries UNION ALL SELECT updated_at FROM year_summaries) x
+		WHERE at > $1`, now); n != 0 {
+		t.Errorf("%d rows of plans, enrolments and what followed lie in the future", n)
 	}
 	checkNoRepetition(t, pool)
 	checkSummaries(t, pool, now, eps[len(eps)-1].First)

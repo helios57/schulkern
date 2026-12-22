@@ -112,7 +112,7 @@ const commandKeys = 64
 
 // key is the idempotency key of the next command. A key takes an advisory lock that the transaction keeps to its end, and a reset sends
 // thousands of commands in one transaction: with a key for each it held most of what the lock table of the demo's server has room for
-// (TestReset_holdsFewLocks). So a few keys go round, and the stored answers are deleted before a key comes again. A failed deletion
+// (checkLocks in the tests). So a few keys go round, and the stored answers are deleted before a key comes again. A failed deletion
 // fails the transaction, so the next command reports it.
 func (y *year) key() string {
 	if len(y.keys) < commandKeys {

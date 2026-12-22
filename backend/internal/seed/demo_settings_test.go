@@ -11,7 +11,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/seed"
 )
 
-// Wish #217 (run by TestReset_theDemoHasTwoTowns, on its reset, with a window open): the grid of the *Oberstufe* and its rule, the Arten
+// Wish #217 (run by checkTowns, with a window open): the grid of the *Oberstufe* and its rule, the Arten
 // of every grid, the coaching settings and the appointments, which overlap nothing.
 func checkDemoSettings(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()

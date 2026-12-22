@@ -65,7 +65,11 @@ test.describe('UJ-13 the demo has the size of a real school', () => {
     expect(enrolled.filter((ws) => !(Number(ws.replace(',', '.')) >= 16))).toEqual([]);
     const written = office.getByTestId('cr.fb.row').getByTestId('cr.fb.written');
     await expect(written).toHaveCount(seed.roster.students.length - older);
-    expect((await written.allTextContents()).filter((n) => !/[3-5]/.test(n))).toEqual([]);
+    const complete = (text: string) => {
+      const [done, all] = (text.match(/\d+/g) ?? []).map(Number);
+      return done === all && done! >= 3 && done! <= 5;
+    };
+    expect((await written.allTextContents()).filter((text) => !complete(text))).toEqual([]);
     await shot('UJ-13.S8', 'CoachReports', office);
 
     // Nora's own report of Epoch 1.

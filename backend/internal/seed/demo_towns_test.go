@@ -9,9 +9,9 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/seed"
-	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
+// townsDay is the reset whose towns and settings are looked at (checkTowns): inside the window of epoch 2.
 var townsDay = time.Date(2026, 10, 5, 10, 0, 0, 0, clock.Zurich)
 
 func scalar[T any](t *testing.T, pool *pgxpool.Pool, sql string, args ...any) T {
@@ -24,10 +24,8 @@ func scalar[T any](t *testing.T, pool *pgxpool.Pool, sql string, args ...any) T 
 }
 
 // REQ-CUST-ACAD-049, REQ-TECH-QA-012: the public demo school has two towns; the second has its own classes and its own time grid with other start times, and the demo teacher's class sits in the second.
-func TestReset_theDemoHasTwoTowns(t *testing.T) {
-	t.Parallel()
-	pool := testfx.NewPool(t)
-	resetAt(t, pool, townsDay)
+func checkTowns(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
 	if len(seed.GridSites) != 2 {
 		t.Fatalf("the demo has two towns: %v", seed.GridSites)
 	}
@@ -69,7 +67,7 @@ func TestReset_theDemoHasTwoTowns(t *testing.T) {
 	}
 }
 
-// REQ-CUST-ACAD-050 (run by TestReset_theDemoHasTwoTowns, on its reset): the demo has exactly one travel time, between its two towns.
+// REQ-CUST-ACAD-050 (run by checkTowns): the demo has exactly one travel time, between its two towns.
 func checkTravelTime(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
 	if n := scalar[int](t, pool, `SELECT count(*) FROM site_travel`); n != 1 {
@@ -83,7 +81,7 @@ func checkTravelTime(t *testing.T, pool *pgxpool.Pool) {
 }
 
 // Every demo student's own grid holds a full catalog in every epoch, so a parent planning a child finds enough to choose from, and no
-// teacher is booked twice at the same real time on any grid (run by TestReset_theDemoHasTwoTowns, on its reset).
+// teacher is booked twice at the same real time on any grid (run by checkTowns).
 func checkCatalogOfEveryStudent(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
 	ctx := context.Background()
@@ -130,15 +128,13 @@ func checkCatalogOfEveryStudent(t *testing.T, pool *pgxpool.Pool) {
 	}
 }
 
-// A reset after a self module and an enrolment on each grid, the second town's too, leaves nothing that names a grid behind (the
-// nightly demo-reset must not break on them).
-func TestReset_afterSelfModulesAndEnrolmentsOnEveryGrid(t *testing.T) {
-	t.Parallel()
-	pool := testfx.NewPool(t)
-	resetAt(t, pool, townsDay)
+// planOnEveryGrid gives a child a self module and an enrolment on two grids, the second town's too: everything that names a grid, which
+// the nightly demo-reset must not break on. It returns the child and the epoch.
+func planOnEveryGrid(t *testing.T, pool *pgxpool.Pool) (student, epoch string) {
+	t.Helper()
 	ctx := context.Background()
-	student := scalar[string](t, pool, `SELECT student_id::text FROM student_enrollments se JOIN classes c USING (class_id) WHERE c.name = '3./4. Klasse' LIMIT 1`)
-	epoch := scalar[string](t, pool, `SELECT epoch_id::text FROM epochs WHERE number = 3`)
+	student = scalar[string](t, pool, `SELECT student_id::text FROM student_enrollments se JOIN classes c USING (class_id) WHERE c.name = '3./4. Klasse' LIMIT 1`)
+	epoch = scalar[string](t, pool, `SELECT epoch_id::text FROM epochs WHERE number = 3`)
 	plan := scalar[string](t, pool, `
 		INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at)
 		VALUES ($1::uuid, $2::uuid, 16, 18, now(), now()) RETURNING plan_id::text`, student, epoch)
@@ -156,57 +152,13 @@ func TestReset_afterSelfModulesAndEnrolmentsOnEveryGrid(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := pool.Exec(ctx, `INSERT INTO catalog_scopes (user_id, level_id, updated_at)
-		SELECT d.user_id, (SELECT level_id FROM school_levels LIMIT 1), now() FROM demo_personas d WHERE d.persona = $1`, seed.Lukas.Persona); err != nil {
-		t.Fatal(err)
-	}
-	// A visitor renames the default grid, adds an Art to it, switches its coaching appointments on and writes a question of the
-	// reflection, which a student answers.
-	for _, sql := range []string{
-		`UPDATE time_grids SET name = 'Raster der Besucher' WHERE is_default`,
-		`INSERT INTO offering_types (grid_id, label, kind, colour, position) SELECT time_grid_id, 'Eigene Art', 'GUIDED', 1, 9 FROM time_grids WHERE is_default`,
-		`INSERT INTO coaching_grid_settings (grid_id, enabled, updated_at) SELECT time_grid_id, true, now() FROM time_grids WHERE is_default`,
-		`INSERT INTO reflection_catalogs (version, payload, created_at) VALUES (1, '\x00', now())`,
-	} {
-		if _, err := pool.Exec(ctx, sql); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if n := scalar[int](t, pool, `SELECT count(*) FROM catalog_scopes`); n != 1 {
-		t.Fatalf("%d saved choices before the reset", n)
-	}
 	if n := scalar[int](t, pool, `SELECT count(*) FROM self_modules WHERE grid_id IN (SELECT time_grid_id FROM time_grids WHERE name = 'Mittelstufe Spielhausen')`); n != 1 {
 		t.Fatalf("%d self modules on the town grid", n)
 	}
-	if _, err := pool.Exec(ctx, `INSERT INTO plan_reflections (student_id, epoch_id, payload, updated_at, catalog_id)
-		SELECT $1::uuid, $2::uuid, '\x00', now(), catalog_id FROM reflection_catalogs`, student, epoch); err != nil {
-		t.Fatal(err)
-	}
-	resetAt(t, pool, townsDay)
-	if n := scalar[int](t, pool, `SELECT count(*) FROM reflection_catalogs`); n != 0 {
-		t.Errorf("%d versions of a visitor's questions survived the reset", n)
-	}
-	if n := scalar[int](t, pool, `SELECT count(*) FROM catalog_scopes`); n != 0 {
-		t.Errorf("%d saved choices survived the reset", n)
-	}
-	if n := scalar[int](t, pool, `SELECT count(*) FROM self_modules WHERE title = 'Eigenes Projekt'`); n != 0 {
-		t.Errorf("%d self modules survived the reset", n)
-	}
-	if n := scalar[int](t, pool, `SELECT count(*) FROM time_grids WHERE NOT is_default`); n != 2+len(seed.BlockGrids) {
-		t.Errorf("%d grids besides the default grid after the reset, want the second town's, the Oberstufe's and %d of the Basisstufe and the Mittelstufe", n, len(seed.BlockGrids))
-	}
-	// The default grid is the seed's again.
-	if n := scalar[int](t, pool, `SELECT count(*) FROM offering_types t JOIN time_grids g ON g.time_grid_id = t.grid_id WHERE g.is_default AND g.name = $1 AND t.label IS NULL`,
-		seed.DefaultGridName); n != len(seed.DemoTypes) {
-		t.Errorf("%d Arten of the default grid after the reset, want %d", n, len(seed.DemoTypes))
-	}
-	if n := scalar[int](t, pool, `SELECT count(*) FROM offering_types t JOIN time_grids g ON g.time_grid_id = t.grid_id WHERE t.label IS NOT NULL AND g.name <> $1`, seed.OffersGrid) +
-		scalar[int](t, pool, `SELECT count(*) FROM coaching_grid_settings s JOIN time_grids g ON g.time_grid_id = s.grid_id WHERE g.is_default`); n != 0 {
-		t.Errorf("%d settings of a visitor on the default grid survived the reset", n)
-	}
+	return student, epoch
 }
 
-// Wish #166 (run by TestReset_theDemoHasTwoTowns, on its reset): the demo has the levels Basisstufe, Mittelstufe and Oberstufe and, at both sites, a grid of the Basisstufe and of the
+// Wish #166 (run by checkTowns): the demo has the levels Basisstufe, Mittelstufe and Oberstufe and, at both sites, a grid of the Basisstufe and of the
 // Mittelstufe with six windows of 45 minutes (the first four on Wednesday and Friday).
 func checkLevelsAndBlockGrids(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()

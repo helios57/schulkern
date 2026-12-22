@@ -44,6 +44,20 @@ func planYear() (*year, []blockGrid, []pupil) {
 	return y, grids, pupils
 }
 
+// REQ-TECH-QA-011: every module the children take has sentences of its own.
+func TestFeedback_ofEveryModuleForChildren(t *testing.T) {
+	t.Parallel()
+	y, _, _ := planYear()
+	for _, e := range y.children {
+		if n := len(feedbackOfModule[e.Title]); n != 3 {
+			t.Errorf("%s has %d sentences, want 3", e.Title, n)
+		}
+	}
+	if len(feedbackOfModule) != len(y.children) {
+		t.Errorf("sentences for %d modules, the children have %d", len(feedbackOfModule), len(y.children))
+	}
+}
+
 // REQ-TECH-QA-011: over the whole school year nobody takes a module twice, a module that requires another comes after it, offerings keep
 // to their maximum and minimum, and every open window finds a plan for everybody on top of the epochs before it.
 func TestChoose_aSchoolYear(t *testing.T) {

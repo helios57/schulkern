@@ -6,8 +6,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-
-	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 // visitorSettings are what a visitor of the demo changes in each table of settings, in this order.
@@ -68,10 +66,11 @@ var noSettings = []string{
 
 // REQ-TECH-QA-012: the reset puts back every setting of the school that a visitor changed, but for keptSettings. A new table of settings (without
 // personal data, or named like one) needs a line above, so the reset cannot forget it.
-func TestReset_everySettingOfAVisitorGoes(t *testing.T) {
-	t.Parallel()
-	pool := testfx.NewPool(t)
-	resetAt(t, pool, townsDay)
+//
+// visit changes them all, and lets a child plan on every grid and answer a question of the visitor's reflection. What it returns checks,
+// after the next reset, that nothing of it is left (run by TestReset_theDemoHoldsASchoolYear, between its two resets).
+func visit(t *testing.T, pool *pgxpool.Pool) (gone func()) {
+	t.Helper()
 	ctx := context.Background()
 	named := append([]string{}, noSettings...)
 	before := map[string]string{}
@@ -92,6 +91,7 @@ func TestReset_everySettingOfAVisitorGoes(t *testing.T) {
 	if len(missing) > 0 {
 		t.Errorf("settings the test does not know (visitorSettings, and the clean-up of Reset): %v", missing)
 	}
+	student, epoch := planOnEveryGrid(t, pool)
 	for _, v := range visitorSettings {
 		was := content(t, pool, v[0])
 		if _, err := pool.Exec(ctx, v[1]); err != nil {
@@ -106,15 +106,23 @@ func TestReset_everySettingOfAVisitorGoes(t *testing.T) {
 			t.Fatalf("%s: %v", k.name, err)
 		}
 	}
-	resetAt(t, pool, townsDay)
-	for _, k := range keptSettings {
-		if n := scalar[int](t, pool, k.there); n != 1 {
-			t.Errorf("%s did not survive the reset, but %s", k.name, k.reason)
-		}
+	if _, err := pool.Exec(ctx, `INSERT INTO plan_reflections (student_id, epoch_id, payload, updated_at, catalog_id)
+		SELECT $1::uuid, $2::uuid, '\x00', now(), catalog_id FROM reflection_catalogs`, student, epoch); err != nil {
+		t.Fatal(err)
 	}
-	for _, v := range visitorSettings {
-		if got := content(t, pool, v[0]); got != before[v[0]] {
-			t.Errorf("%s after the reset:\n%s\nwant\n%s", v[0], got, before[v[0]])
+	return func() {
+		for _, k := range keptSettings {
+			if n := scalar[int](t, pool, k.there); n != 1 {
+				t.Errorf("%s did not survive the reset, but %s", k.name, k.reason)
+			}
+		}
+		for _, v := range visitorSettings {
+			if got := content(t, pool, v[0]); got != before[v[0]] {
+				t.Errorf("%s after the reset:\n%s\nwant\n%s", v[0], got, before[v[0]])
+			}
+		}
+		if n := scalar[int](t, pool, `SELECT (SELECT count(*) FROM self_modules WHERE title = 'Eigenes Projekt') + (SELECT count(*) FROM plan_reflections)`); n != 0 {
+			t.Errorf("%d self modules and answers of a visitor survived the reset", n)
 		}
 	}
 }
