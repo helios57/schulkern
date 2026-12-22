@@ -192,6 +192,19 @@ func TestStatistics_sealedAndAudited(t *testing.T) {
 }
 
 // UJ-17.E30 (Go): a number without its check digit, an unknown value, and no field keys: nothing is saved.
+// The caller writes the ID in capitals: the AHV number saved under it opens again.
+func TestStatistics_anotherSpellingOfTheID(t *testing.T) {
+	s := newSite(t)
+	s.withKeys()
+	nora := s.nora()
+	if _, err := s.svc.UpdateStudent(s.as("UP-09"), noraStatistics(1, strings.ToUpper(nora), exampleAHV)); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.person(nora).GetStatistics().GetAhvNumber(); got != exampleAHV {
+		t.Fatalf("the AHV number: %q", got)
+	}
+}
+
 func TestStatistics_refused(t *testing.T) {
 	s := newSite(t)
 	ctx := s.as("UP-09")

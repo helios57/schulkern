@@ -26,6 +26,8 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/accesslog"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/sealed"
+	"github.com/helios57/schulkern/backend/internal/crypto"
 )
 
 // Backups (REQ-TECH-OPS-004, OPERATIONS-AND-DEPLOYMENT §5): `schulkern backup`, `restore` and
@@ -93,6 +95,9 @@ type Manifest struct {
 
 	// AuditGone says that the database had an access log before and has none now.
 	AuditGone bool `json:"audit_gone,omitempty"`
+
+	// FieldKeys name the keys its sealed values need: without them a restore brings back values that nobody can read. Never a key.
+	FieldKeys []crypto.KeyID `json:"field_keys,omitempty"`
 
 	logResult string // what the restore test found, for the record of its run
 }
@@ -274,6 +279,10 @@ func backup(ctx context.Context, env backupEnv, name string, now time.Time) (*Ma
 			return nil, fail("database", "looking for the checks of the access log: %w", err)
 		}
 	}
+	needed, err := neededKeys(ctx, tx)
+	if err != nil {
+		return nil, fail("database", "looking for the field keys in use: %w", err)
+	}
 	_ = tx.Rollback(ctx)
 
 	sum, size, err := hashFile(dump)
@@ -284,7 +293,7 @@ func backup(ctx context.Context, env backupEnv, name string, now time.Time) (*Ma
 	if err != nil {
 		return nil, err
 	}
-	m := &Manifest{Name: name, CreatedAt: now, Build: Build(), Tables: tables, Blobs: blobs, DumpSHA256: sum, DumpBytes: size, AuditSHA256: auditSum, AuditEntries: entries, AuditEnd: end, AuditGone: gone}
+	m := &Manifest{Name: name, CreatedAt: now, Build: Build(), Tables: tables, Blobs: blobs, DumpSHA256: sum, DumpBytes: size, AuditSHA256: auditSum, AuditEntries: entries, AuditEnd: end, AuditGone: gone, FieldKeys: needed}
 	raw, _ := json.MarshalIndent(m, "", "  ")
 	if err := os.WriteFile(filepath.Join(tmp, manifestFile), raw, 0o600); err != nil {
 		return nil, fail("backup_dir", "writing the manifest: %w", err)
@@ -856,6 +865,50 @@ func restoreInto(ctx context.Context, dsn, dir string, m *Manifest) error {
 	return nil
 }
 
+// neededKeys name the keys of the stored values, with the check values the server recorded for them.
+func neededKeys(ctx context.Context, tx pgx.Tx) ([]crypto.KeyID, error) {
+	versions, err := sealed.Versions(ctx, tx, SealedColumns())
+	if err != nil {
+		return nil, err
+	}
+	running, err := runningKeys(ctx, tx)
+	if err != nil {
+		return nil, err
+	}
+	var out []crypto.KeyID
+	for _, v := range versions {
+		id := crypto.KeyID{Version: v}
+		if i := slices.IndexFunc(running, func(x crypto.KeyID) bool { return x.Version == v }); i >= 0 {
+			id = running[i]
+		}
+		out = append(out, id)
+	}
+	return out, nil
+}
+
+// missingKeys names the keys of the backup that the running server does not have, "" for none or when no server ran on this database yet.
+func (m *Manifest) missingKeys(ctx context.Context, conn *pgx.Conn) (string, error) {
+	running, err := runningKeys(ctx, conn)
+	if err != nil || len(running) == 0 {
+		return "", err
+	}
+	var out []crypto.KeyID
+	for _, k := range m.FieldKeys {
+		if !slices.ContainsFunc(running, func(x crypto.KeyID) bool { return x.Version == k.Version && (k.Check == "" || x.Check == k.Check) }) {
+			out = append(out, k)
+		}
+	}
+	return keyList(out), nil
+}
+
+// keyNote says which keys the restored values need.
+func (m *Manifest) keyNote() string {
+	if len(m.FieldKeys) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("schulkern restore: its values are sealed with %s: SCHULKERN_FIELD_KEYS must hold that; when a newer key stands first there, run `schulkern rotate-keys` again once the server runs.\n", keyList(m.FieldKeys))
+}
+
 // restorable reports whether the backup may go into the database: a new one (not asked before it is recreated, with check), and with its access log unless the
 // operator goes on without it.
 func restorable(ctx context.Context, cfg *pgx.ConnConfig, m *Manifest, without, check bool) error {
@@ -870,6 +923,12 @@ func restorable(ctx context.Context, cfg *pgx.ConnConfig, m *Manifest, without, 
 	}
 	if used && !check {
 		return errors.New("restore: the database is not new (it has the table schema_migrations); restore only into a new, bootstrapped database; nothing was changed")
+	}
+	if missing, err := m.missingKeys(ctx, conn); check && (err != nil || missing != "") {
+		if err != nil {
+			return fmt.Errorf("restore: reading the field keys of the running server: %w", err)
+		}
+		return fmt.Errorf("restore: %s needs the field key %s, which the running server does not have; put it behind the newest one in SCHULKERN_FIELD_KEYS and start the server first; nothing was changed", m.Name, missing)
 	}
 	if lost := m.lost(); lost != "" && !without {
 		return fmt.Errorf("restore: %s: %s; restore an earlier backup, or this one with --without-access-log and a new, empty log; nothing was changed", m.Name, lost)
@@ -938,7 +997,7 @@ func RestoreCommand(ctx context.Context, getenv func(string) string, c clock.Clo
 		return fmt.Errorf("restore: %w; nothing was changed", err)
 	}
 	if *check {
-		_, err = fmt.Fprintf(out, "schulkern restore: %s can be restored; nothing was changed.\n", name)
+		_, err = fmt.Fprintf(out, "schulkern restore: %s can be restored; nothing was changed.\n%s", name, m.keyNote())
 		return err
 	}
 	if err := restoreInto(ctx, env.dbURL, env.backupDir, m); err != nil {
@@ -960,8 +1019,8 @@ func RestoreCommand(ctx context.Context, getenv func(string) string, c clock.Clo
 	if err := checkBlobs(env.blobDir, m.Blobs); err != nil {
 		return fmt.Errorf("restore: %w", err)
 	}
-	_, err = fmt.Fprintf(out, "schulkern restore: %s restored in %s: %d tables, %d rows (counts match), %d blobs (hashes match); %s.\n",
-		name, c.Now().Sub(started).Round(time.Second), len(m.Tables), m.rows(), len(m.Blobs), log)
+	_, err = fmt.Fprintf(out, "schulkern restore: %s restored in %s: %d tables, %d rows (counts match), %d blobs (hashes match); %s.\n%s",
+		name, c.Now().Sub(started).Round(time.Second), len(m.Tables), m.rows(), len(m.Blobs), log, m.keyNote())
 	return err
 }
 

@@ -186,6 +186,9 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	if err := a.pool.Ping(ctx); err != nil {
 		return nil, errors.New("app: the database pool cannot connect")
 	}
+	if err := recordKeys(ctx, a.pool, a.clock.Now(), cfg.FieldKeys); err != nil {
+		return nil, err
+	}
 	if a.blobs, err = blob.Open(cfg.BlobDir); err != nil {
 		return nil, errors.New("app: SCHULKERN_BLOB_DIR cannot be opened as the blob directory")
 	}

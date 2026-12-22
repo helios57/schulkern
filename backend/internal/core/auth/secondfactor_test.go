@@ -322,6 +322,25 @@ func TestSecondFactor_aSecretThatDoesNotOpenFailsClosed(t *testing.T) {
 	if err := f.svc.VerifyTOTP(ctx, second, f.code(t, lukas.secret)); !errors.Is(err, crypto.ErrOpen) {
 		t.Fatalf("a secret sealed with another key: %v", err)
 	}
+	// The operator and the data protection officer learn it, once a day; the same key number means that the value does not fit.
+	_ = f.svc.VerifyTOTP(ctx, second, "000000")
+	var alarms string
+	if err := f.pool.QueryRow(ctx, `SELECT string_agg(split_part(convert_from(payload, 'UTF8'), E'
+', 1), ' ') FROM background_jobs WHERE kind = 'ops.security_alert'`).Scan(&alarms); err != nil || alarms != "CiphertextAADFailure" {
+		t.Errorf("the alarms: %q, %v", alarms, err)
+	}
+	newer, err := crypto.ParseKeys("v7:" + strings.Repeat("7a", 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.keys = newer
+	f.use(f.box)
+	if err := f.svc.VerifyTOTP(ctx, second, "000000"); !errors.Is(err, crypto.ErrKeyUnavailable) {
+		t.Errorf("a secret whose key is missing: %v", err)
+	}
+	if err := f.pool.QueryRow(ctx, `SELECT count(*)::text FROM background_jobs WHERE kind = 'ops.security_alert' AND convert_from(payload, 'UTF8') LIKE 'CiphertextKeyUnavailable%auth_totp.secret'`).Scan(&alarms); err != nil || alarms != "1" {
+		t.Errorf("the alarm about the missing key: %q, %v", alarms, err)
+	}
 }
 
 // RFC 6238 appendix B, SHA-1, truncated to 6 digits.

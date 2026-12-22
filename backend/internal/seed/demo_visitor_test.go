@@ -66,7 +66,7 @@ var keptSettings = []struct{ name, reason, set, there string }{
 
 // noSettings are the tables that look like settings and are none.
 var noSettings = []string{
-	"backup_runs", "demo_personas", "demo_seed", "outbox_cursor", "schema_migrations", "unused_files", // the installation's own bookkeeping
+	"backup_runs", "demo_personas", "demo_seed", "field_keys_in_use", "outbox_cursor", "schema_migrations", "unused_files", // the installation's own bookkeeping
 	"module_code_numbers", "module_rules", // they belong to the modules of the catalog
 }
 

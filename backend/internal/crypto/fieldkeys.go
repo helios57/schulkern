@@ -13,13 +13,17 @@ package crypto
 import (
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
+	"uuid"
 )
 
 const (
@@ -42,6 +46,20 @@ var ErrKeyUnavailable = fmt.Errorf("%w: its key version is not configured", ErrO
 type Keys struct {
 	current uint16
 	aeads   map[uint16]cipher.AEAD
+	ids     []KeyID
+}
+
+// KeyID names a field key without showing it: its number and a short check value of it, so a server, a job and a backup can tell whether they mean the same key.
+// Eight hex digits of an HMAC under the key say nothing about 256 random bits.
+type KeyID struct {
+	Version uint16 `json:"version"`
+	Check   string `json:"check,omitempty"`
+}
+
+func checkOf(raw []byte) string {
+	mac := hmac.New(sha256.New, raw)
+	mac.Write([]byte("schulkern: which field key is this"))
+	return hex.EncodeToString(mac.Sum(nil)[:4])
 }
 
 // ParseKeys reads SCHULKERN_FIELD_KEYS: a comma-separated list of "v<version>:<64 hex digits>",
@@ -64,6 +82,7 @@ func ParseKeys(spec string) (*Keys, error) {
 		block, _ := aes.NewCipher(raw) // a 32-byte key is always valid
 		aead, _ := cipher.NewGCM(block)
 		k.aeads[uint16(version)] = aead
+		k.ids = append(k.ids, KeyID{Version: uint16(version), Check: checkOf(raw)})
 		if i == 0 {
 			k.current = uint16(version)
 		}
@@ -81,11 +100,31 @@ func NewKeySpec() string {
 	return "v1:" + hex.EncodeToString(raw[:])
 }
 
-// AAD is the additional authenticated data of a field: id ":" field (AGENTS.md §5).
-func AAD(id, field string) []byte { return []byte(id + ":" + field) }
+// Binding is the additional authenticated data of a field. Only AAD makes one, so a value is always bound in the same way.
+type Binding struct{ text string }
+
+// AAD binds a value to its row and field: id ":" field (AGENTS.md §5). An ID has many spellings, and the database takes them all: the binding always holds the one
+// that the database gives back, so a value saved under another spelling opens again.
+func AAD(id, field string) Binding {
+	if x, err := uuid.Parse(id); err == nil {
+		id = x.String()
+	}
+	return Binding{id + ":" + field}
+}
 
 // Version is the version of the key that seals.
 func (k *Keys) Version() uint16 { return k.current }
+
+// IDs names the keys in their order: the first one seals.
+func (k *Keys) IDs() []KeyID {
+	if k == nil {
+		return nil
+	}
+	return slices.Clone(k.ids)
+}
+
+// Has reports whether a key of this number is configured.
+func (k *Keys) Has(version uint16) bool { return k.aeads[version] != nil }
 
 // IsCurrent reports whether the key that seals now sealed this value; false for one of an older key (`schulkern rotate-keys`).
 func (k *Keys) IsCurrent(sealed []byte) bool {
@@ -93,12 +132,12 @@ func (k *Keys) IsCurrent(sealed []byte) bool {
 }
 
 // Seal encrypts plaintext for the field aad names: version (2 bytes) || nonce || sealed text.
-func (k *Keys) Seal(plaintext, aad []byte) ([]byte, error) {
+func (k *Keys) Seal(plaintext []byte, aad Binding) ([]byte, error) {
 	aead := k.aeads[k.current]
 	if aead == nil {
 		return nil, errors.New("crypto: no field key is configured (SCHULKERN_FIELD_KEYS)")
 	}
-	if len(aad) == 0 {
+	if aad.text == "" {
 		return nil, errors.New("crypto: a field needs its AAD")
 	}
 	out := make([]byte, versionSize+nonceSize, versionSize+nonceSize+len(plaintext)+aead.Overhead())
@@ -106,11 +145,11 @@ func (k *Keys) Seal(plaintext, aad []byte) ([]byte, error) {
 	if _, err := rand.Read(out[versionSize:]); err != nil {
 		panic("crypto: crypto/rand: " + err.Error())
 	}
-	return aead.Seal(out, out[versionSize:], plaintext, aad), nil
+	return aead.Seal(out, out[versionSize:], plaintext, []byte(aad.text)), nil
 }
 
 // Open decrypts what Seal returned for the same aad. Any failure is ErrOpen, a key that is not configured ErrKeyUnavailable.
-func (k *Keys) Open(sealed, aad []byte) ([]byte, error) {
+func (k *Keys) Open(sealed []byte, aad Binding) ([]byte, error) {
 	if len(sealed) < versionSize+nonceSize {
 		return nil, ErrOpen
 	}
@@ -118,7 +157,7 @@ func (k *Keys) Open(sealed, aad []byte) ([]byte, error) {
 	if aead == nil {
 		return nil, ErrKeyUnavailable
 	}
-	plain, err := aead.Open(nil, sealed[versionSize:versionSize+nonceSize], sealed[versionSize+nonceSize:], aad)
+	plain, err := aead.Open(nil, sealed[versionSize:versionSize+nonceSize], sealed[versionSize+nonceSize:], []byte(aad.text))
 	if err != nil {
 		return nil, ErrOpen
 	}

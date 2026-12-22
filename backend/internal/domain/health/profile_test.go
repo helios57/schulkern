@@ -50,10 +50,10 @@ func TestProfile_consentSealedAndLogged(t *testing.T) {
 	if err := s.pool.QueryRow(context.Background(), `SELECT emergency_hint_sealed, parents_note_sealed FROM student_health_profiles`).Scan(&sealedHint, &sealedNote); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := s.keys.Open(sealedNote, []byte(s.leo+":parents_note")); err != nil || string(got) != note {
+	if got, err := s.keys.Open(sealedNote, crypto.AAD(strings.ToUpper(s.leo), "parents_note")); err != nil || string(got) != note {
 		t.Errorf("the note opens as %q, %v", got, err)
 	}
-	for name, aad := range map[string][]byte{"another field": crypto.AAD(s.leo, health.FieldHint), "another child": crypto.AAD(s.nora, health.FieldNote)} {
+	for name, aad := range map[string]crypto.Binding{"another field": crypto.AAD(s.leo, health.FieldHint), "another child": crypto.AAD(s.nora, health.FieldNote)} {
 		if _, err := s.keys.Open(sealedNote, aad); err == nil {
 			t.Errorf("the note opens as %s", name)
 		}
@@ -380,3 +380,19 @@ func TestGradeChanged_whoIsTold(t *testing.T) {
 type otherFact struct{}
 
 func (otherFact) FactName() string { return "Other" }
+
+// The caller writes the ID of the child in capitals: what she saves opens again for everybody.
+func TestSaveHealthData_anotherSpellingOfTheID(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	mirjam := s.as("Mirjam Keller")
+	s.ok(s.give(mirjam, strings.ToUpper(s.leo)))
+	if _, err := s.save(mirjam, strings.ToUpper(s.leo), 0, "EpiPen", "Arzt"); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{s.leo, strings.ToUpper(s.leo)} {
+		if p := s.profile(mirjam, id); p.EmergencyHint.GetText() != "EpiPen" || p.ParentsNote.GetText() != "Arzt" || p.EmergencyHint.GetUnreadable() {
+			t.Errorf("read under %s: %+v", id, p)
+		}
+	}
+}

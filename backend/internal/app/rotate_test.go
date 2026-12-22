@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -24,25 +25,37 @@ func TestSealedColumns_noneIsForgotten(t *testing.T) {
 			t.Errorf("%s: %s names no row alone (%v)", c.Name(), c.ID, err)
 		}
 	}
-	plain := map[string]string{
-		"payload": "a Protobuf message", "response": "a Protobuf message", "report": "a Protobuf message", "goal_ratings": "a Protobuf message", "upgrades": "a Protobuf message",
-		"theme": "a Protobuf message", "appearance": "a Protobuf message", "demo_appearance": "a Protobuf message", "logo": "an image",
-		"session_hash": "a hash", "refresh_hash": "a hash", "token_hash": "a hash", "ticket_hash": "a hash", "state_hash": "a hash", "browser_hash": "a hash", "key_hash": "a hash", "last_hash": "a hash", "log_hash": "a hash",
+	// Each one by table and column: a sealed column of a usual name in another table must not pass.
+	plain := map[string]bool{}
+	for _, names := range []string{
+		// Protobuf messages
+		`auth_sessions.demo_appearance background_jobs.payload domain_events.payload module_completions.goal_ratings module_completions.upgrades notifications.payload
+		 override_requests.payload plan_reflections.payload processed_commands.response reflection_catalogs.payload school_settings.theme self_reflections.payload
+		 sync_runs.report users.appearance`,
+		// hashes
+		`access_log_checks.last_hash api_keys.key_hash auth_email_tokens.token_hash auth_oauth_states.browser_hash auth_oauth_states.state_hash auth_sessions.refresh_hash
+		 auth_sessions.session_hash auth_ws_tickets.ticket_hash backup_runs.log_hash ical_feeds.token_hash invitations.token_hash`,
+		// images
+		`school_settings.logo`,
+	} {
+		for _, name := range strings.Fields(names) {
+			plain[name] = true
+		}
 	}
-	rows, err := pool.Query(ctx, `SELECT table_name || '.' || column_name, column_name FROM information_schema.columns WHERE table_schema = 'public' AND data_type = 'bytea' ORDER BY 1`)
+	rows, err := pool.Query(ctx, `SELECT table_name || '.' || column_name FROM information_schema.columns WHERE table_schema = 'public' AND data_type = 'bytea' ORDER BY 1`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer rows.Close()
 	found := 0
 	for rows.Next() {
-		var name, column string
-		if err := rows.Scan(&name, &column); err != nil {
+		var name string
+		if err := rows.Scan(&name); err != nil {
 			t.Fatal(err)
 		}
 		if sealed[name] {
 			found++
-		} else if plain[column] == "" {
+		} else if !plain[name] {
 			t.Errorf("%s is a new bytea column: declare it as sealed where it is written (feature.Feature.Sealed) or name here what it holds", name)
 		}
 	}

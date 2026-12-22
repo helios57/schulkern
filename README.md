@@ -251,7 +251,22 @@ $compose exec backup /work/schulkern restore --by "Your name"
 $compose start app
 ```
 
-**6. Updates**
+**6. A new field key**
+
+When you want to change the key, for example because somebody who knew it leaves: the new key gets the next number and stands first, the old one stays behind it until every value is sealed anew. People keep working.
+
+```sh
+# 1. in the env file: SCHULKERN_FIELD_KEYS=v2:<openssl rand -hex 32>,v1:<the key until now>   (and into the offline copy)
+$compose up -d app                          # not "restart": that keeps the old environment; go on when /readyz answers
+$compose exec app /schulkern rotate-keys    # go on only when the last line says that every value is sealed with v2
+# 2. in the env file: SCHULKERN_FIELD_KEYS=v2:<the new key>   (the offline copy keeps v1 as long as you keep backups from before)
+$compose up -d app
+$compose exec app /schulkern rotate-keys    # says "0 re-encrypted" in every line
+```
+
+When it refuses, it changed nothing and says why ([OPERATIONS §5.5](docs/architecture/OPERATIONS-AND-DEPLOYMENT.md)).
+
+**7. Updates**
 
 Back up first, then put the new image reference into the env file and start again; bootstrap runs before the app, and the app migrates the database on start. Every migration stays compatible with the previous release, so a rollback is the previous image reference.
 

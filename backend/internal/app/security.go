@@ -208,15 +208,18 @@ func (s *security) mail(ctx context.Context, job jobs.Job) error {
 		backup = check.Backup
 	}
 	if a.To == alerts.Operator {
-		about := "Entry of the access log: " + number + "."
+		about := ""
+		if a.Entry > 0 {
+			about = "Entry of the access log: " + number + ". "
+		}
 		if backup != "" {
-			about += " The last backup from before is " + backup + "."
+			about += "The last backup from before is " + backup + ". "
 		}
 		if a.Detail != "" {
 			about = a.Detail + "\n\n" + about
 		}
 		if err := s.ops.Send(ctx, notify.Message{To: []string{s.operator}, Subject: "Schulkern alert: " + string(a.Kind),
-			Text: fmt.Sprintf("%s\n\n%s The data protection officer gets the same alert.\n", text.operator, about)}); err != nil {
+			Text: fmt.Sprintf("%s\n\n%sThe data protection officer gets the same alert.\n", text.operator, about)}); err != nil {
 			return err
 		}
 	} else {
@@ -233,8 +236,12 @@ func (s *security) mail(ctx context.Context, job jobs.Job) error {
 		if a.Detail != "" {
 			problem += "\n\n" + a.Detail
 		}
+		where := ""
+		if a.Entry > 0 {
+			where = i18n.T(l, i18n.MailAlertEntry, map[string]string{"entry": number}) + " "
+		}
 		if err := s.mailer.Send(ctx, notify.Message{To: []string{email}, Subject: i18n.T(l, i18n.MailAlertSubject, nil),
-			Text: i18n.T(l, i18n.MailAlertBody, map[string]string{"first_name": first, "problem": problem, "entry": number})}); err != nil {
+			Text: i18n.T(l, i18n.MailAlertBody, map[string]string{"first_name": first, "problem": problem, "entry": where})}); err != nil {
 			return err
 		}
 	}

@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/helios57/schulkern/backend/internal/core/alerts"
 	"github.com/helios57/schulkern/backend/internal/core/auth/passwords"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
@@ -286,6 +287,14 @@ func (s *Service) readSecret(ctx context.Context, db dbtx, userID string, confir
 	if err != nil {
 		// A key that is missing or a row that was moved: fail closed and say so to the operator.
 		s.log.Error("auth: a TOTP secret does not open with the field keys", "class", "crypto")
+		a := alerts.Alarm{Kind: alerts.AADFailure, Episode: "totp", Detail: Sealed.Name()}
+		if errors.Is(err, crypto.ErrKeyUnavailable) {
+			a.Kind = alerts.KeyUnavailable
+		}
+		// On the pool: the caller rolls her transaction back.
+		if raised := alerts.Raise(ctx, s.pool, s.clock.Now(), a); raised != nil {
+			s.log.Error("auth: the alarm about it was not raised", "class", "database")
+		}
 		return nil, 0, err
 	}
 	return secret, lastUsed, nil

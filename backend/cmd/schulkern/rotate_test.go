@@ -25,7 +25,7 @@ func TestRotateKeys_whileTheSchoolWorks(t *testing.T) {
 	mine := tag(t)
 	retag(t, pool, mine)
 	const ahv = "7561234567897"
-	oldSpec, newSpec := fieldKeys, "v2:"+strings.Repeat("5e", 32)
+	oldSpec, newSpec, other := fieldKeys, "v2:"+strings.Repeat("5e", 32), "v2:"+strings.Repeat("7a", 32)
 	open := func(spec string) *crypto.Keys {
 		t.Helper()
 		k, err := crypto.ParseKeys(spec)
@@ -86,18 +86,33 @@ func TestRotateKeys_whileTheSchoolWorks(t *testing.T) {
 		t.Fatalf("the versions before: %s", got)
 	}
 
-	// Without the old key nothing is written over: the run says which values it cannot read and fails.
-	job := map[string]string{"SCHULKERN_DB_URL": env["SCHULKERN_DB_URL"], "SCHULKERN_FIELD_KEYS": newSpec}
-	missing := schulkern(t, bin, job, "rotate-keys")
-	if missing.code != 1 || !strings.Contains(missing.stderr, "1 of students.ahv_number_sealed") || !strings.Contains(missing.stderr, "keep every old key") || versions() != "0001" {
-		t.Fatalf("without the old key: %d, versions %s\n%s", missing.code, versions(), missing.output())
+	// A backup from before: its values need v1.
+	old := schulkern(t, bin, env, "backup", "--tag", "old")
+	if old.code != 0 {
+		t.Fatalf("the backup before: %d\n%s", old.code, old.output())
 	}
 
-	// The new key first, a restart, then the job while the installation runs.
+	// The likely mistakes change nothing and say what to do. The server still runs with v1 alone, so what it saved after the job would be lost with v1.
+	job := map[string]string{"SCHULKERN_DB_URL": env["SCHULKERN_DB_URL"]}
+	var refused []result
+	refuse := func(name, spec, want string) {
+		t.Helper()
+		before := versions()
+		job["SCHULKERN_FIELD_KEYS"] = spec
+		r := schulkern(t, bin, job, "rotate-keys")
+		if refused = append(refused, r); r.code != 1 || !strings.Contains(r.stderr, want) || !strings.Contains(r.stderr, "nothing was changed") || versions() != before {
+			t.Fatalf("%s: %d, versions %s\n%s", name, r.code, versions(), r.output())
+		}
+	}
+	refuse("before the server knows v2", newSpec+","+oldSpec, "the running server does not know v2: it started with v1; start the server with exactly these keys first")
+	refuse("the new key behind the old one", oldSpec+","+newSpec, "SCHULKERN_FIELD_KEYS starts with v1 and holds v2 behind it")
+
+	// The new key first, a new start, then the job while the installation runs.
 	s.stop()
 	env["SCHULKERN_FIELD_KEYS"] = newSpec + "," + oldSpec
 	s = runServer(t, bin, env)
 	full(s)
+	refuse("another v2 than the server's", other+","+oldSpec, "the running server has another key as v2")
 	job["SCHULKERN_FIELD_KEYS"] = env["SCHULKERN_FIELD_KEYS"]
 	first := schulkern(t, bin, job, "rotate-keys")
 	for _, line := range []string{"students.ahv_number_sealed: 1 re-encrypted with v2, 0 were already.", "student_health_profiles.parents_note_sealed: 1 re-encrypted with v2, 0 were already.",
@@ -116,6 +131,13 @@ func TestRotateKeys_whileTheSchoolWorks(t *testing.T) {
 	if again.code != 0 || strings.Contains(again.stdout, ": 1 re-encrypted") || one(content) != before {
 		t.Fatalf("the second run changed something: %d\n%s", again.code, again.output())
 	}
+
+	// The secret is generated again under the number that is in use, and the server starts with it: the values that look done do not open, so the job does not say that
+	// v1 can go.
+	s.stop()
+	env["SCHULKERN_FIELD_KEYS"] = other + "," + oldSpec
+	s = runServer(t, bin, env)
+	refuse("v2 generated again", env["SCHULKERN_FIELD_KEYS"], "the key given as v2 is not the one that sealed")
 
 	// v1 is gone: the second factor, the number and the note still open, each in its own row.
 	s.stop()
@@ -143,10 +165,25 @@ func TestRotateKeys_whileTheSchoolWorks(t *testing.T) {
 			t.Errorf("%s: %d\n%s", name, r.code, r.output())
 		}
 	}
+	// The backup from before needs v1, which the server does not have any more: the operator learns it before she drops the database. One from now is fine.
+	env["SCHULKERN_BOOTSTRAP_DB_URL"] = dsn(t, pool)
+	name := strings.TrimSuffix(strings.Fields(strings.TrimPrefix(old.stdout, "schulkern backup: "))[0], ":")
+	lacks := schulkern(t, bin, env, "restore", "--by", "Reto Keller", "--backup", name, "--check")
+	if lacks.code != 1 || !strings.Contains(lacks.stderr, name+" needs the field key v1, which the running server does not have") {
+		t.Fatalf("asking for a backup with v1: %d\n%s", lacks.code, lacks.output())
+	}
+	if r := schulkern(t, bin, env, "backup", "--tag", "today"); r.code != 0 {
+		t.Fatalf("the backup after: %d\n%s", r.code, r.output())
+	}
+	has := schulkern(t, bin, env, "restore", "--by", "Reto Keller", "--check")
+	if has.code != 0 || !strings.Contains(has.stdout, "can be restored; nothing was changed.") || !strings.Contains(has.stdout, "its values are sealed with v2:") {
+		t.Fatalf("asking for the backup of today: %d\n%s", has.code, has.output())
+	}
 	stopped := s.stop()
-	noPersonalData(t, missing, first, again, stopped)
-	for _, r := range []result{missing, first, again, stopped} {
-		for _, key := range []string{strings.Repeat("3c", 32), strings.Repeat("5e", 32), ahv, seed.Health.NoraNote} {
+	all := append([]result{old, first, again, lacks, has, stopped}, refused...)
+	noPersonalData(t, all...)
+	for _, r := range all {
+		for _, key := range []string{strings.Repeat("3c", 32), strings.Repeat("5e", 32), strings.Repeat("7a", 32), ahv, seed.Health.NoraNote} {
 			if strings.Contains(r.output(), key) {
 				t.Fatal("an output shows a key or a value")
 			}

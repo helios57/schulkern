@@ -92,17 +92,34 @@ func (s *site) text(k *crypto.Keys, id string) string {
 }
 
 func (s *site) rotate(ctx context.Context, k *crypto.Keys) (sealed.Result, error) {
-	out, err := sealed.Rotate(ctx, s.pool, k, testfx.FixtureStart(), []sealed.Column{column})
+	out, err := sealed.Rotate(ctx, s.pool, k, testfx.FixtureStart(), []sealed.Column{column}, false)
 	if len(out) != 1 {
-		s.t.Fatalf("results: %+v", out)
+		return sealed.Result{}, err
 	}
 	return out[0], err
 }
 
-func (s *site) want(got sealed.Result, rotated, current, unreadable int) {
+// content is every stored byte, and entries what the access log says about the runs.
+func (s *site) content() (x string) {
 	s.t.Helper()
-	if got.Rotated != rotated || got.Current != current || got.Unreadable != unreadable {
-		s.t.Errorf("the run: %d rotated, %d current, %d unreadable, want %d, %d, %d", got.Rotated, got.Current, got.Unreadable, rotated, current, unreadable)
+	if err := s.pool.QueryRow(context.Background(), `SELECT md5(string_agg(encode(text_sealed, 'hex'), ',' ORDER BY note_id)) || ' ' || sum(saved) FROM notes`).Scan(&x); err != nil {
+		s.t.Fatal(err)
+	}
+	return x
+}
+
+func (s *site) entries() (x string) {
+	s.t.Helper()
+	if err := s.pool.QueryRow(context.Background(), `SELECT coalesce(string_agg(action || ' ' || actor_role || ' ' || fields::text || ' ' || purpose, ', ' ORDER BY entry_no), '') FROM audit.entries`).Scan(&x); err != nil {
+		s.t.Fatal(err)
+	}
+	return x
+}
+
+func (s *site) want(got sealed.Result, rotated, current, damaged int) {
+	s.t.Helper()
+	if got.Rotated != rotated || got.Current != current || got.Damaged != damaged {
+		s.t.Errorf("the run: %d rotated, %d current, %d damaged, want %d, %d, %d", got.Rotated, got.Current, got.Damaged, rotated, current, damaged)
 	}
 }
 
@@ -124,58 +141,119 @@ func TestRotate(t *testing.T) {
 			t.Fatalf("note %d: %q", i, got)
 		}
 	}
-	content := func() (x string) {
-		if err := s.pool.QueryRow(ctx, `SELECT md5(string_agg(encode(text_sealed, 'hex'), ',' ORDER BY note_id)) || ' ' || sum(saved) FROM notes`).Scan(&x); err != nil {
-			t.Fatal(err)
-		}
-		return x
-	}
-	before := content()
+	before := s.content()
 	second, err := s.rotate(ctx, both)
 	if err != nil {
 		t.Fatal(err)
 	}
 	s.want(second, 0, 250, 0)
-	if content() != before {
+	if s.content() != before {
 		t.Error("the second run changed a value")
 	}
-	var entries string
-	if err := s.pool.QueryRow(ctx, `SELECT string_agg(action || ' ' || actor_role || ' ' || fields::text || ' ' || purpose, ', ') FROM audit.entries`).Scan(&entries); err != nil ||
-		entries != "UPDATE SYSTEM {text} KEY_ROTATION" {
-		t.Errorf("the entries: %q, %v", entries, err)
+	if got := s.entries(); got != "UPDATE SYSTEM {text} KEY_ROTATION" {
+		t.Errorf("the entries: %s", got)
 	}
 	if c, err := accesslog.Verify(ctx, s.pool); err != nil || !c.Valid() {
 		t.Errorf("the chain: %+v, %v", c, err)
 	}
 }
 
-// A value that no key opens, one copied from another row and one that is damaged are left as they are and counted; the others are done.
-func TestRotate_unreadable(t *testing.T) {
+// Nothing starts while a value does not open: a key that is missing, and a key that was generated again under a number that was in use, also when the values under
+// it look as if they were done. The message says which key does not fit, and no byte changes.
+func TestRotate_theKeysMustFit(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	s := newSite(t, 6)
-	s.put(keys(t, v3), s.ids[0], "a lost key")
-	s.exec(`UPDATE notes SET text_sealed = (SELECT text_sealed FROM notes WHERE note_id = $2::uuid) WHERE note_id = $1::uuid`, s.ids[1], s.ids[2])
-	s.exec(`UPDATE notes SET text_sealed = '\x00' WHERE note_id = $1::uuid`, s.ids[3])
+	again := "v2:" + strings.Repeat("9f", 32)
+	s.put(keys(t, v2, v1), s.ids[0], "sealed with the v2 that was in use")
+	s.put(keys(t, v2, v1), s.ids[1], "this one too")
+	before := s.content()
+	for _, tc := range []struct {
+		name string
+		keys *crypto.Keys
+		want string
+	}{
+		{"v2 was generated again", keys(t, again, v1), "the key given as v2 is not the one that sealed 2 of notes.text_sealed; nothing was changed"},
+		{"v1 is gone", keys(t, v2), "v1 is missing: 4 of notes.text_sealed need it; nothing was changed"},
+		{"both", keys(t, again), "v1 is missing: 4 of notes.text_sealed need it; the key given as v2 is not the one that sealed 2 of notes.text_sealed"},
+		{"a newer one, and v2 again", keys(t, v3, again, v1), "the key given as v2 is not"},
+	} {
+		if _, err := s.rotate(ctx, tc.keys); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: %v", tc.name, err)
+		}
+	}
+	if s.content() != before || s.entries() != "" {
+		t.Error("a run that did not start changed something")
+	}
 	got, err := s.rotate(ctx, keys(t, v2, v1))
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.want(got, 3, 0, 3)
-	if text := s.text(keys(t, v3), s.ids[0]); text != "a lost key" {
-		t.Errorf("the value of the lost key: %q", text)
-	}
-	// The key is back: the next run finishes.
-	s.exec(`DELETE FROM notes WHERE note_id = ANY($1::uuid[])`, []string{s.ids[1], s.ids[3]})
-	if got, err = s.rotate(ctx, keys(t, v2, v1, v3)); err != nil {
-		t.Fatal(err)
-	}
-	s.want(got, 1, 3, 0)
-
+	s.want(got, 4, 2, 0)
 	for name, k := range map[string]*crypto.Keys{"no keys": nil, "the zero keys": {}} {
-		if _, err := sealed.Rotate(ctx, s.pool, k, testfx.FixtureStart(), nil); err == nil {
+		if _, err := sealed.Rotate(ctx, s.pool, k, testfx.FixtureStart(), nil, false); err == nil {
 			t.Errorf("%s: no error", name)
 		}
+	}
+}
+
+// A value copied from another row and one that is damaged: their key fits, so the operator may go on without them. Each is an entry of the access log.
+func TestRotate_damagedValues(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	s := newSite(t, 5)
+	s.exec(`UPDATE notes SET text_sealed = (SELECT text_sealed FROM notes WHERE note_id = $2::uuid) WHERE note_id = $1::uuid`, s.ids[1], s.ids[2])
+	s.exec(`UPDATE notes SET text_sealed = '\x00' WHERE note_id = $1::uuid`, s.ids[3])
+	before := s.content()
+	both := keys(t, v2, v1)
+	if _, err := s.rotate(ctx, both); err == nil || !strings.Contains(err.Error(), "1 of notes.text_sealed, 1 of notes.text_sealed") || !strings.Contains(err.Error(), "--leave-damaged") {
+		t.Errorf("without the word of the operator: %v", err)
+	}
+	if s.content() != before {
+		t.Error("something changed")
+	}
+	const failed = "FAILED SYSTEM {text} KEY_ROTATION"
+	if got := s.entries(); got != failed+", "+failed {
+		t.Errorf("the entries: %s", got)
+	}
+	out, err := sealed.Rotate(ctx, s.pool, both, testfx.FixtureStart(), []sealed.Column{column}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.want(out[0], 3, 0, 2)
+	if out[0].Late != 0 {
+		t.Errorf("%d late values", out[0].Late)
+	}
+}
+
+// The health data is not touched without the access log.
+func TestRotate_withoutTheAccessLog(t *testing.T) {
+	t.Parallel()
+	s := newSite(t, 1)
+	s.exec(`DROP SCHEMA audit CASCADE`)
+	before := s.content()
+	if _, err := s.rotate(context.Background(), keys(t, v2, v1)); err == nil || !strings.Contains(err.Error(), "the schema audit is missing") || s.content() != before {
+		t.Errorf("without the schema: %v", err)
+	}
+	s.exec(`UPDATE notes SET text_sealed = NULL`)
+	if _, err := s.rotate(context.Background(), keys(t, v2, v1)); err != nil {
+		t.Errorf("an installation without health data needs none: %v", err)
+	}
+}
+
+// Which keys a database needs: every number that stands in a value, and a column this release has not made yet counts nothing.
+func TestVersions(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	s := newSite(t, 3)
+	s.put(keys(t, v3), s.ids[0], "newer")
+	got, err := sealed.Versions(ctx, s.pool, []sealed.Column{column, {Table: "later", ID: "x", Column: "y_sealed", Field: "y"}})
+	if err != nil || fmt.Sprint(got) != "[1 3]" {
+		t.Errorf("%v, %v", got, err)
+	}
+	s.pool.Close()
+	if _, err := sealed.Versions(ctx, s.pool, []sealed.Column{column}); err == nil {
+		t.Error("without a database")
 	}
 }
 
@@ -210,8 +288,10 @@ func TestRotate_goesOnAfterACrash(t *testing.T) {
 	for n := int64(1); ; n++ {
 		crash.n.Store(n)
 		crash.calls.Store(0)
-		out, err := sealed.Rotate(ctx, pool, both, testfx.FixtureStart(), []sealed.Column{column})
-		done += out[0].Rotated
+		out, err := sealed.Rotate(ctx, pool, both, testfx.FixtureStart(), []sealed.Column{column}, false)
+		if len(out) > 0 {
+			done += out[0].Rotated
+		}
 		if crash.calls.Load() < n {
 			if err != nil {
 				t.Fatal(err)
@@ -257,7 +337,7 @@ func TestRotate_whilePeopleSave(t *testing.T) {
 	}
 	for range 2 {
 		runs.Go(func() {
-			if _, err := sealed.Rotate(ctx, s.pool, both, testfx.FixtureStart(), []sealed.Column{column}); err != nil {
+			if _, err := sealed.Rotate(ctx, s.pool, both, testfx.FixtureStart(), []sealed.Column{column}, false); err != nil {
 				t.Error(err)
 			}
 		})
@@ -307,7 +387,7 @@ func TestRotate_aSaveInBetween(t *testing.T) {
 	t.Parallel()
 	s := newSite(t, 1)
 	db := &swap{DB: s.pool, do: func() { s.put(keys(t, v1), s.ids[0], "saved meanwhile") }}
-	out, err := sealed.Rotate(context.Background(), db, keys(t, v2, v1), testfx.FixtureStart(), []sealed.Column{column})
+	out, err := sealed.Rotate(context.Background(), db, keys(t, v2, v1), testfx.FixtureStart(), []sealed.Column{column}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -325,7 +405,7 @@ func TestRotate_aLateSaveWithTheOldKey(t *testing.T) {
 	db := &swap{DB: s.pool}
 	db.do = func() { db.do = func() { s.put(keys(t, v1), s.ids[0], "behind the run") } }
 	both := keys(t, v2, v1)
-	out, err := sealed.Rotate(ctx, db, both, testfx.FixtureStart(), []sealed.Column{column})
+	out, err := sealed.Rotate(ctx, db, both, testfx.FixtureStart(), []sealed.Column{column}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -351,18 +431,21 @@ func TestRotate_theFieldStandsInTheRow(t *testing.T) {
 	old, both, only := keys(t, v1), keys(t, v2, v1), keys(t, v2)
 	const run = "00000000-0000-7000-8000-0000000000f1"
 	for i := range 250 {
-		kind := fmt.Sprintf("kind_%d", i)
+		kind := "kind_" + strings.Repeat("a", i+1)
 		x, err := old.Seal([]byte(kind), crypto.AAD(run, kind))
 		if err != nil {
 			t.Fatal(err)
 		}
 		s.exec(`INSERT INTO files VALUES ($1::uuid, $2, $3)`, run, kind, x)
 	}
-	out, err := sealed.Rotate(ctx, s.pool, both, testfx.FixtureStart(), []sealed.Column{{Table: "files", ID: "run_id", Column: "file_sealed", FieldColumn: "kind"}})
+	out, err := sealed.Rotate(ctx, s.pool, both, testfx.FixtureStart(), []sealed.Column{{Table: "files", ID: "run_id", Column: "file_sealed", FieldColumn: "kind", Health: true}}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	s.want(out[0], 250, 0, 0)
+	if got := s.entries(); strings.Count(got, "UPDATE SYSTEM {kind_") != 250 || !strings.Contains(got, "{kind_aa}") {
+		t.Errorf("each field is named: %.200s", got)
+	}
 	rows, err := s.pool.Query(ctx, `SELECT kind, file_sealed FROM files`)
 	if err != nil {
 		t.Fatal(err)

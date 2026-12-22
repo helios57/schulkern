@@ -37,7 +37,7 @@ func TestSealOpen_roundTripBoundToItsField(t *testing.T) {
 	flipped[len(flipped)-1] ^= 1
 	for name, c := range map[string]struct {
 		sealed []byte
-		aad    []byte
+		aad    Binding
 	}{
 		"other row":   {sealed, AAD("0199a6b2-other", "totp_secret")},
 		"other field": {sealed, AAD("0199a6b2-user", "health")},
@@ -48,7 +48,7 @@ func TestSealOpen_roundTripBoundToItsField(t *testing.T) {
 			t.Errorf("%s: Open = %v, want ErrOpen", name, err)
 		}
 	}
-	if _, err := keys.Seal([]byte("x"), nil); err == nil {
+	if _, err := keys.Seal([]byte("x"), Binding{}); err == nil {
 		t.Error("Seal without an AAD must fail")
 	}
 }
@@ -99,5 +99,31 @@ func TestParseKeys_refusesWhatIsNoKeyWithoutRepeatingIt(t *testing.T) {
 	var none Keys
 	if _, err := none.Seal([]byte("x"), AAD("u", "f")); err == nil {
 		t.Error("Seal without a key must fail")
+	}
+}
+
+// An ID in another spelling binds the same row; a key is named by its number and a check value that differs for another key and shows nothing of it.
+func TestAAD_everySpellingIsTheSameRow(t *testing.T) {
+	keys, err := ParseKeys("v2:" + strings.Repeat("ab", 32) + ",v1:" + strings.Repeat("cd", 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const id = "0199a6b2-1111-7000-8000-00000000abcd"
+	sealed, err := keys.Seal([]byte("x"), AAD(strings.ToUpper(id), "note"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, spelling := range []string{id, strings.ToUpper(id), "{" + id + "}", strings.ReplaceAll(id, "-", "")} {
+		if _, err := keys.Open(sealed, AAD(spelling, "note")); err != nil {
+			t.Errorf("%s: %v", spelling, err)
+		}
+	}
+	other, _ := ParseKeys("v2:" + strings.Repeat("ac", 32))
+	a, b := keys.IDs(), other.IDs()
+	if len(a) != 2 || a[0].Version != 2 || a[1].Version != 1 || len(a[0].Check) != 8 || a[0].Check == a[1].Check || a[0].Check == b[0].Check || strings.Contains(strings.Repeat("ab", 32), a[0].Check) {
+		t.Errorf("the names of the keys: %+v, %+v", a, b)
+	}
+	if !keys.Has(1) || keys.Has(3) || (*Keys)(nil).IDs() != nil {
+		t.Error("which keys are there")
 	}
 }

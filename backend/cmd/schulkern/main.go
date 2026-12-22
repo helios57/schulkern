@@ -8,7 +8,7 @@
 //	schulkern restore-test                              the weekly restore into a scratch database
 //	schulkern check-access-log                          check the hash chain of the access log of the health data now
 //	schulkern settle-access-log --by … --reason …       close an incident of the access log after it was cleared up, as superuser
-//	schulkern rotate-keys                               seal every value of an older field key with the newest one, while people work
+//	schulkern rotate-keys [--leave-damaged]              seal every value of an older field key with the newest one, while people work
 //	schulkern copy-self <path>                          copies the binary (init container of the backup pods)
 //	schulkern feedback export                           the open feedback of a test instance, as Markdown
 //	schulkern feedback close <number> --ref <commit>    close an item with the commit that settled it
