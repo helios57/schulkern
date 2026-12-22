@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { loadStyles } from './styles';
 
 const sheet = (rule: string) => `data:text/css,${encodeURIComponent(rule)}`;
@@ -35,7 +35,10 @@ describe('loadStyles', () => {
   });
 
   it('rejects when the sheet of the app is not there to come after it', async () => {
-    app.remove();
+    // The test run links the real app.css as well.
+    const linked = [...document.head.querySelectorAll('link[rel="stylesheet"][href^="styles"]')];
+    linked.forEach((link) => link.remove());
+    onTestFinished(() => document.head.append(...linked));
     const homeless = sheet('.t4{z-index:4}');
     await expect(loadStyles(homeless)).rejects.toThrow('No stylesheet of the app');
     expect(links()).toHaveLength(0);
