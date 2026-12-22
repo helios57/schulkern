@@ -6,6 +6,7 @@ import {
   checkDraft,
   draftOf,
   emptyDraft,
+  firstAfterChange,
   isoDay,
   overlappedOfferings,
   parseIso,
@@ -126,6 +127,32 @@ describe('the coaching appointments of a week (slice 2F.9d)', () => {
     expect(
       warningLine(i18n, w({ code: 'COACHING_MAX_REACHED', week: { year: 2026, month: 11, day: 2 }, count: 3, max: 2 })),
     ).toBe('plan.coaching.warn.max(Nora Keller,02.11.2026,3,2)');
+  });
+
+  it('works out the first day of a change as the server does', () => {
+    const first = (stored: Partial<CoachingAppointment>, weekday: number, from: string, repeat = stored.repeat!) =>
+      isoDay(firstAfterChange(appointment(stored), { ...emptyDraft(), weekday, from, repeat }));
+    const weekly = {
+      repeat: CoachingRepeat.COACHING_REPEAT_WEEKLY,
+      weekday: 4,
+      firstDay: { year: 2026, month: 11, day: 12 },
+    };
+    // Not begun: its first week stays, also on an earlier weekday, but never before the day of the change.
+    expect(first(weekly, 4, '2026-11-02')).toBe('2026-11-12');
+    expect(first(weekly, 2, '2026-11-02')).toBe('2026-11-10');
+    expect(first(weekly, 1, '2026-11-10')).toBe('2026-11-16');
+    // Every second week: its rhythm (27.10., 10.11., …) on the same weekday, else from the day on.
+    const second = {
+      repeat: CoachingRepeat.COACHING_REPEAT_BIWEEKLY,
+      weekday: 2,
+      firstDay: { year: 2026, month: 10, day: 27 },
+    };
+    expect(first(second, 2, '2026-11-02')).toBe('2026-11-10');
+    expect(first(second, 2, '2026-11-10')).toBe('2026-11-10');
+    expect(first(second, 4, '2026-11-02')).toBe('2026-11-05');
+    expect(first(second, 2, '2026-11-02', CoachingRepeat.COACHING_REPEAT_WEEKLY)).toBe('2026-11-03');
+    expect(first(second, 2, '2026-11-02', CoachingRepeat.COACHING_REPEAT_ONCE)).toBe('');
+    expect(first(second, 2, '')).toBe('');
   });
 
   describe('the form', () => {

@@ -536,6 +536,8 @@
   "coaching.error.failed": "Cela n'a pas fonctionné. Veuillez réessayer.",
   "coaching.error.off": "Les rendez-vous de coaching sont désactivés pour cet horaire.",
   "coaching.error.grids": "Les coachés choisis n’ont pas le même horaire.",
+  "coaching.error.coaches": "Les coachés choisis n’ont pas le même coach.",
+  "coaching.form.next": "Premier rendez-vous : {day} {date}.",
   "coaching.error.denied": "L'autorisation manque.",
   "coaching.sheet.title": "Chevauchement",
   "coaching.sheet.intro": "Ce rendez-vous a des avertissements. Il peut quand même être enregistré avec un motif.",

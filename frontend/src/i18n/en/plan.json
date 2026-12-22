@@ -536,6 +536,8 @@
   "coaching.error.failed": "That did not work. Please try again.",
   "coaching.error.off": "Coaching appointments are switched off for this time grid.",
   "coaching.error.grids": "The selected coachees use different time grids.",
+  "coaching.error.coaches": "The selected coachees have different coaches.",
+  "coaching.form.next": "First appointment: {day}, {date}.",
   "coaching.error.denied": "You are not allowed to do that.",
   "coaching.sheet.title": "Overlap",
   "coaching.sheet.intro": "This appointment has warnings. It can still be saved with a reason.",

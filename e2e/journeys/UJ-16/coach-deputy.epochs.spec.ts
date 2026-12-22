@@ -2,7 +2,6 @@ import { expect, test } from '../../fixtures';
 import { option, showDay } from '../../fixtures/behalf';
 import { withRpc } from '../../fixtures/catalog';
 import { JONAS, NORA, coachWorld } from '../../fixtures/coach';
-import { saveCoaching } from '../../fixtures/coaching';
 import {
   AFTER_PERIOD,
   DENIED,
@@ -13,7 +12,6 @@ import {
   enrolFor,
   noticeWhat,
 } from '../../fixtures/deputy';
-import { gridId } from '../../fixtures/grids';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 import { unlockAudit } from '../../fixtures/unlock';
@@ -150,42 +148,6 @@ test.describe('UJ-16 the coach deputy', () => {
     }
     const rows = await unlockAudit(w.office, server, 'ENROLLED_ON_BEHALF');
     expect(rows).toEqual([` → ${MODULE}`]);
-
-    // One coaching appointment for two of his coachees; not together with a coachee of her own.
-    await withRpc(w.office, server, async (rpc) =>
-      saveCoaching(rpc, {
-        gridId: await gridId(rpc, seed.grids.defaultName),
-        enabled: true,
-        windowIds: [],
-        maxPerWeek: 0,
-        notifyGuardians: false,
-      }),
-    );
-    await w.petra.goto(`/coachees?epoch=${epoch}`);
-    await w.petra.getByTestId('coach.select').click();
-    const box = (name: string) =>
-      w.petra
-        .getByTestId('coach.select.row')
-        .filter({ has: w.petra.getByTestId('coach.select.name').getByText(name, { exact: true }) })
-        .getByTestId('coach.select.box');
-    for (const name of [NORA.name, JONAS.name, 'Noah Stucki']) await box(name).check();
-    await expect(w.petra.getByTestId('coach.select.coaches')).toHaveText(
-      'Die ausgewählten Coachees haben verschiedene Coaches.',
-    );
-    await expect(w.petra.getByTestId('coach.select.coaching')).toHaveCount(0);
-    await box('Noah Stucki').uncheck();
-    await w.petra.getByTestId('coach.select.coaching').click();
-    await w.petra.getByTestId('coaching.form.weekday').selectOption({ label: 'Freitag' });
-    await w.petra.getByTestId('coaching.form.window').selectOption({ label: 'Eigene Zeit' });
-    await w.petra.getByTestId('coaching.form.start').fill('12:10');
-    await w.petra.getByTestId('coaching.form.end').fill('12:30');
-    await w.petra.getByTestId('coaching.form.repeat').selectOption({ label: 'wöchentlich' });
-    await w.petra.getByTestId('coaching.form.first').fill('2026-11-06');
-    await shot('UJ-16.S35', 'CoachPlans', w.petra);
-    await w.petra.getByTestId('coaching.form.save').click();
-    await expect(w.petra.getByTestId('coach.coachingMany')).toHaveCount(0);
-    await w.petra.getByTestId('coach.deputy').getByTestId('coach.row').filter({ hasText: NORA.name }).click();
-    await expect(w.petra.getByTestId('coaching.item.text')).toContainText('Coaching · Lukas Meier · Fr 12:10–12:30');
   });
 
   test('on Monday 16.11. the section is gone, Nora’s plan is read-only with the entry, ConfirmPlan and Enrol are refused @UJ-16.E29', async ({

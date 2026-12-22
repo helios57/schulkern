@@ -17,8 +17,10 @@ import {
   checkDraft,
   draftOf,
   emptyDraft,
+  firstAfterChange,
   isoDay,
   parseIso,
+  shortDay,
   warningLine,
   weekdayOfDate,
 } from './coaching';
@@ -33,6 +35,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
 const REFUSALS: Readonly<Record<string, I18nKey>> = {
   coaching_off: 'plan.coaching.error.off',
   coaching_mixed_grids: 'plan.coaching.error.grids',
+  coaching_mixed_coaches: 'plan.coaching.error.coaches',
 };
 
 /**
@@ -144,6 +147,9 @@ const REFUSALS: Readonly<Record<string, I18nKey>> = {
                 data-e2e="coaching.form.from"
               />
               <div class="sk-help">{{ i18n.t('plan.coaching.form.from.help') }}</div>
+              @if (nextText()) {
+                <div class="sk-help" role="status" data-e2e="coaching.form.next">{{ nextText() }}</div>
+              }
               @if (error() === 'from') {
                 <div class="sk-error" role="alert" data-e2e="coaching.form.error">{{ errorText() }}</div>
               }
@@ -324,6 +330,19 @@ export class CoachingForm implements OnInit {
   protected readonly names = computed(() => {
     const list = this.appointment()?.studentNames.length ? this.appointment()!.studentNames : this.studentNames();
     return list.length > 3 ? this.i18n.t('plan.coaching.form.many', { n: String(list.length) }) : list.join(', ');
+  });
+  /** *Erster Termin: Mittwoch, 28.10.2026.* of a change to another weekday or repetition: the day it counts from. */
+  protected readonly nextText = computed(() => {
+    const a = this.appointment();
+    const d = this.draft();
+    if (!a || (a.weekday === d.weekday && a.repeat === d.repeat)) return '';
+    const first = firstAfterChange(a, d);
+    return first
+      ? this.i18n.t('plan.coaching.form.next', {
+          day: this.i18n.t(this.dayKey(d.weekday)),
+          date: shortDay(first, true),
+        })
+      : '';
   });
   protected readonly windowsOfDay = computed(() => this.windows().filter((w) => w.weekday === this.draft().weekday));
   protected readonly warningLines = computed(() => (this.warnings() ?? []).map((w) => warningLine(this.i18n, w)));

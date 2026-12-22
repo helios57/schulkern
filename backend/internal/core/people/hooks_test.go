@@ -3,6 +3,7 @@ package people_test
 import (
 	"context"
 	"errors"
+	"reflect"
 	"testing"
 	"time"
 
@@ -13,6 +14,9 @@ import (
 // The hooks of the enabled features (slice 2C.5; ADR-24): the dashboard card, the person page's plan and
 // the follow-up of a coach move come from a PlanFacts a feature registers; without one nothing shows.
 
+// call is one follow-up of a coach change.
+type call struct{ students, coaches []string }
+
 type facts struct {
 	card     *corev1.EnrolmentStanding
 	plan     *corev1.PlanStanding
@@ -20,6 +24,7 @@ type facts struct {
 	moved    []string
 	coach    []string
 	called   int
+	calls    []call
 	levelFor string
 	circle   []string
 }
@@ -35,6 +40,7 @@ func (f *facts) Plan(context.Context, people.Querier, time.Time, string) (*corev
 func (f *facts) CoachChanged(_ context.Context, _ people.Querier, _ time.Time, students, coaches []string) error {
 	f.called++
 	f.moved, f.coach = students, coaches
+	f.calls = append(f.calls, call{students, coaches})
 	return f.err
 }
 
@@ -95,4 +101,90 @@ func TestHooks(t *testing.T) {
 	if got := s.id(`SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se JOIN classes c USING (class_id) WHERE se.student_id = $1::uuid`, lara); got != petra {
 		t.Fatalf("the coach is unchanged: %v", got)
 	}
+}
+
+// A move of students with different old coaches tells the features the old coach of each: nobody is taken from a coach another moved
+// student had.
+func TestHooks_aMoveNamesTheOldCoachOfEach(t *testing.T) {
+	s := newSite(t)
+	f := &facts{}
+	hooks := &people.Hooks{}
+	hooks.AddPlans(f)
+	s.svc.WithHooks(hooks)
+	lara, sofia := s.student("Lara", "Wenger"), s.student("Sofia", "Berisha")
+	lukas, simon, petra := s.user("Lukas", "Meier"), s.user("Simon", "Hunziker"), s.user("Petra", "Lang")
+	if _, err := s.svc.MoveCoachees(s.as("UP-09"), &corev1.MoveCoacheesRequest{IdempotencyKey: key(62), StudentIds: []string{lara, sofia}, CoachUserId: petra}); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string][]string{lara: {lukas, petra}, sofia: {simon, petra}}
+	if len(f.calls) != 2 {
+		t.Fatalf("%d calls: %v", len(f.calls), f.calls)
+	}
+	for _, c := range f.calls {
+		if len(c.students) != 1 || !reflect.DeepEqual(c.coaches, want[c.students[0]]) {
+			t.Errorf("the call %v", c)
+		}
+	}
+}
+
+// The roster sync compares the coaches before and after its writes: a student with another coach is told to the features once, one
+// who keeps hers and a new one are not; without a feature nothing is read. Every failed statement reaches the caller.
+func TestHooks_coachesChanged(t *testing.T) {
+	s := newSite(t)
+	bg := context.Background()
+	now := s.clock.Now()
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	lara, sofia := s.student("Lara", "Wenger"), s.student("Sofia", "Berisha")
+	lukas, simon, petra := s.user("Lukas", "Meier"), s.user("Simon", "Hunziker"), s.user("Petra", "Lang")
+	before, err := people.CoachesOf(bg, s.pool, today)
+	if err != nil || before[lara] != lukas || before[sofia] != simon {
+		t.Fatalf("before: Lara %q, Sofia %q, %v", before[lara], before[sofia], err)
+	}
+	f := &facts{}
+	hooks := &people.Hooks{}
+	hooks.AddPlans(f)
+	if err := hooks.CoachesChanged(bg, s.pool, now, today, before); err != nil || len(f.calls) != 0 {
+		t.Fatalf("nothing changed: %v %v", f.calls, err)
+	}
+	if _, err := s.pool.Exec(bg, `UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id = $1::uuid`, lara, petra); err != nil {
+		t.Fatal(err)
+	}
+	// Sofia is new since the first read.
+	delete(before, sofia)
+	if err := (&people.Hooks{}).CoachesChanged(bg, s.pool, now, today, before); err != nil {
+		t.Fatalf("no feature: %v", err)
+	}
+	if err := hooks.CoachesChanged(bg, s.pool, now, today, before); err != nil || !reflect.DeepEqual(f.calls, []call{{[]string{lara}, []string{lukas, petra}}}) {
+		t.Fatalf("Lara's change: %v %v", f.calls, err)
+	}
+	// Another class teacher, or none, changes the coach of who has no own one.
+	class := s.id(`SELECT class_id::text FROM student_enrollments WHERE student_id = $1::uuid`, sofia)
+	if _, err := s.pool.Exec(bg, `UPDATE student_enrollments SET coach_user_id = CASE WHEN student_id = $1::uuid THEN NULL ELSE $2::uuid END WHERE class_id = $3::uuid`, sofia, petra, class); err != nil {
+		t.Fatal(err)
+	}
+	if before, err = people.CoachesOf(bg, s.pool, today); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.pool.Exec(bg, `UPDATE classes SET class_teacher_user_id = NULL WHERE class_id = $1::uuid`, class); err != nil {
+		t.Fatal(err)
+	}
+	f.calls = nil
+	if err := hooks.CoachesChanged(bg, s.pool, now, today, before); err != nil || !reflect.DeepEqual(f.calls, []call{{[]string{sofia}, []string{before[sofia]}}}) {
+		t.Fatalf("no class teacher: %v %v", f.calls, err)
+	}
+	f.err = errors.New("boom")
+	if err := hooks.CoachesChanged(bg, s.pool, now, today, before); err == nil {
+		t.Error("a failing feature is swallowed")
+	}
+	f.err = nil
+	everyContactStatementFails(t, "CoachesChanged", s.pool, func(tx *contactFailing) error {
+		old, err := people.CoachesOf(bg, tx, today)
+		if err != nil {
+			return err
+		}
+		if err := people.LockStudents(bg, tx, []string{lara, sofia}); err != nil {
+			return err
+		}
+		return hooks.CoachesChanged(bg, tx, now, today, old)
+	})
 }

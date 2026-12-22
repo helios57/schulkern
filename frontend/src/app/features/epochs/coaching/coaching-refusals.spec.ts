@@ -146,4 +146,79 @@ describe('a refused day of a coaching appointment (slice 2F.9e)', () => {
     expect(at(f, 'coaching.delete.from.error')).toBeNull();
     expect(at(f, 'coaching.failed')).not.toBeNull();
   });
+
+  it('Nur … entfernen sends the same appointment without the child from the day on, and says each refusal', async () => {
+    const group: CoachingAppointment = {
+      ...ONCE,
+      repeat: CoachingRepeat.COACHING_REPEAT_WEEKLY,
+      lastDay: { year: 2027, month: 7, day: 2 },
+      overrideReason: 'Abgesprochen',
+      studentIds: ['s1', 's2'],
+      studentNames: ['Nora Keller', 'Mael Wyss'],
+    };
+    const sent: { appointment: CoachingAppointment; opts: object }[] = [];
+    const answers = [
+      () => refuse('from_day'),
+      () => refuse('last_day'),
+      () => refuse('student', GrpcStatus.PERMISSION_DENIED),
+      () => Promise.resolve({ warnings: [] }),
+    ];
+    await setup({
+      save: (_key: string, appointment: CoachingAppointment, opts: object) => {
+        sent.push({ appointment, opts });
+        return answers.shift()!();
+      },
+    });
+    const f = TestBed.createComponent(CoachingSection);
+    f.componentRef.setInput('appointments', [group]);
+    f.componentRef.setInput('enabled', true);
+    f.componentRef.setInput('studentId', 's1');
+    f.componentRef.setInput('studentName', 'Nora Keller');
+    f.componentRef.setInput('gridId', 'g1');
+    await settle(f);
+    await press(f, 'coaching.item.delete');
+    await type(f, 'coaching.delete.from', '2026-11-20');
+    // A refused day, also one with no day of the appointment left, stands next to the field; anything else below.
+    for (let day = 0; day < 2; day++) {
+      await press(f, 'coaching.delete.one');
+      expect(at(f, 'coaching.delete.from.error')?.textContent.trim()).toBe(FROM);
+      expect(at(f, 'coaching.failed')).toBeNull();
+    }
+    await press(f, 'coaching.delete.one');
+    expect(at(f, 'coaching.delete.from.error')).toBeNull();
+    expect(at(f, 'coaching.failed')).not.toBeNull();
+    await press(f, 'coaching.delete.one');
+    expect(at(f, 'coaching.delete')).toBeNull();
+    expect(at(f, 'coaching.failed')).toBeNull();
+    expect(sent).toHaveLength(4);
+    // Time, repetition, days and note go back as they are stored: the server then asks nothing about the others.
+    expect(sent[3]).toEqual({
+      appointment: { ...group, overrideReason: '', studentIds: ['s2'], studentNames: [] },
+      opts: { fromDay: { year: 2026, month: 11, day: 20 } },
+    });
+  });
+
+  it('the form shows the first day of a change to another weekday or repetition', async () => {
+    await setup({ save: () => refuse('unused') });
+    const f = TestBed.createComponent(CoachingForm);
+    f.componentRef.setInput('studentIds', ['s1']);
+    f.componentRef.setInput('studentNames', ['Nora Keller']);
+    f.componentRef.setInput('gridId', 'g1');
+    f.componentRef.setInput('appointment', {
+      ...ONCE,
+      weekday: 4,
+      repeat: CoachingRepeat.COACHING_REPEAT_BIWEEKLY,
+      firstDay: { year: 2026, month: 10, day: 22 },
+      lastDay: undefined,
+    });
+    await settle(f);
+    expect(at(f, 'coaching.form.next')).toBeNull();
+    const weekday = at(f, 'coaching.form.weekday') as HTMLSelectElement;
+    weekday.value = '3';
+    weekday.dispatchEvent(new Event('change'));
+    await settle(f);
+    expect(at(f, 'coaching.form.next')!.textContent.trim()).toBe('Erster Termin: Mittwoch, 04.11.2026.');
+    await type(f, 'coaching.form.from', '2026-11-05');
+    expect(at(f, 'coaching.form.next')!.textContent.trim()).toBe('Erster Termin: Mittwoch, 11.11.2026.');
+  });
 });

@@ -876,6 +876,5 @@
   "coach.row.nocoaching": "Coaching not entered",
   "coach.filter.nocoaching": "without coaching ({n})",
   "coach.select.coaching": "Enter coaching ({n})",
-  "coach.filter.empty": "All coachees have a coaching.",
-  "coach.select.coaches": "The selected coachees have different coaches."
+  "coach.filter.empty": "All coachees have a coaching."
 }

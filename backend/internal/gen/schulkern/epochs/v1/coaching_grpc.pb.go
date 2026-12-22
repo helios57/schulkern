@@ -56,11 +56,13 @@ type CoachingServiceClient interface {
 	// own date, on its weekday and not before from_day. Once per idempotency key. With check_only nothing is saved, no idempotency_key is needed and the answer lists the warnings. A warning
 	// (COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP, COACHING_NO_DAY: no day outside the school holidays) is no refusal: without override_reason nothing is saved
 	// and the call answers FAILED_PRECONDITION "coaching_warnings"; with one the appointment is saved, marked as an override and
-	// audited with the reason. Where only the note or the students change, only the students that join are checked. INVALID_ARGUMENT names the field: "idempotency_key", "appointment_id", "student_ids" (empty, or
+	// audited with the reason. Where only the note or the students change, only the students that join are
+	// checked, each for herself, and the stored reason stays; taking students out checks nothing of the others, not even their grid. INVALID_ARGUMENT names the field: "idempotency_key", "appointment_id", "student_ids" (empty, or
 	// not UUIDs), "weekday" (1-5), "window_id" (no UUID, or the window is not one of the grid and weekday), "time" (without a window_id: own start
 	// and end not HH:MM, or start not before end; with a window_id the times are those of the window and are ignored), "repeat", "first_day" (not a date,
 	// or not the weekday; of a stored appointment only a one-off's is read, and it must not lie before from_day), "last_day" (before the first day, or not the first day with ONCE), "note" (over 120 characters),
-	// "override_reason" (over 500), "coaching_mixed_grids" (the students use more than one grid), "from_day" (not a date, set without appointment.id, before the Monday
+	// "override_reason" (over 500), "coaching_mixed_grids" (the students use more than one grid),
+	// "coaching_mixed_coaches" (the students of a new appointment, or of one a student joins, have different coaches; the school admin may), "from_day" (not a date, set without appointment.id, before the Monday
 	// of the current week, after the stored last day, or, for a one-off, after its day). NOT_FOUND "student" or
 	// "appointment". FAILED_PRECONDITION "coaching_off" (the grid has Coaching-Termine off), "coaching_fixed_block" (a fixed block),
 	// "coaching_warnings". PERMISSION_DENIED "student" for a student who is not the caller's coachee (the secretary, every other
@@ -141,11 +143,13 @@ type CoachingServiceServer interface {
 	// own date, on its weekday and not before from_day. Once per idempotency key. With check_only nothing is saved, no idempotency_key is needed and the answer lists the warnings. A warning
 	// (COACHING_WINDOW_NOT_ALLOWED, COACHING_MAX_REACHED, COACHING_OVERLAP, COACHING_NO_DAY: no day outside the school holidays) is no refusal: without override_reason nothing is saved
 	// and the call answers FAILED_PRECONDITION "coaching_warnings"; with one the appointment is saved, marked as an override and
-	// audited with the reason. Where only the note or the students change, only the students that join are checked. INVALID_ARGUMENT names the field: "idempotency_key", "appointment_id", "student_ids" (empty, or
+	// audited with the reason. Where only the note or the students change, only the students that join are
+	// checked, each for herself, and the stored reason stays; taking students out checks nothing of the others, not even their grid. INVALID_ARGUMENT names the field: "idempotency_key", "appointment_id", "student_ids" (empty, or
 	// not UUIDs), "weekday" (1-5), "window_id" (no UUID, or the window is not one of the grid and weekday), "time" (without a window_id: own start
 	// and end not HH:MM, or start not before end; with a window_id the times are those of the window and are ignored), "repeat", "first_day" (not a date,
 	// or not the weekday; of a stored appointment only a one-off's is read, and it must not lie before from_day), "last_day" (before the first day, or not the first day with ONCE), "note" (over 120 characters),
-	// "override_reason" (over 500), "coaching_mixed_grids" (the students use more than one grid), "from_day" (not a date, set without appointment.id, before the Monday
+	// "override_reason" (over 500), "coaching_mixed_grids" (the students use more than one grid),
+	// "coaching_mixed_coaches" (the students of a new appointment, or of one a student joins, have different coaches; the school admin may), "from_day" (not a date, set without appointment.id, before the Monday
 	// of the current week, after the stored last day, or, for a one-off, after its day). NOT_FOUND "student" or
 	// "appointment". FAILED_PRECONDITION "coaching_off" (the grid has Coaching-Termine off), "coaching_fixed_block" (a fixed block),
 	// "coaching_warnings". PERMISSION_DENIED "student" for a student who is not the caller's coachee (the secretary, every other

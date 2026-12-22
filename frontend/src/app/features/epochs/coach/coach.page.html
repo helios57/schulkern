@@ -103,7 +103,7 @@
         @if (selecting() && mixedGrids()) {
           <p class="sk-sm sk-muted" data-e2e="coach.select.mixed">{{ i18n.t('plan.coaching.error.grids') }}</p>
         } @else if (selecting() && mixedCoaches()) {
-          <p class="sk-sm sk-muted" data-e2e="coach.select.coaches">{{ i18n.t('epochs.coach.select.coaches') }}</p>
+          <p class="sk-sm sk-muted" data-e2e="coach.select.coaches">{{ i18n.t('plan.coaching.error.coaches') }}</p>
         }
         @if (selecting() && coachingMany() && canCoachMany()) {
           <sk-coaching-form

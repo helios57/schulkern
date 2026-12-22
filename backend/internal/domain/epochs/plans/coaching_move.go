@@ -36,8 +36,9 @@ func leaveOldCoaches(ctx context.Context, tx people.Querier, now time.Time, stud
 	}
 	if _, err := db.Exec(ctx, `
 		SELECT 1 FROM coaching_appointments a WHERE a.coach_user_id = ANY($2::uuid[]) AND EXISTS (SELECT 1 FROM coaching_appointment_students x
-		       WHERE x.appointment_id = a.appointment_id AND x.student_id = ANY($1::uuid[]))
-		ORDER BY a.appointment_id FOR UPDATE`, students, coaches); err != nil {
+		       WHERE x.appointment_id = a.appointment_id AND x.student_id = ANY($1::uuid[])
+		         AND a.coach_user_id IS DISTINCT FROM `+catalog.CoachSQL("x.student_id", "$3::date")+`)
+		ORDER BY a.appointment_id FOR UPDATE`, students, coaches, today.Format(time.DateOnly)); err != nil {
 		return err
 	}
 	for _, s := range students {
