@@ -14,7 +14,7 @@ import { deviceChange } from './device-audit';
 import { mealChange } from './meal-audit';
 import { AuditText, drawn } from './audit-text';
 import { dayTime, phases, range, running, share, unconfirmed } from './enrolment-card';
-import { Text, zurichDay } from './labels';
+import { Text, zurichDateTime, zurichDay } from './labels';
 import { OfficeTodos } from './office-todos';
 import { PeopleApi } from './people.api';
 import { ownerText } from '../requests/request';
@@ -48,6 +48,9 @@ export class DashboardPage {
   protected readonly failed = signal(false);
   /** The newest committed roster sync. */
   protected readonly sync = signal<SyncRun | null>(null);
+  /** When a recovery was opened, for its row. */
+  protected readonly openedAt = zurichDateTime;
+
   /** The row about the import: shown while the newest sync left rows out. */
   protected readonly importIssue = computed(() => {
     const run = this.sync();
@@ -205,6 +208,12 @@ export class DashboardPage {
         return this.i18n.t('people.audit.unlocked', { name });
       case 'ADMIN_RECOVERED':
         return this.i18n.t('people.audit.recovered', { name });
+      case 'RECOVERY_OPENED':
+        return this.i18n.t('people.audit.recoveryOpened', { name });
+      case 'RECOVERY_APPROVED':
+        return this.i18n.t('people.audit.recoveryApproved', { name, opener: entry.before });
+      case 'RECOVERY_DECLINED':
+        return this.i18n.t('people.audit.recoveryDeclined', { name });
       case 'INVITATION_SENT':
         return this.i18n.t('people.audit.invited', { name });
       case 'COACH_CHANGED':

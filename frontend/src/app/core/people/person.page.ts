@@ -47,6 +47,8 @@ import {
 import { StepUpCancelled } from '../auth/step-up';
 import { PeopleApi } from './people.api';
 import { CURRICULA, SEXES, addressLine, countryName, formatPhone, languageName, phoneKey } from './contact';
+import { StaffApi } from './staff.api';
+import { StaffRecoveryPanel } from './staff-recovery';
 import { StudentLevelPanel } from './student-level';
 
 /** What the person page says about each staff role it lists (board PersonDetail, *Rollen*). */
@@ -61,11 +63,12 @@ const ROLE_HINTS: Partial<Record<Role, I18nKey>> = {
  * corrections of imported fields (*Korrektur aufheben*), account and guardians with their rights
  * (the school admin edits the rights, links and unlinks guardians); a guardian's account and
  * children; a staff member's roles, master data and account. The school admin locks and unlocks an
- * account. The coach change arrives with its slice. It loads again when the people change (live).
+ * account, and the office opens the recovery of a staff member who lost every second factor (slice 5C.2). It loads again when the people change (live).
  */
 @Component({
   selector: 'sk-person-page',
-  imports: [RouterLink, Button, Chip, Icon, EffectLine, StudentLevelPanel],
+  imports: [RouterLink, Button, Chip, Icon, EffectLine, StaffRecoveryPanel, StudentLevelPanel],
+  providers: [StaffApi],
   templateUrl: './person.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -74,6 +77,7 @@ export class PersonPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(PeopleApi);
   private readonly session = inject(SessionStore);
+  protected readonly staffApi = inject(StaffApi);
   /** Guardian links and rights and account locks are the school admin's (PROFILES §3). */
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
   /** A command of the page is running; its buttons wait. */
@@ -144,6 +148,16 @@ export class PersonPage {
   protected levelSaved(): void {
     this.api.changes.update((n) => n + 1);
   }
+
+  /** *Wiederherstellung eröffnen*: for an active staff member but oneself, unless the reader's own is open already. */
+  protected readonly canRecover = computed(
+    () =>
+      this.staff() &&
+      !this.own() &&
+      this.person()?.account?.status === PersonStatus.PERSON_STATUS_ACTIVE &&
+      this.staffApi.form() === null &&
+      (!this.staffApi.recoveryOpen() || (!this.admin() && !this.staffApi.recovery()?.openedByMe)),
+  );
 
   /** A teacher's page leads to her coachees (Coachees ansehen, slice 1A.8). */
   protected readonly teacher = computed(() => this.staff() && (this.person()?.roles ?? []).includes(Role.ROLE_TEACHER));
@@ -219,6 +233,7 @@ export class PersonPage {
             this.person.set(answer.person ?? null);
             this.plan.set(answer.plan ?? null);
             this.missing.set(!answer.person);
+            this.loadStanding(answer.person);
           },
           (error: unknown) => {
             console.warn('the person did not load', error);
@@ -227,6 +242,12 @@ export class PersonPage {
         ),
       );
     });
+  }
+
+  /** What is under way for a staff member; nothing of it for anyone else. */
+  private loadStanding(p: Person | undefined): void {
+    if (p?.kind !== PersonKind.PERSON_KIND_STAFF) return this.staffApi.clear();
+    this.staffApi.load(p.id).catch((error: unknown) => console.warn('the standing did not load', error));
   }
 
   /** The correction of a field, if any. */

@@ -62,6 +62,14 @@ type Service struct {
 	hooks *Hooks
 	// requests reads the open requests to the owners of soft rules for the school admin's dashboard (WithRequests).
 	requests func(ctx context.Context, db Querier, now time.Time) (int, *corev1.OldestRequest, error)
+	// recoveries reads the open recoveries of staff members the school admin can approve (WithRecoveries).
+	recoveries func(ctx context.Context, db Querier, adminID string) ([]*corev1.StaffRecovery, error)
+}
+
+// WithRecoveries sets the reader of the recoveries the school admin can approve (slice 5C.2, UJ-11.S3).
+func (s *Service) WithRecoveries(f func(ctx context.Context, db Querier, adminID string) ([]*corev1.StaffRecovery, error)) *Service {
+	s.recoveries = f
+	return s
 }
 
 // WithRequests sets the reader of the open requests the dashboard names (slice 2D.4, UJ-17.S45).
@@ -158,6 +166,11 @@ func (s *Service) GetDashboard(ctx context.Context, _ *corev1.GetDashboardReques
 			return nil, s.internal("the open requests")
 		} else {
 			out.OpenRequests, out.OldestRequest = int32(n), oldest
+		}
+	}
+	if s.recoveries != nil && p.Roles.Has(authz.RoleSchoolAdmin) {
+		if out.Recoveries, err = s.recoveries(ctx, s.pool, p.UserID); err != nil {
+			return nil, s.internal("the open recoveries")
 		}
 	}
 	if !authz.Allow(subject(p), authz.ActionAuditRead) {
@@ -500,6 +513,11 @@ func changed(ctx context.Context, tx pgx.Tx, now time.Time, id string) error {
 	return events.Append(ctx, tx, now, events.New{
 		Scopes: []string{events.ScopeOffice}, Type: EventType, EntityID: id, RowVersion: 1, Payload: payload,
 	})
+}
+
+// Announce tells the office's open pages in tx that something about the person changed (package staff).
+func Announce(ctx context.Context, tx pgx.Tx, now time.Time, id string) error {
+	return changed(ctx, tx, now, id)
 }
 
 type schoolYear struct{ from, to time.Time }

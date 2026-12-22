@@ -27,6 +27,8 @@ export const authRoutes: Routes = [
       { path: '', component: LoginPage, pathMatch: 'full' },
       { path: 'sent', component: LoginSentPage },
       { path: 'confirm', component: LoginConfirmPage },
+      // The link of a recovery (slice 5C.2, UJ-11.S3): the same page with its own words.
+      { path: 'recovery', component: LoginConfirmPage, data: { recovery: true } },
       // The code prompt of a staff session after the sign-in link (UJ-01.S9, S10, E9).
       {
         path: 'totp',

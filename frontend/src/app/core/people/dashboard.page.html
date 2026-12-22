@@ -41,6 +41,23 @@
               </a>
             </li>
           }
+          @for (r of data()!.recoveries; track r.id) {
+            <li>
+              <a class="sk-row sk-db-row" [routerLink]="['/people', r.userId]" data-e2e="people.dashboard.recovery">
+                <sk-icon name="lock" />
+                <span class="sk-grow sk-min0">
+                  <span class="sk-strong sk-block" data-e2e="people.dashboard.recovery.title">{{
+                    i18n.t('people.dashboard.recovery', { name: r.name })
+                  }}</span>
+                  <span class="sk-xs sk-muted sk-block" data-e2e="people.dashboard.recovery.hint">{{
+                    i18n.t('people.dashboard.recovery.hint', { name: r.openedByName, at: openedAt(r.openedAt) })
+                  }}</span>
+                </span>
+                <span class="sk-live" role="img" [attr.aria-label]="i18n.t('people.live')"></span>
+                <sk-icon name="chevron" />
+              </a>
+            </li>
+          }
           @if (requests(); as row) {
             <li>
               <a class="sk-row sk-db-row" routerLink="/requests" data-e2e="people.dashboard.requests">
@@ -104,7 +121,14 @@
               </a>
             </li>
           }
-          @if (!plans() && !requests() && !invitations() && !importIssue() && !todos.any() && undeliverable() === 0) {
+          @if (
+            !plans() &&
+            data()!.recoveries.length === 0 &&
+            !requests() &&
+            !invitations() &&
+            !importIssue() &&
+            !todos.any() && undeliverable() === 0
+          ) {
             <li class="sk-sm sk-muted" data-e2e="people.dashboard.calm">{{ i18n.t('people.dashboard.calm') }}</li>
           }
         </ul>

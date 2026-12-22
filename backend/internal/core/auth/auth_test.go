@@ -29,7 +29,7 @@ import (
 
 const baseURL = "https://schule.example.ch"
 
-var linkInMail = regexp.MustCompile(`https://schule\.example\.ch/login/confirm#([A-Za-z0-9_-]{43})(\s|$)`)
+var linkInMail = regexp.MustCompile(`https://schule\.example\.ch/login/(?:confirm|recovery)#([A-Za-z0-9_-]{43})(\s|$)`)
 
 func quiet() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }
 

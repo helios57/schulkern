@@ -231,6 +231,11 @@ const ActionPeople Action = "people.office"
 // staff lifecycle, guardian links and flags, account locks", the school admin alone.
 const ActionStaffAndLinks Action = "people.staff_and_links"
 
+// ActionStaffRecovery is reading what is under way for a staff member and opening her recovery (StaffService, slice
+// 5C.2): the ◐ of the secretary in the row of ActionStaffAndLinks, secretary and school admin. Approving and declining
+// ask for ActionStaffAndLinks; that opener and approver differ is a rule of the service.
+const ActionStaffRecovery Action = "people.staff_recovery"
+
 // ActionRosterSync is the roster import and sync (AdapterService): the PROFILES §3 row "Roster
 // import/sync, exports, pupil lists", secretary and school admin.
 const ActionRosterSync Action = "adapters.roster"
@@ -510,7 +515,7 @@ func Allow(s Subject, action Action) bool {
 	switch action {
 	case ActionOwnSession, ActionOwnFeedback, ActionSettingsRead, ActionMenuRead:
 		return true // every signed-in person, whatever the role; the data is the caller's own
-	case ActionPeople, ActionRosterSync, ActionOthersCalendars:
+	case ActionPeople, ActionRosterSync, ActionOthersCalendars, ActionStaffRecovery:
 		return s.Roles&Office != 0
 	case ActionStaffAndLinks, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices:
 		return s.Roles.Has(RoleSchoolAdmin)

@@ -505,7 +505,7 @@ func TestRecoverAdmin_revokesAndMailsTheLinkAndTheDPO(t *testing.T) {
 	}
 	dpo := f.box.To(t, seed.Marc.Email)
 	if len(dpo) != 1 || dpo[0].Subject != "Konto der Schulleitung wiederhergestellt" ||
-		!strings.Contains(dpo[0].Text, "das Konto von Karin Tobler") || strings.Contains(dpo[0].Text, "/login/confirm") {
+		!strings.Contains(dpo[0].Text, "das Konto von Karin Tobler") || strings.Contains(dpo[0].Text, "/login/") {
 		t.Fatalf("the DPO's mail: %+v", dpo)
 	}
 	m := linkInMail.FindStringSubmatch(mails[0].Text)

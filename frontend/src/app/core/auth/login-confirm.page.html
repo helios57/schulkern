@@ -7,10 +7,13 @@
       </div>
       <div class="sk-vstack sk-vstack--tight">
         <h1 class="sk-h1" id="sk-login-confirm-title" data-e2e="auth.confirm.title">
-          {{ i18n.t('auth.confirm.title', { name: person()?.name ?? '' }) }}
+          {{ i18n.t(recovery ? 'auth.recovery.title' : 'auth.confirm.title', { name: person()?.name ?? '' }) }}
         </h1>
         <p class="sk-muted sk-m0 sk-wrap-anywhere" data-e2e="auth.confirm.email">{{ person()?.email }}</p>
       </div>
+      @if (recovery) {
+        <p class="sk-m0" data-e2e="auth.recovery.lead">{{ i18n.t('auth.recovery.lead') }}</p>
+      }
       <form class="sk-auth-group" (submit)="confirm($event)">
         <button
           skButton
@@ -21,14 +24,18 @@
           [attr.aria-busy]="signingIn() ? 'true' : null"
           data-e2e="auth.confirm.submit"
         >
-          {{ i18n.t('auth.confirm.submit') }}
+          {{ i18n.t(recovery ? 'auth.recovery.submit' : 'auth.confirm.submit') }}
         </button>
         <div class="sk-xs sk-muted sk-status-line" role="status" data-e2e="auth.confirm.status">
           {{ done() ? i18n.t('auth.confirm.done') : '' }}
         </div>
       </form>
-      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('auth.confirm.why') }}</p>
-      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('auth.confirm.notyou') }}</p>
+      @if (recovery) {
+        <p class="sk-sm sk-muted sk-m0">{{ i18n.t('auth.recovery.note') }}</p>
+      } @else {
+        <p class="sk-sm sk-muted sk-m0">{{ i18n.t('auth.confirm.why') }}</p>
+        <p class="sk-sm sk-muted sk-m0">{{ i18n.t('auth.confirm.notyou') }}</p>
+      }
     </section>
   }
   @case ('expired') {
@@ -37,9 +44,11 @@
       <h1 class="sk-h1" id="sk-login-expired-title" data-e2e="auth.expired.title">
         {{ i18n.t('auth.expired.title') }}
       </h1>
-      <p class="sk-m0" data-e2e="auth.expired.text">{{ i18n.t('auth.expired.text') }}</p>
+      <p class="sk-m0" data-e2e="auth.expired.text">
+        {{ i18n.t(recovery ? 'auth.recovery.expired' : 'auth.expired.text') }}
+      </p>
       <a skButton variant="primary" block routerLink="/login" data-e2e="auth.expired.again">{{
-        i18n.t('auth.expired.again')
+        i18n.t(recovery ? 'auth.recovery.back' : 'auth.expired.again')
       }}</a>
     </section>
   }

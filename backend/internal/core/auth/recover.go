@@ -31,6 +31,20 @@ const (
 	JobAdminRecovered = "auth.admin_recovered"
 )
 
+// MethodRecovery is the method of a session opened with a recovery link.
+const MethodRecovery = "RECOVERY"
+
+// RecoverStaff takes every way into a staff member's account away and queues the recovery link, in tx: the approval of
+// a four-eyes recovery (internal/core/staff, slice 5C.2; UJ-11.S3), which has locked the account and written who
+// opened and approved it. It returns the ended sessions; the caller closes their sockets after the commit.
+func RecoverStaff(ctx context.Context, tx pgx.Tx, now time.Time, userID string) ([]string, error) {
+	ended, err := revokeAccess(ctx, tx, userID, now)
+	if err != nil {
+		return nil, err
+	}
+	return ended, jobs.Enqueue(ctx, tx, now, jobs.New{Feature: jobs.FeatureCore, Kind: JobRecoveryLink, Payload: encodeUserJob(userID)})
+}
+
 // ErrNoAdmin means no account with the address holds the school-admin role.
 var ErrNoAdmin = errors.New("auth: no school admin has this address")
 
@@ -165,7 +179,7 @@ func (s *Service) sendRecoveryLink(ctx context.Context, job jobs.Job) error {
 	if err != nil {
 		return jobs.Classify("database", err)
 	}
-	params := map[string]string{"first_name": r.firstName, "school": r.school, "link": s.baseURL + ConfirmPath + "#" + token}
+	params := map[string]string{"first_name": r.firstName, "school": r.school, "link": s.baseURL + RecoveryPath + "#" + token}
 	err = s.mailer.Send(ctx, notify.Message{
 		To:      []string{r.email},
 		Subject: i18n.T(r.locale, i18n.MailRecoveryLinkSubject, params),

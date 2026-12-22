@@ -1,0 +1,138 @@
+// StaffService: getting a staff member back into her account with two people, and a staff member's exit with the
+// handover to a successor (milestone 5C; REQ-CUST-GOV-012, REQ-CUST-GOV-013, REQ-CUST-GOV-015; UJ-11.S3, S4, S40,
+// S41, E2, E4, E40, E41; AUTH-AND-SECURITY §4).
+syntax = "proto3";
+
+package schulkern.core.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1";
+
+// Authorization (PROFILES §3, *Roles, staff lifecycle, guardian links and flags, account locks*): the secretary and the
+// school admin read what is under way and open a recovery; the school admin alone approves or declines one. Everyone
+// else gets PERMISSION_DENIED.
+service StaffService {
+  // What is under way for a staff member, as her page shows it: her open recovery, or one decided within the last 7
+  // days. NOT_FOUND "not found" for an account without a staff role or an ID that is no UUID.
+  rpc GetStaffStanding(GetStaffStandingRequest) returns (GetStaffStandingResponse);
+  // Opens a recovery for a staff member who has lost every second factor (slice 5C.2; UJ-11.S3, E41), after a check in
+  // person: nothing changes for her until another person approves it, and every school admin who can gets a notice. An
+  // open recovery that somebody else opened is replaced; the caller's own is answered as it is. INVALID_ARGUMENT
+  // "checked" (the check in person is not confirmed), "reason" (empty, or longer than 500 characters),
+  // "idempotency_key" (not a UUID, or already used for another command). NOT_FOUND "not found" (no staff member).
+  // FAILED_PRECONDITION "self" for the own account, "not_active" for an account that is not active (locked, or never
+  // accepted its invitation), "sole_admin" for the only active school admin (nobody could approve it; the operator
+  // recovers her with recover-admin).
+  rpc OpenStaffRecovery(OpenStaffRecoveryRequest) returns (OpenStaffRecoveryResponse);
+  // Approves a recovery (UJ-11.S3, E2): in one transaction her password, passkeys, authenticator app, recovery codes,
+  // connected accounts, API keys and sessions end, her sockets close with 1008 and a single-use link of 15 minutes goes
+  // to her email; until she has set up a new second factor nothing works. The opener gets a notice. FAILED_PRECONDITION
+  // "STEP_UP_REQUIRED" with a second factor older than 10 minutes, "opener" when the caller opened it herself, "self"
+  // for the own account, "not_open" for one that is decided or replaced, "not_active" when the account is not active any
+  // more. NOT_FOUND "not found". INVALID_ARGUMENT "idempotency_key" (not a UUID, or already used for another command).
+  rpc ApproveStaffRecovery(ApproveStaffRecoveryRequest) returns (ApproveStaffRecoveryResponse);
+  // Declines a recovery with a reason, which the opener gets as a notice; nothing changes for the staff member (UJ-11.S40).
+  // INVALID_ARGUMENT "reason" (empty, or longer than 500 characters), "idempotency_key" (not a UUID, or already used for
+  // another command). FAILED_PRECONDITION "opener", "self" and "not_open" as for ApproveStaffRecovery. NOT_FOUND "not
+  // found".
+  rpc DeclineStaffRecovery(DeclineStaffRecoveryRequest) returns (DeclineStaffRecoveryResponse);
+}
+
+// Where a recovery stands.
+enum StaffRecoveryState {
+  // Not a valid state; never sent by the server.
+  STAFF_RECOVERY_STATE_UNSPECIFIED = 0;
+  // Waiting for a school admin who did not open it.
+  STAFF_RECOVERY_STATE_OPEN = 1;
+  // Approved: the ways to sign in were revoked and the link was sent.
+  STAFF_RECOVERY_STATE_APPROVED = 2;
+  // Declined: nothing changed.
+  STAFF_RECOVERY_STATE_DECLINED = 3;
+}
+
+// A staff member's recovery.
+message StaffRecovery {
+  // The id of the recovery (UUID).
+  string id = 1;
+  // The account it is for (UUID).
+  string user_id = 2;
+  // The name of the person it is for.
+  string name = 3;
+  // Where it stands.
+  StaffRecoveryState state = 4;
+  // Who checked her in person and opened it.
+  string opened_by_name = 5;
+  // Whether the caller opened it herself: then she cannot decide it.
+  bool opened_by_me = 6;
+  // When it was opened.
+  google.protobuf.Timestamp opened_at = 7;
+  // The reason and the way of the check, in the opener's words.
+  string reason = 8;
+  // Who approved or declined it; empty while it is open.
+  string decided_by_name = 9;
+  // When it was decided; unset while it is open.
+  google.protobuf.Timestamp decided_at = 10;
+  // Why it was declined; empty otherwise.
+  string decline_reason = 11;
+}
+
+// Asks what is under way for a staff member.
+message GetStaffStandingRequest {
+  // The staff member's account (UUID).
+  string user_id = 1;
+}
+
+// What is under way for a staff member.
+message GetStaffStandingResponse {
+  // Her open recovery, or the last one decided within 7 days; unset without one.
+  StaffRecovery recovery = 1;
+}
+
+// Asks to open a recovery.
+message OpenStaffRecoveryRequest {
+  // A UUID per form: a repeat opens nothing twice.
+  string idempotency_key = 1;
+  // The staff member's account (UUID).
+  string user_id = 2;
+  // The caller confirms that she checked the person herself, face to face.
+  bool checked_in_person = 3;
+  // Why, and how she was checked; 1 to 500 characters after trimming.
+  string reason = 4;
+}
+
+// The opened recovery.
+message OpenStaffRecoveryResponse {
+  // The recovery, open.
+  StaffRecovery recovery = 1;
+}
+
+// Asks to approve a recovery.
+message ApproveStaffRecoveryRequest {
+  // A UUID per decision: the retry after the step-up sends the same one.
+  string idempotency_key = 1;
+  // The recovery (UUID).
+  string recovery_id = 2;
+}
+
+// The approved recovery.
+message ApproveStaffRecoveryResponse {
+  // The recovery, approved.
+  StaffRecovery recovery = 1;
+}
+
+// Asks to decline a recovery.
+message DeclineStaffRecoveryRequest {
+  // A UUID per decision: a repeat declines nothing twice.
+  string idempotency_key = 1;
+  // The recovery (UUID).
+  string recovery_id = 2;
+  // Why; 1 to 500 characters after trimming. The opener reads it.
+  string reason = 3;
+}
+
+// The declined recovery.
+message DeclineStaffRecoveryResponse {
+  // The recovery, declined.
+  StaffRecovery recovery = 1;
+}

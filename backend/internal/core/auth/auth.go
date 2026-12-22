@@ -84,6 +84,9 @@ type Identity struct {
 	Demo bool
 	// IdleMinutes are the minutes without use after which the session ends: a person on a shared tablet; 0 on her own device.
 	IdleMinutes int
+	// Recovered is whether the session was opened with a recovery link: the set-up page says that the old devices
+	// and codes do not count any more (UJ-11.S3).
+	Recovered bool
 }
 
 // DisplayName is the name as the person is addressed on a page: "Mirjam Keller".

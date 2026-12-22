@@ -103,5 +103,6 @@
   "stepUp.action.apiKey": "API-Schlüssel erstellen",
   "stepUp.action.passkeyAdd": "Passkey hinzufügen",
   "stepUp.action.passkeyRemove": "Passkey entfernen",
+  "stepUp.action.recovery": "Wiederherstellung bewilligen",
   "stepUp.action.factor": "Zweiten Faktor einrichten"
 }

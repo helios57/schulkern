@@ -197,6 +197,13 @@
 - /api/v1/schulkern.core.v1.SettingsService/SetSubjectColour  [roles SCHOOL_ADMIN]: Gives a saved subject one of the 12 colours of the palette, or none; the school admin alone (the row "Subject colours (settings)" of PROFILES §3).
 - /api/v1/schulkern.core.v1.SettingsService/SetTheme  [roles SCHOOL_ADMIN]: Saves the school theme and its logo; the school admin alone (the row "School theme" of PROFILES §3).
 
+### StaffService
+
+- /api/v1/schulkern.core.v1.StaffService/ApproveStaffRecovery  [browser only]: Approves a recovery: in one transaction her password, passkeys, authenticator app, recovery codes, connected accounts, API keys and sessions end, her sockets close with 1008 and a single-use link of 15 minutes goes to...
+- /api/v1/schulkern.core.v1.StaffService/DeclineStaffRecovery  [browser only]: Declines a recovery with a reason, which the opener gets as a notice; nothing changes for the staff member.
+- /api/v1/schulkern.core.v1.StaffService/GetStaffStanding  [read only; roles SECRETARY,SCHOOL_ADMIN]: What is under way for a staff member, as her page shows it: her open recovery, or one decided within the last 7 days.
+- /api/v1/schulkern.core.v1.StaffService/OpenStaffRecovery  [browser only]: Opens a recovery for a staff member who has lost every second factor, after a check in person: nothing changes for her until another person approves it, and every school admin who can gets a notice.
+
 ### CatalogImportService
 
 - /api/v1/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport  [browser only]: Commits a dry run in one transaction: the same files are checked again against the catalog as it is now, the rows without a problem are created (modules with generated codes, offerings as drafts), the teachers named i...

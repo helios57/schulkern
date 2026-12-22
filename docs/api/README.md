@@ -60,7 +60,7 @@ An error is JSON `{ "code", "reason", "message", "next_step", "fields" }`; the H
 ## 4. What Never Goes Through a Key
 
 - The keys themselves, the live stream (`EventService/Subscribe`), the answer to an anonymous survey (`SurveyService/AnswerSurvey`) and the file of its results (`SurveyService/ExportSurveyResults`, a stream), the own sign-in methods, sessions and appearance, feedback of the test build, the school's API and sign-in settings: `403` `browser_only`.
-- Signing sessions out (`EndSession`, `EndAllSessions`), removing a passkey (`RemovePasskey`) and creating keys: `403` `browser_only`.
+- Signing sessions out (`EndSession`, `EndAllSessions`), removing a passkey (`RemovePasskey`), a staff member's recovery (`OpenStaffRecovery`, `ApproveStaffRecovery`, `DeclineStaffRecovery`) and creating keys: `403` `browser_only`.
 - Actions that need a second factor (`SetRoles`, `CreateStaff` with roles, `ApplyRoster`): `412` `step_up_required`. The calls are marked *Step-up: nur im Browser* in the documentation.
 - Health data and the sealed fields of payroll never leave the school through a key; a student's AHV number is left out of every answer to a key.
 

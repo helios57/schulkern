@@ -27,7 +27,10 @@ export class LoginConfirmPage implements OnInit {
   protected readonly school = inject(School);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly token = inject(ActivatedRoute).snapshot.fragment ?? '';
+  private readonly route = inject(ActivatedRoute).snapshot;
+  private readonly token = this.route.fragment ?? '';
+  /** The link of a recovery (UJ-11.S3): it says what happened, and an old one leads to the school office. */
+  protected readonly recovery = this.route.data['recovery'] === true;
 
   protected readonly state = signal<State>('checking');
   protected readonly person = signal<Person | null>(null);

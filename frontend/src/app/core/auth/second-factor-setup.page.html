@@ -45,9 +45,18 @@
     <section class="sk-auth-section" aria-labelledby="sk-setup-title" data-e2e="auth.setup.card">
       <div class="sk-vstack sk-vstack--tight">
         <div class="sk-over" data-e2e="auth.setup.who">
-          {{ i18n.t('auth.mfa.who', { name: auth.person()?.name ?? '' }) }}
+          {{
+            i18n.t(auth.person()?.recovered ? 'auth.setup.recovered.who' : 'auth.mfa.who', {
+              name: auth.person()?.name ?? '',
+            })
+          }}
         </div>
         <h1 class="sk-h1" id="sk-setup-title" data-e2e="auth.setup.title">{{ i18n.t('auth.setup.title') }}</h1>
+        @if (auth.person()?.recovered) {
+          <div class="sk-banner" role="note" data-e2e="auth.setup.recovered">
+            <sk-icon name="lock" /><span>{{ i18n.t('auth.setup.recovered') }}</span>
+          </div>
+        }
         <p class="sk-muted sk-m0" data-e2e="auth.setup.lead">
           {{ i18n.t(optional ? 'auth.setup.leadOptional' : 'auth.setup.lead') }}
         </p>

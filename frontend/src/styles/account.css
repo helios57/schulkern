@@ -188,6 +188,21 @@
   text-decoration: none;
 }
 
+/* What is under way for a staff member, above the cards of her page (board PersonDetail, "vorgang"; milestone 5C). */
+.sk-staff-flow {
+  display: block;
+  max-width: 720px;
+}
+
+.sk-staff-flow:empty {
+  display: none;
+}
+
+.sk-staff-effects {
+  margin: 0;
+  padding-left: 20px;
+}
+
 /* Board ApiAccess (slice 1D.20): the own API keys, the form and the key shown once. */
 .sk-api-card {
   display: flex;

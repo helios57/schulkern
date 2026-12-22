@@ -107,7 +107,7 @@ func (c *Client) getJSON(u string, into any) {
 	}
 }
 
-var signInLink = regexp.MustCompile(`/login/confirm#([A-Za-z0-9_-]{43})(\s|$)`)
+var signInLink = regexp.MustCompile(`/login/(?:confirm|recovery)#([A-Za-z0-9_-]{43})(\s|$)`)
 
 // SignIn asks for a sign-in link, waits until the installation has mailed it, and confirms it:
 // the session's cookies.

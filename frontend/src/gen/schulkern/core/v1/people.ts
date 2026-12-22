@@ -10,6 +10,7 @@ import { Timestamp } from "../../../google/protobuf/timestamp";
 import { LocalDate, StudentLevel } from "../../common/v1/types";
 import { OwnerRole, ownerRoleFromJSON, ownerRoleToJSON } from "./override";
 import { Role, roleFromJSON, roleToJSON } from "./session";
+import { StaffRecovery } from "./staff";
 
 export const protobufPackage = "schulkern.core.v1";
 
@@ -499,7 +500,14 @@ export interface GetDashboardResponse {
    */
   openRequests: number;
   /** The request that has waited longest; unset when there is none. */
-  oldestRequest: OldestRequest | undefined;
+  oldestRequest:
+    | OldestRequest
+    | undefined;
+  /**
+   * The recoveries of staff members the caller can approve or decline (slice 5C.2; UJ-11.S3), the oldest first; for
+   * the school admin only, never one she opened herself.
+   */
+  recoveries: StaffRecovery[];
 }
 
 /** The request that has waited longest: since when, and who owns the rule. */
@@ -3054,6 +3062,7 @@ function createBaseGetDashboardResponse(): GetDashboardResponse {
     enrolment: undefined,
     openRequests: 0,
     oldestRequest: undefined,
+    recoveries: [],
   };
 }
 
@@ -3082,6 +3091,9 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
     }
     if (message.oldestRequest !== undefined) {
       OldestRequest.encode(message.oldestRequest, writer.uint32(66).fork()).join();
+    }
+    for (const v of message.recoveries) {
+      StaffRecovery.encode(v!, writer.uint32(74).fork()).join();
     }
     return writer;
   },
@@ -3163,6 +3175,14 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
             message.oldestRequest = OldestRequest.decode(reader, reader.uint32());
             continue;
           }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.recoveries.push(StaffRecovery.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3209,6 +3229,9 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
         : isSet(object.oldest_request)
         ? OldestRequest.fromJSON(object.oldest_request)
         : undefined,
+      recoveries: globalThis.Array.isArray(object?.recoveries)
+        ? object.recoveries.map((e: any) => StaffRecovery.fromJSON(e))
+        : [],
     };
   },
 
@@ -3238,6 +3261,9 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
     if (message.oldestRequest !== undefined) {
       obj.oldestRequest = OldestRequest.toJSON(message.oldestRequest);
     }
+    if (message.recoveries?.length) {
+      obj.recoveries = message.recoveries.map((e) => StaffRecovery.toJSON(e));
+    }
     return obj;
   },
 
@@ -3258,6 +3284,7 @@ export const GetDashboardResponse: MessageFns<GetDashboardResponse> = {
     message.oldestRequest = (object.oldestRequest !== undefined && object.oldestRequest !== null)
       ? OldestRequest.fromPartial(object.oldestRequest)
       : undefined;
+    message.recoveries = object.recoveries?.map((e) => StaffRecovery.fromPartial(e)) || [];
     return message;
   },
 };

@@ -159,7 +159,7 @@ func TestRecoverAdmin_theOperatorRecoversTheLockedOutSoleAdmin(t *testing.T) {
 	}
 	text := s.client.MailText(notice[0].ID)
 	if notice[0].Subject != "Konto der Schulleitung wiederhergestellt" || !strings.Contains(text, "das Konto von Karin Tobler") ||
-		strings.Contains(text, "/login/confirm") {
+		strings.Contains(text, "/login/") {
 		t.Fatalf("the DPO's email: %s\n%s", notice[0].Subject, text)
 	}
 	link := s.client.MailText(mails[0].ID)

@@ -124,6 +124,16 @@ const (
 	// and a recovery link was mailed (UJ-11.S16).
 	AdminRecovered Action = "ADMIN_RECOVERED"
 
+	// The actions of slice 5C.2 (subject the staff member).
+
+	// RecoveryOpened: a recovery was opened after a check in person (reason the opener's).
+	RecoveryOpened Action = "RECOVERY_OPENED"
+	// RecoveryApproved: another school admin approved it, and every way into the account was revoked (field
+	// "opened_by", before the opener's name as it was then, reason the opener's).
+	RecoveryApproved Action = "RECOVERY_APPROVED"
+	// RecoveryDeclined: it was declined (field "opened_by" as above, reason the decider's).
+	RecoveryDeclined Action = "RECOVERY_DECLINED"
+
 	// The actions of slice 2A.6.
 
 	// OfferingReleased: an offering released over the soft rule TEACHER_BUSY or ROOM_BUSY with the

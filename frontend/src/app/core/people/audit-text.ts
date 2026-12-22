@@ -87,6 +87,9 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   ACCOUNT_LOCKED: 'people.trail.action.ACCOUNT_LOCKED',
   ACCOUNT_UNLOCKED: 'people.trail.action.ACCOUNT_UNLOCKED',
   ADMIN_RECOVERED: 'people.trail.action.ADMIN_RECOVERED',
+  RECOVERY_OPENED: 'people.trail.action.RECOVERY_OPENED',
+  RECOVERY_APPROVED: 'people.trail.action.RECOVERY_APPROVED',
+  RECOVERY_DECLINED: 'people.trail.action.RECOVERY_DECLINED',
   INVITATION_SENT: 'people.trail.action.INVITATION_SENT',
   ROLES_CHANGED: 'people.trail.action.ROLES_CHANGED',
   COACH_CHANGED: 'people.trail.action.COACH_CHANGED',
@@ -169,7 +172,14 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
   {
     id: 'locks',
     key: 'people.trail.group.locks',
-    actions: ['ACCOUNT_LOCKED', 'ACCOUNT_UNLOCKED', 'ADMIN_RECOVERED'],
+    actions: [
+      'ACCOUNT_LOCKED',
+      'ACCOUNT_UNLOCKED',
+      'ADMIN_RECOVERED',
+      'RECOVERY_OPENED',
+      'RECOVERY_APPROVED',
+      'RECOVERY_DECLINED',
+    ],
     overrides: false,
   },
   { id: 'invitations', key: 'people.trail.group.invitations', actions: ['INVITATION_SENT'], overrides: false },
@@ -868,6 +878,12 @@ export class AuditText {
         return this.i18n.t('people.trail.change.unlocked');
       case 'ADMIN_RECOVERED':
         return this.i18n.t('people.trail.change.recovered');
+      case 'RECOVERY_OPENED':
+        return this.i18n.t('people.trail.change.recoveryOpened');
+      case 'RECOVERY_APPROVED':
+        return this.i18n.t('people.trail.change.recoveryApproved', { opener: entry.before });
+      case 'RECOVERY_DECLINED':
+        return this.i18n.t('people.trail.change.recoveryDeclined', { opener: entry.before });
       case 'INVITATION_SENT':
         return this.i18n.t('people.trail.change.invited');
       case 'COACH_CHANGED':

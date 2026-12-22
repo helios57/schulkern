@@ -83,7 +83,25 @@ func NewRegistry() *Registry {
 	r.Register(KindProviderOff, Renderer{Render: renderProviderOff})
 	r.Register(KindCalendarRenewed, Renderer{Render: renderCalendar})
 	r.Register(KindStudentCalendarRenewed, Renderer{AboutStudent: true, Render: renderCalendar})
+	r.Register(KindRecoveryOpened, Renderer{Render: renderRecovery})
+	r.Register(KindRecoveryDecided, Renderer{Render: renderRecovery})
 	return r
+}
+
+// renderRecovery: "Für Lukas Meier eröffnet, wartet auf deine Bewilligung" to a school admin, and what became of it to
+// the opener; both lead to the staff member's page.
+func renderRecovery(l i18n.Locale, v View) Text {
+	key := i18n.NoticeRecoveryOpened
+	switch v.Params.After {
+	case "APPROVED":
+		key = i18n.NoticeRecoveryApproved
+	case "DECLINED":
+		key = i18n.NoticeRecoveryDeclined
+	case "REPLACED":
+		key = i18n.NoticeRecoveryReplaced
+	}
+	return Text{Topic: i18n.T(l, i18n.NoticeTopicRecovery, nil), Link: "/people/" + v.RelatedID,
+		What: i18n.T(l, key, map[string]string{"name": v.Params.Subject})}
 }
 
 // renderDeputy: "Petra Lang vertritt Lukas Meier im Coaching vom 02.11. bis 13.11.2026." to the deputy and the coach; the

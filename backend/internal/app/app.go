@@ -43,6 +43,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/core/settings/settingsrpc"
+	"github.com/helios57/schulkern/backend/internal/core/staff"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	eventsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"
@@ -297,15 +298,18 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// The requests to the owners of soft rules (slice 2D.4): the enabled features register the kinds they own.
 	overrides := override.NewRegistry()
 	corev1.RegisterOverrideServiceServer(rpc, override.NewService(a.pool, a.clock, a.log, overrides, a.jobs.Wake))
-	peopleService := people.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).Attach(mailer, a.jobs, func(ids []string) {
+	endSessions := func(ids []string) {
 		for _, id := range ids {
 			httpapi.CloseSession(a.rpc, id)
 		}
-	}).OnFactsChanged(func(userIDs []string) {
+	}
+	peopleService := people.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).Attach(mailer, a.jobs, endSessions).OnFactsChanged(func(userIDs []string) {
 		eventService.FactsChanged(context.WithoutCancel(ctx), userIDs)
 	}).WithFieldKeys(cfg.FieldKeys).WithHooks(peopleHooks).WithRequests(func(ctx context.Context, db people.Querier, now time.Time) (int, *corev1.OldestRequest, error) {
 		return overrides.Summary(ctx, db, now)
-	})
+	}).WithRecoveries(staff.OpenRecoveries)
+	// A staff member's recovery with two people (slice 5C.2): its approval ends her sessions with 1008.
+	corev1.RegisterStaffServiceServer(rpc, staff.NewService(a.pool, a.clock, a.log, a.jobs.Wake, endSessions))
 	corev1.RegisterMasterDataServiceServer(rpc, peopleService)
 	sessions.OnInvitationAccepted(people.InvitationAccepted)
 	sessions.OnInvitationUndeliverable(people.InvitationUndeliverable)

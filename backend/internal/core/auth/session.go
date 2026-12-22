@@ -220,7 +220,7 @@ func (s *Service) SignOut(ctx context.Context, session, refresh string) error {
 // which it has. For a users row named u and an auth_sessions row named s.
 var sessionIdentityColumns = identityColumns + `, s.session_id::text, s.second_factor_at IS NOT NULL, ` + hasFactorSQL + `,
 	EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL),
-	EXISTS (SELECT 1 FROM auth_passkeys k WHERE k.user_id = u.user_id), s.method = 'DEMO', coalesce(s.idle_minutes, 0)`
+	EXISTS (SELECT 1 FROM auth_passkeys k WHERE k.user_id = u.user_id), s.method = 'DEMO', coalesce(s.idle_minutes, 0), s.method = 'RECOVERY'`
 
 // scanSessionIdentity reads sessionIdentityColumns.
 func scanSessionIdentity(row pgx.Row) (Identity, error) {
@@ -228,7 +228,7 @@ func scanSessionIdentity(row pgx.Row) (Identity, error) {
 	var roles int32
 	var passed bool
 	err := row.Scan(&id.UserID, &id.Email, &id.FirstName, &id.LastName, &roles, &id.Locale, &id.SessionID, &passed, &id.HasFactor,
-		&id.HasTOTP, &id.HasPasskey, &id.Demo, &id.IdleMinutes)
+		&id.HasTOTP, &id.HasPasskey, &id.Demo, &id.IdleMinutes, &id.Recovered)
 	id.Roles = authz.Role(roles)
 	id.State = stateOf(id.Roles, passed, id.HasFactor)
 	return id, err

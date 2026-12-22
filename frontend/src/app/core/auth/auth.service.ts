@@ -29,6 +29,8 @@ export interface Person {
   idle_minutes?: number;
   /** The ways the account can confirm its second factor; absent without one. */
   factors?: Factor[];
+  /** The session was opened with a recovery link: the set-up says that nothing old counts any more. */
+  recovered?: boolean;
 }
 
 /** A second factor of an account: the authenticator app, or a passkey (slice 5C.1). */

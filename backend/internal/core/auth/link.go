@@ -153,6 +153,10 @@ func (s *Service) sendLink(ctx context.Context, job jobs.Job) error {
 // cannot use it up.
 const ConfirmPath = "/login/confirm"
 
+// RecoveryPath is the same page for a recovery link (recover.go): it says what happened to the account, and a link
+// that is not valid any more leads back to the school office instead of the login page.
+const RecoveryPath = "/login/recovery"
+
 // PeekLink returns whose sign-in link token is, without using it up.
 func (s *Service) PeekLink(ctx context.Context, token string) (Identity, error) {
 	if len(token) != tokenLength {
@@ -195,10 +199,11 @@ func (s *Service) ConfirmLink(ctx context.Context, token string) (Identity, Toke
 		if err := lockAccount(ctx, tx, userID); err != nil {
 			return err
 		}
+		var method string
 		if err := tx.QueryRow(ctx, `
 			DELETE FROM auth_email_tokens
 			WHERE token_hash = $1 AND kind IN ('MAGIC_LINK', 'RECOVERY') AND expires_at > $2
-			RETURNING user_id::text`, hashToken(token), now).Scan(&userID); err != nil {
+			RETURNING user_id::text, kind`, hashToken(token), now).Scan(&userID, &method); err != nil {
 			return err
 		}
 		// The account may have been locked since the link was sent.
@@ -210,7 +215,7 @@ func (s *Service) ConfirmLink(ctx context.Context, token string) (Identity, Toke
 			return pgx.ErrNoRows
 		}
 		var sessionID string
-		if tokens, sessionID, err = openSession(ctx, tx, now, userID, "MAGIC_LINK"); err != nil {
+		if tokens, sessionID, err = openSession(ctx, tx, now, userID, method); err != nil {
 			return err
 		}
 		// A staff session starts in MFA_SETUP_REQUIRED or MFA_REQUIRED (State).

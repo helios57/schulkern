@@ -1,0 +1,175 @@
+@if (api.form() === 'recovery') {
+  <form
+    class="sk-sheet sk-vstack"
+    aria-labelledby="pd-rf"
+    novalidate
+    (submit)="open($event)"
+    data-e2e="people.recovery.form"
+  >
+    <h2 class="sk-h2 sk-m0" id="pd-rf">{{ i18n.t('people.recovery.open') }}</h2>
+    <p class="sk-sm sk-m0">{{ i18n.t('people.recovery.lead', { name: name() }) }}</p>
+    <label class="sk-check">
+      <input
+        type="checkbox"
+        [checked]="checked()"
+        (change)="checked.set(!checked())"
+        [attr.aria-invalid]="missing() === 'checked' ? 'true' : null"
+        aria-describedby="pd-rf-check"
+        data-e2e="people.recovery.checked"
+      />
+      <span>{{ i18n.t('people.recovery.checked', { name: name() }) }}</span>
+    </label>
+    <div id="pd-rf-check">
+      @if (missing() === 'checked') {
+        <p class="sk-error sk-m0" role="alert" data-e2e="people.recovery.checked.missing">
+          <sk-icon name="alert" /> {{ i18n.t('people.recovery.checked.missing') }}
+        </p>
+      }
+    </div>
+    <sk-field
+      [label]="i18n.t('people.recovery.reason')"
+      [error]="missing() === 'reason' ? i18n.t('people.recovery.reason.missing', { max: max }) : undefined"
+    >
+      <textarea
+        skInput
+        rows="2"
+        name="recovery-reason"
+        [value]="reason()"
+        (input)="reason.set(typed($event))"
+        data-e2e="people.recovery.reason"
+      ></textarea>
+    </sk-field>
+    <sk-effect-line>{{ i18n.t('people.recovery.open.effect') }}</sk-effect-line>
+    @if (problem(); as key) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="people.recovery.problem">{{ i18n.t(key) }}</p>
+    }
+    <div class="sk-actions">
+      <button skButton type="button" (click)="close()" data-e2e="people.recovery.cancel">
+        {{ i18n.t('people.recovery.cancel') }}
+      </button>
+      <button
+        skButton
+        variant="primary"
+        type="submit"
+        [disabled]="busy()"
+        [attr.aria-busy]="busy() ? 'true' : null"
+        data-e2e="people.recovery.submit"
+      >
+        {{ i18n.t('people.recovery.submit') }}
+      </button>
+    </div>
+  </form>
+} @else if (api.recovery(); as r) {
+  @switch (r.state) {
+    @case (states.STAFF_RECOVERY_STATE_OPEN) {
+      <section class="sk-card sk-vstack" aria-labelledby="pd-rp" data-e2e="people.recovery.pending">
+        <div class="sk-cluster">
+          <h2 class="sk-h3 sk-m0 sk-grow" id="pd-rp" data-e2e="people.recovery.title">
+            {{ i18n.t(admin() && !own() ? 'people.recovery.decide' : 'people.recovery.title') }}
+          </h2>
+          <span skChip tone="accent" data-e2e="people.recovery.state"
+            ><sk-icon name="clock" />{{
+              i18n.t(decides() ? 'people.recovery.state.open' : 'people.recovery.state.waiting')
+            }}</span
+          >
+        </div>
+        <dl class="sk-kv">
+          <dt>{{ i18n.t('people.recovery.openedBy') }}</dt>
+          <dd class="sk-num" data-e2e="people.recovery.openedBy">{{ r.openedByName }} · {{ opened() }}</dd>
+          <dt>{{ i18n.t('people.recovery.why') }}</dt>
+          <dd class="sk-wrap-anywhere" data-e2e="people.recovery.why">{{ r.reason }}</dd>
+        </dl>
+        @if (admin() && !own()) {
+          <div>
+            <h3 class="sk-h3">{{ i18n.t('people.recovery.effect.title') }}</h3>
+            <ul class="sk-sm sk-staff-effects" data-e2e="people.recovery.effects">
+              <li>{{ i18n.t('people.recovery.effect.sessions', { name: name() }) }}</li>
+              <li>{{ i18n.t('people.recovery.effect.factors') }}</li>
+              <li class="sk-wrap-anywhere">{{ i18n.t('people.recovery.effect.link', { email: email() }) }}</li>
+              <li>{{ i18n.t('people.recovery.effect.locked') }}</li>
+            </ul>
+          </div>
+        }
+        @if (admin() && !own() && r.openedByMe) {
+          <div class="sk-banner" role="note" data-e2e="people.recovery.self">
+            <sk-icon name="alert" />
+            <span
+              ><span class="sk-strong">{{ i18n.t('people.recovery.self.title') }}</span>
+              {{ i18n.t('people.recovery.self.text') }}</span
+            >
+          </div>
+        } @else if (decides()) {
+          <sk-field
+            [label]="i18n.t('people.recovery.declineReason')"
+            [error]="missing() === 'decline' ? i18n.t('people.recovery.declineReason.missing') : undefined"
+          >
+            <input
+              skInput
+              type="text"
+              name="decline-reason"
+              autocomplete="off"
+              [value]="declineReason()"
+              (input)="declineReason.set(typed($event))"
+              data-e2e="people.recovery.declineReason"
+            />
+          </sk-field>
+          <sk-effect-line>{{
+            i18n.t('people.recovery.decide.effect', { name: name(), opener: r.openedByName })
+          }}</sk-effect-line>
+          <div class="sk-actions">
+            <button
+              skButton
+              type="button"
+              [disabled]="busy()"
+              (click)="decline(r.id)"
+              data-e2e="people.recovery.decline"
+            >
+              {{ i18n.t('people.recovery.decline') }}
+            </button>
+            <button
+              skButton
+              variant="primary"
+              type="button"
+              [disabled]="busy()"
+              [attr.aria-busy]="busy() ? 'true' : null"
+              (click)="approve(r.id)"
+              data-e2e="people.recovery.approve"
+            >
+              {{ i18n.t('people.recovery.approve') }}
+            </button>
+          </div>
+          <p class="sk-xs sk-muted sk-m0">{{ i18n.t('people.recovery.approve.factor') }}</p>
+        } @else {
+          <p class="sk-sm sk-m0">{{ i18n.t('people.recovery.pending.text', { name: name() }) }}</p>
+        }
+        @if (problem(); as key) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="people.recovery.problem">{{ i18n.t(key) }}</p>
+        }
+      </section>
+    }
+    @case (states.STAFF_RECOVERY_STATE_APPROVED) {
+      <div class="sk-note sk-note--ok" role="status" data-e2e="people.recovery.approved">
+        <sk-icon name="check" />
+        <span class="sk-wrap-anywhere">{{
+          i18n.t('people.recovery.approved', { at: decided(), name: r.decidedByName, email: email() })
+        }}</span>
+      </div>
+    }
+    @case (states.STAFF_RECOVERY_STATE_DECLINED) {
+      <div class="sk-note" role="note" data-e2e="people.recovery.declined">
+        <sk-icon name="close" />
+        <span class="sk-wrap-anywhere">{{
+          i18n.t('people.recovery.declined', {
+            at: decided(),
+            name: r.decidedByName,
+            reason: r.declineReason,
+            person: name(),
+          })
+        }}</span>
+      </div>
+    }
+  }
+  @if (problem() && r.state !== states.STAFF_RECOVERY_STATE_OPEN) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="people.recovery.problem">{{ i18n.t(problem()!) }}</p>
+  }
+}

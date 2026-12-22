@@ -171,10 +171,12 @@ type person struct {
 	// Factors are the ways the account can confirm its second factor: TOTP, PASSKEY (left out without one, and
 	// for a sign-in link that is only looked at).
 	Factors []string `json:"factors,omitempty"`
+	// Recovered is whether the session was opened with a recovery link (the set-up page says so).
+	Recovered bool `json:"recovered,omitempty"`
 }
 
 func personOf(id auth.Identity) person {
-	p := person{Name: id.DisplayName(), Email: id.Email, Locale: id.Locale, State: string(id.State), IdleMinutes: id.IdleMinutes}
+	p := person{Name: id.DisplayName(), Email: id.Email, Locale: id.Locale, State: string(id.State), IdleMinutes: id.IdleMinutes, Recovered: id.Recovered}
 	if id.HasTOTP {
 		p.Factors = append(p.Factors, "TOTP")
 	}

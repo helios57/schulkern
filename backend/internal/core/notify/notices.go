@@ -74,6 +74,12 @@ const (
 	// student and her family, subject the student.
 	KindCalendarRenewed        = "core.calendar_renewed"
 	KindStudentCalendarRenewed = "core.student_calendar_renewed"
+	// KindRecoveryOpened: a recovery of a staff member was opened and waits for the reader, a school admin (slice 5C.2).
+	// KindRecoveryDecided: the opener's recovery was approved, declined (Params.Message the reason) or opened again by
+	// somebody else (Params.After "APPROVED", "DECLINED", "REPLACED"). Both are about the reader's own account; related the
+	// staff member, Params.Subject her name.
+	KindRecoveryOpened  = "core.recovery_opened"
+	KindRecoveryDecided = "core.recovery_decided"
 )
 
 // CategoryPeople is the topic of the core's notices about people (the choice per topic, slice 2E.3).
@@ -340,6 +346,8 @@ var topics = map[string]i18n.Key{
 	KindAPIAccessNarrowed:      i18n.NoticeTopicAPI,
 	KindCoachDeputy:            i18n.NoticeTopicDeputy,
 	KindCoachDeputyFamily:      i18n.NoticeTopicDeputy,
+	KindRecoveryOpened:      i18n.NoticeTopicRecovery,
+	KindRecoveryDecided:     i18n.NoticeTopicRecovery,
 	KindLanguageOff:            i18n.NoticeTopicLanguage,
 	KindCalendarRenewed:        i18n.NoticeTopicCalendar,
 	KindStudentCalendarRenewed: i18n.NoticeTopicCalendar,

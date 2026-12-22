@@ -80,6 +80,15 @@
 }
 
 @if (person(); as p) {
+  @if (staff()) {
+    <sk-staff-recovery
+      [userId]="p.id"
+      [name]="`${p.firstName} ${p.lastName}`"
+      [email]="p.email"
+      [admin]="admin()"
+      [own]="own()"
+    />
+  }
   @if (p.missingSince) {
     <p class="sk-note" role="note" data-e2e="people.person.missingImport.hint">
       {{ i18n.t('people.person.missingImport.hint', { date: missingDay(p) }) }}
@@ -525,6 +534,14 @@
     </aside>
   </div>
 
+  @if (canRecover()) {
+    <section class="sk-pd-lock" [attr.aria-label]="i18n.t('people.recovery.open')">
+      <div class="sk-sm sk-muted sk-pd-lock-text">{{ i18n.t('people.recovery.hint') }}</div>
+      <button skButton (click)="staffApi.form.set('recovery')" data-e2e="people.recovery.open">
+        {{ i18n.t('people.recovery.open') }}
+      </button>
+    </section>
+  }
   @if (admin() && p.account?.hasAccount) {
     <section class="sk-pd-lock" [attr.aria-label]="i18n.t(locked() ? 'people.person.unlock' : 'people.person.lock')">
       <div class="sk-sm sk-muted sk-pd-lock-text">
