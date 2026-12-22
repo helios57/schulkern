@@ -15,10 +15,8 @@ import { RECONNECT_WAIT_MS, SessionStore } from './session.store';
  */
 class StuckClient extends NgGoRpcClient {
   asked = 0;
-  constructor() {
-    super({
-      subprotocols: () => Promise.reject(new AuthenticationError('no session')),
-    });
+  constructor(why: Error = new AuthenticationError('no session')) {
+    super({ subprotocols: () => Promise.reject(why) });
   }
   fail(): void {
     super.connect('ws://localhost/rpc');
@@ -103,6 +101,31 @@ describe('SessionStore', () => {
     expect(page.opened).toEqual(['/']);
     expect(done).toBe(false);
     expect(store.name()).toBe('Mirjam Keller');
+  });
+
+  it('connects at once when the device has its network back, and only while the socket is being restored', async () => {
+    vi.useFakeTimers();
+    try {
+      const ask = async (client: StuckClient) => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+          providers: [
+            provideRouter([{ path: 'login', children: [] }]),
+            { provide: NG_GO_RPC_CLIENT, useValue: client },
+            SessionStore,
+          ],
+        });
+        TestBed.inject(SessionStore);
+        client.fail();
+        await vi.advanceTimersByTimeAsync(0);
+        window.dispatchEvent(new Event('online'));
+        return client.asked;
+      };
+      expect(await ask(new StuckClient(new Error('no network')))).toBe(1);
+      expect(await ask(new StuckClient())).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('gives up on a shared socket that stays in auth_failed after asking it to reconnect', async () => {

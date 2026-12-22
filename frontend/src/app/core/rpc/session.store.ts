@@ -116,7 +116,14 @@ export class SessionStore {
     });
     // A child of hers was linked or unlinked: she may have the view of a guardian now, or none any more.
     const kids = stream?.of(CHILDREN_CHANGED).subscribe(() => void this.refresh());
+    // The device has its network back: the socket does not wait for its next attempt, which can be half a minute away.
+    const view = inject(DOCUMENT).defaultView;
+    const online = () => {
+      if (this.client.connectionState() === ConnectionState.Reconnecting) this.client.reconnect();
+    };
+    view?.addEventListener('online', online);
     inject(DestroyRef).onDestroy(() => {
+      view?.removeEventListener('online', online);
       failures.unsubscribe();
       changes?.unsubscribe();
       school?.unsubscribe();
