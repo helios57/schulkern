@@ -27,13 +27,15 @@ func (a *authAPI) signInAs(w http.ResponseWriter, r *http.Request, id *auth.Iden
 		a.internalError(w, r, "other-session")
 		return false
 	}
-	a.setPerson(w, r, id, t)
+	a.setPerson(w, r, id, t, true)
 	return true
 }
 
 // setPerson hands a person's tokens to the browser. On a paired tablet the session is a short one: it ends after the school's minutes without
 // use, and so do its cookies. When that cannot be decided the refresh token is not handed out, and the session ends with its first cookie.
-func (a *authAPI) setPerson(w http.ResponseWriter, r *http.Request, id *auth.Identity, t auth.Tokens) {
+// After a refresh (handOut false) the browser has the refresh token already; only on a paired tablet its cookie gets a new end. Elsewhere it is
+// not set again: this answer can arrive after that of a sign-in in another tab, whose token must stay.
+func (a *authAPI) setPerson(w http.ResponseWriter, r *http.Request, id *auth.Identity, t auth.Tokens, handOut bool) {
 	now := a.clock.Now()
 	if device := cookieValue(r, DeviceCookie); device != "" && id.IdleMinutes == 0 {
 		minutes, ok, err := a.auth.ShortenOnDevice(r.Context(), id.SessionID, device)
@@ -49,6 +51,10 @@ func (a *authAPI) setPerson(w http.ResponseWriter, r *http.Request, id *auth.Ide
 				t.SessionExpires = t.RefreshExpires
 			}
 		}
+	}
+	if !handOut && id.IdleMinutes == 0 {
+		http.SetCookie(w, authCookie(SessionCookie, t.Session, seconds(t.SessionExpires.Sub(now))))
+		return
 	}
 	setAuthCookies(w, t, now)
 }
@@ -150,7 +156,8 @@ func (a *authAPI) refreshDevice(w http.ResponseWriter, r *http.Request) {
 		a.internalError(w, r, "device-refresh")
 	default:
 		now := a.clock.Now()
-		// The cookies of a person who was signed in here are gone; the session cookie is the device's from now on.
+		// The cookies of a person who was signed in here are gone, whatever token they hold by now: the page shows the tablet's view, and a
+		// refresh cookie beside it would open her session for whoever uses the tablet next.
 		w.Header().Del("Set-Cookie")
 		http.SetCookie(w, authCookie(RefreshCookie, "", -1))
 		http.SetCookie(w, authCookie(SessionCookie, tokens.Session, seconds(tokens.SessionExpires.Sub(now))))

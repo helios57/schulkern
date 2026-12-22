@@ -12,8 +12,8 @@ import (
 )
 
 // A refresh cookie that was copied from a teacher's browser is worth nothing once her sessions are revoked: at the end of
-// her last day (people.EndStaffAccess) or by a lock. The answer names no reason, sets no new cookie and takes both away,
-// and neither copy opens a socket.
+// her last day (people.EndStaffAccess) or by a lock. The answer names no reason and sets no new cookie, and neither copy
+// opens a socket.
 //
 // @UJ-11.E1
 func TestAuth_aStolenRefreshCookieAfterTheRevocation(t *testing.T) {

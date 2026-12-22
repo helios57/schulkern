@@ -256,7 +256,7 @@ func (a *authAPI) session(w http.ResponseWriter, r *http.Request) {
 		// the first request of the page it leads to.
 		if refresh := cookieValue(r, RefreshCookie); refresh != "" && cookieValue(r, DeviceCookie) != "" && id.IdleMinutes == 0 {
 			now := a.clock.Now()
-			a.setPerson(w, r, &id, auth.Tokens{Session: cookieValue(r, SessionCookie), SessionExpires: now.Add(auth.SessionTTL), Refresh: refresh, RefreshExpires: now.Add(auth.RefreshTTL)})
+			a.setPerson(w, r, &id, auth.Tokens{Session: cookieValue(r, SessionCookie), SessionExpires: now.Add(auth.SessionTTL), Refresh: refresh, RefreshExpires: now.Add(auth.RefreshTTL)}, true)
 			if id.IdleMinutes == 0 {
 				w.Header().Del("Set-Cookie") // no paired tablet: the cookies stay as they are
 			}
@@ -280,7 +280,7 @@ func (a *authAPI) refreshSession(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		a.internalError(w, r, "refresh")
 	default:
-		a.setPerson(w, r, &id, tokens)
+		a.setPerson(w, r, &id, tokens, false)
 		writeJSON(w, http.StatusOK, personOf(id))
 	}
 }

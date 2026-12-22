@@ -244,6 +244,55 @@ func TestAuth_aRefreshWithTheTokenBeforeTheRenewalKeepsTheCookies(t *testing.T) 
 	}
 }
 
+// The other way round: the refresh of the other tab was first, and its answer arrives after the one of the sign-in. The session token it brings
+// is dead by then, and the refresh token of the renewed session, which it leaves alone, brings a new one.
+func TestAuth_aLateAnswerOfARefreshKeepsTheRenewedSession(t *testing.T) {
+	s := newSite(t)
+	before := s.signIn(seed.Mirjam)
+	session := s.sessionOf(before)
+	s.clock.Advance(10 * time.Minute)
+	token := s.token(seed.Mirjam)
+	var signedIn, refreshed *http.Response
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	release := testfx.Hold(t, s.pool, `BEFORE UPDATE ON auth_sessions FOR EACH ROW WHEN (OLD.refresh_hash = NEW.refresh_hash AND OLD.session_hash <> NEW.session_hash)`)
+	defer release()
+	wg.Go(func() { refreshed = s.do("POST", "/auth/refresh", "", before) })
+	testfx.Eventually(t, "the refresh waits", testfx.Waiting(t, s.pool, 1))
+	wg.Go(func() { signedIn = s.do("POST", "/auth/magic-link/confirm", `{"token":"`+token+`"}`, before) })
+	testfx.Eventually(t, "the renewal waits for it", testfx.Waiting(t, s.pool, 2))
+	release()
+	wg.Wait()
+	if signedIn.StatusCode != http.StatusOK || refreshed.StatusCode != http.StatusOK {
+		t.Fatalf("the sign-in %d, the refresh %d", signedIn.StatusCode, refreshed.StatusCode)
+	}
+	cookies := keep(keep(before, signedIn), refreshed)
+	res := s.do("POST", "/auth/refresh", "", cookies)
+	if got := s.sessionOf(keep(cookies, res)); res.StatusCode != http.StatusOK || got != session {
+		t.Errorf("the next refresh: %d, session %q, want the renewed session %s", res.StatusCode, got, session)
+	}
+}
+
+// On a paired tablet a refused refresh shows the tablet's view and takes the person's cookies with it, also those of a sign-in that renewed her
+// session meanwhile: nothing beside the view may open her session for whoever uses the tablet next.
+func TestAuth_aRefusedRefreshOnATabletLeavesNoPerson(t *testing.T) {
+	s := newSite(t)
+	tablet := s.tablet()
+	signIn := func(cookies []*http.Cookie) *http.Response {
+		return s.do("POST", "/auth/magic-link/confirm", `{"token":"`+s.token(seed.Mirjam)+`"}`, cookies)
+	}
+	before := keep(tablet, signIn(tablet))
+	renewed := signIn(before)
+	refused := s.do("POST", "/auth/refresh", "", before)
+	cookies := keep(keep(before, renewed), refused)
+	if p := decode[person](t, refused); p.Device != "kitchen" || cookieNamed(cookies, RefreshCookie) != nil {
+		t.Errorf("the refused refresh: %+v, the refresh cookie %+v", p, cookieNamed(cookies, RefreshCookie))
+	}
+	if p := decode[person](t, s.do("POST", "/auth/refresh", "", cookies)); p.Device != "kitchen" {
+		t.Errorf("who is there afterwards: %+v", p)
+	}
+}
+
 // On a paired tablet the renewed session is as short as a new one.
 func TestAuth_aRenewedSessionOnASharedTablet(t *testing.T) {
 	s := newSite(t)

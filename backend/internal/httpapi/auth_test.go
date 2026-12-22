@@ -455,13 +455,14 @@ func TestAuth_refreshRenewsTheSessionCookie(t *testing.T) {
 		t.Fatalf("refresh: %d", res.StatusCode)
 	}
 	renewed := res.Cookies()
-	newSession, sameRefresh := cookieNamed(renewed, SessionCookie), cookieNamed(renewed, RefreshCookie)
-	if newSession == nil || sameRefresh == nil || newSession.Value == session.Value || sameRefresh.Value != refresh.Value {
+	newSession := cookieNamed(renewed, SessionCookie)
+	// The refresh cookie is not set again: it keeps its value and the end it had (7 days after the sign-in).
+	if len(renewed) != 1 || newSession == nil || newSession.Value == session.Value {
 		t.Fatalf("refreshed cookies: %+v", renewed)
 	}
-	// 15 minutes again; the refresh cookie keeps the end it had (7 days after the sign-in).
-	if newSession.MaxAge != 15*60 || sameRefresh.MaxAge != 7*24*60*60-15*60 || !newSession.HttpOnly || !newSession.Secure || newSession.SameSite != http.SameSiteStrictMode {
-		t.Fatalf("Max-Age %d and %d", newSession.MaxAge, sameRefresh.MaxAge)
+	// 15 minutes again.
+	if newSession.MaxAge != 15*60 || !newSession.HttpOnly || !newSession.Secure || newSession.SameSite != http.SameSiteStrictMode {
+		t.Fatalf("Max-Age %d", newSession.MaxAge)
 	}
 	if res := s.do("GET", "/auth/session", "", []*http.Cookie{newSession}); res.StatusCode != 200 {
 		t.Fatalf("with the new cookie: %d", res.StatusCode)
