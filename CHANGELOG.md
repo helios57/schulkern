@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: demo data ready to test (issue 217)
+
+The demo school can be tested at once after the nightly reset: the OS classes use the grid *Oberstufe Lernwil* (five windows of 60 minutes, *Auch sichtbar für* the *6. Klasse*), every grid has coloured *Arten*, every grid a student uses has released offerings, and *Coaching-Termine* are set per grid with some appointments entered. The reset also puts the default grid back (name, *Arten*, coaching settings). Steps `UJ-13.S18`, `S19`, `S20`, slice 2F.9f.
+
 ## 2026-12-22: boards and specs for phases 4 to 11
 
 Every phase up to v1.0 has its boards, and its journeys name them and have a *Phone* line; only the boards of `UJ-19` (milestones 1D and 2H) are still to be drawn. PLAN lists the 81 slices of phases 4 to 11 with their issues (250 steps, section 6b), and the step gate reads two-digit phases. 44 new steps:
