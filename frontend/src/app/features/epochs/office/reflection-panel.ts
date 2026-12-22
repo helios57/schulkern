@@ -15,6 +15,7 @@ import { ReflectionCatalog, type ReflectionItem } from '../../../../gen/schulker
 import { zurichTime } from '../../../core/format/zurich-time';
 import { I18n } from '../../../core/i18n/i18n';
 import { value } from '../../../core/people/labels';
+import { SaveNote } from '../../../core/settings/save-note';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
@@ -36,7 +37,7 @@ const NONE: Drafts = { scale: [], statements: [], questions: [] };
  */
 @Component({
   selector: 'sk-reflection-panel',
-  imports: [Button, Chip, Field, Icon, Input],
+  imports: [Button, Chip, Field, Icon, Input, SaveNote],
   templateUrl: './reflection-panel.html',
   providers: [ReflectionApi],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,6 +79,17 @@ export class ReflectionPanel {
     };
   });
   protected readonly fewAnswers = computed(() => this.drafts().scale.length < 2);
+  private readonly wrong = computed(() => {
+    const e = this.errors();
+    return this.fewAnswers() || e.scale.size + e.statements.size + e.questions.size > 0;
+  });
+  /** An entry of the open form was refused: *Zur Eingabe* leads to it. */
+  protected readonly refused = computed(() => this.editing() && this.tried() && this.wrong());
+  /** What stands at the button when nothing was saved. */
+  protected readonly unsaved = computed(() => {
+    if (this.refused()) return this.i18n.t('settings.error.entry');
+    return this.editing() && this.saveFailed() ? this.i18n.t('reflection.set.failed.save') : '';
+  });
   private key = crypto.randomUUID();
   private nextId = 0;
 
@@ -202,10 +214,9 @@ export class ReflectionPanel {
 
   protected async save(): Promise<void> {
     this.tried.set(true);
-    const e = this.errors();
-    if (this.saving() || this.newer() || this.fewAnswers() || e.scale.size + e.statements.size + e.questions.size > 0)
-      return;
+    if (this.saving() || this.newer() || this.wrong()) return;
     this.saving.set(true);
+    this.saveFailed.set(false);
     const d = this.drafts();
     try {
       const r = await this.api.save(this.key, this.opened().catalogId, {

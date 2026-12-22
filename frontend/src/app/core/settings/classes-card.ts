@@ -159,24 +159,31 @@ export class ClassesCard {
     if (!d || d.name.trim() === '' || this.saving()) return;
     this.saving.set(true);
     this.refusal.set(null);
+    const key = this.key;
+    // Another form opened meanwhile: its key is new, and the answer of this one must not close it, mark it or scroll it away.
+    const left = () => this.key !== key;
     try {
       const answer = await this.api.saveClass({
-        idempotencyKey: this.key,
+        idempotencyKey: key,
         classId: d.id,
         name: d.name.trim(),
         siteId: d.siteId,
         classTeacherId: d.teacherId,
         confirmNoCoach: confirm,
       });
-      this.draft.set(null);
-      this.noCoach.set(null);
+      if (!left()) {
+        this.draft.set(null);
+        this.noCoach.set(null);
+      }
       await this.load();
+      if (left()) return;
       this.saved.set({
         id: answer.class?.id ?? '',
         text: this.i18n.t('settings.saved', { time: answer.savedAt ? zurichTime(answer.savedAt.toISOString()) : '' }),
       });
     } catch (error) {
       console.warn('saving the class failed', error);
+      if (left()) return;
       const r = error instanceof GrpcError ? classRefusal(error.message) : ({ kind: 'other' } as const);
       if (r.kind === 'noCoach' && error instanceof GrpcError && error.code === GrpcStatus.FAILED_PRECONDITION) {
         this.noCoach.set(r.names);

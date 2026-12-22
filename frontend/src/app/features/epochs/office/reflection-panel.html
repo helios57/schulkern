@@ -149,11 +149,6 @@
             </div>
           </div>
         }
-        @if (saveFailed()) {
-          <p class="sk-error sk-m0" role="alert" data-e2e="settings.reflection.failed">
-            {{ i18n.t('reflection.set.failed.save') }}
-          </p>
-        }
         <div class="sk-actions">
           <button skButton type="button" (click)="cancel()" data-e2e="settings.reflection.cancel">
             {{ i18n.t('settings.cancel') }}
@@ -181,10 +176,12 @@
         </div>
       }
     }
-    <div class="sk-xs sk-muted" role="status" data-e2e="settings.reflection.saved">
-      @if (savedAt()) {
-        {{ i18n.t('settings.saved', { time: savedAt() }) }}
-      }
-    </div>
+    <sk-save-note
+      okId="settings.reflection.saved"
+      badId="settings.reflection.failed"
+      [saved]="savedAt() && i18n.t('settings.saved', { time: savedAt() })"
+      [failed]="unsaved()"
+      [jump]="refused()"
+    />
   </section>
 }

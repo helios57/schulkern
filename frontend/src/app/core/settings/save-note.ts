@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -16,7 +17,8 @@ import { I18n } from '../i18n/i18n';
 /**
  * What a card of the settings says after *Speichern*, where the button is (or was, when the form closed):
  * "Gespeichert um 10:04", or why nothing was saved (issue 359; REQ-CUST-GOV-024; UJ-17.S71, S100, E46). It brings
- * itself into view, because on a phone a closed form is much shorter than the open one. With `jump` the refusal is about
+ * itself into view, because on a phone a closed form is much shorter than the open one, but never while somebody types: a
+ * refusal that comes back with the text of a field leaves the page where it is. With `jump` the refusal is about
  * an entry further up, and *Zur Eingabe* goes there. With `stale` the form keeps what was typed and *Neuen Stand laden* asks
  * the card to open again on the new state.
  *
@@ -70,8 +72,18 @@ export class SaveNote {
 
   constructor() {
     const injector = inject(Injector);
+    // Whether the last thing done on the page was typing or choosing in a field, or a click or a key such as Enter. Caught before
+    // the page handles it, so the flag is right when the text changes.
+    let typing = false;
+    const stop = new AbortController();
+    const on = (type: string, now: boolean) =>
+      document.addEventListener(type, () => (typing = now), { capture: true, signal: stop.signal });
+    on('input', true);
+    on('click', false);
+    on('submit', false);
+    inject(DestroyRef).onDestroy(() => stop.abort());
     effect(() => {
-      if (!this.saved() && !this.failed()) return;
+      if ((!this.saved() && !this.failed()) || typing) return;
       afterNextRender(() => this.host.scrollIntoView?.({ block: 'nearest' }), { injector });
     });
   }

@@ -128,9 +128,14 @@ test.describe('UJ-17 the questions of the reflection', () => {
       'Der Text fehlt.',
       'Dieser Text steht schon in der Liste.',
       'Höchstens 300 Zeichen.',
+      'Nicht gespeichert: Weiter oben stimmt eine Eingabe noch nicht.',
     ]);
+    await expect(card.getByTestId('settings.reflection.failed')).toBeInViewport({ ratio: 1 });
     await expect(card.getByTestId('settings.reflection.form')).toBeVisible();
     await shot('UJ-17.E94', 'SettingsSchool');
+    await card.getByRole('button', { name: 'Zur Eingabe' }).click();
+    await expect(card.getByLabel('Aussage 1', { exact: true })).toBeFocused();
+    await expect(card.getByLabel('Aussage 1', { exact: true })).toBeInViewport();
     expect(await read()).toEqual(before);
 
     // UP-12 and UP-04 through the raw RPC.

@@ -152,6 +152,10 @@ describe('the card Reflexion', () => {
     expect(page.saves).toEqual([]);
     expect(page.el.textContent).toContain('Der Text fehlt.');
     expect(page.el.textContent).toContain('Es braucht mindestens zwei Antworten.');
+    // The same at the button, with the way to the entry.
+    expect(page.all('.failed')[0]!.textContent).toContain('Weiter oben stimmt eine Eingabe noch nicht.');
+    await page.click('.failed.go');
+    expect(document.activeElement).toBe(page.fields()[1]);
     // *Vorgabe wiederherstellen* fills the form with the built-in set; it holds once it is saved.
     await page.click('.restore');
     expect(page.fields().map((f) => f.value)[2]).toBe('Ich arbeite konzentriert.');
