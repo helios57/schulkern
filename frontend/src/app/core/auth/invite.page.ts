@@ -172,6 +172,8 @@ export class InvitePage {
       const person = await this.auth.acceptInvitation(this.token, this.i18n.locale());
       if (person) {
         this.person = person;
+        // The new account starts in the school's default scheme, on this device from now on (UJ-11.S15).
+        await this.appearance.choose({ scheme: this.school.defaultScheme() });
         this.state.set('accepted');
       } else {
         // Used, replaced or expired between opening the page and the click.

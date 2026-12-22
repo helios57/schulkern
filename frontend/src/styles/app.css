@@ -80,6 +80,17 @@ sk-icon {
   src: url('../fonts/inter-latin-wght-normal.woff2') format('woff2');
 }
 
+/* Atkinson Hyperlegible, the school's other choice (slice 5A.2): the Latin subset of the variable font, weights 200 to 800
+   in one file. A browser loads it only where the theme names it. SIL Open Font License,
+   src/fonts/LICENSE-atkinson-hyperlegible.txt. */
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('../fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2');
+}
+
 /* The sign-in pages (boards Login and LoginSent): one centred column, a card from tablet width on. */
 .sk-auth {
   width: 100%;

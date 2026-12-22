@@ -92,9 +92,16 @@ func (s SchoolSource) register(mux *http.ServeMux) {
 			// The version of the theme and whether GET /logo.png has a logo (slice 5A.1).
 			ThemeVersion int64 `json:"theme_version"`
 			Logo         bool  `json:"logo"`
-		}{school.Name, school.ShortName, school.PrivacyURL, s.Testing, providers, theme.GetVersion(), theme.GetHasLogo()})
+			// The scheme a new account starts with (slice 5A.2): the invitation page shows it once she has accepted.
+			DefaultScheme string `json:"default_scheme"`
+		}{school.Name, school.ShortName, school.PrivacyURL, s.Testing, providers, theme.GetVersion(), theme.GetHasLogo(), schemes[theme.GetTheme().GetDefaultScheme()]})
 		revalidated(w, r, "application/json; charset=utf-8", append(body, '\n'))
 	})
+}
+
+// schemes are the default schemes as the page names them (data-scheme).
+var schemes = map[corev1.ThemeScheme]string{
+	corev1.ThemeScheme_THEME_SCHEME_DEVICE: "device", corev1.ThemeScheme_THEME_SCHEME_LIGHT: "light", corev1.ThemeScheme_THEME_SCHEME_DARK: "dark",
 }
 
 // revalidated serves body with an ETag of its content and no-cache, or 304 when the client has it.

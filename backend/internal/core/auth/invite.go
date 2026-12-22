@@ -8,12 +8,14 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/encoding/protowire"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
@@ -353,6 +355,9 @@ func (s *Service) AcceptInvitation(ctx context.Context, token string, locale i18
 		if err != nil {
 			return err
 		}
+		if err := startAppearance(ctx, tx, userID); err != nil {
+			return err
+		}
 		var sessionID string
 		if tokens, sessionID, err = openSession(ctx, tx, now, userID, "MAGIC_LINK"); err != nil {
 			return err
@@ -377,6 +382,28 @@ func (s *Service) AcceptInvitation(ctx context.Context, token string, locale i18
 		return Identity{}, Tokens{}, fmt.Errorf("auth: accepting an invitation: %w", err)
 	}
 	return id, tokens, nil
+}
+
+// startAppearance gives an account that starts now the scheme the school chose for new accounts (slice 5A.2, UJ-11.S15).
+// Following the device is what an account without a choice does anyway, so nothing is stored for it. An account that was
+// active before keeps what it has.
+func startAppearance(ctx context.Context, tx dbtx, userID string) error {
+	theme, err := settings.ReadTheme(ctx, tx)
+	if err != nil {
+		return err
+	}
+	scheme, ok := map[corev1.ThemeScheme]corev1.Scheme{
+		corev1.ThemeScheme_THEME_SCHEME_LIGHT: corev1.Scheme_SCHEME_LIGHT, corev1.ThemeScheme_THEME_SCHEME_DARK: corev1.Scheme_SCHEME_DARK,
+	}[theme.GetTheme().GetDefaultScheme()]
+	if !ok {
+		return nil
+	}
+	stored, err := proto.Marshal(&corev1.Appearance{Scheme: scheme, Contrast: corev1.Contrast_CONTRAST_NORMAL, TextSize: 100})
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `UPDATE users SET appearance = $2 WHERE user_id = $1::uuid AND appearance IS NULL`, userID, stored)
+	return err
 }
 
 // readInvited reads what the mail needs of an account that is still invited.

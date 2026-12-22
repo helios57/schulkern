@@ -589,7 +589,7 @@ func TestSchool_themeAndNameArePublicAndRevalidated(t *testing.T) {
 	nameTag := res.Header.Get("ETag")
 	// No sign-in provider without a configured one (slice 1C.4): an empty list.
 	if got := decode[map[string]any](t, res); got["name"] != seed.SchoolName || got["short_name"] != seed.SchoolShortName ||
-		got["providers"] == nil || len(got["providers"].([]any)) != 0 || got["theme_version"] != 0.0 || got["logo"] != false || len(got) != 5 {
+		got["providers"] == nil || len(got["providers"].([]any)) != 0 || got["theme_version"] != 0.0 || got["logo"] != false || got["default_scheme"] != "device" || len(got) != 6 {
 		t.Fatalf("school: %v", got)
 	}
 	// A renamed school shows at the next load: the ETag follows the content.

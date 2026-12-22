@@ -51,6 +51,8 @@ export class School {
   readonly providers = signal<readonly Provider[]>([]);
   /** The address of the logo, new with every change of the theme; empty while the school has none (slice 5A.1). */
   readonly logo = signal('');
+  /** The scheme a new account starts with (slice 5A.2). */
+  readonly defaultScheme = signal<'device' | 'light' | 'dark'>('device');
   private readonly document = inject(DOCUMENT);
   /** The version of the theme the page shows; null until load() has answered. */
   private themeVersion: number | null = null;
@@ -68,6 +70,7 @@ export class School {
         providers?: unknown;
         theme_version?: unknown;
         logo?: unknown;
+        default_scheme?: unknown;
       };
       if (typeof school.name === 'string') this.name.set(school.name);
       this.shortName.set(typeof school.short_name === 'string' ? school.short_name : this.name());
@@ -75,6 +78,8 @@ export class School {
       const providers = Array.isArray(school.providers) ? (school.providers as unknown[]) : [];
       this.providers.set((['MICROSOFT', 'GOOGLE'] as const).filter((p) => providers.includes(p)));
       if (typeof school.theme_version === 'number') this.applyTheme(school.theme_version, school.logo === true);
+      const scheme = (['light', 'dark'] as const).find((s) => s === school.default_scheme);
+      this.defaultScheme.set(scheme ?? 'device');
       const testing = school.testing;
       if (testing && typeof testing.build === 'string') {
         const videos = typeof testing.videos_url === 'string' ? testing.videos_url : '';

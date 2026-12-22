@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { ThemeCorners, ThemeFont, ThemeScheme } from '../../../frontend/src/gen/schulkern/core/v1/theme';
 import { SettingsServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/settings';
 import { expect, test } from '../../fixtures';
+import { inviteLinkIn, newestInvitation, sendInvitation } from '../../fixtures/invite';
 import { signIn, useSession } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
@@ -200,5 +201,123 @@ test.describe('UJ-11 the school theme', () => {
     // The page of the studio does not open for her either.
     await page.goto('/settings/theme');
     await expect(page).toHaveURL('/');
+  });
+
+  test('hue, intensity, accent, corners, font and the default scheme: live, one font file, a new account starts dark @UJ-11.S15 @phone', async ({
+    page,
+    newPage,
+    server,
+    mail,
+    shot,
+  }) => {
+    const lukas = await newPage();
+    await useSession(lukas, 'lukas');
+    await mark(lukas);
+    const fonts: string[] = [];
+    lukas.on('request', (request) => {
+      if (request.url().endsWith('.woff2')) fonts.push(new URL(request.url()).pathname);
+    });
+
+    await useSession(page, 'karin');
+    await openStudio(page);
+    const preview = page.getByTestId('theme.preview.light');
+    // The preview follows every control before anything is saved.
+    await page.getByTestId('theme.hue').fill('300');
+    await expect(page.getByTestId('theme.hue.value')).toHaveText('300°');
+    await expect(preview).toHaveCSS('--sk-h', '300');
+    await page.getByTestId('theme.intensity.strong').click();
+    await expect(preview).toHaveCSS('--sk-c', '0.16');
+    await page.getByTestId('theme.accent.200').click();
+    await expect(preview).toHaveCSS('--sk-ah', '200');
+    await page.getByTestId('theme.corners.sharp').click();
+    await expect(preview).toHaveCSS('--sk-r', '3px');
+    await page.getByTestId('theme.font.atkinson').click();
+    await expect(preview.locator('.sk-h2')).toHaveCSS('font-family', /^"Atkinson Hyperlegible Next"/);
+    await page.getByTestId('theme.scheme.dark').click();
+    await expect(page.getByTestId('theme.scheme.dark')).toHaveAttribute('aria-pressed', 'true');
+    await shot('UJ-11.S15', 'ThemeStudio');
+    await page.getByTestId('theme.save').click();
+    await expect(page.getByTestId('theme.saved')).toHaveText('Gespeichert · bei allen aktiv');
+
+    expect(await (await page.request.get('/theme.css')).text()).toContain(
+      ':root{--sk-h:300;--sk-c:.16;--sk-ah:200;--sk-r:3px;--sk-font:"Atkinson Hyperlegible Next",',
+    );
+    // The open client restyles live and loads the one font file of the theme.
+    await expect.poll(() => themeValue(lukas, '--sk-h')).toBe('300');
+    await expect(lukas.locator('body')).toHaveCSS('font-family', /^"Atkinson Hyperlegible Next"/);
+    await expect.poll(() => fonts.length).toBe(1);
+    expect(fonts[0]).toMatch(/atkinson-hyperlegible/);
+    await notReloaded(lukas);
+    // An existing account keeps its own scheme.
+    await expect(lukas.locator('html')).toHaveAttribute('data-scheme', 'light');
+
+    // Whoever accepts an invitation now starts in the dark scheme, at once and on every other device.
+    const helene = seed.roster.guardians.find((g) => g.name === 'Hélène Favre')!;
+    await sendInvitation(page, helene.name, 'Noch nicht eingeladen');
+    const link = inviteLinkIn(await newestInvitation(server, mail, helene.email, 1));
+    const invited = await newPage();
+    await invited.goto(link);
+    await expect(invited.getByTestId('auth.invite.accept')).toBeVisible();
+    await expect(invited.locator('html')).toHaveAttribute('data-scheme', 'light');
+    await invited.getByTestId('auth.invite.accept').click();
+    await expect(invited.getByTestId('auth.invite.accepted')).toBeVisible();
+    await expect(invited.locator('html')).toHaveAttribute('data-scheme', 'dark');
+    await shot('UJ-11.S15', 'Invite', invited);
+    const phone = await newPage();
+    await signIn(phone, server, mail, helene.email);
+    await expect(phone.locator('html')).toHaveAttribute('data-scheme', 'dark');
+  });
+
+  test('a preset that is not saved shows in the preview alone; Zurücksetzen takes it back @UJ-11.E8', async ({
+    page,
+    newPage,
+    server,
+    mail,
+    shot,
+  }) => {
+    const mirjam = await newPage();
+    await signIn(mirjam, server, mail, seed.people.mirjam.email);
+    const css = await (await page.request.get('/theme.css')).text();
+    await useSession(page, 'karin');
+    await openStudio(page);
+    await page.getByTestId('theme.preset.beere').click();
+    await expect(page.getByTestId('theme.hint')).toHaveText(
+      'Nicht gespeichert. Die Vorschau zeigt die Auswahl; für alle anderen gilt noch das bisherige Erscheinungsbild.',
+    );
+    await expect(page.getByTestId('theme.preview.dark')).toHaveCSS('--sk-h', '355');
+    await shot('UJ-11.E8', 'ThemeStudio');
+    // Nobody else sees it: every event is delivered, and nothing changed.
+    await server.quiesce();
+    expect(await themeValue(mirjam, '--sk-h')).toBe('220');
+    expect(await (await page.request.get('/theme.css')).text()).toBe(css);
+
+    await page.getByTestId('theme.reset').click();
+    await expect(page.getByTestId('theme.preset.aare')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('theme.preview.dark')).toHaveCSS('--sk-h', '220');
+    await expect(page.getByTestId('theme.hint')).toHaveText('Das Speichern wird im Protokoll vermerkt.');
+    await auditRows(page, 0);
+  });
+
+  test('a yellow hue at full intensity is saved and stays readable in both schemes @UJ-11.E16', async ({
+    page,
+    shot,
+  }) => {
+    await useSession(page, 'karin');
+    await openStudio(page);
+    await page.getByTestId('theme.hue').fill('95');
+    await page.getByTestId('theme.intensity.strong').click();
+    for (const scheme of ['light', 'dark']) {
+      const row = page.getByTestId(`theme.contrast.${scheme}`);
+      await expect(row).toContainText('AA erfüllt');
+      expect(parseFloat((await row.getByTestId('theme.contrast.ratio').textContent())!)).toBeGreaterThanOrEqual(4.5);
+    }
+    await page.getByTestId('theme.save').click();
+    await expect(page.getByTestId('theme.saved')).toBeVisible();
+    expect(await (await page.request.get('/theme.css')).text()).toContain('--sk-h:95;--sk-c:.16;');
+    // The restyled pages pass axe-core (contrast) in both schemes: shot() runs it.
+    await shot('UJ-11.E16', 'ThemeStudio');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(page.locator('html')).toHaveAttribute('data-scheme', 'dark');
+    await shot('UJ-11.E16', 'ThemeStudio');
   });
 });

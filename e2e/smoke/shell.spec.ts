@@ -206,9 +206,11 @@ test.describe('@smoke shell', () => {
     expect(lazy.length, 'the lazy dictionary chunks named in main').toBeGreaterThan(0);
     const styles = await (await request.get('/' + assets.find((a) => a.startsWith('styles-'))!)).text();
     const fonts = [...styles.matchAll(/url\(["']?(?:\.\/)?(media\/[\w.-]+\.woff2)["']?\)/g)].map((m) => m[1]!);
-    expect(fonts, 'the one self-hosted font named in the stylesheet').toHaveLength(1);
-    // FRONTEND-AND-UX §3: a font subset of at most 60 KB.
-    expect((await (await request.get('/' + fonts[0]!)).body()).length).toBeLessThanOrEqual(60 * 1024);
+    expect(fonts, 'the self-hosted fonts named in the stylesheet: Inter and Atkinson').toHaveLength(2);
+    // FRONTEND-AND-UX §3: font subsets of at most 60 KB each.
+    for (const font of fonts) {
+      expect((await (await request.get('/' + font)).body()).length).toBeLessThanOrEqual(60 * 1024);
+    }
     for (const asset of [...assets, ...lazy, ...fonts]) {
       const response = await request.get('/' + asset);
       expect(response.status(), asset).toBe(200);

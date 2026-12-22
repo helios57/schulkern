@@ -13,11 +13,15 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/encoding/protowire"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -605,5 +609,67 @@ func TestInvitation_theMailUsesTheRowOfTheWrite(t *testing.T) {
 	mails := f.box.To(t, moved)
 	if len(mails) != 1 || !strings.HasPrefix(mails[0].Text, "Bonjour Noemi") {
 		t.Errorf("mails to the address of the write: %+v", mails)
+	}
+}
+
+// UJ-11.S15 (Go): an account starts in the school's default scheme, whoever accepts before or after; one that had an
+// appearance keeps it.
+func TestInvitation_theAccountStartsInTheSchoolsScheme(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	appearance := func(email string) *corev1.Appearance {
+		t.Helper()
+		var stored []byte
+		if err := f.pool.QueryRow(ctx, `SELECT appearance FROM users WHERE email = $1`, email).Scan(&stored); err != nil {
+			t.Fatal(err)
+		}
+		if stored == nil {
+			return nil
+		}
+		a := &corev1.Appearance{}
+		if err := proto.Unmarshal(stored, a); err != nil {
+			t.Fatal(err)
+		}
+		return a
+	}
+	accept := func(email string) {
+		t.Helper()
+		if _, _, err := f.svc.AcceptInvitation(ctx, f.invite(t, email), i18n.DeCH); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Wie das Gerät, the default: nothing is stored, the account follows the device as every one without a choice.
+	accept(seed.Nora.Email)
+	if a := appearance(seed.Nora.Email); a != nil {
+		t.Errorf("following the device stored %v", a)
+	}
+	theme := settings.DefaultTheme()
+	theme.DefaultScheme = corev1.ThemeScheme_THEME_SCHEME_DARK
+	if _, _, _, err := settings.SaveTheme(ctx, f.pool, f.clock.Now(), 0, theme, settings.LogoChange{}); err != nil {
+		t.Fatal(err)
+	}
+	reinvite := func(email string, appearance []byte) {
+		t.Helper()
+		if _, err := f.pool.Exec(ctx, `UPDATE users SET status = 'INVITED', appearance = $2 WHERE email = $1`, email, appearance); err != nil {
+			t.Fatal(err)
+		}
+	}
+	reinvite(seed.Mirjam.Email, nil)
+	accept(seed.Mirjam.Email)
+	if a := appearance(seed.Mirjam.Email); a.GetScheme() != corev1.Scheme_SCHEME_DARK || a.GetTextSize() != 100 || a.GetContrast() != corev1.Contrast_CONTRAST_NORMAL {
+		t.Errorf("a new account: %v", a)
+	}
+	// Existing accounts keep their choice, and an account that was active before keeps it too.
+	if a := appearance(seed.Nora.Email); a != nil {
+		t.Errorf("an existing account: %v", a)
+	}
+	own, err := proto.Marshal(&corev1.Appearance{Scheme: corev1.Scheme_SCHEME_LIGHT, Contrast: corev1.Contrast_CONTRAST_HIGH, TextSize: 125})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reinvite(seed.Mirjam.Email, own)
+	accept(seed.Mirjam.Email)
+	if a := appearance(seed.Mirjam.Email); a.GetScheme() != corev1.Scheme_SCHEME_LIGHT || a.GetTextSize() != 125 {
+		t.Errorf("an account with an appearance of its own: %v", a)
 	}
 }
