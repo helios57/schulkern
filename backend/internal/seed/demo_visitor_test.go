@@ -12,7 +12,8 @@ import (
 
 // visitorSettings are what a visitor of the demo changes in each table of settings, in this order.
 var visitorSettings = [][2]string{
-	{"school_settings", `UPDATE school_settings SET name = 'Schule der Besucher', login_grade = 12, sign_in_google = true, workload_bands = '{1,2,3,4,5,6}'`},
+	{"school_settings", `UPDATE school_settings SET name = 'Schule der Besucher', login_grade = 12, sign_in_google = true, workload_bands = '{1,2,3,4,5,6}',
+		theme = '01', logo = '', languages = '{fr-CH}', default_language = 'fr-CH'`},
 	{"academic_years", `UPDATE academic_years SET name = name || ' neu'`},
 	{"school_holidays", `UPDATE school_holidays SET name = 'Freier Tag'`},
 	{"sites", `INSERT INTO sites (name) VALUES ('Neuer Standort')`},
@@ -32,6 +33,8 @@ var visitorSettings = [][2]string{
 		ON CONFLICT (academic_year_id) DO UPDATE SET year_planning_from = excluded.year_planning_from`},
 	{"epoch_timetable_settings", `INSERT INTO epoch_timetable_settings (families) VALUES (false)`},
 	{"reflection_catalogs", `INSERT INTO reflection_catalogs (version, payload, created_at) VALUES (1, '\x00', now())`},
+	{"completion_reminder_settings", `INSERT INTO completion_reminder_settings (count, first_days, second_days, third_days, updated_at) VALUES (1, 2, 3, 4, now())`},
+	{"level_evaluations", `UPDATE level_evaluations SET mode = 'COMPLETION_SHEET'`},
 	{"coach_deputies", `INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_at) SELECT min(user_id::text)::uuid, max(user_id::text)::uuid, '[2026-10-01,2026-11-01)', now()
 		FROM demo_personas`},
 	{"catalog_scopes", `INSERT INTO catalog_scopes (user_id, updated_at) SELECT user_id, now() FROM demo_personas LIMIT 1`},
@@ -105,9 +108,9 @@ func TestReset_everySettingOfAVisitorGoes(t *testing.T) {
 	}
 }
 
-// content is what a table says: its rows without the IDs, the counter of the saves and the API access (keptSettings).
+// content is what a table says: its rows without the IDs, the counters of the saves (settings, theme) and the API access (keptSettings).
 func content(t *testing.T, pool *pgxpool.Pool, table string) string {
 	t.Helper()
 	return scalar[string](t, pool, `SELECT coalesce(string_agg(x.r, E'\n' ORDER BY x.r), '') FROM (
-		SELECT regexp_replace((to_jsonb(t) - 'version' - 'api_access')::text, '"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]{22}"', '"ID"', 'g') AS r FROM `+pgx.Identifier{table}.Sanitize()+` t) x`)
+		SELECT regexp_replace((to_jsonb(t) - 'version' - 'theme_version' - 'api_access')::text, '"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]{22}"', '"ID"', 'g') AS r FROM `+pgx.Identifier{table}.Sanitize()+` t) x`)
 }
