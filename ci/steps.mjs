@@ -81,7 +81,7 @@ function parsePlan() {
     const row = line.match(/^\| ([0-9A-Z]+(?:\.\d+[a-z]?)?|K\d+) \| (.*) \|$/);
     if (!row || row[1] === 'Slice') continue;
     const slice = row[1];
-    const phase = slice.startsWith('K') ? '0' : slice[0];
+    const phase = slice.startsWith('K') ? '0' : slice.match(/^\d+/)[0];
     const milestone = slice.startsWith('K') ? '0' : slice.split('.')[0];
     for (const step of row[2].match(new RegExp(STEP, 'g')) ?? []) {
       const kind = goSteps.has(step) || goJourneys.has(step.slice(0, 5)) ? 'go' : 'playwright';
@@ -97,7 +97,7 @@ function parsePlan() {
   // have rows in §7.
   const milestoneText = plan.match(/^\| \*\*Milestone\*\* \| ([^|]*?) \|/m)?.[1];
   if (milestoneText === undefined) throw new Error('PLAN Status: Milestone is missing');
-  if (!/^[0-9][A-Z]?(, [0-9][A-Z]?)*$/.test(milestoneText))
+  if (!/^\d+[A-Z]?(, \d+[A-Z]?)*$/.test(milestoneText))
     throw new Error(`PLAN Status: Milestone must be a list like "1C, 1D", not "${milestoneText}"`);
   const milestones = new Set(milestoneText.split(', '));
   for (const m of milestones)
@@ -163,7 +163,7 @@ function parsePlan() {
     // An older base wrote prose after the milestone ("0 for the step gate (…)"): its leading token counts.
     const baseMilestones = (basePlan.match(/^\| \*\*Milestone\*\* \| ([^|]*?) \|/m)?.[1] ?? '')
       .split(', ')
-      .map((m) => m.match(/^[0-9][A-Z]?(?![^ ])/)?.[0])
+      .map((m) => m.match(/^\d+[A-Z]?(?![^ ])/)?.[0])
       .filter((m) => m && milestoneOrder.includes(m));
     const baseEarliest = Math.min(...baseMilestones.map((m) => milestoneOrder.indexOf(m)));
     if (baseMilestones.length > 0 && earliest < baseEarliest)
@@ -179,13 +179,13 @@ function checkBoards(rows, finished) {
   const plan = read('docs/PLAN.md');
   const needs = new Map();
   for (const line of plan.split('\n')) {
-    const m = line.match(/^\| \*\*((?:K\d+)|(?:\d[A-H]\.\d+[a-z]?))\*\*/);
+    const m = line.match(/^\| \*\*((?:K\d+)|(?:\d+[A-H]\.\d+[a-z]?))\*\*/);
     if (!m) continue;
     const cells = line.split(' | ');
     const last = cells[cells.length - 1].replace(/ \|$/, '');
     needs.set(
       m[1],
-      [...last.matchAll(/\b(K\d+|\d[A-H]\.\d+[a-z]?)\b/g)].map((x) => x[1]),
+      [...last.matchAll(/\b(K\d+|\d+[A-H]\.\d+[a-z]?)\b/g)].map((x) => x[1]),
     );
   }
   for (const [slice, list] of needs)
@@ -207,7 +207,7 @@ function checkBoards(rows, finished) {
   // The section starts with its own heading line; the next heading ends it.
   for (const line of section.split('\n').slice(2)) {
     if (line.startsWith('#')) break;
-    const m = line.match(/^\| (K\d+|\d[A-H]\.\d+[a-z]?) \| (.*) \|$/);
+    const m = line.match(/^\| (K\d+|\d+[A-H]\.\d+[a-z]?) \| (.*) \|$/);
     if (!m) continue;
     for (const b of m[2].matchAll(/`([A-Za-z]+)`/g)) {
       if (builder.has(b[1])) fail(`PLAN §1a: the board ${b[1]} has two building slices`);
@@ -343,7 +343,7 @@ function parseFinished(finishedText, known, where) {
   const finished = new Set();
   for (const token of finishedText.split(',').map((t) => t.trim().replace(/`/g, ''))) {
     if (token === '') continue;
-    const range = token.match(/^(K|[0-9][A-Z]\.)(\d+)\s*[–-]\s*(K|[0-9][A-Z]\.)?(\d+)$/);
+    const range = token.match(/^(K|\d+[A-Z]\.)(\d+)\s*[–-]\s*(K|\d+[A-Z]\.)?(\d+)$/);
     if (range && range[3] !== undefined && range[3] !== range[1])
       throw new Error(
         `${where}: Finished slices: the range ${token} spans two milestones; list each milestone on its own`,

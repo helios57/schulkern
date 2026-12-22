@@ -60,7 +60,7 @@ a{color:inherit}
           <sc-if value="{{full}}" hint-placeholder-val="{{ false }}">
             <section class="sk-card sk-vstack" aria-labelledby="ec-t-all" style="border: 2px solid var(--sk-danger)">
               <h2 class="sk-h3" id="ec-t-all">Im Notfall wichtig</h2>
-              <div style="font-size: var(--sk-fs-xl); font-weight: 700; line-height: 1.2">Erdnuss (Anaphylaxie)</div>
+              <div style="font-size: var(--sk-fs-xl); font-weight: 700; line-height: 1.2">Erdnüsse (Anaphylaxie)</div>
               <div><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Lebensbedrohlich</span></div>
               <div><div class="sk-xs sk-muted sk-strong">Notfallhinweis</div><div style="font-size: var(--sk-fs-lg); font-weight: 650">EpiPen im Rucksack</div></div>
             </section>
@@ -136,7 +136,7 @@ class Component extends DCLogic {
 
     const admin = st.stand.indexOf('Schulleitung') === 0;
     const q = (st.q || '').toLowerCase();
-    const KIDS = [['Finn Gerber', 'OS 8 · Coachee'], ['Leo Keller', '3. Klasse · deine Klasse, Coachee', 'Erdnuss (Anaphylaxie)'], ['Lia Bachmann', '1. Klasse · Vertretung bis 20.11.2026', 'Milch'], ['Mael Wyss', '4. Klasse · deine Klasse, Coachee'], ['Nora Keller', 'OS 8 · Coachee']].filter((k) => k[0].toLowerCase().indexOf(q) >= 0);
+    const KIDS = [['Finn Gerber', 'OS 8 · Coachee'], ['Leo Keller', '3. Klasse · deine Klasse, Coachee', 'Erdnüsse (Anaphylaxie)'], ['Lia Bachmann', '1. Klasse · Vertretung bis 20.11.2026', 'Milch'], ['Mael Wyss', '4. Klasse · deine Klasse, Coachee'], ['Nora Keller', 'OS 8 · Coachee']].filter((k) => k[0].toLowerCase().indexOf(q) >= 0);
     const me = PEOPLE[admin ? 'kt' : ((this.props.installation ?? 'Nur Gesundheit') === 'Mit Modulen' ? 'lm' : 'lmo')];
     return {
       hue: this.props.hue ?? 220,

@@ -91,9 +91,9 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Guardian emergency phone numbers | – | – | – | ◐ | ◐ window | ✓ escalation | – | ◐ active trip | ◐ duty | – | ✓ | – | – | – |
 | Pickup verification & restrictions | ◐ manage list | – | – | ◐ | ◐ window | ✓ | – | – | ✓ | – | ✓ | – | – | – |
 | Pickup restriction (court or KESB): record, end; emergency authorization of a pickup: record (`REQ-CUST-SAFE-012`; the restricted person gets `NOT_FOUND`) | – | – | – | R assigned | R window | R | – | – | R on duty | – | ✓ | – | – | – |
-| Early pickup: announce / record (`REQ-CUST-SAFE-003`) | ◐ announce (`custody`) | – | – | ◐ record, own class | ◐ record, window | ✓ | – | – | ◐ record, on duty | – | ✓ | – | – | – |
+| Early pickup: announce / record (`REQ-CUST-SAFE-003`) | ◐ announce (`custody`) | – | – | ◐ record, own class or offering, own coachees | ◐ record, window | ✓ | – | – | ◐ record, on duty | – | ✓ | – | – | – |
 | Substitution of a class or a bus route: set, end (`REQ-CUST-OPS-012`) | – | – | – | R own | R own | R | – | R own | – | – | ✓ | – | – | – |
-| Attendance overview of a class (counts without reasons, anonymous CSV; `REQ-CUST-SAFE-006`) | – | – | – | ◐ class teacher: own class | ◐ window | R | – | – | – | – | ✓ | – | – | – |
+| Attendance overview of a class (counts without reasons, anonymous CSV; `REQ-CUST-SAFE-006`) | – | – | – | ◐ responsible adult: own class, else own coachees (`REQ-CUST-SAFE-001`) | ◐ window | R | – | – | – | – | ✓ | – | – | – |
 | Printouts for an outage (`REQ-CUST-OPS-016`) | – | – | – | – | – | ✓ emergency cards with a step-up | ◐ kitchen list | – | – | – | ✓ | – | – | – |
 | Settings of absences, bus, care and roll call | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Announcements: read; send, change, cancel, read receipts and the registration list (author and school admin only) | R | R | R | ◐ send | ◐ urgent | ✓ send | – | ◐ delay notice | ◐ care | – | ✓ | – | – | – |
@@ -277,10 +277,10 @@ Every change, decision, cancellation or override that affects other people write
 | A child picked up, checked in or going home alone | Live only (her guardians see it) |
 | An emergency authorization asked for, given or refused | The school admin (asked for) and whoever asked (the decision), live and as a notice; the guardians live |
 | A pickup restriction recorded or ended | Staff views live; nobody gets a notice, the restricted person learns nothing |
-| Early pickup announced or withdrawn | The class teacher of the day (a substitute during her period) |
+| Early pickup announced or withdrawn | The responsible adult of the class (`REQ-CUST-SAFE-001`; a substitute during her period) |
 | Leave requested | The school admin |
 | Alert that a child is missing; the case escalated or closed (`REQ-CUST-SAFE-002`) | Guardians with `custody` (info-only only when the school switches it on), not mutable; on escalation the office; on closing both |
-| Roll call missing at the deadline | The teacher (a substitute during her period) and the office |
+| Roll call missing at the deadline | The teacher of the lesson, for a class its responsible adult (a substitute during her period), and the office |
 | Emergency broadcast | Everyone in the audience, in her language, not mutable |
 | Evacuation started or ended | Everyone who supervises children at that moment |
 | Medication plan entered or changed; a dose not recorded | The care staff on duty, without the child and the drug; a recorded dose: live only |

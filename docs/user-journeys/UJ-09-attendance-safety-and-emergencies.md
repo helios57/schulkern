@@ -53,7 +53,7 @@
 
 ### `UJ-09.S10` — Attendance Overview & Frequent-Absence Flag
 1. **Action:** Class teacher `UP-04` opens the attendance overview of his class for the school year so far; one pupil (Tobias Suter) has 6 late arrivals in the last 4 weeks (threshold 5) (screens: `AttendanceOverview`).
-2. **Expected:** Per student: reported, unreported, late, leave. That pupil is flagged for a supportive talk. No reasons shown; the yearly export is anonymised.
+2. **Expected:** Per student: reported, unreported, late, leave. That pupil is flagged for a supportive talk. No reasons shown; the yearly export is anonymised. In a class without a class teacher each coach of its children sees the overview of her own coachees *(Go)*.
 
 ### `UJ-09.S11` — A Late Arrival Closes the Open Case
 1. **Action:** Samuel Rüegg, marked *Fehlt* at `08:10`, arrives at `08:40`, after the guardian window was set to 45 min; `UP-04` marks `LATE (08:40)` (screens: `RollCall`, `MissingCase`, `Home`).

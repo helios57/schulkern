@@ -65,6 +65,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Treffpunkt mit Aufträgen* | kind `GUIDED_TASKS` | The teacher is present at a fixed time; students work on assignments. |
 | *Übertritt* | transition | Move from OS to upper secondary school or apprenticeship. |
 | *Unfallmeldung* | `incident_report` | Accident report for insurance. |
+| *Verantwortliche Person einer Klasse* | responsible adult of a class | Who gets the tasks and the overview of a class: its class teacher when one is set, else the coaches of its children, each for her own coachees; during a substitution or a deputy period also the substitute or the deputy (`REQ-CUST-SAFE-001`). |
 | *Wiedereinschreibung* | re-enrollment | Families confirm continuation for the next school year. |
 | *Wochenstunden* (WS) | `workload_ws` | Expected work per week for a module (meetings and assignments), e.g. 1, 1.5, 2 or 3. A plan's total is compared with the student's target: a band of her level (default bands 16–18, 22–24, 28) or an individual target (`REQ-CUST-ACAD-048`). |
 | *Zeitfenster* | `time_window` | A lesson window in the week grid (weekday, position, start, end), set by the school. An offering takes one window or two consecutive ones. |

@@ -2,6 +2,18 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: boards and specs for phases 4 to 11
+
+Every phase up to v1.0 has its boards, and its journeys name them and have a *Phone* line; only the boards of `UJ-19` (milestones 1D and 2H) are still to be drawn. PLAN lists the 81 slices of phases 4 to 11 with their issues (250 steps, section 6b), and the step gate reads two-digit phases. 44 new steps:
+
+- **Payroll, 4A and 4B** (issues 223, 224): `UJ-18.S40`, `S41`, `E40`. The salary certificate takes whole francs and is replaced after a late correction; the person's data for the certificate and the employer's address have a place.
+- **5B, 5C, 6A, 6B** (issues 226 to 229): 16 steps. The minimum of half-days is a setting of the school; a recovery can be declined, a planned exit changed or lifted; support plans need the health consent.
+- **Absences, bus, care, substitutes and safety, 6C and 7A** (issues 230, 231): 11 steps. The driver's trip PIN, the pickup list, the settings of the daily features, a missing roll call is a task and alerts no parent. Where a rule names the teacher of a class, a class without a class teacher has the coaches of its children.
+- **Communication and admission, 8A and 9A** (issues 232, 233): 9 steps. Changed and cancelled events, conference slots by the teacher, the office's dates and settings of the admission, an expired applicant link.
+- **Family changes, privacy, release, 9B, 10A, 11A** (issues 234 to 236): 5 steps. The dates of `UJ-10` lie after the fixture date; a data export takes at most 30 days or names its new date; a private school tells the municipality of an entry or exit.
+
+A sixth menu entry always goes under *Mehr*, for every role.
+
 ## 2026-12-22: collected minors of the reviews (issue 105)
 
 Only a held place ends as *withdrawn* while its epoch runs; an entry that still waited ends as removed, also when another pick replaces it, and migration 0166 corrects the older rows whose own columns prove it. A change of a student's coach also tells the old coach's deputy, and the line that says who is told names her. A demo visitor gets no calendar link: the server refuses it and the page says why. A second factor that lies in the future, after the clock was set back, is not fresh. The list *Klassen und Coaches* keeps the class-teacher column when it is filtered to a site without class teachers, and the coaching settings of a grid say *1 Fenster* in the singular. New steps `UJ-15.E67`, `UJ-17.E106`, `E107`. CI keeps one Go cache per day instead of one per commit and runs the Go tests in two parts.

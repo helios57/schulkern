@@ -86,6 +86,7 @@ a{color:inherit}
                   <sc-if value="{{p.hasKind}}" hint-placeholder-val="{{ false }}"><span class="sk-chip">{{p.kind}}</span></sc-if>
                   <sc-if value="{{p.hasTag}}" hint-placeholder-val="{{ false }}"><span class="sk-chip">{{p.tag}}</span></sc-if>
                   <sc-if value="{{p.alarm}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger" style="font-size: var(--sk-fs-sm)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Anaphylaxie: Erdnüsse im Menü</span></sc-if>
+                  <sc-if value="{{p.flag}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger" style="font-size: var(--sk-fs-sm); white-space: normal"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Sicherheitskritische Allergie: Eltern kontaktieren</span></sc-if>
                 </li>
               </sc-for>
             </ul>
@@ -97,7 +98,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Gekoppeltes Tablet","options":["Gekoppeltes Tablet","Persönlich angemeldet","Kein Mittagessen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1024,"height":1080}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Gekoppeltes Tablet","options":["Gekoppeltes Tablet","Persönlich angemeldet","Kein Mittagessen","Einwilligung zurückgezogen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1024,"height":1080}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { view: '' }; }
   renderVals() {
@@ -110,7 +111,7 @@ class Component extends DCLogic {
     const DAY = ['Dienstag, 17.11.2026', 'Mittwoch, 18.11.2026'];
     const P = (name, menu, site, o) => ({ name: name, menu: menu, site: site, ...(o || {}) });
     const all = [
-      P('Emma Vogel', 'Vegetarisch', 'Spielhausen'), P('Leo Keller', 'Vegetarisch', 'Spielhausen', { tag: 'Erdnüsse', alarm: true }), P('Nora Keller', 'Vegetarisch', 'Spielhausen'),
+      P('Emma Vogel', 'Vegetarisch', 'Spielhausen'), P('Leo Keller', 'Vegetarisch', 'Spielhausen', view === 'Einwilligung zurückgezogen' ? { flag: true } : { tag: 'Erdnüsse', alarm: true }), P('Nora Keller', 'Vegetarisch', 'Spielhausen'),
       P('Lukas Meier', 'Vegetarisch', 'Lernwil', { kind: 'Personal' }), P('Gast von Lukas Meier', 'Vegetarisch', 'Lernwil', { kind: 'Gast' }),
       P('Ben Kaufmann', 'Standard', 'Spielhausen', { tag: 'Milch' }), P('Finn Gerber', 'Standard', 'Spielhausen'), P('Jonas Flury', 'Standard', 'Spielhausen'), P('Levin Kaufmann', 'Standard', 'Spielhausen'), P('Lina Graf', 'Standard', 'Lernwil'), P('Selina Liechti', 'Standard', 'Spielhausen'),
       P('Sofia Berisha', 'Vegan', 'Spielhausen'), P('Yara Sommer', 'Vegan', 'Spielhausen')
@@ -131,7 +132,7 @@ class Component extends DCLogic {
       totals: [{ name: 'Total', n: String(all.length) }].concat(['Standard', 'Vegetarisch', 'Vegan'].map((m) => ({ name: m, n: String(of(m).length) }))),
       groups: ['Vegetarisch', 'Standard', 'Vegan'].map((m) => ({
         name: m, n: String(of(m).length), hasDish: true, dish: DISH[m][0], allergens: DISH[m][1],
-        people: of(m).map((p) => ({ name: p.name, hasKind: !!p.kind, kind: p.kind || '', hasTag: !!p.tag && !p.alarm, tag: p.tag || '', alarm: !!p.alarm }))
+        people: of(m).map((p) => ({ name: p.name, hasKind: !!p.kind, kind: p.kind || '', hasTag: !!p.tag && !p.alarm, tag: p.tag || '', alarm: !!p.alarm, flag: !!p.flag }))
       })).filter((g) => g.n !== '0')
     };
   }

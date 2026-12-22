@@ -15,7 +15,7 @@ Single source of truth for every coding agent (Claude Code loads it via [`CLAUDE
 
 ## 1. Numbers (Keep Current)
 
-253 requirements (217 MUST · 31 SHOULD · 5 COULD) · 15 personas · 19 journeys with 857 steps · 29 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
+253 requirements (217 MUST · 31 SHOULD · 5 COULD) · 15 personas · 19 journeys with 901 steps · 29 ADRs. MIT license; the repository is public since 2026-12-08 (the partner school approved open-sourcing).
 
 ## 2. What to Read
 
@@ -72,7 +72,7 @@ Drop multi-tenant parts while porting (ADR-02); keep parameters and tests. Port 
 **Data**
 - One database = one school: no `tenant_id`, no RLS, plain `pgx.Tx`.
 - `btree_gist` + `citext`. `daterange` `WITHOUT OVERLAPS` keys; `PERIOD` FKs `NO ACTION DEFERRABLE INITIALLY DEFERRED` (referenced key not deferrable). Withdrawal: children first, then the enrollment, in one transaction.
-- `halfdays_mask bit(10) NOT NULL CHECK (bit_count(halfdays_mask) >= 5 OR override_reason IS NOT NULL)`.
+- `halfdays_mask bit(10) NOT NULL` with `CHECK (bit_count(halfdays_mask) >= min_halfdays OR override_reason IS NOT NULL)`; `min_halfdays` is the school's minimum (a setting, default 5), which the service checks and copies into the row at the decision.
 - Bookings: `EXCLUDE … WHERE (status = 'CONFIRMED')` per teacher slot; a guardian's overlapping bookings are a warning.
 - Epochs ([ADR-27](docs/DECISIONS.md)): `time_windows` (weekday, position, start, end; kind `MODULE` or a labelled `FIXED` block) are a school setting, like `rooms` and `subjects` (name + three-letter prefix + colour), grouped in `time_grids` (optional site and level of the school; one default grid that is never removed, so a school without sites or levels has one grid); a student's grid follows from her class's site and her level (one grid per site and level); she and her guardians see the offerings of her grid, of the grids unlocked for her (`REQ-CUST-ACAD-042`) and of the grids the school's rule shows to her grade (`REQ-CUST-ACAD-043`), and an offering or self module of another grid is placed by its real times. `modules` is the catalog, `module_offerings` the per-epoch offering (its grid; weekday + first/last window of that grid, or own start and end time, or no fixed time, kind, `workload_ws numeric(3,1)`, optional topic, pass mark and min/max). Kinds: `GUIDED`, `GUIDED_TASKS`, `TASKS`, `SELF`, `STUDY_TIME`; each grid's *Arten* (`offering_types`: the school's own label and colour for one kind) only change how an offering is shown, never a rule.
 - Authoring: teachers write their own modules (code generated from the subject prefix, never changed; required: title, subject, kind, weekly hours, description; optional completion criteria, at most 15 learning goals, additional information) and offerings, the school admin all. Offerings are `DRAFT → RELEASED → CANCELLED`; only `RELEASED` ones are visible to families and take enrolments. A released offering stays editable by its teachers, also with enrolments: a change of time, room or teachers notifies the enrolled students, guardians and coaches, and a clash it causes is only a `CLASH` warning. A personal offering (`personal_for_student_id`) exists only for its student's circle and is read by every teacher (`NOT_FOUND` for everyone else).

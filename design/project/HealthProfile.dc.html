@@ -79,7 +79,7 @@ a{color:inherit}
           <sc-if value="{{flagGone}}" hint-placeholder-val="{{ false }}"><p class="sk-sm" style="margin: 0">Es sind keine Angaben gespeichert. Der Sicherheitshinweis wurde am <span class="sk-num">20.11.2026</span> nach dem Gespräch mit dir entfernt.</p></sc-if>
           <sc-if value="{{broken}}" hint-placeholder-val="{{ false }}">
             <div class="sk-banner" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><span class="sk-strong">Leos Angaben lassen sich gerade nicht lesen.</span> Es ist nichts gelöscht. Der Betrieb der Schule ist alarmiert. Bis es behoben ist, kannst du nichts ändern.</div></div>
-            <dl class="sk-kv"><dt>Notfallhinweis</dt><dd><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Nicht lesbar</span></dd><dt>Notiz</dt><dd><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Nicht lesbar</span></dd><dt>Allergie</dt><dd class="sk-strong">Erdnuss (Anaphylaxie)</dd></dl>
+            <dl class="sk-kv"><dt>Notfallhinweis</dt><dd><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Nicht lesbar</span></dd><dt>Notiz</dt><dd><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Nicht lesbar</span></dd><dt>Allergie</dt><dd class="sk-strong">Erdnüsse (Anaphylaxie)</dd></dl>
             <div><button type="button" class="sk-btn" onClick="{{keep}}">Nochmals versuchen</button></div>
           </sc-if>
           <sc-if value="{{filled}}" hint-placeholder-val="{{ false }}">
@@ -93,7 +93,7 @@ a{color:inherit}
           </sc-if>
           <sc-if value="{{edit}}" hint-placeholder-val="{{ false }}">
             <form class="sk-form">
-              <div class="sk-field"><label class="sk-label" for="hp-tag">Allergie oder Unverträglichkeit</label><select class="sk-input" id="hp-tag"><option selected>Erdnuss</option><option>Milch</option><option>Weizen</option><option>Andere</option></select><div class="sk-help">Sehen auch Küche und Betreuung.</div></div>
+              <div class="sk-field"><label class="sk-label" for="hp-tag">Allergie oder Unverträglichkeit</label><select class="sk-input" id="hp-tag"><option selected>Erdnüsse</option><option>Milch</option><option>Weizen</option><option>Andere</option></select><div class="sk-help">Sehen auch Küche und Betreuung.</div></div>
               <label class="sk-check"><input type="checkbox" checked><span>Lebensbedrohlich (Anaphylaxie)</span></label>
               <div class="sk-field"><label class="sk-label" for="hp-hint">Notfallhinweis</label><input class="sk-input" id="hp-hint" type="text" autocomplete="off" value="EpiPen im Rucksack"><div class="sk-help">Steht auf der Notfallkarte für Leos Lehrpersonen.</div></div>
               <div class="sk-field"><label class="sk-label" for="hp-note">Notiz (freiwillig)</label><textarea class="sk-input" id="hp-note" value="Kinderallergologe, jährliche Kontrolle"></textarea><div class="sk-help">Lesen nur Leos Klassenlehrperson und Coach. Wird verschlüsselt gespeichert.</div></div>
@@ -186,7 +186,7 @@ class Component extends DCLogic {
       noConsent: is('Ohne Einwilligung', 'Zurückgezogen', 'Hinweis geklärt'), noAdd: !is('Kontakt hinzufügen'),
       consMeta: is('Ohne Einwilligung') ? 'Allergien, Notfallhinweise und Notizen' : (is('Zurückgezogen', 'Hinweis geklärt') ? 'zurückgezogen am 18.11.2026 von Mirjam Keller' : 'erteilt am 16.11.2026 von Mirjam Keller'),
       data: [
-        { k: 'Allergie', v: 'Erdnuss (Anaphylaxie)', danger: true, who: 'Leos Lehrpersonen, Küche, Betreuung, Sekretariat' },
+        { k: 'Allergie', v: 'Erdnüsse (Anaphylaxie)', danger: true, who: 'Leos Lehrpersonen, Küche, Betreuung, Sekretariat' },
         { k: 'Notfallhinweis', v: 'EpiPen im Rucksack', danger: false, who: 'Notfallkarte: Leos Klassenlehrperson, Coach und ihre Vertretung' },
         { k: 'Notiz', v: 'Kinderallergologe, jährliche Kontrolle', danger: false, who: 'Leos Klassenlehrperson und Coach' }
       ],
