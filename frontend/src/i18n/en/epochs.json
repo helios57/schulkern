@@ -92,6 +92,7 @@
   "catalog.filter": "Filter",
   "catalog.search": "Search",
   "catalog.search.placeholder": "Module, topic or teacher",
+  "catalog.search.help": "Finds the offerings of every time grid of this epoch.",
   "catalog.weekday": "Weekday",
   "timeGrid": "Time grid",
   "timetable.setting": "Timetable of all offerings",

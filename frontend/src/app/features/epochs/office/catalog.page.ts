@@ -29,7 +29,7 @@ import {
   filtered,
   hintLook,
   inGrid,
-  mostUsedGrid,
+  openingGrid,
   placesText,
   stateLook,
   subjectsOf,
@@ -103,21 +103,24 @@ export class CatalogPage {
 
   /** *Stundenplan* instead of the list. */
   protected readonly timetable = signal(this.route.snapshot.queryParamMap.get('view') === 'timetable');
-  /** The grid picked in the timetable; the list keeps its own (its offerings are narrowed to *Stufe und Standort*). */
-  protected readonly timetableGrid = signal('');
   /** Moves with every live change of an offering or a plan. */
   protected readonly live = this.modules.changes;
 
   /** The school's time grids; the select shows from two on (slice 2D.10). */
   protected readonly grids = signal<readonly TimeGrid[]>([]);
   protected readonly manyGrids = computed(() => this.grids().length > 1);
-  /** The grid the user picked; empty until then (the grid most offerings use). */
+  /** The grid the user picked, in the list or in the timetable: both show the same one. Empty until then. */
   private readonly pickedGrid = signal('');
+  /** The grids the chosen level and site stand for; empty for all. */
+  private readonly scopeGrids = signal<readonly string[]>([]);
+  /** Opens on the grid that most offerings of the chosen level and site use. */
   protected readonly gridId = computed(() =>
-    this.manyGrids() ? this.pickedGrid() || mostUsedGrid(this.offerings(), this.grids()) : '',
+    this.manyGrids() ? this.pickedGrid() || openingGrid(this.offerings(), this.grids(), this.scopeGrids()) : '',
   );
-  /** The epoch's offerings of the drawn grid. */
-  protected readonly inGrid = computed(() => inGrid(this.offerings(), this.gridId()));
+  /** A text looks through every grid of the epoch, whatever is chosen: what the timetable shows is found (issue #428). */
+  protected readonly everywhere = computed(() => this.manyGrids() && this.filter().query.trim() !== '');
+  /** The epoch's offerings of the drawn grid, or of every grid while a text is searched. */
+  protected readonly inGrid = computed(() => inGrid(this.offerings(), this.everywhere() ? '' : this.gridId()));
 
   protected readonly epoch = computed(() => this.epochs().find((e) => e.id === this.epochId()));
   /** "2026/27": the year of the first epoch's start and the last one's end. */
@@ -169,6 +172,7 @@ export class CatalogPage {
       this.epochId.set(answer.epochId);
       this.offerings.set(answer.offerings);
       this.scope.set(answer.scope);
+      this.scopeGrids.set(answer.scopeGridIds);
       this.failed.set(false);
     } catch (error) {
       console.warn('the catalog did not load', error);

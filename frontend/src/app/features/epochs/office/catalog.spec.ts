@@ -13,6 +13,7 @@ import {
   hintLook,
   inGrid,
   mostUsedGrid,
+  openingGrid,
   placesText,
   stateLook,
   subjectsOf,
@@ -140,6 +141,13 @@ describe('mostUsedGrid and inGrid', () => {
 
   it('takes the grid most offerings use', () => {
     expect(mostUsedGrid([inG('g1'), inG('g1'), inG('g0')], grids)).toBe('g1');
+  });
+
+  it('opens on a grid of the chosen level and site, also when they have no offering', () => {
+    const list = [inG('g0'), inG('g0'), inG('g1')];
+    expect(openingGrid(list, grids, [])).toBe('g0');
+    expect(openingGrid(list, grids, ['g1'])).toBe('g1');
+    expect(openingGrid([inG('g0')], grids, ['g1'])).toBe('g1');
   });
 
   it('takes the default grid on a tie or without offerings', () => {

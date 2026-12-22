@@ -77,7 +77,7 @@ func TestListEpochOfferings_narrowedToALevelAndSite(t *testing.T) {
 	}
 	// Without apply_scope (an API or MCP call) every offering comes back, whatever the saved choice.
 	choose(secondary)
-	if got, err := s.svc.ListEpochOfferings(lukas, &epochsv1.ListEpochOfferingsRequest{EpochId: epoch}); err != nil || len(got.Offerings) != 3 || !got.Scope.GetChosen() {
+	if got, err := s.svc.ListEpochOfferings(lukas, &epochsv1.ListEpochOfferingsRequest{EpochId: epoch}); err != nil || len(got.Offerings) != 3 || !got.Scope.GetChosen() || len(got.ScopeGridIds) != 1 {
 		t.Fatalf("without apply_scope: %v %v", got, err)
 	}
 	// An epoch that is not asked for still carries the scope, so the page can draw its choice before an epoch exists.

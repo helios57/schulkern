@@ -332,7 +332,11 @@ export interface ListEpochOfferingsResponse {
   /** Its offerings, by weekday, first window and module title; without a fixed time last. */
   offerings: Offering[];
   /** The level and site the list is narrowed to (slice 2E.8; REQ-CUST-ACAD-049); unset for the secretary, who has no filter. */
-  scope: CatalogScope | undefined;
+  scope:
+    | CatalogScope
+    | undefined;
+  /** The time grids that level and site stand for, also when the list is not narrowed; empty when they stand for every grid. */
+  scopeGridIds: string[];
 }
 
 /** Copies every offering of one epoch that is not cancelled into another, as drafts. */
@@ -3195,7 +3199,7 @@ export const SetCatalogScopeResponse: MessageFns<SetCatalogScopeResponse> = {
 };
 
 function createBaseListEpochOfferingsResponse(): ListEpochOfferingsResponse {
-  return { epochs: [], epochId: "", offerings: [], scope: undefined };
+  return { epochs: [], epochId: "", offerings: [], scope: undefined, scopeGridIds: [] };
 }
 
 export const ListEpochOfferingsResponse: MessageFns<ListEpochOfferingsResponse> = {
@@ -3211,6 +3215,9 @@ export const ListEpochOfferingsResponse: MessageFns<ListEpochOfferingsResponse> 
     }
     if (message.scope !== undefined) {
       CatalogScope.encode(message.scope, writer.uint32(34).fork()).join();
+    }
+    for (const v of message.scopeGridIds) {
+      writer.uint32(42).string(v!);
     }
     return writer;
   },
@@ -3260,6 +3267,14 @@ export const ListEpochOfferingsResponse: MessageFns<ListEpochOfferingsResponse> 
             message.scope = CatalogScope.decode(reader, reader.uint32());
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.scopeGridIds.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3284,6 +3299,11 @@ export const ListEpochOfferingsResponse: MessageFns<ListEpochOfferingsResponse> 
         ? object.offerings.map((e: any) => Offering.fromJSON(e))
         : [],
       scope: isSet(object.scope) ? CatalogScope.fromJSON(object.scope) : undefined,
+      scopeGridIds: globalThis.Array.isArray(object?.scopeGridIds)
+        ? object.scopeGridIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.scope_grid_ids)
+        ? object.scope_grid_ids.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -3301,6 +3321,9 @@ export const ListEpochOfferingsResponse: MessageFns<ListEpochOfferingsResponse> 
     if (message.scope !== undefined) {
       obj.scope = CatalogScope.toJSON(message.scope);
     }
+    if (message.scopeGridIds?.length) {
+      obj.scopeGridIds = message.scopeGridIds;
+    }
     return obj;
   },
 
@@ -3315,6 +3338,7 @@ export const ListEpochOfferingsResponse: MessageFns<ListEpochOfferingsResponse> 
     message.scope = (object.scope !== undefined && object.scope !== null)
       ? CatalogScope.fromPartial(object.scope)
       : undefined;
+    message.scopeGridIds = object.scopeGridIds?.map((e) => e) || [];
     return message;
   },
 };

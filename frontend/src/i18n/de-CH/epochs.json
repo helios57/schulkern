@@ -92,6 +92,7 @@
   "catalog.filter": "Filter",
   "catalog.search": "Suchen",
   "catalog.search.placeholder": "Modul, Thema oder Lehrperson",
+  "catalog.search.help": "Findet Angebote aller Zeitraster dieser Epoche.",
   "catalog.weekday": "Wochentag",
   "timeGrid": "Zeitraster",
   "timetable.setting": "Stundenplan aller Angebote",

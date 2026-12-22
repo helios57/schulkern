@@ -92,6 +92,7 @@
   "catalog.filter": "Filtro",
   "catalog.search": "Cerca",
   "catalog.search.placeholder": "Modulo, tema o docente",
+  "catalog.search.help": "Trova le offerte di tutte le griglie orarie di quest'epoca.",
   "catalog.weekday": "Giorno",
   "timeGrid": "Griglia oraria",
   "timetable.setting": "Orario di tutte le offerte",

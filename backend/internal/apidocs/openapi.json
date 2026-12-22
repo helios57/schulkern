@@ -16646,6 +16646,13 @@
           "scope": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.CatalogScope",
             "description": "The level and site the list is narrowed to; unset for the secretary, who has no filter."
+          },
+          "scopeGridIds": {
+            "description": "The time grids that level and site stand for, also when the list is not narrowed; empty when they stand for every grid.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"

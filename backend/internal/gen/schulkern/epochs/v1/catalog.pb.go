@@ -1485,7 +1485,9 @@ type ListEpochOfferingsResponse struct {
 	// Its offerings, by weekday, first window and module title; without a fixed time last.
 	Offerings []*Offering `protobuf:"bytes,3,rep,name=offerings,proto3" json:"offerings,omitempty"`
 	// The level and site the list is narrowed to (slice 2E.8; REQ-CUST-ACAD-049); unset for the secretary, who has no filter.
-	Scope         *CatalogScope `protobuf:"bytes,4,opt,name=scope,proto3" json:"scope,omitempty"`
+	Scope *CatalogScope `protobuf:"bytes,4,opt,name=scope,proto3" json:"scope,omitempty"`
+	// The time grids that level and site stand for, also when the list is not narrowed; empty when they stand for every grid.
+	ScopeGridIds  []string `protobuf:"bytes,5,rep,name=scope_grid_ids,json=scopeGridIds,proto3" json:"scope_grid_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1544,6 +1546,13 @@ func (x *ListEpochOfferingsResponse) GetOfferings() []*Offering {
 func (x *ListEpochOfferingsResponse) GetScope() *CatalogScope {
 	if x != nil {
 		return x.Scope
+	}
+	return nil
+}
+
+func (x *ListEpochOfferingsResponse) GetScopeGridIds() []string {
+	if x != nil {
+		return x.ScopeGridIds
 	}
 	return nil
 }
@@ -4675,12 +4684,13 @@ const file_schulkern_epochs_v1_catalog_proto_rawDesc = "" +
 	"\blevel_id\x18\x02 \x01(\tR\alevelId\x12\x17\n" +
 	"\asite_id\x18\x03 \x01(\tR\x06siteId\"R\n" +
 	"\x17SetCatalogScopeResponse\x127\n" +
-	"\x05scope\x18\x01 \x01(\v2!.schulkern.epochs.v1.CatalogScopeR\x05scope\"\xe1\x01\n" +
+	"\x05scope\x18\x01 \x01(\v2!.schulkern.epochs.v1.CatalogScopeR\x05scope\"\x87\x02\n" +
 	"\x1aListEpochOfferingsResponse\x122\n" +
 	"\x06epochs\x18\x01 \x03(\v2\x1a.schulkern.epochs.v1.EpochR\x06epochs\x12\x19\n" +
 	"\bepoch_id\x18\x02 \x01(\tR\aepochId\x12;\n" +
 	"\tofferings\x18\x03 \x03(\v2\x1d.schulkern.epochs.v1.OfferingR\tofferings\x127\n" +
-	"\x05scope\x18\x04 \x01(\v2!.schulkern.epochs.v1.CatalogScopeR\x05scope\"\x94\x01\n" +
+	"\x05scope\x18\x04 \x01(\v2!.schulkern.epochs.v1.CatalogScopeR\x05scope\x12$\n" +
+	"\x0escope_grid_ids\x18\x05 \x03(\tR\fscopeGridIds\"\x94\x01\n" +
 	"\x19CopyEpochOfferingsRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12&\n" +
 	"\x0fsource_epoch_id\x18\x02 \x01(\tR\rsourceEpochId\x12&\n" +

@@ -482,6 +482,8 @@ message ListEpochOfferingsResponse {
   repeated Offering offerings = 3;
   // The level and site the list is narrowed to (slice 2E.8; REQ-CUST-ACAD-049); unset for the secretary, who has no filter.
   CatalogScope scope = 4;
+  // The time grids that level and site stand for, also when the list is not narrowed; empty when they stand for every grid.
+  repeated string scope_grid_ids = 5;
 }
 
 // Copies every offering of one epoch that is not cancelled into another, as drafts.

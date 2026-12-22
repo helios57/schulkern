@@ -99,10 +99,10 @@
     @if (timetable()) {
       <sk-timetable
         [epochId]="e.id"
-        [gridId]="timetableGrid() || gridId()"
+        [gridId]="gridId()"
         [link]="teacher() ? '/modules/offering' : '/modules/offerings'"
         [changes]="live()"
-        (gridPicked)="timetableGrid.set($event)"
+        (gridPicked)="pickGrid($event)"
       />
     } @else if (offerings().length > 0) {
       @if (manyGrids()) {
@@ -126,8 +126,14 @@
             [placeholder]="i18n.t('epochs.catalog.search.placeholder')"
             [value]="filter().query"
             (input)="setQuery(value($event))"
+            [attr.aria-describedby]="manyGrids() ? 'cat-q-help' : null"
             data-e2e="catalog.search"
           />
+          @if (manyGrids()) {
+            <div class="sk-help" id="cat-q-help" data-e2e="catalog.search.help">
+              {{ i18n.t('epochs.catalog.search.help') }}
+            </div>
+          }
         </div>
         <div class="sk-cat-days">
           <span class="sk-label" id="cat-day-label">{{ i18n.t('epochs.catalog.weekday') }}</span>
@@ -219,6 +225,11 @@
                       <span class="sk-xs sk-muted" data-e2e="catalog.row.meta"
                         >{{ subjectText(o) }} · {{ kindText(o) }}</span
                       >
+                      @if (everywhere()) {
+                        <span class="sk-xs sk-muted" data-e2e="catalog.row.grid"
+                          >{{ i18n.t('epochs.timeGrid') }}: {{ o.gridName }}</span
+                        >
+                      }
                       @if (rulesText(o); as rules) {
                         <span skChip data-e2e="catalog.row.rules">{{ rules }}</span>
                       }

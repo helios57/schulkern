@@ -1521,11 +1521,10 @@ func (s *Service) ListEpochOfferings(ctx context.Context, req *epochsv1.ListEpoc
 	var grids []string
 	if has {
 		out.Scope = scope.Proto()
-		if req.GetApplyScope() {
-			if grids, err = catalog.ScopeGrids(ctx, s.pool, scope); err != nil {
-				return nil, s.done("reading the grids of the catalog scope", err)
-			}
+		if grids, err = catalog.ScopeGrids(ctx, s.pool, scope); err != nil {
+			return nil, s.done("reading the grids of the catalog scope", err)
 		}
+		out.ScopeGridIds = grids
 	}
 	if id == "" {
 		return out, nil
@@ -1536,7 +1535,7 @@ func (s *Service) ListEpochOfferings(ctx context.Context, req *epochsv1.ListEpoc
 		return nil, s.done("listing the offerings of an epoch", err)
 	}
 	for _, r := range rows {
-		if grids != nil && !slices.Contains(grids, r.offering.GetFields().GetGridId()) {
+		if req.GetApplyScope() && grids != nil && !slices.Contains(grids, r.offering.GetFields().GetGridId()) {
 			continue
 		}
 		if r.visible(p) {

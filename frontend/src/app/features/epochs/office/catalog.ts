@@ -136,6 +136,15 @@ export function mostUsedGrid(list: readonly Offering[], grids: readonly TimeGrid
   return top > 0 && best.length === 1 ? best[0] : fallback;
 }
 
+/** The grid the page opens on: of the level and site the person has chosen (`scope`, empty for all), the one most of their offerings use. */
+export function openingGrid(list: readonly Offering[], grids: readonly TimeGrid[], scope: readonly string[]): string {
+  if (scope.length === 0) return mostUsedGrid(list, grids);
+  return mostUsedGrid(
+    list,
+    grids.filter((g) => scope.includes(g.id)),
+  );
+}
+
 /** The offerings of one grid; every offering when the school has one grid or none is chosen. */
 export function inGrid(list: readonly Offering[], gridId: string): Offering[] {
   return gridId ? list.filter((o) => o.fields?.gridId === gridId) : [...list];

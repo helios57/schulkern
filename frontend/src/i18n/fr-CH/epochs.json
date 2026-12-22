@@ -92,6 +92,7 @@
   "catalog.filter": "Filtre",
   "catalog.search": "Rechercher",
   "catalog.search.placeholder": "Module, thème ou enseignant·e",
+  "catalog.search.help": "Trouve les offres de toutes les grilles horaires de cette époque.",
   "catalog.weekday": "Jour",
   "timeGrid": "Grille horaire",
   "timetable.setting": "Horaire de toutes les offres",

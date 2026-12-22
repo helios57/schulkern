@@ -14667,6 +14667,12 @@
       "json": "scope",
       "type": "CatalogScope",
       "description": "The level and site the list is narrowed to; unset for the secretary, who has no filter."
+     },
+     {
+      "name": "scope_grid_ids",
+      "json": "scopeGridIds",
+      "type": "string[]",
+      "description": "The time grids that level and site stand for, also when the list is not narrowed; empty when they stand for every grid."
      }
     ]
    },

@@ -81,7 +81,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-046` | MUST | Offering series over several epochs | `UP-03`, `UP-04` | `UJ-14.S28`, `UJ-14.E26`, `UJ-15.S41` |
 | `REQ-CUST-ACAD-047` | MUST | Whole-year series | `UP-03`, `UP-01`, `UP-04` | `UJ-14.S29`, `UJ-14.E27`, `UJ-14.E29`, `UJ-15.S42`, `UJ-15.E30`, `UJ-16.S38`, `UJ-16.E31`, `UJ-14.S30`, `UJ-14.E28`, `UJ-15.S43`, `UJ-16.S39`, `UJ-16.E38`, `UJ-15.E64` |
 | `REQ-CUST-ACAD-048` | MUST | Workload targets per level and per student | `UP-09`, `UP-04`, `UP-01`, `UP-02`, `UP-03` | `UJ-17.S83`, `UJ-17.E64`, `UJ-16.S40`, `UJ-16.S41`, `UJ-16.E32`, `UJ-16.E33`, `UJ-16.S48`, `UJ-17.E118` |
-| `REQ-CUST-ACAD-049` | MUST | Modules and offerings of one level at one site | `UP-04`, `UP-09`, `UP-12`, `UP-03`, `UP-01` | `UJ-16.S43`, `UJ-16.S44`, `UJ-16.E35`, `UJ-16.E36`, `UJ-14.S36` |
+| `REQ-CUST-ACAD-049` | MUST | Modules and offerings of one level at one site | `UP-04`, `UP-09`, `UP-12`, `UP-03`, `UP-01` | `UJ-16.S43`, `UJ-16.S44`, `UJ-16.E35`, `UJ-16.E36`, `UJ-14.S36`, `UJ-02.S108` |
 | `REQ-CUST-ACAD-050` | MUST | Travel time between sites | `UP-09`, `UP-12`, `UP-03`, `UP-04` | `UJ-17.S87`, `UJ-17.E71`, `UJ-15.S45`, `UJ-15.E31`, `UJ-14.E30` |
 | `REQ-CUST-ACAD-051` | MUST | Evaluation per level and offering feedback (*Rückmeldung*) | `UP-09`, `UP-12`, `UP-04` | `UJ-17.S89`, `UJ-17.E73`, `UJ-16.S53`, `UJ-16.E42`, `UJ-16.E43`, `UJ-15.S68`, `UJ-16.S77`, `UJ-17.S108`, `UJ-17.S109`, `UJ-16.E60`, `UJ-17.E118`, `UJ-02.S18` |
 | `REQ-CUST-ACAD-052` | MUST | Year summary of an offering (*Jahreszusammenfassung*) | `UP-04`, `UP-01` | `UJ-16.S54`, `UJ-16.E44`, `UJ-02.S18`, `UJ-02.S85` |

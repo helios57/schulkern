@@ -38,10 +38,13 @@ export class EpochsApi {
     );
   }
 
-  /** The epochs of the year and the offerings of one ("" for the one offered in next). */
+  /**
+   * The epochs of the year and every offering of one ("" for the one offered in next) the caller sees, with the grids her level and site
+   * stand for: the page opens on them, and its search finds the others too (issue #428).
+   */
   listEpochOfferings(epochId: string): Promise<ListEpochOfferingsResponse> {
     return firstValueFrom(
-      this.transport.request(this.service, this.service.methods.listEpochOfferings, { epochId, applyScope: true }),
+      this.transport.request(this.service, this.service.methods.listEpochOfferings, { epochId, applyScope: false }),
     );
   }
 
