@@ -40,24 +40,25 @@ test.describe('UJ-11 the exit of a staff member', () => {
     shot,
   }) => {
     const w: CoachWorld = await coachWorld(server, mail, newPage, { mirjam: true });
-    await lukasHasMia(w.office, server);
     const petra = await newPage();
-    await signIn(petra, server, mail, PETRA.email);
-    await renewFactor(w.office, server, 'karin', karin.email);
-
-    // Before anything is saved the form says what goes to Petra, what ends and what stays.
-    await openStaffPage(w.office, lukas.name);
-    await w.office.getByTestId('people.exit.open').click();
-    await expect(w.office.getByTestId('people.exit.form.title')).toBeFocused();
-    await fillExit(w.office, LAST_DAY, PETRA.name);
-    await expect(w.office.getByTestId('people.exit.items')).toContainText(
-      'Klassenleitung 3./4. Klasse · 10 Coachees · ',
-    );
-    await expect(w.office.getByTestId('people.exit.items')).toContainText(/\d+ Angebote · \d+ Module/);
-    await expect(w.office.getByTestId('people.exit.ends')).toContainText('Rolle: Lehrperson');
-    await expect(w.office.getByTestId('people.exit.stays')).toContainText('Elternteil von Mia Meier');
-    await w.office.getByTestId('people.exit.message').fill(THANKS);
-    await shot('UJ-11.S4', 'PersonDetail', w.office);
+    // Before anything is saved the form says what goes to Petra, what ends and what stays; she signs in meanwhile, nobody is told yet.
+    const fillIn = async () => {
+      await lukasHasMia(w.office, server);
+      await renewFactor(w.office, server, 'karin', karin.email);
+      await openStaffPage(w.office, lukas.name);
+      await w.office.getByTestId('people.exit.open').click();
+      await expect(w.office.getByTestId('people.exit.form.title')).toBeFocused();
+      await fillExit(w.office, LAST_DAY, PETRA.name);
+      await expect(w.office.getByTestId('people.exit.items')).toContainText(
+        'Klassenleitung 3./4. Klasse · 10 Coachees · ',
+      );
+      await expect(w.office.getByTestId('people.exit.items')).toContainText(/\d+ Angebote · \d+ Module/);
+      await expect(w.office.getByTestId('people.exit.ends')).toContainText('Rolle: Lehrperson');
+      await expect(w.office.getByTestId('people.exit.stays')).toContainText('Elternteil von Mia Meier');
+      await w.office.getByTestId('people.exit.message').fill(THANKS);
+      await shot('UJ-11.S4', 'PersonDetail', w.office);
+    };
+    await Promise.all([fillIn(), signIn(petra, server, mail, PETRA.email)]);
     await w.office.getByTestId('people.exit.save').click();
     await expect(w.office.getByTestId('people.exit.planned.text')).toHaveText(
       `${LAST_DAY}, 23:59 · Nachfolge ${PETRA.name}. Bis dahin arbeitet ${lukas.name} wie bisher.`,
@@ -82,14 +83,13 @@ test.describe('UJ-11 the exit of a staff member', () => {
     await expect(w.lukas).toHaveURL('/login');
     await expect(mother.getByTestId('week.kid.coach')).toHaveText(PETRA.name);
     await expect(mother.getByTestId('week.kid.coach.new')).toHaveText(`Neu seit ${LAST_DAY}`);
-    await shot('UJ-11.S4', 'MyWeek', mother);
 
     // The successor reads what she took over; the family and the enrolled student of the new coach and the new teacher.
     const taken = await newestNotice(petra);
     await expect(taken).toContainText(`Übergabe von ${lukas.name}`);
     await expect(taken).toContainText(/Du übernimmst 1 Klassenleitung, 10 Coachees, \d+ Angebote und \d+ Module/);
     await expect(taken).toContainText(THANKS);
-    await shot('UJ-11.S4', 'Notifications', petra);
+    await Promise.all([shot('UJ-11.S4', 'MyWeek', mother), shot('UJ-11.S4', 'Notifications', petra)]);
     await mother.goto('/notifications');
     const entries = mother.getByTestId('notifications.entry');
     await expect(entries.filter({ hasText: `Coach von ${NORA.firstName}: ${lukas.name} → ${PETRA.name}` })).toHaveCount(
