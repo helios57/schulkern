@@ -72,6 +72,13 @@ export interface ChildrenChanged {
 export interface TeachingChanged {
 }
 
+/**
+ * The live event of a change to what the kitchen shows of a child: her name, from when to when she is at the school, a tag that a consent covers, or
+ * that there is a life-threatening allergy to ask about (scope "kitchen"). It carries nothing, neither the child nor what changed; the list is read again.
+ */
+export interface KitchenListChanged {
+}
+
 function createBaseListMyChildrenRequest(): ListMyChildrenRequest {
   return {};
 }
@@ -576,6 +583,58 @@ export const TeachingChanged: MessageFns<TeachingChanged> = {
   },
   fromPartial(_: DeepPartial<TeachingChanged>): TeachingChanged {
     const message = createBaseTeachingChanged();
+    return message;
+  },
+};
+
+function createBaseKitchenListChanged(): KitchenListChanged {
+  return {};
+}
+
+export const KitchenListChanged: MessageFns<KitchenListChanged> = {
+  encode(_: KitchenListChanged, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): KitchenListChanged {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseKitchenListChanged();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): KitchenListChanged {
+    return {};
+  },
+
+  toJSON(_: KitchenListChanged): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<KitchenListChanged>): KitchenListChanged {
+    return KitchenListChanged.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<KitchenListChanged>): KitchenListChanged {
+    const message = createBaseKitchenListChanged();
     return message;
   },
 };

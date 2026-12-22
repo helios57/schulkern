@@ -20,11 +20,13 @@ import { EventStream } from '../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../core/rpc/session.store';
 import { RetryKeys } from './retry-keys';
 
-/** The live events of the lunch: a child's lunch changed (her guardians, finance, the office), the count or the day changed (the
- * kitchen), the lunch settings were saved, and the school's, whose sites the lunch names (everyone). */
+/** The live events of the lunch: a child's lunch changed (her guardians, finance, the office), the count or the day changed, or what the list
+ * shows of a child, her tags too (the kitchen), the menu with its allergens, the lunch settings were saved, and the school's, whose sites the lunch names (everyone). */
 const EVENTS = [
   'schulkern.meals.v1.StudentMealsChanged',
   'schulkern.meals.v1.KitchenChanged',
+  'schulkern.core.v1.KitchenListChanged',
+  'schulkern.meals.v1.MenuChanged',
   'schulkern.meals.v1.MealSettingsChanged',
   SETTINGS_CHANGED,
 ];

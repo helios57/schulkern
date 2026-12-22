@@ -490,6 +490,52 @@ describe('the pages of the lunch', () => {
       expect(k.at('kitchen.notKept')).not.toBeNull();
     });
 
+    it('hears of everything the list shows: a meal, a tag, the menu with its allergens, the sites', async () => {
+      const heard = new Map<string, Subject<unknown>>();
+      const snapshots = new Subject<unknown>();
+      let total = 40;
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([]),
+          provideNgGoRpc(),
+          SessionStore,
+          {
+            provide: EventStream,
+            useValue: { of: (type: string) => heard.get(type) ?? heard.set(type, new Subject()).get(type)!, snapshots },
+          },
+          MealsApi,
+          KeptLists,
+        ],
+      });
+      Object.defineProperty(TestBed.inject(SessionStore), 'connected', { value: signal(true) });
+      const api = TestBed.inject(MealsApi);
+      const asked = vi.spyOn(api, 'kitchen').mockImplementation(async () =>
+        GetKitchenDayResponse.fromPartial({
+          day: day(17),
+          currentDay: day(17),
+          served: true,
+          totals: [{ menu: MealMenu.MEAL_MENU_VEGETARIAN, count: total }],
+        }),
+      );
+      const i18n = TestBed.inject(I18n);
+      await i18n.use('de-CH');
+      await i18n.register('meals', mealsDictionary);
+      const fixture = TestBed.createComponent(KitchenPage);
+      const shown = () =>
+        (fixture.nativeElement as HTMLElement).querySelector('[data-e2e="kitchen.total"]')?.textContent;
+      await vi.waitUntil(() => shown() === '40');
+      for (const type of [
+        'schulkern.meals.v1.KitchenChanged',
+        'schulkern.core.v1.KitchenListChanged',
+        'schulkern.meals.v1.MenuChanged',
+      ]) {
+        total++;
+        heard.get(type)!.next({});
+        await vi.waitUntil(() => shown() === String(total));
+      }
+      expect(asked).toHaveBeenCalledTimes(4);
+    });
+
     it('follows changes while another page is open, and keeps no list that it could not read again', async () => {
       const k = await setUp();
       k.warned.add(17).add(18);

@@ -214,10 +214,18 @@ func TestUpdateStudent_paths(t *testing.T) {
 	if n := s.count(`SELECT count(*) FROM admin_audit_log`); n != 0 {
 		t.Fatalf("an unchanged form wrote %d audit rows", n)
 	}
+	// The open list of the kitchen follows the name, and nothing the kitchen does not show (core/kitchen).
+	const kitchenHeard = `SELECT count(*) FROM domain_events WHERE type = 'schulkern.core.v1.KitchenListChanged' AND scopes = '{kitchen}' AND length(payload) = 0`
+	if n := s.count(kitchenHeard); n != 0 {
+		t.Fatalf("an unchanged form told the kitchen %d times", n)
+	}
 	fix := norahUpdate(2, "Nora", map[string]string{"first_name": "Pass"})
 	fix.Id, fix.Locale = nora, "fr-CH"
 	if _, err := s.svc.UpdateStudent(secretary, fix); err != nil {
 		t.Fatal(err)
+	}
+	if n := s.count(kitchenHeard); n != 1 {
+		t.Fatalf("a new name told the kitchen %d times", n)
 	}
 	// A second correction of the same field needs its reason and keeps the source's value.
 	again := norahUpdate(3, "Norà", map[string]string{"first_name": "Akzent"})

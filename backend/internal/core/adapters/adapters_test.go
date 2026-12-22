@@ -256,6 +256,11 @@ func TestRoster_dryRunAndCommit(t *testing.T) {
 	if n := s.num(`SELECT count(*) FROM background_jobs WHERE kind <> $1`, adapters.JobExpireFiles); n != jobs {
 		t.Errorf("%d jobs were queued", n-jobs)
 	}
+	// Classes and guardians are not on the kitchen's list.
+	const kitchenHeard = `SELECT count(*) FROM domain_events WHERE type = 'schulkern.core.v1.KitchenListChanged' AND scopes = '{kitchen}' AND length(payload) = 0`
+	if n := s.num(kitchenHeard); n != 0 {
+		t.Errorf("the kitchen heard of %d changes it does not show", n)
+	}
 	if n := s.num(`SELECT count(*) FROM domain_events WHERE type = 'schulkern.core.v1.PeopleChanged'`); n == 0 {
 		t.Error("the office's pages were not told")
 	}
@@ -305,6 +310,14 @@ func TestRoster_dryRunAndCommit(t *testing.T) {
 	}
 	if n := s.num(aboutPeople, second.GetId()); n != studentEvents {
 		t.Errorf("the second commit announced %d changed students", n-studentEvents)
+	}
+	// A name that the source changes is on the open list of the kitchen; the event names nobody.
+	if _, err := s.pool.Exec(ctx, `UPDATE students SET last_name = 'Anders' WHERE external_id = 'S-1011'`); err != nil {
+		t.Fatal(err)
+	}
+	s.apply(ctx, s.dryRun(ctx, students, staff).GetId())
+	if n := s.num(kitchenHeard); n != 1 {
+		t.Errorf("the kitchen heard %d times of one changed name", n)
 	}
 }
 

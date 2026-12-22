@@ -16,6 +16,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/contacts"
+	"github.com/helios57/schulkern/backend/internal/core/kitchen"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/crypto"
@@ -814,6 +815,13 @@ func (r *rosterRun) newStudent(in studentIn) error {
 func (r *rosterRun) knownStudent(in studentIn, st *student) error {
 	name := st.name()
 	changed := false
+	var seen kitchen.Seen
+	if r.write {
+		var err error
+		if seen, err = kitchen.See(r.ctx, r.tx, r.now, st.id); err != nil {
+			return err
+		}
+	}
 	if st.missing {
 		changed = true
 		r.change(name, in.externalID, "missing", "", "", corev1.RosterResult_ROSTER_RESULT_BACK, "")
@@ -870,6 +878,11 @@ func (r *rosterRun) knownStudent(in studentIn, st *student) error {
 			if err := people.SetEnrolment(r.ctx, r.tx, r.snap.today, st.id, in.grade, classID); err != nil {
 				return err
 			}
+		}
+	}
+	if r.write {
+		if err := seen.Tell(r.ctx, r.tx, r.now); err != nil {
+			return err
 		}
 	}
 	linked := len(r.report.Changes)

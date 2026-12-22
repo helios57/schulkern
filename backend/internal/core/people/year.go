@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/core/kitchen"
 )
 
 // YearMove is a school year whose first or last day changed: the days it had and those it has (To is exclusive), when and by whom.
@@ -78,6 +80,10 @@ func MoveYear(ctx context.Context, tx TxDB, m YearMove) error {
 	if len(held.Names) > 0 {
 		return held
 	}
+	seen, err := kitchen.See(ctx, tx, m.At, ids...)
+	if err != nil {
+		return err
+	}
 	if _, err := tx.Exec(ctx, `
 		UPDATE student_enrollments e SET active_period = `+FollowYear("e.active_period")+` FROM classes c
 		WHERE c.class_id = e.class_id AND c.academic_year_id = $1::uuid AND (lower(e.active_period) = $2::date OR upper(e.active_period) = $3::date)`, m.Args()...); err != nil {
@@ -93,6 +99,9 @@ func MoveYear(ctx context.Context, tx TxDB, m YearMove) error {
 				return fmt.Errorf("people: moving the levels of a year: %w", err)
 			}
 		}
+	}
+	if err := seen.Tell(ctx, tx, m.At); err != nil {
+		return err
 	}
 	return AnnounceLists(ctx, tx, m.At)
 }

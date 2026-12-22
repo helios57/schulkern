@@ -19,6 +19,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/consent"
 	"github.com/helios57/schulkern/backend/internal/core/diet"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
+	"github.com/helios57/schulkern/backend/internal/core/kitchen"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
@@ -175,7 +176,7 @@ func (s *Service) change(ctx context.Context, key, method, studentID string, out
 		if err := people.LockStudents(ctx, tx, []string{studentID}); err != nil {
 			return err
 		}
-		return do(tx, now, p, role)
+		return kitchen.Watch(ctx, tx, now, []string{studentID}, func() error { return do(tx, now, p, role) })
 	})
 	if errors.Is(err, errDenied) {
 		return s.refuse(ctx, p, studentID, fieldProfile, err)
@@ -291,6 +292,10 @@ func Withdraw(ctx context.Context, tx pgx.Tx, now time.Time, studentID, by strin
 	if err := people.LockStudents(ctx, tx, []string{studentID}); err != nil {
 		return false, err
 	}
+	before, err := kitchen.See(ctx, tx, now, studentID)
+	if err != nil {
+		return false, err
+	}
 	x, err := load(ctx, tx, duty.DayOf(now), studentID)
 	if err != nil {
 		return false, err
@@ -306,10 +311,16 @@ func Withdraw(ctx context.Context, tx pgx.Tx, now time.Time, studentID, by strin
 	if err := changed(ctx, tx, now, studentID, version); err != nil {
 		return false, err
 	}
-	if _, err := accesslog.Append(ctx, tx, e); err != nil || !x.lifeThreatening() {
+	if _, err := accesslog.Append(ctx, tx, e); err != nil {
 		return false, err
 	}
+	if !x.lifeThreatening() {
+		return false, before.Tell(ctx, tx, now)
+	}
 	if err := diet.OpenFlag(ctx, tx, now, studentID, ""); err != nil {
+		return false, err
+	}
+	if err := before.Tell(ctx, tx, now); err != nil {
 		return false, err
 	}
 	e.Action, e.Fields, e.Purpose, e.Reason = accesslog.Create, []string{fieldFlag}, purposeVital, ""

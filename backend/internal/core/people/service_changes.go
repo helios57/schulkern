@@ -16,6 +16,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/kitchen"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
@@ -105,6 +106,10 @@ func (s *Service) UpdateStudent(ctx context.Context, req *corev1.UpdateStudentRe
 		if err != nil {
 			return err
 		}
+		seen, err := kitchen.See(ctx, tx, now, req.GetId())
+		if err != nil {
+			return err
+		}
 		changed, err := UpdateStudent(ctx, tx, now, actorOf(p), req.GetId(), StudentChange{
 			FirstName: req.GetFirstName(), LastName: req.GetLastName(), BirthDate: birth, Email: req.GetEmail(),
 			Locale: i18n.Locale(req.GetLocale()), Reasons: req.GetReasons(),
@@ -147,6 +152,9 @@ func (s *Service) UpdateStudent(ctx context.Context, req *corev1.UpdateStudentRe
 		if err := s.hooks.ReportTextsChanged(ctx, tx, now, texts); err != nil {
 			return err
 		}
+		if err := seen.Tell(ctx, tx, now); err != nil {
+			return err
+		}
 		switch {
 		case changed:
 			return s.studentChanged(ctx, tx, now, req.GetId())
@@ -176,10 +184,17 @@ func (s *Service) RemoveCorrection(ctx context.Context, req *corev1.RemoveCorrec
 		if err != nil {
 			return err
 		}
+		seen, err := kitchen.See(ctx, tx, now, req.GetId())
+		if err != nil {
+			return err
+		}
 		if err := RemoveCorrection(ctx, tx, now, actorOf(p), req.GetId(), req.GetField()); err != nil {
 			return err
 		}
 		if err := s.hooks.ReportTextsChanged(ctx, tx, now, texts); err != nil {
+			return err
+		}
+		if err := seen.Tell(ctx, tx, now); err != nil {
 			return err
 		}
 		return s.studentChanged(ctx, tx, now, req.GetId())

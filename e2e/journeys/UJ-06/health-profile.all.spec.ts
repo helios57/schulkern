@@ -65,6 +65,9 @@ test.describe('UJ-06 health data and the kitchen', () => {
       'Ohne deine Einwilligung speichert die Schule keine Allergien, Notfallhinweise oder Notizen zu Leo.',
     );
 
+    // The list of the day Leo eats is open in the kitchen from here on; nobody loads it again.
+    const kitchen = await leoEats(page, server, newPage);
+    await expect(kitchen.getByTestId('kitchen.tag')).toHaveCount(0);
     await page.getByTestId('health.consent.give').click();
     await expect(page.getByTestId('health.consent.state')).toHaveText('Erteilt');
     await expect(page.getByTestId('health.consent.meta')).toHaveText('erteilt am 11.01.2027 von Mirjam Keller');
@@ -108,7 +111,6 @@ test.describe('UJ-06 health data and the kitchen', () => {
     await shot('UJ-06.S1', 'HealthProfile');
 
     // The kitchen reads the allergy alone, on the day Leo eats at school.
-    const kitchen = await leoEats(page, server, newPage);
     await expect(kitchen.getByTestId('kitchen.tag')).toHaveText('Erdnüsse');
     await expect(kitchen.getByTestId('shell.main')).not.toContainText('EpiPen');
     await expect(kitchen.getByTestId('shell.main')).not.toContainText('Kinderallergologe');
@@ -203,9 +205,7 @@ test.describe('UJ-06 health data and the kitchen', () => {
     await expect(teacher.getByTestId('shell.main')).not.toContainText('Erdnüsse');
     await expect(teacher.getByTestId('card.contact.name')).toHaveText(['Mirjam Keller']);
     await shot('UJ-06.E5', 'EmergencyCard', teacher);
-    // The kitchen knows that there is one to ask about, no longer which.
-    await kitchen.reload();
-    await kitchen.getByTestId('kitchen.after').click();
+    // The kitchen knows that there is one to ask about, no longer which: live on its open list.
     await expect(kitchen.getByTestId('kitchen.askParents')).toHaveText('Lebensbedrohliche Allergie: Eltern fragen');
     await expect(kitchen.getByTestId('kitchen.tag')).toHaveCount(0);
     await shot('UJ-06.E5', 'Kitchen', kitchen);
@@ -238,8 +238,6 @@ test.describe('UJ-06 health data and the kitchen', () => {
     // The flag goes live everywhere, and Mirjam gets a notice.
     await expect(teacher.getByTestId('card.nothing')).toHaveText('Es sind keine Gesundheitsangaben da.');
     await expect(page.getByTestId('health.flag.gone')).toContainText('nach dem Gespräch mit dir entfernt');
-    await kitchen.reload();
-    await kitchen.getByTestId('kitchen.after').click();
     await expect(kitchen.getByTestId('kitchen.guest').filter({ hasText: 'Leo' })).toBeVisible();
     await expect(kitchen.getByTestId('kitchen.askParents')).toHaveCount(0);
     await page.goto('/notifications');

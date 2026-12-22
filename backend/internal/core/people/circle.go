@@ -23,7 +23,11 @@ type Custodian struct {
 // calls "the guardians with custody" about where a child is or what happened to her reads them here, so a restriction has one place to act.
 func CustodiansOf(ctx context.Context, db Querier, day time.Time, studentID string) ([]Custodian, error) {
 	all, err := CustodiansOfEach(ctx, db, day, []string{studentID})
-	return all[studentID], err
+	// There is at most one key: the ID as the database spells it, which may not be the caller's spelling.
+	for _, custodians := range all {
+		return custodians, err
+	}
+	return nil, err
 }
 
 // CustodiansOfEach is CustodiansOf for several students at once, by student.

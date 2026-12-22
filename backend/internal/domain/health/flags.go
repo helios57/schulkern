@@ -13,6 +13,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/accesslog"
 	"github.com/helios57/schulkern/backend/internal/core/diet"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
+	"github.com/helios57/schulkern/backend/internal/core/kitchen"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	healthv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/health/v1"
@@ -97,7 +98,7 @@ func (s *Service) CloseSafetyFlag(ctx context.Context, req *healthv1.CloseSafety
 		if !req.GetTalked() {
 			return status.Error(codes.FailedPrecondition, "talk_required")
 		}
-		if err := diet.CloseFlag(ctx, tx, now, student, p.UserID, false); err != nil {
+		if err := kitchen.Watch(ctx, tx, now, []string{student}, func() error { return diet.CloseFlag(ctx, tx, now, student, p.UserID, false) }); err != nil {
 			return err
 		}
 		if err := tellFlagClosed(ctx, tx, now, p.UserID, student, revokedBy); err != nil {

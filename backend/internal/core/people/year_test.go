@@ -76,6 +76,9 @@ func TestMoveYear(t *testing.T) {
 			t.Errorf("%s:\n got %s\nwant %s", c.what, got, c.want)
 		}
 	}
+	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = 'schulkern.core.v1.KitchenListChanged'`); n == 0 {
+		t.Error("the kitchen's list does not follow the days of the year")
+	}
 	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = 'schulkern.core.v1.ContactListsChanged'`); n != 4 {
 		t.Errorf("%d live events", n)
 	}

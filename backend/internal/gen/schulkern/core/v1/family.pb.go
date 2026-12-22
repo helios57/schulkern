@@ -321,6 +321,44 @@ func (*TeachingChanged) Descriptor() ([]byte, []int) {
 	return file_schulkern_core_v1_family_proto_rawDescGZIP(), []int{4}
 }
 
+// The live event of a change to what the kitchen shows of a child: her name, from when to when she is at the school, a tag that a consent covers, or
+// that there is a life-threatening allergy to ask about (scope "kitchen"). It carries nothing, neither the child nor what changed; the list is read again.
+type KitchenListChanged struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *KitchenListChanged) Reset() {
+	*x = KitchenListChanged{}
+	mi := &file_schulkern_core_v1_family_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *KitchenListChanged) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*KitchenListChanged) ProtoMessage() {}
+
+func (x *KitchenListChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_family_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use KitchenListChanged.ProtoReflect.Descriptor instead.
+func (*KitchenListChanged) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_family_proto_rawDescGZIP(), []int{5}
+}
+
 var File_schulkern_core_v1_family_proto protoreflect.FileDescriptor
 
 const file_schulkern_core_v1_family_proto_rawDesc = "" +
@@ -348,7 +386,8 @@ const file_schulkern_core_v1_family_proto_rawDesc = "" +
 	"coachSince\x12\x18\n" +
 	"\acustody\x18\v \x01(\bR\acustody\"\x11\n" +
 	"\x0fChildrenChanged\"\x11\n" +
-	"\x0fTeachingChanged2v\n" +
+	"\x0fTeachingChanged\"\x14\n" +
+	"\x12KitchenListChanged2v\n" +
 	"\rFamilyService\x12e\n" +
 	"\x0eListMyChildren\x12(.schulkern.core.v1.ListMyChildrenRequest\x1a).schulkern.core.v1.ListMyChildrenResponseBMZKgithub.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1b\x06proto3"
 
@@ -364,18 +403,19 @@ func file_schulkern_core_v1_family_proto_rawDescGZIP() []byte {
 	return file_schulkern_core_v1_family_proto_rawDescData
 }
 
-var file_schulkern_core_v1_family_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_schulkern_core_v1_family_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_schulkern_core_v1_family_proto_goTypes = []any{
 	(*ListMyChildrenRequest)(nil),  // 0: schulkern.core.v1.ListMyChildrenRequest
 	(*ListMyChildrenResponse)(nil), // 1: schulkern.core.v1.ListMyChildrenResponse
 	(*MyChild)(nil),                // 2: schulkern.core.v1.MyChild
 	(*ChildrenChanged)(nil),        // 3: schulkern.core.v1.ChildrenChanged
 	(*TeachingChanged)(nil),        // 4: schulkern.core.v1.TeachingChanged
-	(*v1.LocalDate)(nil),           // 5: schulkern.common.v1.LocalDate
+	(*KitchenListChanged)(nil),     // 5: schulkern.core.v1.KitchenListChanged
+	(*v1.LocalDate)(nil),           // 6: schulkern.common.v1.LocalDate
 }
 var file_schulkern_core_v1_family_proto_depIdxs = []int32{
 	2, // 0: schulkern.core.v1.ListMyChildrenResponse.children:type_name -> schulkern.core.v1.MyChild
-	5, // 1: schulkern.core.v1.MyChild.coach_since:type_name -> schulkern.common.v1.LocalDate
+	6, // 1: schulkern.core.v1.MyChild.coach_since:type_name -> schulkern.common.v1.LocalDate
 	0, // 2: schulkern.core.v1.FamilyService.ListMyChildren:input_type -> schulkern.core.v1.ListMyChildrenRequest
 	1, // 3: schulkern.core.v1.FamilyService.ListMyChildren:output_type -> schulkern.core.v1.ListMyChildrenResponse
 	3, // [3:4] is the sub-list for method output_type
@@ -396,7 +436,7 @@ func file_schulkern_core_v1_family_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_core_v1_family_proto_rawDesc), len(file_schulkern_core_v1_family_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
