@@ -19,6 +19,12 @@ const conferences = viewIs((role) => tabsOf(role).some((t) => t.path === 'confer
 
 /** *Post* under /post (feature comm; boards Announcements, AnnouncementEdit, AnnouncementDetail, Conferences, PhoneList). */
 export const commRoutes: Routes = [
+  // Where a notice about one's own child leads, also from a view that has no *Post*.
+  {
+    path: 'conferences/children',
+    canActivate: [asGuardian('/post/conferences')],
+    loadComponent: () => import('./family-conferences.page').then((m) => m.FamilyConferencesPage),
+  },
   {
     path: '',
     canMatch: [postOnly],
@@ -41,12 +47,6 @@ export const commRoutes: Routes = [
         loadComponent: () => import('./edit.page').then((m) => m.AnnouncementEditPage),
       },
       { path: 'announcements/:id', loadComponent: () => import('./detail.page').then((m) => m.AnnouncementPage) },
-      // Where a notice about one's own child leads.
-      {
-        path: 'conferences/children',
-        canActivate: [asGuardian('/post/conferences')],
-        loadComponent: () => import('./family-conferences.page').then((m) => m.FamilyConferencesPage),
-      },
       {
         path: 'conferences',
         canMatch: [viewIs(staffView)],

@@ -377,7 +377,5 @@
   "api.keys.empty": "Noch niemand hat einen API-Schlüssel erstellt.",
   "api.keys.failed": "Die Schlüssel lassen sich gerade nicht laden.",
   "api.revokeQuestion": "Schlüssel «{name}» von {owner} widerrufen? Die Person erhält eine Mitteilung und eine E-Mail.",
-  "tw.coaching.mark": "Coaching wählbar",
-  "loadNew": "Neuen Stand laden",
-  "toEntry": "Zur Eingabe"
+  "tw.coaching.mark": "Coaching wählbar"
 }

@@ -14,7 +14,7 @@ import { Allergen } from '../../../gen/schulkern/meals/v1/meals';
 import { MenuDish, MenuWeek } from '../../../gen/schulkern/meals/v1/menu';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { I18n } from '../../core/i18n/i18n';
-import { value } from '../../core/people/labels';
+import { numericDate, value } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
 import { SaveNote } from '../../core/settings/save-note';
 import { Unsaved } from '../../core/unsaved';
@@ -97,6 +97,9 @@ export class MenuPage {
     try {
       const week = await this.api.week(day);
       if (n !== this.asked || this.typed()) return;
+      // Read before a save that has answered since: the page holds the newer state.
+      const shown = this.week();
+      if (shown && sameWeek(shown, week) && week.version < shown.version) return;
       this.week.set(week);
       this.failed.set(false);
     } catch {
@@ -199,6 +202,8 @@ export class MenuPage {
     try {
       const sent = this.typed();
       const saved = await this.api.saveWeek(week.monday!, sent ?? week.dishes, publish, week.version);
+      // She went on to another week meanwhile: that one stays.
+      if (!sameWeek(this.week(), saved)) return;
       this.week.set(saved);
       // What was typed while the save ran stays and is saved next, on the version that is stored now.
       if (this.typed() !== sent) return;
@@ -206,6 +211,7 @@ export class MenuPage {
       this.picking.set('');
       this.note.set(this.i18n.t(publish ? 'meals.menuplan.publishedNote' : 'meals.set.saved'));
     } catch (error) {
+      if (!sameWeek(this.week(), week)) return;
       this.stale.set(error instanceof GrpcError && error.code === GrpcStatus.ABORTED);
       this.error.set(this.i18n.t(this.stale() ? 'meals.set.error.stale' : 'meals.error.failed'));
     } finally {
@@ -237,4 +243,8 @@ export class MenuPage {
   protected contents(dish: MenuDish): string {
     return allergensText(this.i18n, dish);
   }
+}
+
+function sameWeek(a: MenuWeek | undefined, b: MenuWeek): boolean {
+  return numericDate(a?.monday) === numericDate(b.monday);
 }

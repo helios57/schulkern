@@ -1,5 +1,5 @@
 // Locale gate (ADR-15): every dictionary exists in all four locales with the same keys, no empty
-// text, the same placeholders, and de-CH without the sharp s.
+// text, no key twice, the same placeholders, and de-CH without the sharp s.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,7 +29,16 @@ for (const feature of [...features].sort()) {
   for (const locale of LOCALES) {
     const path = join(base, locale, feature);
     if (!existsSync(path)) problems.push(`${locale}/${feature}: missing`);
-    else dictionaries[locale] = JSON.parse(readFileSync(path, 'utf8'));
+    else {
+      const text = readFileSync(path, 'utf8');
+      dictionaries[locale] = JSON.parse(text);
+      // JSON.parse keeps the last of two equal keys without a word. A dictionary is flat, so every key stands at the start of its line.
+      const seen = new Set();
+      for (const [, key] of text.matchAll(/^\s*"([^"]+)"\s*:/gm)) {
+        if (seen.has(key)) problems.push(`${locale}/${feature}: key "${key}" stands twice`);
+        seen.add(key);
+      }
+    }
   }
   const reference = dictionaries['de-CH'] ?? {};
   keys += Object.keys(reference).length;

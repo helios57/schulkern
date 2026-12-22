@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -17,6 +18,7 @@ import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import { GetCoachStatisticsResponse, ReportState } from '../../../../gen/schulkern/epochs/v1/reports';
 import { I18n } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
+import { Unsaved } from '../../../core/unsaved';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { PrintButton } from '../exports/print-button';
@@ -72,6 +74,7 @@ export class CoachReportsPage {
   private readonly panel = viewChild(CoacheeReport);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly unsaved = inject(Unsaved);
   /** The question whether an unsaved remark may go; it answers whoever asked. */
   protected readonly asking = signal<((leave: boolean) => void) | undefined>(undefined);
   /** Counts the requests, so a slow answer never replaces a newer one. */
@@ -119,6 +122,14 @@ export class CoachReportsPage {
   protected readonly allPdf = (): Promise<ExportFile> => this.api.allPdf(this.coachId(), this.epochId(), this.year());
 
   constructor() {
+    // Signing out and another view of the person ask too. Who leaves closes the coachee, so the guard of the route does not ask again.
+    inject(DestroyRef).onDestroy(
+      this.unsaved.watch(async () => {
+        const go = await this.mayLeave();
+        if (go) this.opened.set('');
+        return go;
+      }),
+    );
     const query = inject(ActivatedRoute).snapshot.queryParamMap;
     this.epoch.set(query.get('epoch') ?? '');
     this.coach.set(query.get('coach') ?? '');
@@ -132,7 +143,7 @@ export class CoachReportsPage {
 
   /** Resolves to true when nothing typed is lost, or the person says that it may be; the route asks too, before it is left. */
   mayLeave(): Promise<boolean> {
-    if (!this.panel()?.dirty()) return Promise.resolve(true);
+    if (!this.opened() || this.unsaved.released || !this.panel()?.dirty()) return Promise.resolve(true);
     this.asking()?.(false);
     return new Promise((resolve) => {
       this.asking.set((leave) => {

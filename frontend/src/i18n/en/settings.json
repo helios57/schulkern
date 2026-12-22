@@ -377,7 +377,5 @@
   "api.keys.empty": "Nobody has created an API key yet.",
   "api.keys.failed": "The keys cannot be loaded right now.",
   "api.revokeQuestion": "Revoke the key \"{name}\" of {owner}? The person gets a notification and an email.",
-  "tw.coaching.mark": "Coaching selectable",
-  "loadNew": "Load the new state",
-  "toEntry": "Go to the entry"
+  "tw.coaching.mark": "Coaching selectable"
 }

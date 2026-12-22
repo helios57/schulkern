@@ -303,6 +303,9 @@ func TestAPI_everyRPCTimesEveryPersonaAsOverTheSocket(t *testing.T) {
 				}
 			}
 			a := h.api(p.key, m, `{}`)
+			if a.Code == "UNIMPLEMENTED" {
+				t.Fatalf("%s is not served: every feature must be on, or the comparison says nothing about it", m)
+			}
 			// The API marks a refusal of authz with its own reason; a refusal of a service has another.
 			apiDenied := a.Status == http.StatusForbidden && a.Reason == "permission_denied"
 			if desc.IsStreamingServer() || desc.IsStreamingClient() {

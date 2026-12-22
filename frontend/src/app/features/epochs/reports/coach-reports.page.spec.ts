@@ -10,6 +10,7 @@ import {
 } from '../../../../gen/schulkern/epochs/v1/reports';
 import { I18n } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
+import { Unsaved } from '../../../core/unsaved';
 import { epochsDictionary } from '../epochs.i18n';
 import { CoachReportsPage } from './coach-reports.page';
 import { ReportsApi } from './reports.api';
@@ -111,6 +112,30 @@ describe('the statistics of a coach', () => {
     expect(p.text('cr.detail.name')).toBe('Jonas Flury');
     await p.click('cr.back');
     expect(document.activeElement).toBe(p.all('cr.row.name')[1]);
+  });
+
+  it('asks once when the person signs out or changes her view, and never holds a session that has ended', async () => {
+    const p = await page();
+    const unsaved = TestBed.inject(Unsaved);
+    await p.click('cr.row.name');
+    await p.type('Ein Satz');
+    const staying = unsaved.mayLeave();
+    await p.settle();
+    await p.click('cr.ask.stay');
+    expect(await staying).toBe(false);
+    expect((p.at('cr.remark') as HTMLTextAreaElement).value).toBe('Ein Satz');
+    const going = unsaved.mayLeave();
+    await p.settle();
+    await p.click('cr.ask.leave');
+    expect(await going).toBe(true);
+    // The guard of the route follows at once.
+    expect(await p.leave()).toBe(true);
+    expect(p.at('cr.ask')).toBeUndefined();
+    await p.settle();
+    await p.click('cr.row.name');
+    await p.type('Noch ein Satz');
+    unsaved.release();
+    expect(await p.leave()).toBe(true);
   });
 
   it('asks before a typed remark goes: another coachee, a period, the school and another page', async () => {

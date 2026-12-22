@@ -331,6 +331,11 @@ must_pass "locale-parity" node "$T/ci/check-locales.mjs"
 grep -v '"start.lead"' "$ORIG/frontend/src/i18n/fr-CH/shell.json" > "$T/frontend/src/i18n/fr-CH/shell.json"
 must_fail "a key missing in fr-CH" 'fr-CH/shell\.json: key "start[.]lead" is missing' node "$T/ci/check-locales.mjs"
 restore frontend/src/i18n/fr-CH/shell.json
+for locale in de-CH fr-CH it-CH en; do
+  sed '/"start.lead"/{p;}' "$ORIG/frontend/src/i18n/$locale/shell.json" > "$T/frontend/src/i18n/$locale/shell.json"
+done
+must_fail "a key that stands twice in every dictionary" 'it-CH/shell\.json: key "start[.]lead" stands twice' node "$T/ci/check-locales.mjs"
+restore frontend/src/i18n/de-CH/shell.json frontend/src/i18n/fr-CH/shell.json frontend/src/i18n/it-CH/shell.json frontend/src/i18n/en/shell.json
 for locale in de-CH fr-CH it-CH en; do echo '{ "title": "Extra" }' > "$T/frontend/src/i18n/$locale/extra.json"; done
 must_fail "a dictionary the typed keys do not know" 'de-CH/extra\.json: not listed in .*keys\.ts' node "$T/ci/check-locales.mjs"
 restore frontend/src/i18n/de-CH/extra.json frontend/src/i18n/fr-CH/extra.json frontend/src/i18n/it-CH/extra.json frontend/src/i18n/en/extra.json

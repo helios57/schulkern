@@ -418,6 +418,29 @@ describe('the pages of the lunch', () => {
     expect(at('menu.note')!.textContent).toContain('Gespeichert');
   });
 
+  it('stays on the week the kitchen went on to while a save was under way', async () => {
+    const week = (d?: { day: number }) =>
+      Promise.resolve(
+        MenuWeek.fromPartial({ monday: day(d?.day ?? 16), days: [day((d?.day ?? 16) + 1)], version: 1n }),
+      );
+    let arrive = () => {};
+    const saveWeek = () =>
+      new Promise<MenuWeek>((resolve) => {
+        arrive = () =>
+          resolve(MenuWeek.fromPartial({ monday: day(16), days: [day(17)], published: true, version: 2n }));
+      });
+    const { at, press, settle } = await render(MenuPage, MenuApi, fakeMenu({ week, saveWeek }));
+    TestBed.inject(SessionStore).me.set({ roles: [Role.ROLE_KITCHEN_STAFF], features: [] } as never);
+    await settle();
+    await press('menu.publish');
+    await press('menu.after');
+    expect(at('menu.week')!.textContent).toContain('23.11.');
+    arrive();
+    await settle();
+    expect(at('menu.week')!.textContent).toContain('23.11.');
+    expect(at('menu.note')?.textContent ?? '').toBe('');
+  });
+
   it('never shows an older answer over a newer one', async () => {
     const waiting: ((d: GetFamilyMealsResponse) => void)[] = [];
     const changes = signal(0);

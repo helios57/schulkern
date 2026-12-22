@@ -377,7 +377,5 @@
   "api.keys.empty": "Personne n’a encore créé de clé API.",
   "api.keys.failed": "Les clés ne peuvent pas être chargées pour le moment.",
   "api.revokeQuestion": "Révoquer la clé « {name} » de {owner} ? La personne reçoit une notification et un e-mail.",
-  "tw.coaching.mark": "Coaching possible",
-  "loadNew": "Charger le nouvel état",
-  "toEntry": "Aller à la saisie"
+  "tw.coaching.mark": "Coaching possible"
 }
