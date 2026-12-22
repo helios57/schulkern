@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, NavigationError, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import feedbackCss from '../../../styles/feedback.css' with { loader: 'file' };
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
@@ -122,6 +122,9 @@ export class Shell {
   /** When her session has ended, nothing of hers stands here any more, whether or not the sign-in page can be loaded. */
   protected readonly sessionEnd = inject(SessionEnd);
   private readonly navigation = inject(NavigationNote);
+  private readonly ready = inject(OfflineReady);
+  /** The pages of the signed-in area. */
+  private readonly pages = inject(ActivatedRoute).routeConfig?.children ?? [];
   private readonly moreButton = viewChild<ElementRef<HTMLButtonElement>>('moreButton');
   /** The address of the open page without its query, for *Mehr*. */
   private readonly address = signal('');
@@ -130,12 +133,10 @@ export class Shell {
     // A new page starts at the top of the content and takes the keyboard focus (so the arrow and page
     // keys scroll it, also after a reload or a deep link: the first navigation counts); a change of query parameters only (search, filters) keeps scroll and focus, and a
     // list that needs its place restores .sk-main.scrollTop itself (FRONTEND-AND-UX).
-    const ready = inject(OfflineReady);
-    const pages = inject(ActivatedRoute).routeConfig?.children ?? [];
     const navigated = this.router.events.subscribe((event) => {
       if (!(event instanceof NavigationEnd)) return;
       // The sign-in page too: whoever signs out without a network gets to it.
-      void ready.load([...pages, ...this.router.config]);
+      void this.ready.load([...this.pages, ...this.router.config]);
       const address = event.urlAfterRedirects.split(/[?#]/)[0];
       this.address.set(address);
       // The start page of another view is another page at the same address (UJ-11.S5).
@@ -385,10 +386,17 @@ export class Shell {
    */
   protected async choose(role: Role): Promise<void> {
     this.closeMenu();
-    if (role === this.session.view() || !(await this.unsaved.mayLeave())) return;
+    if (role === this.session.view()) return;
+    const address = this.router.url.split(/[?#]/)[0]!;
+    try {
+      // First the page, then the question: what is typed is not given up for a page that does not open.
+      await this.ready.loadPage(this.pages, address, role);
+    } catch (error) {
+      return this.navigation.failed(new NavigationError(0, address, error));
+    }
+    if (!(await this.unsaved.mayLeave())) return;
     const info: ViewChosen = { viewBefore: this.session.view() };
     this.session.choose(role);
-    const address = this.router.url.split(/[?#]/)[0]!;
     await this.router.navigateByUrl(address, { onSameUrlNavigation: 'reload', info });
   }
 

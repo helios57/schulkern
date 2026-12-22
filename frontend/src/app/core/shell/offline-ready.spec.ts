@@ -84,4 +84,41 @@ describe('OfflineReady', () => {
     expect(loaded).toEqual(['cards']);
     delete (navigator as { connection?: unknown }).connection;
   });
+
+  it('loads the page an address has in another view, and fails when a part of it does not come', async () => {
+    const { loaded, load, ready } = setUp();
+    const of = (role: number) =>
+      Object.assign(() => Promise.reject(new Error('it would switch her')), { fits: (r: number) => r === role });
+    const page = (name: string, more: Route = {}): Route => ({ path: '', loadComponent: load(name), ...more });
+    const pages: Routes = [
+      { path: '', pathMatch: 'full', canMatch: [of(3)], redirectTo: 'overview' },
+      page('start', { pathMatch: 'full' }),
+      { path: 'overview', loadComponent: load('overview') },
+      {
+        path: 'meals',
+        resolve: { texts: load('texts') },
+        loadChildren: () =>
+          Promise.resolve([
+            page('family', { canMatch: [of(1)] }),
+            page('office', { canMatch: [of(2)] }),
+            { path: ':id', loadComponent: load('student') },
+            { path: '**', redirectTo: '/' },
+          ]),
+      },
+      { path: 'gone', loadComponent: () => Promise.reject(new Error('gone')) },
+      { path: '**', redirectTo: '' },
+    ];
+    const at = async (address: string, view: number) => {
+      loaded.length = 0;
+      await ready.loadPage(pages, address, view);
+      return [...loaded];
+    };
+    expect(await at('/meals', 1)).toEqual(['texts', 'family']);
+    expect(await at('/meals', 2)).toEqual(['texts', 'office']);
+    expect(await at('/meals/leo', 2)).toEqual(['texts', 'student']);
+    // No page there in this view: the start page follows, or what stands for it.
+    expect(await at('/meals', 4)).toEqual(['texts', 'start']);
+    expect(await at('/nothing', 3)).toEqual(['overview']);
+    await expect(ready.loadPage(pages, '/gone', 1)).rejects.toThrow('gone');
+  });
 });

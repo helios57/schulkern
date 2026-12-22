@@ -1,6 +1,6 @@
 import { setOwnGradeLabels } from '../school';
 import { Injectable, inject, signal } from '@angular/core';
-import { PageOwner } from '../page-owner';
+import { PageOwner, SERVER_WAIT_MS } from '../page-owner';
 import { SessionEnd } from '../session-end';
 
 /** The server's answer to a request for a sign-in link. It is the same for every address. */
@@ -48,7 +48,7 @@ export function homeOf(person: Person): string {
 }
 
 /** How long someone who can move on without the answer waits for the check of her session. */
-export const SESSION_WAIT_MS = 3000;
+export const SESSION_WAIT_MS = SERVER_WAIT_MS;
 
 /** A sign-in method step 2 of an invitation offers. */
 export type SignInMethod = 'LINK' | 'GOOGLE' | 'MICROSOFT' | 'PASSKEY' | 'PASSWORD';
@@ -242,9 +242,12 @@ export class AuthService {
    * cookie renews it once (POST /auth/refresh).
    */
   async session(limitMs?: number): Promise<Person | null> {
+    const over = this.sessionEnd.ended;
     let response = await this.ask('/auth/session', 'GET', limitMs);
     if (response.status === 401) response = await this.ask('/auth/refresh', 'POST', limitMs);
     const person = response.status === 401 ? null : await this.json<Person>(response);
+    // She signed out while the question was on its way: the answer is about a session that is over.
+    if (this.owner.signOutDue || (this.sessionEnd.ended && !over)) return null;
     this.deviceEnded.set(person === null && (await this.problem(response)).startsWith('device_'));
     await this.owner.mine(person?.id);
     this.owner.claim(person?.id, person?.name);
@@ -510,7 +513,7 @@ export class AuthService {
    */
   movesOn(state: SessionState): boolean {
     const person = this.person();
-    return !!person && !this.sessionEnd.ended && !person.idle_minutes && (person.state ?? 'FULL') === state;
+    return !!person && !this.sessionEnd.ended && !this.owner.signOutDue && !person.idle_minutes && (person.state ?? 'FULL') === state;
   }
 
   /** The JSON of a good answer; AuthError UNAVAILABLE for any other. */

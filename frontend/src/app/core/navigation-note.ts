@@ -48,7 +48,7 @@ export class NavigationNote {
   /** *Nochmals öffnen*: with a full load, once nothing typed is lost with it. */
   async again(page: NotOpenedPage): Promise<void> {
     if (page.why === 'offline' && this.offline()) await this.goTo(page.to);
-    else if (await this.unsaved.mayLeave()) this.document.location.assign(page.to);
+    else if (await this.mayLoad()) this.document.location.assign(page.to);
   }
 
   failed(event: NavigationError): void {
@@ -76,7 +76,12 @@ export class NavigationNote {
     if (!own || index.includes(own) || this.note() !== page) return;
     const asked: NotOpenedPage = { ...page, why: 'version' };
     this.note.set(asked);
-    if ((await this.unsaved.mayLeave()) && this.note() === asked) this.document.location.assign(page.to);
+    if ((await this.mayLoad()) && this.note() === asked) this.document.location.assign(page.to);
+  }
+
+  /** A full load loses what is typed, and what waits to be sent (core/offline-vault): both are asked for first. */
+  private async mayLoad(): Promise<boolean> {
+    return (await this.unsaved.mayLeave()) && (await this.sessionEnd.mayLose());
   }
 
   private offline(): boolean {

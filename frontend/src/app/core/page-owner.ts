@@ -9,6 +9,9 @@ const NOTE_KEY = 'schulkern.other-account';
 /** Set while the server has not heard yet that somebody signed out here: the account. */
 const SIGN_OUT_KEY = 'schulkern.sign-out';
 
+/** How long somebody waits for a server that says nothing, where the page can go on without its answer. */
+export const SERVER_WAIT_MS = 3000;
+
 /** Rejects when the server has not begun its answer in time. */
 async function inTime(sent: Promise<unknown>, limitMs: number): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -44,17 +47,31 @@ export class PageOwner {
   private owner = '';
   /** How she is called, for a question to somebody else. */
   private name = '';
-  /** See signOut(); also in the browser's storage, for the other tabs and the next page. */
+  /** See signOut(); used only where the browser has no storage for it. */
   private due: string | null = null;
   private leavingNow: Promise<Response> | undefined;
 
   constructor() {
     const back = () => {
-      if (this.dueSignOut() !== null) this.finishSignOut().catch(() => undefined);
+      if (this.signOutDue) this.finishSignOut().catch(() => undefined);
+    };
+    // She signs out in another tab: this one is over at once too, also without a network. What waits here stays for her.
+    const elsewhere = (event: StorageEvent) => {
+      if (event.key === SIGN_OUT_KEY && event.newValue !== null && event.newValue === this.owner)
+        void this.sessionEnd.end('ended');
     };
     const view = this.document.defaultView;
     view?.addEventListener('online', back);
-    inject(DestroyRef).onDestroy(() => view?.removeEventListener('online', back));
+    view?.addEventListener('storage', elsewhere);
+    inject(DestroyRef).onDestroy(() => {
+      view?.removeEventListener('online', back);
+      view?.removeEventListener('storage', elsewhere);
+    });
+  }
+
+  /** Somebody signed out here, and the server has not heard it yet. */
+  get signOutDue(): boolean {
+    return this.dueSignOut() !== null;
   }
 
   /** Whose page it is: the id of her account, or of the paired tablet; '' before anybody is named. */
@@ -94,7 +111,7 @@ export class PageOwner {
     const headers = new Headers(init.headers);
     if (this.owner) headers.set(ACCOUNT_HEADER, this.owner);
     const send = () => fetch(path, { credentials: 'same-origin', cache: 'no-store', ...init, headers });
-    const sent = this.dueSignOut() === null ? send() : this.finishSignOut().then(send);
+    const sent = this.signOutDue ? this.finishSignOut().then(send) : send();
     const answer = sent.then((response) => this.checked(response));
     if (limitMs !== undefined) {
       answer.catch(() => undefined);
@@ -119,19 +136,18 @@ export class PageOwner {
    * before anything else, as soon as the server can be asked again. So nobody is signed in again with the cookies that are still there.
    */
   async signOut(): Promise<Response> {
-    this.due = this.owner;
     try {
-      this.document.defaultView?.localStorage.setItem(SIGN_OUT_KEY, this.owner);
+      this.document.defaultView!.localStorage.setItem(SIGN_OUT_KEY, this.owner);
     } catch {
-      // Without storage this page alone remembers it.
+      this.due = this.owner;
     }
     return this.finishSignOut();
   }
 
-  /** The account whose sign-out the server has not heard; null for none. */
+  /** The account whose sign-out the server has not heard; null for none. What another tab has sent is no longer due here either. */
   private dueSignOut(): string | null {
     try {
-      return this.document.defaultView?.localStorage.getItem(SIGN_OUT_KEY) ?? this.due;
+      return this.document.defaultView!.localStorage.getItem(SIGN_OUT_KEY);
     } catch {
       return this.due;
     }
@@ -145,18 +161,21 @@ export class PageOwner {
 
   private async sendSignOut(): Promise<Response> {
     const account = this.dueSignOut();
+    const limit = new AbortController();
+    const timer = setTimeout(() => limit.abort(), SERVER_WAIT_MS);
     const response = await fetch('/auth/logout', {
       method: 'POST',
       credentials: 'same-origin',
       cache: 'no-store',
       keepalive: true,
       headers: account ? { [ACCOUNT_HEADER]: account } : {},
-    });
+      signal: limit.signal,
+    }).finally(() => clearTimeout(timer));
     // A refusal is an answer: with another person's cookies (409) her session has ended already.
     if (response.status >= 500) throw new Error(`the sign-out was answered ${response.status}`);
     this.due = null;
     try {
-      this.document.defaultView?.localStorage.removeItem(SIGN_OUT_KEY);
+      this.document.defaultView!.localStorage.removeItem(SIGN_OUT_KEY);
     } catch {
       // Nothing was stored.
     }

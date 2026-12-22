@@ -18,17 +18,21 @@ const guardianView = (role: Role) => role === Role.ROLE_GUARDIAN;
 const kitchenView = (role: Role) => role === Role.ROLE_KITCHEN_STAFF;
 const familyView = (role: Role) => role === Role.ROLE_STUDENT_OS || role === Role.ROLE_GUARDIAN;
 
+/** A guard that says which view it is for, for whoever asks without going there (OfflineReady). */
+export type ViewGuard = CanMatchFn & { readonly fits: (role: Role) => boolean };
+
 /**
  * A match guard for an address that means another page in each view (the start page): the chosen view decides, and it never changes.
  * On a deep link it asks WhoAmI itself.
  */
-export const viewIs =
-  (fits: (role: Role) => boolean): CanMatchFn =>
-  async () => {
+export const viewIs = (fits: (role: Role) => boolean): ViewGuard => {
+  const guard: CanMatchFn = async () => {
     const session = inject(SessionStore);
     if (session.me() === null) await session.start();
     return fits(session.view());
   };
+  return Object.assign(guard, { fits });
+};
 
 /** The `info` of the navigation after a person chose another view in the account menu (Shell.choose): the view she was in before. */
 export interface ViewChosen {
@@ -38,9 +42,6 @@ export interface ViewChosen {
 /** The view before the one she has just chosen; undefined for every other navigation. */
 const viewBefore = (router: Router): Role | undefined =>
   (router.currentNavigation()?.extras.info as ViewChosen | undefined)?.viewBefore;
-
-/** A guard that says which view it is for, for whoever asks without going there (OfflineReady). */
-export type ViewGuard = CanMatchFn & { readonly fits: (role: Role) => boolean };
 
 /**
  * A match guard for a page of one view: a link leads there whichever view is open, from an email too. A person who has the role is
@@ -111,7 +112,7 @@ export const teacherOnly = viewFor(teacherView);
  * alone keeps the student while they move about in the area: no link, filter or search of its pages has to name her. The student in the
  * address of a family's view is the own child, whom nobody takes along into a view as staff.
  */
-export const familyOrBehalf: CanMatchFn = async (route, segments, ...rest) => {
+const familyBehalf: CanMatchFn = async (route, segments, ...rest) => {
   const session = inject(SessionStore);
   const injector = inject(Injector);
   const router = inject(Router);
@@ -133,6 +134,7 @@ export const familyOrBehalf: CanMatchFn = async (route, segments, ...rest) => {
   }
   return runInInjectionContext(injector, () => viewFor(familyView)(route, segments, ...rest)) as Promise<boolean>;
 };
+export const familyOrBehalf: ViewGuard = Object.assign(familyBehalf, { fits: familyView });
 
 /**
  * The address of a notice about one's own child: it opens the page as a guardian, also for a teacher who is in her view as a teacher, whose

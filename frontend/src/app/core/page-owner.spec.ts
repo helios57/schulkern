@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { KeptForOwner, PageOwner } from './page-owner';
+import { KeptForOwner, PageOwner, SERVER_WAIT_MS } from './page-owner';
 import { fakeDocument } from './page-owner.testing';
 import { SessionEnd } from './session-end';
 
@@ -102,6 +102,70 @@ describe('PageOwner', () => {
       expect(sent).toHaveLength(3);
     } finally {
       fetched.mockRestore();
+    }
+  });
+
+  it('ends the session of every other tab of hers when she signs out in one, and of nobody else', () => {
+    const owner = setUp({ opened: [] });
+    owner.claim('mirjam');
+    const end = TestBed.inject(SessionEnd);
+    const kept: string[] = [];
+    end.keep({ waiting: () => 0, end: async (reason) => void kept.push(reason) });
+    const hear = (newValue: string | null) =>
+      window.dispatchEvent(new StorageEvent('storage', { key: 'schulkern.sign-out', newValue }));
+    hear('sandra');
+    hear(null);
+    expect(end.ended).toBe(false);
+    hear('mirjam');
+    // What waits to be sent in this tab stays for her.
+    expect([end.ended, kept]).toEqual([true, ['ended']]);
+  });
+
+  it('forgets a sign-out that another tab has sent: whoever signed in since stays signed in', async () => {
+    const stored = new Map<string, string>();
+    const owner = setUp({ opened: [], stored });
+    owner.claim('mirjam');
+    const paths: string[] = [];
+    let network = false;
+    const fetched = vi.spyOn(window, 'fetch').mockImplementation(async (path) => {
+      if (!network) throw new TypeError('Failed to fetch');
+      paths.push(String(path));
+      return Response.json({});
+    });
+    try {
+      await expect(owner.signOut()).rejects.toThrow();
+      expect(owner.signOutDue).toBe(true);
+      // This tab slept; the other one has sent it, and she has signed in again there.
+      stored.clear();
+      network = true;
+      window.dispatchEvent(new Event('online'));
+      await owner.fetch('/auth/session');
+      expect([owner.signOutDue, paths]).toEqual([false, ['/auth/session']]);
+    } finally {
+      fetched.mockRestore();
+    }
+  });
+
+  it('waits three seconds for a silent server, then the sign-out stays due and the page goes on', async () => {
+    vi.useFakeTimers();
+    const owner = setUp({ opened: [] });
+    owner.claim('mirjam');
+    const fetched = vi.spyOn(window, 'fetch').mockImplementation(
+      (_, init) =>
+        new Promise((_resolve, reject) =>
+          init!.signal!.addEventListener('abort', () => reject(new DOMException('', 'AbortError'))),
+        ),
+    );
+    try {
+      let failed = false;
+      void owner.signOut().catch(() => (failed = true));
+      await vi.advanceTimersByTimeAsync(SERVER_WAIT_MS - 1);
+      expect(failed).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect([failed, owner.signOutDue]).toEqual([true, true]);
+    } finally {
+      fetched.mockRestore();
+      vi.useRealTimers();
     }
   });
 

@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
 import type { Server } from '../../fixtures/harness';
 import { asPageOf, START, confirmLink, signIn, storedFactor, useSession } from '../../fixtures/login';
+import { loadedAhead } from '../../fixtures/nav';
 import { seed } from '../../fixtures/seed';
 import { lostConnection } from '../../fixtures/slow-answers';
 import { totpCode, totpStep } from '../../fixtures/totp';
@@ -141,25 +142,31 @@ test.describe('UJ-11 account security', () => {
 
   test('Mirjam signs out without a connection: nothing of hers stays, and nobody is signed in when it is back @UJ-11.E52', async ({
     page,
+    newTab,
     server,
     mail,
     shot,
   }) => {
     const socket = await lostConnection(page);
     // The sign-in page is loaded ahead.
-    const ahead = page.waitForResponse(
-      async (r) => new URL(r.url()).pathname.endsWith('.js') && (await r.text()).includes('auth.login.email'),
-    );
+    const ahead = loadedAhead(page, 'auth.login.email', 'Anmeldelink senden', '.sk-auth-section');
     await signIn(page, server, mail, mirjam.email);
     await ahead;
+    const other = await newTab();
+    const second = await lostConnection(other);
+    await other.goto('/');
+    await expect(other.getByTestId('shell.account.name')).toHaveText(mirjam.name);
     await page.context().setOffline(true);
-    await socket.drop();
+    await Promise.all([socket.drop(), second.drop()]);
     await expect(page.getByTestId('shell.connection.lost')).toBeVisible();
     await page.getByTestId('shell.account.open').click();
     await page.getByTestId('shell.account.signout').click();
     await expect(page.getByTestId('auth.login.email')).toBeVisible();
     await expect(page.locator('body')).not.toContainText(mirjam.firstName);
     await shot('UJ-11.E52', 'Login');
+    // Her other tab is over too: nothing of hers stands there, and it opens no page of hers.
+    await expect(other.getByTestId('shell.app')).toHaveCount(0);
+    await expect(other.locator('body')).not.toContainText(mirjam.firstName);
 
     // The network is back: her sign-out goes first, before anything asks who is there.
     const asked: string[] = [];
@@ -169,12 +176,14 @@ test.describe('UJ-11 account security', () => {
     });
     const left = page.waitForResponse((r) => new URL(r.url()).pathname === '/auth/logout');
     socket.restore();
+    second.restore();
     await page.context().setOffline(false);
     expect((await left).ok()).toBe(true);
     expect(asked[0]).toBe('/auth/logout');
     await page.goto('/');
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByTestId('auth.login.email')).toBeVisible();
+    await expect(other).toHaveURL(/\/login$/);
   });
 
   test('Mirjam sets up the optional second factor; the next sign-in and Überall abmelden ask for it @UJ-11.S12', async ({

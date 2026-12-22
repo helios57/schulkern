@@ -5,6 +5,7 @@ import { provideNgGoRpc } from 'nggorpc';
 import { Role, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
 import { AuthService } from '../auth/auth.service';
 import { I18n } from '../i18n/i18n';
+import { NavigationNote } from '../navigation-note';
 import { NotificationStore } from '../notifications/notifications.store';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
@@ -283,6 +284,48 @@ describe('Shell', () => {
     await expect.poll(() => TestBed.inject(Router).url).toBe('/login');
     expect(auth.person()).toBeNull();
     await fixture.whenStable();
+  });
+
+  it('shows nothing of hers once her session has ended, also when the sign-in page cannot be loaded', async () => {
+    const { at, el, fixture } = await render([Role.ROLE_GUARDIAN]);
+    const router = TestBed.inject(Router);
+    router.resetConfig([{ path: 'login', loadComponent: () => Promise.reject(new Error('gone')) }]);
+    vi.spyOn(TestBed.inject(AuthService), 'signOut').mockResolvedValue(false);
+    vi.spyOn(router, 'navigateByUrl').mockImplementation(async () => {
+      TestBed.inject(NavigationNote).note.set({ why: 'offline', to: '/login' });
+      return false;
+    });
+    expect(el.textContent).toContain('Mirjam');
+    at('shell.account.signout')!.click();
+    await vi.waitUntil(() => TestBed.inject(NavigationNote).note() !== null);
+    await fixture.whenStable();
+    expect(at('shell.app')).toBeNull();
+    expect(el.textContent).not.toContain('Mirjam');
+    expect(at('shell.signedOut')!.textContent).toContain('Du bist abgemeldet');
+    expect(at('shell.notOpened.why')!.textContent).toContain('Diese Seite braucht eine Verbindung.');
+    expect(at('shell.signedOut.login')).not.toBeNull();
+  });
+
+  it('gives up nothing typed for another view whose page does not come', async () => {
+    const { at, store, fixture } = await render([Role.ROLE_GUARDIAN, Role.ROLE_TEACHER]);
+    const before = store.view();
+    const ready = vi.spyOn(TestBed.inject(OfflineReady), 'loadPage');
+    let asked = 0;
+    TestBed.inject(Unsaved).watch(() => ++asked > 0);
+    const target = before === Role.ROLE_TEACHER ? Role.ROLE_GUARDIAN : Role.ROLE_TEACHER;
+    const other = () => at(`shell.account.role-${target}`)!;
+    const gone = new TypeError('Failed to fetch dynamically imported module: http://localhost/chunk-A.js');
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    ready.mockRejectedValueOnce(gone);
+    other().click();
+    await vi.waitUntil(() => TestBed.inject(NavigationNote).note() !== null);
+    expect([asked, store.view(), TestBed.inject(NavigationNote).note()?.why]).toEqual([0, before, 'offline']);
+    online.mockRestore();
+    ready.mockResolvedValueOnce(undefined);
+    other().click();
+    await vi.waitUntil(() => store.view() !== before);
+    await fixture.whenStable();
+    expect(asked).toBe(1);
   });
 
   it('asks before a sign-out loses entries that nobody else has, and wipes them before the request', async () => {

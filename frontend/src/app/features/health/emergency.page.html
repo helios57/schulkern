@@ -29,6 +29,10 @@
       <h2 class="sk-h2 sk-m0" id="em-call">{{ i18n.t('health.emergency.third') }}</h2>
       <sk-call-list [contacts]="c.contacts" [large]="true" />
     </section>
+    <!-- She asked for another child from here: this card stays, and the page says how it stands. -->
+    @if (wanted() || failed()) {
+      <ng-container [ngTemplateOutlet]="states" />
+    }
     <div class="sk-row sk-row--info sk-hp-info" role="status">
       <sk-icon name="check" /><span class="sk-grow sk-min0" data-e2e="emergency.logged">{{ logged() }}</span>
     </div>
@@ -79,32 +83,7 @@
     @if (off()) {
       <p class="sk-card sk-empty" role="alert" data-e2e="emergency.off">{{ i18n.t('health.emergency.off') }}</p>
     } @else {
-      @if (!connected()) {
-        <p class="sk-error sk-m0" role="alert" data-e2e="emergency.offline">
-          {{
-            wantedName()
-              ? i18n.t('health.emergency.trying', { name: wantedName() })
-              : i18n.t('health.emergency.offline')
-          }}
-        </p>
-      } @else if (failed()) {
-        <p class="sk-error sk-m0" role="alert" data-e2e="emergency.failed">{{ i18n.t('health.emergency.failed') }}</p>
-      }
-      @if (asks()) {
-        <div class="sk-banner" role="alert" data-e2e="emergency.ask">
-          <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
-            <span class="sk-strong">{{ i18n.t('health.emergency.ask', { name: wantedName() }) }}</span>
-            <button skButton variant="primary" class="sk-hp-big" (click)="tap(wanted())" data-e2e="emergency.ask.open">
-              {{ i18n.t('health.card.open') }}
-            </button>
-          </div>
-        </div>
-      }
-      <div role="status">
-        @if (busy()) {
-          <p class="sk-m0 sk-strong" data-e2e="emergency.opening">{{ i18n.t('health.emergency.opening') }}</p>
-        }
-      </div>
+      <ng-container [ngTemplateOutlet]="states" />
       <sk-field [label]="i18n.t('health.emergency.name')" [help]="i18n.t('health.emergency.help')">
         <input
           skInput
@@ -130,3 +109,31 @@
     }
   </div>
 }
+<ng-template #states>
+  @if (!connected()) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="emergency.offline">
+      {{
+        wantedName() && !card()
+          ? i18n.t('health.emergency.trying', { name: wantedName() })
+          : i18n.t('health.emergency.offline')
+      }}
+    </p>
+  } @else if (failed()) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="emergency.failed">{{ i18n.t('health.emergency.failed') }}</p>
+  }
+  @if (asks()) {
+    <div class="sk-banner" role="alert" data-e2e="emergency.ask">
+      <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
+        <span class="sk-strong">{{ i18n.t('health.emergency.ask', { name: wantedName() }) }}</span>
+        <button skButton variant="primary" class="sk-hp-big" (click)="tap(wanted())" data-e2e="emergency.ask.open">
+          {{ i18n.t('health.card.open') }}
+        </button>
+      </div>
+    </div>
+  }
+  <div role="status">
+    @if (busy() && !card()) {
+      <p class="sk-m0 sk-strong" data-e2e="emergency.opening">{{ i18n.t('health.emergency.opening') }}</p>
+    }
+  </div>
+</ng-template>

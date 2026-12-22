@@ -912,6 +912,104 @@ describe('Notfall ohne Verbindung', () => {
     expect([calls[4].id, calls[4].key]).toEqual(['nora', calls[2].key]);
   });
 
+  describe('with a second child', () => {
+    const NORA = { ...LEO, id: 'nora', firstName: 'Nora' };
+    const setUp = async () => {
+      const calls: { key: string; id: string; done: (student: typeof LEO) => void; fail: (e: unknown) => void }[] = [];
+      const page = await render(
+        EmergencyPage,
+        {
+          atSchool: () => Promise.resolve([LEO, NORA]),
+          reconnect: () => undefined,
+          emergency: (key: string, id: string, stop: Observable<unknown>) =>
+            new Promise((resolve, reject) => {
+              const done = (student: typeof LEO) =>
+                resolve(OpenEmergencyCardInEmergencyResponse.fromPartial({ card: { student }, schoolAdminsTold: true }));
+              calls.push({ key, id, done, fail: reject });
+              stop.subscribe(() => reject(new Error('taken back')));
+            }),
+        },
+        Role.ROLE_TEACHER,
+      );
+      await page.type('emergency.search', 'keller');
+      const tap = async (n: number) => {
+        page.el.querySelectorAll<HTMLElement>('[data-e2e="emergency.student"]')[n]!.click();
+        await page.settle();
+      };
+      return { page, calls, leo: () => tap(0), nora: () => tap(1) };
+    };
+    const UNCLEAR = 'Unklar, ob die Karte von Leo Keller geöffnet wurde. Die Eltern sind vielleicht informiert.';
+
+    it('says that Leo’s card may be open when she taps Nora only after the connection broke', async () => {
+      const { page, calls, leo, nora } = await setUp();
+      await leo();
+      page.connected.set(false);
+      await page.settle();
+      // While the page still tries for Leo it says that, and nothing beside it.
+      expect(page.text('emergency.offline')).toContain('Die Karte von Leo Keller öffnet sich');
+      expect(page.at('emergency.also')).toBeNull();
+      await nora();
+      expect(page.text('emergency.also')).toBe(UNCLEAR);
+      page.connected.set(true);
+      await page.settle();
+      expect(calls.map((c) => c.id)).toEqual(['leo', 'nora']);
+      calls[1].done(NORA);
+      await page.settle();
+      expect([page.text('emergency.name'), page.text('emergency.also')]).toEqual(['Nora Keller', UNCLEAR]);
+      // The same opening, whenever she asks for it.
+      await page.click('emergency.also.open');
+      expect(calls[2].key).toBe(calls[0].key);
+      calls[2].done(LEO);
+      await page.settle();
+      expect([page.text('emergency.name'), page.at('emergency.also')]).toEqual(['Leo Keller', null]);
+    });
+
+    /** Nora's card is open, and nobody can tell whether Leo's was opened. */
+    const noraOpen = async () => {
+      const all = await setUp();
+      await all.leo();
+      await all.nora();
+      all.page.connected.set(false);
+      await all.page.settle();
+      all.page.connected.set(true);
+      await all.page.settle();
+      all.calls[1].done(NORA);
+      await all.page.settle();
+      expect(all.page.text('emergency.name')).toBe('Nora Keller');
+      return all;
+    };
+
+    it('never leaves Nora’s card standing while Leo’s is on its way or did not open', async () => {
+      const { page, calls } = await noraOpen();
+      await page.click('emergency.also.open');
+      expect(page.at('emergency.name')).toBeNull();
+      expect(page.text('emergency.opening')).toBe('Die Karte wird geöffnet …');
+      calls[2].fail(new GrpcError(GrpcStatus.INTERNAL, 'broken'));
+      await page.settle();
+      expect(page.at('emergency.name')).toBeNull();
+      expect(page.at('emergency.failed')).not.toBeNull();
+      expect(page.text('emergency.also')).toBe(UNCLEAR);
+    });
+
+    it('keeps Nora’s card without a connection, says so, and asks before Leo’s takes its place', async () => {
+      const { page, calls } = await noraOpen();
+      page.connected.set(false);
+      await page.settle();
+      expect(page.at('emergency.offline')).toBeNull();
+      await page.click('emergency.also.open');
+      expect(page.text('emergency.name')).toBe('Nora Keller');
+      expect(page.text('emergency.offline')).toContain('Die Karten lassen sich jetzt nicht öffnen.');
+      page.connected.set(true);
+      await page.settle();
+      expect([calls.length, page.text('emergency.name')]).toEqual([2, 'Nora Keller']);
+      expect(page.text('emergency.ask')).toContain('Karte von Leo Keller jetzt öffnen?');
+      await page.click('emergency.ask.open');
+      calls[2].done(LEO);
+      await page.settle();
+      expect(page.text('emergency.name')).toBe('Leo Keller');
+    });
+  });
+
   it('takes everything back when she leaves, also the child she tapped second', async () => {
     const calls: { id: string; stopped: boolean }[] = [];
     const page = await render(

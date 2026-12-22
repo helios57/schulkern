@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -42,7 +43,7 @@ const TAP_HOLDS_MS = 120_000;
  */
 @Component({
   selector: 'sk-emergency-page',
-  imports: [Button, CallList, CardImportant, Field, Icon, Input, RouterLink],
+  imports: [Button, CallList, CardImportant, Field, Icon, Input, NgTemplateOutlet, RouterLink],
   templateUrl: './emergency.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -88,9 +89,12 @@ export class EmergencyPage {
    * lost, that would open the card and tell the family now.
    */
   private readonly passed = signal<readonly { id: string; answer?: OpenEmergencyCardInEmergencyResponse }[]>([]);
+  /** The child whose card stands on the screen. */
+  private readonly read = computed(() => this.card()?.student?.id ?? '');
   protected readonly others = computed(() =>
     this.passed()
-      .filter((p) => p.id !== this.shown())
+      // Not while the page says of that child itself how it stands.
+      .filter((p) => p.id !== this.read() && p.id !== this.wanted() && !(this.busy() && p.id === this.shown()))
       .map(({ id, answer }) => {
         const name = studentName(this.students()?.find((x) => x.id === id));
         const text = answer
@@ -128,7 +132,8 @@ export class EmergencyPage {
     effect(() => {
       const id = this.wanted();
       if (!id || !this.connected() || this.busy()) return this.asks.set(false);
-      if (deviceNow().getTime() - this.tappedAt > TAP_HOLDS_MS) return this.asks.set(true);
+      // Never in the place of a card somebody reads, and not for a tap that is too old: then the page asks.
+      if (this.answer() || deviceNow().getTime() - this.tappedAt > TAP_HOLDS_MS) return this.asks.set(true);
       untracked(() => void this.choose(id));
     });
     // Whoever wants to leave takes her tap back, also when the way elsewhere does not open without a connection.
@@ -167,7 +172,7 @@ export class EmergencyPage {
   );
   /** When she tapped, by the clock of the device. */
   private tappedAt = 0;
-  /** The connection is back, but the tap is too old to open the card by itself. */
+  /** The connection is back, but the card does not open by itself: the tap is too old, or another child's card is open. */
   protected readonly asks = signal(false);
   /** She left: nothing opens any more. */
   private gone = false;
@@ -235,6 +240,8 @@ export class EmergencyPage {
     this.again = false;
     this.shown.set(id);
     this.failed.set(false);
+    // Another child's card never stands there while this one is on its way, and never after it did not open.
+    if (this.read() !== id) this.answer.set(null);
     try {
       const answer = await this.api.emergency(key, id, this.stop);
       // She went on to another child meanwhile: a late answer never brings this one back.
@@ -242,9 +249,10 @@ export class EmergencyPage {
       if (here) this.answer.set(answer);
       this.pass(id, here ? null : { id, answer });
     } catch (error) {
+      // The server refused or failed: nothing was opened. Anything else may have reached it, whatever she taps next.
+      const answered = error instanceof GrpcError && error.code !== GrpcStatus.UNAVAILABLE;
+      if (!answered && this.read() !== id && !this.passed().some((p) => p.id === id)) this.pass(id, { id });
       if (this.shown() === id) this.fail(error);
-      // The server refused or failed: nothing was opened. Anything else may have reached it.
-      else if (!(error instanceof GrpcError) || error.code === GrpcStatus.UNAVAILABLE) this.pass(id, { id });
     } finally {
       this.busy.set(false);
     }
@@ -271,6 +279,7 @@ export class EmergencyPage {
     if (this.answer()) this.keys.delete(this.shown());
     this.answer.set(null);
     this.shown.set('');
+    this.wanted.set('');
     this.search.set('');
     this.failed.set(false);
   }

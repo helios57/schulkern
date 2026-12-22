@@ -108,6 +108,22 @@ describe('NavigationNote', () => {
     expect(opened).toEqual(['/health', '/plan']);
   });
 
+  it('asks before a full load loses what waits to be sent', async () => {
+    const { why, failed, opened } = setUp();
+    const end = TestBed.inject(SessionEnd);
+    end.keep({ waiting: () => 2, end: async () => undefined });
+    failed(GONE);
+    await settle();
+    for (const lose of [false, true]) {
+      const again = why.again(why.note()!);
+      await vi.waitUntil(() => end.question() !== undefined);
+      expect(opened).toEqual([]);
+      end.question()!.answer(lose);
+      await again;
+    }
+    expect(opened).toEqual(['/health']);
+  });
+
   it('leads to the sign-in after a session that ended, whatever page was asked for', async () => {
     const { failed, opened } = setUp('main-1.js', 'main-2.js');
     TestBed.inject(SessionEnd).end();

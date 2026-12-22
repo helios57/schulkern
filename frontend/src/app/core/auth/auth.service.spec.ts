@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { PageOwner } from '../page-owner';
 import { fakeDocument } from '../page-owner.testing';
+import { SessionEnd } from '../session-end';
 import { AuthError, AuthService, homeOf } from './auth.service';
 import { Passkeys } from './passkeys';
 
@@ -35,6 +36,34 @@ describe('AuthService', () => {
     expect(auth.movesOn('FULL')).toBe(false);
     fetched.mockRestore();
     warned.mockRestore();
+  });
+
+  it('takes no late answer about the session for a new one once she has signed out', async () => {
+    TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: fakeDocument({ opened: [] }) }] });
+    const mirjam = { id: 'mirjam', name: 'Mirjam Keller', email: 'mirjam@example.ch', locale: 'de-CH', state: 'FULL' };
+    let answer: (response: Response) => void = () => undefined;
+    const fetched = vi.spyOn(window, 'fetch').mockImplementation(async (path) => {
+      if (path === '/auth/session') return new Promise<Response>((resolve) => (answer = resolve));
+      return new Response(null, { status: 204 });
+    });
+    const auth = TestBed.inject(AuthService);
+    auth.person.set(mirjam as never);
+    const late = auth.session();
+    await auth.signOut();
+    answer(Response.json(mirjam));
+    await expect(late).resolves.toBeNull();
+    expect([auth.person(), TestBed.inject(SessionEnd).ended]).toEqual([null, true]);
+    fetched.mockRestore();
+  });
+
+  it('moves nobody on while a sign-out is due, in no tab', () => {
+    const stored = new Map<string, string>();
+    TestBed.configureTestingModule({ providers: [{ provide: DOCUMENT, useValue: fakeDocument({ opened: [], stored }) }] });
+    const auth = TestBed.inject(AuthService);
+    auth.person.set({ id: 'mirjam', name: 'Mirjam Keller', email: 'mirjam@example.ch', locale: 'de-CH' });
+    expect(auth.movesOn('FULL')).toBe(true);
+    stored.set('schulkern.sign-out', 'mirjam');
+    expect(auth.movesOn('FULL')).toBe(false);
   });
 
   it('reports demo profiles without their answer as UNAVAILABLE and signs nobody in', async () => {
