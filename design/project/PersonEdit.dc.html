@@ -57,12 +57,11 @@ a{color:inherit}
           <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="pr-from">Gültig ab</label><input class="sk-input" id="pr-from" type="text" autocomplete="off" value="11.01.2027" inputmode="numeric"><div class="sk-help">Heute: gilt sofort, auch in offenen Fenstern</div></div><div class="sk-field"><label class="sk-label" for="pr-to">Gültig bis (freiwillig)</label><input class="sk-input" id="pr-to" type="text" autocomplete="off" value="" inputmode="numeric"></div></div>
           <div class="sk-field"><label class="sk-label" for="pr-why">Begründung</label><textarea class="sk-input" id="pr-why" style="min-height: 44px">Gerichtsentscheid vom 08.01.2027</textarea><div class="sk-help">Steht im Protokoll, nur für Schulleitung und Datenschutz</div></div>
         </section>
-        <section class="sk-card" style="display: flex; flex-direction: column; gap: 14px" aria-labelledby="pr-lock">
-          <label class="sk-switch"><input type="checkbox" checked><span></span><span class="sk-h3" id="pr-lock">Abholsperre</span></label>
-          <p class="sk-sm" style="margin: 0">Reto Wyss darf Mael nicht abholen. Betreuung, Lehrpersonen und Begleitung von Ausflügen sehen das als rotes Band. Reto Wyss sieht die Sperre nie.</p>
-          <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="pr-ref">Aktenzeichen</label><input class="sk-input" id="pr-ref" type="text" autocomplete="off" value="KESB 2027-014"></div><div class="sk-field"><label class="sk-label" for="pr-l1">Gültig ab</label><input class="sk-input" id="pr-l1" type="text" autocomplete="off" value="11.01.2027" inputmode="numeric"></div><div class="sk-field"><label class="sk-label" for="pr-l2">Gültig bis (freiwillig)</label><input class="sk-input" id="pr-l2" type="text" autocomplete="off" value="" inputmode="numeric"></div></div>
+        <section class="sk-card sk-vstack" aria-labelledby="pr-lock"><div class="sk-cluster"><h2 class="sk-h3 sk-grow" id="pr-lock">Abholverbot</h2><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Aktiv</span></div>
+          <p style="margin: 0">Reto Wyss darf Mael nicht abholen. Dokument KESB 2027-014, gültig ab 11.01.2027, ohne Ende. Betreuung, Lehrpersonen und Begleitung von Ausflügen sehen es als rotes Band. Reto Wyss sieht es nie.</p>
+          <a class="sk-btn" href="PickupRestrictions.dc.html" style="align-self: flex-start">Abholverbot ändern oder beenden</a>
         </section>
-        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Reto Wyss wird informiert, was sich an seinen Rechten geändert hat, ohne die Abholsperre. Sandra Wyss wird nicht informiert. Die Finanzstelle prüft den Vertrag.</span></div>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Reto Wyss wird informiert, was sich an seinen Rechten geändert hat, ohne das Abholverbot. Sandra Wyss wird nicht informiert. Die Finanzstelle prüft den Vertrag.</span></div>
         <div class="sk-actions" style="justify-content: flex-end"><a class="sk-btn" href="PersonDetail.dc.html">Abbrechen</a><button type="button" class="sk-btn sk-btn--primary">Rechte speichern</button></div>
       </form>
     </sc-if>
@@ -428,7 +427,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"beispiel":{"editor":"enum","default":"Bearbeiten","options":["Bearbeiten","Neu erfassen","Rechte und Abholsperre","Rechte: veralteter Stand","Neuer Elternteil mit Abholrecht"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1280}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"beispiel":{"editor":"enum","default":"Bearbeiten","options":["Bearbeiten","Neu erfassen","Rechte und Abholverbot","Rechte: veralteter Stand","Neuer Elternteil mit Abholrecht"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1280}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -487,8 +486,8 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      rights: ['Rechte und Abholsperre', 'Rechte: veralteter Stand', 'Neuer Elternteil mit Abholrecht'].includes(this.props.beispiel ?? 'Bearbeiten'),
-      rEdit: ['Rechte und Abholsperre', 'Rechte: veralteter Stand'].includes(this.props.beispiel ?? 'Bearbeiten'),
+      rights: ['Rechte und Abholverbot', 'Rechte: veralteter Stand', 'Neuer Elternteil mit Abholrecht'].includes(this.props.beispiel ?? 'Bearbeiten'),
+      rEdit: ['Rechte und Abholverbot', 'Rechte: veralteter Stand'].includes(this.props.beispiel ?? 'Bearbeiten'),
       rStale: ['Rechte: veralteter Stand'].includes(this.props.beispiel ?? 'Bearbeiten'),
       rNew: ['Neuer Elternteil mit Abholrecht'].includes(this.props.beispiel ?? 'Bearbeiten'),
       rightsOff: ['Bearbeiten', 'Neu erfassen'].includes(this.props.beispiel ?? 'Bearbeiten'),
