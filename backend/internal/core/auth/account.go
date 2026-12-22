@@ -75,7 +75,8 @@ func stepUp(ctx context.Context, db Querier, sessionID string, now time.Time, lo
 	if !hasFactor {
 		return nil
 	}
-	if at == nil || now.Sub(*at) > StepUpWindow {
+	// A factor passed after now belongs to a clock that was set back since: how old it is cannot be told, so it is not fresh.
+	if at == nil || at.After(now) || now.Sub(*at) > StepUpWindow {
 		return ErrStepUpRequired
 	}
 	return nil

@@ -179,6 +179,18 @@ export function storedFactor(server: Server, who: StoredSession, email: string):
   return factor;
 }
 
+/**
+ * Passes the second factor of a stored session again, at the instant the test's clock stands at: for a
+ * sensitive action (step-up, UJ-11.S2) of a test that set the clock back. The stored factor is of the
+ * fixture instant, so there it lies in the future and does not count, and a code of the app would be an
+ * older one than the last used (UJ-01.E5). A recovery code has no time (UJ-01.S10).
+ */
+export async function renewFactor(page: Page, server: Server, who: StoredSession, email: string): Promise<void> {
+  const code = storedFactor(server, who, email).recoveryCodes[0]!;
+  const answer = await page.request.post('/auth/recovery/verify', { data: { code } });
+  expect(answer.ok(), `the second factor of ${email} is renewed`).toBe(true);
+}
+
 /** Simon Hunziker's address (a teacher of the roster, no stored session): UJ-15.S12, UJ-16.S7. */
 export function simonEmail(): string {
   return seed.roster.staff.find((s) => s.name === 'Simon Hunziker')!.email;

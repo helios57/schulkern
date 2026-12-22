@@ -10,7 +10,7 @@ import {
 import { MasterDataServiceDefinition, PersonKind } from '../../../frontend/src/gen/schulkern/core/v1/people';
 import { Role } from '../../../frontend/src/gen/schulkern/core/v1/session';
 import { expect, test } from '../../fixtures';
-import { signIn, useSession } from '../../fixtures/login';
+import { renewFactor, signIn, useSession } from '../../fixtures/login';
 import { type RawRpc, rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 
@@ -122,6 +122,7 @@ test.describe('UJ-17 the audit trail', () => {
       await server.clock.set('2026-10-06T11:15:00+02:00');
       await correct(asAndrea, robinId, { firstName: 'Robin Luca' }, 'Zweiter Vorname gewünscht');
       await server.clock.set('2026-10-12T09:30:00+02:00');
+      await renewFactor(page, server, 'karin', karin.email);
       await call(asKarin, 'setRoles', {
         idempotencyKey: crypto.randomUUID(),
         id: petraId,

@@ -184,6 +184,11 @@ func TestStepUp_expiresAfterTenMinutesAndTheCodeRenewsIt(t *testing.T) {
 		t.Fatalf("no further prompt for 10 minutes: %v", err)
 	}
 
+	// The clock was set back: a factor that lies in the future is not fresh, however near it is.
+	if err := auth.StepUp(ctx, f.pool, lukas.id.SessionID, f.clock.Now().Add(-9*time.Minute-time.Second)); !errors.Is(err, auth.ErrStepUpRequired) {
+		t.Fatalf("a second factor a second after now: %v", err)
+	}
+
 	f.clock.Advance(5 * time.Hour)
 	if err := auth.StepUp(ctx, f.pool, mirjam.SessionID, f.clock.Now()); err != nil {
 		t.Fatalf("a guardian without a second factor is never asked: %v", err)

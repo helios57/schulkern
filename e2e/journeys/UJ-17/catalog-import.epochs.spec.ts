@@ -7,7 +7,7 @@ import { ModuleServiceDefinition } from '../../../frontend/src/gen/schulkern/epo
 import { expect, test } from '../../fixtures';
 import { BAD_KIND_ROW, BAD_SUBJECT_ROW, WRONG_OFFERINGS, bad, files, lukas } from '../../fixtures/catalog-import';
 import type { Server } from '../../fixtures/harness';
-import { useSession } from '../../fixtures/login';
+import { renewFactor, useSession } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 
@@ -213,6 +213,7 @@ test.describe('UJ-17 catalog import', () => {
     expect((await allModules(page, server)).length).toBe(before);
 
     // The commit is one step: 38 modules, 66 drafts, one notice per teacher named in the files.
+    await renewFactor(page, server, 'karin', karin.email);
     await page.getByTestId('import.commit').click();
     await expect(page.getByTestId('import.done.chip')).toHaveText('38 Module und 66 Angebote übernommen');
     await expect(page.getByTestId('import.done.by')).toContainText(`durch ${karin.name}`);
@@ -275,6 +276,7 @@ test.describe('UJ-17 catalog import', () => {
   }) => {
     await onTheJourneysDay(server);
     await useSession(page, 'karin');
+    await renewFactor(page, server, 'karin', karin.email);
     // The first import (UJ-17.S48) through the page's own client; its report is the one the second run follows.
     const rpc = await rawRpc(page.request, server.url);
     try {
