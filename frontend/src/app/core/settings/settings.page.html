@@ -889,6 +889,11 @@
       @if (bandsPanel(); as panel) {
         <ng-container [ngComponentOutlet]="panel" />
       }
+
+      <!-- Reflexion (slice 2F.11): the panel of the feature epochs, only while it is on -->
+      @if (reflectionPanel(); as panel) {
+        <ng-container [ngComponentOutlet]="panel" />
+      }
     </div>
   </div>
 }

@@ -426,7 +426,7 @@
   "nt.over": "Epoca {n}",
   "nt.chip.open": "Aperto fino alla fine dell’epoca",
   "nt.chip.over": "L’epoca è terminata",
-  "nt.intro": "Rispondi a tre domande per ogni settimana e a tre altre alla fine dell’epoca. Puoi ancora compilare una settimana vuota passata.",
+  "nt.intro": "Se vuoi, annota per una settimana come va il tuo apprendimento. Alla fine dell’epoca rispondi alle domande della scuola. Puoi completare una settimana precedente rimasta vuota.",
   "nt.intro.read": "L’autoriflessione di {first}, sola lettura.",
   "nt.intro.over": "L’epoca è terminata: le voci sono in sola lettura.",
   "nt.epochs": "Epoca",

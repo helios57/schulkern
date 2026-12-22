@@ -8,6 +8,16 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate } from "../../common/v1/types";
 import { Epoch } from "./catalog";
+import {
+  ModuleSatisfaction,
+  QuestionAnswer,
+  ReflectionCatalog,
+  ReflectionModule,
+  Satisfaction,
+  satisfactionFromJSON,
+  satisfactionToJSON,
+  StatementAnswer,
+} from "./reflections";
 
 export const protobufPackage = "schulkern.epochs.v1";
 
@@ -710,10 +720,19 @@ export interface ReflectionWeek {
   weekEnd:
     | LocalDate
     | undefined;
-  /** The three answers: what I did, what was hard, what I plan for next week; always three. */
+  /**
+   * The three answers of an entry from before slice 2F.11 (what I did, what was hard, what I plan for next week), read-only; always
+   * three, all empty for an entry without them.
+   */
   answers: string[];
   /** Whether any answer is filled in (*ausgefüllt*). */
   filled: boolean;
+  /** The version of the statements this week shows, one of `catalogs`. */
+  catalogId: string;
+  /** The answer per module, in the order of `modules`. */
+  moduleLevels: Satisfaction[];
+  /** The answer per statement of the version, as the position in its scale from 1; 0 for none. */
+  statements: number[];
 }
 
 /** An epoch that has started, for the choice on the screen. */
@@ -744,7 +763,10 @@ export interface PlanReflections {
     | undefined;
   /** The school weeks of the epoch, the first one first. */
   weeks: ReflectionWeek[];
-  /** The three answers of the epoch: what went well, how the workload felt, what I change next epoch; always three. */
+  /**
+   * The three answers of an epoch reflection from before slice 2F.11 (what went well, how the workload felt, what I change next
+   * epoch), read-only; always three, all empty for one without them.
+   */
   epochAnswers: string[];
   /** Whether the caller writes: the student or a guardian of a child without a login, while the epoch is not over. */
   canEdit: boolean;
@@ -752,6 +774,19 @@ export interface PlanReflections {
   over: boolean;
   /** The epochs that have started, the latest first. */
   epochs: ReflectionEpoch[];
+  /** The versions of the questions that the weeks and the epoch reflection show. */
+  catalogs: ReflectionCatalog[];
+  /**
+   * The modules she holds in the epoch, for the first part of every week: her confirmed enrolments that are no trial, also the ones she
+   * withdrew from, in the order of the week, then her approved self modules.
+   */
+  modules: ReflectionModule[];
+  /** The weekly hours of her plan in tenths (*Module belegt für total n Wochenstunden*; REQ-CUST-ACAD-009). */
+  totalTenths: number;
+  /** The version of the questions the epoch reflection shows, one of `catalogs`. */
+  epochCatalogId: string;
+  /** The answer per question of that version; empty for none. */
+  epochTexts: string[];
 }
 
 /** The answer of GetPlanReflections. */
@@ -772,8 +807,20 @@ export interface SavePlanReflectionRequest {
   weekStart:
     | LocalDate
     | undefined;
-  /** The three answers; fewer leave the last ones empty. */
+  /**
+   * The three answers of the form before slice 2F.11; refused when set.
+   *
+   * @deprecated
+   */
   answers: string[];
+  /** The version of the questions on the screen, as read; needed with `statements` and `texts`. */
+  catalogId: string;
+  /** The answers per module to set (a week). */
+  moduleLevels: ModuleSatisfaction[];
+  /** The answers to statements to set (a week). */
+  statements: StatementAnswer[];
+  /** The answers to questions to set (the epoch). */
+  texts: QuestionAnswer[];
 }
 
 /** The answer of SavePlanReflection. */
@@ -940,8 +987,19 @@ export interface TimeLogChanged {
 
 /** What the database keeps of a weekly or epoch reflection (plan_reflections.payload). */
 export interface StoredPlanReflection {
-  /** The three answers. */
+  /** The three answers of an entry from before slice 2F.11; never written again. */
   answers: string[];
+  /** The answer per module, by the ID of the enrolment or self module. */
+  modules: { [key: string]: Satisfaction };
+  /** The answer per statement of the version in plan_reflections.catalog_id, as the position in its scale from 1; 0 for none. */
+  statements: number[];
+  /** The answer per question of that version; empty for none. */
+  texts: string[];
+}
+
+export interface StoredPlanReflection_ModulesEntry {
+  key: string;
+  value: Satisfaction;
 }
 
 /** Asks to set or reset the learning goals of one participant. */
@@ -5509,7 +5567,15 @@ export const GetPlanReflectionsRequest: MessageFns<GetPlanReflectionsRequest> = 
 };
 
 function createBaseReflectionWeek(): ReflectionWeek {
-  return { weekStart: undefined, weekEnd: undefined, answers: [], filled: false };
+  return {
+    weekStart: undefined,
+    weekEnd: undefined,
+    answers: [],
+    filled: false,
+    catalogId: "",
+    moduleLevels: [],
+    statements: [],
+  };
 }
 
 export const ReflectionWeek: MessageFns<ReflectionWeek> = {
@@ -5525,6 +5591,23 @@ export const ReflectionWeek: MessageFns<ReflectionWeek> = {
     }
     if (message.filled !== false) {
       writer.uint32(32).bool(message.filled);
+    }
+    if (message.catalogId !== "") {
+      writer.uint32(42).string(message.catalogId);
+    }
+    if (message.moduleLevels.length !== 0) {
+      writer.uint32(50).fork();
+      for (const v of message.moduleLevels) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    if (message.statements.length !== 0) {
+      writer.uint32(58).fork();
+      for (const v of message.statements) {
+        writer.int32(v);
+      }
+      writer.join();
     }
     return writer;
   },
@@ -5574,6 +5657,50 @@ export const ReflectionWeek: MessageFns<ReflectionWeek> = {
             message.filled = reader.bool();
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.catalogId = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag === 48) {
+              message.moduleLevels.push(reader.int32() as any);
+
+              continue;
+            }
+
+            if (tag === 50) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.moduleLevels.push(reader.int32() as any);
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 7: {
+            if (tag === 56) {
+              message.statements.push(reader.int32());
+
+              continue;
+            }
+
+            if (tag === 58) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.statements.push(reader.int32());
+              }
+
+              continue;
+            }
+
+            break;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5600,6 +5727,19 @@ export const ReflectionWeek: MessageFns<ReflectionWeek> = {
         : undefined,
       answers: globalThis.Array.isArray(object?.answers) ? object.answers.map((e: any) => globalThis.String(e)) : [],
       filled: isSet(object.filled) ? globalThis.Boolean(object.filled) : false,
+      catalogId: isSet(object.catalogId)
+        ? globalThis.String(object.catalogId)
+        : isSet(object.catalog_id)
+        ? globalThis.String(object.catalog_id)
+        : "",
+      moduleLevels: globalThis.Array.isArray(object?.moduleLevels)
+        ? object.moduleLevels.map((e: any) => satisfactionFromJSON(e))
+        : globalThis.Array.isArray(object?.module_levels)
+        ? object.module_levels.map((e: any) => satisfactionFromJSON(e))
+        : [],
+      statements: globalThis.Array.isArray(object?.statements)
+        ? object.statements.map((e: any) => globalThis.Number(e))
+        : [],
     };
   },
 
@@ -5617,6 +5757,15 @@ export const ReflectionWeek: MessageFns<ReflectionWeek> = {
     if (message.filled !== false) {
       obj.filled = message.filled;
     }
+    if (message.catalogId !== "") {
+      obj.catalogId = message.catalogId;
+    }
+    if (message.moduleLevels?.length) {
+      obj.moduleLevels = message.moduleLevels.map((e) => satisfactionToJSON(e));
+    }
+    if (message.statements?.length) {
+      obj.statements = message.statements.map((e) => Math.round(e));
+    }
     return obj;
   },
 
@@ -5633,6 +5782,9 @@ export const ReflectionWeek: MessageFns<ReflectionWeek> = {
       : undefined;
     message.answers = object.answers?.map((e) => e) || [];
     message.filled = object.filled ?? false;
+    message.catalogId = object.catalogId ?? "";
+    message.moduleLevels = object.moduleLevels?.map((e) => e) || [];
+    message.statements = object.statements?.map((e) => e) || [];
     return message;
   },
 };
@@ -5739,6 +5891,11 @@ function createBasePlanReflections(): PlanReflections {
     canEdit: false,
     over: false,
     epochs: [],
+    catalogs: [],
+    modules: [],
+    totalTenths: 0,
+    epochCatalogId: "",
+    epochTexts: [],
   };
 }
 
@@ -5776,6 +5933,21 @@ export const PlanReflections: MessageFns<PlanReflections> = {
     }
     for (const v of message.epochs) {
       ReflectionEpoch.encode(v!, writer.uint32(90).fork()).join();
+    }
+    for (const v of message.catalogs) {
+      ReflectionCatalog.encode(v!, writer.uint32(98).fork()).join();
+    }
+    for (const v of message.modules) {
+      ReflectionModule.encode(v!, writer.uint32(106).fork()).join();
+    }
+    if (message.totalTenths !== 0) {
+      writer.uint32(112).int32(message.totalTenths);
+    }
+    if (message.epochCatalogId !== "") {
+      writer.uint32(122).string(message.epochCatalogId);
+    }
+    for (const v of message.epochTexts) {
+      writer.uint32(130).string(v!);
     }
     return writer;
   },
@@ -5881,6 +6053,46 @@ export const PlanReflections: MessageFns<PlanReflections> = {
             message.epochs.push(ReflectionEpoch.decode(reader, reader.uint32()));
             continue;
           }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.catalogs.push(ReflectionCatalog.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.modules.push(ReflectionModule.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 14: {
+            if (tag !== 112) {
+              break;
+            }
+
+            message.totalTenths = reader.int32();
+            continue;
+          }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.epochCatalogId = reader.string();
+            continue;
+          }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.epochTexts.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5942,6 +6154,27 @@ export const PlanReflections: MessageFns<PlanReflections> = {
       epochs: globalThis.Array.isArray(object?.epochs)
         ? object.epochs.map((e: any) => ReflectionEpoch.fromJSON(e))
         : [],
+      catalogs: globalThis.Array.isArray(object?.catalogs)
+        ? object.catalogs.map((e: any) => ReflectionCatalog.fromJSON(e))
+        : [],
+      modules: globalThis.Array.isArray(object?.modules)
+        ? object.modules.map((e: any) => ReflectionModule.fromJSON(e))
+        : [],
+      totalTenths: isSet(object.totalTenths)
+        ? globalThis.Number(object.totalTenths)
+        : isSet(object.total_tenths)
+        ? globalThis.Number(object.total_tenths)
+        : 0,
+      epochCatalogId: isSet(object.epochCatalogId)
+        ? globalThis.String(object.epochCatalogId)
+        : isSet(object.epoch_catalog_id)
+        ? globalThis.String(object.epoch_catalog_id)
+        : "",
+      epochTexts: globalThis.Array.isArray(object?.epochTexts)
+        ? object.epochTexts.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.epoch_texts)
+        ? object.epoch_texts.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -5980,6 +6213,21 @@ export const PlanReflections: MessageFns<PlanReflections> = {
     if (message.epochs?.length) {
       obj.epochs = message.epochs.map((e) => ReflectionEpoch.toJSON(e));
     }
+    if (message.catalogs?.length) {
+      obj.catalogs = message.catalogs.map((e) => ReflectionCatalog.toJSON(e));
+    }
+    if (message.modules?.length) {
+      obj.modules = message.modules.map((e) => ReflectionModule.toJSON(e));
+    }
+    if (message.totalTenths !== 0) {
+      obj.totalTenths = Math.round(message.totalTenths);
+    }
+    if (message.epochCatalogId !== "") {
+      obj.epochCatalogId = message.epochCatalogId;
+    }
+    if (message.epochTexts?.length) {
+      obj.epochTexts = message.epochTexts;
+    }
     return obj;
   },
 
@@ -6003,6 +6251,11 @@ export const PlanReflections: MessageFns<PlanReflections> = {
     message.canEdit = object.canEdit ?? false;
     message.over = object.over ?? false;
     message.epochs = object.epochs?.map((e) => ReflectionEpoch.fromPartial(e)) || [];
+    message.catalogs = object.catalogs?.map((e) => ReflectionCatalog.fromPartial(e)) || [];
+    message.modules = object.modules?.map((e) => ReflectionModule.fromPartial(e)) || [];
+    message.totalTenths = object.totalTenths ?? 0;
+    message.epochCatalogId = object.epochCatalogId ?? "";
+    message.epochTexts = object.epochTexts?.map((e) => e) || [];
     return message;
   },
 };
@@ -6077,7 +6330,17 @@ export const GetPlanReflectionsResponse: MessageFns<GetPlanReflectionsResponse> 
 };
 
 function createBaseSavePlanReflectionRequest(): SavePlanReflectionRequest {
-  return { idempotencyKey: "", studentId: "", epochId: "", weekStart: undefined, answers: [] };
+  return {
+    idempotencyKey: "",
+    studentId: "",
+    epochId: "",
+    weekStart: undefined,
+    answers: [],
+    catalogId: "",
+    moduleLevels: [],
+    statements: [],
+    texts: [],
+  };
 }
 
 export const SavePlanReflectionRequest: MessageFns<SavePlanReflectionRequest> = {
@@ -6096,6 +6359,18 @@ export const SavePlanReflectionRequest: MessageFns<SavePlanReflectionRequest> = 
     }
     for (const v of message.answers) {
       writer.uint32(42).string(v!);
+    }
+    if (message.catalogId !== "") {
+      writer.uint32(50).string(message.catalogId);
+    }
+    for (const v of message.moduleLevels) {
+      ModuleSatisfaction.encode(v!, writer.uint32(58).fork()).join();
+    }
+    for (const v of message.statements) {
+      StatementAnswer.encode(v!, writer.uint32(66).fork()).join();
+    }
+    for (const v of message.texts) {
+      QuestionAnswer.encode(v!, writer.uint32(74).fork()).join();
     }
     return writer;
   },
@@ -6153,6 +6428,38 @@ export const SavePlanReflectionRequest: MessageFns<SavePlanReflectionRequest> = 
             message.answers.push(reader.string());
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.catalogId = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.moduleLevels.push(ModuleSatisfaction.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.statements.push(StatementAnswer.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.texts.push(QuestionAnswer.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -6190,6 +6497,22 @@ export const SavePlanReflectionRequest: MessageFns<SavePlanReflectionRequest> = 
       answers: globalThis.Array.isArray(object?.answers)
         ? object.answers.map((e: any) => globalThis.String(e))
         : [],
+      catalogId: isSet(object.catalogId)
+        ? globalThis.String(object.catalogId)
+        : isSet(object.catalog_id)
+        ? globalThis.String(object.catalog_id)
+        : "",
+      moduleLevels: globalThis.Array.isArray(object?.moduleLevels)
+        ? object.moduleLevels.map((e: any) => ModuleSatisfaction.fromJSON(e))
+        : globalThis.Array.isArray(object?.module_levels)
+        ? object.module_levels.map((e: any) => ModuleSatisfaction.fromJSON(e))
+        : [],
+      statements: globalThis.Array.isArray(object?.statements)
+        ? object.statements.map((e: any) => StatementAnswer.fromJSON(e))
+        : [],
+      texts: globalThis.Array.isArray(object?.texts)
+        ? object.texts.map((e: any) => QuestionAnswer.fromJSON(e))
+        : [],
     };
   },
 
@@ -6210,6 +6533,18 @@ export const SavePlanReflectionRequest: MessageFns<SavePlanReflectionRequest> = 
     if (message.answers?.length) {
       obj.answers = message.answers;
     }
+    if (message.catalogId !== "") {
+      obj.catalogId = message.catalogId;
+    }
+    if (message.moduleLevels?.length) {
+      obj.moduleLevels = message.moduleLevels.map((e) => ModuleSatisfaction.toJSON(e));
+    }
+    if (message.statements?.length) {
+      obj.statements = message.statements.map((e) => StatementAnswer.toJSON(e));
+    }
+    if (message.texts?.length) {
+      obj.texts = message.texts.map((e) => QuestionAnswer.toJSON(e));
+    }
     return obj;
   },
 
@@ -6225,6 +6560,10 @@ export const SavePlanReflectionRequest: MessageFns<SavePlanReflectionRequest> = 
       ? LocalDate.fromPartial(object.weekStart)
       : undefined;
     message.answers = object.answers?.map((e) => e) || [];
+    message.catalogId = object.catalogId ?? "";
+    message.moduleLevels = object.moduleLevels?.map((e) => ModuleSatisfaction.fromPartial(e)) || [];
+    message.statements = object.statements?.map((e) => StatementAnswer.fromPartial(e)) || [];
+    message.texts = object.texts?.map((e) => QuestionAnswer.fromPartial(e)) || [];
     return message;
   },
 };
@@ -7920,13 +8259,26 @@ export const TimeLogChanged: MessageFns<TimeLogChanged> = {
 };
 
 function createBaseStoredPlanReflection(): StoredPlanReflection {
-  return { answers: [] };
+  return { answers: [], modules: {}, statements: [], texts: [] };
 }
 
 export const StoredPlanReflection: MessageFns<StoredPlanReflection> = {
   encode(message: StoredPlanReflection, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     for (const v of message.answers) {
       writer.uint32(10).string(v!);
+    }
+    globalThis.Object.entries(message.modules).forEach(([key, value]: [string, Satisfaction]) => {
+      StoredPlanReflection_ModulesEntry.encode({ key: key as any, value }, writer.uint32(18).fork()).join();
+    });
+    if (message.statements.length !== 0) {
+      writer.uint32(26).fork();
+      for (const v of message.statements) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    for (const v of message.texts) {
+      writer.uint32(34).string(v!);
     }
     return writer;
   },
@@ -7952,6 +8304,43 @@ export const StoredPlanReflection: MessageFns<StoredPlanReflection> = {
             message.answers.push(reader.string());
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            const entry2 = StoredPlanReflection_ModulesEntry.decode(reader, reader.uint32());
+            if (entry2.value !== undefined) {
+              message.modules[entry2.key] = entry2.value;
+            }
+            continue;
+          }
+          case 3: {
+            if (tag === 24) {
+              message.statements.push(reader.int32());
+
+              continue;
+            }
+
+            if (tag === 26) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.statements.push(reader.int32());
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.texts.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -7967,6 +8356,24 @@ export const StoredPlanReflection: MessageFns<StoredPlanReflection> = {
   fromJSON(object: any): StoredPlanReflection {
     return {
       answers: globalThis.Array.isArray(object?.answers) ? object.answers.map((e: any) => globalThis.String(e)) : [],
+      modules: isObject(object.modules)
+        ? (globalThis.Object.entries(object.modules) as [string, any][]).reduce(
+          (acc: { [key: string]: Satisfaction }, [key, value]: [string, any]) => {
+            globalThis.Object.defineProperty(acc, key, {
+              value: satisfactionFromJSON(value),
+              enumerable: true,
+              configurable: true,
+              writable: true,
+            });
+            return acc;
+          },
+          {},
+        )
+        : {},
+      statements: globalThis.Array.isArray(object?.statements)
+        ? object.statements.map((e: any) => globalThis.Number(e))
+        : [],
+      texts: globalThis.Array.isArray(object?.texts) ? object.texts.map((e: any) => globalThis.String(e)) : [],
     };
   },
 
@@ -7974,6 +8381,21 @@ export const StoredPlanReflection: MessageFns<StoredPlanReflection> = {
     const obj: any = {};
     if (message.answers?.length) {
       obj.answers = message.answers;
+    }
+    if (message.modules) {
+      const entries = globalThis.Object.entries(message.modules) as [string, Satisfaction][];
+      if (entries.length > 0) {
+        obj.modules = {};
+        entries.forEach(([k, v]) => {
+          obj.modules[k] = satisfactionToJSON(v);
+        });
+      }
+    }
+    if (message.statements?.length) {
+      obj.statements = message.statements.map((e) => Math.round(e));
+    }
+    if (message.texts?.length) {
+      obj.texts = message.texts;
     }
     return obj;
   },
@@ -7984,6 +8406,102 @@ export const StoredPlanReflection: MessageFns<StoredPlanReflection> = {
   fromPartial(object: DeepPartial<StoredPlanReflection>): StoredPlanReflection {
     const message = createBaseStoredPlanReflection();
     message.answers = object.answers?.map((e) => e) || [];
+    message.modules = (globalThis.Object.entries(object.modules ?? {}) as [string, Satisfaction][]).reduce(
+      (acc: { [key: string]: Satisfaction }, [key, value]: [string, Satisfaction]) => {
+        if (value !== undefined) {
+          acc[key] = value as Satisfaction;
+        }
+        return acc;
+      },
+      {},
+    );
+    message.statements = object.statements?.map((e) => e) || [];
+    message.texts = object.texts?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseStoredPlanReflection_ModulesEntry(): StoredPlanReflection_ModulesEntry {
+  return { key: "", value: 0 };
+}
+
+export const StoredPlanReflection_ModulesEntry: MessageFns<StoredPlanReflection_ModulesEntry> = {
+  encode(message: StoredPlanReflection_ModulesEntry, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.key !== "") {
+      writer.uint32(10).string(message.key);
+    }
+    if (message.value !== 0) {
+      writer.uint32(16).int32(message.value);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): StoredPlanReflection_ModulesEntry {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseStoredPlanReflection_ModulesEntry();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.key = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.value = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): StoredPlanReflection_ModulesEntry {
+    return {
+      key: isSet(object.key) ? globalThis.String(object.key) : "",
+      value: isSet(object.value) ? satisfactionFromJSON(object.value) : 0,
+    };
+  },
+
+  toJSON(message: StoredPlanReflection_ModulesEntry): unknown {
+    const obj: any = {};
+    if (message.key !== "") {
+      obj.key = message.key;
+    }
+    if (message.value !== 0) {
+      obj.value = satisfactionToJSON(message.value);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<StoredPlanReflection_ModulesEntry>): StoredPlanReflection_ModulesEntry {
+    return StoredPlanReflection_ModulesEntry.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<StoredPlanReflection_ModulesEntry>): StoredPlanReflection_ModulesEntry {
+    const message = createBaseStoredPlanReflection_ModulesEntry();
+    message.key = object.key ?? "";
+    message.value = object.value ?? 0;
     return message;
   },
 };
@@ -8356,11 +8874,12 @@ export const CompletionServiceDefinition = {
     },
     /**
      * The weekly and epoch reflections of one student for one epoch (slice 2F.4; board SelfReflection, CoachPlans; REQ-CUST-ACAD-024;
-     * UJ-15.S32, E17). The student, a guardian with custody or academic view who is not information only, her coach, every teacher
+     * UJ-15.S32, S47, E17, E33, E34). The student, a guardian with custody or academic view who is not information only, her coach, every teacher
      * and the school admin read; can_edit is set for the student and for a guardian of a child without a login, until the epoch is
      * over (over). student_id empty: the caller's own record; epoch_id empty: the epoch that runs today, else the latest one that
-     * has started. One row per school week of the epoch (its Monday), filled or empty, and the epoch reflection; three answers
-     * each. Errors: INVALID_ARGUMENT "student_id" or "epoch_id" for a malformed ID; NOT_FOUND "epoch" when no epoch has started;
+     * has started. One row per school week of the epoch (its Monday), filled or empty, and the epoch reflection, each with the version of
+     * the questions it shows (slice 2F.11): the one it was answered with, or today's while it holds no answer to a statement or a question.
+     * The modules of the first part of a week and their total come from the plan. Errors: INVALID_ARGUMENT "student_id" or "epoch_id" for a malformed ID; NOT_FOUND "epoch" when no epoch has started;
      * PERMISSION_DENIED "student" for anyone else, also another student and an information-only guardian (and for a student that does
      * not exist, unless the caller is a teacher or the school admin: NOT_FOUND "student").
      */
@@ -8373,13 +8892,17 @@ export const CompletionServiceDefinition = {
       options: {},
     },
     /**
-     * Saves the three answers of one week, or of the epoch (week_start unset), as a whole (once per idempotency key; the screen saves as
-     * the student types). Any week of the epoch can be written, also an earlier one that is still empty; nothing is required. Once the
-     * epoch is over every entry is read-only. Tells nobody; the open screens of the student's circle, every teacher and the office follow
-     * live. Errors: PERMISSION_DENIED "student" for anyone who may not fill it in (a teacher, the school admin, a guardian of a child
-     * with a login, an information-only guardian, another student); INVALID_ARGUMENT "idempotency_key", "student_id", "epoch_id",
-     * "week_start" (not a Monday of the epoch), "answers" (more than three, or one of more than 500 characters); NOT_FOUND "epoch";
-     * FAILED_PRECONDITION "epoch_over".
+     * Saves answers of one week, or of the epoch (week_start unset): the ones in the request, every other answer stays (once per
+     * idempotency key; the screen saves each answer as it is given). Any week of the epoch can be written, also an earlier one that is
+     * still empty; nothing is required. The three answers of an entry from before slice 2F.11 stay as they are. Once the epoch is over
+     * every entry is read-only. Tells nobody; the open screens of the student's circle, every teacher and the office follow live.
+     * Errors: PERMISSION_DENIED "student" for anyone who may not fill it in (a teacher, the school admin, a guardian of a child with a
+     * login, an information-only guardian, another student); INVALID_ARGUMENT "idempotency_key", "student_id", "epoch_id", "week_start"
+     * (not a Monday of the epoch), "answers" (the three earlier answers are no longer written), "catalog_id" (no such version),
+     * "module_levels" (a level outside the four, or an answer for the epoch), "statements" (a
+     * position outside the version, or an answer for the epoch), "texts" (a position outside the version, a text of more than 2000
+     * characters, or an answer for a week); NOT_FOUND "epoch"; FAILED_PRECONDITION "epoch_over", "catalog_changed" (the entry holds
+     * answers to another version), "module_gone" (the module is no longer on her list).
      */
     savePlanReflection: {
       name: "SavePlanReflection",
@@ -8470,6 +8993,10 @@ export type DeepPartial<T> = T extends bigint ? string | number | bigint
   : T extends { $case: string } ? { [K in keyof Omit<T, "$case">]?: DeepPartial<T[K]> } & { $case: T["$case"] }
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
+
+function isObject(value: any): boolean {
+  return typeof value === "object" && value !== null;
+}
 
 function isSet(value: any): boolean {
   return value !== null && value !== undefined;

@@ -4,24 +4,26 @@ import { firstValueFrom } from 'rxjs';
 import {
   CompletionServiceDefinition,
   type MyGoal,
-  type PlanReflections,
   type TimeLog,
 } from '../../../frontend/src/gen/schulkern/epochs/v1/completions';
 import { PlanServiceDefinition, PlanState } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
+import { Satisfaction } from '../../../frontend/src/gen/schulkern/epochs/v1/reflections';
 import { expect, test } from '../../fixtures';
+import { werken } from '../../fixtures/decide';
 import type { Server } from '../../fixtures/harness';
 import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import type { Mail } from '../../fixtures/mail';
 import { JOURNEY_DAY, noraAccepts } from '../../fixtures/planner';
+import { moduleRow, pick, reflectionsOf } from '../../fixtures/reflections';
 import { rawRpc } from '../../fixtures/rpc';
 import { decideSelf, proposeSelf } from '../../fixtures/self';
 import { seed } from '../../fixtures/seed';
 import { epochIdOf } from '../../fixtures/warnings';
-import { guardianAccepts, studentIds } from '../../fixtures/week';
+import { enrolFor, guardianAccepts, studentIds } from '../../fixtures/week';
 import { PETRA, codeOf, noticeCount } from '../../fixtures/weekplans';
 
 // UJ-15.E21, E24, E25 (slice 2F.6, feature epochs, boards MyWeek, SelfReflection and SelfModule; REQ-CUST-ACAD-037, -024, -025): a
-// guardian writes the goal, the answers of a week and the time of a self module for a child without a login. The goal makes the draft
+// guardian writes the goal, the weekly reflection and the time of a self module for a child without a login. The goal makes the draft
 // plan of a child who has none; the coach, the school admin and (read-only) every teacher see all three; every guardian writes, and nobody gets a notice.
 
 const completions = CompletionServiceDefinition;
@@ -54,21 +56,6 @@ const goalOf = (page: Page, server: Server, student: string, epoch: string): Pro
           rpc.transport.request(completions, completions.methods.getMyGoal, { studentId: student, epochId: epoch }),
         )
       ).goal!,
-  );
-
-const reflectionsOf = (page: Page, server: Server, student: string): Promise<PlanReflections> =>
-  call(
-    page,
-    server,
-    async (rpc) =>
-      (
-        await firstValueFrom(
-          rpc.transport.request(completions, completions.methods.getPlanReflections, {
-            studentId: student,
-            epochId: '',
-          }),
-        )
-      ).reflections!,
   );
 
 const logOf = (page: Page, server: Server, selfModule: string): Promise<TimeLog> =>
@@ -172,56 +159,60 @@ test.describe('UJ-15 the goal, the reflections and the time log of a child witho
     expect(await Promise.all(people.map((p) => noticeCount(p, server)))).toEqual(before);
   });
 
-  test('Reto answers the three questions of the week for Mael: saved as he types, Sandra writes one too and Reto sees it live, the office reads them, nobody is told @UJ-15.E24', async ({
+  test('Reto fills in the week for Mael, a module and a statement, each saved as he picks it, Sandra answers one too and Reto sees it live, the office reads them, nobody is told @UJ-15.E24', async ({
     page,
     server,
     mail,
     newPage,
     shot,
   }) => {
-    await server.clock.set('2026-11-13T09:00:00+01:00');
+    await server.clock.set(JOURNEY_DAY);
     await server.quiesce();
     await useSession(page, 'karin');
+    const mael = await idOf(page, server, 'Mael Wyss');
+    await call(page, server, async (rpc) => enrolFor(rpc, mael, await werken(rpc)));
+    await server.clock.set('2026-11-13T09:00:00+01:00');
+    await server.quiesce();
     const retoPage = await newPage();
     await guardianAccepts(page, retoPage, server, mail, guardian('Reto Wyss'));
     const [sandra, petra] = await Promise.all([
       signedIn(newPage, server, mail, guardian('Sandra Wyss').email),
       signedIn(newPage, server, mail, PETRA.email, true),
     ]);
-    const mael = await idOf(page, server, 'Mael Wyss');
     const people = [retoPage, sandra, page];
     const before = await Promise.all(people.map((p) => noticeCount(p, server)));
 
+    const statement = (p: Page, n: number) => p.getByTestId('rw.statement').nth(n - 1);
+    const chosen = (p: Page) => p.getByTestId('nt.week.card').locator('[aria-pressed="true"]');
     await sandra.goto(`/plan/reflections?student=${mael}`);
     await expect(sandra.getByTestId('nt.week.card')).toContainText('09.–13.11.');
-    await expect(sandra.getByTestId('nt.answer.1')).toHaveValue('');
+    await expect(chosen(sandra)).toHaveCount(0);
 
-    // Reto's page is Mael's: the three answers are saved as he types.
+    // Reto's page is Mael's: *zufrieden* for *Werken* and *Meistens* for statement 2 are saved as he picks them.
     await retoPage.goto(`/plan/reflections?student=${mael}`);
     await expect(retoPage.getByTestId('nt.status')).toHaveText('Jede Änderung wird sofort gespeichert.');
     await expect(retoPage.getByTestId('nt.week.card')).toContainText('09.–13.11.');
-    await retoPage.getByTestId('nt.answer.1').fill('Das Vogelhaus ausgemessen.');
+    await pick(moduleRow(retoPage, retoPage, 'Werken'), 'zufrieden').click();
     await expect(retoPage.getByTestId('nt.status')).toHaveText('Gespeichert.');
-    await retoPage.getByTestId('nt.answer.2').fill('Das Sägen.');
-    await retoPage.getByTestId('nt.answer.3').fill('Die Teile verleimen.');
-    await expect(retoPage.getByTestId('nt.status')).toHaveText('Gespeichert.');
-    await shot('UJ-15.E24', 'SelfReflection', retoPage);
+    await pick(statement(retoPage, 2), 'Meistens').click();
+    await expect(chosen(retoPage)).toHaveText(['zufrieden', 'Meistens']);
 
-    // Sandra, a guardian of the child in the other household, sees the answers live and rewrites the second one; Reto sees it live.
-    await expect(sandra.getByTestId('nt.answer.1')).toHaveValue('Das Vogelhaus ausgemessen.');
-    await expect(sandra.getByTestId('nt.answer.3')).toHaveValue('Die Teile verleimen.');
+    // Sandra, a guardian of the child in the other household, sees the answers live and gives one herself; Reto sees it live.
+    await expect(chosen(sandra)).toHaveText(['zufrieden', 'Meistens']);
+    await shot('UJ-15.E24', 'SelfReflection', retoPage);
     await expect(sandra.getByTestId('nt.status')).toHaveText('Jede Änderung wird sofort gespeichert.');
-    await sandra.getByTestId('nt.answer.2').fill('Das Sägen und Schleifen.');
+    await pick(statement(sandra, 3), 'Selten').click();
     await expect(sandra.getByTestId('nt.status')).toHaveText('Gespeichert.');
     await shot('UJ-15.E24', 'SelfReflection', sandra);
-    await expect(retoPage.getByTestId('nt.answer.2')).toHaveValue('Das Sägen und Schleifen.');
+    await expect(chosen(retoPage)).toHaveText(['zufrieden', 'Meistens', 'Selten']);
 
     // The school admin and Petra Lang (a teacher) read the answers without being able to write.
     for (const reader of [page, petra]) {
       const read = await reflectionsOf(reader, server, mael);
       expect(read.canEdit).toBe(false);
       const week = read.weeks.find((w) => w.filled)!;
-      expect(week.answers).toEqual(['Das Vogelhaus ausgemessen.', 'Das Sägen und Schleifen.', 'Die Teile verleimen.']);
+      expect(week.statements.slice(0, 4)).toEqual([0, 2, 3, 0]);
+      expect(week.moduleLevels).toEqual([Satisfaction.SATISFACTION_SATISFIED]);
     }
 
     await server.quiesce();

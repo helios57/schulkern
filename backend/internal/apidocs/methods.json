@@ -10043,7 +10043,7 @@
    "path": "/api/v1/schulkern.epochs.v1.CompletionService/GetPlanReflections",
    "feature": "epochs",
    "summary": "The weekly and epoch reflections of one student for one epoch (board SelfReflection, CoachPlans).",
-   "description": "The weekly and epoch reflections of one student for one epoch (board SelfReflection, CoachPlans). The student, a guardian with custody or academic view who is not information only, her coach, every teacher and the school admin read; can_edit is set for the student and for a guardian of a child without a login, until the epoch is over (over). student_id empty: the caller's own record; epoch_id empty: the epoch that runs today, else the latest one that has started. One row per school week of the epoch (its Monday), filled or empty, and the epoch reflection; three answers each. Errors: INVALID_ARGUMENT \"student_id\" or \"epoch_id\" for a malformed ID; NOT_FOUND \"epoch\" when no epoch has started; PERMISSION_DENIED \"student\" for anyone else, also another student and an information-only guardian (and for a student that does not exist, unless the caller is a teacher or the school admin: NOT_FOUND \"student\").",
+   "description": "The weekly and epoch reflections of one student for one epoch (board SelfReflection, CoachPlans). The student, a guardian with custody or academic view who is not information only, her coach, every teacher and the school admin read; can_edit is set for the student and for a guardian of a child without a login, until the epoch is over (over). student_id empty: the caller's own record; epoch_id empty: the epoch that runs today, else the latest one that has started. One row per school week of the epoch (its Monday), filled or empty, and the epoch reflection, each with the version of the questions it shows: the one it was answered with, or today's while it holds no answer to a statement or a question. The modules of the first part of a week and their total come from the plan. Errors: INVALID_ARGUMENT \"student_id\" or \"epoch_id\" for a malformed ID; NOT_FOUND \"epoch\" when no epoch has started; PERMISSION_DENIED \"student\" for anyone else, also another student and an information-only guardian (and for a student that does not exist, unless the caller is a teacher or the school admin: NOT_FOUND \"student\").",
    "command": false,
    "template": false,
    "notes": [],
@@ -10620,8 +10620,8 @@
    "name": "SavePlanReflection",
    "path": "/api/v1/schulkern.epochs.v1.CompletionService/SavePlanReflection",
    "feature": "epochs",
-   "summary": "Saves the three answers of one week, or of the epoch (week_start unset), as a whole (once per idempotency key; the screen saves as the student types).",
-   "description": "Saves the three answers of one week, or of the epoch (week_start unset), as a whole (once per idempotency key; the screen saves as the student types). Any week of the epoch can be written, also an earlier one that is still empty; nothing is required. Once the epoch is over every entry is read-only. Tells nobody; the open screens of the student's circle, every teacher and the office follow live. Errors: PERMISSION_DENIED \"student\" for anyone who may not fill it in (a teacher, the school admin, a guardian of a child with a login, an information-only guardian, another student); INVALID_ARGUMENT \"idempotency_key\", \"student_id\", \"epoch_id\", \"week_start\" (not a Monday of the epoch), \"answers\" (more than three, or one of more than 500 characters); NOT_FOUND \"epoch\"; FAILED_PRECONDITION \"epoch_over\".",
+   "summary": "Saves answers of one week, or of the epoch (week_start unset): the ones in the request, every other answer stays (once per idempotency key; the screen saves each answer as it is given).",
+   "description": "Saves answers of one week, or of the epoch (week_start unset): the ones in the request, every other answer stays (once per idempotency key; the screen saves each answer as it is given). Any week of the epoch can be written, also an earlier one that is still empty; nothing is required. The three answers of an entry from before slice 2F.11 stay as they are. Once the epoch is over every entry is read-only. Tells nobody; the open screens of the student's circle, every teacher and the office follow live. Errors: PERMISSION_DENIED \"student\" for anyone who may not fill it in (a teacher, the school admin, a guardian of a child with a login, an information-only guardian, another student); INVALID_ARGUMENT \"idempotency_key\", \"student_id\", \"epoch_id\", \"week_start\" (not a Monday of the epoch), \"answers\" (the three earlier answers are no longer written), \"catalog_id\" (no such version), \"module_levels\" (a level outside the four, or an answer for the epoch), \"statements\" (a position outside the version, or an answer for the epoch), \"texts\" (a position outside the version, a text of more than 2000 characters, or an answer for a week); NOT_FOUND \"epoch\"; FAILED_PRECONDITION \"epoch_over\", \"catalog_changed\" (the entry holds answers to another version), \"module_gone\" (the module is no longer on her list).",
    "command": true,
    "template": true,
    "notes": [],
@@ -10654,8 +10654,14 @@
     "epoch_id",
     "week_start",
     "answers",
+    "catalog_id",
+    "module_levels",
+    "statements",
+    "texts",
     "epoch",
-    "epoch_over"
+    "epoch_over",
+    "catalog_changed",
+    "module_gone"
    ],
    "warningCodes": [],
    "request": {
@@ -10691,7 +10697,31 @@
       "name": "answers",
       "json": "answers",
       "type": "string[]",
-      "description": "The three answers; fewer leave the last ones empty."
+      "description": "The three answers of the form before slice 2F.11; refused when set."
+     },
+     {
+      "name": "catalog_id",
+      "json": "catalogId",
+      "type": "string",
+      "description": "The version of the questions on the screen, as read; needed with `statements` and `texts`."
+     },
+     {
+      "name": "module_levels",
+      "json": "moduleLevels",
+      "type": "ModuleSatisfaction[]",
+      "description": "The answers per module to set (a week)."
+     },
+     {
+      "name": "statements",
+      "json": "statements",
+      "type": "StatementAnswer[]",
+      "description": "The answers to statements to set (a week)."
+     },
+     {
+      "name": "texts",
+      "json": "texts",
+      "type": "QuestionAnswer[]",
+      "description": "The answers to questions to set (the epoch)."
      }
     ]
    },
@@ -10719,9 +10749,28 @@
     },
     "answers": [
      "\u003canswers\u003e"
+    ],
+    "catalogId": "\u003cid from a List... answer\u003e",
+    "moduleLevels": [
+     {
+      "moduleId": "\u003cid from a List... answer\u003e",
+      "level": "\u003cone of: SATISFACTION_VERY, SATISFACTION_SATISFIED, SATISFACTION_LITTLE, SATISFACTION_NOT\u003e"
+     }
+    ],
+    "statements": [
+     {
+      "statement": "\u003cnumber\u003e",
+      "answer": "\u003cnumber\u003e"
+     }
+    ],
+    "texts": [
+     {
+      "question": "\u003cnumber\u003e",
+      "text": "\u003ctext\u003e"
+     }
     ]
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\",\"weekStart\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"answers\":[\"\u003canswers\u003e\"]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/SavePlanReflection"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\",\"weekStart\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"answers\":[\"\u003canswers\u003e\"],\"catalogId\":\"\u003cid from a List... answer\u003e\",\"moduleLevels\":[{\"moduleId\":\"\u003cid from a List... answer\u003e\",\"level\":\"\u003cone of: SATISFACTION_VERY, SATISFACTION_SATISFIED, SATISFACTION_LITTLE, SATISFACTION_NOT\u003e\"}],\"statements\":[{\"statement\":\"\u003cnumber\u003e\",\"answer\":\"\u003cnumber\u003e\"}],\"texts\":[{\"question\":\"\u003cnumber\u003e\",\"text\":\"\u003ctext\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CompletionService/SavePlanReflection"
   },
   {
    "service": "CompletionService",
@@ -15337,6 +15386,173 @@
     "requestReason": "\u003cfree text from the person\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"enrolmentId\":\"\u003cid from a List... answer\u003e\",\"sendRequest\":\"\u003ctrue or false: ask the person\u003e\",\"requestReason\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.PlanService/Withdraw"
+  },
+  {
+   "service": "ReflectionCatalogService",
+   "package": "schulkern.epochs.v1",
+   "name": "GetReflectionCatalog",
+   "path": "/api/v1/schulkern.epochs.v1.ReflectionCatalogService/GetReflectionCatalog",
+   "feature": "epochs",
+   "summary": "The set of questions that holds today and the built-in one (*Vorgabe*).",
+   "description": "The set of questions that holds today and the built-in one (*Vorgabe*). Errors: PERMISSION_DENIED for every other role.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetReflectionCatalogRequest",
+    "fullName": "schulkern.epochs.v1.GetReflectionCatalogRequest",
+    "description": "Asks for the questions.",
+    "fields": []
+   },
+   "response": {
+    "name": "GetReflectionCatalogResponse",
+    "fullName": "schulkern.epochs.v1.GetReflectionCatalogResponse",
+    "description": "The questions for the settings.",
+    "fields": [
+     {
+      "name": "catalog",
+      "json": "catalog",
+      "type": "ReflectionCatalog",
+      "description": "The version that holds today."
+     },
+     {
+      "name": "defaults",
+      "json": "defaults",
+      "type": "ReflectionCatalog",
+      "description": "The built-in set, for *Vorgabe wiederherstellen*."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReflectionCatalogService/GetReflectionCatalog"
+  },
+  {
+   "service": "ReflectionCatalogService",
+   "package": "schulkern.epochs.v1",
+   "name": "SaveReflectionCatalog",
+   "path": "/api/v1/schulkern.epochs.v1.ReflectionCatalogService/SaveReflectionCatalog",
+   "feature": "epochs",
+   "summary": "Saves the whole set (once per idempotency key).",
+   "description": "Saves the whole set (once per idempotency key). A save is a new version: a reflection that already holds an answer to a statement or a question keeps the version it was answered with, every other one shows the new version. A save that changes nothing writes nothing. One audit row; tells nobody, the open screens follow live. Errors: PERMISSION_DENIED for every other role; INVALID_ARGUMENT \"idempotency_key\", \"scale\" (not 2 to 6 answers), \"statements\" (more than 30), \"questions\" (more than 12), \"item_empty\" (an entry without a text), \"item_long\" (an answer of the scale of more than 30, a statement of more than 200 or a question of more than 300 characters), \"item_double\" (the same entry twice in one list) or \"item_key\" (a built-in text that does not exist in that list, or one with a text of its own).",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "scale",
+    "statements",
+    "questions",
+    "item_empty",
+    "item_long",
+    "item_double",
+    "item_key"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveReflectionCatalogRequest",
+    "fullName": "schulkern.epochs.v1.SaveReflectionCatalogRequest",
+    "description": "Saves the questions.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID chosen by the caller; once per key."
+     },
+     {
+      "name": "scale",
+      "json": "scale",
+      "type": "ReflectionItem[]",
+      "description": "The answers a statement can have, 2 to 6."
+     },
+     {
+      "name": "statements",
+      "json": "statements",
+      "type": "ReflectionItem[]",
+      "description": "The statements, at most 30."
+     },
+     {
+      "name": "questions",
+      "json": "questions",
+      "type": "ReflectionItem[]",
+      "description": "The questions, at most 12."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveReflectionCatalogResponse",
+    "fullName": "schulkern.epochs.v1.SaveReflectionCatalogResponse",
+    "description": "The questions after a save.",
+    "fields": [
+     {
+      "name": "catalog",
+      "json": "catalog",
+      "type": "ReflectionCatalog",
+      "description": "The version that holds now."
+     },
+     {
+      "name": "saved_at",
+      "json": "savedAt",
+      "type": "timestamp",
+      "description": "When the server saved it."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "scale": [
+     {
+      "key": "\u003ckey\u003e",
+      "text": "\u003ctext\u003e"
+     }
+    ],
+    "statements": [
+     {
+      "key": "\u003ckey\u003e",
+      "text": "\u003ctext\u003e"
+     }
+    ],
+    "questions": [
+     {
+      "key": "\u003ckey\u003e",
+      "text": "\u003ctext\u003e"
+     }
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"scale\":[{\"key\":\"\u003ckey\u003e\",\"text\":\"\u003ctext\u003e\"}],\"statements\":[{\"key\":\"\u003ckey\u003e\",\"text\":\"\u003ctext\u003e\"}],\"questions\":[{\"key\":\"\u003ckey\u003e\",\"text\":\"\u003ctext\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.ReflectionCatalogService/SaveReflectionCatalog"
   },
   {
    "service": "SelfModuleService",

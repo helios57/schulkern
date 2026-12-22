@@ -251,6 +251,28 @@ function coached(value: string): CoachingAudit {
   }
 }
 
+/** The questions of the reflection as the audit trail stores them (slice 2F.11). */
+interface ReflectionAudit {
+  scale: number;
+  statements: number;
+  questions: number;
+  added: string[];
+}
+
+function reflected(value: string): ReflectionAudit {
+  try {
+    const p = JSON.parse(value) as Partial<ReflectionAudit>;
+    return {
+      scale: Number(p.scale ?? 0),
+      statements: Number(p.statements ?? 0),
+      questions: Number(p.questions ?? 0),
+      added: Array.isArray(p.added) ? p.added.map(String) : [],
+    };
+  } catch {
+    return { scale: 0, statements: 0, questions: 0, added: [] };
+  }
+}
+
 /**
  * The texts of an audit entry in the reader's language: the dashboard's one-line summary (what) and
  * the columns of the full trail (board AuditTrail). The trail stores IDs, field names and values;
@@ -485,6 +507,20 @@ export class AuditText {
         before: was.rules.join(', ') || none,
         after: is.rules.join(', ') || none,
       });
+    }
+    // Slice 2F.11: the questions of the reflection, with the texts of the school that are new.
+    if (entry.field === 'reflection_catalog') {
+      const is = reflected(entry.after);
+      const size = (r: ReflectionAudit) =>
+        this.i18n.t('people.audit.reflection.size', {
+          statements: r.statements,
+          scale: r.scale,
+          questions: r.questions,
+        });
+      const text = this.i18n.t('people.audit.reflection', { before: size(reflected(entry.before)), after: size(is) });
+      return is.added.length > 0
+        ? text + this.i18n.t('people.audit.reflection.new', { texts: is.added.map((t) => `«${t}»`).join(', ') })
+        : text;
     }
     // Slice 2F.9c: the coaching settings of a time grid.
     if (entry.field === 'coaching_settings') {

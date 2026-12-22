@@ -47,7 +47,7 @@ type catalogServer struct {
 func Feature() feature.Feature {
 	return feature.Feature{
 		Name:     Name,
-		Services: []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc, &epochsv1.EnrolmentAdminService_ServiceDesc, &epochsv1.CoachService_ServiceDesc, &epochsv1.TeacherService_ServiceDesc, &epochsv1.SelfModuleService_ServiceDesc, &epochsv1.ExportService_ServiceDesc, &epochsv1.CatalogImportService_ServiceDesc, &epochsv1.DaySheetService_ServiceDesc, &epochsv1.CompletionService_ServiceDesc, &epochsv1.CoachingService_ServiceDesc},
+		Services: []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc, &epochsv1.EnrolmentAdminService_ServiceDesc, &epochsv1.CoachService_ServiceDesc, &epochsv1.TeacherService_ServiceDesc, &epochsv1.SelfModuleService_ServiceDesc, &epochsv1.ExportService_ServiceDesc, &epochsv1.CatalogImportService_ServiceDesc, &epochsv1.DaySheetService_ServiceDesc, &epochsv1.CompletionService_ServiceDesc, &epochsv1.CoachingService_ServiceDesc, &epochsv1.ReflectionCatalogService_ServiceDesc},
 		Register: func(r *feature.Registrar) error {
 			planner := plans.NewService(r.Pool, r.Clock, r.Log)
 			// A cancel ends the enrolments of the offering and a raised maximum promotes its waitlist (slice 2D.3).
@@ -80,7 +80,10 @@ func Feature() feature.Feature {
 			// The day sheet *Blockzeiten* and the marks *nicht da* (slice 2E.6).
 			r.Service(&epochsv1.DaySheetService_ServiceDesc, daysheet.NewService(r.Pool, r.Clock, r.Log))
 			// The completions of an offering (slice 2F.1).
-			r.Service(&epochsv1.CompletionService_ServiceDesc, completions.NewService(r.Pool, r.Clock, r.Log))
+			completed := completions.NewService(r.Pool, r.Clock, r.Log)
+			r.Service(&epochsv1.CompletionService_ServiceDesc, completed)
+			// The questions of the weekly and epoch reflection in the settings (slice 2F.11).
+			r.Service(&epochsv1.ReflectionCatalogService_ServiceDesc, completions.NewQuestionService(completed))
 			completions.RegisterTopics()
 			// The notice that an enrolment window opened, queued when an epoch is saved (slice 2B.1).
 			r.Job(catalog.JobEnrolmentOpen, planner.OpenJob)

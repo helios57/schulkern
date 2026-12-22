@@ -118,11 +118,8 @@ export async function enrolmentOf(page: Page, server: Server, title: string, stu
   }
 }
 
-/**
- * From the day of the journey: saving the window queues the draw for its close, the window closes, the draw confirms the picks, and it
- * is the first day of the closing week of Epoch 2.
- */
-export async function closingWeek(server: Server, office: Page): Promise<void> {
+/** From the day of the journey: saving the window queues the draw for its close, the window closes and the draw confirms the picks. */
+export async function drawn(server: Server, office: Page): Promise<void> {
   const admin = await rawRpc(office.request, server.url);
   try {
     await moveWindow(admin, 2, '2026-09-28', '2026-10-09');
@@ -133,6 +130,11 @@ export async function closingWeek(server: Server, office: Page): Promise<void> {
   await server.quiesce();
   await server.clock.set(AFTER_DRAW);
   await server.quiesce();
+}
+
+/** The picks are drawn, and it is the first day of the closing week of Epoch 2. */
+export async function closingWeek(server: Server, office: Page): Promise<void> {
+  await drawn(server, office);
   await server.clock.set(CLOSING_DAY);
   await server.quiesce();
 }

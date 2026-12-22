@@ -25,8 +25,20 @@ func (s *site) reflections(ctx context.Context, student string) (*epochsv1.PlanR
 	return r.GetReflections(), err
 }
 
-func (s *site) saveWeek(ctx context.Context, student string, week *commonv1.LocalDate, answers ...string) (*epochsv1.PlanReflections, error) {
-	r, err := s.svc.SavePlanReflection(ctx, &epochsv1.SavePlanReflectionRequest{IdempotencyKey: key(), StudentId: student, EpochId: s.epoch2(), WeekStart: week, Answers: answers})
+// saveWeek answers statements of a week with the version of the questions the caller read: pairs of a statement and its answer.
+func (s *site) saveWeek(ctx context.Context, student string, week *commonv1.LocalDate, catalog string, pairs ...int32) (*epochsv1.PlanReflections, error) {
+	req := &epochsv1.SavePlanReflectionRequest{IdempotencyKey: key(), StudentId: student, EpochId: s.epoch2(), WeekStart: week, CatalogId: catalog}
+	for i := 0; i < len(pairs); i += 2 {
+		req.Statements = append(req.Statements, &epochsv1.StatementAnswer{Statement: pairs[i], Answer: pairs[i+1]})
+	}
+	r, err := s.svc.SavePlanReflection(ctx, req)
+	return r.GetReflections(), err
+}
+
+// saveEpoch answers one question of the epoch reflection.
+func (s *site) saveEpoch(ctx context.Context, student, catalog string, question int32, text string) (*epochsv1.PlanReflections, error) {
+	r, err := s.svc.SavePlanReflection(ctx, &epochsv1.SavePlanReflectionRequest{IdempotencyKey: key(), StudentId: student, EpochId: s.epoch2(), CatalogId: catalog,
+		Texts: []*epochsv1.QuestionAnswer{{Question: question, Text: text}}})
 	return r.GetReflections(), err
 }
 
@@ -63,25 +75,26 @@ func TestPlanReflections(t *testing.T) {
 	me := s.studentCtx(tim)
 	notices := s.count(`SELECT count(*) FROM notifications`)
 	got, err := s.reflections(me, "")
-	if err != nil || len(got.Weeks) != 8 || got.EpochNumber != 2 || !got.CanEdit || got.Over || got.FirstName != "Tim" || len(got.EpochAnswers) != 3 || len(got.Epochs) != 2 ||
-		got.Weeks[2].WeekStart.Day != 9 || got.Weeks[2].WeekEnd.Day != 13 || got.Weeks[2].Filled || len(got.Weeks[2].Answers) != 3 {
+	if err != nil || len(got.Weeks) != 8 || got.EpochNumber != 2 || !got.CanEdit || got.Over || got.FirstName != "Tim" || len(got.EpochTexts) != 6 || len(got.Epochs) != 2 ||
+		got.Weeks[2].WeekStart.Day != 9 || got.Weeks[2].WeekEnd.Day != 13 || got.Weeks[2].Filled || len(got.Weeks[2].Statements) != 16 ||
+		len(got.Catalogs) != 1 || len(got.Catalogs[0].Scale) != 4 || len(got.Catalogs[0].Statements) != 16 || len(got.Catalogs[0].Questions) != 6 {
 		t.Fatalf("empty: %v %v", got, err)
 	}
-	if got, err = s.saveWeek(me, "", ld(2026, 11, 9), " Gebaut. ", "Löten."); err != nil || !got.Weeks[2].Filled || got.Weeks[2].Answers[0] != "Gebaut." || got.Weeks[2].Answers[2] != "" || got.Weeks[3].Filled {
+	if got, err = s.saveWeek(me, "", ld(2026, 11, 9), "", 1, 1, 9, 2); err != nil || !got.Weeks[2].Filled || got.Weeks[2].Statements[0] != 1 || got.Weeks[2].Statements[8] != 2 || got.Weeks[2].Statements[1] != 0 || got.Weeks[3].Filled {
 		t.Fatalf("a week: %v %v", got, err)
 	}
 	// The same save again writes and sends nothing; an earlier empty week can be filled in later.
-	if _, err = s.saveWeek(me, "", ld(2026, 11, 9), "Gebaut.", "Löten."); err != nil {
+	if _, err = s.saveWeek(me, "", ld(2026, 11, 9), "", 1, 1); err != nil {
 		t.Fatal(err)
 	}
 	if n := s.count(`SELECT count(*) FROM domain_events WHERE type = $1`, completions.NotesEventType); n != "1" {
 		t.Fatalf("live events: %s, want 1", n)
 	}
-	if got, err = s.saveWeek(me, "", ld(2026, 10, 26), "Angefangen."); err != nil || !got.Weeks[0].Filled || !got.Weeks[2].Filled {
+	if got, err = s.saveWeek(me, "", ld(2026, 10, 26), "", 3, 4); err != nil || !got.Weeks[0].Filled || !got.Weeks[2].Filled {
 		t.Fatalf("an earlier week: %v %v", got, err)
 	}
 	s.at(2026, 12, 18)
-	if got, err = s.saveWeek(me, "", nil, "Gut.", "Mittel.", "Mehr Zeit."); err != nil || got.EpochAnswers[1] != "Mittel." || !got.CanEdit {
+	if got, err = s.saveEpoch(me, "", "", 1, " Sägen. "); err != nil || got.EpochTexts[0] != "Sägen." || got.EpochTexts[1] != "" || !got.CanEdit {
 		t.Fatalf("the epoch: %v %v", got, err)
 	}
 	if n := s.count(`SELECT count(*) FROM notifications`); n != notices {
@@ -92,11 +105,11 @@ func TestPlanReflections(t *testing.T) {
 	p := s.people(tim, lara, true)
 	for name, ctx := range p.reads {
 		got, err := s.reflections(ctx, tim)
-		if err != nil || got.EpochAnswers[0] != "Gut." || !got.Weeks[0].Filled || got.CanEdit != (name == "the student") {
+		if err != nil || got.EpochTexts[0] != "Sägen." || !got.Weeks[0].Filled || got.CanEdit != (name == "the student") {
 			t.Errorf("%s reads: %v %v", name, got, err)
 		}
 		if name != "the student" {
-			if _, err := s.saveWeek(ctx, tim, nil, "Fremd."); code(err) != codes.PermissionDenied {
+			if _, err := s.saveEpoch(ctx, tim, "", 1, "Fremd."); code(err) != codes.PermissionDenied {
 				t.Errorf("%s writes: %v", name, err)
 			}
 		}
@@ -105,7 +118,7 @@ func TestPlanReflections(t *testing.T) {
 		if _, err := s.reflections(ctx, tim); code(err) != codes.PermissionDenied {
 			t.Errorf("%s reads: %v", name, err)
 		}
-		if _, err := s.saveWeek(ctx, tim, nil, "Fremd."); code(err) != codes.PermissionDenied {
+		if _, err := s.saveEpoch(ctx, tim, "", 1, "Fremd."); code(err) != codes.PermissionDenied {
 			t.Errorf("%s writes: %v", name, err)
 		}
 	}
@@ -128,10 +141,10 @@ func TestPlanReflections(t *testing.T) {
 		t.Fatalf("the running epoch: %v %v", got, err)
 	}
 	r, err := s.svc.GetPlanReflections(me, &epochsv1.GetPlanReflectionsRequest{EpochId: s.epoch2()})
-	if got = r.GetReflections(); err != nil || !got.Over || got.CanEdit || got.EpochNumber != 2 || got.Weeks[2].Answers[0] != "Gebaut." {
+	if got = r.GetReflections(); err != nil || !got.Over || got.CanEdit || got.EpochNumber != 2 || got.Weeks[2].Statements[8] != 2 {
 		t.Fatalf("over: %v %v", got, err)
 	}
-	if _, err := s.saveWeek(me, "", ld(2026, 11, 16), "Zu spät."); code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "epoch_over") {
+	if _, err := s.saveWeek(me, "", ld(2026, 11, 16), "", 1, 1); code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "epoch_over") {
 		t.Errorf("after the epoch: %v", err)
 	}
 	if n := s.count(`SELECT count(*) FROM plan_reflections`); n != "3" {
@@ -146,23 +159,47 @@ func TestPlanReflectionsInput(t *testing.T) {
 	ben, tim := s.student("Ben", "Kaufmann"), s.student("Tim", "Aebi")
 	s.at(2026, 11, 13)
 	p := s.people(ben, tim, false)
-	if got, err := s.saveWeek(p.writer, ben, ld(2026, 11, 2), "Von der Mutter."); err != nil || !got.CanEdit || !got.Weeks[1].Filled {
+	if got, err := s.saveWeek(p.writer, ben, ld(2026, 11, 2), "", 2, 2); err != nil || !got.CanEdit || !got.Weeks[1].Filled {
 		t.Fatalf("a guardian writes: %v %v", got, err)
 	}
 	if got, err := s.reflections(p.reads["a teacher"], ben); err != nil || got.CanEdit || !got.Weeks[1].Filled {
 		t.Fatalf("a teacher reads: %v %v", got, err)
 	}
-	long := strings.Repeat("x", 501)
+	if got, err := s.saveEpoch(p.writer, ben, "", 6, strings.Repeat("ü", 2000)); err != nil || len(got.EpochTexts[5]) != 4000 {
+		t.Fatalf("2000 characters: %v", err)
+	}
+	stated := func(statement, answer int32) []*epochsv1.StatementAnswer {
+		return []*epochsv1.StatementAnswer{{Statement: statement, Answer: answer}}
+	}
+	text := func(question int32, text string) []*epochsv1.QuestionAnswer {
+		return []*epochsv1.QuestionAnswer{{Question: question, Text: text}}
+	}
+	level := func(module string, l epochsv1.Satisfaction) []*epochsv1.ModuleSatisfaction {
+		return []*epochsv1.ModuleSatisfaction{{ModuleId: module, Level: l}}
+	}
+	week := ld(2026, 11, 9)
 	for name, r := range map[string]*epochsv1.SavePlanReflectionRequest{
-		"a Tuesday":      {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), WeekStart: ld(2026, 11, 10)},
-		"a week outside": {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), WeekStart: ld(2026, 10, 19)},
-		"no such day":    {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), WeekStart: ld(2026, 2, 31)},
-		"four answers":   {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), Answers: []string{"a", "b", "c", "d"}},
-		"a long answer":  {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), Answers: []string{long}},
-		"no epoch":       {IdempotencyKey: key(), StudentId: ben},
-		"a bad epoch":    {IdempotencyKey: key(), StudentId: ben, EpochId: "x"},
-		"a bad student":  {IdempotencyKey: key(), StudentId: "x", EpochId: s.epoch2()},
-		"no key":         {StudentId: ben, EpochId: s.epoch2()},
+		"a Tuesday":              {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), WeekStart: ld(2026, 11, 10)},
+		"a week outside":         {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), WeekStart: ld(2026, 10, 19)},
+		"no such day":            {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), WeekStart: ld(2026, 2, 31)},
+		"the form of before":     {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), Answers: []string{"a"}},
+		"2001 characters":        {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), Texts: text(1, strings.Repeat("x", 2001))},
+		"question 0":             {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), Texts: text(0, "x")},
+		"question 7":             {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), Texts: text(7, "x")},
+		"a text for a week":      {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), WeekStart: week, Texts: text(1, "x")},
+		"statement 0":            {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), WeekStart: week, Statements: stated(0, 1)},
+		"statement 17":           {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), WeekStart: week, Statements: stated(17, 1)},
+		"answer 5 of 4":          {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), WeekStart: week, Statements: stated(1, 5)},
+		"answer -1":              {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), WeekStart: week, Statements: stated(1, -1)},
+		"a statement, the epoch": {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), Statements: stated(1, 1)},
+		"level 5":                {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), WeekStart: week, ModuleLevels: level(key(), 5)},
+		"a level, the epoch":     {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), ModuleLevels: level(key(), 1)},
+		"no such version":        {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), WeekStart: week, CatalogId: key(), Statements: stated(1, 1)},
+		"a bad version":          {IdempotencyKey: key(), StudentId: ben, EpochId: s.epoch2(), WeekStart: week, CatalogId: "x", Statements: stated(1, 1)},
+		"no epoch":               {IdempotencyKey: key(), StudentId: ben},
+		"a bad epoch":            {IdempotencyKey: key(), StudentId: ben, EpochId: "x"},
+		"a bad student":          {IdempotencyKey: key(), StudentId: "x", EpochId: s.epoch2()},
+		"no key":                 {StudentId: ben, EpochId: s.epoch2()},
 	} {
 		if _, err := s.svc.SavePlanReflection(p.writer, r); code(err) != codes.InvalidArgument {
 			t.Errorf("%s: %v", name, err)
@@ -482,7 +519,7 @@ func TestNotesFailingReads(t *testing.T) {
 	s.at(2026, 11, 13)
 	me, sm, epoch := s.studentCtx(tim), s.selfModule(tim, "APPROVED"), s.epoch2()
 	_ = lara
-	if _, err := s.saveWeek(me, "", ld(2026, 11, 9), "a"); err != nil {
+	if _, err := s.saveWeek(me, "", ld(2026, 11, 9), "", 1, 1); err != nil {
 		t.Fatal(err)
 	}
 	for name, call := range map[string]func() error{

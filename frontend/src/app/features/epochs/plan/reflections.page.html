@@ -87,51 +87,28 @@
       @if (shown(); as w) {
         <section class="sk-card sk-vstack" aria-labelledby="nt-week" data-e2e="nt.week.card">
           <h2 class="sk-h3" id="nt-week">{{ i18n.t('plan.nt.week', { range: rangeOf(w) }) }}</h2>
-          @for (q of weekQuestions; track q) {
-            @if (canEdit()) {
-              <sk-field [label]="i18n.t(q)">
-                <textarea
-                  skInput
-                  rows="2"
-                  [value]="draft(key(w), $index)"
-                  (input)="answer(key(w), $index, value($event))"
-                  [attr.data-e2e]="`nt.answer.${$index + 1}`"
-                ></textarea>
-              </sk-field>
-            } @else {
-              <div class="sk-field">
-                <span class="sk-label">{{ i18n.t(q) }}</span>
-                <p class="sk-sm sk-rf-shown" [attr.data-e2e]="`nt.answer.${$index + 1}`">
-                  {{ draft(key(w), $index) || i18n.t('plan.rf.noanswer') }}
-                </p>
-              </div>
-            }
-          }
+          <sk-reflection-week
+            [week]="w"
+            [modules]="r.modules"
+            [totalTenths]="r.totalTenths"
+            [epochNumber]="r.epochNumber"
+            [catalog]="weekCatalog()"
+            [editable]="canEdit()"
+            (rate)="rate($event.moduleId, $event.level)"
+            (choose)="choose($event.statement, $event.answer)"
+          />
         </section>
       }
     } @else {
       <section class="sk-card sk-vstack" aria-labelledby="nt-epoch" data-e2e="nt.epoch.card">
         <h2 class="sk-h3" id="nt-epoch">{{ i18n.t('plan.nt.epoch', { n: r.epochNumber }) }}</h2>
-        @for (q of epochQuestions; track q) {
-          @if (canEdit()) {
-            <sk-field [label]="i18n.t(q)">
-              <textarea
-                skInput
-                rows="2"
-                [value]="draft(epochKey, $index)"
-                (input)="answer(epochKey, $index, value($event))"
-                [attr.data-e2e]="`nt.epoch.answer.${$index + 1}`"
-              ></textarea>
-            </sk-field>
-          } @else {
-            <div class="sk-field">
-              <span class="sk-label">{{ i18n.t(q) }}</span>
-              <p class="sk-sm sk-rf-shown" [attr.data-e2e]="`nt.epoch.answer.${$index + 1}`">
-                {{ draft(epochKey, $index) || i18n.t('plan.rf.noanswer') }}
-              </p>
-            </div>
-          }
-        }
+        <sk-reflection-epoch
+          [catalog]="epochCatalog()"
+          [texts]="texts()"
+          [earlier]="r.epochAnswers"
+          [editable]="canEdit()"
+          (write)="write($event.question, $event.text)"
+        />
       </section>
     }
 

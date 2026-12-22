@@ -69,6 +69,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Module completion (with a participant's individual learning goals): record / view | R own children | – | R own | ◐ record own offerings and the self modules of own coachees; *Abmelden* after *Bitte abmelden* and *Eltern benachrichtigen* for own coachees; R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | Offering feedback (*Rückmeldung*) and year summary (`REQ-CUST-ACAD-051`, `-052`): write / view | – | – | – | ◐ write own offerings (whoever runs an offering, care staff included, does so as one of its teachers with the teacher role and writes its feedback; the year summary: a teacher of the module's offerings that school year; the coach also changes her coachees' summaries); R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | Evaluation per level, and whether its reports show modules that do not count (`REQ-CUST-ACAD-051`): set | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| Questions of the reflection (`REQ-CUST-ACAD-057`): set (whoever fills in or reads a reflection reads its questions with it) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Self-reflection: fill in / view | ◐ fill in (children without login: every guardian with `custody` or `academic_view`, in every household); R others | – | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | Weekly and epoch reflection, self-module time log: write / view | ◐ write (children without login: every guardian with `custody` or `academic_view`, in every household); R others | – | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | *My week* and the week plan PDF | ◐ | ◐ | ◐ own | R every student | – | – | – | – | – | – | ✓ | – | – | – |
@@ -257,6 +258,7 @@ Every change, decision, cancellation or override that affects other people write
 | Evaluation of a level changed (*Abschlussblatt*, *Rückmeldung*, *Rückmeldung, im Jahresbericht*); modules that do not count shown on its reports or not | Nobody (audit row; open views follow live) |
 | Coach's remark on a report saved | Family |
 | Individual learning goals of a participant set, changed or reset | Family and the coach (never the person who made the change) |
+| The questions of the reflection changed (`REQ-CUST-ACAD-057`) | Nobody (audit row; open reflections without an answer follow live, answered ones keep their questions) |
 | Self-reflection, weekly or epoch reflection, or a self-module time entry saved | Live only (the coach sees them; the offering's teachers see the module self-reflection) |
 | A coaching appointment entered, changed (time, repetition, days, students) or removed (`REQ-CUST-ACAD-054`; a change of the note alone tells nobody) | Each student it adds, removes or moves (old → new, the coach's name); her guardians with academic view where the grid's *Eltern benachrichtigen* is on, (where it is off, only the student, also one without a login) |
 | The coaching settings of a time grid changed (`REQ-CUST-ACAD-054`) | Live only (existing appointments stay; a new or changed one follows the new settings) |

@@ -426,7 +426,7 @@
   "nt.over": "Epoch {n}",
   "nt.chip.open": "Open until the epoch ends",
   "nt.chip.over": "The epoch is over",
-  "nt.intro": "Answer three questions for each week and three more at the end of the epoch. You can still fill in an earlier empty week.",
+  "nt.intro": "If you like, note for a week how your learning is going. At the end of the epoch you answer the school's questions. You can fill in an earlier empty week.",
   "nt.intro.read": "The self-reflection of {first}, read only.",
   "nt.intro.over": "The epoch is over: the entries are read only.",
   "nt.epochs": "Epoch",

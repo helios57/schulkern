@@ -709,6 +709,63 @@
   background: var(--sk-primary-soft);
 }
 
+/* One week of the weekly reflection (slice 2F.11, boards SelfReflection and CoachPlans): a card per module on the phone, where the four
+   levels take the whole width, and a table from 700 px on. */
+.sk-rw-subject {
+  display: block;
+  font-weight: 400;
+}
+
+.sk-rw-table .sk-rw-level {
+  display: block;
+  text-align: left;
+}
+
+.sk-rw-table .sk-rw-level::before {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.sk-rw-table .sk-seg,
+.sk-rw-scale.sk-seg {
+  display: flex;
+}
+
+/* Two by two on the phone; the answers of a school may be longer than the built-in ones, so they wrap too. */
+.sk-rw-table .sk-seg,
+.sk-rw-scale.sk-seg {
+  flex-wrap: wrap;
+}
+
+.sk-rw-table .sk-seg button {
+  flex: 1 1 40%;
+}
+
+@media (min-width: 700px) {
+  .sk-rw-table .sk-rw-level {
+    display: table-cell;
+  }
+
+  .sk-rw-table .sk-rw-level::before {
+    content: none;
+  }
+
+  .sk-rw-table .sk-seg {
+    flex-wrap: nowrap;
+  }
+
+  .sk-rw-table .sk-seg button {
+    flex: 1 1 0;
+    min-height: 52px;
+    padding: 0 4px;
+  }
+
+  .sk-rw-table td,
+  .sk-rw-table th {
+    padding: 8px 6px;
+  }
+}
+
 /* The time log of a self module (slice 2F.4, boards SelfModule and SelfModuleReview). */
 .sk-tl-list {
   list-style: none;

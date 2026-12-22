@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { MyGoal, PlanReflections, TimeLog } from '../../../../gen/schulkern/epochs/v1/completions';
+import { MyGoal, ReflectionWeek, TimeLog } from '../../../../gen/schulkern/epochs/v1/completions';
 import { I18n } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { MyGoalField } from './my-goal';
@@ -10,20 +10,15 @@ import { PlanApi } from './plan.api';
 import { PlanNotesApi } from './plan-notes.api';
 import { duration, initialWeek, weekKey, weekRange } from './plan-notes';
 import { planDictionary } from './plan.i18n';
-import { ReflectionsPage } from './reflections.page';
 import { TimeLogCard } from './time-log';
 
-// Slice 2F.4: what the pages of the weekly reflection, *Mein Ziel* and the time log do when a save fails or is refused (UJ-15.S32, S33,
-// S35, E18, E19). The client queues calls while it reconnects, so a save rejects only when the server refuses it or the connection drops
+// Slice 2F.4: what *Mein Ziel* and the time log do when a save fails or is refused (UJ-15.S33, S35, E18, E19); the weekly and epoch
+// reflection has its own spec (reflections.page.spec.ts). The client queues calls while it reconnects, so a save rejects only when the server refuses it or the connection drops
 // with the call in flight; the pages are judged here with an API that rejects.
 
 const day = (year: number, month: number, d: number) => ({ year, month, day: d });
-const week = (start: number, filled = false, answers = ['', '', '']) => ({
-  weekStart: day(2026, 11, start),
-  weekEnd: day(2026, 11, start + 4),
-  answers,
-  filled,
-});
+const week = (start: number) =>
+  ReflectionWeek.fromPartial({ weekStart: day(2026, 11, start), weekEnd: day(2026, 11, start + 4) });
 
 async function settle(fixture: { detectChanges(): void; whenStable(): Promise<unknown> }) {
   // The pages load and save through promises: let them run, and draw after each round.
@@ -49,8 +44,6 @@ async function setup(api: object, component: unknown) {
   });
   const providers = { set: { providers: [{ provide: PlanNotesApi, useValue: api }] } };
   TestBed.overrideComponent(component as never, providers);
-  // The reflection page holds the field *Mein Ziel*, which reads the goal through the same API.
-  TestBed.overrideComponent(MyGoalField, providers);
   const i18n = TestBed.inject(I18n);
   await i18n.use('de-CH');
   await i18n.register('plan', planDictionary);
@@ -64,178 +57,6 @@ function type(field: HTMLElement, text: string) {
   (field as HTMLTextAreaElement | HTMLInputElement).value = text;
   field.dispatchEvent(new Event('input'));
 }
-
-describe('the weekly reflection: a save that fails', () => {
-  const notes = (over: Partial<PlanReflections> = {}) =>
-    PlanReflections.fromPartial({
-      studentId: 's1',
-      epochId: 'e2',
-      epochNumber: 2,
-      canEdit: true,
-      weeks: [week(9), week(16)],
-      epochAnswers: ['', '', ''],
-      ...over,
-    });
-
-  async function render(server: () => PlanReflections) {
-    const changes = signal(0);
-    const calls = { reads: 0, saves: [] as { week: boolean; answers: string[] }[] };
-    const outcome: { fail: unknown; gate?: Promise<void> } = { fail: undefined };
-    const api = {
-      changes,
-      goal: () => Promise.resolve(MyGoal.fromPartial({ canEdit: true })),
-      reflections: () => {
-        calls.reads += 1;
-        return Promise.resolve(server());
-      },
-      saveReflection: async (_s: string, _e: string, start: unknown, answers: string[]) => {
-        calls.saves.push({ week: !!start, answers: [...answers] });
-        await outcome.gate;
-        if (outcome.fail !== undefined) throw outcome.fail as Error;
-        return notes({ weeks: [week(9, true, answers), week(16)] });
-      },
-    };
-    await setup(api, ReflectionsPage);
-    const fixture = TestBed.createComponent(ReflectionsPage);
-    await settle(fixture);
-    const el: HTMLElement = fixture.nativeElement;
-    return {
-      api,
-      settle: () => settle(fixture),
-      at: (id: string) => at(el, id),
-      calls,
-      outcome,
-      type: async (id: string, text: string) => {
-        type(at(el, id)!, text);
-        await settle(fixture);
-      },
-      reload: async () => {
-        changes.update((n) => n + 1);
-        await settle(fixture);
-      },
-    };
-  }
-
-  it('opens on the week that holds today and lists the weeks as ausgefüllt or leer', async () => {
-    const page = await render(() => notes({ weeks: [week(9, true, ['Gebaut.', '', '']), week(16)] }));
-    expect(page.at('nt.week.card')!.textContent).toContain('09.–13.11.');
-    const states = [...document.querySelectorAll('[data-e2e="nt.week.state"]')].map((s) => s.textContent!.trim());
-    expect(states).toEqual(['ausgefüllt', 'leer']);
-    expect(page.at('nt.answer.1')).toBeTruthy();
-  });
-
-  it('keeps what is typed and says Nicht gespeichert, and saves it again on the next snapshot', async () => {
-    let saved = '';
-    const page = await render(() => notes({ weeks: [week(9, true, [saved, '', '']), week(16)] }));
-    const saveReflection = page.api.saveReflection;
-    page.api.saveReflection = (s: string, e: string, start: unknown, answers: string[]) => {
-      if (page.outcome.fail === undefined) saved = answers[0]!;
-      return saveReflection(s, e, start, answers);
-    };
-    page.outcome.fail = new Error('connection closed');
-    await page.type('nt.answer.1', 'Gebaut.');
-    expect(page.at('nt.answer.1')!.tagName).toBe('TEXTAREA');
-    expect((page.at('nt.answer.1') as HTMLTextAreaElement).value).toBe('Gebaut.');
-    expect(page.at('nt.status')!.textContent).toContain('Nicht gespeichert');
-    expect(page.calls.reads).toBe(1);
-
-    page.outcome.fail = undefined;
-    await page.reload();
-    expect(page.calls.saves.at(-1)).toEqual({ week: true, answers: ['Gebaut.', '', ''] });
-    expect((page.at('nt.answer.1') as HTMLTextAreaElement).value).toBe('Gebaut.');
-    expect(page.at('nt.status')!.textContent).toContain('Gespeichert');
-  });
-
-  it('does not let a load that began before a save overwrite the saved text', async () => {
-    let saved = '';
-    const page = await render(() => notes({ weeks: [week(9, true, [saved, '', '']), week(16)] }));
-    let release!: () => void;
-    const held = new Promise<void>((r) => (release = r));
-    const read = page.api.reflections;
-    page.api.reflections = async () => {
-      const old = await read();
-      await held;
-      return old;
-    };
-    await page.reload();
-    await page.type('nt.answer.1', 'Gebaut.');
-    saved = 'Gebaut.';
-    release();
-    await page.settle();
-    expect((page.at('nt.answer.1') as HTMLTextAreaElement).value).toBe('Gebaut.');
-  });
-
-  it('reads once, not once per entry, when a held-back load is dropped', async () => {
-    const page = await render(() => notes());
-    const click = async (id: string, nth = 0) => {
-      document.querySelectorAll<HTMLElement>(`[data-e2e="${id}"]`)[nth]!.click();
-      await page.settle();
-    };
-    // Two entries have been saved and are idle: the first week and the answers of the epoch.
-    await page.type('nt.answer.1', 'Gebaut.');
-    await click('nt.tab.epoch');
-    await page.type('nt.epoch.answer.1', 'Gelernt.');
-    await click('nt.tab.weeks');
-    await click('nt.week', 1);
-    // A read is held back; the second week is typed meanwhile, so the read is dropped when it answers.
-    let release!: () => void;
-    const held = new Promise<void>((r) => (release = r));
-    const read = page.api.reflections;
-    let first = true;
-    page.api.reflections = async () => {
-      const old = await read();
-      if (first) {
-        first = false;
-        await held;
-      }
-      return old;
-    };
-    const before = page.calls.reads;
-    await page.reload();
-    await page.type('nt.answer.1', 'Gesägt.');
-    release();
-    await page.settle();
-    // The held read, and at most one more when nothing is pending: not one read per entry.
-    expect(page.calls.reads - before).toBeLessThanOrEqual(2);
-  });
-
-  it('reads once more when a second entry starts saving after the read was held back and the first one finishes first', async () => {
-    const page = await render(() => notes());
-    const click = async (id: string) => {
-      document.querySelector<HTMLElement>(`[data-e2e="${id}"]`)!.click();
-      await page.settle();
-    };
-    // A (the first week) saves slowly; a read answers meanwhile and cannot be filled in.
-    let releaseA!: () => void;
-    page.outcome.gate = new Promise<void>((r) => (releaseA = r));
-    await page.type('nt.answer.1', 'Gebaut.');
-    await page.reload();
-    // B (the answers of the epoch) starts saving afterwards.
-    let releaseB!: () => void;
-    page.outcome.gate = new Promise<void>((r) => (releaseB = r));
-    await click('nt.tab.epoch');
-    await page.type('nt.epoch.answer.1', 'Gelernt.');
-    const before = page.calls.reads;
-    releaseA();
-    await page.settle();
-    releaseB();
-    await page.settle();
-    expect(page.calls.reads - before).toBe(1);
-  });
-
-  it('drops what is typed and loads again when the epoch ended meanwhile (epoch_over)', async () => {
-    let over = false;
-    const page = await render(() =>
-      over ? notes({ over: true, canEdit: false, weeks: [week(9, true, ['Alt.', '', '']), week(16)] }) : notes(),
-    );
-    over = true;
-    page.outcome.fail = new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'epoch_over');
-    await page.type('nt.answer.1', 'Zu spät.');
-    expect(page.calls.reads).toBe(2);
-    expect(page.at('nt.answer.1')!.tagName).not.toBe('TEXTAREA');
-    expect(page.at('nt.answer.1')!.textContent).toContain('Alt.');
-  });
-});
 
 describe('the field Mein Ziel', () => {
   async function render(server: () => MyGoal) {

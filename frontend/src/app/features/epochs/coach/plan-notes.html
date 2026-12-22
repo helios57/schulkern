@@ -15,19 +15,23 @@
         @for (w of filled(); track key(w)) {
           <div class="sk-vstack sk-vstack--tight" data-e2e="coach.notes.week">
             <div class="sk-strong sk-num">{{ range(w) }}</div>
-            @for (q of weekQuestions; track q) {
-              <div class="sk-xs sk-muted">{{ i18n.t(q) }}</div>
-              <p class="sk-sm sk-rf-shown sk-m0">{{ w.answers[$index] || i18n.t('plan.rf.noanswer') }}</p>
-            }
+            <sk-reflection-week
+              [week]="w"
+              [modules]="n.modules"
+              [totalTenths]="n.totalTenths"
+              [epochNumber]="n.epochNumber"
+              [catalog]="catalog(w.catalogId)"
+            />
           </div>
         }
         @if (epochFilled()) {
           <div class="sk-vstack sk-vstack--tight" data-e2e="coach.notes.epoch.answers">
             <div class="sk-strong">{{ i18n.t('plan.nt.epoch', { n: n.epochNumber }) }}</div>
-            @for (q of epochQuestions; track q) {
-              <div class="sk-xs sk-muted">{{ i18n.t(q) }}</div>
-              <p class="sk-sm sk-rf-shown sk-m0">{{ n.epochAnswers[$index] || i18n.t('plan.rf.noanswer') }}</p>
-            }
+            <sk-reflection-epoch
+              [catalog]="catalog(n.epochCatalogId)"
+              [texts]="n.epochTexts"
+              [earlier]="n.epochAnswers"
+            />
           </div>
         }
       </details>

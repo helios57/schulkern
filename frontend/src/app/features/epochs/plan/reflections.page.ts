@@ -3,29 +3,32 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { LocalDate } from '../../../../gen/schulkern/common/v1/types';
 import { PlanReflections } from '../../../../gen/schulkern/epochs/v1/completions';
-import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import type { Satisfaction } from '../../../../gen/schulkern/epochs/v1/reflections';
+import { I18n } from '../../../core/i18n/i18n';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { Chip } from '../../../ui/chip';
-import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { Autosave } from './autosave';
 import { MyGoalField } from './my-goal';
 import { PlanApi } from './plan.api';
 import { PlanNotesApi } from './plan-notes.api';
-import { epochKey, initialWeek, weekKey, weekRange } from './plan-notes';
-
-const WEEK_QUESTIONS: readonly I18nKey[] = ['plan.nt.q.w.1', 'plan.nt.q.w.2', 'plan.nt.q.w.3'];
-const EPOCH_QUESTIONS: readonly I18nKey[] = ['plan.nt.q.e.1', 'plan.nt.q.e.2', 'plan.nt.q.e.3'];
+import { initialWeek, weekKey, weekRange } from './plan-notes';
+import { MAX_ANSWER, Patch, catalogOf, patchKey, patchedWeek } from './reflection-entry';
+import { ReflectionEpochEntry } from './reflection-epoch';
+import { ReflectionWeekEntry } from './reflection-week';
 
 /**
- * The weekly and epoch reflection (board SelfReflection, slice 2F.4; REQ-CUST-ACAD-024; UJ-15.S32, E17): the student, or a guardian of a
- * child without a login, answers three questions for each school week of the epoch and three for the whole epoch, saved as typed. An
- * earlier empty week can still be written; once the epoch is over everything is read-only. Coach, guardians, teachers and the school
- * admin read; nobody is told. Live.
+ * The weekly and epoch reflection (board SelfReflection, slices 2F.4 and 2F.11; REQ-CUST-ACAD-024; UJ-15.S32, S47, E17, E24, E33, E34):
+ * the student, or a guardian of a child without a login, may rate her modules and answer the school's statements for each school week of
+ * the epoch, and answers the school's questions for the whole epoch, each answer saved as it is given. An earlier empty week can still be
+ * filled in; once the epoch is over everything is read-only. Coach, guardians, teachers and the school admin read; nobody is told. Live.
+ *
+ * The page shows the server's state with the answers that wait for their save on top: a read never touches an answer that is typed or
+ * in flight, and a save carries only what was given here.
  */
 @Component({
   selector: 'sk-reflections-page',
-  imports: [Chip, Field, Icon, Input, MyGoalField, RouterLink],
+  imports: [Chip, Icon, MyGoalField, ReflectionEpochEntry, ReflectionWeekEntry, RouterLink],
   providers: [PlanNotesApi],
   templateUrl: './reflections.page.html',
   host: { class: 'sk-page' },
@@ -46,17 +49,41 @@ export class ReflectionsPage {
   protected readonly tab = signal<'weeks' | 'epoch'>('weeks');
   /** The Monday of the week on the screen, as `weekKey`. */
   protected readonly week = signal('');
-  /** What is on the screen by `weekKey` or `epochKey`; the server's state fills it unless a save is pending. */
-  protected readonly drafts = signal<Readonly<Record<string, string[]>>>({});
-  private readonly saves = new Map<string, Autosave>();
-  private readonly saveStates = signal(0);
+  /** The answers that wait for their save, by `patchKey`. */
+  private readonly waiting = signal<Readonly<Record<string, Patch>>>({});
+  /** The texts of the epoch reflection as typed in this visit, by the position of the question: also one that is too long to save. */
+  private readonly typed = signal<Readonly<Record<number, string>>>({});
+  private readonly save = new Autosave(
+    () => this.saveWaiting(),
+    ['epoch_over', 'catalog_changed', 'module_gone'],
+    () => this.reloadAfterLock(),
+    () => this.reloadIfIdle(),
+  );
+  /** Counts the reads: only the answer of the newest one is shown, whichever comes in last. */
+  private reads = 0;
+  /** A read was dropped or came while an answer was in flight: it is read again once nothing is pending. */
+  private reloadWanted = false;
 
-  protected readonly epochKey = epochKey;
-  protected readonly weekQuestions = WEEK_QUESTIONS;
-  protected readonly epochQuestions = EPOCH_QUESTIONS;
   protected readonly canEdit = computed(() => !!this.data()?.canEdit);
   protected readonly weeks = computed(() => this.data()?.weeks ?? []);
-  protected readonly shown = computed(() => this.weeks().find((w) => weekKey(w.weekStart) === this.week()));
+  protected readonly shown = computed(() => {
+    const d = this.data();
+    const w = this.weeks().find((x) => weekKey(x.weekStart) === this.week());
+    return d && w && patchedWeek(w, d.modules, this.waiting()[patchKey(d.epochId, w.weekStart)]);
+  });
+  protected readonly weekCatalog = computed(() => catalogOf(this.data(), this.shown()?.catalogId ?? ''));
+  protected readonly epochCatalog = computed(() => catalogOf(this.data(), this.data()?.epochCatalogId ?? ''));
+  /** The texts on the screen: what was typed here while it waits, is too long, or only differs in the spaces the server cuts. */
+  protected readonly texts = computed(() => {
+    const d = this.data();
+    if (!d) return [];
+    const waiting = this.waiting()[patchKey(d.epochId, undefined)]?.texts ?? {};
+    return d.epochTexts.map((saved, i) => {
+      const typed = this.typed()[i + 1];
+      if (typed === undefined) return saved;
+      return i + 1 in waiting || tooLong(typed) || typed.trim() === saved ? typed : saved;
+    });
+  });
   protected readonly child = computed(() => this.plan.children().find((c) => c.studentId === this.plan.child()));
   protected readonly title = computed(() =>
     this.child()
@@ -70,12 +97,10 @@ export class ReflectionsPage {
     if (d.over) return this.i18n.t('plan.nt.intro.over');
     return this.i18n.t(d.canEdit ? 'plan.nt.intro' : 'plan.nt.intro.read', { first: d.firstName });
   });
-  /** The status line under the field on the screen. */
+  /** The status line under the answers. */
   protected readonly status = computed(() => {
-    this.saveStates();
     if (!this.canEdit()) return this.i18n.t(this.data()?.over ? 'plan.nt.status.over' : 'plan.nt.status.read');
-    const key = this.tab() === 'weeks' ? weekKey(this.shown()?.weekStart) : epochKey;
-    return this.i18n.t(`plan.nt.status.${this.saves.get(key)?.state() ?? 'idle'}`);
+    return this.i18n.t(`plan.nt.status.${this.save.state()}`);
   });
 
   constructor() {
@@ -97,14 +122,6 @@ export class ReflectionsPage {
     return weekKey(w.weekStart);
   }
 
-  protected draft(key: string, i: number): string {
-    return this.drafts()[key]?.[i] ?? '';
-  }
-
-  protected value(event: Event): string {
-    return (event.target as HTMLTextAreaElement).value;
-  }
-
   protected selectWeek(w: { weekStart?: LocalDate }): void {
     this.week.set(weekKey(w.weekStart));
   }
@@ -112,105 +129,112 @@ export class ReflectionsPage {
   protected pickEpoch(id: string): void {
     if (id === this.data()?.epochId) return;
     this.picked.set(id);
+    // An answer of the epoch left behind is still saved: it names its epoch.
     this.data.set(undefined);
-    this.drafts.set({});
+    this.typed.set({});
     this.week.set('');
     void this.load();
   }
 
-  protected answer(key: string, i: number, text: string): void {
-    if (!this.canEdit()) return;
-    const cur = [...(this.drafts()[key] ?? ['', '', ''])];
-    cur[i] = text;
-    this.drafts.update((d) => ({ ...d, [key]: cur }));
-    this.saveFor(key).touch();
+  protected rate(moduleId: string, level: Satisfaction): void {
+    this.give(this.shown()?.weekStart, (p) => ({ ...p, modules: { ...p.modules, [moduleId]: level } }));
   }
 
-  private saveFor(key: string): Autosave {
-    let s = this.saves.get(key);
-    if (!s) {
-      s = new Autosave(
-        async () => {
-          const d = this.data();
-          if (!d) return;
-          const start = key === epochKey ? undefined : d.weeks.find((w) => weekKey(w.weekStart) === key)?.weekStart;
-          this.data.set(await this.api.saveReflection(this.plan.child(), d.epochId, start, this.drafts()[key] ?? []));
-        },
-        ['epoch_over'],
-        () => this.reloadAfterLock(),
-        () => this.reloadIfIdle(),
-      );
-      this.saves.set(key, s);
-      // The status line reads the state of the field on the screen: it looks again now that the field has one.
-      this.saveStates.update((n) => n + 1);
+  protected choose(statement: number, answer: number): void {
+    this.give(this.shown()?.weekStart, (p) => ({ ...p, statements: { ...p.statements, [statement]: answer } }));
+  }
+
+  protected write(question: number, text: string): void {
+    if (!this.canEdit()) return;
+    this.typed.update((t) => ({ ...t, [question]: text }));
+    if (tooLong(text)) {
+      // Said next to the field and not saved: the earlier text stays.
+      this.take(question);
+      return;
     }
-    return s;
+    this.give(undefined, (p) => ({ ...p, texts: { ...p.texts, [question]: text } }));
+  }
+
+  /** Adds an answer to what waits and saves. */
+  private give(weekStart: LocalDate | undefined, change: (p: Patch) => Patch): void {
+    const d = this.data();
+    if (!d || !this.canEdit()) return;
+    const key = patchKey(d.epochId, weekStart);
+    const catalogId = weekStart ? (this.shown()?.catalogId ?? '') : d.epochCatalogId;
+    const start: Patch = { epochId: d.epochId, catalogId, weekStart, modules: {}, statements: {}, texts: {} };
+    this.waiting.update((all) => ({ ...all, [key]: change(all[key] ?? start) }));
+    this.save.touch();
+  }
+
+  /** A text that got too long does not wait any more. */
+  private take(question: number): void {
+    const key = patchKey(this.data()?.epochId ?? '', undefined);
+    const p = this.waiting()[key];
+    if (!p || !(question in p.texts)) return;
+    const texts = Object.fromEntries(Object.entries(p.texts).filter(([q]) => Number(q) !== question));
+    this.waiting.update((all) => ({ ...all, [key]: { ...p, texts } }));
+    // A save that is running sends what is left once more.
+    if (this.save.running) this.save.touch();
+  }
+
+  /** Saves what waits. An answer given meanwhile keeps everything waiting: the save runs again with it. */
+  private async saveWaiting(): Promise<void> {
+    const sent = this.waiting();
+    let answer: PlanReflections | undefined;
+    for (const p of Object.values(sent)) {
+      const saved = await this.api.saveReflection(this.plan.child(), p.epochId, p.weekStart, {
+        catalogId: p.catalogId,
+        moduleLevels: Object.entries(p.modules).map(([moduleId, level]) => ({ moduleId, level })),
+        statements: Object.entries(p.statements).map(([statement, a]) => ({ statement: Number(statement), answer: a })),
+        texts: Object.entries(p.texts).map(([question, text]) => ({ question: Number(question), text })),
+      });
+      if (saved.epochId === this.data()?.epochId) answer = saved;
+    }
+    if (this.waiting() !== sent) return;
+    if (answer) this.data.set(answer);
+    this.waiting.set({});
   }
 
   private async reloadAfterLock(): Promise<void> {
-    this.drafts.set({});
+    this.waiting.set({});
+    this.typed.set({});
     await this.load();
   }
 
-  private versions(): number {
-    return [...this.saves.values()].reduce((n, s) => n + s.version, 0);
-  }
-
-  /** One page-level flag: a load that was dropped or not filled in is read again once, when no entry is typed or in flight. */
-  private reloadWanted = false;
-
-  private wantReload(): void {
-    this.reloadWanted = true;
-    // Every entry reports when a flush ends idle (also one that starts pending later); the page reads once, when none is pending.
-    this.reloadIfIdle();
-  }
-
   private reloadIfIdle(): void {
-    if (!this.reloadWanted || this.pending()) return;
+    if (!this.reloadWanted || this.save.pending) return;
     this.reloadWanted = false;
     void this.load();
   }
 
-  private pending(): boolean {
-    return [...this.saves.values()].some((s) => s.pending);
-  }
-
   private async load(): Promise<void> {
+    const read = ++this.reads;
     try {
       await this.plan.ensureChildren();
-      const seen = this.versions();
-      const epoch = this.picked();
+      const seen = this.save.version;
       const r = await this.api.reflections(this.plan.child(), this.picked());
-      // A change or a save finished meanwhile: this answer is older than the screen.
-      // Another epoch was picked meanwhile: its own load answers.
-      if (epoch !== this.picked()) return;
-      if (seen !== this.versions()) {
-        this.wantReload();
+      if (read !== this.reads) return;
+      this.denied.set(false);
+      this.failed.set(false);
+      // The screen holds an answer that is not saved yet, or one that was saved while the read ran: this state may be older than the
+      // screen, and its questions may be others than the ones that were answered. It is read again once nothing is pending.
+      if (this.data()?.epochId === r.epochId && (this.save.pending || seen !== this.save.version)) {
+        this.reloadWanted = true;
+        if (this.save.pending && !this.save.running) void this.save.flush();
+        this.reloadIfIdle();
         return;
       }
-      this.denied.set(false);
       this.data.set(r);
-      this.fill(r);
-      // An entry that is typed or in flight was not filled in: it is read again once its save has finished.
-      if (this.pending()) this.wantReload();
       if (!this.week()) this.week.set(initialWeek(r.weeks, this.session.me()?.today));
-      for (const s of this.saves.values()) if (s.pending && !s.running) void s.flush();
-      this.failed.set(false);
     } catch (e) {
+      if (read !== this.reads) return;
       console.warn('the reflections did not load', e);
       if (e instanceof GrpcError && e.code === GrpcStatus.PERMISSION_DENIED) this.denied.set(true);
       else this.failed.set(true);
     }
   }
+}
 
-  /** The server's state fills every entry that is not typed or in flight. */
-  private fill(r: PlanReflections): void {
-    const next: Record<string, string[]> = { ...this.drafts() };
-    const set = (key: string, answers: string[]) => {
-      if (!this.saves.get(key)?.pending) next[key] = [0, 1, 2].map((i) => answers[i] ?? '');
-    };
-    for (const w of r.weeks) set(weekKey(w.weekStart), w.answers);
-    set(epochKey, r.epochAnswers);
-    this.drafts.set(next);
-  }
+function tooLong(text: string): boolean {
+  return [...text.trim()].length > MAX_ANSWER;
 }

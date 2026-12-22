@@ -426,7 +426,7 @@
   "nt.over": "Époque {n}",
   "nt.chip.open": "Ouvert jusqu’à la fin de l’époque",
   "nt.chip.over": "L’époque est terminée",
-  "nt.intro": "Réponds à trois questions par semaine et à trois autres à la fin de l’époque. Tu peux encore remplir une semaine vide passée.",
+  "nt.intro": "Si tu veux, note pour une semaine comment se passe ton apprentissage. À la fin de l’époque, tu réponds aux questions de l’école. Tu peux compléter une semaine précédente restée vide.",
   "nt.intro.read": "L’autoréflexion de {first}, lecture seule.",
   "nt.intro.over": "L’époque est terminée : les entrées sont en lecture seule.",
   "nt.epochs": "Époque",

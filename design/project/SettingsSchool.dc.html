@@ -833,13 +833,54 @@ Notizen</textarea><div class="sk-help">Eine Zeile pro Feld.</div></div>
           </div></sc-if>
           <div class="sk-xs sk-muted" role="status">{{rNote}}</div>
         </section>
+
+        <section class="sk-card" aria-labelledby="ss-t-refl" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
+            <h2 class="sk-h3" id="ss-t-refl" style="flex: 1">Reflexion <span class="sk-chip" style="margin-left: 6px">nur mit Modulen</span></h2>
+            <sc-if value="{{viewRefl}}" hint-placeholder-val="{{ true }}">
+              <button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Reflexion bearbeiten" onClick="{{openRefl}}">Bearbeiten</button>
+            </sc-if>
+          </div>
+          <p class="sk-help" style="margin: 0">Die Aussagen der Wochenreflexion mit ihren Antworten und die Fragen der Epochenreflexion.</p>
+          <sc-if value="{{viewRefl}}" hint-placeholder-val="{{ true }}">
+            <h3 class="sk-label" style="margin: 0">Antworten auf die Aussagen</h3>
+            <p class="sk-sm" style="margin: 0">Immer · Meistens · Selten · Nie</p>
+            <h3 class="sk-label" style="margin: 0">Aussagen pro Woche</h3>
+            <ol class="sk-sm" style="margin: 0; padding-left: 24px"><sc-for list="{{reflStatements}}" as="r" hint-placeholder-count="16"><li>{{r.text}}</li></sc-for></ol>
+            <h3 class="sk-label" style="margin: 0">Fragen am Ende der Epoche</h3>
+            <ol class="sk-sm" style="margin: 0; padding-left: 24px"><sc-for list="{{reflQuestions}}" as="r" hint-placeholder-count="6"><li>{{r.text}}</li></sc-for></ol>
+          </sc-if>
+          <sc-if value="{{editRefl}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-form">
+              <p class="sk-help" style="margin: 0">Ein geänderter Text steht in allen Sprachen so, wie er hier geschrieben ist. Unveränderte Vorgaben sind übersetzt.</p>
+              <sc-for list="{{reflForm}}" as="f" hint-placeholder-count="3">
+                <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+                  <legend class="sk-strong" style="padding: 0">{{f.title}}</legend>
+                  <sc-for list="{{f.items}}" as="r" hint-placeholder-count="4">
+                    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 8px">
+                      <div class="sk-field" style="flex: 1 1 240px"><label class="sk-label" for="{{r.id}}">{{r.label}}</label><textarea class="sk-input" id="{{r.id}}" rows="{{f.rows}}" value="{{r.text}}"></textarea><sc-if value="{{r.empty}}" hint-placeholder-val="{{ false }}"><span class="sk-error">Der Text fehlt.</span></sc-if></div>
+                      <div style="display: flex; margin-left: auto"><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{r.up}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{r.down}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{r.remove}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></div>
+                    </div>
+                  </sc-for>
+                  <button type="button" class="sk-btn" style="align-self: flex-start">{{f.add}}</button>
+                </fieldset>
+              </sc-for>
+              <button type="button" class="sk-btn sk-btn--ghost" style="align-self: flex-start">Vorgabe wiederherstellen</button>
+              <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/></svg><span>Was schon beantwortet ist, behält seine Fragen. Die Änderung gilt für Wochen und Epochen ohne Antwort.</span></div>
+              <div class="sk-actions">
+                <button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button>
+                <button type="button" class="sk-btn sk-btn--primary" onClick="{{cancel}}">Speichern</button>
+              </div>
+            </div>
+          </sc-if>
+        </section>
       </div>
     </div>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"listen":{"editor":"enum","default":"ansehen","options":["ansehen","Räume bearbeiten","Fächer bearbeiten"],"section":"Board state"},"apiKeys":{"editor":"enum","default":"zwei Schlüssel","options":["zwei Schlüssel","keine Schlüssel"],"section":"Board state"},"mittagstisch":{"editor":"enum","default":"ansehen","options":["ansehen","Mittagstisch bearbeiten"],"section":"Board state"},"umstellen":{"editor":"enum","default":"ansehen","options":["ansehen","Italiano aus, Standard Français","Letzte Sprache abwählen","Google aus"],"section":"Board state"},"stundenplan":{"editor":"enum","default":"ansehen","options":["ansehen","Mindestzahl ändern","Mindestzahl ungültig","Mindestzahl gespeichert"],"section":"Board state"},"berichte":{"editor":"enum","default":"ansehen","options":["ansehen","Jahresbericht bearbeiten","Lernbericht bearbeiten","gespeichert"],"section":"Board state"},"verwaltung":{"editor":"enum","default":"ansehen","options":["ansehen","Austritt bearbeiten","Aufbewahrung bearbeiten","Aufbewahrung: Frist zu kurz","Wartung ankündigen","Wartung angekündigt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"listen":{"editor":"enum","default":"ansehen","options":["ansehen","Räume bearbeiten","Fächer bearbeiten","Reflexion bearbeiten"],"section":"Board state"},"apiKeys":{"editor":"enum","default":"zwei Schlüssel","options":["zwei Schlüssel","keine Schlüssel"],"section":"Board state"},"mittagstisch":{"editor":"enum","default":"ansehen","options":["ansehen","Mittagstisch bearbeiten"],"section":"Board state"},"umstellen":{"editor":"enum","default":"ansehen","options":["ansehen","Italiano aus, Standard Français","Letzte Sprache abwählen","Google aus"],"section":"Board state"},"stundenplan":{"editor":"enum","default":"ansehen","options":["ansehen","Mindestzahl ändern","Mindestzahl ungültig","Mindestzahl gespeichert"],"section":"Board state"},"berichte":{"editor":"enum","default":"ansehen","options":["ansehen","Jahresbericht bearbeiten","Lernbericht bearbeiten","gespeichert"],"section":"Board state"},"verwaltung":{"editor":"enum","default":"ansehen","options":["ansehen","Austritt bearbeiten","Aufbewahrung bearbeiten","Aufbewahrung: Frist zu kurz","Wartung ankündigen","Wartung angekündigt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1800}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -861,14 +902,15 @@ class Component extends DCLogic {
       },
       langs: { on: { de: true, fr: true, it: true, en: true }, def: 'de' },
       signin: { ms: true, google: true, grade: '9' },
+      refl: {},
       bands: { list: [{ from: '16', to: '18' }, { from: '22', to: '24' }, { from: '28', to: '28' }] },
       // levels with completion sheets: show modules marked «Zählt nicht» on the report (default no); a level with Rückmeldung has none
       excl: { Unterstufe: null, Mittelstufe: null, Oberstufe: false }
     };
   }
   renderVals() {
-    const lKey = { 'ansehen': '', 'Räume bearbeiten': 'rooms', 'Fächer bearbeiten': 'subs' }[this.props.listen ?? 'ansehen'];
-    if (this._l !== lKey) { this._l = lKey; Object.assign(this.state, { lists: lKey, listMsg: '' }); }
+    const lKey = { 'ansehen': '', 'Räume bearbeiten': 'rooms', 'Fächer bearbeiten': 'subs', 'Reflexion bearbeiten': 'refl' }[this.props.listen ?? 'ansehen'];
+    if (this._l !== lKey) { this._l = lKey; Object.assign(this.state, lKey === 'refl' ? { edit: 'refl', draft: {} } : { lists: lKey, listMsg: '' }); }
     const gKey = this.props.umstellen ?? 'ansehen';
     if (this._g !== gKey) {
       this._g = gKey;
@@ -975,6 +1017,15 @@ class Component extends DCLogic {
     const saveExcl = only('excl', () => commit('excl', Object.assign({}, d)));
     const exclLevels = Object.keys(st.excl);
     const bandNums = st.bands.list.map((b) => ({ a: num(b.from), z: num(b.to) }));
+    const reflStatements = ["Ich weiss, welche Module ich wann habe.", "Ich bin zur Zeit bei den Treffpunkten.", "Ich habe alle meine Blätter von allen Modulen.", "Ich habe die Blätter, die ich in den Modulen erhalte, eingeordnet.", "Ich habe die Übersicht darüber, was ich wann machen muss.", "Ich habe am Morgen eines Tages die Übersicht darüber, was ich an dem Tag machen will.", "Ich kann mich selber fürs Arbeiten motivieren.", "Wenn ich mir etwas vorgenommen habe, dann mache ich es auch.", "Ich arbeite konzentriert.", "Ich arbeite sorgfältig.", "Ich hole mir Hilfe, wenn ich etwas nicht verstehe.", "Ich habe die Aufträge für meine Module zur Zeit erledigt.", "Ich habe verstanden, was ich in den Aufträgen für meine Module erarbeitet habe.", "Ich weiss, was ich für die Lernkontrolle noch einmal anschauen möchte.", "Ich kann gut einschätzen, ob ich den Stoff schon kann.", "Ich bin zufrieden mit meiner Arbeit in der letzten Woche."];
+    const reflQuestions = ["Schreibe mindestens 3 Dinge auf, die du in dieser Epoche gelernt hast (schulisches und ausserschulisches).", "Schreibe 3 Dinge auf, die beim Lernen in dieser Epoche gut geklappt haben.", "Schreibe 3 Dinge auf, die Du beim Lernen in dieser Epoche als hilfreich empfunden hast.", "Schreibe 3 Dinge auf, die in dieser Epoche schwierig für Dich waren.", "Schreibe 3 Dinge auf, die Du in der nächsten Epoche gleich machen möchtest.", "Gibt es etwas, was Du in der nächsten Epoche anders machen möchtest? Schreibe es hier auf."];
+    const reflList = (title, item, rows, texts) => ({
+      title: title, rows: rows, add: item + ' hinzufügen',
+      items: texts.map((t, i) => {
+        const label = item + ' ' + (i + 1);
+        return { id: 'ss-refl-' + item.toLowerCase() + '-' + i, label: label, text: t, empty: t === '', up: label + ' nach oben', down: label + ' nach unten', remove: label + ' entfernen' };
+      })
+    });
     const minWs = Math.min.apply(null, bandNums.map((b) => b.a));
 
     const API_MODES = [['off', 'Aus'], ['staff', 'Nur Mitarbeitende'], ['all', 'Alle Rollen']];
@@ -1108,7 +1159,14 @@ class Component extends DCLogic {
       mealSites: ['Lernwil', 'Spielhausen'].map((x) => ({ name: x, days: WD.map((w) => {
         const on = st.mealDays[x].indexOf(w[0]) >= 0;
         return { name: w[0], full: w[1], on: on, flip: () => this.setState({ mealDays: { ...st.mealDays, [x]: on ? st.mealDays[x].filter((d) => d !== w[0]) : st.mealDays[x].concat(w[0]) } }) };
-      }) }))
+      }) })),
+      viewRefl: !is('refl'), editRefl: is('refl'), openRefl: open('refl'),
+      reflStatements: reflStatements.map((t) => ({ text: t })), reflQuestions: reflQuestions.map((t) => ({ text: t })),
+      reflForm: is('refl') ? [
+        reflList('Antworten auf die Aussagen', 'Antwort', 1, ['Immer', 'Meistens', 'Selten', 'Nie']),
+        reflList('Aussagen pro Woche', 'Aussage', 2, reflStatements.slice(0, 3).concat([''])),
+        reflList('Fragen am Ende der Epoche', 'Frage', 2, reflQuestions.slice(0, 2))
+      ] : []
     };
   }
 }

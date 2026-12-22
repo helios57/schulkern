@@ -1,0 +1,163 @@
+@if (ready()) {
+  <section class="sk-card sk-st-card" aria-labelledby="st-t-reflection" data-e2e="settings.reflection">
+    <div class="sk-st-head">
+      <h2 class="sk-h3" id="st-t-reflection">
+        {{ i18n.t('reflection.set.title') }} <span skChip>{{ i18n.t('reflection.set.only') }}</span>
+      </h2>
+      @if (catalog() && !editing()) {
+        <button
+          skButton
+          variant="ghost"
+          class="sk-st-edit"
+          [attr.aria-label]="i18n.t('reflection.set.edit')"
+          (click)="open()"
+          data-e2e="settings.reflection.edit"
+        >
+          {{ i18n.t('settings.edit') }}
+        </button>
+      }
+    </div>
+    <p class="sk-help sk-m0">{{ i18n.t('reflection.set.lead') }}</p>
+    @if (failed()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="settings.reflection.loadFailed">
+        {{ i18n.t('reflection.set.failed.load') }}
+      </p>
+    }
+    @if (editing()) {
+      <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()" data-e2e="settings.reflection.form">
+        <p class="sk-help sk-m0">{{ i18n.t('reflection.set.languages') }}</p>
+        @for (list of lists; track list.name) {
+          <fieldset class="sk-st-set sk-vstack" [attr.data-e2e]="`settings.reflection.${list.name}`">
+            <legend class="sk-strong">{{ i18n.t(list.title) }}</legend>
+            @for (d of drafts()[list.name]; track d.id; let i = $index; let last = $last) {
+              <div class="sk-st-qrow" [attr.data-item]="d.id" data-e2e="settings.reflection.item">
+                <sk-field class="sk-grow" [label]="label(list, i)" [error]="error(list, i)">
+                  @if (list.name === 'scale') {
+                    <input
+                      skInput
+                      type="text"
+                      autocomplete="off"
+                      [value]="d.text"
+                      (input)="write(list, i, value($event))"
+                      data-e2e="settings.reflection.text"
+                    />
+                  } @else {
+                    <textarea
+                      skInput
+                      rows="2"
+                      [value]="d.text"
+                      (input)="write(list, i, value($event))"
+                      data-e2e="settings.reflection.text"
+                    ></textarea>
+                  }
+                </sk-field>
+                <div class="sk-st-qtools">
+                  <button
+                    skButton
+                    variant="ghost"
+                    type="button"
+                    [attr.aria-label]="i18n.t('reflection.set.up', { item: label(list, i) })"
+                    [disabled]="i === 0"
+                    (click)="move(list, i, -1)"
+                    data-e2e="settings.reflection.up"
+                  >
+                    <sk-icon name="up" />
+                  </button>
+                  <button
+                    skButton
+                    variant="ghost"
+                    type="button"
+                    [attr.aria-label]="i18n.t('reflection.set.down', { item: label(list, i) })"
+                    [disabled]="last"
+                    (click)="move(list, i, 1)"
+                    data-e2e="settings.reflection.down"
+                  >
+                    <sk-icon name="down" />
+                  </button>
+                  <button
+                    skButton
+                    variant="ghost"
+                    type="button"
+                    [attr.aria-label]="i18n.t('reflection.set.remove', { item: label(list, i) })"
+                    (click)="remove(list, i)"
+                    data-e2e="settings.reflection.remove"
+                  >
+                    <sk-icon name="trash" />
+                  </button>
+                </div>
+              </div>
+            } @empty {
+              <p class="sk-sm sk-muted sk-m0" data-e2e="settings.reflection.nolist">
+                {{ i18n.t('reflection.set.nolist') }}
+              </p>
+            }
+            @if (list.name === 'scale' && tried() && fewAnswers()) {
+              <p class="sk-error sk-m0" role="alert" data-e2e="settings.reflection.few">
+                <sk-icon name="alert" />{{ i18n.t('reflection.set.e.scale') }}
+              </p>
+            }
+            @if (drafts()[list.name].length < list.most) {
+              <button
+                skButton
+                type="button"
+                class="sk-self-start"
+                (click)="add(list)"
+                data-e2e="settings.reflection.add"
+              >
+                <sk-icon name="plus" />{{ i18n.t(list.add) }}
+              </button>
+            }
+          </fieldset>
+        }
+        <button
+          skButton
+          variant="ghost"
+          type="button"
+          class="sk-self-start"
+          (click)="restore()"
+          data-e2e="settings.reflection.restore"
+        >
+          {{ i18n.t('reflection.set.restore') }}
+        </button>
+        <p class="sk-notice-line" role="note" data-e2e="settings.reflection.kept">
+          <sk-icon name="info" /><span>{{ i18n.t('reflection.set.kept') }}</span>
+        </p>
+        @if (saveFailed()) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="settings.reflection.failed">
+            {{ i18n.t('reflection.set.failed.save') }}
+          </p>
+        }
+        <div class="sk-actions">
+          <button skButton type="button" (click)="cancel()" data-e2e="settings.reflection.cancel">
+            {{ i18n.t('settings.cancel') }}
+          </button>
+          <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.reflection.save">
+            {{ i18n.t('settings.save') }}
+          </button>
+        </div>
+      </form>
+    } @else if (catalog()) {
+      @for (list of lists; track list.name) {
+        <div class="sk-vstack sk-vstack--tight" [attr.data-e2e]="`settings.reflection.${list.name}`">
+          <h3 class="sk-label sk-m0">{{ i18n.t(list.title) }}</h3>
+          @if (items(list).length === 0) {
+            <p class="sk-sm sk-muted sk-m0">{{ i18n.t('reflection.set.nolist') }}</p>
+          } @else if (list.name === 'scale') {
+            <p class="sk-sm sk-m0" data-e2e="settings.reflection.shown">{{ items(list).join(' · ') }}</p>
+          } @else {
+            <ol class="sk-sm sk-st-questions">
+              @for (text of items(list); track $index) {
+                <li data-e2e="settings.reflection.shown">{{ text }}</li>
+              }
+            </ol>
+          }
+        </div>
+      }
+    }
+    <div class="sk-xs sk-muted" role="status" data-e2e="settings.reflection.saved">
+      @if (savedAt()) {
+        {{ i18n.t('settings.saved', { time: savedAt() }) }}
+      }
+    </div>
+  </section>
+}

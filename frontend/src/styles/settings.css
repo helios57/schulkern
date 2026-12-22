@@ -514,3 +514,30 @@
 .sk-tw-gridform {
   max-width: none;
 }
+
+/* *Reflexion* in the settings (slice 2F.11): an entry with its text and the buttons to move and remove it; below the text on the phone. */
+.sk-st-qrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 8px;
+}
+
+.sk-st-qrow > .sk-field {
+  flex: 1 1 240px;
+}
+
+.sk-st-qtools {
+  display: flex;
+  margin-left: auto;
+}
+
+.sk-st-qtools .sk-btn {
+  min-width: 44px;
+  padding: 0;
+}
+
+.sk-st-questions {
+  margin: 0;
+  padding-left: 24px;
+}

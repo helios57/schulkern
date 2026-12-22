@@ -359,8 +359,8 @@ func TestExamples_readsWorkTemplatesAreRefused(t *testing.T) {
 		}
 		// (1) Copied literally a command is refused: protojson does not read it, or it names an ID that is no UUID, or it
 		// stays in the browser (a key never calls it). DryRunRoster carries files: its placeholders are no CSV and its
-		// parser refuses them.
-		refused := err != nil || strings.Contains(string(raw), "<id from") || m.Rights.BrowserOnly || m.Name == "DryRunRoster"
+		// parser refuses them. SaveReflectionCatalog names no ID: an entry with both a key and a text is refused (item_key).
+		refused := err != nil || strings.Contains(string(raw), "<id from") || m.Rights.BrowserOnly || m.Name == "DryRunRoster" || m.Name == "SaveReflectionCatalog"
 		if !refused {
 			t.Errorf("%s/%s: the template would run as it stands: %s", m.Service, m.Name, raw)
 		}

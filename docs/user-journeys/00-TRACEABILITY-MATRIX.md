@@ -86,6 +86,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-052` | MUST | Year summary of an offering (*Jahreszusammenfassung*) | `UP-04`, `UP-01` | `UJ-16.S54`, `UJ-16.E44`, `UJ-02.S18` |
 | `REQ-CUST-ACAD-053` | MUST | The block *Ohne feste Zeit* above the week grid | `UP-03`, `UP-01`, `UP-04` | `UJ-15.S48`, `UJ-15.E35` |
 | `REQ-CUST-ACAD-054` | MUST | Coaching appointments set by the coach (*Coaching-Termine*) | `UP-09`, `UP-04`, `UP-03`, `UP-01`, `UP-02` | `UJ-17.S90`, `UJ-17.E74`, `UJ-16.S56`, `UJ-16.S57`, `UJ-16.S58`, `UJ-16.S59`, `UJ-16.E46`, `UJ-16.E47`, `UJ-16.E48`, `UJ-15.S49`, `UJ-15.E36`, `UJ-13.S18`, `UJ-13.S20` |
+| `REQ-CUST-ACAD-057` | MUST | The questions of the reflection as a setting | `UP-09`, `UP-03`, `UP-12`, `UP-04` | `UJ-17.S94`, `UJ-17.E94`, `UJ-15.S32`, `UJ-15.S47` |
 | `REQ-CUST-OPS-001` | MUST | One-tap absence | `UP-01`, `UP-04` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E8`, `UJ-03.E15`, `UJ-03.S32` |
 | `REQ-CUST-OPS-002` | MUST | Cascade | `UP-01`, `UP-04`..`UP-07` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E4`, `UJ-03.E6`, `UJ-17.E35` |
 | `REQ-CUST-OPS-003` | MUST | Meal subscriptions | `UP-01`, `UP-05` | `UJ-03.S1`, `UJ-03.S2`, `UJ-03.S11`, `UJ-03.S12`, `UJ-03.E6`, `UJ-03.E12`, `UJ-03.S14`, `UJ-03.S15`, `UJ-03.S16` |

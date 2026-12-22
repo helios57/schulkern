@@ -8,6 +8,7 @@ import {
   PlanReflections,
   TimeLog,
 } from '../../../../gen/schulkern/epochs/v1/completions';
+import { ModuleSatisfaction, QuestionAnswer, StatementAnswer } from '../../../../gen/schulkern/epochs/v1/reflections';
 import { EventStream } from '../../../core/rpc/events';
 
 /** The live events of a weekly or epoch reflection or a goal saved, of a time entry saved or deleted and of a completion recorded (slice 2F.4). */
@@ -16,6 +17,8 @@ const EVENTS = [
   'schulkern.epochs.v1.TimeLogChanged',
   // The completion of a self module recorded locks its time log.
   'schulkern.epochs.v1.CompletionsChanged',
+  // The school changed the questions of the reflection (slice 2F.11): an entry without an answer shows the new ones.
+  'schulkern.epochs.v1.ReflectionCatalogChanged',
 ];
 
 /**
@@ -43,12 +46,17 @@ export class PlanNotesApi {
     ).then((r) => r.reflections!);
   }
 
-  /** Saves the answers of the week that starts on `weekStart`, or of the epoch (no week). */
+  /** Saves the given answers of the week that starts on `weekStart`, or of the epoch (no week); every other answer stays. */
   saveReflection(
     studentId: string,
     epochId: string,
     weekStart: LocalDate | undefined,
-    answers: string[],
+    given: {
+      catalogId: string;
+      moduleLevels: ModuleSatisfaction[];
+      statements: StatementAnswer[];
+      texts: QuestionAnswer[];
+    },
   ): Promise<PlanReflections> {
     return firstValueFrom(
       this.transport.request(this.service, this.service.methods.savePlanReflection, {
@@ -56,7 +64,8 @@ export class PlanNotesApi {
         studentId,
         epochId,
         weekStart,
-        answers,
+        answers: [],
+        ...given,
       }),
     ).then((r) => r.reflections!);
   }

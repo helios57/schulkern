@@ -133,21 +133,26 @@ type CompletionServiceClient interface {
 	// "completion_recorded" when the completion is recorded.
 	SetIndividualGoals(ctx context.Context, in *SetIndividualGoalsRequest, opts ...grpc.CallOption) (*SetIndividualGoalsResponse, error)
 	// The weekly and epoch reflections of one student for one epoch (slice 2F.4; board SelfReflection, CoachPlans; REQ-CUST-ACAD-024;
-	// UJ-15.S32, E17). The student, a guardian with custody or academic view who is not information only, her coach, every teacher
+	// UJ-15.S32, S47, E17, E33, E34). The student, a guardian with custody or academic view who is not information only, her coach, every teacher
 	// and the school admin read; can_edit is set for the student and for a guardian of a child without a login, until the epoch is
 	// over (over). student_id empty: the caller's own record; epoch_id empty: the epoch that runs today, else the latest one that
-	// has started. One row per school week of the epoch (its Monday), filled or empty, and the epoch reflection; three answers
-	// each. Errors: INVALID_ARGUMENT "student_id" or "epoch_id" for a malformed ID; NOT_FOUND "epoch" when no epoch has started;
+	// has started. One row per school week of the epoch (its Monday), filled or empty, and the epoch reflection, each with the version of
+	// the questions it shows (slice 2F.11): the one it was answered with, or today's while it holds no answer to a statement or a question.
+	// The modules of the first part of a week and their total come from the plan. Errors: INVALID_ARGUMENT "student_id" or "epoch_id" for a malformed ID; NOT_FOUND "epoch" when no epoch has started;
 	// PERMISSION_DENIED "student" for anyone else, also another student and an information-only guardian (and for a student that does
 	// not exist, unless the caller is a teacher or the school admin: NOT_FOUND "student").
 	GetPlanReflections(ctx context.Context, in *GetPlanReflectionsRequest, opts ...grpc.CallOption) (*GetPlanReflectionsResponse, error)
-	// Saves the three answers of one week, or of the epoch (week_start unset), as a whole (once per idempotency key; the screen saves as
-	// the student types). Any week of the epoch can be written, also an earlier one that is still empty; nothing is required. Once the
-	// epoch is over every entry is read-only. Tells nobody; the open screens of the student's circle, every teacher and the office follow
-	// live. Errors: PERMISSION_DENIED "student" for anyone who may not fill it in (a teacher, the school admin, a guardian of a child
-	// with a login, an information-only guardian, another student); INVALID_ARGUMENT "idempotency_key", "student_id", "epoch_id",
-	// "week_start" (not a Monday of the epoch), "answers" (more than three, or one of more than 500 characters); NOT_FOUND "epoch";
-	// FAILED_PRECONDITION "epoch_over".
+	// Saves answers of one week, or of the epoch (week_start unset): the ones in the request, every other answer stays (once per
+	// idempotency key; the screen saves each answer as it is given). Any week of the epoch can be written, also an earlier one that is
+	// still empty; nothing is required. The three answers of an entry from before slice 2F.11 stay as they are. Once the epoch is over
+	// every entry is read-only. Tells nobody; the open screens of the student's circle, every teacher and the office follow live.
+	// Errors: PERMISSION_DENIED "student" for anyone who may not fill it in (a teacher, the school admin, a guardian of a child with a
+	// login, an information-only guardian, another student); INVALID_ARGUMENT "idempotency_key", "student_id", "epoch_id", "week_start"
+	// (not a Monday of the epoch), "answers" (the three earlier answers are no longer written), "catalog_id" (no such version),
+	// "module_levels" (a level outside the four, or an answer for the epoch), "statements" (a
+	// position outside the version, or an answer for the epoch), "texts" (a position outside the version, a text of more than 2000
+	// characters, or an answer for a week); NOT_FOUND "epoch"; FAILED_PRECONDITION "epoch_over", "catalog_changed" (the entry holds
+	// answers to another version), "module_gone" (the module is no longer on her list).
 	SavePlanReflection(ctx context.Context, in *SavePlanReflectionRequest, opts ...grpc.CallOption) (*SavePlanReflectionResponse, error)
 	// The goal of one student for one epoch (*Mein Ziel*, slice 2F.4; board MyWeek, CoachPlans; REQ-CUST-ACAD-037; UJ-15.S35, E19). Read
 	// by the same people as GetPlanReflections; can_edit as there. A student without a plan for the epoch reads an empty goal.
@@ -432,21 +437,26 @@ type CompletionServiceServer interface {
 	// "completion_recorded" when the completion is recorded.
 	SetIndividualGoals(context.Context, *SetIndividualGoalsRequest) (*SetIndividualGoalsResponse, error)
 	// The weekly and epoch reflections of one student for one epoch (slice 2F.4; board SelfReflection, CoachPlans; REQ-CUST-ACAD-024;
-	// UJ-15.S32, E17). The student, a guardian with custody or academic view who is not information only, her coach, every teacher
+	// UJ-15.S32, S47, E17, E33, E34). The student, a guardian with custody or academic view who is not information only, her coach, every teacher
 	// and the school admin read; can_edit is set for the student and for a guardian of a child without a login, until the epoch is
 	// over (over). student_id empty: the caller's own record; epoch_id empty: the epoch that runs today, else the latest one that
-	// has started. One row per school week of the epoch (its Monday), filled or empty, and the epoch reflection; three answers
-	// each. Errors: INVALID_ARGUMENT "student_id" or "epoch_id" for a malformed ID; NOT_FOUND "epoch" when no epoch has started;
+	// has started. One row per school week of the epoch (its Monday), filled or empty, and the epoch reflection, each with the version of
+	// the questions it shows (slice 2F.11): the one it was answered with, or today's while it holds no answer to a statement or a question.
+	// The modules of the first part of a week and their total come from the plan. Errors: INVALID_ARGUMENT "student_id" or "epoch_id" for a malformed ID; NOT_FOUND "epoch" when no epoch has started;
 	// PERMISSION_DENIED "student" for anyone else, also another student and an information-only guardian (and for a student that does
 	// not exist, unless the caller is a teacher or the school admin: NOT_FOUND "student").
 	GetPlanReflections(context.Context, *GetPlanReflectionsRequest) (*GetPlanReflectionsResponse, error)
-	// Saves the three answers of one week, or of the epoch (week_start unset), as a whole (once per idempotency key; the screen saves as
-	// the student types). Any week of the epoch can be written, also an earlier one that is still empty; nothing is required. Once the
-	// epoch is over every entry is read-only. Tells nobody; the open screens of the student's circle, every teacher and the office follow
-	// live. Errors: PERMISSION_DENIED "student" for anyone who may not fill it in (a teacher, the school admin, a guardian of a child
-	// with a login, an information-only guardian, another student); INVALID_ARGUMENT "idempotency_key", "student_id", "epoch_id",
-	// "week_start" (not a Monday of the epoch), "answers" (more than three, or one of more than 500 characters); NOT_FOUND "epoch";
-	// FAILED_PRECONDITION "epoch_over".
+	// Saves answers of one week, or of the epoch (week_start unset): the ones in the request, every other answer stays (once per
+	// idempotency key; the screen saves each answer as it is given). Any week of the epoch can be written, also an earlier one that is
+	// still empty; nothing is required. The three answers of an entry from before slice 2F.11 stay as they are. Once the epoch is over
+	// every entry is read-only. Tells nobody; the open screens of the student's circle, every teacher and the office follow live.
+	// Errors: PERMISSION_DENIED "student" for anyone who may not fill it in (a teacher, the school admin, a guardian of a child with a
+	// login, an information-only guardian, another student); INVALID_ARGUMENT "idempotency_key", "student_id", "epoch_id", "week_start"
+	// (not a Monday of the epoch), "answers" (the three earlier answers are no longer written), "catalog_id" (no such version),
+	// "module_levels" (a level outside the four, or an answer for the epoch), "statements" (a
+	// position outside the version, or an answer for the epoch), "texts" (a position outside the version, a text of more than 2000
+	// characters, or an answer for a week); NOT_FOUND "epoch"; FAILED_PRECONDITION "epoch_over", "catalog_changed" (the entry holds
+	// answers to another version), "module_gone" (the module is no longer on her list).
 	SavePlanReflection(context.Context, *SavePlanReflectionRequest) (*SavePlanReflectionResponse, error)
 	// The goal of one student for one epoch (*Mein Ziel*, slice 2F.4; board MyWeek, CoachPlans; REQ-CUST-ACAD-037; UJ-15.S35, E19). Read
 	// by the same people as GetPlanReflections; can_edit as there. A student without a plan for the epoch reads an empty goal.

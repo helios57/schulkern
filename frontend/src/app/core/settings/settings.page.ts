@@ -211,6 +211,8 @@ export class SettingsPage {
 
   /** *Wochenstunden* per level, a part of the feature epochs: loaded only when it is on (slice 2D.25; UJ-17.S83; ADR-24). */
   protected readonly bandsPanel = signal<Type<unknown> | null>(null);
+  /** *Reflexion*, a part of the feature epochs too (slice 2F.11; UJ-17.S94). */
+  protected readonly reflectionPanel = signal<Type<unknown> | null>(null);
 
   protected readonly calendarCheck = computed(() => checkCalendar(this.calendar()));
   protected readonly calendarErrors = computed<CalendarErrors>(() => this.calendarCheck().errors);
@@ -224,6 +226,9 @@ export class SettingsPage {
       if (this.session.features().includes('epochs') && !untracked(this.bandsPanel)) {
         void import('../../features/epochs/office/level-bands-panel').then((m) =>
           this.bandsPanel.set(m.LevelBandsPanel),
+        );
+        void import('../../features/epochs/office/reflection-panel').then((m) =>
+          this.reflectionPanel.set(m.ReflectionPanel),
         );
       }
     });

@@ -7,6 +7,7 @@ import { modulesDictionary } from '../teacher/modules.i18n';
 import { planDictionary } from './plan.i18n';
 import { MyCompletionsApi } from './my-completions.api';
 import { PlanApi } from './plan.api';
+import { reflectionDictionary } from './reflection.i18n';
 import { SchoolGrids } from './school-grids';
 import { SelfModuleApi } from './self-module.api';
 
@@ -35,7 +36,11 @@ export const planRoutes: Routes = [
       // The completions of the student (slice 2F.3, board Completions) and the self-reflection of one enrolment (board SelfReflection).
       { path: 'completions', loadComponent: () => import('./my-completions.page').then((m) => m.MyCompletionsPage) },
       // The weekly and epoch reflection (slice 2F.4, board SelfReflection).
-      { path: 'reflections', loadComponent: () => import('./reflections.page').then((m) => m.ReflectionsPage) },
+      {
+        path: 'reflections',
+        resolve: { reflection: () => inject(I18n).register('reflection', reflectionDictionary) },
+        loadComponent: () => import('./reflections.page').then((m) => m.ReflectionsPage),
+      },
       {
         path: 'reflection/:enrolment',
         loadComponent: () => import('./my-reflection.page').then((m) => m.MyReflectionPage),

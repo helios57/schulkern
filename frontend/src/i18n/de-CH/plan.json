@@ -426,7 +426,7 @@
   "nt.over": "Epoche {n}",
   "nt.chip.open": "Offen bis zum Ende der Epoche",
   "nt.chip.over": "Die Epoche ist zu Ende",
-  "nt.intro": "Beantworte pro Woche drei Fragen und am Ende der Epoche drei weitere. Eine frühere leere Woche kannst du nachtragen.",
+  "nt.intro": "Wenn du magst, hältst du für eine Woche fest, wie es dir beim Lernen geht. Am Ende der Epoche beantwortest du die Fragen der Schule. Eine frühere leere Woche kannst du nachtragen.",
   "nt.intro.read": "Die Selbstreflexion von {first}, nur lesen.",
   "nt.intro.over": "Die Epoche ist zu Ende: die Einträge sind nur noch zum Lesen.",
   "nt.epochs": "Epoche",

@@ -1,0 +1,88 @@
+<section class="sk-vstack" [attr.aria-labelledby]="`${uid}-1`" data-e2e="rw.part1">
+  <h3 class="sk-h3" [id]="`${uid}-1`">{{ i18n.t('reflection.part1') }}</h3>
+  <div class="sk-over" data-e2e="rw.epoch">{{ i18n.t('reflection.epoch', { n: epochNumber() }) }}</div>
+  @if (modules().length > 0) {
+    <table class="sk-table sk-table--cards sk-rw-table" [attr.aria-labelledby]="`${uid}-1`">
+      <thead>
+        <tr>
+          <th scope="col">{{ i18n.t('reflection.col.module') }}</th>
+          <th scope="col">{{ i18n.t('reflection.col.level') }}</th>
+          <th scope="col">{{ i18n.t('reflection.col.ws') }}</th>
+          <th scope="col">{{ i18n.t('reflection.col.withdrawn') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (m of modules(); track m.id; let mi = $index) {
+          <tr data-e2e="rw.module">
+            <td>
+              <span data-e2e="rw.module.title">{{ m.title }}</span>
+              <span class="sk-xs sk-muted sk-rw-subject" data-e2e="rw.module.subject">{{ subject(m) }}</span>
+            </td>
+            <td class="sk-rw-level" [attr.data-label]="i18n.t('reflection.col.level')">
+              @if (editable()) {
+                <div class="sk-seg" role="group" [attr.aria-label]="m.title">
+                  @for (l of levels; track l.level) {
+                    <button
+                      type="button"
+                      [attr.aria-pressed]="level(mi) === l.level"
+                      (click)="pickLevel(mi, m.id, l.level)"
+                      [attr.data-e2e]="`rw.level.${l.level}`"
+                    >
+                      {{ i18n.t(l.key) }}
+                    </button>
+                  }
+                </div>
+              } @else {
+                <span data-e2e="rw.level.shown">{{ levelText(mi) }}</span>
+              }
+            </td>
+            <td class="sk-num" [attr.data-label]="i18n.t('reflection.col.ws')" data-e2e="rw.module.ws">{{ ws(m) }}</td>
+            <td [attr.data-label]="i18n.t('reflection.col.withdrawn')" data-e2e="rw.module.withdrawn">
+              {{ m.withdrawn ? i18n.t('reflection.withdrawn') : '–' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <p class="sk-sm sk-strong sk-m0" data-e2e="rw.total">{{ total() }}</p>
+  } @else {
+    <p class="sk-sm sk-muted sk-m0" data-e2e="rw.nomodules">{{ i18n.t('reflection.nomodules') }}</p>
+  }
+</section>
+
+@if (statements().length > 0) {
+  <section class="sk-vstack" [attr.aria-labelledby]="`${uid}-2`" data-e2e="rw.part2">
+    <h3 class="sk-h3" [id]="`${uid}-2`">{{ i18n.t('reflection.part2') }}</h3>
+    @for (s of statements(); track $index; let si = $index) {
+      <div class="sk-rf-goal" data-e2e="rw.statement">
+        <div [id]="`${uid}-s-${si}`" data-e2e="rw.statement.text">{{ si + 1 }}. {{ s }}</div>
+        @if (editable()) {
+          <div class="sk-seg sk-rw-scale" role="group" [attr.aria-labelledby]="`${uid}-s-${si}`">
+            @for (a of scale(); track $index; let ai = $index) {
+              <button
+                type="button"
+                [attr.aria-pressed]="answer(si) === ai + 1"
+                (click)="pickAnswer(si, ai + 1)"
+                [attr.data-e2e]="`rw.answer.${ai + 1}`"
+              >
+                {{ a }}
+              </button>
+            }
+          </div>
+        } @else {
+          <div class="sk-sm sk-strong" data-e2e="rw.answer.shown">{{ answerText(si) }}</div>
+        }
+      </div>
+    }
+  </section>
+}
+
+@if (hasEarlier()) {
+  <section class="sk-vstack sk-vstack--tight" [attr.aria-labelledby]="`${uid}-3`" data-e2e="rw.earlier">
+    <h3 class="sk-h3" [id]="`${uid}-3`">{{ i18n.t('reflection.earlier') }}</h3>
+    @for (q of earlier; track q) {
+      <div class="sk-xs sk-muted">{{ i18n.t(q) }}</div>
+      <p class="sk-sm sk-rf-shown sk-m0">{{ week().answers[$index] || i18n.t('reflection.none') }}</p>
+    }
+  </section>
+}

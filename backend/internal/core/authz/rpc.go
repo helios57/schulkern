@@ -167,6 +167,9 @@ var rpcRules = map[string]Action{
 	// The coaching settings of the time grids (slice 2F.9c): read by every signed-in role, saved by the school admin.
 	"/schulkern.epochs.v1.CatalogService/ListCoachingSettings": ActionSettingsRead,
 	"/schulkern.epochs.v1.CatalogService/SaveCoachingSettings": ActionSettings,
+	// The questions of the weekly and epoch reflection (slice 2F.11): the school admin alone; the other roles get them with a reflection.
+	"/schulkern.epochs.v1.ReflectionCatalogService/GetReflectionCatalog":  ActionSettings,
+	"/schulkern.epochs.v1.ReflectionCatalogService/SaveReflectionCatalog": ActionSettings,
 	// The week planner (slice 2B.1): the row "Epoch plan: build and submit"; the service decides whose plan. The
 	// grid of any student is read by every teacher as well (slice 2D.9, the service decides).
 	"/schulkern.epochs.v1.PlanService/GetWeekGrid":     ActionPlanBuild,

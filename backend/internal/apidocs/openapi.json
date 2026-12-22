@@ -8207,6 +8207,25 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.GetReflectionCatalogRequest": {
+        "description": "Asks for the questions.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.epochs.v1.GetReflectionCatalogResponse": {
+        "description": "The questions for the settings.",
+        "properties": {
+          "catalog": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ReflectionCatalog",
+            "description": "The version that holds today."
+          },
+          "defaults": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ReflectionCatalog",
+            "description": "The built-in set, for *Vorgabe wiederherstellen*."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.GetSelfModuleCompletionRequest": {
         "description": "Asks for the completion of an approved self module.",
         "properties": {
@@ -9492,6 +9511,27 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.ModuleSatisfaction": {
+        "description": "The answer for one module.",
+        "properties": {
+          "level": {
+            "description": "How satisfied she is; UNSPECIFIED takes the answer back.",
+            "enum": [
+              "SATISFACTION_UNSPECIFIED",
+              "SATISFACTION_VERY",
+              "SATISFACTION_SATISFIED",
+              "SATISFACTION_LITTLE",
+              "SATISFACTION_NOT"
+            ],
+            "type": "string"
+          },
+          "moduleId": {
+            "description": "The enrolment, or the self module.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.MoveEnrolmentRequest": {
         "description": "Moves a confirmed student to another offering of the same epoch.",
         "properties": {
@@ -10529,12 +10569,23 @@
             "description": "Whether the caller writes: the student or a guardian of a child without a login, while the epoch is not over.",
             "type": "boolean"
           },
+          "catalogs": {
+            "description": "The versions of the questions that the weeks and the epoch reflection show.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.ReflectionCatalog"
+            },
+            "type": "array"
+          },
           "epochAnswers": {
-            "description": "The three answers of the epoch: what went well, how the workload felt, what I change next epoch; always three.",
+            "description": "The three answers of an epoch reflection from before slice 2F.11 (what went well, how the workload felt, what I change next epoch), read-only; always three, all empty for one without them.",
             "items": {
               "type": "string"
             },
             "type": "array"
+          },
+          "epochCatalogId": {
+            "description": "The version of the questions the epoch reflection shows, one of `catalogs`.",
+            "type": "string"
           },
           "epochId": {
             "description": "The epoch.",
@@ -10544,6 +10595,13 @@
             "description": "Its number in the school year.",
             "format": "int32",
             "type": "integer"
+          },
+          "epochTexts": {
+            "description": "The answer per question of that version; empty for none.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "epochs": {
             "description": "The epochs that have started, the latest first.",
@@ -10564,6 +10622,13 @@
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "Its last day."
           },
+          "modules": {
+            "description": "The modules she holds in the epoch, for the first part of every week: her confirmed enrolments that are no trial, also the ones she withdrew from, in the order of the week, then her approved self modules.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.ReflectionModule"
+            },
+            "type": "array"
+          },
           "over": {
             "description": "Whether the epoch is over (its last day has passed): every entry is read-only.",
             "type": "boolean"
@@ -10571,6 +10636,11 @@
           "studentId": {
             "description": "The student.",
             "type": "string"
+          },
+          "totalTenths": {
+            "description": "The weekly hours of her plan in tenths (*Module belegt für total n Wochenstunden*).",
+            "format": "int32",
+            "type": "integer"
           },
           "weeks": {
             "description": "The school weeks of the epoch, the first one first.",
@@ -10691,6 +10761,21 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.QuestionAnswer": {
+        "description": "The answer to one question of the epoch reflection.",
+        "properties": {
+          "question": {
+            "description": "The position of the question in the version, from 1.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "text": {
+            "description": "The text, at most 2000 characters; empty takes the answer back.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.RecordCompletionsRequest": {
         "description": "Asks to record the completions of some participants.",
         "properties": {
@@ -10775,6 +10860,37 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.ReflectionCatalog": {
+        "description": "One version of the questions. A version never changes, so an answer is kept as the position of its entry.",
+        "properties": {
+          "catalogId": {
+            "description": "The version; empty for the built-in set of a school that has never changed it.",
+            "type": "string"
+          },
+          "questions": {
+            "description": "The questions of the epoch reflection; none hides them.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.ReflectionItem"
+            },
+            "type": "array"
+          },
+          "scale": {
+            "description": "The answers a statement can have, in their order (*Immer*, *Meistens*, *Selten*, *Nie*).",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.ReflectionItem"
+            },
+            "type": "array"
+          },
+          "statements": {
+            "description": "The statements of the weekly reflection; none hides that part.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.ReflectionItem"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.ReflectionEpoch": {
         "description": "An epoch that has started, for the choice on the screen.",
         "properties": {
@@ -10824,6 +10940,51 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.ReflectionItem": {
+        "description": "One entry of a list: a built-in text, shown in the language of the reader, or a text of the school, shown as it was written.",
+        "properties": {
+          "key": {
+            "description": "The built-in text, for example \"statement.1\"; empty for a text of the school.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text of the school; empty for a built-in one.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ReflectionModule": {
+        "description": "One module of the first part of the weekly reflection, filled in from the student's plan.",
+        "properties": {
+          "id": {
+            "description": "The enrolment, or the self module.",
+            "type": "string"
+          },
+          "selfModule": {
+            "description": "True for a self module (*Selbstmodul*).",
+            "type": "boolean"
+          },
+          "subject": {
+            "description": "The name of the subject; empty for a module without one and for a self module.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The title with the group of the offering.",
+            "type": "string"
+          },
+          "withdrawn": {
+            "description": "True when she withdrew from it (*abgebrochen*).",
+            "type": "boolean"
+          },
+          "workloadTenths": {
+            "description": "The weekly hours in tenths; unset for study time and an offering without hours (*–*).",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.ReflectionReview": {
         "description": "The review after the assessment.",
         "properties": {
@@ -10856,15 +11017,42 @@
         "description": "One school week of an epoch.",
         "properties": {
           "answers": {
-            "description": "The three answers: what I did, what was hard, what I plan for next week; always three.",
+            "description": "The three answers of an entry from before slice 2F.11 (what I did, what was hard, what I plan for next week), read-only; always three, all empty for an entry without them.",
             "items": {
               "type": "string"
             },
             "type": "array"
           },
+          "catalogId": {
+            "description": "The version of the statements this week shows, one of `catalogs`.",
+            "type": "string"
+          },
           "filled": {
             "description": "Whether any answer is filled in (*ausgefüllt*).",
             "type": "boolean"
+          },
+          "moduleLevels": {
+            "description": "The answer per module, in the order of `modules`.",
+            "items": {
+              "description": "How satisfied a student is with her work in one module.",
+              "enum": [
+                "SATISFACTION_UNSPECIFIED",
+                "SATISFACTION_VERY",
+                "SATISFACTION_SATISFIED",
+                "SATISFACTION_LITTLE",
+                "SATISFACTION_NOT"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "statements": {
+            "description": "The answer per statement of the version, as the position in its scale from 1; 0 for none.",
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
           },
           "weekEnd": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
@@ -11414,11 +11602,15 @@
         "description": "The request of SavePlanReflection.",
         "properties": {
           "answers": {
-            "description": "The three answers; fewer leave the last ones empty.",
+            "description": "The three answers of the form before slice 2F.11; refused when set.",
             "items": {
               "type": "string"
             },
             "type": "array"
+          },
+          "catalogId": {
+            "description": "The version of the questions on the screen, as read; needed with `statements` and `texts`.",
+            "type": "string"
           },
           "epochId": {
             "description": "The epoch; required.",
@@ -11428,9 +11620,30 @@
             "description": "A UUID chosen by the caller; once per key.",
             "type": "string"
           },
+          "moduleLevels": {
+            "description": "The answers per module to set (a week).",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.ModuleSatisfaction"
+            },
+            "type": "array"
+          },
+          "statements": {
+            "description": "The answers to statements to set (a week).",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.StatementAnswer"
+            },
+            "type": "array"
+          },
           "studentId": {
             "description": "The student; empty for the caller's own record.",
             "type": "string"
+          },
+          "texts": {
+            "description": "The answers to questions to set (the epoch).",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.QuestionAnswer"
+            },
+            "type": "array"
           },
           "weekStart": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
@@ -11445,6 +11658,51 @@
           "reflections": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.PlanReflections",
             "description": "The reflections as saved."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveReflectionCatalogRequest": {
+        "description": "Saves the questions.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID chosen by the caller; once per key.",
+            "type": "string"
+          },
+          "questions": {
+            "description": "The questions, at most 12.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.ReflectionItem"
+            },
+            "type": "array"
+          },
+          "scale": {
+            "description": "The answers a statement can have, 2 to 6.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.ReflectionItem"
+            },
+            "type": "array"
+          },
+          "statements": {
+            "description": "The statements, at most 30.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.ReflectionItem"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveReflectionCatalogResponse": {
+        "description": "The questions after a save.",
+        "properties": {
+          "catalog": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.ReflectionCatalog",
+            "description": "The version that holds now."
+          },
+          "savedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the server saved it."
           }
         },
         "type": "object"
@@ -12326,6 +12584,22 @@
           "yearPlanningFrom": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
             "description": "The date as saved; unset when it was cleared."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.StatementAnswer": {
+        "description": "The answer to one statement.",
+        "properties": {
+          "answer": {
+            "description": "The position of the answer in the scale of the version, from 1; 0 takes the answer back.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "statement": {
+            "description": "The position of the statement in the version, from 1.",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -22320,7 +22594,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CompletionService/GetPlanReflections": {
       "post": {
-        "description": "The weekly and epoch reflections of one student for one epoch (board SelfReflection, CoachPlans). The student, a guardian with custody or academic view who is not information only, her coach, every teacher and the school admin read; can_edit is set for the student and for a guardian of a child without a login, until the epoch is over (over). student_id empty: the caller's own record; epoch_id empty: the epoch that runs today, else the latest one that has started. One row per school week of the epoch (its Monday), filled or empty, and the epoch reflection; three answers each. Errors: INVALID_ARGUMENT \"student_id\" or \"epoch_id\" for a malformed ID; NOT_FOUND \"epoch\" when no epoch has started; PERMISSION_DENIED \"student\" for anyone else, also another student and an information-only guardian (and for a student that does not exist, unless the caller is a teacher or the school admin: NOT_FOUND \"student\").\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The weekly and epoch reflections of one student for one epoch (board SelfReflection, CoachPlans). The student, a guardian with custody or academic view who is not information only, her coach, every teacher and the school admin read; can_edit is set for the student and for a guardian of a child without a login, until the epoch is over (over). student_id empty: the caller's own record; epoch_id empty: the epoch that runs today, else the latest one that has started. One row per school week of the epoch (its Monday), filled or empty, and the epoch reflection, each with the version of the questions it shows: the one it was answered with, or today's while it holds no answer to a statement or a question. The modules of the first part of a week and their total come from the plan. Errors: INVALID_ARGUMENT \"student_id\" or \"epoch_id\" for a malformed ID; NOT_FOUND \"epoch\" when no epoch has started; PERMISSION_DENIED \"student\" for anyone else, also another student and an information-only guardian (and for a student that does not exist, unless the caller is a teacher or the school admin: NOT_FOUND \"student\").\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CompletionService_GetPlanReflections",
         "requestBody": {
           "content": {
@@ -22905,7 +23179,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CompletionService/SavePlanReflection": {
       "post": {
-        "description": "Saves the three answers of one week, or of the epoch (week_start unset), as a whole (once per idempotency key; the screen saves as the student types). Any week of the epoch can be written, also an earlier one that is still empty; nothing is required. Once the epoch is over every entry is read-only. Tells nobody; the open screens of the student's circle, every teacher and the office follow live. Errors: PERMISSION_DENIED \"student\" for anyone who may not fill it in (a teacher, the school admin, a guardian of a child with a login, an information-only guardian, another student); INVALID_ARGUMENT \"idempotency_key\", \"student_id\", \"epoch_id\", \"week_start\" (not a Monday of the epoch), \"answers\" (more than three, or one of more than 500 characters); NOT_FOUND \"epoch\"; FAILED_PRECONDITION \"epoch_over\".\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Saves answers of one week, or of the epoch (week_start unset): the ones in the request, every other answer stays (once per idempotency key; the screen saves each answer as it is given). Any week of the epoch can be written, also an earlier one that is still empty; nothing is required. The three answers of an entry from before slice 2F.11 stay as they are. Once the epoch is over every entry is read-only. Tells nobody; the open screens of the student's circle, every teacher and the office follow live. Errors: PERMISSION_DENIED \"student\" for anyone who may not fill it in (a teacher, the school admin, a guardian of a child with a login, an information-only guardian, another student); INVALID_ARGUMENT \"idempotency_key\", \"student_id\", \"epoch_id\", \"week_start\" (not a Monday of the epoch), \"answers\" (the three earlier answers are no longer written), \"catalog_id\" (no such version), \"module_levels\" (a level outside the four, or an answer for the epoch), \"statements\" (a position outside the version, or an answer for the epoch), \"texts\" (a position outside the version, a text of more than 2000 characters, or an answer for a week); NOT_FOUND \"epoch\"; FAILED_PRECONDITION \"epoch_over\", \"catalog_changed\" (the entry holds answers to another version), \"module_gone\" (the module is no longer on her list).\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CompletionService_SavePlanReflection",
         "parameters": [
           {
@@ -22932,6 +23206,25 @@
                 },
                 "answers": [
                   "\u003canswers\u003e"
+                ],
+                "catalogId": "\u003cid from a List... answer\u003e",
+                "moduleLevels": [
+                  {
+                    "moduleId": "\u003cid from a List... answer\u003e",
+                    "level": "\u003cone of: SATISFACTION_VERY, SATISFACTION_SATISFIED, SATISFACTION_LITTLE, SATISFACTION_NOT\u003e"
+                  }
+                ],
+                "statements": [
+                  {
+                    "statement": "\u003cnumber\u003e",
+                    "answer": "\u003cnumber\u003e"
+                  }
+                ],
+                "texts": [
+                  {
+                    "question": "\u003cnumber\u003e",
+                    "text": "\u003ctext\u003e"
+                  }
                 ]
               },
               "schema": {
@@ -22968,7 +23261,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Saves the three answers of one week, or of the epoch (week_start unset), as a whole (once per idempotency key; the screen saves as the student types).",
+        "summary": "Saves answers of one week, or of the epoch (week_start unset): the ones in the request, every other answer stays (once per idempotency key; the screen saves each answer as it is given).",
         "tags": [
           "CompletionService"
         ],
@@ -22991,8 +23284,14 @@
           "epoch_id",
           "week_start",
           "answers",
+          "catalog_id",
+          "module_levels",
+          "statements",
+          "texts",
           "epoch",
-          "epoch_over"
+          "epoch_over",
+          "catalog_changed",
+          "module_gone"
         ],
         "x-schulkern-roles": [
           "GUARDIAN",
@@ -27060,6 +27359,175 @@
         ]
       }
     },
+    "/api/v1/schulkern.epochs.v1.ReflectionCatalogService/GetReflectionCatalog": {
+      "post": {
+        "description": "The set of questions that holds today and the built-in one (*Vorgabe*). Errors: PERMISSION_DENIED for every other role.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ReflectionCatalogService_GetReflectionCatalog",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.GetReflectionCatalogRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.GetReflectionCatalogResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The set of questions that holds today and the built-in one (*Vorgabe*).",
+        "tags": [
+          "ReflectionCatalogService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.ReflectionCatalogService/SaveReflectionCatalog": {
+      "post": {
+        "description": "Saves the whole set (once per idempotency key). A save is a new version: a reflection that already holds an answer to a statement or a question keeps the version it was answered with, every other one shows the new version. A save that changes nothing writes nothing. One audit row; tells nobody, the open screens follow live. Errors: PERMISSION_DENIED for every other role; INVALID_ARGUMENT \"idempotency_key\", \"scale\" (not 2 to 6 answers), \"statements\" (more than 30), \"questions\" (more than 12), \"item_empty\" (an entry without a text), \"item_long\" (an answer of the scale of more than 30, a statement of more than 200 or a question of more than 300 characters), \"item_double\" (the same entry twice in one list) or \"item_key\" (a built-in text that does not exist in that list, or one with a text of its own).\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "ReflectionCatalogService_SaveReflectionCatalog",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "scale": [
+                  {
+                    "key": "\u003ckey\u003e",
+                    "text": "\u003ctext\u003e"
+                  }
+                ],
+                "statements": [
+                  {
+                    "key": "\u003ckey\u003e",
+                    "text": "\u003ctext\u003e"
+                  }
+                ],
+                "questions": [
+                  {
+                    "key": "\u003ckey\u003e",
+                    "text": "\u003ctext\u003e"
+                  }
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveReflectionCatalogRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveReflectionCatalogResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the whole set (once per idempotency key).",
+        "tags": [
+          "ReflectionCatalogService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "scale",
+          "statements",
+          "questions",
+          "item_empty",
+          "item_long",
+          "item_double",
+          "item_key"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.epochs.v1.SelfModuleService/DecideSelfModule": {
       "post": {
         "description": "Approves a PROPOSED self module (the comment is optional) or sends it back for a revision (the comment is required). The student's circle (herself, her guardians with custody or academic view, her coach) is told in the same transaction. An approval returns the choices it clashes with, a warning that never blocks. INVALID_ARGUMENT \"id\", \"comment\" (more than 500 characters, or empty for a revision); PERMISSION_DENIED \"self_module\" for an ID that does not exist or a student the caller may not decide for; FAILED_PRECONDITION \"epoch_over\" for an epoch that has ended, \"not_proposed\" for a self module that is no longer waiting.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Decide a pending enrolment\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -27803,6 +28271,10 @@
     {
       "description": "The RPCs of schulkern.epochs.v1.PlanService.",
       "name": "PlanService"
+    },
+    {
+      "description": "The RPCs of schulkern.epochs.v1.ReflectionCatalogService.",
+      "name": "ReflectionCatalogService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.SelfModuleService.",

@@ -13,6 +13,12 @@
 <style>
 body{margin:0}
 a{color:inherit}
+.rw-sub{display:block;font-weight:400}
+.rw-t .rw-l{display:block;text-align:left}
+.rw-t .rw-l::before{display:block;margin-bottom:4px}
+.rw-t .sk-seg,.rw-s{display:flex;flex-wrap:wrap}
+.rw-t .sk-seg button{flex:1 1 40%}
+@media (min-width:700px){.rw-t .sk-seg{flex-wrap:nowrap}.rw-t .sk-seg button{flex:1 1 0;min-height:52px;padding:0 4px}.rw-t .rw-l{display:table-cell}.rw-t .rw-l::before{content:none}.rw-t td,.rw-t th{padding:8px 6px}}
 </style>
 </helmet>
 <div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
@@ -353,6 +359,28 @@ a{color:inherit}
           </sc-if>
 
           <sc-if value="{{hasAsked}}" hint-placeholder-val="{{ false }}">
+            <section class="sk-card" aria-labelledby="cp-notes" style="display: flex; flex-direction: column; gap: 10px">
+              <h3 class="sk-h3" id="cp-notes" style="margin: 0">Ziel und Reflexion</h3>
+              <dl class="sk-kv"><dt>Mein Ziel</dt><dd>Mein Werkstück fertig bauen.</dd><dt>Wochenreflexion</dt><dd>1 von 8 Wochen</dd><dt>Epochenreflexion</dt><dd>ausgefüllt</dd></dl>
+              <details>
+                <summary class="sk-sm" style="min-height: 44px; display: flex; align-items: center">Einträge anzeigen</summary>
+                <div style="display: flex; flex-direction: column; gap: 10px">
+                  <div class="sk-strong sk-num">09.–13.11.</div>
+                  <div class="sk-strong">Mit meiner Arbeit in diesem Modul bin ich …</div>
+                  <div class="sk-over">2. Epoche</div>
+                  <table class="sk-table sk-table--cards rw-t" aria-label="Woche 09.–13.11.">
+                    <thead><tr><th scope="col">Modul</th><th scope="col">Zufriedenheit</th><th scope="col">WS</th><th scope="col">abgebrochen</th></tr></thead>
+                    <tbody><tr><td>Holzwerkstatt II<span class="sk-xs sk-muted rw-sub">Werken</span></td><td class="rw-l" data-label="Zufriedenheit">sehr zufrieden</td><td class="sk-num" data-label="WS">2</td><td data-label="abgebrochen">–</td></tr><tr><td>Deutsch: Rechtschreibung<span class="sk-xs sk-muted rw-sub">Deutsch</span></td><td class="rw-l" data-label="Zufriedenheit">wenig zufrieden</td><td class="sk-num" data-label="WS">1,5</td><td data-label="abgebrochen">–</td></tr><tr><td>Schulband<span class="sk-xs sk-muted rw-sub">Musik</span></td><td class="rw-l" data-label="Zufriedenheit">Keine Antwort.</td><td class="sk-num" data-label="WS">1</td><td data-label="abgebrochen">Ja</td></tr></tbody>
+                  </table>
+                  <p class="sk-sm sk-strong" style="margin: 0">Module belegt für total 20,5 Wochenstunden</p>
+                  <div class="sk-strong">Selbsteinschätzung zum Lernen</div>
+                  <div class="sk-sm">1. Ich weiss, welche Module ich wann habe.<div class="sk-strong">Immer</div></div>
+                  <div class="sk-sm">9. Ich arbeite konzentriert.<div class="sk-strong">Meistens</div></div>
+                  <div class="sk-strong">Epoche 2</div>
+                  <div class="sk-label">1. Schreibe mindestens 3 Dinge auf, die du in dieser Epoche gelernt hast (schulisches und ausserschulisches).</div><p class="sk-sm" style="margin: 0; padding: 10px 12px; border-radius: var(--sk-r); background: var(--sk-sunken)">Ich kann jetzt mit der Säge umgehen und Brüche kürzen.</p><div class="sk-label">6. Gibt es etwas, was Du in der nächsten Epoche anders machen möchtest? Schreibe es hier auf.</div><p class="sk-sm" style="margin: 0; padding: 10px 12px; border-radius: var(--sk-r); background: var(--sk-sunken)">Keine Antwort.</p>
+                </div>
+              </details>
+            </section>
             <section class="sk-card" aria-labelledby="cp-asked" style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px">
               <h3 class="sk-h3" id="cp-asked">Holzwerkstatt II · Do 13:30–15:45</h3>
               <span class="sk-chip sk-chip--warn sk-xs" style="height: auto; min-height: 24px; white-space: normal"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Bitte abmelden von Lukas Meier: «Der Werkraum ist für sie zu laut.»</span>

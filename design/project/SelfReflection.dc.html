@@ -13,6 +13,12 @@
 <style>
 body{margin:0}
 a{color:inherit}
+.rw-sub{display:block;font-weight:400}
+.rw-t .rw-l{display:block;text-align:left}
+.rw-t .rw-l::before{display:block;margin-bottom:4px}
+.rw-t .sk-seg,.rw-s{display:flex;flex-wrap:wrap}
+.rw-t .sk-seg button{flex:1 1 40%}
+@media (min-width:700px){.rw-t .sk-seg{flex-wrap:nowrap}.rw-t .sk-seg button{flex:1 1 0;min-height:52px;padding:0 4px}.rw-t .rw-l{display:table-cell}.rw-t .rw-l::before{content:none}.rw-t td,.rw-t th{padding:8px 6px}}
 </style>
 </helmet>
 <div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
@@ -37,6 +43,7 @@ a{color:inherit}
       <a href="MyWeek.dc.html" class="sk-btn sk-btn--ghost" style="margin-left: -12px; padding: 0 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Meine Woche</a>
     </div>
 
+    <sc-if value="{{module}}" hint-placeholder-val="{{ true }}">
     <div style="width: 100%; max-width: 680px; display: flex; flex-direction: column; gap: 16px">
       <header style="display: flex; flex-direction: column; gap: 6px">
         <div class="sk-over">Epoche 2 · Selbstreflexion</div>
@@ -109,16 +116,86 @@ a{color:inherit}
       <div class="sk-sm sk-muted" role="status" style="display: flex; align-items: center; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M5 12l5 5 9-10"/></svg>{{status}}</div>
       <p class="sk-xs sk-muted" style="margin: 0">Du musst nichts ausfüllen. Deine Lehrperson, dein Coach und deine Eltern können die Selbstreflexion lesen.</p>
     </div>
+    </sc-if>
+
+    <sc-if value="{{notes}}" hint-placeholder-val="{{ false }}">
+    <div style="width: 100%; max-width: 680px; display: flex; flex-direction: column; gap: 16px">
+      <header style="display: flex; flex-direction: column; gap: 6px">
+        <div class="sk-over">Epoche 2</div>
+        <h1 class="sk-h1">Selbstreflexion</h1>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen bis zum Ende der Epoche</span></div>
+        <p class="sk-sm" style="margin: 0">Wenn du magst, hältst du für eine Woche fest, wie es dir beim Lernen geht. Am Ende der Epoche beantwortest du die Fragen der Schule. Eine frühere leere Woche kannst du nachtragen.</p>
+      </header>
+      <div class="sk-seg" role="group" aria-label="Epoche"><button type="button" aria-pressed="true">Epoche 2</button><button type="button" aria-pressed="false">Epoche 1</button></div>
+      <section class="sk-card" aria-labelledby="sr-goal" style="display: flex; flex-direction: column; gap: 8px">
+        <h2 class="sk-h3" id="sr-goal">Mein Ziel</h2>
+        <div class="sk-field"><label class="sk-label" for="sr-goal-in">Mein Ziel für diese Epoche</label><textarea class="sk-input" id="sr-goal-in" rows="2" value="Mein Werkstück fertig bauen."></textarea><div class="sk-help">Höchstens 200 Zeichen. Wird beim Tippen gespeichert und nicht gedruckt.</div></div>
+      </section>
+      <div class="sk-seg" role="group" aria-label="Wochen oder Epoche"><button type="button" aria-pressed="{{weekly}}">Wochen</button><button type="button" aria-pressed="{{whole}}">Epoche</button></div>
+
+      <sc-if value="{{weekly}}" hint-placeholder-val="{{ true }}">
+      <section class="sk-card" aria-labelledby="sr-weeks" style="display: flex; flex-direction: column; gap: 10px">
+        <h2 class="sk-h3" id="sr-weeks">Die Wochen der Epoche 2</h2>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{weeks}}" as="w" hint-placeholder-count="8">
+            <li><button type="button" class="sk-btn sk-btn--block" aria-pressed="{{w.on}}" style="justify-content: space-between"><span class="sk-num">{{w.range}}</span><span class="sk-chip">{{w.state}}</span></button></li>
+          </sc-for>
+        </ul>
+      </section>
+      <section class="sk-card" aria-labelledby="sr-week" style="display: flex; flex-direction: column; gap: 14px">
+        <h2 class="sk-h3" id="sr-week">Woche 09.–13.11.</h2>
+        <h3 class="sk-h3" id="sr-p1">Mit meiner Arbeit in diesem Modul bin ich …</h3>
+        <div class="sk-over">2. Epoche</div>
+        <table class="sk-table sk-table--cards rw-t" aria-labelledby="sr-p1">
+          <thead><tr><th scope="col">Modul</th><th scope="col">Zufriedenheit</th><th scope="col">WS</th><th scope="col">abgebrochen</th></tr></thead>
+          <tbody>
+            <sc-for list="{{modules}}" as="m" hint-placeholder-count="5">
+              <tr>
+                <td>{{m.title}}<span class="sk-xs sk-muted rw-sub">{{m.subject}}</span></td>
+                <td class="rw-l" data-label="Zufriedenheit"><div class="sk-seg" role="group" aria-label="{{m.title}}"><sc-for list="{{m.levels}}" as="l" hint-placeholder-count="4"><button type="button" aria-pressed="{{l.on}}" onClick="{{l.pick}}">{{l.text}}</button></sc-for></div></td>
+                <td class="sk-num" data-label="WS">{{m.ws}}</td>
+                <td data-label="abgebrochen">{{m.gone}}</td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+        <p class="sk-sm sk-strong" style="margin: 0">Module belegt für total 20,5 Wochenstunden</p>
+        <h3 class="sk-h3" id="sr-p2">Selbsteinschätzung zum Lernen</h3>
+        <sc-for list="{{statements}}" as="s" hint-placeholder-count="16">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <div id="{{s.id}}">{{s.n}} {{s.text}}</div>
+            <div class="sk-seg rw-s" role="group" aria-labelledby="{{s.id}}"><sc-for list="{{s.answers}}" as="a" hint-placeholder-count="4"><button type="button" aria-pressed="{{a.on}}" onClick="{{a.pick}}">{{a.text}}</button></sc-for></div>
+          </div>
+        </sc-for>
+        <h3 class="sk-h3">Antworten auf die früheren Fragen</h3>
+        <div class="sk-xs sk-muted">Was habe ich diese Woche gemacht?</div>
+        <p class="sk-sm" style="margin: 0; padding: 10px 12px; border-radius: var(--sk-r); background: var(--sk-sunken)">Das Gehäuse gebaut.</p>
+      </section>
+      </sc-if>
+
+      <sc-if value="{{whole}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card" aria-labelledby="sr-epoch" style="display: flex; flex-direction: column; gap: 14px">
+        <h2 class="sk-h3" id="sr-epoch">Epoche 2</h2>
+        <sc-for list="{{epochQs}}" as="q" hint-placeholder-count="6">
+          <div class="sk-field"><label class="sk-label" for="{{q.id}}">{{q.n}} {{q.text}}</label><textarea class="sk-input" id="{{q.id}}" rows="3" value="{{q.answer}}"></textarea><sc-if value="{{q.long}}" hint-placeholder-val="{{ false }}"><span class="sk-error">Höchstens 2000 Zeichen.</span></sc-if></div>
+        </sc-for>
+      </section>
+      </sc-if>
+
+      <div class="sk-sm sk-muted" role="status" style="display: flex; align-items: center; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M5 12l5 5 9-10"/></svg>Gespeichert.</div>
+      <p class="sk-xs sk-muted" style="margin: 0">Du musst nichts ausfüllen. Dein Coach, deine Lehrpersonen und deine Eltern können die Einträge lesen.</p>
+    </div>
+    </sc-if>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Vor der Lernkontrolle","options":["Vor der Lernkontrolle","Nach dem Abschluss"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1360}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Vor der Lernkontrolle","options":["Vor der Lernkontrolle","Nach dem Abschluss","Wochenreflexion","Epochenreflexion"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1360}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = {
-      g: [2, 3, 1], touched: false, yes: ['', ''], next: '',
+      lv: [1, 3, 0, 4, 2, 0], sa: [1, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0], g: [2, 3, 1], touched: false, yes: ['', ''], next: '',
       a: ['Das Anreissen mit dem Streichmass.', 'Gerade sägen, ohne dass die Säge verläuft.', 'Feilen und die Regeln an der Bandsäge.']
     };
   }
@@ -128,6 +205,15 @@ class Component extends DCLogic {
     const st = this.state;
     // Tweak «stand»: before the assessment everything can be changed; once the completion is recorded the first part is read-only and the review opens
     const after = this.props.stand === 'Nach dem Abschluss';
+    // «Wochenreflexion» and «Epochenreflexion»: the page /plan/reflections with the modules of the plan and the questions of the school
+    const weekly = this.props.stand === 'Wochenreflexion';
+    const whole = this.props.stand === 'Epochenreflexion';
+    const satisfied = ['sehr zufrieden', 'zufrieden', 'wenig zufrieden', 'gar nicht zufrieden'];
+    const scale = ['Immer', 'Meistens', 'Selten', 'Nie'];
+    const mods = [['Holzwerkstatt II', 'Werken', '2', '–'], ['Deutsch: Rechtschreibung', 'Deutsch', '1,5', '–'], ['Klassenrat', 'ohne Fach', '1', '–'], ['Schulband', 'Musik', '1', 'Ja'], ['Solar-Wetterstation', 'Selbstmodul', '1,5', '–'], ['Lernzeit', 'ohne Fach', '–', '–']];
+    const statements = ["Ich weiss, welche Module ich wann habe.", "Ich bin zur Zeit bei den Treffpunkten.", "Ich habe alle meine Blätter von allen Modulen.", "Ich habe die Blätter, die ich in den Modulen erhalte, eingeordnet.", "Ich habe die Übersicht darüber, was ich wann machen muss.", "Ich habe am Morgen eines Tages die Übersicht darüber, was ich an dem Tag machen will.", "Ich kann mich selber fürs Arbeiten motivieren.", "Wenn ich mir etwas vorgenommen habe, dann mache ich es auch.", "Ich arbeite konzentriert.", "Ich arbeite sorgfältig.", "Ich hole mir Hilfe, wenn ich etwas nicht verstehe.", "Ich habe die Aufträge für meine Module zur Zeit erledigt.", "Ich habe verstanden, was ich in den Aufträgen für meine Module erarbeitet habe.", "Ich weiss, was ich für die Lernkontrolle noch einmal anschauen möchte.", "Ich kann gut einschätzen, ob ich den Stoff schon kann.", "Ich bin zufrieden mit meiner Arbeit in der letzten Woche."];
+    const epochQs = ["Schreibe mindestens 3 Dinge auf, die du in dieser Epoche gelernt hast (schulisches und ausserschulisches).", "Schreibe 3 Dinge auf, die beim Lernen in dieser Epoche gut geklappt haben.", "Schreibe 3 Dinge auf, die Du beim Lernen in dieser Epoche als hilfreich empfunden hast.", "Schreibe 3 Dinge auf, die in dieser Epoche schwierig für Dich waren.", "Schreibe 3 Dinge auf, die Du in der nächsten Epoche gleich machen möchtest.", "Gibt es etwas, was Du in der nächsten Epoche anders machen möchtest? Schreibe es hier auf."];
+    const put = (key, i, v) => () => this.setState({ [key]: st[key].map((x, j) => (j === i ? (x === v ? 0 : v) : x)) });
     const levels = ['noch nichts gewählt', 'noch am Üben', 'gut', 'sehr gut'];
     const texts = ['Ich kann eine Holzverbindung herstellen.', 'Ich kann genau messen und anreissen.', 'Ich kann sicher sägen und feilen.'];
     const teacher = [3, 2, 1];
@@ -139,7 +225,11 @@ class Component extends DCLogic {
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1360px',
-      before: !after, after: after,
+      before: !after, after: after, module: !weekly && !whole, notes: weekly || whole, weekly: weekly, whole: whole,
+      weeks: ['26.–30.10.', '02.–06.11.', '09.–13.11.', '16.–20.11.', '23.–27.11.', '30.11.–04.12.', '07.–11.12.', '14.–18.12.'].map((r, i) => ({ range: r, on: i === 2, state: i === 2 ? 'ausgefüllt' : 'leer' })),
+      modules: mods.map((m, i) => ({ title: m[0], subject: m[1], ws: m[2], gone: m[3], levels: satisfied.map((t, j) => ({ text: t, on: st.lv[i] === j + 1, pick: put('lv', i, j + 1) })) })),
+      statements: statements.map((t, i) => ({ id: 'sr-s-' + i, n: (i + 1) + '.', text: t, answers: scale.map((a, j) => ({ text: a, on: st.sa[i] === j + 1, pick: put('sa', i, j + 1) })) })),
+      epochQs: epochQs.map((t, i) => ({ id: 'sr-q-' + i, n: (i + 1) + '.', text: t, long: i === 4, answer: ['Ich kann jetzt mit der Säge umgehen und Brüche kürzen.', 'Das Messen, das Planen und die Arbeit zu zweit.', '', '', 'x'.repeat(40) + ' …', ''][i] })),
       intro: after ? 'Dein Abschluss ist eingetragen. Der erste Teil lässt sich nicht mehr ändern; schau jetzt kurz zurück.'
         : 'Schätze dich ein, bevor die Lernkontrolle stattfindet. Du kannst alles ändern, bis dein Abschluss eingetragen ist.',
       goals: texts.map((t, i) => ({

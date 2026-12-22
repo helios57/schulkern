@@ -208,7 +208,10 @@ var matrix = map[string]map[string]bool{
 	// The coaching settings of the time grids (slice 2F.9c): R every signed-in role, ✓ school admin saves, – everyone else.
 	"/schulkern.epochs.v1.CatalogService/ListCoachingSettings": everyone,
 	"/schulkern.epochs.v1.CatalogService/SaveCoachingSettings": schoolAdmin,
-	"/schulkern.epochs.v1.CatalogService/DeleteOfferingType":   schoolAdmin,
+	// The questions of the reflection (slice 2F.11): ✓ school admin, – everyone else.
+	"/schulkern.epochs.v1.ReflectionCatalogService/GetReflectionCatalog":  schoolAdmin,
+	"/schulkern.epochs.v1.ReflectionCatalogService/SaveReflectionCatalog": schoolAdmin,
+	"/schulkern.epochs.v1.CatalogService/DeleteOfferingType":              schoolAdmin,
 	// The week planner (slice 2B.1): guardians and students; the service decides whose plan. GetWeekGrid: every
 	// teacher also reads any student's grid (slice 2D.9, the service decides).
 	"/schulkern.epochs.v1.PlanService/GetWeekGrid":     planBuilders,
