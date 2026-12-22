@@ -73,8 +73,8 @@ describe('the self-reflection page: a save that fails', () => {
     await settle();
     const el: HTMLElement = fixture.nativeElement;
     const at = <T extends HTMLElement>(id: string) => el.querySelector<T>(`[data-e2e="${id}"]`);
-    const type = async (text: string) => {
-      const field = at<HTMLTextAreaElement>('rf.answer.1')!;
+    const type = async (text: string, n = 1) => {
+      const field = at<HTMLTextAreaElement>(`rf.answer.${n}`)!;
       field.value = text;
       field.dispatchEvent(new Event('input'));
       await settle();
@@ -157,5 +157,51 @@ describe('the self-reflection page: a save that fails', () => {
     await page.settle();
     expect(page.at<HTMLTextAreaElement>('rf.answer.1')!.value).toBe('Meins.');
     expect(page.at<HTMLTextAreaElement>('rf.answer.3')!.value).toBe('Von der Mutter.');
+  });
+
+  // UJ-15.S27 on the phone under load, once: *Keine Antwort.* for the second answer. The live event of the first answer's save
+  // reads the page again; the answer of that read (without the second answer) comes only after the second one was typed and saved.
+  it('keeps the second answer when the read of the first save comes in after it, also in the next save', async () => {
+    const page = await render((saves) => reflection({ answers: saves.at(-1) ?? ['', '', ''] }));
+    const real = TestBed.inject(MyCompletionsApi);
+    const read = real.reflection.bind(real);
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    await page.type('Das Anreissen.', 1);
+    real.reflection = async (id: string) => {
+      const old = await read(id);
+      await held;
+      return old;
+    };
+    await page.reload();
+    real.reflection = read;
+    await page.type('Gerade sägen.', 2);
+    release();
+    await page.settle();
+    await page.type('Feilen.', 3);
+    expect(page.calls.saves.at(-1)).toEqual(['Das Anreissen.', 'Gerade sägen.', 'Feilen.']);
+    expect(page.at<HTMLTextAreaElement>('rf.answer.2')!.value).toBe('Gerade sägen.');
+  });
+
+  it('shows the newest read when two reads answer in the other order', async () => {
+    let theirs = '';
+    const page = await render(() => reflection({ answers: ['', theirs, ''] }));
+    const real = TestBed.inject(MyCompletionsApi);
+    const read = real.reflection.bind(real);
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    real.reflection = async (id: string) => {
+      const old = await read(id);
+      await held;
+      return old;
+    };
+    await page.reload();
+    // The other guardian writes the second answer; its event reads again, and that read answers first.
+    real.reflection = read;
+    theirs = 'Vom Vater.';
+    await page.reload();
+    release();
+    await page.settle();
+    expect(page.at<HTMLTextAreaElement>('rf.answer.2')!.value).toBe('Vom Vater.');
   });
 });

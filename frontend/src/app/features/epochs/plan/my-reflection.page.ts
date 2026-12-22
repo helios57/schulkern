@@ -62,6 +62,8 @@ export class MyReflectionPage {
   private version = 0;
   /** A load was dropped as older than the screen: it may hold another person's newer change, so it runs again once nothing is pending. */
   private reloadWanted = false;
+  /** Counts the reads: only the answer of the newest one is shown, whichever comes in last. */
+  private reads = 0;
 
   protected readonly canEdit = computed(() => !!this.data()?.canEdit);
   protected readonly recorded = computed(() => !!this.data()?.recorded);
@@ -212,10 +214,12 @@ export class MyReflectionPage {
   }
 
   private async load(): Promise<void> {
+    const read = ++this.reads;
     try {
       await this.plan.ensureChildren();
       const seen = this.version;
       const r = await this.api.reflection(this.id());
+      if (read !== this.reads) return;
       // A change or a save finished while the call ran: the answer is older than the screen, and filling it in would drop typed
       // text (and the next save would write the old state back). The save's own answer, or the next event, carries the newer state.
       if (seen !== this.version) {
@@ -233,6 +237,7 @@ export class MyReflectionPage {
       }
       this.failed.set(false);
     } catch (e) {
+      if (read !== this.reads) return;
       console.warn('the self-reflection did not load', e);
       this.failed.set(true);
     }
