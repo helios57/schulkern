@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Kontoauszug und Mahnbrief (PDF, A4)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk" lang="{{lang}}" data-scheme="light" style="--sk-h: {{hue}}; width: 794px; height: 1123px; overflow: hidden; display: flex; flex-direction: column; padding: 12mm 14mm; background: #fff; color: #000; font-family: Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.35">
+  <header style="display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--sk-primary)">
+    <div class="sk-logo" role="img" aria-label="Logo der Spiel-Schule" style="width: 30px; height: 30px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <div style="flex: 1; font-size: 12pt; font-weight: 700">Spiel-Schule</div>
+    <div style="font-size: 9pt; text-align: right">Schulweg 1<br>3000 Spielhausen</div>
+  </header>
+  <div style="display: flex; gap: 24px; margin-top: 12mm">
+    <div style="flex: 1; font-size: 9pt">{{date}}</div>
+    <address style="width: 82mm; font-style: normal; white-space: pre-line">{{address}}</address>
+  </div>
+  <h1 style="margin: 16mm 0 6mm; font-size: 15pt; font-weight: 700; line-height: 1.2">{{title}}</h1>
+  <p style="margin: 0 0 3mm">{{salutation}}</p>
+  <p style="margin: 0 0 6mm">{{intro}}</p>
+  <table style="width: 100%; border-collapse: collapse; table-layout: fixed">
+    <thead><tr>
+      <th scope="col" style="padding: 4px 8px 4px 0; border-bottom: 1px solid #000; text-align: left; font-size: 9pt">{{h.month}}</th>
+      <sc-for list="{{heads}}" as="x" hint-placeholder-count="4"><th scope="col" style="width: 25mm; padding: 4px 0; border-bottom: 1px solid #000; text-align: right; font-size: 9pt">{{x}}</th></sc-for>
+    </tr></thead>
+    <tbody>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+        <tr style="vertical-align: top">
+          <td style="padding: 6px 8px 6px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{r.m}}<br><span style="font-size: 8.5pt">{{r.s}}</span></td>
+          <sc-for list="{{r.a}}" as="a" hint-placeholder-count="4"><td style="padding: 6px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{a}}</td></sc-for>
+        </tr>
+      </sc-for>
+      <tr style="font-weight: 700"><td colspan="4" style="padding: 8px 0">{{h.total}}</td><td style="padding: 8px 0; text-align: right; font-variant-numeric: tabular-nums">{{total}}</td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 6mm 0 3mm">{{outro}}</p>
+  <p style="margin: 0 0 8mm">{{thanks}}</p>
+  <p style="margin: 0; white-space: pre-line">{{sign}}</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"stand":{"editor":"enum","default":"Familie Odermatt, Erinnerung","options":["Familie Odermatt, Erinnerung","Reto Wyss, 2. Mahnung (fr-CH)","Sandra Wyss, ohne neue Stufe"],"section":"Board state"},"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const stand = this.props.stand ?? 'Familie Odermatt, Erinnerung';
+    const R = (m, s, due, red, paid, open) => ({ m: m, s: s, a: [due, red, paid, open] });
+    const de = { h: { month: 'Monat', total: 'Total offen' }, heads: ['Geschuldet', 'Ermässigung', 'Bezahlt', 'Offen'],
+      outro: 'Zum Bezahlen gelten die QR-Rechnungen der einzelnen Monate. Sie stehen auch in Schulkern unter «Rechnungen».', thanks: 'Ist die Zahlung schon unterwegs, ist dieser Brief erledigt. Vielen Dank.', sign: 'Freundliche Grüsse\nThomas Frei, Finanzen' };
+    const fr = { h: { month: 'Mois', total: 'Total ouvert' }, heads: ['Dû', 'Réduction', 'Payé', 'Ouvert'],
+      outro: 'Pour le paiement, les QR-factures de chaque mois restent valables. Elles se trouvent aussi dans Schulkern sous «Factures».', thanks: 'Si le paiement est déjà en route, cette lettre est sans objet. Merci beaucoup.', sign: 'Meilleures salutations\nThomas Frei, finances' };
+    const V = {
+      'Familie Odermatt, Erinnerung': Object.assign({ lang: 'de-CH', date: '08.12.2026', address: 'Petra und Marc Odermatt\nDorfstrasse 5\n3000 Spielhausen', title: 'Erinnerung: Kontoauszug', salutation: 'Liebe Familie Odermatt', intro: 'Auf dem Konto sind zwei Rechnungen offen. Der Auszug zeigt alle Monate, die bisher verrechnet sind (Beträge in CHF).',
+        rows: [R('Oktober 2026', 'Rechnung 2026-1014 · bezahlt am 29.09.2026', '1’265.00', '0.00', '1’265.00', '0.00'), R('November 2026', 'Rechnung 2026-1034 · fällig seit 15.11.2026 · Erinnerung', '1’265.00', '0.00', '0.00', '1’265.00'), R('Dezember 2026', 'Rechnung 2026-1054 · fällig seit 01.12.2026', '1’265.00', '0.00', '0.00', '1’265.00')], total: '2’530.00' }, de),
+      'Reto Wyss, 2. Mahnung (fr-CH)': Object.assign({ lang: 'fr-CH', date: '10.12.2026', address: 'Reto Wyss\nHofmatt\n3550 Langnau im Emmental', title: '2e sommation: relevé de compte', salutation: 'Bonjour Reto Wyss', intro: 'La facture d’octobre 2026 n’est toujours pas payée. Le relevé montre tous les mois facturés jusqu’ici (montants en CHF).',
+        rows: [R('Septembre 2026', 'Facture 2026-1009 · payée le 31.08.2026', '575.00', '0.00', '575.00', '0.00'), R('Octobre 2026', 'Facture 2026-1015 · échue depuis le 01.10.2026 · 2e sommation', '575.00', '0.00', '0.00', '575.00'), R('Novembre 2026', 'Facture 2026-1035 · échue depuis le 15.11.2026 · rappel', '575.00', '0.00', '0.00', '575.00'), R('Décembre 2026', 'Facture 2026-1055 · échue depuis le 01.12.2026', '575.00', '0.00', '0.00', '575.00')], total: '1’725.00' }, fr),
+      'Sandra Wyss, ohne neue Stufe': Object.assign({ lang: 'de-CH', date: '08.12.2026', address: 'Sandra Wyss\nBernstrasse 8\n3600 Thun', title: 'Kontoauszug', salutation: 'Guten Tag Sandra Wyss', intro: 'Auf dem Konto sind drei Rechnungen offen. Der Auszug zeigt alle Monate, die bisher verrechnet sind (Beträge in CHF).',
+        rows: [R('September 2026', 'Rechnung 2026-1010 · bezahlt am 30.08.2026', '575.00', '0.00', '575.00', '0.00'), R('Oktober 2026', 'Rechnung 2026-1016 · fällig seit 01.10.2026', '575.00', '0.00', '0.00', '575.00'), R('November 2026', 'Rechnung 2026-1036 · fällig seit 15.11.2026', '575.00', '0.00', '0.00', '575.00'), R('Dezember 2026', 'Rechnung 2026-1056 · fällig seit 01.12.2026', '575.00', '0.00', '0.00', '575.00')], total: '1’725.00' }, de)
+    };
+    const v = V[stand] || V['Familie Odermatt, Erinnerung'];
+    return Object.assign({ hue: this.props.hue ?? 220 }, v);
+  }
+}
+</script>
+</body>
+</html>

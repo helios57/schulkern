@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Tarife und Verträge</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Thomas Frei"><span class="sk-avatar" aria-hidden="true">TF</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="BillingRun.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span class="sk-only-desk">Rechnungen</span><span class="sk-only-phone">Rechnung</span></a>
+    <a href="Payments.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 12h.5M17.500 12h.5"/></svg><span class="sk-only-desk">Zahlungen</span><span class="sk-only-phone">Zahlung</span></a>
+    <a href="Dunning.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg><span class="sk-only-desk">Mahnungen</span><span class="sk-only-phone">Mahnung</span></a>
+    <a href="#tariffs" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h8l8 8-8 8-8-8zM8 8h.5"/></svg>Tarife</a>
+    <a href="FinanceExport.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Export</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">TF</span><span><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></span></div>
+
+  <main class="sk-main">
+    <div class="sk-pagehead">
+      <div>
+        <div class="sk-over">Schuljahr 2026/27</div>
+        <h1 class="sk-h1">Tarife und Verträge</h1>
+      </div>
+      <div class="sk-seg" role="group" aria-label="Ansicht">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button type="button" aria-pressed="{{t.on}}" onClick="{{t.pick}}">{{t.name}}</button></sc-for>
+      </div>
+    </div>
+    <sc-if value="{{hasNote}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info sk-strong" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="sk-grow">{{note}}</span></div></sc-if>
+
+    <sc-if value="{{isTariffs}}" hint-placeholder-val="{{ true }}">
+      <section class="sk-vstack" aria-labelledby="tf-list">
+        <h2 class="sk-h3" id="tf-list">Tarife</h2>
+        <table class="sk-table sk-table--cards">
+          <thead><tr><th scope="col">Tarif</th><th scope="col">Klassen</th><th scope="col">Halbtage</th><th scope="col">Pro Monat</th><th scope="col">Monate</th><th scope="col">Pro Jahr</th></tr></thead>
+          <tbody>
+            <sc-for list="{{tariffs}}" as="t" hint-placeholder-count="4">
+              <tr>
+                <td data-label="Tarif"><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" aria-pressed="{{t.on}}" onClick="{{t.pick}}">{{t.name}}</button></td>
+                <td data-label="Klassen">{{t.grades}}</td>
+                <td data-label="Halbtage" class="sk-num">{{t.half}}</td>
+                <td data-label="Pro Monat" class="sk-num">{{t.amount}}</td>
+                <td data-label="Monate" class="sk-num">{{t.months}}</td>
+                <td data-label="Pro Jahr" class="sk-num">{{t.year}}</td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+        <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{noop}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Tarif hinzufügen</button></div>
+      </section>
+
+      <section class="sk-card sk-vstack" aria-labelledby="tf-edit">
+        <h2 class="sk-h3" id="tf-edit">Primarschule</h2>
+        <div class="sk-fieldrow">
+          <div class="sk-field"><label class="sk-label" for="tf-from">Von Klasse</label><select class="sk-input" id="tf-from" value="1"><option value="1">1. Klasse</option></select></div>
+          <div class="sk-field"><label class="sk-label" for="tf-to">Bis Klasse</label><select class="sk-input" id="tf-to" value="6"><option value="6">6. Klasse</option></select></div>
+          <div class="sk-field"><label class="sk-label" for="tf-half">Ab Halbtagen pro Woche</label><input class="sk-input sk-num" id="tf-half" type="text" inputmode="numeric" value="8"></div>
+          <div class="sk-field"><label class="sk-label" for="tf-amount">Betrag pro Monat (CHF)</label><input class="sk-input sk-num" id="tf-amount" type="text" inputmode="decimal" value="1’265.00"></div>
+        </div>
+        <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
+          <legend class="sk-label">Verrechnete Monate</legend>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px">
+            <sc-for list="{{months}}" as="m" hint-placeholder-count="12">
+              <button type="button" class="sk-row" aria-pressed="{{m.on}}" onClick="{{m.pick}}" style="justify-content: center"><sc-if value="{{m.on}}" hint-placeholder-val="{{ true }}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></sc-if>{{m.name}}</button>
+            </sc-for>
+          </div>
+          <p class="sk-help sk-num" role="status">{{monthsText}}</p>
+        </fieldset>
+        <div class="sk-field" style="max-width: 320px">
+          <label class="sk-label" for="tf-sib">Geschwisterrabatt (%)</label>
+          <input class="sk-input sk-num" id="tf-sib" type="text" inputmode="numeric" value="10">
+          <div class="sk-help">Gilt in jedem Vertrag, der ihn als Ermässigung wählt.</div>
+        </div>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Schuldner der Verträge, deren Raten sich ändern, werden informiert.</span></div>
+        <div class="sk-field"><label class="sk-label" for="tf-msg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="tf-msg"></textarea></div>
+        <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{saveTariff}}">Tarif speichern</button></div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isContracts}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{noop}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Vertrag hinzufügen</button><a href="IncomeDeclaration.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg>Einkommenserklärungen</a></div>
+      <div class="sk-split">
+        <section class="sk-from-desk" aria-label="Verträge">
+          <div class="sk-list">
+            <sc-for list="{{contracts}}" as="c" hint-placeholder-count="6">
+              <a href="#vertrag" onClick="{{c.pick}}" data-unread="{{c.on}}">
+                <span class="sk-list-main"><span class="sk-list-title">{{c.child}}</span><span class="sk-list-meta">{{c.who}}</span></span>
+                <span class="sk-num sk-sm">{{c.amount}}</span>
+              </a>
+            </sc-for>
+          </div>
+        </section>
+
+        <section class="sk-card sk-vstack" aria-labelledby="tf-contract">
+          <button type="button" class="sk-btn sk-btn--ghost sk-btn--flush sk-below-desk" style="align-self: flex-start" onClick="{{noop}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Alle Verträge</button>
+          <div>
+            <div class="sk-over">Vertrag</div>
+            <div class="sk-cluster"><h2 class="sk-h2" id="tf-contract">{{k.child}}</h2><sc-for list="{{k.chips}}" as="c" hint-placeholder-count="1"><span class="sk-chip {{c.cls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.d}}"/></svg>{{c.t}}</span></sc-for></div>
+            <p class="sk-sm sk-muted" style="margin: 4px 0 0">{{k.sub}}</p>
+          </div>
+
+          <div class="sk-fieldrow">
+            <div class="sk-field"><label class="sk-label" for="tf-tariff">Tarif</label>
+              <select class="sk-input" id="tf-tariff" value="{{k.tariff}}"><option value="prim">Primarschule</option><option value="kg">Kindergarten</option></select>
+              <div class="sk-help sk-num">{{k.tariffHelp}}</div></div>
+            <div class="sk-field"><label class="sk-label" for="tf-red">Ermässigung</label>
+              <select class="sk-input" id="tf-red" value="none"><option value="none">Keine</option><option value="sib">Geschwisterrabatt 10 %</option><option value="sch">Stipendium</option></select></div>
+            <div class="sk-field"><label class="sk-label" for="tf-first">Erster verrechneter Monat</label>
+              <select class="sk-input" id="tf-first" value="{{k.first}}" aria-invalid="{{monthErr}}" aria-describedby="tf-month-err" onChange="{{noop}}"><option value="aug">August 2026</option><option value="okt">Oktober 2026</option></select>
+              <sc-if value="{{monthErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error" id="tf-month-err">Der erste Monat liegt nach dem letzten.</div></sc-if></div>
+            <div class="sk-field"><label class="sk-label" for="tf-last">Letzter verrechneter Monat</label>
+              <select class="sk-input" id="tf-last" value="{{k.last}}" aria-invalid="{{monthErr}}" onChange="{{noop}}"><option value="sep">September 2026</option><option value="jun">Juni 2027</option></select></div>
+          </div>
+
+          <div class="sk-vstack" role="group" aria-label="Betrag von Hand" style="padding-top: 12px; border-top: 1px solid var(--sk-border)">
+            <label class="sk-switch"><input type="checkbox" checked="{{k.hand}}" onChange="{{noop}}"><span></span>Betrag von Hand setzen</label>
+            <sc-if value="{{k.hand}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-fieldrow">
+                <div class="sk-field"><label class="sk-label" for="tf-hand">Betrag pro Monat (CHF)</label><input class="sk-input sk-num" id="tf-hand" type="text" inputmode="decimal" value="{{k.handAmount}}"></div>
+                <div class="sk-field"><label class="sk-label" for="tf-since">Gilt ab</label><input class="sk-input sk-num" id="tf-since" type="text" inputmode="numeric" value="{{k.since}}"></div>
+              </div>
+              <div class="sk-field"><label class="sk-label" for="tf-reason">Begründung</label>
+                <input class="sk-input" id="tf-reason" type="text" autocomplete="off" value="{{k.reason}}" aria-invalid="{{reasonErr}}" aria-describedby="tf-reason-help">
+                <sc-if value="{{reasonErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error">Bitte eine Begründung angeben.</div></sc-if>
+                <div class="sk-help" id="tf-reason-help">Steht im Protokoll. Die Familie sieht nur den Betrag.</div></div>
+            </sc-if>
+          </div>
+
+          <div class="sk-field" style="max-width: 320px"><label class="sk-label" for="tf-care">Betreuungsanteil pro Monat (CHF, freiwillig)</label><input class="sk-input sk-num" id="tf-care" type="text" inputmode="decimal" value="{{k.care}}"><div class="sk-help">Teil des Schulgelds, der auf der Bescheinigung für die Steuern steht.</div></div>
+
+          <div class="sk-row sk-row--info" role="status">
+            <span class="sk-grow sk-num"><strong>{{k.plan}}</strong><br>{{k.year}}</span>
+          </div>
+
+          <div class="sk-vstack" style="padding-top: 12px; border-top: 1px solid var(--sk-border)">
+            <h3 class="sk-h3">Wer bezahlt</h3>
+            <ul class="sk-list">
+              <sc-for list="{{k.shares}}" as="s" hint-placeholder-count="2">
+                <li style="flex-wrap: wrap">
+                  <span class="sk-list-main" style="flex-basis: 170px"><span class="sk-list-title">{{s.name}}</span><span class="sk-list-meta">{{s.meta}}</span><span class="sk-cluster"><sc-for list="{{s.chips}}" as="c" hint-placeholder-count="1"><span class="sk-chip {{c.cls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.d}}"/></svg>{{c.t}}</span></sc-for></span></span>
+                  <span style="display: flex; align-items: center; gap: 8px"><input class="sk-input sk-num" style="width: 72px; text-align: right" type="text" inputmode="decimal" aria-label="{{s.label}}" value="{{s.pct}}"><span class="sk-sm">%</span></span>
+                  <span class="sk-num sk-strong" style="min-width: 92px; text-align: right">{{s.amount}}</span>
+                </li>
+              </sc-for>
+            </ul>
+            <sc-if value="{{k.split}}" hint-placeholder-val="{{ false }}"><p class="sk-help sk-num" style="margin: 0">{{k.splitText}}</p></sc-if>
+            <sc-if value="{{noShare}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-banner"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div class="sk-grow sk-vstack">
+                <div><span class="sk-strong">Keine angenommene Vertragsbeteiligung.</span> Daniel Graf hat nicht zugesagt, einen Teil dieses Vertrags zu bezahlen. Mit einer Begründung geht es trotzdem.</div>
+                <div class="sk-field"><label class="sk-label" for="tf-share-reason">Begründung</label><input class="sk-input" id="tf-share-reason" type="text" autocomplete="off" value="{{shareReason}}" onChange="{{setShareReason}}" aria-invalid="{{shareErr}}"><sc-if value="{{shareErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error">Bitte eine Begründung angeben.</div></sc-if></div>
+                <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{addAnyway}}">Trotzdem hinzufügen</button></div>
+              </div></div>
+            </sc-if>
+            <div class="sk-fieldrow" style="align-items: end">
+              <div class="sk-field"><label class="sk-label" for="tf-extra">Mahlzeiten und Extras bezahlt</label><select class="sk-input" id="tf-extra" value="0"><sc-for list="{{k.shares}}" as="s" hint-placeholder-count="1"><option value="{{s.i}}">{{s.name}}</option></sc-for></select></div>
+              <div><button type="button" class="sk-btn" onClick="{{noop}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Schuldner hinzufügen</button></div>
+            </div>
+          </div>
+
+          <sc-if value="{{showSave}}" hint-placeholder-val="{{ true }}">
+            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{k.told}}</span></div>
+            <div class="sk-field"><label class="sk-label" for="tf-cmsg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="tf-cmsg"></textarea></div>
+            <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{saveContract}}">Vertrag speichern</button></div>
+          </sc-if>
+        </section>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isSettings}}" hint-placeholder-val="{{ false }}">
+      <form class="sk-form" aria-label="Rechnungsangaben">
+        <section class="sk-card sk-vstack" aria-labelledby="tf-cred">
+          <h2 class="sk-h3" id="tf-cred">Zahlungsempfängerin</h2>
+          <div class="sk-field"><label class="sk-label" for="tf-name">Name des Kontos</label><input class="sk-input" id="tf-name" type="text" maxlength="70" value="Spiel-Schule"></div>
+          <div class="sk-fieldrow">
+            <div class="sk-field"><label class="sk-label" for="tf-street">Strasse (freiwillig)</label><input class="sk-input" id="tf-street" type="text" maxlength="70" value="Schulweg"></div>
+            <div class="sk-field"><label class="sk-label" for="tf-nr">Hausnummer (freiwillig)</label><input class="sk-input" id="tf-nr" type="text" maxlength="16" value="1"></div>
+            <div class="sk-field"><label class="sk-label" for="tf-zip">PLZ</label><input class="sk-input" id="tf-zip" type="text" maxlength="16" value="3000"></div>
+            <div class="sk-field"><label class="sk-label" for="tf-town">Ort</label><input class="sk-input" id="tf-town" type="text" maxlength="35" value="Spielhausen"></div>
+          </div>
+        </section>
+        <section class="sk-card sk-vstack" aria-labelledby="tf-acc">
+          <h2 class="sk-h3" id="tf-acc">Konten</h2>
+          <div class="sk-field"><label class="sk-label" for="tf-qr">QR-IBAN für Rechnungen in CHF</label>
+            <input class="sk-input sk-num" style="padding: 0 8px" id="tf-qr" type="text" autocomplete="off" value="{{qrIban}}" aria-invalid="{{qrErr}}" aria-describedby="tf-qr-help">
+            <sc-if value="{{qrErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error">Das ist eine normale IBAN. Bitte die QR-IBAN der Bank eingeben.</div></sc-if>
+            <div class="sk-help" id="tf-qr-help">Die Stellen 5 bis 9 einer QR-IBAN liegen zwischen 30000 und 31999.</div></div>
+          <div class="sk-field"><label class="sk-label" for="tf-part">Kennziffer der Bank für die Referenz (freiwillig)</label><input class="sk-input sk-num" id="tf-part" type="text" inputmode="numeric" maxlength="6" value="210000"><div class="sk-help">Steht am Anfang jeder QR-Referenz, wenn die Bank es verlangt.</div></div>
+          <div class="sk-field"><label class="sk-label" for="tf-pay">IBAN für Rückzahlungen</label><input class="sk-input sk-num" style="padding: 0 8px" id="tf-pay" type="text" autocomplete="off" value="CH56 0483 5012 3456 7800 9"><div class="sk-help">Eine QR-IBAN nimmt nur Zahlungen entgegen.</div></div>
+          <div class="sk-field"><label class="sk-label" for="tf-eur">IBAN für Rechnungen in EUR (freiwillig)</label>
+            <input class="sk-input sk-num" style="padding: 0 8px" id="tf-eur" type="text" autocomplete="off" value="{{eurIban}}" aria-invalid="{{eurErr}}">
+            <sc-if value="{{eurErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error">Eine QR-IBAN gilt nur für CHF. Bitte für EUR eine normale IBAN eingeben.</div></sc-if></div>
+          <div role="group" aria-labelledby="tf-ref"><div class="sk-label" id="tf-ref">Referenz auf Rechnungen in EUR</div>
+            <div class="sk-seg">
+              <button type="button" aria-pressed="true" onClick="{{noop}}">Creditor Reference (SCOR)</button><button type="button" aria-pressed="false" onClick="{{noop}}">Ohne Referenz</button>
+            </div></div>
+        </section>
+        <section class="sk-card sk-vstack" aria-labelledby="tf-term">
+          <h2 class="sk-h3" id="tf-term">Fristen</h2>
+          <div class="sk-field" style="max-width: 260px"><label class="sk-label" for="tf-days">Zahlungsfrist in Tagen</label><input class="sk-input sk-num" id="tf-days" type="text" inputmode="numeric" value="30"></div>
+          <p class="sk-help" style="margin: 0">Die Angaben gelten für neue Rechnungen. Ausgestellte bleiben, wie sie sind.</p>
+        </section>
+        <p class="sk-sm" style="margin: 0">Geschäftsjahr, Altersgrenze und Einkommensstufen stehen unter <a href="FinanceSettings.dc.html" class="sk-strong">Einstellungen der Finanzen</a>.</p>
+        <div class="sk-row"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg><span class="sk-grow">Eine Änderung der Konten braucht den zweiten Faktor und steht im Protokoll.</span></div>
+        <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{saveSettings}}">Speichern</button></div>
+      </form>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Tarife","options":["Tarife","Verträge","Erster nach letztem Monat","Betrag von Hand","Begründung fehlt","Geteilter Vertrag","Schuldner ohne Zusage","Betreuungsanteil","Rechnungsangaben","Keine QR-IBAN","EUR mit QR-IBAN"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1540}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { stand: null, note: '', shareReason: '', shareErr: false, added: false, off: ['Jul'] }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const stand = st.stand ?? this.props.stand ?? 'Tarife';
+    const ICONS = {"check": "M5 12l5 5 9-10", "x": "M6 6l12 12M18 6L6 18", "warn": "M12 4l9 16H3zM12 10v4M12 17v.5", "clock": "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2", "pause": "M8 5v14M16 5v14", "coin": "M3 7h18v10H3zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 12h.5M17.500 12h.5", "doc": "M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7", "edit": "M4 20l1-4L16 5l3 3L8 19z", "undo": "M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2", "lock": "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"};
+    const chip = (cls, icon, t) => ({ cls: cls ? 'sk-chip--' + cls : '', d: ICONS[icon], t: t });
+    const SET = ['Rechnungsangaben', 'Keine QR-IBAN', 'EUR mit QR-IBAN'];
+    const isTariffs = stand === 'Tarife', isSettings = SET.includes(stand), isContracts = !isTariffs && !isSettings;
+    const go = (s) => () => this.setState({ stand: s, note: '' });
+    const EX = chip('warn', 'warn', 'Ausnahme');
+    const T = (name, grades, half, amount, year, on) => ({ name: name, grades: grades, half: half, amount: amount, months: '11', year: year, on: !!on, pick: go('Tarife') });
+    const M = ['Aug', 'Sep', 'Okt', 'Nov', 'Dez', 'Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul'];
+    const n = 12 - st.off.length;
+    const money = (x) => 'CHF ' + String(x).replace(/\B(?=(\d{3})+(?!\d))/g, '’') + '.00';
+    const S = (i, name, meta, pct, amount, chips) => ({ i: String(i), name: name, meta: meta, pct: pct, amount: amount, chips: chips || [], label: 'Anteil von ' + name + ' in Prozent' });
+    const contract = (o) => Object.assign({ chips: [], tariff: 'prim', first: 'aug', last: 'jun', hand: false, handAmount: '', since: '', reason: '', split: false, splitText: '', care: '' }, o);
+    const finn = contract({
+      child: 'Finn Odermatt', sub: '2. Klasse · 10 Halbtage', tariffHelp: 'CHF 1’265.00 pro Monat, August bis Juni', first: 'okt',
+      plan: '9 Raten zu CHF 1’265.00', year: 'Oktober 2026 bis Juni 2027 · geplantes Jahresschulgeld CHF 11’385.00',
+      shares: [S(0, 'Petra und Marc Odermatt', 'Deutsch · zugesagt', '100', 'CHF 1’265.00')], told: 'Petra und Marc Odermatt werden informiert.'
+    });
+    const bad = Object.assign({}, finn, { last: 'sep', plan: 'Keine Raten', year: 'Bitte die Monate prüfen.' });
+    const leo = (reason) => contract({
+      child: 'Leo Keller', chips: [EX], sub: '3. Klasse · 10 Halbtage', tariffHelp: 'Laut Tarif CHF 1’265.00 pro Monat', hand: true, handAmount: '1’150.00', since: '01.11.2026', reason: reason,
+      plan: '3 Raten zu CHF 1’265.00, 8 Raten zu CHF 1’150.00', year: 'August 2026 bis Juni 2027 · geplantes Jahresschulgeld CHF 12’995.00',
+      shares: [S(0, 'Mirjam Keller', 'Deutsch · zugesagt', '100', 'CHF 1’150.00')], told: 'Mirjam Keller wird informiert.'
+    });
+    const care = contract({
+      child: 'Leo Keller', sub: '3. Klasse · 10 Halbtage', tariffHelp: 'CHF 1’265.00 pro Monat, August bis Juni', care: '240.00',
+      plan: '11 Raten zu CHF 1’265.00', year: 'August 2026 bis Juni 2027 · geplantes Jahresschulgeld CHF 13’915.00',
+      shares: [S(0, 'Mirjam Keller', 'Deutsch · zugesagt', '100', 'CHF 1’265.00')], told: 'Mirjam Keller wird informiert.'
+    });
+    const mael = contract({
+      child: 'Mael Wyss', chips: [EX], sub: '4. Klasse · 10 Halbtage', tariffHelp: 'Laut Tarif CHF 1’265.00 pro Monat', hand: true, handAmount: '1’000.05', since: '01.08.2026', reason: 'Vereinbarung Schulleitung vom 12.06.2026',
+      plan: '11 Raten zu CHF 1’000.05', year: 'August 2026 bis Juni 2027 · geplantes Jahresschulgeld CHF 11’000.55', split: true, splitText: 'Total CHF 1’000.05. Die Anteile sind auf 5 Rappen gerundet; der Rest geht an den ersten Schuldner.',
+      shares: [S(0, 'Reto Wyss', 'Französisch · zugesagt', '50', 'CHF 500.05'), S(1, 'Sandra Wyss', 'Deutsch · zugesagt', '50', 'CHF 500.00')], told: 'Reto Wyss und Sandra Wyss werden informiert, jede Person über ihren Anteil.'
+    });
+    const lina = contract({
+      child: 'Lina Graf', sub: 'Kindergarten · 8 Halbtage', tariff: 'kg', tariffHelp: 'CHF 900.00 pro Monat, August bis Juni',
+      plan: '11 Raten zu CHF 900.00', year: 'August 2026 bis Juni 2027 · geplantes Jahresschulgeld CHF 9’900.00', split: true, splitText: 'Total CHF 900.00.',
+      shares: [S(0, 'Anna Graf', 'Deutsch · zugesagt', '50', 'CHF 450.00'), S(1, 'Daniel Graf', 'Deutsch · nicht zugesagt', '50', 'CHF 450.00', st.added ? [EX] : [])], told: 'Anna Graf und Daniel Graf werden informiert, jede Person über ihren Anteil.'
+    });
+    const k = { 'Erster nach letztem Monat': bad, 'Betrag von Hand': leo('Vereinbarung Schulleitung, Gesuch vom 14.10.2026'), 'Begründung fehlt': leo(''), 'Geteilter Vertrag': mael, 'Schuldner ohne Zusage': lina, 'Betreuungsanteil': care }[stand] || finn;
+    const C = (child, who, amount, s) => ({ child: child, who: who, amount: amount, on: k.child === child ? 'true' : 'false', pick: go(s) });
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1540px',
+      hasNote: !!st.note, note: st.note, noop: () => {},
+      isTariffs: isTariffs, isContracts: isContracts, isSettings: isSettings,
+      tabs: [{ name: 'Tarife', on: isTariffs, pick: go('Tarife') }, { name: 'Verträge', on: isContracts, pick: go('Verträge') }, { name: 'Rechnungsangaben', on: isSettings, pick: go('Rechnungsangaben') }],
+      tariffs: [
+        T('Kindergarten', 'Kindergarten', 'ab 5', 'CHF 900.00', 'CHF 9’900.00'), T('Primarschule, Teilpensum', '1. bis 6. Klasse', '5 bis 7', 'CHF 1’050.00', 'CHF 11’550.00'),
+        T('Primarschule', '1. bis 6. Klasse', 'ab 8', 'CHF 1’265.00', 'CHF 13’915.00', true), T('Orientierungsschule', 'OS 7 bis OS 9', 'ab 5', 'CHF 1’400.00', 'CHF 15’400.00')
+      ],
+      months: M.map((m) => ({ name: m, on: !st.off.includes(m), pick: () => this.setState({ off: st.off.includes(m) ? st.off.filter((x) => x !== m) : st.off.concat(m), note: '' }) })),
+      monthsText: n + ' Monate · ' + money(n * 1265) + ' pro Jahr',
+      saveTariff: () => this.setState({ note: 'Tarif Primarschule gespeichert.' }),
+      contracts: [
+        C('Finn Odermatt', 'Petra und Marc Odermatt', '1’265.00', 'Verträge'), C('Leo Keller', 'Mirjam Keller', '1’265.00', 'Betrag von Hand'), C('Lina Graf', 'Anna Graf', '900.00', 'Schuldner ohne Zusage'),
+        C('Mael Wyss', 'Reto und Sandra Wyss', '1’000.05', 'Geteilter Vertrag'), C('Mia Meier', 'Lukas Meier', '1’000.00', 'Verträge'), C('Nora Keller', 'Mirjam Keller', '1’260.00', 'Verträge')
+      ],
+      k: k, monthErr: stand === 'Erster nach letztem Monat', reasonErr: stand === 'Begründung fehlt',
+      noShare: stand === 'Schuldner ohne Zusage' && !st.added, showSave: stand !== 'Schuldner ohne Zusage' || st.added,
+      shareReason: st.shareReason, shareErr: st.shareErr, setShareReason: (e) => this.setState({ shareReason: e.target.value, shareErr: false }),
+      addAnyway: () => this.setState(st.shareReason.trim() ? { added: true } : { shareErr: true }),
+      saveContract: () => this.setState({ note: 'Vertrag von ' + k.child + ' gespeichert.' }),
+      qrIban: stand === 'Keine QR-IBAN' ? 'CH58 0079 1123 0008 8901 2' : 'CH44 3199 9123 0008 8901 2', qrErr: stand === 'Keine QR-IBAN',
+      eurIban: stand === 'EUR mit QR-IBAN' ? 'CH44 3199 9123 0008 8901 2' : 'CH58 0079 1123 0008 8901 2', eurErr: stand === 'EUR mit QR-IBAN',
+      saveSettings: () => this.setState({ note: 'Rechnungsangaben gespeichert.' })
+    };
+  }
+}
+</script>
+</body>
+</html>

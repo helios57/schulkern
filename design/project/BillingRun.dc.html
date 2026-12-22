@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Rechnungen: Abrechnung</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Thomas Frei"><span class="sk-avatar" aria-hidden="true">TF</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="#billingrun" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span class="sk-only-desk">Rechnungen</span><span class="sk-only-phone">Rechnung</span></a>
+    <a href="Payments.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 12h.5M17.500 12h.5"/></svg><span class="sk-only-desk">Zahlungen</span><span class="sk-only-phone">Zahlung</span></a>
+    <a href="Dunning.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg><span class="sk-only-desk">Mahnungen</span><span class="sk-only-phone">Mahnung</span></a>
+    <a href="Tariffs.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h8l8 8-8 8-8-8zM8 8h.5"/></svg>Tarife</a>
+    <a href="FinanceExport.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Export</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">TF</span><span><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></span></div>
+
+  <main class="sk-main">
+    <div class="sk-pagehead">
+      <div>
+        <div class="sk-over">Schuljahr {{year}}</div>
+        <h1 class="sk-h1">Rechnungen</h1>
+      </div>
+      <nav class="sk-seg" aria-label="Bereich Rechnungen">
+        <a href="BillingRun.dc.html" aria-current="page">Abrechnung</a>
+        <a href="Debtor.dc.html">Schuldner</a>
+      </nav>
+    </div>
+    <sc-if value="{{hasNote}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info sk-strong" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="sk-grow">{{note}}</span></div></sc-if>
+
+    <sc-if value="{{isStart}}" hint-placeholder-val="{{ true }}">
+      <section class="sk-card sk-vstack" aria-labelledby="br-start">
+        <h2 class="sk-h3" id="br-start">Monat abrechnen</h2>
+        <div class="sk-fieldrow">
+          <div class="sk-field">
+            <label class="sk-label" for="br-month">Monat</label>
+            <select class="sk-input" id="br-month" value="{{month}}" onChange="{{setMonth}}">
+              <option value="okt">Oktober 2026</option>
+              <option value="nov">November 2026</option>
+              <option value="aug">August 2027</option>
+            </select>
+          </div>
+          <div class="sk-field">
+            <label class="sk-label" for="br-date">Rechnungsdatum</label>
+            <input class="sk-input sk-num" id="br-date" type="text" inputmode="numeric" autocomplete="off" value="{{date}}" onChange="{{noop}}">
+            <div class="sk-help sk-num">{{due}}</div>
+          </div>
+        </div>
+        <sc-if value="{{fresh}}" hint-placeholder-val="{{ true }}">
+          <dl class="sk-kv">
+            <dt>Schulgeld</dt><dd class="sk-num">6 Raten für Oktober</dd>
+            <dt>Weitere Positionen</dt><dd class="sk-num">2 offen (Mittagstisch, Kulanz)</dd>
+          </dl>
+          <p class="sk-help" style="margin: 0">Zuerst entstehen Entwürfe. Die Schuldner sehen noch nichts.</p>
+          <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{start}}">Entwürfe erstellen</button></div>
+        </sc-if>
+        <sc-if value="{{nothing}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-row sk-row--info" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="sk-grow"><strong>0 neue Positionen.</strong> {{nothingText}}</span></div>
+        </sc-if>
+        <sc-if value="{{busy}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-row sk-row--info" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg><span class="sk-grow"><strong>Diese Abrechnung ist schon begonnen.</strong> Die Entwürfe für {{busyMonth}} sind noch nicht ausgestellt.</span></div>
+          <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{start}}">Entwürfe weiter prüfen</button></div>
+        </sc-if>
+      </section>
+
+      <sc-if value="{{zero}}" hint-placeholder-val="{{ false }}">
+        <section aria-labelledby="br-none" class="sk-vstack">
+          <div>
+            <h2 class="sk-h3" id="br-none">Positionen ohne Schuldner</h2>
+            <p class="sk-help" style="margin: 4px 0 0">Sie gehen auf eine Kostenstelle der Schule und stehen auf keiner Rechnung.</p>
+          </div>
+          <table class="sk-table sk-table--cards">
+            <thead><tr><th scope="col">Position</th><th scope="col">Datum</th><th scope="col">Kostenstelle</th><th scope="col">Schuldner</th><th scope="col">Betrag</th></tr></thead>
+            <tbody><tr>
+              <td data-label="Position">Gästeessen</td>
+              <td data-label="Datum" class="sk-num">03.11.2026</td>
+              <td data-label="Kostenstelle">Schule · Lernwil</td>
+              <td data-label="Schuldner">keiner</td>
+              <td data-label="Betrag" class="sk-num">CHF 9.50</td>
+            </tr></tbody>
+          </table>
+        </section>
+      </sc-if>
+
+      <section aria-labelledby="br-runs" class="sk-vstack">
+        <h2 class="sk-h3" id="br-runs">Abrechnungen</h2>
+        <table class="sk-table sk-table--cards">
+          <thead><tr><th scope="col">Monat</th><th scope="col">Rechnungsdatum</th><th scope="col">Rechnungen</th><th scope="col">Total</th><th scope="col">Stand</th></tr></thead>
+          <tbody>
+            <sc-for list="{{runs}}" as="r" hint-placeholder-count="3">
+              <tr>
+                <td data-label="Monat">{{r.month}}</td>
+                <td data-label="Rechnungsdatum" class="sk-num">{{r.date}}</td>
+                <td data-label="Rechnungen" class="sk-num">{{r.n}}</td>
+                <td data-label="Total" class="sk-num">{{r.total}}</td>
+                <td data-label="Stand"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Ausgestellt</span></td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isRun}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-vstack" aria-labelledby="br-run">
+        <div class="sk-cluster">
+          <h2 class="sk-h2" id="br-run">{{runMonth}}</h2>
+          <sc-for list="{{runChips}}" as="c" hint-placeholder-count="1"><span class="sk-chip {{c.cls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.d}}"/></svg>{{c.t}}</span></sc-for>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px">
+          <sc-for list="{{stats}}" as="s" hint-placeholder-count="3">
+            <div class="sk-card sk-stat"><span class="sk-over">{{s.label}}</span><span class="sk-stat-value sk-num">{{s.value}}</span><span class="sk-xs sk-muted sk-num">{{s.hint}}</span></div>
+          </sc-for>
+        </div>
+      </section>
+
+      <section aria-labelledby="br-list" class="sk-vstack">
+        <h2 class="sk-h3" id="br-list">{{listTitle}}</h2>
+        <ul class="sk-list">
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+            <li style="display: block; padding: 0">
+              <button type="button" aria-expanded="{{r.open}}" onClick="{{r.toggle}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 12px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer">
+                <span class="sk-list-main">
+                  <span class="sk-list-title">{{r.name}}</span>
+                  <span class="sk-list-meta sk-num">{{r.meta}}</span>
+                  <span class="sk-cluster"><sc-for list="{{r.chips}}" as="c" hint-placeholder-count="1"><span class="sk-chip {{c.cls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.d}}"/></svg>{{c.t}}</span></sc-for></span>
+                </span>
+                <span class="sk-strong sk-num" style="white-space: nowrap">{{r.total}}</span>
+              </button>
+              <sc-if value="{{r.open}}" hint-placeholder-val="{{ false }}">
+                <div style="padding: 4px 12px 14px; display: flex; flex-direction: column; gap: 12px">
+                  <table style="width: 100%; border-collapse: collapse; font-size: var(--sk-fs-sm)">
+                    <caption class="sk-vh">Positionen</caption>
+                    <tbody>
+                      <sc-for list="{{r.lines}}" as="l" hint-placeholder-count="4">
+                        <tr><td style="padding: 6px 8px 6px 0; border-top: 1px solid var(--sk-border)">{{l.t}}<br><span class="sk-xs sk-muted sk-num">{{l.s}}</span></td><td class="sk-num" style="padding: 6px 0; border-top: 1px solid var(--sk-border); text-align: right; white-space: nowrap; vertical-align: top">{{l.a}}</td></tr>
+                      </sc-for>
+                      <tr class="sk-strong"><td style="padding: 8px 8px 0 0; border-top: 1px solid var(--sk-border-strong)">Total</td><td class="sk-num" style="padding: 8px 0 0; border-top: 1px solid var(--sk-border-strong); text-align: right; white-space: nowrap">{{r.total}}</td></tr>
+                    </tbody>
+                  </table>
+                  <sc-if value="{{issued}}" hint-placeholder-val="{{ false }}">
+                    <div class="sk-actions"><a href="QrBillPdf.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF mit QR-Rechnung</a><a href="Debtor.dc.html" class="sk-btn sk-btn--ghost">Zum Schuldner</a></div>
+                  </sc-if>
+                </div>
+              </sc-if>
+            </li>
+          </sc-for>
+        </ul>
+      </section>
+
+      <sc-if value="{{draft}}" hint-placeholder-val="{{ true }}">
+        <section class="sk-card sk-vstack" aria-labelledby="br-issue">
+          <h2 class="sk-h3" id="br-issue">Ausstellen</h2>
+          <p class="sk-sm" style="margin: 0">Danach sind die Rechnungen unveränderbar. Korrigiert wird nur noch mit einer Gutschrift oder einem Storno.</p>
+          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Alle 6 Schuldner werden informiert. Die E-Mail nennt keinen Betrag.</span></div>
+          <div class="sk-field">
+            <label class="sk-label" for="br-msg">Nachricht dazu (freiwillig)</label>
+            <textarea class="sk-input" id="br-msg"></textarea>
+          </div>
+          <div class="sk-actions">
+            <button type="button" class="sk-btn" onClick="{{recalc}}">Neu berechnen</button>
+            <button type="button" class="sk-btn sk-btn--primary" onClick="{{issue}}">6 Rechnungen ausstellen</button>
+          </div>
+          <p class="sk-help" style="margin: 0">«Neu berechnen» übernimmt geänderte Verträge und neue Positionen in die Entwürfe.</p>
+        </section>
+      </sc-if>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Start","options":["Start","Entwürfe","Ausgestellt","Nichts Neues","Schon begonnen","Neues Schuljahr","Kein Übertrag mehr"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1460}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { stand: null, open: null, note: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const stand = st.stand ?? this.props.stand ?? 'Start';
+    const ICONS = {"check": "M5 12l5 5 9-10", "x": "M6 6l12 12M18 6L6 18", "warn": "M12 4l9 16H3zM12 10v4M12 17v.5", "clock": "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2", "pause": "M8 5v14M16 5v14", "coin": "M3 7h18v10H3zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 12h.5M17.500 12h.5", "doc": "M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7", "edit": "M4 20l1-4L16 5l3 3L8 19z", "undo": "M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2", "lock": "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"};
+    const chip = (cls, icon, t) => ({ cls: cls ? 'sk-chip--' + cls : '', d: ICONS[icon], t: t });
+    const issued = stand === 'Ausgestellt';
+    const zero = stand === 'Nichts Neues', busy = stand === 'Schon begonnen', gone = stand === 'Kein Übertrag mehr', next = stand === 'Neues Schuljahr';
+    const open = st.open ?? (next ? 'reto' : 'keller');
+    const go = (s, note) => () => this.setState({ stand: s, note: note });
+    const L = (t, s, a) => ({ t: t, s: s, a: a });
+    const EX = chip('warn', 'warn', 'Ausnahme');
+    const R = [
+      ['graf', 'Anna Graf', 'Lina', 'CHF 900.00', [], [L('Schulgeld Oktober, Lina', 'Kindergarten', '900.00')], '2026-1011'],
+      ['keller', 'Mirjam Keller', 'Nora, Leo', 'CHF 2’563.00', [], [
+        L('Schulgeld Oktober, Nora', 'Orientierungsschule', '1’400.00'), L('Geschwisterrabatt, Nora', '10 %', '−140.00'),
+        L('Schulgeld Oktober, Leo', 'Primarschule', '1’265.00'), L('Mittagstisch Oktober, Leo', '5 Mahlzeiten zu CHF 9.50', '47.50'),
+        L('Kulanz Mittagstisch, Leo', 'Do 27.08.2026', '−9.50')], '2026-1012'],
+      ['meier', 'Lukas Meier', 'Mia', 'CHF 1’000.00', [EX], [L('Schulgeld Oktober, Mia', 'Primarschule · von Hand, Tarif CHF 1’265.00', '1’000.00')], '2026-1013'],
+      ['oder', 'Petra und Marc Odermatt', 'Finn', 'CHF 1’265.00', [], [L('Schulgeld Oktober, Finn', 'Primarschule', '1’265.00')], '2026-1014'],
+      ['reto', 'Reto Wyss', 'Mael · Anteil 50 %', 'CHF 575.00', [EX], [L('Schulgeld Oktober, Mael', 'Anteil 50 % von CHF 1’150.00', '575.00')], '2026-1015'],
+      ['sandra', 'Sandra Wyss', 'Mael · Anteil 50 %', 'CHF 575.00', [EX], [L('Schulgeld Oktober, Mael', 'Anteil 50 % von CHF 1’150.00', '575.00')], '2026-1016']
+    ];
+    const N = [
+      ['graf', 'Anna Graf', 'Lina · Guthaben CHF 40.00 bleibt auf dem Konto', 'CHF 900.00', [], [L('Schulgeld August, Lina', 'Kindergarten', '900.00')], ''],
+      ['keller', 'Mirjam Keller', 'Nora, Leo', 'CHF 2’410.00', [EX], [L('Schulgeld August, Nora', 'Orientierungsschule', '1’400.00'), L('Geschwisterrabatt, Nora', '10 %', '−140.00'), L('Schulgeld August, Leo', 'Primarschule · von Hand', '1’150.00')], ''],
+      ['meier', 'Lukas Meier', 'Mia', 'CHF 1’000.00', [EX], [L('Schulgeld August, Mia', 'Primarschule · von Hand', '1’000.00')], ''],
+      ['oder', 'Petra und Marc Odermatt', 'Finn', 'CHF 1’265.00', [], [L('Schulgeld August, Finn', 'Primarschule', '1’265.00')], ''],
+      ['reto', 'Reto Wyss', 'Mael · Anteil 50 %', 'CHF 1’725.00', [EX, chip('primary', 'undo', 'Übertrag')], [L('Schulgeld August, Mael', 'Anteil 50 % von CHF 1’150.00', '575.00'), L('Übertrag 2026/27, Oktober', 'Rechnung 2026-1015', '575.00'), L('Übertrag 2026/27, November', 'Rechnung 2026-1035', '575.00')], ''],
+      ['sandra', 'Sandra Wyss', 'Mael · Anteil 50 %', 'CHF 575.00', [EX], [L('Schulgeld August, Mael', 'Anteil 50 % von CHF 1’150.00', '575.00')], '']
+    ];
+    const run = (month, date, n, total) => ({ month: month, date: date, n: n, total: total });
+    const runs = [run('September 2026', '02.08.2026', '5', 'CHF 5’660.50'), run('August 2026', '02.07.2026', '5', 'CHF 5’613.00')];
+    if (zero) runs.unshift(run('November 2026', '01.12.2026', '1', 'CHF 14.25'), run('November 2026', '16.10.2026', '6', 'CHF 6’801.00'), run('Oktober 2026', '01.09.2026', '6', 'CHF 6’878.00'));
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1460px',
+      hasNote: !!st.note, note: st.note, noop: () => {},
+      isStart: stand === 'Start' || zero || busy || gone, isRun: stand === 'Entwürfe' || issued || next,
+      year: next || gone ? '2027/28' : '2026/27', nothing: zero || gone, busy: busy, busyMonth: 'Oktober 2026', runMonth: next ? 'August 2027' : 'Oktober 2026',
+      nothingText: gone ? 'August 2027 ist vollständig verrechnet. Aus 2026/27 ist nichts mehr offen, es gibt keinen Übertrag.' : 'November 2026 ist vollständig verrechnet; es entsteht keine Rechnung.',
+      fresh: stand === 'Start', zero: zero, issued: issued, draft: !issued,
+      month: gone ? 'aug' : zero ? 'nov' : 'okt', setMonth: (e) => this.setState({ stand: { nov: 'Nichts Neues', aug: 'Kein Übertrag mehr' }[e.target.value] || 'Start', note: '' }),
+      date: gone ? '02.08.2027' : zero ? '01.12.2026' : '01.09.2026',
+      due: gone ? 'Zahlbar bis 01.09.2027 (30 Tage)' : zero ? 'Zahlbar bis 31.12.2026 (30 Tage)' : 'Zahlbar bis 01.10.2026 (30 Tage)',
+      start: go('Entwürfe', ''), recalc: () => this.setState({ note: 'Entwürfe neu berechnet.' }),
+      issue: go('Ausgestellt', '6 Rechnungen ausgestellt und archiviert.'),
+      runs: runs,
+      runChips: [issued ? chip('ok', 'check', 'Ausgestellt') : chip('', 'edit', 'Entwurf')],
+      stats: [
+        { label: issued ? 'Rechnungen' : 'Entwürfe', value: '6', hint: '6 Schuldner' },
+        { label: 'Total', value: next ? 'CHF 7’875.00' : 'CHF 6’878.00', hint: next ? 'davon Übertrag CHF 1’150.00' : 'Schulgeld und Mittagstisch' },
+        { label: 'Zahlbar bis', value: next ? '01.09.2027' : '01.10.2026', hint: 'Rechnungsdatum ' + (next ? '02.08.2027' : '01.09.2026') }
+      ],
+      listTitle: issued ? 'Rechnungen' : 'Entwürfe prüfen',
+      rows: (next ? N : R).map((r) => ({
+        name: r[1], meta: (issued ? r[6] + ' · ' : '') + r[2], total: r[3], chips: r[4], lines: r[5],
+        open: open === r[0], toggle: () => this.setState({ open: open === r[0] ? '' : r[0], note: '' })
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

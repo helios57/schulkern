@@ -79,10 +79,13 @@ The brand block and menu markup are identical on every screen of a role (copy fr
 | Student / guardian | Start → `MyWeek` (links to `Completions` and `Reports`; `Completions` links to both) · Module → `Planner` (week plan) and `Browse` (search and enrol), joined by two tab links · Konto → `Account` |
 | Teacher / coach | Start → `TeacherWeek` · Coachees → `CoachPlans` (plans) and `CoachReports` (statistics), joined by the tab pair *Pläne · Auswertungen*; a self module is reviewed and completed in `SelfModuleReview` · Module → `Modules` (own modules; create, offer for an epoch, release; participants in `TeacherModule`) · Konto → `Account` |
 | Office / school admin | Übersicht → `Dashboard` (links to `CoachReports`) · Personen → `People` · Module → `Catalog` · Exporte → `Exports` · Einstellungen → `SettingsSchool` (the bottom bar shows the short label "Schule": `<span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span>`) |
-| Finance | Start → `Home` · Mittagstisch → `MealSubscription` and `StaffMeals` (tab links *Abos · Personal und Gäste*) · Exporte → `Exports` (only its own cards) · Konto → `Account` |
+| Finance (`meals` on, `finance` off) | Start → `Home` · Mittagstisch → `MealSubscription` and `StaffMeals` (tab links *Abos · Personal und Gäste*) · Exporte → `Exports` (only its own cards) · Konto → `Account` |
 | Kitchen | Küche → `Kitchen` · Menüplan → `MenuPlan` · Konto → `Account`; a paired device has no menu |
+| Finance (`finance` on) | Rechnungen → `BillingRun` and `Debtor`, joined by two tab links (*Abrechnung · Schuldner*) · Zahlungen → `Payments` · Mahnungen → `Dunning` · Tarife → `Tariffs` · Export → `FinanceExport`, first of the tab links *Buchhaltung · Übersichten · Jahresabschluss* (the bottom bar shows the short labels "Rechnung", "Zahlung" and "Mahnung"); *Konto* is in the account menu |
 
 With `meals` on, every role except the kitchen gets the entry *Mittagstisch* before *Exporte*, *Einstellungen* and *Konto*: guardian → `MealSubscription` and `MenuPlan` (tab links *Abo · Menüplan*), teacher → `StaffMeals`, office → `MealSubscription` and `StaffMeals`. The lunch boards show an installation with the core and `meals` only.
+
+With `finance` on a guardian with `billing` gets *Rechnungen* → `FamilyFinance` before *Konto*; a staff member who is a debtor opens hers with *Meine Rechnungen* in the account menu.
 
 Mark the current entry with `aria-current="page"`.
 
@@ -136,6 +139,8 @@ Synthetic only: *Spiel-Schule*, the personas in [PROFILES.md](../docs/user-profi
 | Ben Kaufmann (6. Klasse) and Levin Kaufmann (5. Klasse): coach Daniel Ryser | Rule decision by the office (Ben), roster sync (Levin) |
 | Milan Kovac (OS 9, guest, added by hand; guardian Jana Kovac) | Manual person, requests |
 | Lina Graf (Kindergarten, *Lernwil*, mother Anna Graf; `UP-14`), Mia Meier (daughter of the teacher Lukas Meier), Nico Steffen (Kindergarten, no class yet, mother Eva Steffen), household of Petra and Marc Odermatt | Finance reports, import of the open items |
+
+The finance boards also use the debtors of `UJ-05`: Petra and Marc Odermatt (Finn, 2. Klasse), Anna Graf (Lina, Kindergarten; Daniel Graf is an info-only guardian) and Lukas Meier for his daughter Mia. Amounts read `CHF 1’265.00` (typographic apostrophe, as `de-CH` formats it); only the QR payment part uses a space. IBANs are published examples only: `CH44 3199 9123 0008 8901 2` (QR-IBAN) and `CH58 0079 1123 0008 8901 2` (SIX IG QR-bill, Annex A), `CH56 0483 5012 3456 7800 9` and `CH93 0076 2011 6238 5295 7`.
 
 Guardians on the boards belong to a student of the cast (Ursula Aebi, Carla Bianchi, Stefan Bucher, Hélène Favre, Martin and Petra Gerber, Besim Berisha, Thomas Zaugg). The full roster is in `People.dc.html` and `Classes.dc.html` (identical lists); a new name goes there first. Module → teacher follows the staff table. Nora's plan: see `Planner.dc.html`.
 

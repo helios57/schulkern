@@ -115,7 +115,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-COMM-007` | MUST | Separated parents | `UP-02`, `UP-04` | `UJ-04.S10`, `UJ-04.E9` |
 | `REQ-CUST-COMM-008` | MUST | Child calendar | `UP-01`, `UP-03` | `UJ-04.S4`, `UJ-03.S1`, `UJ-15.S16`, `UJ-15.E7` |
 | `REQ-CUST-COMM-009` | MUST | Calendar export (iCal) | `UP-01`, `UP-03`, `UP-04` | `UJ-04.S4`, `UJ-11.S11`, `UJ-15.S18`, `UJ-15.S19`, `UJ-16.S14`, `UJ-17.S44`, `UJ-04.E2`, `UJ-15.E9` |
-| `REQ-CUST-COMM-010` | MUST | Languages & bounces | `UP-02`, `UP-09` | `UJ-05.S4`, `UJ-07.S1`, `UJ-11.S13`, `UJ-17.S14`, `UJ-17.S16`, `UJ-17.E22`, `UJ-19.S10`, `UJ-05.S7`, `UJ-17.S21`, `UJ-17.E9` |
+| `REQ-CUST-COMM-010` | MUST | Languages & bounces | `UP-02`, `UP-09` | `UJ-05.S4`, `UJ-05.S11`, `UJ-05.S14`, `UJ-05.S20`, `UJ-07.S1`, `UJ-11.S13`, `UJ-17.S14`, `UJ-17.S16`, `UJ-17.E22`, `UJ-19.S10`, `UJ-05.S7`, `UJ-17.S21`, `UJ-17.E9` |
 | `REQ-CUST-COMM-011` | MUST | Notification preferences | `UP-01` | `UJ-04.S7`, `UJ-09.S1`, `UJ-11.S10`, `UJ-11.E10` |
 | `REQ-CUST-COMM-012` | SHOULD | Web Push (opt-in per device) | `UP-01` | `UJ-04.S11`, `UJ-04.E6`, `UJ-11.S1` |
 | `REQ-CUST-COMM-013` | MUST | Photo consent | `UP-04`, `UP-01` | `UJ-04.S5`, `UJ-04.E10` |
@@ -124,19 +124,19 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-COMM-016` | COULD | Parent council channel | `UP-01`, `UP-09` | `UJ-04.E7` |
 | `REQ-CUST-COMM-017` | MUST | Class phone list (opt-in) | `UP-01`, `UP-02` | `UJ-04.S12`, `UJ-04.E11` |
 | `REQ-CUST-COMM-018` | MUST | Serial letters (*Serienbriefe*) | `UP-12`, `UP-09`, `UP-01`, `UP-14` | `UJ-19.S10`, `UJ-19.S11`, `UJ-19.S12`, `UJ-19.S13`, `UJ-19.E8`, `UJ-19.E9`, `UJ-19.E10`, `UJ-19.E11`, `UJ-19.E12`, `UJ-19.E19`, `UJ-19.E21`, `UJ-19.E24`, `UJ-19.S19`, `UJ-19.E26`, `UJ-19.E27` |
-| `REQ-CUST-FIN-001` | MUST | Family finance view | `UP-01`, `UP-02` | `UJ-05.S1`, `UJ-05.S2`, `UJ-05.S14`, `UJ-05.E4` |
-| `REQ-CUST-FIN-002` | MUST | Tariffs & split debtors | `UP-08`, `UP-02` | `UJ-05.S1`, `UJ-05.S15`, `UJ-03.S13`, `UJ-05.E6`, `UJ-05.E12`, `UJ-05.E19` |
-| `REQ-CUST-FIN-003` | MUST | Variable charges | `UP-08` | `UJ-05.S1`, `UJ-05.E8` |
-| `REQ-CUST-FIN-004` | MUST | QR-bill PDF | `UP-08`, `UP-01`, `UP-02` | `UJ-05.S1`, `UJ-05.E2` |
+| `REQ-CUST-FIN-001` | MUST | Family finance view | `UP-01`, `UP-02` | `UJ-05.S1`, `UJ-05.S2`, `UJ-05.S14`, `UJ-05.E4`, `UJ-05.S8`, `UJ-05.S9`, `UJ-05.S11`, `UJ-05.S17`, `UJ-05.S19`, `UJ-05.E11`, `UJ-05.E12` |
+| `REQ-CUST-FIN-002` | MUST | Tariffs & split debtors | `UP-08`, `UP-02` | `UJ-05.S1`, `UJ-05.S15`, `UJ-03.S13`, `UJ-05.E6`, `UJ-05.E12`, `UJ-05.E19`, `UJ-05.S4` |
+| `REQ-CUST-FIN-003` | MUST | Variable charges | `UP-08` | `UJ-05.S1`, `UJ-05.E8`, `UJ-05.S19`, `UJ-05.E20` |
+| `REQ-CUST-FIN-004` | MUST | QR-bill PDF | `UP-08`, `UP-01`, `UP-02` | `UJ-05.S1`, `UJ-05.E2`, `UJ-05.S4`, `UJ-05.S6`, `UJ-05.S19`, `UJ-05.S31`, `UJ-05.E32` |
 | `REQ-CUST-FIN-005` | MUST | Type S addresses | `UP-02`, `UP-08` | `UJ-05.S1`, `UJ-07.S1`, `UJ-05.E11` |
-| `REQ-CUST-FIN-006` | MUST | Bank reconciliation | `UP-08`, `UP-01`, `UP-02` | `UJ-05.S2`, `UJ-05.S17`, `UJ-05.E1`, `UJ-05.E5`, `UJ-05.E15` |
+| `REQ-CUST-FIN-006` | MUST | Bank reconciliation | `UP-08`, `UP-01`, `UP-02` | `UJ-05.S2`, `UJ-05.S17`, `UJ-05.E1`, `UJ-05.E5`, `UJ-05.E15`, `UJ-05.S8` |
 | `REQ-CUST-FIN-007` | MUST | Dunning | `UP-08` | `UJ-05.S11`, `UJ-05.S6`, `UJ-05.S14`, `UJ-05.S20`, `UJ-05.E13`, `UJ-05.E21` |
-| `REQ-CUST-FIN-008` | MUST | Accounting export | `UP-08` | `UJ-05.S3`, `UJ-05.E10` |
-| `REQ-CUST-FIN-009` | MUST | 10-year archive (GeBüV) | `UP-08`, `UP-09` | `UJ-05.S1`, `UJ-05.E3` |
+| `REQ-CUST-FIN-008` | MUST | Accounting export | `UP-08` | `UJ-05.S3`, `UJ-05.E10`, `UJ-05.E31` |
+| `REQ-CUST-FIN-009` | MUST | 10-year archive (GeBüV) | `UP-08`, `UP-09` | `UJ-05.S1`, `UJ-05.E3`, `UJ-05.S2`, `UJ-05.S3`, `UJ-05.S9` |
 | `REQ-CUST-FIN-010` | MUST | Credit notes & exact splits | `UP-08`, `UP-02` | `UJ-05.S4`, `UJ-05.S9`, `UJ-05.E3` |
 | `REQ-CUST-FIN-011` | MUST | Fees & deposits | `UP-13`, `UP-08` | `UJ-08.S4`, `UJ-10.S4`, `UJ-10.E8` |
-| `REQ-CUST-FIN-012` | MUST | Pro rata & notice | `UP-01`, `UP-08` | `UJ-10.S4`, `UJ-03.S13`, `UJ-10.E7`, `UJ-05.E13`, `UJ-03.S15` |
-| `REQ-CUST-FIN-013` | MUST | Credits & refunds | `UP-08`, `UP-01` | `UJ-05.S8`, `UJ-05.S16`, `UJ-05.E7`, `UJ-05.E18` |
+| `REQ-CUST-FIN-012` | MUST | Pro rata & notice | `UP-01`, `UP-08` | `UJ-10.S4`, `UJ-03.S13`, `UJ-10.E7`, `UJ-05.E13`, `UJ-03.S15`, `UJ-05.S15`, `UJ-05.E19` |
+| `REQ-CUST-FIN-013` | MUST | Credits & refunds | `UP-08`, `UP-01` | `UJ-05.S8`, `UJ-05.S16`, `UJ-05.E7`, `UJ-05.E18`, `UJ-05.S17`, `UJ-05.E15` |
 | `REQ-CUST-FIN-014` | MUST | Income-based tuition | `UP-02`, `UP-08` | `UJ-05.S5`, `UJ-05.E22` |
 | `REQ-CUST-FIN-015` | SHOULD | Payment plans | `UP-08`, `UP-02` | `UJ-05.S6` |
 | `REQ-CUST-FIN-016` | MUST | Childcare cost certificate | `UP-01`, `UP-02` | `UJ-05.S7`, `UJ-05.E23` |
@@ -165,7 +165,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-018` | SHOULD | Processing register & privacy notice (Art. 12, 19 nDSG) | `UP-10`, `UP-09` | `UJ-06.S5` |
 | `REQ-CUST-GOV-019` | COULD | Age of majority | `UP-09` | `UJ-10.E6` |
 | `REQ-CUST-GOV-020` | MUST | Paired shared devices | `UP-09`, `UP-05`, `UP-07` | `UJ-11.S6`, `UJ-11.E6`, `UJ-11.E26`, `UJ-11.E27` |
-| `REQ-CUST-GOV-021` | MUST | Overrides instead of blocks | `UP-09`, `UP-04`, `UP-12`, `UP-08` | `UJ-02.E1`, `UJ-02.E4`, `UJ-02.E6`, `UJ-03.E8`, `UJ-03.E9`, `UJ-04.E8`, `UJ-05.E6`, `UJ-05.E10`, `UJ-07.E3`, `UJ-08.E5`, `UJ-13.E1`, `UJ-14.E2`, `UJ-14.E4`, `UJ-15.E1`, `UJ-15.E2`, `UJ-16.E4`, `UJ-16.E6`, `UJ-17.S27`, `UJ-17.S38`, `UJ-17.S45`, `UJ-17.S46`, `UJ-17.E14`, `UJ-17.E18`, `UJ-17.E19`, `UJ-17.E21`, `UJ-16.S24`, `UJ-14.E13`, `UJ-18.S5`, `UJ-18.E8`, `UJ-19.E2`, `UJ-03.S11`, `UJ-03.E16` |
+| `REQ-CUST-GOV-021` | MUST | Overrides instead of blocks | `UP-09`, `UP-04`, `UP-12`, `UP-08` | `UJ-02.E1`, `UJ-02.E4`, `UJ-02.E6`, `UJ-03.E8`, `UJ-03.E9`, `UJ-04.E8`, `UJ-05.E6`, `UJ-05.E10`, `UJ-05.E7`, `UJ-05.E12`, `UJ-05.E15`, `UJ-07.E3`, `UJ-08.E5`, `UJ-13.E1`, `UJ-14.E2`, `UJ-14.E4`, `UJ-15.E1`, `UJ-15.E2`, `UJ-16.E4`, `UJ-16.E6`, `UJ-17.S27`, `UJ-17.S38`, `UJ-17.S45`, `UJ-17.S46`, `UJ-17.E14`, `UJ-17.E18`, `UJ-17.E19`, `UJ-17.E21`, `UJ-16.S24`, `UJ-14.E13`, `UJ-18.S5`, `UJ-18.E8`, `UJ-19.E2`, `UJ-03.S11`, `UJ-03.E16` |
 | `REQ-CUST-GOV-022` | MUST | School theme | `UP-09`, `UP-01`, `UP-04` | `UJ-11.S7`, `UJ-11.S15`, `UJ-11.E7`, `UJ-11.E8`, `UJ-11.E16`, `UJ-11.E17` |
 | `REQ-CUST-GOV-023` | MUST | Personal appearance | `UP-01` | `UJ-11.S8`, `UJ-11.S13`, `UJ-11.E9` |
 | `REQ-CUST-GOV-024` | MUST | School settings | `UP-09` | `UJ-17.S19`, `UJ-17.S20`, `UJ-17.S21`, `UJ-17.S22`, `UJ-17.S23`, `UJ-17.S24`, `UJ-01.E11`, `UJ-17.E9`, `UJ-17.E10`, `UJ-17.E22`, `UJ-17.S50`, `UJ-17.S51`, `UJ-17.E26`, `UJ-17.E28`, `UJ-01.S12`, `UJ-17.S62`, `UJ-17.S63`, `UJ-17.E31`, `UJ-17.E38`, `UJ-17.E39`, `UJ-17.S69`, `UJ-17.E44`, `UJ-17.S71`, `UJ-17.S72`, `UJ-17.S84`, `UJ-17.E65`, `UJ-17.S85`, `UJ-17.E66` |
@@ -223,10 +223,10 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-SYS-003` | MUST | Dependency gate | CI dependency allow-list gate |
 | `REQ-TECH-SYS-004` | MUST | Bundle | CI bundle-size gate + Lighthouse on the CI mobile profile |
 | `REQ-TECH-SYS-005` | MUST | Streaming I/O | `UJ-05.S2`, `UJ-07.S1`, `UJ-17.S11`, `UJ-04.E4` |
-| `REQ-TECH-SYS-006` | MUST | Typed data | `UJ-05.S4` + proto lint (`buf breaking`) in CI |
+| `REQ-TECH-SYS-006` | MUST | Typed data | `UJ-05.S4`, `UJ-05.S1` + proto lint (`buf breaking`) in CI |
 | `REQ-TECH-SYS-007` | MUST | Time correctness | `UJ-04.E5`, `UJ-09.E7` |
 | `REQ-TECH-SYS-008` | MUST | Supply chain | `UJ-12.S1` + CI `govulncheck` / `npm audit` |
-| `REQ-TECH-SYS-009` | MUST | In-house PDF | `UJ-16.S10`, `UJ-02.S11`, `UJ-02.S12`, `UJ-16.S17`, `UJ-16.S18`, `UJ-03.S7`, `UJ-05.S1`, `UJ-05.S7`, `UJ-10.S4`, `UJ-08.S3`, `UJ-17.S42`, `UJ-18.S5`, `UJ-18.S13`, `UJ-05.S12`, `UJ-05.S13` |
+| `REQ-TECH-SYS-009` | MUST | In-house PDF | `UJ-16.S10`, `UJ-02.S11`, `UJ-02.S12`, `UJ-16.S17`, `UJ-16.S18`, `UJ-03.S7`, `UJ-05.S1`, `UJ-05.S7`, `UJ-05.S4`, `UJ-05.S9`, `UJ-05.S11`, `UJ-05.S14`, `UJ-05.E2`, `UJ-10.S4`, `UJ-08.S3`, `UJ-17.S42`, `UJ-18.S5`, `UJ-18.S13`, `UJ-05.S12`, `UJ-05.S13` |
 | `REQ-TECH-SYS-010` | MUST | Independent features | `UJ-13.S1`, `UJ-13.S2`, `UJ-13.E2`, `UJ-13.E3` |
 | `REQ-TECH-SYS-011` | MUST | Adapters | `UJ-13.S1`, `UJ-13.S3`, `UJ-17.S13`, `UJ-17.S42`, `UJ-17.S43`, `UJ-16.S9`, `UJ-07.S1`, `UJ-15.S18`, `UJ-17.S48`, `UJ-18.S16`, `UJ-03.S14`, `UJ-05.S18`, `UJ-13.E1`, `UJ-17.E4`, `UJ-17.E19`, `UJ-17.E20`, `UJ-18.E13`, `UJ-03.E13`, `UJ-05.E16`, `UJ-17.S73`, `UJ-17.E48`, `UJ-17.E51`, `UJ-13.S16`, `UJ-03.E11` |
 | `REQ-TECH-RPC-001` | MUST | NgGoRPC v2 baseline | All `UJ-*` E2E specs |
@@ -249,7 +249,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-DB-002` | MUST | Schema invariants | `UJ-02.E1`, `UJ-02.E3`, `UJ-04.E1`, `UJ-14.S8` |
 | `REQ-TECH-DB-003` | MUST | Commit-ordered outbox | `UJ-03.E4`, `UJ-12.E6` + Go concurrency test (50 writers) |
 | `REQ-TECH-DB-004` | MUST | Job queue | `UJ-04.S2`, `UJ-06.S2`, `UJ-09.E4` |
-| `REQ-TECH-DB-006` | MUST | Blob store | `UJ-05.S1`, `UJ-05.S3`, `UJ-04.S4`, `UJ-06.S3`, `UJ-18.S5`, `UJ-18.S7`, `UJ-05.S5` |
+| `REQ-TECH-DB-006` | MUST | Blob store | `UJ-05.S1`, `UJ-05.S3`, `UJ-05.S2`, `UJ-05.S9`, `UJ-05.E3`, `UJ-04.S4`, `UJ-06.S3`, `UJ-18.S5`, `UJ-18.S7`, `UJ-05.S5` |
 | `REQ-TECH-DB-007` | MUST | Idempotency & mail tracking | `UJ-07.E1`, `UJ-08.E4`, `UJ-07.S1`, `UJ-17.S16`, `UJ-17.E5`, `UJ-19.E12` |
 | `REQ-TECH-DB-008` | MUST | Retention job | `UJ-08.E3`, `UJ-10.S5`, `UJ-06.S4` |
 | `REQ-TECH-DB-009` | MUST | Compatible migrations | `UJ-12.S2`, `UJ-12.S3` |
@@ -263,7 +263,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-SEC-007` | MUST | Ephemeral bus cache | `UJ-03.S3` |
 | `REQ-TECH-SEC-008` | MUST | Headers & log hygiene | Go header test on every route + log-scanner test |
 | `REQ-TECH-SEC-009` | MUST | Central authorization | `UJ-10.S3`, `UJ-11.S5`, `UJ-11.E6`, `UJ-11.E13`, `UJ-09.E6`, `UJ-14.E3`, `UJ-14.E7`, `UJ-14.E22`, `UJ-15.E7`, `UJ-16.E8`, `UJ-17.E7`, `UJ-14.E11`, `UJ-17.E24` + `REQ-TECH-QA-008` matrix test, `UJ-11.E15`, `UJ-15.E16`, `UJ-17.E25`, `UJ-17.E55`, `UJ-19.E36`, `UJ-17.E56` |
-| `REQ-TECH-SEC-010` | MUST | Sessions & step-up | `UJ-11.S1`, `UJ-11.S2`, `UJ-11.E12`, `UJ-05.S5`, `UJ-18.S7`, `UJ-18.E4`, `UJ-11.S6` |
+| `REQ-TECH-SEC-010` | MUST | Sessions & step-up | `UJ-11.S1`, `UJ-11.S2`, `UJ-11.E12`, `UJ-05.S5`, `UJ-05.S2`, `UJ-05.S8`, `UJ-05.S31`, `UJ-05.E7`, `UJ-18.S7`, `UJ-18.E4`, `UJ-11.S6` |
 | `REQ-TECH-SEC-011` | MUST | Operator separation | `UJ-12.S1`, `UJ-11.S16` |
 | `REQ-TECH-SEC-012` | MUST | Public endpoints | `UJ-08.E1`, `UJ-13.E4`, `UJ-13.E5` |
 | `REQ-TECH-SEC-013` | MUST | Health tier scope | `UJ-08.S2`, `UJ-09.S7`, `UJ-02.S6` |

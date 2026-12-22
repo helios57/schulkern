@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Mahnungen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Thomas Frei"><span class="sk-avatar" aria-hidden="true">TF</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="BillingRun.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span class="sk-only-desk">Rechnungen</span><span class="sk-only-phone">Rechnung</span></a>
+    <a href="Payments.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 12h.5M17.500 12h.5"/></svg><span class="sk-only-desk">Zahlungen</span><span class="sk-only-phone">Zahlung</span></a>
+    <a href="#dunning" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg><span class="sk-only-desk">Mahnungen</span><span class="sk-only-phone">Mahnung</span></a>
+    <a href="Tariffs.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h8l8 8-8 8-8-8zM8 8h.5"/></svg>Tarife</a>
+    <a href="FinanceExport.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Export</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">TF</span><span><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></span></div>
+
+  <main class="sk-main">
+    <div class="sk-pagehead">
+      <div>
+        <h1 class="sk-h1">Mahnungen</h1>
+        <p class="sk-sm sk-muted sk-num" style="margin: 0">{{head}}</p>
+      </div>
+    </div>
+    <sc-if value="{{hasNote}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info sk-strong" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="sk-grow">{{note}}</span></div></sc-if>
+
+    <div class="sk-split sk-vstack">
+      <section class="sk-vstack" aria-label="Schuldner mit offenem Saldo">
+        <div class="sk-field"><label class="sk-label" for="dn-f">Anzeigen</label><select class="sk-input" id="dn-f" value="open"><option value="open">Alle mit offenem Saldo (3)</option><option value="r">Erinnerung</option><option value="1">1. Mahnung</option><option value="2">2. Mahnung</option><option value="h">Mahnsperre</option></select></div>
+        <div class="sk-list">
+          <sc-for list="{{debtors}}" as="d" hint-placeholder-count="3">
+            <a href="#schuldner" onClick="{{d.pick}}" data-unread="{{d.on}}">
+              <span class="sk-list-main"><span class="sk-list-title">{{d.name}}</span><span class="sk-list-meta sk-num">{{d.meta}}</span><span class="sk-cluster"><sc-for list="{{d.chips}}" as="c" hint-placeholder-count="1"><span class="sk-chip {{c.cls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.d}}"/></svg>{{c.t}}</span></sc-for></span></span>
+              <span class="sk-num sk-sm sk-strong" style="white-space: nowrap">{{d.amount}}</span>
+            </a>
+          </sc-for>
+        </div>
+        <a href="StatementPdf.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z"/></svg>3 Kontoauszüge drucken (PDF)</a>
+        <p class="sk-help" style="margin: 0">Ein PDF, nach Name sortiert, eine Seite pro Schuldner.</p>
+      </section>
+
+      <div class="sk-vstack">
+        <section class="sk-card sk-vstack" aria-labelledby="dn-name">
+          <div>
+            <div class="sk-cluster"><h2 class="sk-h2" id="dn-name">{{cur.name}}</h2><sc-for list="{{cur.chips}}" as="c" hint-placeholder-count="1"><span class="sk-chip {{c.cls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.d}}"/></svg>{{c.t}}</span></sc-for></div>
+            <a href="Debtor.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush">Zum Schuldnerkonto</a>
+          </div>
+          <table class="sk-table sk-table--cards">
+            <thead><tr><th scope="col">Rechnung</th><th scope="col">Fällig</th><th scope="col">Offen</th><th scope="col">Stufe</th><th scope="col">Nächste Stufe</th></tr></thead>
+            <tbody>
+              <sc-for list="{{cur.items}}" as="i" hint-placeholder-count="2">
+                <tr>
+                  <td data-label="Rechnung">{{i.t}}</td>
+                  <td data-label="Fällig" class="sk-num">{{i.due}}</td>
+                  <td data-label="Offen" class="sk-num" style="white-space: nowrap">{{i.open}}</td>
+                  <td data-label="Stufe"><span class="sk-stack"><sc-for list="{{i.chips}}" as="c" hint-placeholder-count="1"><span class="sk-chip {{c.cls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.d}}"/></svg>{{c.t}}</span></sc-for></span></td>
+                  <td data-label="Nächste Stufe" class="sk-num">{{i.next}}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+          <label class="sk-switch"><input type="checkbox" checked="{{cur.hold}}" onChange="{{toggleHold}}"><span></span>Mahnsperre</label>
+          <p class="sk-help" style="margin: 0">Solange sie gilt, bleibt jede Rechnung auf ihrer Stufe und es geht kein Brief hinaus.</p>
+        </section>
+
+        <sc-if value="{{showSend}}" hint-placeholder-val="{{ true }}">
+          <section class="sk-card sk-vstack" aria-labelledby="dn-send">
+            <h2 class="sk-h3" id="dn-send">Kontoauszug senden</h2>
+            <div class="sk-seg" role="group" aria-label="Versand" style="align-self: flex-start">
+              <button type="button" aria-pressed="{{byLink}}" onClick="{{pickLink}}">Mitteilung mit Link</button>
+              <button type="button" aria-pressed="{{byMail}}" onClick="{{pickMail}}">Per E-Mail mit PDF</button>
+            </div>
+            <sc-if value="{{byMail}}" hint-placeholder-val="{{ false }}"><div class="sk-row"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span class="sk-grow" style="overflow-wrap: anywhere">{{file}}</span></div></sc-if>
+            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{cur.told}} Der Text der E-Mail nennt keinen Betrag.</span></div>
+            <div class="sk-field"><label class="sk-label" for="dn-msg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="dn-msg"></textarea></div>
+            <div class="sk-actions"><a href="StatementPdf.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Kontoauszug (PDF)</a><button type="button" class="sk-btn sk-btn--primary" onClick="{{send}}">Senden</button></div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{showPlanForm}}" hint-placeholder-val="{{ false }}">
+          <section class="sk-card sk-vstack" aria-labelledby="dn-plan">
+            <h2 class="sk-h3" id="dn-plan">Ratenplan vereinbaren</h2>
+            <p class="sk-sm sk-num" style="margin: 0">Rechnung Oktober 2026 (2026-1015), offen CHF 575.00</p>
+            <div class="sk-fieldrow">
+              <div class="sk-field"><label class="sk-label" for="dn-n">Anzahl Raten</label><input class="sk-input sk-num" id="dn-n" type="text" inputmode="numeric" value="3"></div>
+              <div class="sk-field"><label class="sk-label" for="dn-first">Erste Rate zahlbar bis</label><input class="sk-input sk-num" id="dn-first" type="text" inputmode="numeric" value="30.11.2026"></div>
+            </div>
+            <ul class="sk-list">
+              <sc-for list="{{rates}}" as="r" hint-placeholder-count="3"><li><span class="sk-list-main"><span class="sk-list-title">{{r.t}}</span><span class="sk-list-meta sk-num">{{r.s}}</span></span><span class="sk-num sk-strong">{{r.a}}</span></li></sc-for>
+            </ul>
+            <p class="sk-help" style="margin: 0">Jede Rate bekommt eine eigene QR-Rechnung. Die Mahnung pausiert, solange die Raten rechtzeitig bezahlt werden.</p>
+            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Reto Wyss wird informiert.</span></div>
+            <div class="sk-field"><label class="sk-label" for="dn-pmsg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="dn-pmsg"></textarea></div>
+            <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{cancelPlan}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{agree}}">Ratenplan speichern</button></div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{showPlan}}" hint-placeholder-val="{{ false }}">
+          <section class="sk-card sk-vstack" aria-labelledby="dn-run">
+            <div class="sk-cluster"><h2 class="sk-h3" id="dn-run" style="flex: 1">Ratenplan</h2><sc-for list="{{planChips}}" as="c" hint-placeholder-count="1"><span class="sk-chip {{c.cls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.d}}"/></svg>{{c.t}}</span></sc-for></div>
+            <p class="sk-sm" style="margin: 0">{{planText}}</p>
+            <ul class="sk-list">
+              <sc-for list="{{rates}}" as="r" hint-placeholder-count="3"><li style="flex-wrap: wrap"><span class="sk-list-main" style="flex-basis: 150px"><span class="sk-list-title">{{r.t}}</span><span class="sk-list-meta sk-num">{{r.s}}</span></span><span class="sk-num sk-strong">{{r.a}}</span><span class="sk-cluster"><sc-for list="{{r.chips}}" as="c" hint-placeholder-count="1"><span class="sk-chip {{c.cls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.d}}"/></svg>{{c.t}}</span></sc-for></span></li></sc-for>
+            </ul>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{offerPlan}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{newPlan}}">Ratenplan vereinbaren</button></div>
+        </sc-if>
+      </div>
+    </div>
+
+    <sc-if value="{{showStages}}" hint-placeholder-val="{{ true }}">
+      <section class="sk-card sk-vstack" aria-labelledby="dn-stages">
+        <h2 class="sk-h3" id="dn-stages">Mahnstufen</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px">
+          <sc-for list="{{stages}}" as="s" hint-placeholder-count="3">
+            <div class="sk-field"><label class="sk-label" for="{{s.id}}">{{s.name}}</label><input class="sk-input sk-num" id="{{s.id}}" type="text" inputmode="numeric" value="{{s.days}}"><div class="sk-help">Tage nach der Fälligkeit</div></div>
+          </sc-for>
+        </div>
+        <p class="sk-help" style="margin: 0">Die Stufen kommen von selbst. Jede geht mit einem Kontoauszug als Brief in der Sprache des Schuldners hinaus.</p>
+        <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{saveStages}}">Mahnstufen speichern</button></div>
+      </section>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Übersicht","options":["Übersicht","Mahnsperre","Ratenplan","Ratenplan läuft","Rate verpasst","Kontoauszüge","E-Mail mit PDF","Versendet"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1140}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { stand: null, note: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const stand = st.stand ?? this.props.stand ?? 'Übersicht';
+    const ICONS = {"check": "M5 12l5 5 9-10", "x": "M6 6l12 12M18 6L6 18", "warn": "M12 4l9 16H3zM12 10v4M12 17v.5", "clock": "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2", "pause": "M8 5v14M16 5v14", "coin": "M3 7h18v10H3zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 12h.5M17.500 12h.5", "doc": "M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7", "edit": "M4 20l1-4L16 5l3 3L8 19z", "undo": "M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2", "lock": "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"};
+    const chip = (cls, icon, t) => ({ cls: cls ? 'sk-chip--' + cls : '', d: ICONS[icon], t: t });
+    const go = (s, note) => () => this.setState({ stand: s, note: note || '' });
+    const is = (...a) => a.includes(stand);
+    const late = is('Kontoauszüge', 'E-Mail mit PDF', 'Versendet');
+    const plan = is('Ratenplan', 'Ratenplan läuft', 'Rate verpasst');
+    const R0 = chip('warn', 'warn', 'Erinnerung'), R1 = chip('danger', 'warn', '1. Mahnung'), HOLD = chip('primary', 'pause', 'Mahnsperre'), PLAN = chip('primary', 'pause', 'Ratenplan'), DUE = chip('', 'clock', 'Noch keine');
+    const OK = chip('ok', 'check', 'Bezahlt'), OPEN = chip('', 'clock', 'Offen'), MISS = chip('danger', 'warn', 'Verpasst');
+    const missed = stand === 'Rate verpasst', running = stand === 'Ratenplan läuft';
+    const it = (t, due, open, chips, next) => ({ t: t, due: due, open: open, chips: chips, next: next });
+    const nov = it('November 2026', '15.11.2026', 'CHF 575.00', [DUE], '25.11.2026');
+    const retoStage = plan ? (running ? [PLAN] : missed ? [R1] : [R0]) : [R1];
+    const oder = {
+      name: 'Petra und Marc Odermatt', chips: [], hold: false, told: 'Petra Odermatt und Marc Odermatt werden informiert.',
+      items: late ? [it('November 2026', '15.11.2026', 'CHF 1’265.00', [R0], '25.12.2026'), it('Dezember 2026', '01.12.2026', 'CHF 1’265.00', [DUE], '11.12.2026')] : [it('November 2026', '15.11.2026', 'CHF 1’265.00', [DUE], '25.11.2026')]
+    };
+    const reto = {
+      name: 'Reto Wyss', chips: [], hold: false, told: 'Reto Wyss wird informiert.',
+      items: [it('Oktober 2026', '01.10.2026', missed ? 'CHF 383.30' : running ? 'CHF 575.00' : 'CHF 575.00', retoStage, running ? 'pausiert' : missed ? '31.01.2027' : plan ? '10.11.2026' : '10.12.2026')].concat(missed ? [] : [nov])
+    };
+    const sandra = {
+      name: 'Sandra Wyss', chips: [HOLD], hold: true, told: 'Sandra Wyss wird informiert.',
+      items: [it('Oktober 2026', '01.10.2026', 'CHF 575.00', [R0], 'gesperrt'), Object.assign({}, nov, { next: 'gesperrt' })]
+    };
+    const cur = late ? oder : stand === 'Mahnsperre' ? sandra : reto;
+    const row = (d, meta, chips, amount, s) => ({ name: d.name, meta: meta, chips: chips, amount: amount, on: cur === d ? 'true' : 'false', pick: go(s) });
+    const rate = (n, due, a, chips) => ({ t: n + '. Rate', s: 'zahlbar bis ' + due, a: a, chips: chips });
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1140px',
+      hasNote: !!st.note, note: st.note,
+      head: late ? 'Stand 08.12.2026' : plan ? (missed ? 'Stand 01.01.2027' : 'Stand 31.10.2026') : 'Stand 10.11.2026',
+      debtors: [
+        row(oder, late ? '2 Rechnungen offen' : '1 Rechnung offen', late ? [R0] : [], late ? 'CHF 2’530.00' : 'CHF 1’265.00', 'Kontoauszüge'),
+        row(reto, late ? '3 Rechnungen offen' : missed ? '1 Rechnung offen' : '2 Rechnungen offen', retoStage, late ? 'CHF 1’725.00' : missed ? 'CHF 383.30' : 'CHF 1’150.00', 'Übersicht'),
+        row(sandra, late ? '3 Rechnungen offen' : missed ? '1 Rechnung offen' : '2 Rechnungen offen', [R0, HOLD], late ? 'CHF 1’725.00' : missed ? 'CHF 575.00' : 'CHF 1’150.00', 'Mahnsperre')
+      ],
+      cur: cur, toggleHold: go(cur.hold ? 'Übersicht' : 'Mahnsperre', cur.hold ? 'Mahnsperre aufgehoben.' : 'Mahnsperre gesetzt.'),
+      showSend: late, byLink: stand !== 'E-Mail mit PDF', byMail: stand === 'E-Mail mit PDF', pickLink: go('Kontoauszüge'), pickMail: go('E-Mail mit PDF'),
+      file: 'kontoauszug-odermatt-2026-12.pdf', send: go('Versendet', 'Kontoauszug an 2 Personen gesendet.'),
+      showPlanForm: stand === 'Ratenplan', showPlan: running || missed, offerPlan: stand === 'Übersicht', newPlan: go('Ratenplan'), cancelPlan: go('Übersicht'), agree: go('Ratenplan läuft', 'Ratenplan gespeichert. 3 QR-Rechnungen sind erstellt.'),
+      planChips: [missed ? chip('danger', 'warn', 'Nicht eingehalten') : chip('ok', 'check', 'Läuft')],
+      planText: missed ? 'Die 2. Rate fehlt. Die Mahnung geht mit der nächsten Stufe weiter.' : 'Die Mahnung der Rechnung pausiert.',
+      rates: [rate(1, '30.11.2026', 'CHF 191.70', [missed ? OK : OPEN]), rate(2, '31.12.2026', 'CHF 191.65', [missed ? MISS : OPEN]), rate(3, '31.01.2027', 'CHF 191.65', [OPEN])],
+      showStages: is('Übersicht', 'Mahnsperre'), saveStages: go(stand, 'Mahnstufen gespeichert.'),
+      stages: [{ id: 'dn-s0', name: 'Erinnerung', days: '10' }, { id: 'dn-s1', name: '1. Mahnung', days: '40' }, { id: 'dn-s2', name: '2. Mahnung', days: '70' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

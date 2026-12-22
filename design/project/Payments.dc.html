@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Zahlungen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Thomas Frei"><span class="sk-avatar" aria-hidden="true">TF</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="BillingRun.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span class="sk-only-desk">Rechnungen</span><span class="sk-only-phone">Rechnung</span></a>
+    <a href="#payments" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 12h.5M17.500 12h.5"/></svg><span class="sk-only-desk">Zahlungen</span><span class="sk-only-phone">Zahlung</span></a>
+    <a href="Dunning.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg><span class="sk-only-desk">Mahnungen</span><span class="sk-only-phone">Mahnung</span></a>
+    <a href="Tariffs.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h8l8 8-8 8-8-8zM8 8h.5"/></svg>Tarife</a>
+    <a href="FinanceExport.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Export</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">TF</span><span><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></span></div>
+
+  <main class="sk-main">
+    <div class="sk-pagehead">
+      <div><h1 class="sk-h1">Zahlungen</h1></div>
+      <div class="sk-actions">
+        <button type="button" class="sk-btn" onClick="{{goCash}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Barzahlung erfassen</button>
+        <button type="button" class="sk-btn sk-btn--primary" onClick="{{goUpload}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M4 20h16"/></svg>Bankdatei hochladen</button>
+      </div>
+    </div>
+    <div class="sk-seg" role="group" aria-label="Ansicht" style="align-self: flex-start">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button type="button" aria-pressed="{{t.on}}" onClick="{{t.pick}}">{{t.name}}</button></sc-for>
+    </div>
+    <sc-if value="{{hasNote}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info sk-strong" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="sk-grow">{{note}}</span></div></sc-if>
+
+    <sc-if value="{{isList}}" hint-placeholder-val="{{ true }}">
+      <sc-if value="{{hasReport}}" hint-placeholder-val="{{ true }}">
+        <section class="sk-card sk-vstack" aria-labelledby="pm-rep">
+          <h2 class="sk-h3" id="pm-rep">Bankdatei vom 02.10.2026</h2>
+          <p class="sk-sm sk-strong sk-num" role="status" style="margin: 0">{{report}}</p>
+          <p class="sk-help sk-num" style="margin: 0">camt.054 · 3 Zahlungen · archiviert</p>
+          <sc-if value="{{hasOpen}}" hint-placeholder-val="{{ true }}"><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{goClear}}">1 Zahlung klären</button></div></sc-if>
+        </section>
+      </sc-if>
+      <section class="sk-vstack" aria-labelledby="pm-list">
+        <h2 class="sk-h3" id="pm-list">Eingänge</h2>
+        <table class="sk-table sk-table--cards">
+          <thead><tr><th scope="col">Von</th><th scope="col">Datum</th><th scope="col">Betrag</th><th scope="col">Zugeordnet</th><th scope="col">Stand</th><th scope="col"><span class="sk-vh">Aktion</span></th></tr></thead>
+          <tbody>
+            <sc-for list="{{payments}}" as="p" hint-placeholder-count="3">
+              <tr>
+                <td data-label="Von"><span>{{p.who}}<br><span class="sk-xs sk-muted" style="font-weight: 400">{{p.text}}</span></span></td>
+                <td data-label="Datum" class="sk-num">{{p.date}}</td>
+                <td data-label="Betrag" class="sk-num" style="white-space: nowrap">{{p.amount}}</td>
+                <td data-label="Zugeordnet"><span>{{p.to}}</span></td>
+                <td data-label="Stand"><span class="sk-stack"><sc-for list="{{p.chips}}" as="c" hint-placeholder-count="1"><span class="sk-chip {{c.cls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.d}}"/></svg>{{c.t}}</span></sc-for></span></td>
+                <td><sc-if value="{{p.manual}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn" onClick="{{storno}}">Storno</button></sc-if></td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isClear}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card sk-vstack" aria-labelledby="pm-clear">
+        <div style="display: flex; align-items: flex-start; gap: 12px">
+          <div class="sk-list-main"><h2 class="sk-h3" id="pm-clear">{{q.title}}</h2><span class="sk-list-meta sk-num">{{q.meta}}</span><span class="sk-cluster"><sc-for list="{{q.chips}}" as="c" hint-placeholder-count="1"><span class="sk-chip {{c.cls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.d}}"/></svg>{{c.t}}</span></sc-for></span></div>
+          <span class="sk-strong sk-num" style="white-space: nowrap">CHF 575.00</span>
+        </div>
+        <div class="sk-field"><label class="sk-label" for="pm-q">Offene Rechnung suchen</label><input class="sk-input" id="pm-q" type="search" autocomplete="off" value=""></div>
+        <ul class="sk-list" aria-label="Offene Rechnungen">
+          <sc-for list="{{q.matches}}" as="m" hint-placeholder-count="2">
+            <li style="flex-wrap: wrap">
+              <span class="sk-list-main" style="flex-basis: 170px"><span class="sk-list-title">{{m.t}}</span><span class="sk-list-meta sk-num">{{m.s}}</span></span>
+              <span class="sk-num sk-strong">{{m.a}}</span>
+              <button type="button" class="sk-btn sk-btn--soft" aria-label="{{m.label}}" onClick="{{assign}}">Zuordnen</button>
+            </li>
+          </sc-for>
+        </ul>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isCash}}" hint-placeholder-val="{{ false }}">
+      <form class="sk-card sk-vstack" aria-labelledby="pm-cash" style="max-width: 640px">
+        <h2 class="sk-h3" id="pm-cash">Barzahlung erfassen</h2>
+        <div class="sk-field"><label class="sk-label" for="pm-who">Schuldner</label><select class="sk-input" id="pm-who" value="reto"><option value="reto">Reto Wyss</option><option value="sandra">Sandra Wyss</option></select></div>
+        <div class="sk-fieldrow">
+          <div class="sk-field"><label class="sk-label" for="pm-date">Datum</label><input class="sk-input sk-num" id="pm-date" type="text" inputmode="numeric" value="15.12.2026"></div>
+          <div class="sk-field"><label class="sk-label" for="pm-amount">Betrag (CHF)</label><input class="sk-input sk-num" id="pm-amount" type="text" inputmode="decimal" value="{{cashAmount}}"></div>
+        </div>
+        <div class="sk-field"><label class="sk-label" for="pm-rem">Bemerkung</label><input class="sk-input" id="pm-rem" type="text" value="Barzahlung Sekretariat"></div>
+        <div class="sk-row sk-row--info" role="status"><span class="sk-grow sk-num">{{cashEffect}}</span></div>
+        <sc-if value="{{cashDouble}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-banner"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div class="sk-grow sk-vstack">
+            <div class="sk-num"><span class="sk-strong">Möglicherweise doppelt erfasst.</span> Für Reto Wyss steht schon eine Zahlung von CHF 575.00 am 15.12.2026.</div>
+            <div class="sk-field"><label class="sk-label" for="pm-reason">Begründung</label><input class="sk-input" id="pm-reason" type="text" autocomplete="off" value="{{reason}}" onChange="{{setReason}}" aria-invalid="{{reasonErr}}"><sc-if value="{{reasonErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error">Bitte eine Begründung angeben.</div></sc-if></div>
+          </div></div>
+        </sc-if>
+        <p class="sk-help" style="margin: 0">Eine gebuchte Zahlung lässt sich nicht ändern, nur stornieren.</p>
+        <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{goList}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{book}}">{{bookLabel}}</button></div>
+      </form>
+    </sc-if>
+
+    <sc-if value="{{isRefund}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card sk-vstack" aria-labelledby="pm-ref" style="max-width: 720px">
+        <div class="sk-cluster"><h2 class="sk-h3" id="pm-ref" style="flex: 1">Auszahlung an Mirjam Keller</h2><sc-for list="{{refundChips}}" as="c" hint-placeholder-count="1"><span class="sk-chip {{c.cls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.d}}"/></svg>{{c.t}}</span></sc-for></div>
+        <dl class="sk-kv">
+          <dt>Beantragt</dt><dd class="sk-num">14.12.2026</dd>
+          <dt>Guthaben</dt><dd class="sk-num">CHF 50.00 aus Rechnung 2026-1041</dd>
+          <dt>Auf Konto</dt><dd class="sk-num">CH93 0076 2011 6238 5295 7 · Mirjam Keller</dd>
+          <sc-if value="{{refundDone}}" hint-placeholder-val="{{ false }}"><dt>Ausbezahlt</dt><dd class="sk-num">CHF 50.00 · freigegeben am 15.12.2026 von Thomas Frei</dd></sc-if>
+        </dl>
+        <sc-if value="{{refundOpen}}" hint-placeholder-val="{{ true }}">
+          <div class="sk-field" style="max-width: 260px"><label class="sk-label" for="pm-pay">Betrag (CHF)</label><input class="sk-input sk-num" id="pm-pay" type="text" inputmode="decimal" value="{{refundAmount}}"></div>
+          <sc-if value="{{refundOver}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-banner"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div class="sk-grow sk-vstack">
+              <div class="sk-num"><span class="sk-strong">Mehr als das Guthaben.</span> Mirjam Keller hat CHF 50.00 gut. Senke den Betrag oder begründe die Auszahlung.</div>
+              <div class="sk-field"><label class="sk-label" for="pm-rr">Begründung</label><input class="sk-input" id="pm-rr" type="text" autocomplete="off" value="{{reason}}" onChange="{{setReason}}" aria-invalid="{{reasonErr}}"><sc-if value="{{reasonErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error">Bitte eine Begründung angeben.</div></sc-if></div>
+            </div></div>
+          </sc-if>
+          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Mirjam Keller wird informiert. Die E-Mail nennt keinen Betrag.</span></div>
+          <div class="sk-field"><label class="sk-label" for="pm-msg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="pm-msg"></textarea></div>
+          <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{approve}}">{{approveLabel}}</button></div>
+          <p class="sk-help" style="margin: 0">Die Freigabe braucht den zweiten Faktor.</p>
+        </sc-if>
+        <sc-if value="{{refundDone}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{noop}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Zahlungsdatei (pain.001)</button><a href="CreditNotePdf.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Auszahlungsbeleg (PDF)</a></div>
+          <p class="sk-help" style="margin: 0">Die Zahlungsdatei lädst du im E-Banking der Schule hoch.</p>
+        </sc-if>
+      </section>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Eingelesen","options":["Eingelesen","Schon eingelesen","Klärung","Unbekannte Referenz","Barzahlung","Doppelt erfasst","Zu viel bezahlt","Gebucht","Storniert","Rückzahlung","Über dem Guthaben","Freigegeben"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { stand: null, note: '', reason: '', reasonErr: false }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const stand = st.stand ?? this.props.stand ?? 'Eingelesen';
+    const ICONS = {"check": "M5 12l5 5 9-10", "x": "M6 6l12 12M18 6L6 18", "warn": "M12 4l9 16H3zM12 10v4M12 17v.5", "clock": "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2", "pause": "M8 5v14M16 5v14", "coin": "M3 7h18v10H3zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 12h.5M17.500 12h.5", "doc": "M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7", "edit": "M4 20l1-4L16 5l3 3L8 19z", "undo": "M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2", "lock": "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"};
+    const chip = (cls, icon, t) => ({ cls: cls ? 'sk-chip--' + cls : '', d: ICONS[icon], t: t });
+    const go = (s, note) => () => this.setState({ stand: s, note: note || '', reason: '', reasonErr: false });
+    const needReason = (next) => () => (st.reason.trim() ? next() : this.setState({ reasonErr: true }));
+    const inList = (...a) => a.includes(stand);
+    const isClear = inList('Klärung', 'Unbekannte Referenz'), isCash = inList('Barzahlung', 'Doppelt erfasst', 'Zu viel bezahlt'), isRefund = inList('Rückzahlung', 'Über dem Guthaben', 'Freigegeben');
+    const isList = !isClear && !isCash && !isRefund;
+    const OK = chip('ok', 'check', 'Rechnung bezahlt'), PART = chip('warn', 'coin', 'Teilweise bezahlt'), MAN = chip('', 'edit', 'Manuell');
+    const P = (who, text, date, amount, to, chips, manual) => ({ who: who, text: text, date: date, amount: amount, to: to, chips: chips, manual: !!manual });
+    const bank = [
+      P('Mirjam Keller', 'BANK-REF-001', '01.10.2026', 'CHF 2’563.00', 'Oktober 2026 · 2026-1012', [OK]),
+      P('Reto Wyss', 'BANK-REF-002', '01.10.2026', 'CHF 345.00', 'Oktober 2026 · 2026-1015, offen CHF 230.00', [PART]),
+      st.assigned ? P('«Schulgeld Mael Oma»', 'BANK-REF-003', '02.10.2026', 'CHF 575.00', 'Oktober 2026 · 2026-1016, Sandra Wyss', [OK])
+        : P('«Schulgeld Mael Oma»', 'BANK-REF-003', '02.10.2026', 'CHF 575.00', 'noch offen', [chip('warn', 'warn', 'Zu klären')])
+    ];
+    const cash = P('Reto Wyss', 'Barzahlung Sekretariat', '15.12.2026', 'CHF 575.00', 'Oktober 2026 · 2026-1015', [MAN, OK], true);
+    const back = [P('Reto Wyss', 'Storno der Barzahlung vom 15.12.2026', '15.12.2026', 'CHF −575.00', 'Oktober 2026 · 2026-1015, wieder offen', [MAN]), P('Reto Wyss', 'Barzahlung Sekretariat', '15.12.2026', 'CHF 575.00', 'Oktober 2026 · 2026-1015', [MAN, chip('', 'undo', 'Storniert')])];
+    const M = (t, s, a) => ({ t: t, s: s, a: a, label: 'Der Rechnung von ' + t + ' zuordnen' });
+    const unknown = stand === 'Unbekannte Referenz';
+    const over = stand === 'Über dem Guthaben', done = stand === 'Freigegeben';
+    const again = stand === 'Schon eingelesen';
+    const cashDone = inList('Gebucht', 'Storniert');
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px',
+      hasNote: !!st.note, note: st.note, noop: () => {},
+      isList: isList, isClear: isClear, isCash: isCash, isRefund: isRefund,
+      tabs: [
+        { name: 'Eingänge', on: isList || isCash, pick: go('Eingelesen') },
+        { name: st.assigned ? 'Zu klären' : 'Zu klären (1)', on: isClear, pick: go('Klärung') },
+        { name: done ? 'Rückzahlungen' : 'Rückzahlungen (1)', on: isRefund, pick: go('Rückzahlung') }
+      ],
+      hasReport: !cashDone, hasOpen: !st.assigned && !again,
+      report: again ? '0 neue Buchungen, 3 Duplikate übersprungen' : '3 neue Buchungen, 0 Duplikate übersprungen',
+      payments: stand === 'Gebucht' ? [cash].concat(bank) : stand === 'Storniert' ? back.concat(bank) : bank,
+      goCash: go('Barzahlung'), goUpload: go('Eingelesen', 'Bankdatei eingelesen.'), goClear: go('Klärung'), goList: go('Eingelesen'),
+      q: unknown
+        ? { title: 'Zahlung von Anna Graf', meta: '02.10.2026 · Referenz 21 00000 00000 00000 20269 99998', chips: [chip('warn', 'warn', 'Referenz passt zu keiner Rechnung')], matches: [M('Reto Wyss', 'Oktober 2026 · 2026-1015', 'CHF 575.00'), M('Sandra Wyss', 'Oktober 2026 · 2026-1016', 'CHF 575.00')] }
+        : { title: '«Schulgeld Mael Oma»', meta: '02.10.2026 · BANK-REF-003', chips: [chip('warn', 'warn', 'Ohne Referenz')], matches: [M('Sandra Wyss', 'Oktober 2026 · 2026-1016', 'CHF 575.00'), M('Reto Wyss', 'Oktober 2026 · 2026-1015', 'CHF 575.00')] },
+      assign: () => this.setState({ stand: 'Eingelesen', assigned: true, note: 'Zahlung zugeordnet.' }),
+      cashAmount: stand === 'Zu viel bezahlt' ? '700.00' : '575.00',
+      cashEffect: stand === 'Zu viel bezahlt' ? 'CHF 575.00 gehen an die Rechnung November 2026 (2026-1035). CHF 125.00 werden Guthaben.'
+        : stand === 'Doppelt erfasst' ? 'Geht an die älteste offene Rechnung: November 2026 (2026-1035), CHF 575.00.' : 'Geht an die älteste offene Rechnung: Oktober 2026 (2026-1015), CHF 575.00.',
+      cashDouble: stand === 'Doppelt erfasst', bookLabel: stand === 'Doppelt erfasst' ? 'Trotzdem buchen' : 'Zahlung buchen',
+      book: stand === 'Doppelt erfasst' ? needReason(go('Gebucht', 'Zahlung gebucht.')) : go('Gebucht', 'Zahlung gebucht.'),
+      storno: go('Storniert', 'Zahlung storniert. Die Rechnung ist wieder offen.'),
+      reason: st.reason, reasonErr: st.reasonErr, setReason: (e) => this.setState({ reason: e.target.value, reasonErr: false }),
+      refundChips: [done ? chip('ok', 'check', 'Freigegeben') : chip('warn', 'clock', 'Wartet auf Freigabe')],
+      refundOpen: !done, refundDone: done, refundOver: over, refundAmount: over ? '80.00' : '50.00',
+      approveLabel: over ? 'Trotzdem freigeben' : 'Auszahlung freigeben',
+      approve: over ? needReason(go('Freigegeben', 'Auszahlung freigegeben.')) : go('Freigegeben', 'Auszahlung freigegeben.')
+    };
+  }
+}
+</script>
+</body>
+</html>

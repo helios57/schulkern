@@ -97,8 +97,8 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | 1:1 threads | ◐ | – | ◐ (OS) | ◐ | ◐ delegated | ◐ admin topics | – | ◐ on duty | ◐ on duty | ◐ finance topics | ✓ | – | – | – |
 | Conference booking | ◐ | – | – | ◐ publish | – | ✓ | – | – | – | – | ✓ | – | – | – |
 | Emergency broadcast / evacuation | R ack | R ack | R ack | ◐ headcount | ◐ headcount | ✓ call list | R ack | ◐ route | ◐ headcount | R ack | ✓ start | – | – | – |
-| Invoices, QR-bills, payments | ◐ billing flag | – | – | – | – | – | – | – | – | ✓ | R | – | ◐ deposit | – |
-| Tariffs, contracts, bank import, manual payments, refunds, finance reports, opening balances | – | – | – | – | – | – | – | – | – | ✓ | R | – | – | – |
+| Invoices, QR-bills, payments | ◐ billing flag | – | – | ◐ own staff meals | – | – | – | – | – | ✓ | R | – | ◐ deposit | – |
+| Tariffs, contracts, billing runs, finance settings (creditor, accounts, payment term, dunning days, account mapping), bank import, manual payments, refunds, dunning, statements, finance reports, opening balances, accounting export (the school admin reads and downloads a batch, she creates none) | – | – | – | – | – | – | – | – | – | ✓ | R | – | – | – |
 | Finance settings (end of the fiscal year, age limit of the childcare certificate, income bands) and the care share on a contract | – | – | – | – | – | – | – | – | – | ✓ | R | – | – | – |
 | Income declaration, its tax assessment and the level set from it (`REQ-CUST-FIN-014`; the reduced amount on the contract is visible without its reason) | ◐ own declaration (never the other debtor's) | – | – | – | – | – | – | – | – | ✓ step-up to set the level | – | – | – | – |
 | Childcare cost certificate (`REQ-CUST-FIN-016`) | ◐ own children, with `billing` | – | – | – | – | – | – | – | – | ✓ | R | – | – | – |
@@ -146,7 +146,7 @@ Only the owner (and always the school admin, who sees every request in the offic
 | Past-date absence, bus capacity | Secretary |
 | Registration deadline of an event | The event's author (teacher or office) |
 | Care capacity, lead time and cutoff | Care (`UP-07`) |
-| *Kulanz* waiver, refund above the balance, debtor without an accepted share | Finance |
+| *Kulanz* waiver, refund above the balance, debtor without an accepted share, a contract amount set by hand, a payment that may be entered twice, an accounting export with a charge type without an account | Finance |
 | Approving a payroll run with warnings (no IBAN, an hourly person without hours, no AHV number, the BVG entry threshold reached without a BVG deduction, a birth year that contradicts the AHV status, a *Taggeld* line without daily sickness benefit insurance) | School admin |
 
 A teacher decides or overrides only as coach of the student, as teacher of the offering or as author of the event; any other teacher gets `PERMISSION_DENIED`, and their request goes to that owner. A teacher's request to cancel an own offering that has enrolments goes to the school admin; changing it (time, room, teachers, places) is the teacher's own right, also with enrolments.
@@ -237,9 +237,9 @@ Every change, decision, cancellation or override that affects other people write
 | Conference slot changed or cancelled by the teacher / booked or cancelled by a guardian | The guardians booked / the teacher |
 | Event changed or cancelled | The registered families |
 | Invoice, credit note, dunning stage, statement of account, payment plan, refund, address confirmed | Guardians with `billing` of that debtor share only (a staff member who is the debtor of her staff meals: herself); a statement sent by email with the PDF attached goes to each of them |
-| Manual payment entered; carry-over at the year change | Live only (the family's finance view follows; the next invoice or statement shows it) |
+| Manual payment entered or reversed; bank file imported; dunning hold set or lifted; finance settings changed; carry-over at the year change | Live only (the family's finance view follows; the next invoice or statement shows it) |
 | Opening balances or meal subscriptions imported | Nobody (the office reads the import report, like a roster sync) |
-| A contract's monthly amount or its first or last billed month set by finance | Guardians with `billing` of that contract |
+| A contract's monthly amount, its shares or its first or last billed month set by finance; a tariff's amount or billable months changed | Guardians with `billing` of that contract |
 | Income declaration submitted (`REQ-CUST-FIN-014`) | Finance: to-do list live and a notice; nobody else |
 | Level set from an income declaration (`REQ-CUST-FIN-014`) | The declaring guardian only, without the income; the other debtor is not told and sees nothing of it |
 | Finance settings or the care share on a contract changed | Nobody (audit row) |

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Schuldner</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Thomas Frei"><span class="sk-avatar" aria-hidden="true">TF</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="#billingrun" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span class="sk-only-desk">Rechnungen</span><span class="sk-only-phone">Rechnung</span></a>
+    <a href="Payments.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 12h.5M17.500 12h.5"/></svg><span class="sk-only-desk">Zahlungen</span><span class="sk-only-phone">Zahlung</span></a>
+    <a href="Dunning.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg><span class="sk-only-desk">Mahnungen</span><span class="sk-only-phone">Mahnung</span></a>
+    <a href="Tariffs.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h8l8 8-8 8-8-8zM8 8h.5"/></svg>Tarife</a>
+    <a href="FinanceExport.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Export</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">TF</span><span><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></span></div>
+
+  <main class="sk-main">
+    <div class="sk-pagehead">
+      <div>
+        <div class="sk-over">Schuljahr 2026/27</div>
+        <h1 class="sk-h1">Rechnungen</h1>
+      </div>
+      <nav class="sk-seg" aria-label="Bereich Rechnungen">
+        <a href="BillingRun.dc.html">Abrechnung</a>
+        <a href="Debtor.dc.html" aria-current="page">Schuldner</a>
+      </nav>
+    </div>
+    <sc-if value="{{hasNote}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info sk-strong" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="sk-grow">{{note}}</span></div></sc-if>
+    <div class="sk-actions"><a href="OpeningImport.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M4 20h16"/></svg>Offene Posten übernehmen</a></div>
+
+    <div class="sk-split">
+      <section class="sk-from-desk" aria-label="Schuldner"><div class="sk-vstack">
+        <div class="sk-field"><label class="sk-label" for="db-q">Schuldner suchen</label><input class="sk-input" id="db-q" type="search" autocomplete="off" value=""></div>
+        <div class="sk-list">
+          <sc-for list="{{debtors}}" as="d" hint-placeholder-count="6">
+            <a href="#schuldner" onClick="{{d.pick}}" data-unread="{{d.on}}"><span class="sk-list-main"><span class="sk-list-title">{{d.name}}</span><span class="sk-list-meta">{{d.kids}}</span></span><span class="sk-num sk-sm">{{d.open}}</span></a>
+          </sc-for>
+        </div>
+      </div></section>
+
+      <div class="sk-vstack">
+        <button type="button" class="sk-btn sk-btn--ghost sk-btn--flush sk-below-desk" style="align-self: flex-start" onClick="{{noop}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Alle Schuldner</button>
+        <section class="sk-card sk-vstack" aria-labelledby="db-name">
+          <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px">
+            <div class="sk-list-main" style="flex-basis: 200px"><h2 class="sk-h2" id="db-name">{{p.name}}</h2><span class="sk-sm sk-muted">{{p.sub}}</span></div>
+            <div><span class="sk-over">Offen</span><br><span class="sk-stat-value sk-num">{{p.open}}</span></div>
+          </div>
+          <dl class="sk-kv">
+            <dt>Adresse</dt><dd>{{p.address}}</dd>
+            <dt>Sprache</dt><dd>Deutsch</dd>
+            <dt>Wird informiert</dt><dd>{{p.told}}</dd>
+            <dt>Externe Nummer</dt><dd class="sk-num">{{p.ext}}</dd>
+          </dl>
+          <div class="sk-actions"><a href="StatementPdf.dc.html" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Kontoauszug (PDF)</a></div>
+        </section>
+
+        <sc-if value="{{isSal}}" hint-placeholder-val="{{ true }}">
+          <section class="sk-card sk-vstack" aria-labelledby="db-sal">
+            <h2 class="sk-h3" id="db-sal">Angaben</h2>
+            <div class="sk-field"><label class="sk-label" for="db-s">Anrede in Briefen</label><input class="sk-input" id="db-s" type="text" autocomplete="off" value="{{salutation}}" onChange="{{setSal}}"><div class="sk-help">Vorschlag: Sehr geehrte Familie Odermatt</div></div>
+            <div class="sk-field"><label class="sk-label" for="db-x">Externe Nummer (freiwillig)</label><input class="sk-input" id="db-x" type="text" autocomplete="off" value="E-2104"><div class="sk-help">Nummer des Schuldners im alten System. Sie ordnet übernommene offene Posten zu.</div></div>
+            <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{saveSal}}">Angaben speichern</button></div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{isForm}}" hint-placeholder-val="{{ false }}">
+          <section class="sk-card sk-vstack" aria-labelledby="db-cn">
+            <h2 class="sk-h3" id="db-cn">Rechnung 2026-1021 korrigieren</h2>
+            <div class="sk-seg" role="group" aria-label="Art der Korrektur" style="align-self: flex-start"><button type="button" aria-pressed="{{part}}" onClick="{{pickPart}}">Gutschrift</button><button type="button" aria-pressed="{{full}}" onClick="{{pickFull}}">Storno (ganzer Betrag)</button></div>
+            <div class="sk-field" style="max-width: 260px"><label class="sk-label" for="db-a">Betrag (CHF)</label><input class="sk-input sk-num" id="db-a" type="text" inputmode="decimal" value="{{cnAmount}}" readonly="{{full}}"></div>
+            <div class="sk-field"><label class="sk-label" for="db-r">Grund</label><input class="sk-input" id="db-r" type="text" value="Einen Tag früher heimgekehrt"><div class="sk-help">Steht auf dem Beleg.</div></div>
+            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Mirjam Keller wird informiert. Die E-Mail nennt keinen Betrag.</span></div>
+            <div class="sk-field"><label class="sk-label" for="db-m">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="db-m"></textarea></div>
+            <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{issue}}">{{issueLabel}}</button></div>
+          </section>
+        </sc-if>
+
+        <section class="sk-vstack" aria-labelledby="db-led">
+          <h2 class="sk-h3" id="db-led">Konto</h2>
+          <ul class="sk-list">
+            <sc-for list="{{p.ledger}}" as="l" hint-placeholder-count="4">
+              <li style="display: block; padding: 10px 12px">
+                <div style="display: flex; align-items: flex-start; gap: 12px">
+                  <span class="sk-list-main"><span class="sk-list-title">{{l.t}}</span><span class="sk-list-meta sk-num">{{l.s}}</span><span class="sk-cluster"><sc-for list="{{l.chips}}" as="c" hint-placeholder-count="1"><span class="sk-chip {{c.cls}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.d}}"/></svg>{{c.t}}</span></sc-for></span></span>
+                  <span class="sk-num sk-strong" style="white-space: nowrap">{{l.a}}</span>
+                </div>
+                <sc-if value="{{l.opening}}" hint-placeholder-val="{{ false }}">
+                  <div class="sk-vstack" style="margin-top: 10px"><p class="sk-help" style="margin: 0">Übernommen aus dem alten System. Korrigiert wird mit einer Gutschrift.</p><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{toPart}}">Gutschrift</button></div></div>
+                </sc-if>
+                <sc-if value="{{l.open}}" hint-placeholder-val="{{ false }}">
+                  <div class="sk-vstack" style="margin-top: 10px">
+                    <p class="sk-help" style="margin: 0; overflow-wrap: anywhere">{{l.hash}}</p>
+                    <div class="sk-actions"><a href="{{l.pdf}}" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF</a><sc-if value="{{l.fix}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn" onClick="{{toPart}}">Gutschrift</button><button type="button" class="sk-btn" onClick="{{toFull}}">Storno</button></sc-if></div>
+                    <sc-if value="{{l.fix}}" hint-placeholder-val="{{ false }}"><p class="sk-help" style="margin: 0">Ausgestellte Rechnungen kann niemand ändern oder löschen. Korrigiert wird mit einer Gutschrift oder einem Storno.</p></sc-if>
+                  </div>
+                </sc-if>
+              </li>
+            </sc-for>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Anrede","options":["Anrede","Konto","Gutschrift","Gutschrift ausgestellt","Eröffnungssaldo","Eröffnungssaldo Guthaben","Eröffnungssaldo korrigiert"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1460}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { stand: null, note: '', full: false, sal: null }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const stand = st.stand ?? this.props.stand ?? 'Anrede';
+    const ICONS = {"check": "M5 12l5 5 9-10", "x": "M6 6l12 12M18 6L6 18", "warn": "M12 4l9 16H3zM12 10v4M12 17v.5", "clock": "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2", "pause": "M8 5v14M16 5v14", "coin": "M3 7h18v10H3zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 12h.5M17.500 12h.5", "doc": "M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7", "edit": "M4 20l1-4L16 5l3 3L8 19z", "undo": "M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2", "lock": "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"};
+    const chip = (cls, icon, t) => ({ cls: cls ? 'sk-chip--' + cls : '', d: ICONS[icon], t: t });
+    const go = (s, note, more) => () => this.setState(Object.assign({ stand: s, note: note || '' }, more || {}));
+    const done = stand === 'Gutschrift ausgestellt';
+    const OPEN = chip('', 'clock', 'Offen'), PAID = chip('ok', 'check', 'Bezahlt'), REM = chip('warn', 'warn', 'Erinnerung');
+    const E = (t, s, a, chips, x) => Object.assign({ t: t, s: s, a: a, chips: chips || [], opening: false, open: false, fix: false, hash: '', pdf: 'QrBillPdf.dc.html' }, x || {});
+    const oder = {
+      name: 'Petra und Marc Odermatt', sub: 'Finn Odermatt', open: 'CHF 2’530.00', address: 'Dorfstrasse 5, 3000 Spielhausen', told: 'Petra Odermatt, Marc Odermatt',
+      ledger: [E('Schulgeld Dezember 2026', '2026-1054 · zahlbar bis 01.12.2026', 'CHF 1’265.00', [OPEN]), E('Schulgeld November 2026', '2026-1034 · zahlbar bis 15.11.2026', 'CHF 1’265.00', [REM]), E('Zahlung', '29.09.2026', 'CHF −1’265.00'), E('Schulgeld Oktober 2026', '2026-1014 · zahlbar bis 01.10.2026', 'CHF 1’265.00', [PAID])]
+    };
+    const camp = E('Herbstlager, Leo', '2026-1021 · zahlbar bis 31.10.2026', 'CHF 180.00', [OPEN], { open: true, fix: true, hash: 'Archiviert am 01.10.2026 · SHA-256 7c41 e09b 52d8 … 90fa' });
+    const amount = st.full ? '180.00' : '45.00', left = st.full ? 'CHF 0.00' : 'CHF 135.00';
+    const keller = {
+      name: 'Mirjam Keller', sub: 'Nora Keller, Leo Keller', open: done ? left : 'CHF 180.00', address: 'Seefeldstrasse 42, 8008 Zürich', told: 'Mirjam Keller',
+      ledger: (done ? [E((st.full ? 'Storno' : 'Gutschrift') + ' zu 2026-1021', '2026-G003 · 08.10.2026', 'CHF −' + amount, [], { open: true, hash: 'Archiviert am 08.10.2026 · SHA-256 1b8d 77c2 a4e6 … 3d05', pdf: 'CreditNotePdf.dc.html' })] : []).concat([camp, E('Zahlung', '01.10.2026', 'CHF −2’563.00'), E('Oktober 2026', '2026-1012 · zahlbar bis 01.10.2026', 'CHF 2’563.00', [PAID])])
+    };
+    const EB = chip('primary', 'doc', 'Eröffnungssaldo'), fixed = stand === 'Eröffnungssaldo korrigiert';
+    const opening = {
+      name: 'Petra und Marc Odermatt', sub: 'Finn Odermatt', open: fixed ? 'CHF 1’200.00' : 'CHF 1’265.00', address: 'Dorfstrasse 5, 3000 Spielhausen', told: 'Petra Odermatt, Marc Odermatt',
+      ledger: (fixed ? [E('Gutschrift zu Schulgeld Oktober', '2026-G004 · 24.11.2026', 'CHF −65.00', [], { open: true, hash: 'Archiviert am 24.11.2026 · SHA-256 c05e 1f3a 88b7 … 42d9', pdf: 'CreditNotePdf.dc.html' })] : []).concat([
+        E('Schulgeld November', 'November 2026 · bezahlt am 20.11.2026', 'CHF 1’265.00', [EB, PAID]), E('Schulgeld Oktober', fixed ? 'Oktober 2026 · offen CHF 1’200.00' : 'Oktober 2026 · fällig seit 23.11.2026', 'CHF 1’265.00', [EB, OPEN], { opening: true })])
+    };
+    const graf = { name: 'Anna Graf', sub: 'Lina Graf', open: 'CHF −40.00', address: 'Kirchgasse 9, 3000 Spielhausen', told: 'Anna Graf', ledger: [E('Guthaben Mittagstisch', 'November 2026', 'CHF −40.00', [EB, chip('ok', 'check', 'Guthaben')])] };
+    const p = stand === 'Anrede' ? oder : stand === 'Eröffnungssaldo Guthaben' ? graf : stand.startsWith('Eröffnungssaldo') ? opening : keller;
+    const D = (name, kids, open, s) => ({ name: name, kids: kids, open: open, on: p.name === name ? 'true' : 'false', pick: go(s) });
+    p.ext = { 'Petra und Marc Odermatt': 'E-2104', 'Anna Graf': 'E-2077' }[p.name] || 'keine';
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1460px',
+      hasNote: !!st.note, note: st.note, noop: () => {}, p: p,
+      debtors: [D('Anna Graf', 'Lina', '0.00', 'Konto'), D('Mirjam Keller', 'Nora, Leo', keller.open.slice(4), 'Konto'), D('Lukas Meier', 'Mia, Personalessen', '0.00', 'Konto'), D('Petra und Marc Odermatt', 'Finn', '2’530.00', 'Anrede'), D('Reto Wyss', 'Mael', '575.00', 'Konto'), D('Sandra Wyss', 'Mael', '575.00', 'Konto')],
+      isSal: stand === 'Anrede', salutation: st.sal ?? 'Liebe Familie Odermatt', setSal: (e) => this.setState({ sal: e.target.value }), saveSal: () => this.setState({ note: 'Angaben gespeichert.' }),
+      isForm: stand === 'Gutschrift', part: !st.full, full: st.full, pickPart: () => this.setState({ full: false }), pickFull: () => this.setState({ full: true }),
+      toPart: go('Gutschrift', '', { full: false }), toFull: go('Gutschrift', '', { full: true }), cancel: go('Konto'), cnAmount: amount,
+      issueLabel: st.full ? 'Storno ausstellen' : 'Gutschrift ausstellen', issue: go('Gutschrift ausgestellt', st.full ? 'Storno ausgestellt.' : 'Gutschrift ausgestellt.')
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1092,6 +1092,149 @@
       "h": 844,
       "title": "Pairing screen on the device (phone)",
       "is_interactive": true
+    },
+    "BillingRun.dc.html": {
+      "x": 0,
+      "y": 41703,
+      "w": 1280,
+      "h": 1460,
+      "title": "Billing of a month",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "BillingRunPhone.dc.html": {
+      "x": 1360,
+      "y": 41703,
+      "w": 390,
+      "h": 844,
+      "title": "Billing of a month (phone)",
+      "is_interactive": true
+    },
+    "Debtor.dc.html": {
+      "x": 1950,
+      "y": 41703,
+      "w": 1280,
+      "h": 1460,
+      "title": "Debtor account",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "DebtorPhone.dc.html": {
+      "x": 3310,
+      "y": 41703,
+      "w": 390,
+      "h": 844,
+      "title": "Debtor account (phone)",
+      "is_interactive": true
+    },
+    "Payments.dc.html": {
+      "x": 3900,
+      "y": 41703,
+      "w": 1280,
+      "h": 900,
+      "title": "Payments",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PaymentsPhone.dc.html": {
+      "x": 5260,
+      "y": 41703,
+      "w": 390,
+      "h": 844,
+      "title": "Payments (phone)",
+      "is_interactive": true
+    },
+    "Dunning.dc.html": {
+      "x": 5850,
+      "y": 41703,
+      "w": 1280,
+      "h": 1140,
+      "title": "Dunning and statements",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "DunningPhone.dc.html": {
+      "x": 7210,
+      "y": 41703,
+      "w": 390,
+      "h": 844,
+      "title": "Dunning and statements (phone)",
+      "is_interactive": true
+    },
+    "Tariffs.dc.html": {
+      "x": 0,
+      "y": 43323,
+      "w": 1280,
+      "h": 1540,
+      "title": "Tariffs, contracts, billing details",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "TariffsPhone.dc.html": {
+      "x": 1360,
+      "y": 43323,
+      "w": 390,
+      "h": 844,
+      "title": "Tariffs, contracts, billing details (phone)",
+      "is_interactive": true
+    },
+    "FinanceExport.dc.html": {
+      "x": 1950,
+      "y": 43323,
+      "w": 1280,
+      "h": 1690,
+      "title": "Accounting export",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "FinanceExportPhone.dc.html": {
+      "x": 3310,
+      "y": 43323,
+      "w": 390,
+      "h": 844,
+      "title": "Accounting export (phone)",
+      "is_interactive": true
+    },
+    "FamilyFinance.dc.html": {
+      "x": 3900,
+      "y": 43323,
+      "w": 1280,
+      "h": 1320,
+      "title": "Family: invoices",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "FamilyFinancePhone.dc.html": {
+      "x": 5260,
+      "y": 43323,
+      "w": 390,
+      "h": 844,
+      "title": "Family: invoices (phone)",
+      "is_interactive": true
+    },
+    "QrBillPdf.dc.html": {
+      "x": 5850,
+      "y": 43323,
+      "w": 794,
+      "h": 1123,
+      "title": "PDF: invoice with QR-bill (A4)",
+      "paper": "a4"
+    },
+    "CreditNotePdf.dc.html": {
+      "x": 0,
+      "y": 45173,
+      "w": 794,
+      "h": 1123,
+      "title": "PDF: credit note, storno, payout (A4)",
+      "paper": "a4"
+    },
+    "StatementPdf.dc.html": {
+      "x": 1074,
+      "y": 45173,
+      "w": 794,
+      "h": 1123,
+      "title": "PDF: statement and dunning letter (A4)",
+      "paper": "a4"
     }
   },
   "order": [
@@ -1223,7 +1366,24 @@
     "Devices.dc.html",
     "DevicesPhone.dc.html",
     "DevicePairing.dc.html",
-    "DevicePairingPhone.dc.html"
+    "DevicePairingPhone.dc.html",
+    "BillingRun.dc.html",
+    "BillingRunPhone.dc.html",
+    "Debtor.dc.html",
+    "DebtorPhone.dc.html",
+    "Payments.dc.html",
+    "PaymentsPhone.dc.html",
+    "Dunning.dc.html",
+    "DunningPhone.dc.html",
+    "Tariffs.dc.html",
+    "TariffsPhone.dc.html",
+    "FinanceExport.dc.html",
+    "FinanceExportPhone.dc.html",
+    "FamilyFinance.dc.html",
+    "FamilyFinancePhone.dc.html",
+    "QrBillPdf.dc.html",
+    "CreditNotePdf.dc.html",
+    "StatementPdf.dc.html"
   ],
   "notes": {
     "t1": {
@@ -1288,6 +1448,13 @@
       "text": "Lunch: subscriptions, kitchen, shared devices",
       "kind": "title1",
       "maxW": 7344
+    },
+    "t10": {
+      "x": 0,
+      "y": 41403,
+      "text": "Finance: invoices, payments, dunning",
+      "kind": "title1",
+      "maxW": 7600
     }
   },
   "designSystems": []

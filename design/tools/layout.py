@@ -42,6 +42,10 @@ SECTIONS = [
     ('Lunch: subscriptions, kitchen, shared devices', [
         ('MealSubscription', 'Lunch subscription'), ('Kitchen', 'Kitchen view (tablet)'), ('MenuPlan', 'Weekly menu'), ('StaffMeals', 'Staff and guest meals'),
         ('MealImport', 'Import of the subscriptions (CSV)'), ('Devices', 'Shared devices'), ('DevicePairing', 'Pairing screen on the device')]),
+    ('Finance: invoices, payments, dunning', [
+        ('BillingRun', 'Billing of a month'), ('Debtor', 'Debtor account'), ('Payments', 'Payments'), ('Dunning', 'Dunning and statements'),
+        ('Tariffs', 'Tariffs, contracts, billing details'), ('FinanceExport', 'Accounting export'), ('FamilyFinance', 'Family: invoices'),
+        ('QrBillPdf', 'PDF: invoice with QR-bill (A4)'), ('CreditNotePdf', 'PDF: credit note, storno, payout (A4)'), ('StatementPdf', 'PDF: statement and dunning letter (A4)')]),
 ]
 PAIRS_PER_ROW = 4
 A4 = (794, 1123)  # fixed PDF pages: no expand, marked as A4 paper
