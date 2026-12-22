@@ -1,7 +1,7 @@
 # Numbers of the last accepted slice, written by ci/profile.sh --write-baseline (orchestrator only).
 # Later slices compare against them (AGENTS.md §10 "Profile every slice").
 metric	value	unit	detail
-binary_bytes	43413664	bytes	release binary, CGO_ENABLED=0 -trimpath -s -w
+binary_bytes	43413664	bytes	release binary, built by ci/release-build.sh
 bundle_initial_gzip_bytes	92720	bytes	initial JS + CSS + one locale
 idle_rss_bytes	33423360	bytes	median of 181 server processes right after start
 idle_rss_max_bytes	36962304	bytes	largest of them

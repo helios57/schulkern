@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: the release binary is a quarter smaller
+
+It holds the web assets and the API documents only packed, and links no template package: 36.0 instead of 48.8 MB.
+
 ## 2026-12-22: a page belongs to one account
 
 Two people who use one browser in turn never act on each other's account: every request of a page names its account, the server refuses one that does not fit the cookies, and the page is loaded anew and says who is signed in now. Signing out closes every tab of the person in that browser. A page that was open before the update stays signed in and can sign out; whoever is in the middle of a sign-in, or saves a password, a passkey or a file on such a page, sees *Das hat nicht geklappt* and loads the page once.

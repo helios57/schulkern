@@ -3,6 +3,7 @@
 #   - it holds exactly the release binary /schulkern, the CA bundle and the empty /tmp (FROM scratch:
 #     no shell, no schulkern-e2e, nothing else);
 #   - the binary has no test build in it and no profiling endpoint;
+#   - the binary is built like the one the other gates judge (ci/check-release-build.sh);
 #   - the user is numeric and not root;
 #   - the files together are smaller than the budget (ci/budgets.json imageBytes).
 #
@@ -41,6 +42,7 @@ if grep -a -q -E 'SCHULKERN_E2E_NOW|SCHULKERN_TEST_DB_URL|/debug/pprof|net/http/
   echo "image: the binary carries the test build or a profiling endpoint ($(grep -a -o -E 'SCHULKERN_E2E_NOW|SCHULKERN_TEST_DB_URL|/debug/pprof|net/http/pprof|schulkern-e2e' "$work/root/schulkern" | sort -u | tr '\n' ' '))"
   bad=1
 fi
+sh "$(dirname "$0")/check-release-build.sh" "$work/root/schulkern" || bad=1
 
 case "$user" in
   '' | 0 | 0:* | root | root:*)

@@ -1271,6 +1271,8 @@ export const now = Date.now;
 // Not the clock: a conversion and a duration.
 export const fixed = new Date('2027-01-11T07:00:00Z').getTime() + new Date(0).getTime();
 export const took = performance.now();
+export const asked = fetch('/auth/session');
+export const again = window.fetch('/auth/session');
 EOF
 echo '<p>{{ $any(this).nothing }}</p>' > "$PLANTED_FRONTEND/planted.html"
 (cd "$ROOT/frontend" && npx eslint --no-warn-ignored src/app/selftest-planted) > "$TMP/eslint.txt" 2>&1
@@ -1281,20 +1283,22 @@ casts=$(grep -c 'No cast to I18nKey' "$TMP/eslint.txt")
 anys=$(grep -c 'template/no-any' "$TMP/eslint.txt")
 waits=$(grep -c 'No fixed waits in a spec' "$TMP/eslint.txt")
 clocks=$(grep -c 'No browser clock' "$TMP/eslint.txt")
+fetches=$(grep -c 'through PageOwner.fetch' "$TMP/eslint.txt")
 # Tests that do not run: seven member calls, const { skip } = it (declarator and key), const later = describe.
 # Fixed waits in a spec: setTimeout, globalThis.setInterval, window.setTimeout (lines 18 to 20); fake
 # timers and the clock are fine in a spec (lines 22 to 26).
 # The browser clock outside specs: new Date(), Date.now(), Date(), new globalThis.Date(),
 # window.Date.now(), an alias of Date, a reference to Date.now (planted.ts lines 6 to 12); a
 # conversion and performance.now() are fine (lines 14 and 15).
-if [ "$lint_rc" -eq 0 ] || [ "$not_run" -ne 10 ] || [ "$casts" -ne 2 ] || [ "$anys" -ne 1 ] || [ "$waits" -ne 3 ] || [ "$clocks" -ne 7 ] ||
+# A request past PageOwner.fetch, which says whose page asks: fetch and window.fetch (lines 16 and 17).
+if [ "$lint_rc" -eq 0 ] || [ "$not_run" -ne 10 ] || [ "$casts" -ne 2 ] || [ "$anys" -ne 1 ] || [ "$waits" -ne 3 ] || [ "$clocks" -ne 7 ] || [ "$fetches" -ne 2 ] ||
   grep -qE "^ +(1[345]|2[2-6]):" "$TMP/eslint.txt"; then
-  echo "selftest: NOT CAUGHT: frontend lint rules: exit $lint_rc, $not_run of 10 skipped or focused tests, $casts of 2 casts to I18nKey, $anys of 1 \$any() in a template, $waits of 3 fixed waits in a spec, $clocks of 7 uses of the browser clock, or an allowed line was reported (a plain describe/it, fake timers, a conversion, performance.now()):"
+  echo "selftest: NOT CAUGHT: frontend lint rules: exit $lint_rc, $not_run of 10 skipped or focused tests, $casts of 2 casts to I18nKey, $anys of 1 \$any() in a template, $waits of 3 fixed waits in a spec, $clocks of 7 uses of the browser clock, $fetches of 2 requests past PageOwner.fetch, or an allowed line was reported (a plain describe/it, fake timers, a conversion, performance.now()):"
   cat "$TMP/eslint.txt"
   bad=1
 else
-  caught=$((caught + 23))
-  echo "selftest: caught: frontend lint: it.skip, it.todo, describe.skip, it.only, xit, it.skipIf, it.fails, destructuring and aliasing of it and describe, two casts to I18nKey, \$any() in a template, setTimeout and setInterval in a spec (also through globalThis and window), new Date(), Date.now(), Date(), an alias of Date and a reference to Date.now outside specs"
+  caught=$((caught + 25))
+  echo "selftest: caught: frontend lint: it.skip, it.todo, describe.skip, it.only, xit, it.skipIf, it.fails, destructuring and aliasing of it and describe, two casts to I18nKey, \$any() in a template, setTimeout and setInterval in a spec (also through globalThis and window), new Date(), Date.now(), Date(), an alias of Date and a reference to Date.now outside specs, fetch and window.fetch"
 fi
 
 # The same rules pass what slice K2 writes, untouched: the login page and the RPC service of
@@ -1782,19 +1786,34 @@ image_tar() { # image_tar <dir> <tar>: the tree as a tar, with Docker's own entr
 }
 IMG="$TMP/image"
 mkdir -p "$IMG"
-printf 'static binary' > "$IMG/schulkern"
+printf 'static binary\nbuild\t-tags=grpcnotrace\nbuild\t-trimpath=true\nbuild\tCGO_ENABLED=0\n' > "$TMP/image-binary"
+cp "$TMP/image-binary" "$IMG/schulkern"
 printf 'certificates' > "$IMG/etc-ca"
 mkdir -p "$IMG/etc/ssl/certs" && mv "$IMG/etc-ca" "$IMG/etc/ssl/certs/ca-certificates.crt"
 image_tar "$IMG" "$TMP/image.tar"
 must_pass "image check on the release file system" sh "$T/ci/check-image.sh" "$TMP/image.tar" 65532:65532 1000
 must_fail "image: the test build in the image" 'image: it holds the test build schulkern-e2e' sh -c "cp '$IMG/schulkern' '$IMG/schulkern-e2e' && (cd '$IMG' && tar -cf '$TMP/image-e2e.tar' .) && rm '$IMG/schulkern-e2e' && sh '$T/ci/check-image.sh' '$TMP/image-e2e.tar' 65532:65532 1000"
 must_fail "image: a shell in the image" 'it must hold exactly /schulkern, the CA bundle and /tmp' sh -c "mkdir -p '$IMG/bin' && : > '$IMG/bin/sh' && (cd '$IMG' && tar -cf '$TMP/image-sh.tar' .) && rm -r '$IMG/bin' && sh '$T/ci/check-image.sh' '$TMP/image-sh.tar' 65532:65532 1000"
-must_fail "image: a profiling endpoint in the binary" 'carries the test build or a profiling endpoint \(/debug/pprof' sh -c "printf 'x /debug/pprof/ y' > '$IMG/schulkern' && (cd '$IMG' && tar -cf '$TMP/image-pprof.tar' .) && printf 'static binary' > '$IMG/schulkern' && sh '$T/ci/check-image.sh' '$TMP/image-pprof.tar' 65532:65532 1000"
-must_fail "image: the test build's strings in the binary" 'carries the test build or a profiling endpoint \(SCHULKERN_E2E_NOW' sh -c "printf 'SCHULKERN_E2E_NOW' > '$IMG/schulkern' && (cd '$IMG' && tar -cf '$TMP/image-strings.tar' .) && printf 'static binary' > '$IMG/schulkern' && sh '$T/ci/check-image.sh' '$TMP/image-strings.tar' 65532:65532 1000"
+must_fail "image: a profiling endpoint in the binary" 'carries the test build or a profiling endpoint \(/debug/pprof' sh -c "printf 'x /debug/pprof/ y' > '$IMG/schulkern' && (cd '$IMG' && tar -cf '$TMP/image-pprof.tar' .) && cp '$TMP/image-binary' '$IMG/schulkern' && sh '$T/ci/check-image.sh' '$TMP/image-pprof.tar' 65532:65532 1000"
+must_fail "image: the test build's strings in the binary" 'carries the test build or a profiling endpoint \(SCHULKERN_E2E_NOW' sh -c "printf 'SCHULKERN_E2E_NOW' > '$IMG/schulkern' && (cd '$IMG' && tar -cf '$TMP/image-strings.tar' .) && cp '$TMP/image-binary' '$IMG/schulkern' && sh '$T/ci/check-image.sh' '$TMP/image-strings.tar' 65532:65532 1000"
+# image_with <text to add to the binary> [sed script]: checks an image whose binary has the text in it, or lost what the script deletes.
+image_with() {
+  { sed -e "${2:-}" "$TMP/image-binary"; printf '%s\n' "$1"; } > "$IMG/schulkern"
+  (cd "$IMG" && tar -cf "$TMP/image-with.tar" .)
+  cp "$TMP/image-binary" "$IMG/schulkern"
+  sh "$T/ci/check-image.sh" "$TMP/image-with.tar" 65532:65532 1000
+}
+must_pass "image check on a binary with other text in it" image_with 'other text'
+must_fail "image: openapi.json as text in the binary (no gzip in the Dockerfile)" 'the binary holds openapi.json as text' image_with '  "$ref": "#/components/schemas/Error"'
+must_fail "image: methods.json as text in the binary (no gzip in the Dockerfile)" 'the binary holds methods.json as text' image_with '   "service": "AccountService",'
+must_fail "image: a build without the tag of the release" 'the binary was built without -tags=grpcnotrace' image_with '' '/-tags=/d'
+printf '{"methods": []}\n' > "$T/backend/internal/apidocs/methods.json"
+must_fail "image: the text the check looks for is not in the source" 'not measured: methods.json does not hold the text' image_with ''
+restore backend/internal/apidocs/methods.json
 must_fail "image: root as the user" 'the user must be numeric and not root \(is "0:0"\)' sh "$T/ci/check-image.sh" "$TMP/image.tar" 0:0 1000
 must_fail "image: a user by name" 'the user must be numeric \(is "nobody"\)' sh "$T/ci/check-image.sh" "$TMP/image.tar" nobody 1000
 must_fail "image: no user" 'the user must be numeric and not root \(is ""\)' sh "$T/ci/check-image.sh" "$TMP/image.tar" "" 1000
-must_fail "image: over the budget" 'image: 25 bytes, the budget is 20' sh "$T/ci/check-image.sh" "$TMP/image.tar" 65532:65532 20
+must_fail "image: over the budget" 'image: 91 bytes, the budget is 20' sh "$T/ci/check-image.sh" "$TMP/image.tar" 65532:65532 20
 
 if [ "$bad" -ne 0 ]; then
   echo "selftest: FAILED: a gate does not catch its violation (see above)"

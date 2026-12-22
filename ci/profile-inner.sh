@@ -18,7 +18,7 @@ sh ci/npm-install.sh > /dev/null
 echo "profile: building the frontend and the release binary"
 npm run --silent build -w frontend > /dev/null
 node ci/bundle-size.mjs > "$OUT/bundle.txt"
-(cd backend && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$OUT/schulkern" ./cmd/schulkern)
+sh ci/release-build.sh "$OUT"
 
 echo "profile: running the journey tests with profiling on (one worker, no race detector)"
 (cd backend && go run ./tools/sqlprofile reset)

@@ -25,7 +25,7 @@ const median = (values) => {
 const now = new Map();
 const put = (metric, value, unit, detail = '') => now.set(metric, { value: String(value), unit, detail });
 
-put('binary_bytes', statSync(join(out, 'schulkern')).size, 'bytes', 'release binary, CGO_ENABLED=0 -trimpath -s -w');
+put('binary_bytes', statSync(join(out, 'schulkern')).size, 'bytes', 'release binary, built by ci/release-build.sh');
 put(
   'bundle_initial_gzip_bytes',
   Number(read('bundle.txt').match(/= (\d+) bytes/)?.[1] ?? 0),

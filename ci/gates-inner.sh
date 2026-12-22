@@ -324,7 +324,7 @@ vitest() {
 
 release_binary() {
   cd backend
-  CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$OUT/schulkern" ./cmd/schulkern
+  sh "$ROOT/ci/release-build.sh" "$OUT"
   size=$(wc -c < "$OUT/schulkern")
   limit=$(node -p 'require("../ci/budgets.json").binaryBytes')
   echo "release binary: $size bytes ($((size / 1048576)) MB), static, limit $limit bytes" > "$OUT/binary.txt"
@@ -341,16 +341,24 @@ release_binary() {
     cat "$OUT/e2e-without-tag.txt"
     return 1
   fi
-  go list -deps ./cmd/schulkern > "$OUT/release-deps.txt"
+  go list -tags grpcnotrace -deps ./cmd/schulkern > "$OUT/release-deps.txt"
   [ -s "$OUT/release-deps.txt" ] || { echo "release binary: not measured: go list named no package"; return 1; }
   if grep -E 'schulkern-e2e|internal/testfx|internal/clock/clocktest|^net/http/pprof$' "$OUT/release-deps.txt"; then
     echo "the release binary links the test build, the test fixtures, the settable clock or profiling (above)"
     return 1
   fi
+  # A program that links text/template keeps every exported method of every type (a template may call it by name): 5 MB.
+  if grep -E '^(text|html)/template$' "$OUT/release-deps.txt"; then
+    echo "the release binary links the template packages above; write the text with fmt and html.EscapeString"
+    return 1
+  fi
+  # The API documents are in it packed, not as text (3 MB), and read back as the tests of the text expect.
+  sh "$ROOT/ci/check-release-build.sh" "$OUT/schulkern"
+  CGO_ENABLED=1 go test -race -count=1 -overlay "$OUT/release-overlay.json" ./internal/apidocs
   # runtime/pprof comes with google.golang.org/grpc (which wsgrpc and the generated services need;
   # it sets goroutine labels, it serves nothing). No other package may import it: profiling is the
   # test build's (AGENTS.md §10).
-  go list -deps -f '{{.ImportPath}}{{range .Imports}} {{.}}{{end}}' ./cmd/schulkern > "$OUT/release-imports.txt"
+  go list -tags grpcnotrace -deps -f '{{.ImportPath}}{{range .Imports}} {{.}}{{end}}' ./cmd/schulkern > "$OUT/release-imports.txt"
   [ -s "$OUT/release-imports.txt" ] || { echo "release binary: not measured: go list named no import"; return 1; }
   if grep -E ' runtime/pprof( |$)' "$OUT/release-imports.txt" | grep -v '^google\.golang\.org/grpc '; then
     echo "the release binary has a package that imports runtime/pprof (above); only google.golang.org/grpc may"

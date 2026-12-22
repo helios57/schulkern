@@ -1,0 +1,28 @@
+#!/bin/sh
+# Judges how a release binary was built, the same for the binary of the gate "release-binary" (ci/release-build.sh) and for the one
+# in the image (deploy/Dockerfile, ci/check-image.sh): ci/check-release-build.sh <binary>
+#   - go build wrote the flags of the release into it;
+#   - the API documents are in it packed (backend/internal/apidocs): a line of each, as the source holds it, is not there as text.
+# A POSIX shell is enough (the image gate runs on the host). Exit 1 on a finding, 2 when nothing was measured.
+set -eu
+binary=$1
+docs="$(dirname "$0")/../backend/internal/apidocs"
+bad=0
+[ -s "$binary" ] || { echo "release build: not measured: no binary at $binary"; exit 2; }
+for flag in -tags=grpcnotrace -trimpath=true CGO_ENABLED=0; do
+  if ! grep -a -q "^build$(printf '\t')$flag\$" "$binary"; then
+    echo "release build: the binary was built without $flag"
+    bad=1
+  fi
+done
+packed() { # packed <document> <a text that stands in it>
+  grep -q -F -- "$2" "$docs/$1" || { echo "release build: not measured: $1 does not hold the text this check looks for: $2"; exit 2; }
+  if grep -a -q -F -- "$2" "$binary"; then
+    echo "release build: the binary holds $1 as text; the build packs it (gzip) before go build"
+    bad=1
+  fi
+}
+packed openapi.json '"$ref": "#/components/schemas/Error"'
+packed methods.json '"service": "AccountService"'
+[ "$bad" -eq 0 ] || exit 1
+echo "release build: ok (the flags of the release, the API documents packed)"
