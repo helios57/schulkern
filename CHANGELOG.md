@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: settings that answer at the button, why nobody can be enrolled, a level from a day on (issues 359, 360, 361)
+
+Every card of the settings says at its button that it is saved, or why not, and the first save is no longer lost when another card was saved meanwhile; when somebody else changed the same part, the form keeps what was typed and offers *Neuen Stand laden*. A new *Art* stands at the bottom with the cursor in its name, and date fields set their dots. When nobody can be enrolled, the panel for several students says why, person by person, and what to do first. A child's level by hand holds from a day on (*Gilt ab*): an epoch that had begun keeps the level it began with, and the form names the enrolments that stay in the old grid (migrations 0162, 0163; `student_level_id`, `student_level_in_epoch`). Steps `UJ-17.S100`, `S101`, `E100`, `E101`, `E102`.
+
 ## 2026-12-22: slice 2F.11, the weekly and epoch reflection with the school's questions (issue 169, wish 164)
 
 The weekly reflection asks for the satisfaction with each module and for the statements of the school, the epoch reflection for the questions of the school. The school admin keeps the statements, their answers and the questions in the settings (*Reflexion*, `REQ-CUST-ACAD-057`; migration 0158, `reflection_catalogs`): each save is a new version, so what is answered keeps its wording, and entries with the three earlier questions stay readable. Two admins who edit at once never drop each other's questions, and an answer the server refuses is named with its text while the others are saved. Two reads of the self-reflection that answer in the other order no longer show the older state. Steps `UJ-15.S47`, `E33`, `E34`, `UJ-17.S94`, `E94`, `E95`.
