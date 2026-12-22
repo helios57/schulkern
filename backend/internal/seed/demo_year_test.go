@@ -52,13 +52,16 @@ func resetWith(t *testing.T, pool *pgxpool.Pool, now time.Time, testers seed.Tes
 	return time.Since(start)
 }
 
-// checkCompletionJobs: the reminders of open completions and the notice after every epoch of the reset are queued, so asking for them
-// again queues nothing (the feature's backfill ran before the reset and knows other epochs).
-func checkCompletionJobs(t *testing.T, pool *pgxpool.Pool, now time.Time, running bool) {
+// checkEpochJobs: the reminders of open completions, the notice after every epoch and the coach's two reminders are queued for the
+// epochs of the reset, so asking for them again queues nothing (the feature's backfill ran before the reset and knows other epochs).
+func checkEpochJobs(t *testing.T, pool *pgxpool.Pool, now time.Time, running bool) {
 	t.Helper()
-	const queued = `SELECT count(*) FROM background_jobs WHERE kind LIKE 'epochs.completion\_%' AND status = 'QUEUED'`
+	const queued = `SELECT count(*) FROM background_jobs WHERE (kind LIKE 'epochs.completion\_%' OR kind IN ('epochs.trial_reminder', 'epochs.plan_reminder')) AND status = 'QUEUED'`
 	n := one[int](t, pool, queued)
 	if err := catalog.ScheduleCompletionJobs(context.Background(), pool, now, ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := catalog.ScheduleAllReminders(context.Background(), pool, now); err != nil {
 		t.Fatal(err)
 	}
 	if after := one[int](t, pool, queued); after != n || (running && n == 0) {
@@ -241,7 +244,7 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 				+ (SELECT count(*) FROM background_jobs WHERE position('epochs.' in encode(payload, 'escape')) > 0 AND kind = 'notify.notice_email')`); n != 0 {
 				t.Errorf("%d notices or emails of the seeded plans are left", n)
 			}
-			checkCompletionJobs(t, pool, tc.now, tc.running > 0)
+			checkEpochJobs(t, pool, tc.now, tc.running > 0)
 			// No "enrolment open" job of the seed is left, and what the reset does not own survives it:
 			// an unrelated job, an enrolment-open job queued before, a notice of a kept account.
 			if n := one[int](t, pool, `SELECT count(*) FROM background_jobs WHERE kind = 'epochs.enrolment_open'`); n != 0 {
@@ -275,7 +278,7 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 			if n := one[int](t, pool, `SELECT count(*) FROM background_jobs WHERE kind = 'epochs.enrolment_open'`); n != 1 {
 				t.Errorf("%d enrolment-open jobs after the second reset, want the one from before", n)
 			}
-			checkCompletionJobs(t, pool, tc.now, tc.running > 0)
+			checkEpochJobs(t, pool, tc.now, tc.running > 0)
 			if second := countsOf(t, pool); !sameCounts(first, second) {
 				t.Errorf("the second reset gave %+v, the first %+v", second, first)
 			}

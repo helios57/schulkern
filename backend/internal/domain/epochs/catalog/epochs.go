@@ -419,6 +419,19 @@ func List(ctx context.Context, db DB, yearID string) ([]Epoch, error) {
 	return out, nil
 }
 
+// everyEpoch reads the epochs of every school year in the order of their first days.
+func everyEpoch(ctx context.Context, db DB) ([]Epoch, error) {
+	rows, err := db.Query(ctx, selectEpoch+` ORDER BY lower(active_period), number`)
+	if err != nil {
+		return nil, fmt.Errorf("epochs: listing: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Epoch, error) { return scanEpoch(row) })
+	if err != nil {
+		return nil, fmt.Errorf("epochs: listing: %w", err)
+	}
+	return out, nil
+}
+
 // ErrNotFound means no epoch has the ID.
 var ErrNotFound = errors.New("epochs: not found")
 
@@ -581,6 +594,21 @@ func ScheduleReminders(ctx context.Context, db jobs.DB, now time.Time, epochID s
 		payload = protowire.AppendVarint(protowire.AppendTag(payload, 2, protowire.VarintType), uint64(r.at.Unix()))
 		if err := jobs.Enqueue(ctx, db, now, jobs.New{Feature: "epochs", Kind: r.kind, Payload: payload, RunAt: r.at,
 			IdempotencyKey: r.kind + ":" + epochID + ":" + strconv.FormatInt(r.at.Unix(), 10)}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ScheduleAllReminders queues the reminders of every epoch: for the epochs that existed before the reminders did (the backfill), and for
+// those the demo writes without saving each.
+func ScheduleAllReminders(ctx context.Context, db DB, now time.Time) error {
+	list, err := everyEpoch(ctx, db)
+	if err != nil {
+		return err
+	}
+	for _, e := range list {
+		if err := ScheduleReminders(ctx, db, now, e.ID, e.Dates); err != nil {
 			return err
 		}
 	}

@@ -279,6 +279,10 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if err := catalog.ScheduleCompletionJobs(ctx, tx, now, ""); err != nil {
 			return err
 		}
+		// So do the coach's reminders of undecided trials and unconfirmed plans (slice 2F.8).
+		if err := catalog.ScheduleAllReminders(ctx, tx, now); err != nil {
+			return err
+		}
 		// The anonymous demo visitors' feedback goes after a week; the testers' stays.
 		if _, images, err = feedback.DeleteOldDemoItems(ctx, tx, now.Add(-feedback.DemoRetention)); err != nil {
 			return err

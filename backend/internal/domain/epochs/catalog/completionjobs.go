@@ -105,13 +105,9 @@ func CompletionJobsOf(ctx context.Context, db DB, e Epoch) (map[string]time.Time
 // future any more, on whose first day nobody could be told. Saving an epoch moves its own days and those of the epoch before it, and a change of the school's setting
 // moves all, so each of them calls it; a job queued for an earlier day finds its day moved and does nothing.
 func ScheduleCompletionJobs(ctx context.Context, db DB, now time.Time, begun string) error {
-	rows, err := db.Query(ctx, selectEpoch+` ORDER BY lower(active_period), number`)
+	all, err := everyEpoch(ctx, db)
 	if err != nil {
-		return fmt.Errorf("epochs: listing: %w", err)
-	}
-	all, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Epoch, error) { return scanEpoch(row) })
-	if err != nil {
-		return fmt.Errorf("epochs: listing: %w", err)
+		return err
 	}
 	r, err := ReadCompletionReminders(ctx, db)
 	if err != nil {
