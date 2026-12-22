@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import AxeBuilder from '@axe-core/playwright';
 import { type Page, expect } from '@playwright/test';
+import axe, { type AxeResults } from 'axe-core';
 import { REPO } from './harness';
 import { recordScreen } from './profile';
 
@@ -12,6 +12,25 @@ const WIDTHS = [
   { width: 320, height: 568 },
   { width: 1280, height: 800 },
 ] as const;
+
+/**
+ * axe-core (WCAG 2.2 AA) on the page as it stands. It runs in the page itself and once per document it is loaded: AxeBuilder loads it
+ * twice for every check and evaluates the result in a page of its own, which was the largest part of a shot. That is for pages
+ * with frames, and the app has none (looked at below).
+ */
+async function violations(page: Page): Promise<string[]> {
+  expect(page.frames(), 'the page has no frames, which this check would leave out').toHaveLength(1);
+  if (!(await page.evaluate(() => 'axe' in window))) await page.evaluate(axe.source);
+  const result = (await page.evaluate(
+    (values) =>
+      (window as unknown as { axe: typeof axe }).axe.run(document, {
+        runOnly: { type: 'tag', values },
+        resultTypes: ['violations'],
+      }),
+    ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
+  )) as AxeResults;
+  return result.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`);
+}
 
 /**
  * shot(step, board): the one helper every Playwright step calls on each screen it reaches
@@ -46,13 +65,7 @@ export async function shot(page: Page, step: string, board: string, gallery: boo
       });
       expect(leaks, `${step} ${board}: elements for the other breakpoint are visible at ${size.width} px`).toEqual([]);
 
-      const axe = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze();
-      expect(
-        axe.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`),
-        `${step} ${board}: axe-core violations at ${size.width} px`,
-      ).toEqual([]);
+      expect(await violations(page), `${step} ${board}: axe-core violations at ${size.width} px`).toEqual([]);
 
       if (gallery) {
         mkdirSync(GALLERY, { recursive: true });

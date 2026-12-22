@@ -70,7 +70,7 @@ export class Recorder {
     context.on('page', (page) => {
       const entry = { id: this.pages.length, opened: Date.now(), page };
       this.pages.push(entry);
-      // A page takes the focus only once it shows something: axe opens blank helper pages per shot.
+      // A page takes the focus only once it shows something, never a blank one.
       page.on('framenavigated', (frame) => {
         if (frame === page.mainFrame() && frame.url() !== 'about:blank') {
           this.events.push({ t: Date.now(), kind: 'focus', page: entry.id });

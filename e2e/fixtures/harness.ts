@@ -238,6 +238,8 @@ async function start(
       ...process.env,
       SCHULKERN_ENV: 'development',
       SCHULKERN_FEATURES: features,
+      // The race detector waits a second at every exit for reports still being written; the server has stopped everything by then.
+      GORACE: 'atexit_sleep_ms=50',
       SCHULKERN_E2E_ENV: options.env,
       SCHULKERN_DEMO: options.demo ? '1' : '',
       SCHULKERN_DEMO_VIDEOS_URL: options.videosUrl,
