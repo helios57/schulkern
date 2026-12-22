@@ -553,7 +553,10 @@ test.describe('UJ-15 remove and undo', () => {
     // Rückgängig still brings Robotik-Labor back, asked for, without the alternative.
     await expect(page.getByTestId('plan.undo.text')).toHaveText('Robotik-Labor entfernt');
     await page.getByTestId('plan.undo.act').click();
-    await expect(page.getByTestId('plan.undo')).toHaveCount(0);
+    await expect(page.getByTestId('plan.undo.text')).toHaveText(
+      'Robotik-Labor: Die Alternative ist nicht mehr hinterlegt.',
+    );
+    await expect(page.getByTestId('plan.undo.act')).toHaveCount(0);
     await expect(card(page, 'Robotik-Labor').getByTestId('browse.card.state')).toHaveText('Platz angefragt');
     const back = (await planOf(page, server)).byOffering.get(robotik)!;
     expect(back.status).toBe(2);

@@ -59,7 +59,12 @@ func newMemory(ctx context.Context, tx pgx.Tx, now time.Time, student, planID st
 			if err != nil {
 				return nil, err
 			}
-			if over > 0 {
+			// Only an exception of her own puts her over the maximum; somebody else's gives her nothing.
+			var hers bool
+			if err := tx.QueryRow(ctx, `SELECT override_reason IS NOT NULL FROM enrolments WHERE enrolment_id = $1::uuid`, m.id).Scan(&hers); err != nil {
+				return nil, err
+			}
+			if hers && over > 0 {
 				rm.reasons[m.id][causeCapacity] = over
 			}
 		}
@@ -82,6 +87,10 @@ func placesOver(ctx context.Context, tx pgx.Tx, offeringID, enrolment string, po
 	return over, taken, err
 }
 
+// rankSQL is the place on the waitlist of the enrolment en as every screen shows it, counted from 1; 0 when it waits for none.
+const rankSQL = `CASE WHEN en.status = 'WAITLISTED' THEN (SELECT count(*) FROM enrolments w WHERE w.offering_id = en.offering_id
+		            AND w.status = 'WAITLISTED' AND w.draw_position <= en.draw_position)::integer ELSE 0 END`
+
 // slotOf is the day, the time and the room of an offering: "1 13:30–14:30|<room>".
 func slotOf(ctx context.Context, tx pgx.Tx, offeringID string) (slot string, err error) {
 	me, err := choiceOf(ctx, tx, offeringID)
@@ -99,7 +108,7 @@ const JobForgetRemovals = "epochs.forget_removals"
 // ForgetRemovalsJob clears the memory of every removal whose undo is over.
 func (s *Service) ForgetRemovalsJob(ctx context.Context, _ jobs.Job) error {
 	if _, err := s.pool.Exec(ctx, `
-		UPDATE enrolments SET undo_id = NULL, undo_by = NULL, undo_version = NULL, undo_status = NULL, undo_causes = NULL, undo_slot = NULL, undo_instead = NULL
+		UPDATE enrolments SET undo_id = NULL, undo_by = NULL, undo_version = NULL, undo_status = NULL, undo_causes = NULL, undo_slot = NULL, undo_rank = NULL, undo_instead = NULL
 		WHERE undo_id IS NOT NULL AND cancelled_at <= $1`, s.clock.Now().Add(-undoFor)); err != nil {
 		return jobs.Classify("database", err)
 	}
@@ -116,8 +125,8 @@ func forgetLater(ctx context.Context, tx pgx.Tx, now time.Time) error {
 // cancel ends an enrolment by a command of the plan and remembers it under the removal.
 func (rm *undoMemory) cancel(ctx context.Context, tx pgx.Tx, now time.Time, by, enrolment, cause string) error {
 	if _, err := tx.Exec(ctx, `
-		UPDATE enrolments SET undo_id = $5::uuid, undo_by = $4::uuid, undo_version = row_version + 1,
-		       undo_status = CASE WHEN status <> 'REJECTED' THEN status END, undo_causes = $6, undo_slot = $7, undo_instead = NULL,
+		UPDATE enrolments en SET undo_id = $5::uuid, undo_by = $4::uuid, undo_version = row_version + 1,
+		       undo_status = CASE WHEN status <> 'REJECTED' THEN status END, undo_causes = $6, undo_slot = $7, undo_rank = `+rankSQL+`, undo_instead = NULL,
 		       status = 'CANCELLED', cancelled_at = $2, cancel_reason = $3, updated_at = $2, row_version = row_version + 1
 		WHERE enrolment_id = $1::uuid`, enrolment, now, cause, by, rm.id, rm.reasons[enrolment].stored(), rm.slots[enrolment]); err != nil {
 		return err
@@ -328,6 +337,7 @@ type gone struct {
 	note        string
 	alternative string
 	position    int
+	rank        int32
 	limited     bool
 	// was is the state the removal ended, reasons the causes that were allowed then, slot its day, time and room.
 	was     string
@@ -357,7 +367,7 @@ func (s *Service) bringBack(ctx context.Context, tx pgx.Tx, now time.Time, p ses
 	var anew []*gone
 	told := map[*gone]*epochsv1.RestoredModule{}
 	for _, g := range list {
-		m := &epochsv1.RestoredModule{Title: g.title, Missing: g.missing}
+		m := &epochsv1.RestoredModule{Title: g.title, Trial: g.trial, Missing: g.missing}
 		told[g], out.Modules = m, append(out.Modules, m)
 		if g.missing != 0 {
 			continue
@@ -371,7 +381,7 @@ func (s *Service) bringBack(ctx context.Context, tx pgx.Tx, now time.Time, p ses
 		if err != nil {
 			return err
 		}
-		if err := differences(ctx, tx, now, student, g, m); err != nil {
+		if err := differences(ctx, tx, now, planID, student, g, m); err != nil {
 			return err
 		}
 		m.Back, m.OldStatus, m.NewWarnings = true, enrolmentStatuses[g.was], fresh
@@ -383,11 +393,26 @@ func (s *Service) bringBack(ctx context.Context, tx pgx.Tx, now time.Time, p ses
 		if err := s.asItWas(ctx, tx, now, p, staff, planID, student, g, fresh); err != nil {
 			return err
 		}
-		m.Status, m.Position = m.OldStatus, m.OldPosition
 	}
 	for _, g := range anew {
-		if told[g].Status, told[g].Position, err = s.pickAgain(ctx, tx, now, p, student, g); err != nil {
+		if err := s.pickAgain(ctx, tx, now, p, student, g); err != nil {
 			return err
+		}
+	}
+	// A place that became free while she was away goes to the waitlist in its order, as at any other time; the alternative that the draw gave
+	// goes back with it.
+	for _, g := range list {
+		if g.missing == 0 && g.was == Waitlisted {
+			if err := s.promoteBy(ctx, tx, now, p.UserID, g.offeringID); err != nil {
+				return err
+			}
+		}
+	}
+	for _, g := range list {
+		if m := told[g]; m.Back {
+			if err := nowIs(ctx, tx, g, m); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -398,7 +423,7 @@ func goneOf(ctx context.Context, tx pgx.Tx, now time.Time, by, student, planID, 
 	rows, err := tx.Query(ctx, `
 		SELECT en.enrolment_id::text, en.offering_id::text, m.title || coalesce(' · ' || o.group_label, ''), en.warnings, en.trial, coalesce(en.student_note, ''),
 		       coalesce(en.alternative_offering_id::text, ''), coalesce(en.draw_position, 0), o.max_participants IS NOT NULL,
-		       coalesce(en.undo_status, ''), coalesce(en.undo_causes, '{}'), coalesce(en.undo_slot, ''),
+		       coalesce(en.undo_status, ''), coalesce(en.undo_causes, '{}'), coalesce(en.undo_slot, ''), coalesce(en.undo_rank, 0),
 		       en.cancelled_at <= $3,
 		       o.status <> 'RELEASED' OR NOT student_sees_offering($4::uuid, o.offering_id, $5::date)
 		         OR EXISTS (SELECT 1 FROM offering_series se WHERE se.series_id = o.series_id AND se.whole_year),
@@ -414,7 +439,7 @@ func goneOf(ctx context.Context, tx pgx.Tx, now time.Time, by, student, planID, 
 		var g gone
 		var reasons []string
 		var expired, lost, changed bool
-		err := r.Scan(&g.id, &g.offeringID, &g.title, &g.warnings, &g.trial, &g.note, &g.alternative, &g.position, &g.limited, &g.was, &reasons, &g.slot,
+		err := r.Scan(&g.id, &g.offeringID, &g.title, &g.warnings, &g.trial, &g.note, &g.alternative, &g.position, &g.limited, &g.was, &reasons, &g.slot, &g.rank,
 			&expired, &lost, &changed)
 		g.reasons = storedCauses(reasons)
 		switch {
@@ -445,13 +470,14 @@ func goneOf(ctx context.Context, tx pgx.Tx, now time.Time, by, student, planID, 
 }
 
 // placeFree tells whether a removed enrolment can have its old place: a confirmed one while the maximum is not passed further than was allowed
-// then, a request while the draw is still to come, a position on the waitlist while the offering is full and nobody took it. A trial and a
+// then, a request while the draw is still to come, a position on the waitlist while nobody took it (a place that
+// is free by now comes to her with the next promotion). A trial and a
 // pending enrolment hold no place.
 func (s *Service) placeFree(ctx context.Context, tx pgx.Tx, now time.Time, student string, g *gone) (bool, error) {
 	if g.trial || g.was == Pending {
 		return true, nil
 	}
-	if !g.limited {
+	if !g.limited && g.was != Waitlisted {
 		return g.was == Confirmed, nil
 	}
 	over, taken, err := placesOver(ctx, tx, g.offeringID, g.id, g.position)
@@ -462,7 +488,7 @@ func (s *Service) placeFree(ctx context.Context, tx pgx.Tx, now time.Time, stude
 	case Confirmed:
 		return over <= g.reasons[causeCapacity], nil
 	case Waitlisted:
-		return over > 0 && !taken, nil
+		return !taken, nil
 	}
 	state, _, err := afterDraw(ctx, tx, g.offeringID, student, 1, now)
 	return state == Requested, err
@@ -470,7 +496,7 @@ func (s *Service) placeFree(ctx context.Context, tx pgx.Tx, now time.Time, stude
 
 // differences names what is not as it was although the module comes back: its day or time, its room, its old position, and an alternative that is
 // released no more or that she is in by now, which is left out.
-func differences(ctx context.Context, tx pgx.Tx, now time.Time, student string, g *gone, m *epochsv1.RestoredModule) error {
+func differences(ctx context.Context, tx pgx.Tx, now time.Time, planID, student string, g *gone, m *epochsv1.RestoredModule) error {
 	slot, err := slotOf(ctx, tx, g.offeringID)
 	if err != nil {
 		return err
@@ -478,11 +504,18 @@ func differences(ctx context.Context, tx pgx.Tx, now time.Time, student string, 
 	when, room, _ := strings.Cut(slot, "|")
 	oldWhen, oldRoom, _ := strings.Cut(g.slot, "|")
 	m.TimeChanged, m.RoomChanged = when != oldWhen, room != oldRoom
-	if g.was == Waitlisted {
-		m.OldPosition = int32(g.position)
-	}
+	m.OldPosition = g.rank
 	if g.alternative == "" {
 		return nil
+	}
+	// The place in the alternative that the draw gave her for this very enrolment is no other choice: the link stays, so that a promotion takes
+	// it back.
+	var through bool
+	if err := tx.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM enrolments x JOIN draw_runs d ON d.draw_run_id = x.draw_run_id
+		               WHERE x.plan_id = $1::uuid AND x.offering_id = $2::uuid AND x.status = 'CONFIRMED' AND d.offering_id = $3::uuid)`,
+		planID, g.alternative, g.offeringID).Scan(&through); err != nil || through {
+		return err
 	}
 	switch err := checkAlternative(ctx, tx, catalog.Day(now), student, g.offeringID, g.alternative); {
 	case status.Code(err) == codes.InvalidArgument:
@@ -502,7 +535,6 @@ func (s *Service) asItWas(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 	}
 	if _, err := tx.Exec(ctx, `
 		UPDATE enrolments SET status = $2, warnings = $3, alternative_offering_id = NULLIF($4, '')::uuid, cancelled_at = NULL, cancel_reason = NULL,
-		       undo_id = NULL, undo_by = NULL, undo_version = NULL, undo_status = NULL, undo_causes = NULL, undo_slot = NULL, undo_instead = NULL,
 		       updated_at = $5, row_version = row_version + 1 WHERE enrolment_id = $1::uuid`,
 		g.id, g.was, append([]string{}, g.warnings...), g.alternative, now); err != nil {
 		return err
@@ -520,15 +552,27 @@ func (s *Service) asItWas(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 }
 
 // pickAgain picks a removed module anew, with the checks, notices and rights of Enrol. It takes nothing else out for it, and nobody accepts a
-// warning she has not seen: with a new cause it waits for a decision, also when staff undo.
-func (s *Service) pickAgain(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string, g *gone) (epochsv1.EnrolmentStatus, int32, error) {
+// warning she has not seen: with a new cause it waits for a decision, also when staff undo; a cause that was allowed before is none.
+func (s *Service) pickAgain(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string, g *gone) error {
 	req := &epochsv1.EnrolRequest{StudentId: student, OfferingId: g.offeringID, StudentNote: g.note, AlternativeOfferingId: g.alternative}
-	if err := s.enrolOne(ctx, tx, now, p, req, &epochsv1.EnrolResponse{}, nil, true); err != nil {
-		return 0, 0, err
+	return s.enrolOne(ctx, tx, now, p, req, &epochsv1.EnrolResponse{}, nil, g.reasons)
+}
+
+// nowIs reads how the module stands at the end of the undo: its state, its place on the waitlist, and why it waits.
+func nowIs(ctx context.Context, tx pgx.Tx, g *gone, m *epochsv1.RestoredModule) error {
+	var state, alternative string
+	var warnings []string
+	if err := tx.QueryRow(ctx, `SELECT en.status, `+rankSQL+`, en.warnings, coalesce(en.alternative_offering_id::text, '') FROM enrolments en WHERE en.enrolment_id = $1::uuid`,
+		g.id).Scan(&state, &m.Position, &warnings, &alternative); err != nil {
+		return err
 	}
-	var state string
-	var position int32
-	err := tx.QueryRow(ctx, `SELECT status, CASE WHEN status = 'WAITLISTED' THEN coalesce(draw_position, 0) ELSE 0 END::integer FROM enrolments WHERE enrolment_id = $1::uuid`,
-		g.id).Scan(&state, &position)
-	return enrolmentStatuses[state], position, err
+	m.Status = enrolmentStatuses[state]
+	if state == Pending {
+		// It waits because of a module that came back with it.
+		if g.was != Pending && len(m.NewWarnings) == 0 {
+			m.NewWarnings = warnings
+		}
+		m.AlternativeGone = m.AlternativeGone || (g.alternative != "" && alternative == "")
+	}
+	return nil
 }

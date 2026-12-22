@@ -356,18 +356,21 @@ message RestoredModule {
   EnrolmentStatus status = 4;
   // Its status when it was removed.
   EnrolmentStatus old_status = 5;
-  // Its position on the waitlist now; 0 when it has none.
+  // Its place on the waitlist now, counted from 1 as in waitlist_position; 0 when it has none.
   int32 position = 6;
-  // Its position on the waitlist when it was removed; 0 when it had none.
+  // Its place on the waitlist when it was removed; 0 when it had none.
   int32 old_position = 7;
-  // The warnings it did not have, or had for another cause: CLASH, RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT. It was picked anew.
+  // The warnings it did not have, or had for another cause: CLASH, RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT. When it waits for a
+  // decision they are the reason; otherwise it is a trial, or an earlier acceptance covers them.
   repeated string new_warnings = 8;
-  // The alternative is released no more, or she is in it by now; it is left out.
+  // The alternative is left out: it is released no more, she picked it herself by now, or the enrolment waits for a decision and holds none.
   bool alternative_gone = 9;
   // The offering moved to another day or time since.
   bool time_changed = 10;
   // The offering moved to another room since.
   bool room_changed = 11;
+  // It is a trial (*Schnuppern*), which takes effect whatever it meets.
+  bool trial = 12;
 }
 
 // The plan with the enrolments back.

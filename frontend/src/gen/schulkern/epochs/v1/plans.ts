@@ -340,18 +340,23 @@ export interface RestoredModule {
   status: EnrolmentStatus;
   /** Its status when it was removed. */
   oldStatus: EnrolmentStatus;
-  /** Its position on the waitlist now; 0 when it has none. */
+  /** Its place on the waitlist now, counted from 1 as in waitlist_position; 0 when it has none. */
   position: number;
-  /** Its position on the waitlist when it was removed; 0 when it had none. */
+  /** Its place on the waitlist when it was removed; 0 when it had none. */
   oldPosition: number;
-  /** The warnings it did not have, or had for another cause: CLASH, RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT. It was picked anew. */
+  /**
+   * The warnings it did not have, or had for another cause: CLASH, RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT. When it waits for a
+   * decision they are the reason; otherwise it is a trial, or an earlier acceptance covers them.
+   */
   newWarnings: string[];
-  /** The alternative is released no more, or she is in it by now; it is left out. */
+  /** The alternative is left out: it is released no more, she picked it herself by now, or the enrolment waits for a decision and holds none. */
   alternativeGone: boolean;
   /** The offering moved to another day or time since. */
   timeChanged: boolean;
   /** The offering moved to another room since. */
   roomChanged: boolean;
+  /** It is a trial (*Schnuppern*), which takes effect whatever it meets. */
+  trial: boolean;
 }
 
 /** The plan with the enrolments back. */
@@ -2093,6 +2098,7 @@ function createBaseRestoredModule(): RestoredModule {
     alternativeGone: false,
     timeChanged: false,
     roomChanged: false,
+    trial: false,
   };
 }
 
@@ -2130,6 +2136,9 @@ export const RestoredModule: MessageFns<RestoredModule> = {
     }
     if (message.roomChanged !== false) {
       writer.uint32(88).bool(message.roomChanged);
+    }
+    if (message.trial !== false) {
+      writer.uint32(96).bool(message.trial);
     }
     return writer;
   },
@@ -2235,6 +2244,14 @@ export const RestoredModule: MessageFns<RestoredModule> = {
             message.roomChanged = reader.bool();
             continue;
           }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.trial = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2284,6 +2301,7 @@ export const RestoredModule: MessageFns<RestoredModule> = {
         : isSet(object.room_changed)
         ? globalThis.Boolean(object.room_changed)
         : false,
+      trial: isSet(object.trial) ? globalThis.Boolean(object.trial) : false,
     };
   },
 
@@ -2322,6 +2340,9 @@ export const RestoredModule: MessageFns<RestoredModule> = {
     if (message.roomChanged !== false) {
       obj.roomChanged = message.roomChanged;
     }
+    if (message.trial !== false) {
+      obj.trial = message.trial;
+    }
     return obj;
   },
 
@@ -2341,6 +2362,7 @@ export const RestoredModule: MessageFns<RestoredModule> = {
     message.alternativeGone = object.alternativeGone ?? false;
     message.timeChanged = object.timeChanged ?? false;
     message.roomChanged = object.roomChanged ?? false;
+    message.trial = object.trial ?? false;
     return message;
   },
 };

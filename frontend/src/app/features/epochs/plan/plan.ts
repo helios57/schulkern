@@ -440,7 +440,9 @@ export function toldOf(i18n: I18n, modules: readonly RestoredModule[]): string[]
     } else if (moved) {
       const asked = m.status === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED;
       lines.push(say(asked ? 'plan.undo.requested' : 'plan.undo.confirmed'));
-    } else if (why) lines.push(say('plan.undo.trial', { why }));
+    }
+    if (why && m.status !== EnrolmentStatus.ENROLMENT_STATUS_PENDING)
+      lines.push(say(m.trial ? 'plan.undo.trial' : 'plan.undo.covered', { why }));
     if (m.timeChanged) lines.push(say('plan.undo.time'));
     if (m.roomChanged) lines.push(say('plan.undo.room'));
     if (m.alternativeGone) lines.push(say('plan.undo.alternative'));

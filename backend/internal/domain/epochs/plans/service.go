@@ -526,8 +526,7 @@ func planOf(ctx context.Context, db interface {
 		       OR (en.draw_run_id IS NULL AND o.max_participants > 0 AND `+offerings.SettledSQL("en.offering_id", "$2")+`),
 		       dr.offering_id <> en.offering_id AND dr.series_id IS NULL,
 		       en.trial,
-		       CASE WHEN en.status = 'WAITLISTED' THEN (SELECT count(*) FROM enrolments w WHERE w.offering_id = en.offering_id
-		            AND w.status = 'WAITLISTED' AND w.draw_position <= en.draw_position)::integer ELSE 0 END,
+		       `+rankSQL+`,
 		       coalesce(en.decision_comment, ''), coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.decided_by), ''),
 		       coalesce((SELECT u.first_name || ' ' || u.last_name FROM users u WHERE u.user_id = en.entered_by), ''),
 		       EXISTS (SELECT 1 FROM override_requests q WHERE q.status = 'PENDING' AND q.kind = '`+KindWithdrawRequest+`'
@@ -814,15 +813,16 @@ func (s *Service) Enrol(ctx context.Context, req *epochsv1.EnrolRequest) (*epoch
 // enrolOne is the body of Enrol for one offering in the transaction of its command; EnrolSeries (slice 2D.22) runs it once per
 // epoch. series is nil for a pick of the caller: an offering of a whole-year series is then not enrolled alone (errWholeYear,
 // slice 2D.23). A pick of a series action names the flag its caller read, and an offering whose series changed since is refused. again is
-// a pick by an undo (RestoreEnrolments), which takes no other choice out.
-func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.EnrolRequest, out *epochsv1.EnrolResponse, series *bool, again bool) error {
+// set for a pick by an undo (RestoreEnrolments): the causes that were allowed when the module was removed, which it need not be asked about
+// again. Such a pick takes no other choice out.
+func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, req *epochsv1.EnrolRequest, out *epochsv1.EnrolResponse, series *bool, again causes) error {
 	note := strings.TrimSpace(req.GetStudentNote())
 	student, staff, err := actorOf(ctx, tx, now, p, req.GetStudentId())
 	if err != nil {
 		return err
 	}
 	// A trial and an alternative stay with the student and her guardians (PROFILES §3, on behalf).
-	if staff && !again && (req.GetTrial() || req.GetAlternativeOfferingId() != "") {
+	if staff && again == nil && (req.GetTrial() || req.GetAlternativeOfferingId() != "") {
 		return status.Error(codes.PermissionDenied, "on_behalf")
 	}
 	// An offering the student may not see does not exist for her: a draft, a cancelled one, a
@@ -983,7 +983,7 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 			if err != nil {
 				return err
 			}
-			if same && !whole && series == nil && !again {
+			if same && !whole && series == nil && again == nil {
 				remove[m.id] = true
 				continue
 			}
@@ -1064,7 +1064,7 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	// REQ-CUST-ACAD-021). Staff who decide accept a regular entry with a warning in the same step (CONFIRMED, or
 	// REQUESTED before the draw of a limited offering).
 	// Not by an undo: nobody has seen its warnings.
-	acceptNow := decider && len(warnings) > 0 && !req.GetTrial() && !again
+	acceptNow := decider && len(warnings) > 0 && !req.GetTrial() && again == nil
 	if acceptNow {
 		state = Requested
 		if max == 0 {
@@ -1077,15 +1077,20 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	// A removed enrolment that was accepted is accepted again while the acceptance covers everything that stands against it now (causes.go):
 	// the decision stays and the state is the one an acceptance has now. A clash with another choice, or another rule, is asked about anew.
 	standing := causesOf(rules, beside, closed)
-	var covers []string
+	var covers, before []string
 	var accepted bool
-	if err := tx.QueryRow(ctx, `SELECT coalesce(accepted_causes, '{}'), decided_by IS NOT NULL FROM enrolments
+	if err := tx.QueryRow(ctx, `SELECT coalesce(accepted_causes, '{}'), warnings, decided_by IS NOT NULL FROM enrolments
 		WHERE plan_id = $1::uuid AND offering_id = $2::uuid AND status = 'CANCELLED'`, planID, req.GetOfferingId()).
-		Scan(&covers, &accepted); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		Scan(&covers, &before, &accepted); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
 	keep := accepted && len(warnings) > 0 && len(standing.beyond(storedCauses(covers))) == 0 && !req.GetTrial()
-	if keep {
+	// What stood against it when it was removed was allowed then and is no question of an undo: it asks only for a place again.
+	allowed := again != nil && len(standing.beyond(again)) == 0
+	if allowed && !keep {
+		warnings = before
+	}
+	if keep || allowed {
 		state = Confirmed
 		if max > 0 && !req.GetTrial() {
 			state = Requested
@@ -1116,7 +1121,8 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	alternative := ""
 	if state == Requested || state == Waitlisted {
 		alternative = req.GetAlternativeOfferingId()
-		if alternative != "" {
+		// The undo has checked it already, and keeps one she has through this very enrolment.
+		if alternative != "" && again == nil {
 			if err := checkAlternative(ctx, tx, catalog.Day(now), student, req.GetOfferingId(), alternative); err != nil {
 				return err
 			}
@@ -1130,7 +1136,6 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		ON CONFLICT (plan_id, offering_id) DO UPDATE SET status = EXCLUDED.status, warnings = EXCLUDED.warnings, trial = EXCLUDED.trial,
 		       student_note = EXCLUDED.student_note, alternative_offering_id = EXCLUDED.alternative_offering_id,
 		       draw_position = EXCLUDED.draw_position, draw_run_id = NULL, cancelled_at = NULL, cancel_reason = NULL,
-		       undo_id = NULL, undo_by = NULL, undo_version = NULL, undo_status = NULL, undo_causes = NULL, undo_slot = NULL, undo_instead = NULL,
 		       override_reason = NULL, override_by = NULL, override_at = NULL,
 		       accepted_causes = CASE WHEN $10 THEN enrolments.accepted_causes ELSE EXCLUDED.accepted_causes END,
 		       entered_by = EXCLUDED.entered_by,
