@@ -383,6 +383,7 @@
 
           @if (d.grid?.gridId) {
             <sk-coaching-section
+              [wanted]="appointmentParam"
               [appointments]="coaching.list()"
               [enabled]="coaching.enabled()"
               [studentId]="d.studentId"

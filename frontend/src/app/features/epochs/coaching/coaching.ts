@@ -20,17 +20,6 @@ export function placedIn(
   return list.filter((a) => !a.inHolidays && a.weekday === weekday && a.startsAt < endsAt && startsAt < a.endsAt);
 }
 
-/** The appointments that stand in no window of the drawn grid (an own time in a gap): shown in a block above the week. */
-export function unplaced(
-  list: readonly CoachingAppointment[],
-  windows: readonly { weekday: number; startsAt: string; endsAt: string }[],
-): CoachingAppointment[] {
-  return list.filter(
-    (a) =>
-      !a.inHolidays && !windows.some((w) => w.weekday === a.weekday && a.startsAt < w.endsAt && w.startsAt < a.endsAt),
-  );
-}
-
 /** The offerings that an appointment overlaps in the list, for the mark on their cards. */
 export function overlappedOfferings(list: readonly CoachingAppointment[]): ReadonlySet<string> {
   return new Set(list.flatMap((a) => a.overlapOfferingIds));

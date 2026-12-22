@@ -179,3 +179,33 @@ func TestExtraWindows_anotherGrid(t *testing.T) {
 		t.Errorf("an approved self module: %q", got)
 	}
 }
+
+// UJ-16.S72: the teacher's week has the extra windows of her own offerings and coaching appointments, and of nobody else's.
+func TestExtraWindows_teachersWeek(t *testing.T) {
+	t.Parallel()
+	c := newCoachSite(t)
+	teacher := plans.NewTeacherService(c.site.svc)
+	ask := func(ctx context.Context) string {
+		t.Helper()
+		got, err := teacher.GetTeacherWeek(ctx, &epochsv1.GetTeacherWeekRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return extras(got.ExtraWindows)
+	}
+	c.offerOwn("Holzwerkstatt III", 4, "12:15", "13:15") // Lukas Meier
+	if _, err := c.save(c.lukas, weekly("", "12:20", "12:50", c.mael), ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := ask(c.lukas); got != "2 12:20-12:50, 4 12:15-13:15" {
+		t.Errorf("Lukas: %q", got)
+	}
+	if got := ask(c.petra); got != "" {
+		t.Errorf("Petra: %q", got)
+	}
+	// Coaching-Termine off: the appointment is hidden, and its window with it.
+	c.settings(c.grid, false, 0, true)
+	if got := ask(c.lukas); got != "4 12:15-13:15" {
+		t.Errorf("switched off: %q", got)
+	}
+}

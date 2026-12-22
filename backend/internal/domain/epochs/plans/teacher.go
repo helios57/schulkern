@@ -76,6 +76,10 @@ func teacherOfferings(ctx context.Context, db catalog.DB, epochID, teacher, offe
 		}
 		o.ModuleKind = modules.KindOf(kind)
 		f.EpochId, f.WorkloadTenths, f.NoFixedTime = epochID, o.WorkloadTenths, f.Weekday == 0
+		if f.Weekday > 0 && f.FirstWindow == 0 {
+			// An own time instead of windows: the week places it by its real times.
+			f.OwnStart, f.OwnEnd = o.StartsAt, o.EndsAt
+		}
 		return o, nil
 	})
 	if err != nil {
@@ -115,6 +119,11 @@ func (t *TeacherService) GetTeacherWeek(ctx context.Context, req *epochsv1.GetTe
 		return nil, s.done("listing the windows", err)
 	}
 	placeByGrid(out.Offerings, out.GridId)
+	coaching, err := coachsOwn(ctx, s.pool, e, p.UserID)
+	if err != nil {
+		return nil, s.done("reading the coaching appointments", err)
+	}
+	out.ExtraWindows = extraWindows(out.Windows, timesOf(out.Offerings, nil, coaching))
 	if len(out.Grids) < 2 {
 		out.Grids = nil
 	}

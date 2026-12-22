@@ -1,4 +1,5 @@
 import { firstValueFrom } from 'rxjs';
+import { isNarrow } from '../../fixtures/viewport';
 import { PlanServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/plans';
 import { expect, test } from '../../fixtures';
 import { NORA, coachWorld, submit } from '../../fixtures/coach';
@@ -67,16 +68,21 @@ test.describe('UJ-16 deciding about pending enrolments', () => {
       w.lukas.getByTestId('week.cell.slot').filter({ hasText: 'Werken' }).getByTestId('week.cell.meta'),
     ).toHaveText('Werkraum · 0 Teilnehmende');
 
-    // Meine Angebote: the six with time, room, WS and participants.
+    await expect(slots.first().getByTestId('week.cell.meta')).toContainText('0 von 12');
+
+    // Meine Angebote, on the phone only: the six with time, room, WS and participants.
     const rows = w.lukas.getByTestId('week.row');
-    await expect(rows).toHaveCount(6);
-    const row = (title: string) =>
-      rows.filter({ has: w.lukas.getByTestId('week.row.title').getByText(title, { exact: true }) });
-    await expect(row('Holzwerkstatt II').getByTestId('week.row.when')).toHaveText(/^Di \d\d:\d\d–\d\d:\d\d$/);
-    await expect(row('Holzwerkstatt II').getByTestId('week.row.people')).toHaveText('0 von 12');
-    await expect(row('Holzwerkstatt II').getByTestId('week.row.ws')).toHaveText('2 WS');
-    await expect(row('Werken').getByTestId('week.row.room')).toHaveText('Werkraum');
-    await expect(row('Mathematik: Prozentrechnen').getByTestId('week.row.people')).toHaveText('2');
+    if (isNarrow(w.lukas)) {
+      await expect(w.lukas.getByTestId('week.mine')).toBeVisible();
+      await expect(rows).toHaveCount(6);
+      const row = (title: string) =>
+        rows.filter({ has: w.lukas.getByTestId('week.row.title').getByText(title, { exact: true }) });
+      await expect(row('Holzwerkstatt II').getByTestId('week.row.when')).toHaveText(/^Di \d\d:\d\d–\d\d:\d\d$/);
+      await expect(row('Holzwerkstatt II').getByTestId('week.row.people')).toHaveText('0 von 12');
+      await expect(row('Holzwerkstatt II').getByTestId('week.row.ws')).toHaveText('2 WS');
+      await expect(row('Werken').getByTestId('week.row.room')).toHaveText('Werkraum');
+      await expect(row('Mathematik: Prozentrechnen').getByTestId('week.row.people')).toHaveText('2');
+    } else await expect(w.lukas.getByTestId('week.mine')).toBeHidden();
     await shot('UJ-16.S1', 'TeacherWeek', w.lukas);
   });
 
@@ -124,7 +130,7 @@ test.describe('UJ-16 deciding about pending enrolments', () => {
     await expect(lukas.getByTestId('week.todo.decisions')).toHaveCount(0);
 
     // Tim is on the participant list of Werken.
-    await lukas.getByTestId('week.row').filter({ hasText: 'Werken' }).click();
+    await lukas.getByTestId('week.cell.slot').filter({ hasText: 'Werken' }).click();
     await expect(lukas.getByTestId('tm.title')).toHaveText('Werken');
     await expect(lukas.getByTestId('tm.places')).toHaveText('1 Teilnehmende');
     await expect(lukas.getByTestId('tm.participant.name')).toHaveText([TIM.name]);

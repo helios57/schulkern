@@ -120,10 +120,10 @@ test.describe('UJ-16 the coach enrols on behalf', () => {
     const petraEmail = seed.roster.staff.find((x) => x.name === 'Petra Lang')!.email;
     const petra = await newPage();
     await signIn(petra, server, mail, petraEmail);
-    const petraRow = petra
-      .getByTestId('week.row')
-      .filter({ has: petra.getByTestId('week.row.title').getByText('Berufswahl', { exact: true }) });
-    await expect(petraRow.getByTestId('week.row.people')).toHaveText('0');
+    const petrasCard = petra
+      .getByTestId('week.cell.slot')
+      .filter({ has: petra.getByTestId('week.cell.title').getByText('Berufswahl', { exact: true }) });
+    await expect(petrasCard.getByTestId('week.cell.meta')).toContainText('0 Teilnehmende');
     await lukas.goto(`/plan?student=${lucaId}`);
     const pick = option(lukas, 3, 1, 'Berufswahl');
     await pick.click();
@@ -156,7 +156,7 @@ test.describe('UJ-16 the coach enrols on behalf', () => {
 
     // Petra Lang, the offering's teacher, sees him on her list live (her week shows one participant without a
     // reload) and has a notice (the neutral email).
-    await expect(petraRow.getByTestId('week.row.people')).toHaveText('1');
+    await expect(petrasCard.getByTestId('week.cell.meta')).toContainText('1 Teilnehmende');
     const teacher = await rawRpc(petra.request, server.url);
     try {
       const listed = await firstValueFrom(

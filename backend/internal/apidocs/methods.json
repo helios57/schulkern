@@ -17999,6 +17999,12 @@
       "json": "removalsToDo",
       "type": "RemovalToDo[]",
       "description": "The enrolments of her coachees (also those of a coach she stands in for today) that a teacher marked *Bitte abmelden* and that are still held, by student and title: the to-do *Abmelden (n)*. The coach's *Abmelden* takes one out."
+     },
+     {
+      "name": "extra_windows",
+      "json": "extraWindows",
+      "type": "GridWindow[]",
+      "description": "The extra windows of her week (#355): one for each of her offerings and coaching appointments that overlaps no window of the drawn grid, with its real time; position 0, see GridWindow.row."
      }
     ]
    },

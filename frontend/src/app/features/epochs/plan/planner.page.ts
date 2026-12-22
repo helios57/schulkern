@@ -309,7 +309,7 @@ export class PlannerPage {
     effect(() => {
       this.api.changes();
       // An appointment may need, or leave, an extra window of the week.
-      this.coachingApi.changes();
+      this.coachingApi.appointments();
       untracked(() => void this.load());
     });
   }

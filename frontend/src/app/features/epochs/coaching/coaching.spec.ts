@@ -11,7 +11,6 @@ import {
   overlappedOfferings,
   parseIso,
   placedIn,
-  unplaced,
   warningLine,
   weekdayOfDate,
 } from './coaching';
@@ -53,17 +52,6 @@ describe('the coaching appointments of a week (slice 2F.9d)', () => {
     expect(placedIn(list, 3, '11:00', '13:30')).toHaveLength(0);
     expect(placedIn(list, 3, '14:00', '15:00')).toHaveLength(0);
     expect(placedIn(list, 2, '13:30', '15:45')).toHaveLength(0);
-  });
-
-  it('finds the appointments that stand in no window of the grid', () => {
-    const windows = [
-      { weekday: 3, startsAt: '08:00', endsAt: '09:30' },
-      { weekday: 3, startsAt: '13:30', endsAt: '14:00' },
-    ];
-    expect(unplaced([appointment({ startsAt: '13:30', endsAt: '14:00' })], windows)).toHaveLength(0);
-    expect(unplaced([appointment({ startsAt: '10:00', endsAt: '10:30' })], windows)).toHaveLength(1);
-    expect(unplaced([appointment({ weekday: 2, startsAt: '13:30', endsAt: '14:00' })], windows)).toHaveLength(1);
-    expect(unplaced([appointment({ startsAt: '14:00', endsAt: '15:00' })], windows)).toHaveLength(1);
   });
 
   it('collects the offerings an appointment overlaps', () => {

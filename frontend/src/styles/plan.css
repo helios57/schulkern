@@ -865,3 +865,13 @@
   padding: 12px;
   border-radius: var(--sk-r);
 }
+
+/* A card of the teacher's own week that opens its offering or its coaching appointment (UJ-16.S72). */
+.sk-pl-open {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sk-pl-open:hover .sk-strong {
+  text-decoration: underline;
+}

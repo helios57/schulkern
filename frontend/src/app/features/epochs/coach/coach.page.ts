@@ -137,6 +137,8 @@ export class CoachPage {
   protected readonly epochId = signal(this.route.snapshot.queryParamMap.get('epoch') ?? '');
   /** A student named in the address (`?student=`, the link of a decision notice, *Wochenplan*) opens her plan at once. */
   private readonly studentParam = this.route.snapshot.queryParamMap.get('student') ?? '';
+  /** An appointment named in the address (`?appointment=`, a card *Coaching* of the coach's own week): its form opens (UJ-16.S72). */
+  protected readonly appointmentParam = this.route.snapshot.queryParamMap.get('appointment') ?? '';
   /** The enrolments of the open plan that wait for her decision, and the ones she decided here (slice 2C.2). */
   protected readonly waitingList = new DecisionList();
 
@@ -421,7 +423,7 @@ export class CoachPage {
     // The plans, an offering or an appointment (an extra window of the week) changed somewhere: the list and the open plan follow.
     effect(() => {
       this.api.changes();
-      this.coachingApi.changes();
+      this.coachingApi.appointments();
       void untracked(() => this.load());
     });
     // A request was made or decided: the counts of the list follow.

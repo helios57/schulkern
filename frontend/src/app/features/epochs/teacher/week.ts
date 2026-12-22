@@ -2,11 +2,13 @@ import { CoachingAppointment } from '../../../../gen/schulkern/epochs/v1/coachin
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { GridWindow } from '../../../../gen/schulkern/epochs/v1/plans';
 import { placedIn } from '../coaching/coaching';
-import { isOwnTime, overlaps } from '../plan/plan';
+import { gridLines, isOwnTime, overlaps } from '../plan/plan';
 
 /** A time window of one weekday with the teacher's offerings that cover it. */
 export interface WeekCell {
   window: GridWindow;
+  /** The CSS grid row of the window: the lines of the windows and extra windows that show. */
+  line: number;
   offerings: Offering[];
   /** The coaching appointments of the teacher that stand in this window (slice 2F.9d). */
   coaching: CoachingAppointment[];
@@ -15,7 +17,8 @@ export interface WeekCell {
 /**
  * The cells of one weekday of the teacher's week that have something to show: a window with at least one of
  * her offerings (an offering over two windows appears in both) or a fixed block. A window she teaches
- * nothing in is left out; a window with one of her coaching appointments stays.
+ * nothing in is left out; a window with one of her coaching appointments stays. `windows` holds the extra windows too, each of
+ * which has something of hers (UJ-16.S72).
  */
 export function weekCells(
   windows: readonly GridWindow[],
@@ -23,10 +26,13 @@ export function weekCells(
   weekday: number,
   coaching: readonly CoachingAppointment[] = [],
 ): WeekCell[] {
+  const line = gridLines(windows);
   return windows
     .filter((w) => w.weekday === weekday)
+    .sort((a, b) => a.row - b.row)
     .map((window) => ({
       window,
+      line: line(window),
       offerings: offerings.filter(
         (o) =>
           !!o.fields &&

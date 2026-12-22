@@ -28,13 +28,22 @@ export class CoachingAppointmentsApi {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly service = CoachingServiceDefinition;
   readonly changes = signal(0);
+  /**
+   * Moves only with an appointment or the coaching settings: a page whose week may need, or leave, an extra window for it
+   * (REQ-CUST-ACAD-064) loads its week again. The settings of the school and a reload already move the page's own API.
+   */
+  readonly appointments = signal(0);
 
   constructor() {
     const events = inject(EventStream, { optional: true });
     const bump = () => this.changes.update((n) => n + 1);
+    const moved = () => {
+      this.appointments.update((n) => n + 1);
+      bump();
+    };
     const subs = [
-      events?.of(APPOINTMENT_EVENT).subscribe(bump),
-      events?.of(SETTINGS_EVENT).subscribe(bump),
+      events?.of(APPOINTMENT_EVENT).subscribe(moved),
+      events?.of(SETTINGS_EVENT).subscribe(moved),
       events?.of(SETTINGS_CHANGED).subscribe(bump),
       events?.snapshots.subscribe(bump),
     ];

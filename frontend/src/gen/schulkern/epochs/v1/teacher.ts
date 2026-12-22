@@ -165,6 +165,11 @@ export interface GetTeacherWeekResponse {
    * *Abmelden* takes one out. In the summer her coachees are those at the end of the school year that ended.
    */
   removalsToDo: RemovalToDo[];
+  /**
+   * The extra windows of her week (#355; REQ-CUST-ACAD-064): one for each of her offerings and coaching appointments that overlaps no
+   * window of the drawn grid, with its real time; position 0, see GridWindow.row.
+   */
+  extraWindows: GridWindow[];
 }
 
 /** Asks for one offering with its participants. */
@@ -1086,6 +1091,7 @@ function createBaseGetTeacherWeekResponse(): GetTeacherWeekResponse {
     grids: [],
     completionsToRecord: [],
     removalsToDo: [],
+    extraWindows: [],
   };
 }
 
@@ -1123,6 +1129,9 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
     }
     for (const v of message.removalsToDo) {
       RemovalToDo.encode(v!, writer.uint32(90).fork()).join();
+    }
+    for (const v of message.extraWindows) {
+      GridWindow.encode(v!, writer.uint32(98).fork()).join();
     }
     return writer;
   },
@@ -1228,6 +1237,14 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
             message.removalsToDo.push(RemovalToDo.decode(reader, reader.uint32()));
             continue;
           }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.extraWindows.push(GridWindow.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1279,6 +1296,11 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
         : globalThis.Array.isArray(object?.removals_to_do)
         ? object.removals_to_do.map((e: any) => RemovalToDo.fromJSON(e))
         : [],
+      extraWindows: globalThis.Array.isArray(object?.extraWindows)
+        ? object.extraWindows.map((e: any) => GridWindow.fromJSON(e))
+        : globalThis.Array.isArray(object?.extra_windows)
+        ? object.extra_windows.map((e: any) => GridWindow.fromJSON(e))
+        : [],
     };
   },
 
@@ -1317,6 +1339,9 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
     if (message.removalsToDo?.length) {
       obj.removalsToDo = message.removalsToDo.map((e) => RemovalToDo.toJSON(e));
     }
+    if (message.extraWindows?.length) {
+      obj.extraWindows = message.extraWindows.map((e) => GridWindow.toJSON(e));
+    }
     return obj;
   },
 
@@ -1336,6 +1361,7 @@ export const GetTeacherWeekResponse: MessageFns<GetTeacherWeekResponse> = {
     message.grids = object.grids?.map((e) => GridOption.fromPartial(e)) || [];
     message.completionsToRecord = object.completionsToRecord?.map((e) => CompletionToRecord.fromPartial(e)) || [];
     message.removalsToDo = object.removalsToDo?.map((e) => RemovalToDo.fromPartial(e)) || [];
+    message.extraWindows = object.extraWindows?.map((e) => GridWindow.fromPartial(e)) || [];
     return message;
   },
 };

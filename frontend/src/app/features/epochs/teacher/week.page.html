@@ -101,18 +101,36 @@
         </div>
       }
     }
-    <sk-coaching-unplaced [appointments]="unplaced()" mode="start" />
+    @if (noFixed().length > 0) {
+      <section class="sk-vstack sk-vstack--tight" aria-labelledby="tw-nofixed" data-e2e="week.nofixed">
+        <h3 class="sk-h3 sk-m0" id="tw-nofixed">{{ i18n.t('plan.nofixed.title') }}</h3>
+        <div class="sk-pl-nf-cards">
+          @for (r of noFixed(); track r.o.id) {
+            <a
+              class="sk-slot sk-pl-slot sk-pl-open"
+              [routerLink]="['/modules/offering', r.o.id]"
+              [attr.data-colour]="colourOf(r.o) || null"
+              data-e2e="week.nofixed.item"
+            >
+              <span class="sk-strong" lang="de" data-e2e="week.nofixed.title">{{ r.title }}</span>
+              <span class="sk-xs sk-strong" data-e2e="week.nofixed.art">{{ r.o.typeLabel || kindText(r.o) }}</span>
+              <span class="sk-xs sk-num" data-e2e="week.nofixed.meta">{{ r.ws }} · {{ meta(r.o) }}</span>
+            </a>
+          }
+        </div>
+      </section>
+    }
     <div class="sk-pl-grid" role="group" [attr.aria-label]="i18n.t('epochs.week.timetable')">
       @for (day of days; track day) {
         <div class="sk-only-wide sk-pl-cell sk-pl-head" [style.--c]="day" [style.--r]="1">{{ dayName(day) }}</div>
-        @for (cell of cells(day); track cell.window.position) {
+        @for (cell of cells(day); track cell.window.row) {
           <div
             class="sk-pl-cell"
             [style.--c]="day"
-            [style.--r]="cell.window.position + 1"
+            [style.--r]="cell.line"
             data-e2e="week.cell"
             [attr.data-day]="day"
-            [attr.data-window]="cell.window.position"
+            [attr.data-window]="cell.window.position || 'extra'"
           >
             <div class="sk-xs sk-muted sk-num sk-pl-time">
               <span class="sk-until-wide">{{ dayName(day) }} </span>{{ cell.window.startsAt }}–{{ cell.window.endsAt }}
@@ -121,17 +139,22 @@
               <div class="sk-slot sk-slot--study sk-pl-slot" data-e2e="week.cell.fixed">{{ cell.window.label }}</div>
             }
             @for (o of cell.offerings; track o.id) {
-              <div class="sk-slot sk-pl-slot" [attr.data-colour]="colourOf(o) || null" data-e2e="week.cell.slot">
+              <a
+                class="sk-slot sk-pl-slot sk-pl-open"
+                [routerLink]="['/modules/offering', o.id]"
+                [attr.data-colour]="colourOf(o) || null"
+                data-e2e="week.cell.slot"
+              >
                 <span class="sk-xs sk-num" data-e2e="week.cell.code">{{ o.moduleCode }}</span>
                 <span class="sk-strong" lang="de" data-e2e="week.cell.title">{{ title(o) }}</span>
                 @if (o.typeLabel || o.typeColour) {
                   <span class="sk-xs sk-strong" data-e2e="week.cell.art">{{ o.typeLabel || kindText(o) }}</span>
                 }
                 <span class="sk-xs" data-e2e="week.cell.meta">{{ meta(o) }}</span>
-              </div>
+              </a>
             }
             @for (a of cell.coaching; track a.id) {
-              <sk-coaching-card [appointment]="a" mode="start" />
+              <sk-coaching-card [appointment]="a" mode="start" [link]="coachingLink(a)" />
             }
           </div>
         }
@@ -139,7 +162,8 @@
     </div>
   </section>
 
-  <section class="sk-card sk-vstack" aria-labelledby="tw-mine" data-e2e="week.mine">
+  <!-- From 900 px the timetable and the block above it lead to every offering; below, where the week is a list of days, this list stays (UJ-16.S72). -->
+  <section class="sk-card sk-vstack sk-until-wide" aria-labelledby="tw-mine" data-e2e="week.mine">
     <h2 class="sk-h3" id="tw-mine">{{ i18n.t('epochs.week.mine') }}</h2>
     <ul class="sk-tk-rows">
       @for (r of rows(); track r.o.id) {

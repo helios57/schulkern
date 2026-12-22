@@ -120,6 +120,13 @@ a{color:inherit}
           <h2 class="sk-h2" id="tw-grid">Stundenplan nach Zeitfenstern</h2>
           <!-- Ab zwei Zeitrastern: Raster waehlen, volle Breite auf dem Telefon. -->
           <div class="sk-field"><label class="sk-label" for="tw-timegrid">Zeitraster</label><select class="sk-input" id="tw-timegrid"><option>Standard</option><option>Mittelstufe Spielhausen</option></select></div>
+          <!-- Ohne feste Zeit: one card per offering without a time window; every card opens the offering -->
+          <section aria-labelledby="tw-nofixed" style="display: flex; flex-direction: column; gap: 6px">
+            <h3 class="sk-h3" id="tw-nofixed">Ohne feste Zeit</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 8px">
+              <a href="TeacherModule.dc.html" class="sk-slot" style="min-height: 44px; text-decoration: none"><span lang="de">Lesetagebuch II</span><span class="sk-xs">Selbstauftrag</span><span class="sk-xs sk-num" style="font-weight: 500">1 WS · 4 Teilnehmende</span></a>
+            </div>
+          </section>
           <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(6px, 1.3cqw, 10px) clamp(4px, 0.8cqw, 8px); align-items: stretch">
             <div style="grid-column: 1; grid-row: 1; text-align: center; font-size: var(--sk-fs-sm); font-weight: 650"><span class="sk-only-phone">Mo</span><span class="sk-only-desk">Montag</span></div>
             <div style="grid-column: 2; grid-row: 1; text-align: center; font-size: var(--sk-fs-sm); font-weight: 650"><span class="sk-only-phone">Di</span><span class="sk-only-desk">Dienstag</span></div>
@@ -153,6 +160,8 @@ a{color:inherit}
           </div>
         </section>
 
+        <!-- Only on the phone: on a computer the timetable and the block above it lead to every offering -->
+        <sc-if value="{{isPhone}}" hint-placeholder-val="{{ false }}">
         <section aria-labelledby="tw-offers" style="display: flex; flex-direction: column; gap: 10px">
           <h2 class="sk-h2" id="tw-offers">Meine Angebote</h2>
           <table class="sk-table sk-table--cards">
@@ -172,6 +181,7 @@ a{color:inherit}
             </tbody>
           </table>
         </section>
+        </sc-if>
       </div>
 
       <aside style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
@@ -246,6 +256,11 @@ class Component extends DCLogic {
         dayRows[d].push({ start: '13:30', title: 'Coaching · Mael', meta: 'bis 14:00 · eigene Zeit', href: 'CoachPlans.dc.html' });
         return;
       }
+      // an extra window: an offering with its own time after the last window of the grid
+      if (d === 'Do' && r === 4) {
+        cells.push({ style: 'grid-column: 4; grid-row: 7', start: '16:00', time: '16:00–16:45', isSlot: true, isEmpty: false, cls: 'sk-slot', title: 'Lauftreff', code: 'SPO-003', href: 'TeacherModule.dc.html', aria: 'Do 16:00 Lauftreff', meta: 'Turnhalle · 8' });
+        dayRows[d].push({ start: '16:00', title: 'Lauftreff', meta: 'bis 16:45 · Turnhalle · 8 Teilnehmende', href: 'TeacherModule.dc.html' });
+      }
       if (v === '^' || v === '-') return;
       if (v === 'coach') {
         cells.push({ style: pos, start: '11:00', time: '11:00–11:45', isSlot: true, isEmpty: false, cls: 'sk-slot sk-slot--study', title: M.coach.t, code: 'Coach', href: 'CoachPlans.dc.html', aria: d + ' 11:00 Coaching', meta: M.coach.meta });
@@ -286,7 +301,7 @@ class Component extends DCLogic {
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1660px',
       overLine: this.props.zeit === 'Nach der Abschlusswoche' ? 'Weihnachtsferien · Epoche 3 ab 04.01.2027' : 'Epoche 2 · 26.10.–18.12.2026',
-      todos: todos, cells: cells, dayList: dayKeys.map((d) => ({ name: dayLong[d], rows: dayRows[d] })).filter((d) => d.rows.length > 0), timeAlign: phone ? 'text-align: center' : '',
+      isPhone: phone, todos: todos, cells: cells, dayList: dayKeys.map((d) => ({ name: dayLong[d], rows: dayRows[d] })).filter((d) => d.rows.length > 0), timeAlign: phone ? 'text-align: center' : '',
       offers: ['lern', 'math', 'holz', 'geom', 'werken', 'rat'].map((id) => ({ title: M[id].t, when: M[id].when, room: M[id].room, ws: M[id].ws, people: M[id].n })),
       dOpen: !st.dec, dOk: st.dec === 'ok', dNo: st.dec === 'no',
       dComment: st.comment, setComment: (e) => this.setState({ comment: e.target.value, err: false }),

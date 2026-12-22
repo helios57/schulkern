@@ -160,6 +160,9 @@ message GetTeacherWeekResponse {
   // are still held, by student and title: the to-do *Abmelden (n)* (slice 2F.9), whatever their epoch. The coach's
   // *Abmelden* takes one out. In the summer her coachees are those at the end of the school year that ended.
   repeated RemovalToDo removals_to_do = 11;
+  // The extra windows of her week (#355; REQ-CUST-ACAD-064): one for each of her offerings and coaching appointments that overlaps no
+  // window of the drawn grid, with its real time; position 0, see GridWindow.row.
+  repeated GridWindow extra_windows = 12;
 }
 
 // Asks for one offering with its participants.

@@ -15,7 +15,7 @@ import type { I18n } from '../../../core/i18n/i18n';
 /** One time window of the planner's grid: what can be picked in it and what is. */
 export interface Cell {
   window: GridWindow;
-  /** An extra window of this student's week (#215): not of her grid, only for what overlaps none of its windows. */
+  /** An extra window of this student's week (REQ-CUST-ACAD-064): not of her grid, only for what overlaps none of its windows. */
   extra: boolean;
   /** The offerings that start in this window (a two-window offering is listed in its first). */
   options: readonly Offering[];

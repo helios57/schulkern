@@ -9257,6 +9257,13 @@
             "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch",
             "description": "The epoch the week belongs to."
           },
+          "extraWindows": {
+            "description": "The extra windows of her week (#355): one for each of her offerings and coaching appointments that overlaps no window of the drawn grid, with its real time; position 0, see GridWindow.row.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.GridWindow"
+            },
+            "type": "array"
+          },
           "gridId": {
             "description": "The id of the grid drawn.",
             "type": "string"
@@ -10942,6 +10949,10 @@
           "moduleTitle": {
             "description": "The title of the module.",
             "type": "string"
+          },
+          "otherGrid": {
+            "description": "The offering belongs to another time grid than the student's (#214): grid_name then stands on it with a frame in the accent colour of the school's theme. Set only in the views of one student (her week grid, search list, offering page and plan); false elsewhere.",
+            "type": "boolean"
           },
           "overridden": {
             "description": "The Ausnahme chip: released over TEACHER_BUSY or ROOM_BUSY with a reason, or a maximum lowered below the confirmed students with a reason while they are more than it (CAPACITY).",

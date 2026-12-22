@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { RouterLink } from '@angular/router';
 import { CalendarKind } from '../../../../gen/schulkern/account/v1/calendar';
 import { StudentOption } from '../../../../gen/schulkern/epochs/v1/catalog';
+import { CoachingAppointment } from '../../../../gen/schulkern/epochs/v1/coaching';
 import { GetTeacherWeekResponse } from '../../../../gen/schulkern/epochs/v1/teacher';
 import { CalendarExport } from '../../../core/account/calendar-export';
 import { longDate } from '../../../core/format/local-date';
@@ -13,9 +14,8 @@ import { Icon } from '../../../ui/icon';
 import { OverrideRequest, OwnerRole } from '../../../../gen/schulkern/core/v1/override';
 import { RequestsApi } from '../../../core/requests/requests.api';
 import { CoachingAppointmentsApi } from '../coaching/coaching.api';
-import { CoachingUnplaced } from '../coaching/coaching-unplaced';
 import { CoachingCard } from '../coaching/coaching-card';
-import { coachingFeed, unplaced } from '../coaching/coaching';
+import { coachingFeed } from '../coaching/coaching';
 import { DecisionCard } from '../decide/decision-card';
 import { DecisionList } from '../decide/decisions';
 import { WEEKDAYS, isOwnTime, offeringTitle, tenths } from '../plan/plan';
@@ -35,7 +35,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  */
 @Component({
   selector: 'sk-teacher-week-page',
-  imports: [CalendarExport, Chip, CoachingCard, CoachingUnplaced, DecisionCard, Icon, RouterLink],
+  imports: [CalendarExport, Chip, CoachingCard, DecisionCard, Icon, RouterLink],
   templateUrl: './week.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,7 +54,8 @@ export class TeacherWeekPage {
   private readonly openRequests = signal<OverrideRequest[]>([]);
   private readonly session = inject(SessionStore);
   /** Her own coaching appointments (slice 2F.9d; UJ-16.S56): the cards of *Start*. */
-  private readonly coaching = coachingFeed(inject(CoachingAppointmentsApi), () => {
+  private readonly coachingApi = inject(CoachingAppointmentsApi);
+  private readonly coaching = coachingFeed(this.coachingApi, () => {
     const userId = this.session.me()?.userId;
     const epochId = this.week()?.epoch?.id;
     return userId && epochId ? { coachUserId: userId, epochId } : null;
@@ -217,6 +218,8 @@ export class TeacherWeekPage {
   constructor() {
     effect(() => {
       this.api.changes();
+      // An appointment may need, or leave, an extra window of the week.
+      this.coachingApi.appointments();
       void untracked(() => this.load());
     });
     effect(() => {
@@ -242,11 +245,18 @@ export class TeacherWeekPage {
     }
   }
 
-  /** Her appointments that overlap no window of the drawn grid. */
-  protected readonly unplaced = computed(() => unplaced(this.coaching.list(), this.week()?.windows ?? []));
+  private readonly windows = computed(() => [...(this.week()?.windows ?? []), ...(this.week()?.extraWindows ?? [])]);
 
   protected cells(day: number) {
-    return weekCells(this.week()?.windows ?? [], this.offerings(), day, this.coaching.list());
+    return weekCells(this.windows(), this.offerings(), day, this.coaching.list());
+  }
+
+  /** The block *Ohne feste Zeit* above the timetable (REQ-CUST-ACAD-053): her offerings that hold no time window. */
+  protected readonly noFixed = computed(() => this.rows().filter((r) => r.o.fields?.noFixedTime));
+
+  /** Where a coaching card leads: the first student's plan in *Coachees* with the appointment open (UJ-16.S72). */
+  protected coachingLink(a: CoachingAppointment): Record<string, string> {
+    return { student: a.studentIds[0] ?? '', epoch: this.week()?.epoch?.id ?? '', appointment: a.id };
   }
 
   /** *Zeitraster*: draws another grid of the school. */
@@ -267,7 +277,9 @@ export class TeacherWeekPage {
     return [
       isOwnTime(o) ? `${o.startsAt}–${o.endsAt}` : '',
       o.roomName,
-      this.i18n.t('epochs.week.people.n', { n: o.enrolled }),
+      (o.fields?.maxParticipants ?? 0) > 0
+        ? peopleText(o, (n, max) => this.i18n.t('epochs.week.people.of', { n, max }))
+        : this.i18n.t('epochs.week.people.n', { n: o.enrolled }),
     ]
       .filter(Boolean)
       .join(' · ');

@@ -1,4 +1,6 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CoachingAppointment } from '../../../../gen/schulkern/epochs/v1/coaching';
 import { I18n } from '../../../core/i18n/i18n';
 import { Chip } from '../../../ui/chip';
@@ -12,15 +14,30 @@ import { CardMode, cardLine } from './coaching';
  */
 @Component({
   selector: 'sk-coaching-card',
-  imports: [Chip, Icon],
+  imports: [Chip, Icon, NgTemplateOutlet, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div
-      class="sk-slot sk-pl-slot sk-pl-coaching"
-      [class.sk-pl-coaching--overlap]="appointment().overlap"
-      data-e2e="coaching.card"
-      [attr.data-appointment]="appointment().id"
-    >
+    @if (link(); as params) {
+      <a
+        class="sk-slot sk-pl-slot sk-pl-coaching sk-pl-open"
+        [class.sk-pl-coaching--overlap]="appointment().overlap"
+        routerLink="/coachees"
+        [queryParams]="params"
+        data-e2e="coaching.card"
+        [attr.data-appointment]="appointment().id"
+        ><ng-container [ngTemplateOutlet]="body"
+      /></a>
+    } @else {
+      <div
+        class="sk-slot sk-pl-slot sk-pl-coaching"
+        [class.sk-pl-coaching--overlap]="appointment().overlap"
+        data-e2e="coaching.card"
+        [attr.data-appointment]="appointment().id"
+      >
+        <ng-container [ngTemplateOutlet]="body" />
+      </div>
+    }
+    <ng-template #body>
       <span class="sk-strong" lang="de" data-e2e="coaching.card.text">{{ line() }}</span>
       @if (appointment().overlap) {
         <span skChip tone="warn" class="sk-pl-chip" data-e2e="coaching.card.overlap"
@@ -37,12 +54,14 @@ import { CardMode, cardLine } from './coaching';
           >{{ i18n.t('plan.coaching.badge.override') }}</span
         >
       }
-    </div>
+    </ng-template>
   `,
 })
 export class CoachingCard {
   protected readonly i18n = inject(I18n);
   readonly appointment = input.required<CoachingAppointment>();
   readonly mode = input<CardMode>('family');
+  /** Where the card leads in *Coachees* (the coach's own week, UJ-16.S72); a card without it is no link. */
+  readonly link = input<Record<string, string>>();
   protected readonly line = computed(() => cardLine(this.i18n, this.appointment(), this.mode()));
 }

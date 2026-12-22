@@ -347,22 +347,12 @@ func (c *CoachingService) ListCoachingAppointments(ctx context.Context, req *epo
 // coachingCards reads the appointments of the students that meet the epoch, by student: the cards of the week plan PDF. The
 // appointments of a grid with Coaching-Termine off are left out.
 func coachingCards(ctx context.Context, db querier, e catalog.Epoch, students []string) (map[string][]*epochsv1.CoachingAppointment, error) {
-	list, err := loadAppts(ctx, db, `a.first_day <= $1::date AND coalesce(a.last_day, (SELECT upper(y.period) - 1 FROM academic_years y WHERE y.period @> a.first_day), a.first_day) >= $2::date
-		AND coalesce((SELECT g.enabled FROM coaching_grid_settings g WHERE g.grid_id = a.grid_id), false)
-		AND EXISTS (SELECT 1 FROM coaching_appointment_students s WHERE s.appointment_id = a.appointment_id AND s.student_id = ANY($3::uuid[]))`,
-		false, e.Last.Format(time.DateOnly), e.First.Format(time.DateOnly), students)
-	if err != nil || len(list) == 0 {
-		return nil, err // most students have none, and an enrolment asks for every pick
-	}
-	off, err := holidays(ctx, db)
+	list, err := shownIn(ctx, db, e, `EXISTS (SELECT 1 FROM coaching_appointment_students s WHERE s.appointment_id = a.appointment_id AND s.student_id = ANY($3::uuid[]))`, students)
 	if err != nil {
 		return nil, err
 	}
 	out := map[string][]*epochsv1.CoachingAppointment{}
 	for _, a := range list {
-		if !a.takesPlaceIn(off, e) {
-			continue
-		}
 		for _, s := range a.students {
 			if slices.Contains(students, s) {
 				out[s] = append(out[s], a.proto(false))
@@ -370,6 +360,35 @@ func coachingCards(ctx context.Context, db querier, e catalog.Epoch, students []
 		}
 	}
 	return out, nil
+}
+
+// coachsOwn lists the appointments of a coach that a week of the epoch shows (her timetable on *Start*).
+func coachsOwn(ctx context.Context, db querier, e catalog.Epoch, coach string) ([]*epochsv1.CoachingAppointment, error) {
+	list, err := shownIn(ctx, db, e, `a.coach_user_id = $3::uuid`, coach)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*epochsv1.CoachingAppointment, len(list))
+	for i, a := range list {
+		out[i] = a.proto(false)
+	}
+	return out, nil
+}
+
+// shownIn reads the appointments that match the condition (SQL over a, with $3) and that a week of the epoch shows: their grid has
+// Coaching-Termine on and they take place on a day of the epoch that is no school holiday.
+func shownIn(ctx context.Context, db querier, e catalog.Epoch, where string, arg any) ([]*appt, error) {
+	list, err := loadAppts(ctx, db, `a.first_day <= $1::date AND coalesce(a.last_day, (SELECT upper(y.period) - 1 FROM academic_years y WHERE y.period @> a.first_day), a.first_day) >= $2::date
+		AND coalesce((SELECT g.enabled FROM coaching_grid_settings g WHERE g.grid_id = a.grid_id), false) AND `+where,
+		false, e.Last.Format(time.DateOnly), e.First.Format(time.DateOnly), arg)
+	if err != nil || len(list) == 0 {
+		return nil, err // most students have none, and an enrolment asks for every pick
+	}
+	off, err := holidays(ctx, db)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(list, func(a *appt) bool { return !a.takesPlaceIn(off, e) }), nil
 }
 
 // coachesAt tells whether the choice lies at the time of an appointment of the student in the epoch: the hint *Coaching* of an
