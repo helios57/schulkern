@@ -84,6 +84,14 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Jede Lehrperson liest die Pläne aller Schüler:innen, die Teilnehmerlisten (CSV und PDF) und die Einschreibungsübersicht, aber nur lesend: Ändern und einschreiben kann sie nur bei ihren Coachees, in ihren eigenen Angeboten und als Klassenlehrperson für ihre Klasse; ein anderes Kind in ein fremdes Angebot einschreiben kann sie nicht. Das Sekretariat liest nur den Katalog und die Einschreibungsübersicht; Verschieben, Absagen, Anlegen und Erinnerungen sind ihm verwehrt. Die Teilnehmerlisten und das Einschreiben im Namen eines Kindes bleiben ihm.
 - Coaches sehen die Wochenpläne ihrer Coachees in allen Epochen aller Schuljahre; die Pläne früherer Schuljahre nur zum Ansehen. Alle Lehrpersonen sehen die schulischen Angaben aller Kinder, weil alle für alle Kinder verantwortlich sind; Gesundheitsangaben, Lohn, Rechnungen und Sorgerecht bleiben geschützt.
 
+### Kommunikation (erster Teil, noch ausgeschaltet)
+
+Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet.
+
+- **Mitteilungen und Anlässe:** Lehrpersonen, Sekretariat und Schulleitung schreiben an eine Klasse, eine Gruppe oder die ganze Schule, auf Wunsch mit Anmeldung. Sie sehen, welche Haushalte gelesen haben, und erinnern die anderen.
+- **Elterngespräche:** Eltern buchen einen Termin, für Geschwister nacheinander, getrennte Eltern auf Wunsch der Schule je einen eigenen.
+- **Telefonliste der Klasse:** nur mit den Nummern, die Eltern selbst freigeben.
+
 ## Was als Nächstes kommt
 
 Die erste Testversion mit den Epochen ist damit fast vollständig; es fehlt noch eine Demo in der Grösse einer echten Schule. Danach kommen Schulgeld und Mittagessen.
@@ -105,7 +113,7 @@ Diese kleineren Funktionen werden nach Absprache eingeschoben:
 3. **Phase 5, weitere Anmeldung:** Anmeldung mit Passkey, Klassenliste jede Nacht automatisch von einer Adresse der Schule abholen statt hochladen.
 4. **Phase 6, Gesundheit, Absenzen, Bus und Betreuung:** Gesundheitsangaben mit Einwilligung (verschlüsselt), Förderangaben, eine Absenz meldet das Kind in einem Schritt auch bei Küche, Bus und Betreuung ab; Stellvertretungen bei Krankheit.
 5. **Phase 7, Sicherheit:** Anwesenheitskontrolle, Alarm wenn ein Kind fehlt, spätes Kommen und frühes Abholen, Urlaubsgesuche, Notfallmeldung, Evakuation mit Zählung, Ausflugsmodus, Abholberechtigungen.
-6. **Phase 8, Kommunikation:** Mitteilungen der Schule, Nachrichten mit Ruhezeiten, Elterngespräche buchen, Kalender des Kindes mit den Terminen aller Bereiche.
+6. **Phase 8, Kommunikation:** der Rest nach dem ersten Teil: Nachrichten mit Ruhezeiten, Einwilligungen für Fotos, Helferdienste, Kalender des Kindes mit den Terminen aller Bereiche.
 7. **Phase 9, Aufnahme und Austritt:** Anfragen, Schnuppertage, Warteliste und digitale Anmeldung neuer Kinder; Adress- und Sorgerechtsänderungen; Austritt während des Jahres.
 8. **Phase 10, Datenschutz:** Auskunft und Löschung, Aufbewahrungsfristen, Microsoft 365 für die Oberstufe (nur mit Einwilligung).
 9. **Phase 11, Version 1.0:** vollständiger Datenimport zum Start, Wechsel ins neue Schuljahr, Schülerlisten auf Anfrage, Ablauf bei Störungen.

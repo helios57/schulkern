@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: the first part of milestone 8A, communication (issues 258, 261, 278 and 295)
+
+The feature `comm`, off by default: the school writes letters and events with a registration to an audience, sees which households have read them and reminds the others; guardians book conferences with teachers, one time for siblings, separate times for separated parents where the school allows it; the guardians of a class share their phone number if they want to (migrations 0226 to 0234).
+
 ## 2026-12-22: fewer waits and less memory (issue 383)
 
 A page that asks for more than its connection holds waits for its turn instead of leaving a card empty, also with several tabs open. The address of an area a person has no page in leads to the start page. The server needs about 32 MB idle instead of 43.

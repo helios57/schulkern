@@ -939,8 +939,14 @@ UJ-09.E44	7	7A	7A.14	playwright
 UJ-09.E50	7	7A	7A.14	playwright
 UJ-04.S1	8	8A	8A.1	playwright
 UJ-04.E8	8	8A	8A.1	playwright
+UJ-04.S52	8	8A	8A.1	playwright
+UJ-04.S53	8	8A	8A.1	playwright
+UJ-04.S54	8	8A	8A.1	playwright
+UJ-04.E50	8	8A	8A.1	playwright
+UJ-04.E52	8	8A	8A.1	playwright
 UJ-04.S9	8	8A	8A.2	playwright
 UJ-04.S41	8	8A	8A.2	playwright
+UJ-04.E51	8	8A	8A.2	playwright
 UJ-04.S2	8	8A	8A.3	playwright
 UJ-04.S7	8	8A	8A.3	playwright
 UJ-04.E5	8	8A	8A.3	go
@@ -953,6 +959,8 @@ UJ-04.S10	8	8A	8A.6	playwright
 UJ-04.E1	8	8A	8A.6	playwright
 UJ-04.E9	8	8A	8A.6	playwright
 UJ-04.S42	8	8A	8A.6	playwright
+UJ-04.S50	8	8A	8A.6	playwright
+UJ-04.S51	8	8A	8A.6	playwright
 UJ-04.S4	8	8A	8A.7	playwright
 UJ-04.E2	8	8A	8A.7	go
 UJ-04.S5	8	8A	8A.8	playwright
@@ -962,6 +970,7 @@ UJ-04.S6	8	8A	8A.9	playwright
 UJ-04.E40	8	8A	8A.9	playwright
 UJ-04.S12	8	8A	8A.10	playwright
 UJ-04.E11	8	8A	8A.10	playwright
+UJ-04.E53	8	8A	8A.10	playwright
 UJ-08.S1	9	9A	9A.1	playwright
 UJ-08.E1	9	9A	9A.1	go
 UJ-08.S2	9	9A	9A.2	playwright
