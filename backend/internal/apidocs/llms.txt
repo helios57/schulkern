@@ -134,12 +134,14 @@
 
 ### ContactListService
 
+- /api/v1/schulkern.core.v1.ContactListService/ClearContactRole  [roles SECRETARY,SCHOOL_ADMIN]: Takes the role away from an emergency contact; the parents choose another one.
 - /api/v1/schulkern.core.v1.ContactListService/GetContactPersons  [read only; roles SECRETARY,SCHOOL_ADMIN]: The contact persons of one child as the telephone list has them, with the roles to choose from, for her page in the office.
 - /api/v1/schulkern.core.v1.ContactListService/GetContactRoles  [read only; roles SECRETARY,SCHOOL_ADMIN]: The roles of the contact persons in the school's order, with how many people have each, and who sees which children.
+- /api/v1/schulkern.core.v1.ContactListService/GetRoleHolders  [read only; roles SECRETARY,SCHOOL_ADMIN]: Names who has a role (at most 50, by the name of the child), so the office can give them another one before it removes the role.
 - /api/v1/schulkern.core.v1.ContactListService/SaveContactListSettings  [roles SCHOOL_ADMIN]: Sets whether a teacher sees the children of the whole school or only those of her own sites.
 - /api/v1/schulkern.core.v1.ContactListService/SaveContactRoles  [roles SECRETARY,SCHOOL_ADMIN]: Replaces the list of the roles: a role with an ID is kept and renamed, one without is new, one that is missing goes.
 - /api/v1/schulkern.core.v1.ContactListService/SetGuardianRole  [roles SECRETARY,SCHOOL_ADMIN]: Says what a guardian is to a child, or takes it away.
-- /api/v1/schulkern.core.v1.ContactListService/SetListScope  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Saves the site and the level the caller narrows both lists to, for herself alone; no audit row, nobody is told.
+- /api/v1/schulkern.core.v1.ContactListService/SetListScope  [every role]: Saves the site and the level the caller narrows a list to, for herself and this list alone; no audit row, nobody is told.
 
 ### EmergencyContactService
 

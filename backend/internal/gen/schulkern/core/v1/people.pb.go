@@ -2510,7 +2510,9 @@ type Person struct {
 	// Students: in reports the first name stands instead of sie/er. Only the office gets it: for a teacher it is always false.
 	ReportFirstName bool `protobuf:"varint,33,opt,name=report_first_name,json=reportFirstName,proto3" json:"report_first_name,omitempty"`
 	// Students: her own mobile number in E.164, empty for none (REQ-CUST-GOV-049).
-	Mobile        string `protobuf:"bytes,40,opt,name=mobile,proto3" json:"mobile,omitempty"`
+	Mobile string `protobuf:"bytes,40,opt,name=mobile,proto3" json:"mobile,omitempty"`
+	// Whom the school does not hand the student over to today (REQ-CUST-SAFE-012), by name; empty for a reader whose own child she is.
+	NotTo         []string `protobuf:"bytes,41,rep,name=not_to,json=notTo,proto3" json:"not_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2781,6 +2783,13 @@ func (x *Person) GetMobile() string {
 		return x.Mobile
 	}
 	return ""
+}
+
+func (x *Person) GetNotTo() []string {
+	if x != nil {
+		return x.NotTo
+	}
+	return nil
 }
 
 // A local correction of an imported field: the value here, the source's value and why.
@@ -7067,7 +7076,7 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"{\n" +
 	"\x11GetPersonResponse\x121\n" +
 	"\x06person\x18\x01 \x01(\v2\x19.schulkern.core.v1.PersonR\x06person\x123\n" +
-	"\x04plan\x18\x02 \x01(\v2\x1f.schulkern.core.v1.PlanStandingR\x04plan\"\xe5\v\n" +
+	"\x04plan\x18\x02 \x01(\v2\x1f.schulkern.core.v1.PlanStandingR\x04plan\"\xfc\v\n" +
 	"\x06Person\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x121\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x1d.schulkern.core.v1.PersonKindR\x04kind\x12\x1d\n" +
@@ -7112,7 +7121,8 @@ const file_schulkern_core_v1_people_proto_rawDesc = "" +
 	"\n" +
 	"entered_on\x18  \x01(\v2\x1e.schulkern.common.v1.LocalDateR\tenteredOn\x12*\n" +
 	"\x11report_first_name\x18! \x01(\bR\x0freportFirstName\x12\x16\n" +
-	"\x06mobile\x18( \x01(\tR\x06mobile\"\xb8\x01\n" +
+	"\x06mobile\x18( \x01(\tR\x06mobile\x12\x15\n" +
+	"\x06not_to\x18) \x03(\tR\x05notTo\"\xb8\x01\n" +
 	"\n" +
 	"Correction\x12\x14\n" +
 	"\x05field\x18\x01 \x01(\tR\x05field\x12\x14\n" +

@@ -131,7 +131,7 @@ func (s *Service) ListEmergencyContacts(ctx context.Context, req *corev1.ListEme
 		if err != nil || !edit {
 			return err
 		}
-		roles, err := Roles(ctx, tx)
+		roles, err := Roles(ctx, tx, duty.DayOf(now))
 		for _, r := range roles {
 			out.Roles = append(out.Roles, &corev1.ContactRoleOption{Id: r.ID, Name: r.Name})
 		}
@@ -189,19 +189,7 @@ func (s *Service) command(ctx context.Context, key, method, studentID string,
 			return err
 		}
 		list = l.Proto()
-		who, err := people.CircleOf(ctx, tx, day, studentID)
-		if err != nil {
-			return err
-		}
-		var scopes []string
-		for _, id := range who {
-			scopes = append(scopes, events.UserScope(id))
-		}
-		payload, err := proto.Marshal(&corev1.EmergencyContactsChanged{StudentId: studentID})
-		if err != nil {
-			return err
-		}
-		if err := events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: EventChanged, EntityID: studentID, RowVersion: l.Version, Payload: payload}); err != nil {
+		if err := Announce(ctx, tx, now, day, studentID, l.Version); err != nil {
 			return err
 		}
 		_, err = tx.Exec(ctx, `INSERT INTO processed_commands (idempotency_key, user_id, method, response, created_at) VALUES ($1::uuid, $2::uuid, $3, '', $4)`,
@@ -209,6 +197,26 @@ func (s *Service) command(ctx context.Context, key, method, studentID string,
 		return err
 	})
 	return list, s.done(method, err)
+}
+
+// Announce tells the open pages in tx that the list of a student changed: those of her circle, and the lists of the children.
+func Announce(ctx context.Context, tx pgx.Tx, now, day time.Time, studentID string, version int64) error {
+	who, err := people.CircleOf(ctx, tx, day, studentID)
+	if err != nil {
+		return err
+	}
+	var scopes []string
+	for _, id := range who {
+		scopes = append(scopes, events.UserScope(id))
+	}
+	payload, err := proto.Marshal(&corev1.EmergencyContactsChanged{StudentId: studentID})
+	if err != nil {
+		return err
+	}
+	if err := events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: EventChanged, EntityID: studentID, RowVersion: version, Payload: payload}); err != nil {
+		return err
+	}
+	return people.AnnounceLists(ctx, tx, now)
 }
 
 // SaveEmergencyContact adds a contact or changes one.

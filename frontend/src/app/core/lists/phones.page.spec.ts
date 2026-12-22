@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { ListHead, PhoneListChild } from '../../../gen/schulkern/core/v1/lists';
+import { ListHead, ListKind, PhoneListChild } from '../../../gen/schulkern/core/v1/lists';
 import { WhoAmIResponse, Role } from '../../../gen/schulkern/core/v1/session';
 import { I18n } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
@@ -64,7 +64,7 @@ describe('the page of the telephone list', () => {
           useValue: {
             changes,
             phones: () => Promise.resolve(answer),
-            choose: (c: PlaceChoice) => {
+            choose: (_: ListKind, c: PlaceChoice) => {
               chosen.push(c);
               return o.keep?.() ?? Promise.resolve();
             },
@@ -101,6 +101,8 @@ describe('the page of the telephone list', () => {
     expect(p.text('lists.phones.day')).toEqual(['11.01.2027']);
     expect(p.text('lists.child.name')).toEqual(['Keller Leo', 'Wyss Mael']);
     expect(p.text('lists.phones.count')).toEqual(['2 Kinder']);
+    // A printout of the page says it too, since the filters are not printed.
+    expect(p.text('lists.printed')).toEqual(['Spielhausen · Mittelstufe · 2 Kinder']);
     await p.act('lists.phones.turn');
     await p.act('lists.phones.pdf');
     expect(p.printed).toEqual([[{ siteId: 's2', levelId: 'l1' }, ['b', 'c']]]);
@@ -143,8 +145,11 @@ describe('the page of the telephone list', () => {
     expect(p.text('lists.phones.count')).toEqual(['0 von 1 Kindern']);
     expect((p.all('lists.phones.pdf')[0] as HTMLButtonElement).disabled).toBe(true);
     expect(p.all('lists.phones.clear')).toHaveLength(1);
+    document.body.append(p.fixture.nativeElement);
     await p.act('lists.phones.showAll');
+    expect(document.activeElement).toBe(p.all('lists.phones.search')[0]);
     expect(p.text('lists.child.name')).toHaveLength(3);
+    expect(p.text('lists.printed')).toEqual(['Alle Standorte · Alle Stufen · 3 Kinder']);
     expect(p.chosen).toEqual([{ siteId: '', levelId: '' }]);
     await p.act('lists.phones.search', 'xyz');
     expect(p.all('lists.phones.showAll')).toHaveLength(0);
@@ -158,8 +163,11 @@ describe('the page of the telephone list', () => {
     expect(own.text('lists.phones.ownSites')).toEqual(['Deine Schule zeigt dir die Kinder deiner Standorte.']);
     expect(own.all('lists.filter.site')).toHaveLength(0);
     TestBed.resetTestingModule();
-    const none = await render({ head: { sites: [], levels: [], ownSiteOnly: true }, children: [] });
+    const none = await render({ head: { sites: [], levels: [], ownSiteOnly: true, noOwnSite: true }, children: [] });
     expect(none.text('lists.phones.none')[0]).toContain('Du hast keine Klasse und keine Coachees.');
+    TestBed.resetTestingModule();
+    const others = await render({ head: { sites: [], levels: [], ownSiteOnly: true, othersOnly: true }, children: [] });
+    expect(others.text('lists.phones.none')).toEqual(['An deinen Standorten ist zurzeit kein Kind.']);
     TestBed.resetTestingModule();
     const empty = await render({ head: { sites: [], levels: [] }, children: [] });
     expect(empty.text('lists.phones.none')).toEqual(['Es ist noch kein Kind erfasst.']);

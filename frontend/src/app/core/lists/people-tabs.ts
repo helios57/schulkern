@@ -34,6 +34,7 @@ export class PeopleTabs {
   private readonly all = [
     { id: 'list', link: '/people', label: 'lists.tab.list', office: true },
     { id: 'phones', link: '/lists/phones', label: 'lists.tab.phones', office: false },
+    { id: 'classList', link: '/lists/classes', label: 'lists.tab.classList', office: false },
     { id: 'classes', link: '/people/classes', label: 'lists.tab.classes', office: true },
     { id: 'invitations', link: '/people/invitations', label: 'lists.tab.invitations', office: true },
     { id: 'import', link: '/people/import', label: 'lists.tab.import', office: true },

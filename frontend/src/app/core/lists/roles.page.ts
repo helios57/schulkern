@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { GetContactRolesResponse } from '../../../gen/schulkern/core/v1/lists';
+import { GetContactRolesResponse, RoleHolder } from '../../../gen/schulkern/core/v1/lists';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
@@ -20,6 +20,9 @@ interface Draft {
   readonly name: string;
   readonly people: number;
 }
+
+/** How many people of a role in use are named on the page. */
+const SHOWN_HOLDERS = 10;
 
 /**
  * *Rollen der Bezugspersonen* (board ContactRoles; REQ-CUST-GOV-051, -050; UJ-17.S124, E123, E124): the school's own list, kept by the office, and for
@@ -50,6 +53,9 @@ export class RolesPage {
   protected readonly settingProblem = signal(false);
   protected readonly stale = new StaleSave();
   protected readonly staleSetting = new StaleSave();
+  /** Who has the role that could not go, and how many more there are. */
+  protected readonly holders = signal<readonly RoleHolder[]>([]);
+  protected readonly moreHolders = signal(0);
   private keys = 0;
 
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
@@ -95,6 +101,7 @@ export class RolesPage {
 
   private change(next: (list: readonly Draft[]) => readonly Draft[]): void {
     this.savedRoles.set(false);
+    this.holders.set([]);
     this.problem.set('');
     this.drafts.update(next);
   }
@@ -122,6 +129,7 @@ export class RolesPage {
     this.busy.set(true);
     this.savedRoles.set(false);
     this.problem.set('');
+    this.holders.set([]);
     try {
       await this.api.saveRoles(
         state.version,
@@ -144,7 +152,7 @@ export class RolesPage {
     }
   }
 
-  /** A role that people have comes back to its place in the list; everything else stays as typed. */
+  /** A role that people have comes back to its place in the list, with who has it; everything else stays as typed. */
   private async putBack(n: number, name: string): Promise<void> {
     const known = this.state()!.roles;
     const at = known.findIndex((r) => r.name === name);
@@ -155,6 +163,14 @@ export class RolesPage {
         ...list.slice(at),
       ]);
     this.problem.set(this.i18n.t(n === 1 ? 'lists.roles.used.one' : 'lists.roles.used.other', { n, role: name }));
+    if (at < 0) return;
+    try {
+      const all = await this.api.holders(known[at]!.id);
+      this.holders.set(all.slice(0, SHOWN_HOLDERS));
+      this.moreHolders.set(Math.max(0, n - SHOWN_HOLDERS));
+    } catch (error) {
+      console.warn('who has the role did not load', error);
+    }
   }
 
   protected chooseChildren(own: boolean): void {

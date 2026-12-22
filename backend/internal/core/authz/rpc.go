@@ -472,10 +472,14 @@ var rpcRules = map[string]Action{
 	// The telephone list and the class list (slices 9B.5, 9B.6): every teacher and the office; the roles of the contact persons: the office;
 	// who sees which children: the school admin.
 	"/schulkern.core.v1.ContactListService/GetPhoneList":                ActionContactLists,
-	"/schulkern.core.v1.ContactListService/SetListScope":                ActionContactLists,
+	"/schulkern.core.v1.ContactListService/SetListScope":                ActionOwnSession, // who may read the list: lists.ScopeLists
 	"/schulkern.core.v1.ContactListService/ExportPhoneList":             ActionContactLists,
+	"/schulkern.core.v1.ContactListService/GetClassList":                ActionContactLists,
+	"/schulkern.core.v1.ContactListService/ExportClassListPdf":          ActionContactLists,
 	"/schulkern.core.v1.ContactListService/GetContactPersons":           ActionContactRoles,
 	"/schulkern.core.v1.ContactListService/SetGuardianRole":             ActionContactRoles,
+	"/schulkern.core.v1.ContactListService/GetRoleHolders":              ActionContactRoles,
+	"/schulkern.core.v1.ContactListService/ClearContactRole":            ActionContactRoles,
 	"/schulkern.core.v1.ContactListService/GetContactRoles":             ActionContactRoles,
 	"/schulkern.core.v1.ContactListService/SaveContactRoles":            ActionContactRoles,
 	"/schulkern.core.v1.ContactListService/SaveContactListSettings":     ActionSettings,

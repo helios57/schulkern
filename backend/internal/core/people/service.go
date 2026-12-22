@@ -265,6 +265,22 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 		out.Level = LevelProto(lv)
 		out.EnteredOn = isoDate(p.ReportFacts.EnteredOn)
 	}
+	own := map[string]bool{}
+	if p.Kind == KindStudent {
+		// Whom a restriction names, and a guardian of the child, never reads here that there is one (OwnChildren), whatever her role.
+		if own, err = OwnChildren(ctx, s.pool, s.today(), pr.UserID); err != nil {
+			return nil, s.internal("whose child she is")
+		}
+		notTo, err := NotToEach(ctx, s.pool, On(s.today()), []string{p.ID})
+		if err != nil {
+			return nil, s.internal("the pickup restrictions")
+		}
+		for _, n := range notTo[p.ID] {
+			if !own[p.ID] && !slices.Contains(out.NotTo, n.Name) {
+				out.NotTo = append(out.NotTo, n.Name)
+			}
+		}
+	}
 	if !authz.Allow(subject(pr), authz.ActionPeople) {
 		if p.Kind != KindStudent {
 			return nil, status.Error(codes.PermissionDenied, "a teacher reads students' pages only")
@@ -272,10 +288,6 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 		stats := p.Statistics
 		stats.AHV = ""
 		// Her own child she reads as a guardian does, here as on the telephone list (REQ-CUST-GOV-049): herself, and not the other household.
-		own, err := OwnChildren(ctx, s.pool, s.today(), pr.UserID)
-		if err != nil {
-			return nil, s.internal("whose child she is")
-		}
 		if own[p.ID] {
 			var me string
 			if err := s.pool.QueryRow(ctx, `SELECT coalesce((SELECT guardian_id::text FROM guardians WHERE user_id = $1::uuid), '')`, pr.UserID).Scan(&me); err != nil {
@@ -283,6 +295,10 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 			}
 			out.Email, out.Mobile = "", ""
 			out.Guardians = slices.DeleteFunc(out.Guardians, func(g *corev1.GuardianLink) bool { return g.GuardianId != me })
+			if len(out.Guardians) == 0 {
+				// A restriction names her, and she is no guardian of the child: she reads who it is and her class.
+				return &corev1.GetPersonResponse{Person: &corev1.Person{Id: out.Id, Kind: out.Kind, FirstName: out.FirstName, LastName: out.LastName, ClassName: out.ClassName}}, nil
+			}
 		}
 		return &corev1.GetPersonResponse{Person: teacherView(out, stats)}, nil
 	}
@@ -330,7 +346,7 @@ func teacherView(p *corev1.Person, st Statistics) *corev1.Person {
 	out := &corev1.Person{
 		Id: p.Id, Kind: p.Kind, FirstName: p.FirstName, LastName: p.LastName, BirthDate: p.BirthDate, Grade: p.Grade,
 		ClassName: p.ClassName, ClassTeacherName: p.ClassTeacherName, CoachName: p.CoachName,
-		CoachIsClassTeacher: p.CoachIsClassTeacher, Email: p.Email, Statistics: statisticsProto(st), Level: p.Level, EnteredOn: p.EnteredOn, Mobile: p.Mobile,
+		CoachIsClassTeacher: p.CoachIsClassTeacher, Email: p.Email, Statistics: statisticsProto(st), Level: p.Level, EnteredOn: p.EnteredOn, Mobile: p.Mobile, NotTo: p.NotTo,
 	}
 	for _, g := range p.Guardians {
 		out.Guardians = append(out.Guardians, &corev1.GuardianLink{Name: g.Name, Email: g.Email, Address: g.Address, Phones: g.Phones})
@@ -539,9 +555,29 @@ func changed(ctx context.Context, tx TxDB, now time.Time, id string) error {
 	if err != nil {
 		return err
 	}
-	return events.Append(ctx, tx, now, events.New{
+	if err := events.Append(ctx, tx, now, events.New{
 		Scopes: []string{events.ScopeOffice}, Type: EventType, EntityID: id, RowVersion: 1, Payload: payload,
-	})
+	}); err != nil {
+		return err
+	}
+	return listsChanged(ctx, tx, now, events.ScopeTeachers)
+}
+
+// listsType is the live event of the lists of the children (REQ-CUST-GOV-049, -052).
+var listsType = string((&corev1.ContactListsChanged{}).ProtoReflect().Descriptor().FullName())
+
+// AnnounceLists tells the open lists of the children in tx that a contact person or a child changed. It names nobody: a teacher must not learn
+// from it that something about her own child was recorded.
+func AnnounceLists(ctx context.Context, tx TxDB, now time.Time) error {
+	return listsChanged(ctx, tx, now, events.ScopeOffice, events.ScopeTeachers)
+}
+
+func listsChanged(ctx context.Context, tx TxDB, now time.Time, scopes ...string) error {
+	payload, err := proto.Marshal(&corev1.ContactListsChanged{})
+	if err != nil {
+		return err
+	}
+	return events.Append(ctx, tx, now, events.New{Scopes: scopes, Type: listsType, EntityID: audit.SchoolID, RowVersion: 1, Payload: payload})
 }
 
 // Announce tells the office's open pages in tx that something about the person changed (package staff).

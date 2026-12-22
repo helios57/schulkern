@@ -269,6 +269,7 @@ export class DashboardPage {
       case 'CLASS_LIST_EXPORTED':
         return this.i18n.t('people.audit.classList', { filter: this.text.classList(entry.after) });
       case 'PHONE_LIST_EXPORTED':
+      case 'CLASS_LIST_PRINTED':
         return this.text.listExport(entry.after);
       case 'CONTACT_ROLE_SET':
         return this.text.contactRole(entry);

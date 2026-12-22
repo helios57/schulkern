@@ -62,6 +62,8 @@ interface NavEntry {
   readonly short?: I18nKey;
   /** Current only on this very address, not on the pages below it. */
   readonly exact?: boolean;
+  /** A second area whose pages belong to this entry. */
+  readonly also?: string;
 }
 
 /** The places of the bottom bar on the phone; with more entries the fifth is *Mehr* (design/AUTHORING §4). */
@@ -238,7 +240,7 @@ export class Shell {
           short: 'shell.nav.emergency.short',
         },
       this.office() && { id: 'overview', link: '/overview', icon: 'overview', label: 'shell.nav.overview' },
-      this.office() && { id: 'people', link: '/people', icon: 'people', label: 'shell.nav.people' },
+      this.office() && { id: 'people', link: '/people', also: '/lists', icon: 'people', label: 'shell.nav.people' },
       (this.office() || this.teacher()) &&
         this.modules() && { id: 'modules', link: '/modules', icon: 'calendar', label: 'shell.nav.modules' },
       this.meals() && {
@@ -260,7 +262,13 @@ export class Shell {
       this.teacher() &&
         this.modules() && { id: 'coachees', link: '/coachees', icon: 'people', label: 'shell.nav.coachees' },
       // The telephone list and the class list: without a feature they are in the bar of the phone, behind *Coachees* otherwise.
-      this.teacher() && { id: 'lists', link: '/lists/phones', icon: 'people', label: 'shell.nav.people' },
+      this.teacher() && {
+        id: 'lists',
+        link: '/lists/phones',
+        also: '/lists',
+        icon: 'people',
+        label: 'shell.nav.people',
+      },
       this.teacher() &&
         this.modules() && {
           id: 'enrolments',
@@ -294,9 +302,14 @@ export class Shell {
   });
   /** The panel of *Mehr* is open. */
   protected readonly more = signal(false);
-  protected readonly moreCurrent = computed(() =>
-    this.entries().more.some((e) => this.address() === e.link || this.address().startsWith(e.link + '/')),
-  );
+  protected readonly moreCurrent = computed(() => this.entries().more.some((e) => this.here(e)));
+
+  /** Whether the open page belongs to an entry: its own address or a page below it, or below its second area. */
+  protected here(entry: NavEntry): boolean {
+    const at = (area: string) => this.address() === area || this.address().startsWith(area + '/');
+    if (entry.exact) return this.address() === entry.link;
+    return at(entry.link) || (entry.also !== undefined && at(entry.also));
+  }
 
   protected escapeMore(): void {
     if (!this.more()) return;

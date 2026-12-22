@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"slices"
+	"strings"
 	"time"
 	"uuid"
 
@@ -21,6 +23,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/contacts"
 	"github.com/helios57/schulkern/backend/internal/core/duty"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
@@ -84,7 +87,7 @@ func (s *Service) done(what string, err error) error {
 	case errors.Is(err, settings.ErrStale):
 		return status.Error(codes.Aborted, "stale")
 	case errors.Is(err, contacts.ErrUnknown):
-		return status.Error(codes.NotFound, "guardian")
+		return status.Error(codes.NotFound, "person")
 	}
 	if st, ok := status.FromError(err); ok {
 		return st.Err()
@@ -139,11 +142,12 @@ func (s *Service) GetPhoneList(_ *corev1.GetPhoneListRequest, stream grpc.Server
 	var list []Child
 	head := &corev1.ListHead{}
 	if err := s.read(ctx, func(tx pgx.Tx, r Reader) error {
-		var ownSite bool
-		if list, ownSite, err = r.Phones(ctx, tx, viewer(p)); err != nil {
+		children, seen, err := r.Phones(ctx, tx, viewer(p))
+		if err != nil {
 			return err
 		}
-		head, err = r.head(ctx, tx, p.UserID, listed(list), ownSite)
+		list = children
+		head, err = r.head(ctx, tx, p.UserID, ListPhones, seen)
 		return err
 	}); err != nil {
 		return s.done("the telephone list", err)
@@ -163,24 +167,17 @@ func (s *Service) GetPhoneList(_ *corev1.GetPhoneListRequest, stream grpc.Server
 	}
 }
 
-func listed(list []Child) []people.ListedStudent {
-	out := make([]people.ListedStudent, len(list))
-	for i, c := range list {
-		out[i] = c.ListedStudent
-	}
-	return out
-}
-
-func (r Reader) head(ctx context.Context, db people.Querier, userID string, students []people.ListedStudent, ownSite bool) (*corev1.ListHead, error) {
-	scope, err := r.ScopeOf(ctx, db, userID)
+func (r Reader) head(ctx context.Context, db people.Querier, userID, list string, seen Seen) (*corev1.ListHead, error) {
+	scope, err := r.ScopeOf(ctx, db, userID, list)
 	if err != nil {
 		return nil, err
 	}
-	sites, levels, err := places(ctx, db, students)
+	sites, levels, err := places(ctx, db, seen.List)
 	if err != nil {
 		return nil, err
 	}
-	head := &corev1.ListHead{Scope: scope.proto(), OwnSiteOnly: ownSite, Children: int32(len(students))}
+	head := &corev1.ListHead{Scope: scope.proto(), OwnSiteOnly: seen.OwnSite, NoOwnSite: seen.NoSite, OthersOnly: len(seen.List) == 0 && seen.Others,
+		Children: int32(len(seen.List))}
 	for _, x := range sites {
 		head.Sites = append(head.Sites, &corev1.ListPlace{Id: x.ID, Name: x.Name})
 	}
@@ -212,7 +209,7 @@ func (c Child) proto() *corev1.PhoneListChild {
 
 func (p Person) proto() *corev1.ContactPerson {
 	out := &corev1.ContactPerson{Id: p.ID, Guardian: p.Guardian, RoleId: p.RoleID, Role: p.Role, FirstName: p.FirstName, LastName: p.LastName, Email: p.Email,
-		NoCustody: p.NoCustody}
+		NoCustody: p.NoCustody, Forbidden: p.Forbidden}
 	for _, n := range p.Phones {
 		out.Phones = append(out.Phones, &corev1.Phone{Kind: corev1.PhoneKind(corev1.PhoneKind_value["PHONE_KIND_"+n.Kind]), Number: n.Number})
 	}
@@ -250,9 +247,15 @@ func place(ctx context.Context, db people.Querier, what, id string, hold bool) (
 	return name, nil
 }
 
-// SetListScope saves the caller's own choice. See the contract in lists.proto.
+// SetListScope saves the caller's own choice for a list. See the contract in lists.proto.
 func (s *Service) SetListScope(ctx context.Context, req *corev1.SetListScopeRequest) (*corev1.SetListScopeResponse, error) {
-	p, err := caller(ctx, authz.ActionContactLists)
+	list := strings.TrimPrefix(req.GetList().String(), "LIST_KIND_")
+	action, ok := ScopeLists[list]
+	if !ok {
+		return nil, invalid("list")
+	}
+	// Whoever may read the list keeps a choice for it.
+	p, err := caller(ctx, action)
 	if err != nil {
 		return nil, err
 	}
@@ -264,9 +267,9 @@ func (s *Service) SetListScope(ctx context.Context, req *corev1.SetListScopeRequ
 			return err
 		}
 		_, err := tx.Exec(ctx, `
-			INSERT INTO contact_list_scopes (user_id, site_id, level_id, updated_at) VALUES ($1::uuid, NULLIF($2, '')::uuid, NULLIF($3, '')::uuid, $4)
-			ON CONFLICT (user_id) DO UPDATE SET site_id = EXCLUDED.site_id, level_id = EXCLUDED.level_id, updated_at = EXCLUDED.updated_at`,
-			p.UserID, req.GetSiteId(), req.GetLevelId(), now)
+			INSERT INTO contact_list_scopes (user_id, list, site_id, level_id, updated_at) VALUES ($1::uuid, $2, NULLIF($3, '')::uuid, NULLIF($4, '')::uuid, $5)
+			ON CONFLICT (user_id, list) DO UPDATE SET site_id = EXCLUDED.site_id, level_id = EXCLUDED.level_id, updated_at = EXCLUDED.updated_at`,
+			p.UserID, list, req.GetSiteId(), req.GetLevelId(), now)
 		return err
 	})
 	if err != nil {
@@ -284,6 +287,8 @@ type Export struct {
 	// Of is how many children the site and the level have; more than Children when the page was searched.
 	Of    int  `json:"of"`
 	Coach bool `json:"coach,omitempty"`
+	// bySite and byLevel: the reader's children are at several sites and of several levels, so the line under the title says which.
+	bySite, byLevel bool
 }
 
 // picked returns the children of the site and the level among those the viewer may see, in the order of the IDs, and how many there are in all.
@@ -354,10 +359,15 @@ func (s *Service) ExportPhoneList(req *corev1.ExportPhoneListRequest, stream grp
 		if what.Level, err = place(ctx, tx, "level", req.GetLevelId(), false); err != nil {
 			return nil, what, err
 		}
-		list, _, err := r.Phones(ctx, tx, viewer(p))
+		list, seen, err := r.Phones(ctx, tx, viewer(p))
 		if err != nil {
 			return nil, what, err
 		}
+		sites, levels, err := places(ctx, tx, seen.List)
+		if err != nil {
+			return nil, what, err
+		}
+		what.bySite, what.byLevel = len(sites) > 1, len(levels) > 1
 		list, what.Of = picked(list, func(c Child) people.ListedStudent { return c.ListedStudent }, req.GetSiteId(), req.GetLevelId(), req.GetStudentIds())
 		what.Children = len(list)
 		name = look.phonesName()
@@ -398,14 +408,20 @@ func (s *Service) GetContactPersons(ctx context.Context, req *corev1.GetContactP
 		if !known {
 			return status.Error(codes.NotFound, "student")
 		}
-		list, err := r.children(ctx, tx, viewer(p), []people.ListedStudent{{ID: req.GetStudentId()}})
+		list, err := r.children(ctx, tx, viewer(p), []people.ListedStudent{{ID: req.GetStudentId()}}, true)
 		if err != nil {
 			return err
 		}
 		for _, x := range list[0].Persons {
 			out.Persons = append(out.Persons, x.proto())
 		}
-		roles, err := contacts.Roles(ctx, tx)
+		// A restricted person who stands among the persons is marked there.
+		for _, n := range list[0].NotTo {
+			if !slices.ContainsFunc(list[0].Persons, func(x Person) bool { return x.Forbidden && people.SameName(x.Name(), n) }) {
+				out.NotTo = append(out.NotTo, n)
+			}
+		}
+		roles, err := contacts.Roles(ctx, tx, r.today())
 		out.Roles = rolesProto(roles)
 		return err
 	})
@@ -461,13 +477,82 @@ func (s *Service) SetGuardianRole(ctx context.Context, req *corev1.SetGuardianRo
 	return &corev1.SetGuardianRoleResponse{}, nil
 }
 
+// GetRoleHolders names who has a role. See the contract in lists.proto.
+func (s *Service) GetRoleHolders(ctx context.Context, req *corev1.GetRoleHoldersRequest) (*corev1.GetRoleHoldersResponse, error) {
+	p, err := caller(ctx, authz.ActionContactRoles)
+	if err != nil {
+		return nil, err
+	}
+	if !isUUID(req.GetRoleId()) {
+		return nil, invalid("role_id")
+	}
+	out := &corev1.GetRoleHoldersResponse{}
+	err = s.read(ctx, func(tx pgx.Tx, r Reader) error {
+		banned, err := people.RestrictedFor(ctx, tx, people.On(r.today()), p.UserID)
+		if err != nil {
+			return err
+		}
+		list, err := contacts.Holders(ctx, tx, r.today(), req.GetRoleId(), slices.Collect(maps.Keys(banned)))
+		for _, h := range list {
+			out.Holders = append(out.Holders, &corev1.RoleHolder{StudentId: h.StudentID, StudentName: h.Student, ContactId: h.ContactID, Name: h.Name, Guardian: h.Guardian})
+		}
+		return err
+	})
+	if err != nil {
+		return nil, s.done("who has a role", err)
+	}
+	return out, nil
+}
+
+// ClearContactRole takes the role away from an emergency contact and tells the parents. See the contract in lists.proto.
+func (s *Service) ClearContactRole(ctx context.Context, req *corev1.ClearContactRoleRequest) (*corev1.ClearContactRoleResponse, error) {
+	p, err := caller(ctx, authz.ActionContactRoles)
+	if err != nil {
+		return nil, err
+	}
+	if !isUUID(req.GetStudentId()) {
+		return nil, invalid("student_id")
+	}
+	if !isUUID(req.GetContactId()) {
+		return nil, invalid("contact_id")
+	}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "ClearContactRole", func(tx pgx.Tx, now time.Time) error {
+		role, version, err := contacts.ClearRole(ctx, tx, req.GetStudentId(), req.GetContactId())
+		if err != nil || role == "" {
+			return err
+		}
+		if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.ContactRoleSet, SubjectKind: audit.KindStudent,
+			SubjectID: req.GetStudentId(), Field: "contact_role", Before: role}); err != nil {
+			return err
+		}
+		today := duty.DayOf(now)
+		parents, err := people.InformedGuardians(ctx, tx, today, people.On(today), req.GetStudentId())
+		if err != nil {
+			return err
+		}
+		batch := notify.NewBatch(p.UserID, now)
+		if _, err := batch.Add(ctx, tx, notify.Notice{Kind: notify.KindContactRoleGone, SubjectKind: notify.SubjectStudent, SubjectID: req.GetStudentId(),
+			Params: notify.Params{Before: role}}, people.UserIDs(people.WithCustody(parents))...); err != nil {
+			return err
+		}
+		if err := batch.Close(ctx, tx); err != nil {
+			return err
+		}
+		return contacts.Announce(ctx, tx, now, today, req.GetStudentId(), version)
+	})
+	if err != nil {
+		return nil, s.done("taking a role away", err)
+	}
+	return &corev1.ClearContactRoleResponse{}, nil
+}
+
 // GetContactRoles reads the roles and the settings of the lists. See the contract in lists.proto.
 func (s *Service) GetContactRoles(ctx context.Context, _ *corev1.GetContactRolesRequest) (*corev1.GetContactRolesResponse, error) {
 	if _, err := caller(ctx, authz.ActionContactRoles); err != nil {
 		return nil, err
 	}
 	out := &corev1.GetContactRolesResponse{}
-	err := s.read(ctx, func(tx pgx.Tx, _ Reader) error {
+	err := s.read(ctx, func(tx pgx.Tx, r Reader) error {
 		set, err := ReadSettings(ctx, tx, false)
 		if err != nil {
 			return err
@@ -477,7 +562,7 @@ func (s *Service) GetContactRoles(ctx context.Context, _ *corev1.GetContactRoles
 			return err
 		}
 		out.TeachersOwnSite, out.Version, out.SeveralSites = set.TeachersOwnSite, set.Version, len(sites) > 1
-		roles, err := contacts.Roles(ctx, tx)
+		roles, err := contacts.Roles(ctx, tx, r.today())
 		out.Roles = rolesProto(roles)
 		return err
 	})
@@ -525,8 +610,8 @@ func (s *Service) SaveContactRoles(ctx context.Context, req *corev1.SaveContactR
 		}
 		next[i] = contacts.Role{ID: r.GetId(), Name: r.GetName()}
 	}
-	err = s.change(ctx, p, req.GetIdempotencyKey(), "SaveContactRoles", req.GetExpectedVersion(), func(tx pgx.Tx, _ time.Time, _ Settings) ([]settings.Change, error) {
-		return contacts.SaveRoles(ctx, tx, next)
+	err = s.change(ctx, p, req.GetIdempotencyKey(), "SaveContactRoles", req.GetExpectedVersion(), func(tx pgx.Tx, now time.Time, _ Settings) ([]settings.Change, error) {
+		return contacts.SaveRoles(ctx, tx, duty.DayOf(now), next)
 	})
 	if err != nil {
 		return nil, s.done("saving the roles", err)

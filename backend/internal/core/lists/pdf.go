@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -90,19 +91,22 @@ func (l Look) count(e Export) string {
 	return l.t(i18n.ListChildren, map[string]string{"n": strconv.Itoa(e.Children)})
 }
 
-// narrowed names the site and the level, as the line under the title.
+// narrowed names the site and the level, as the line under the title; a school with one site or one level has no word for it.
 func (l Look) narrowed(e Export) string {
-	site, level := e.Site, e.Level
-	if site == "" && level == "" {
-		return l.t(i18n.ListAllSites, nil) + " · " + l.t(i18n.ListAllLevels, nil)
+	var out []string
+	for _, x := range []struct {
+		several bool
+		name    string
+		all     i18n.Key
+	}{{e.bySite, e.Site, i18n.ListAllSites}, {e.byLevel, e.Level, i18n.ListAllLevels}} {
+		if x.name == "" && x.several {
+			x.name = l.t(x.all, nil)
+		}
+		if x.name != "" {
+			out = append(out, x.name)
+		}
 	}
-	if site == "" {
-		site = l.t(i18n.ListAllSites, nil)
-	}
-	if level == "" {
-		level = l.t(i18n.ListAllLevels, nil)
-	}
-	return site + " · " + level
+	return strings.Join(out, " · ")
 }
 
 // The columns of the telephone list, in points; the margins take the rest.
@@ -133,7 +137,11 @@ func (n line) height() float64 {
 	return float64(lines)*listLead + listPad
 }
 
-const listWidth = pdf.PageWidth - 2*pdf.Margin
+const (
+	listWidth = pdf.PageWidth - 2*pdf.Margin
+	// wideText is the width of a text over the whole row: it is broken where it would be cut.
+	wideText = listWidth - 8
+)
 
 func (l Look) numbers(p Person, kind string) string {
 	var out []string
@@ -172,7 +180,7 @@ func (l Look) block(c Child) []line {
 	out := []line{head}
 	wide := func(text string, red bool) {
 		if text != "" {
-			out = append(out, line{text: pdf.Wrap(text, listWidth-4, listSize, red, 0), red: red, bold: red})
+			out = append(out, line{text: pdf.Wrap(text, wideText, listSize, red, 0), red: red, bold: red})
 		}
 	}
 	var facts []string
@@ -241,7 +249,8 @@ func (l Look) phones(list []Child, what Export) []byte {
 		pages = append(pages, page)
 		y = pdf.PageHeight - pdf.Margin
 		if len(pages) == 1 {
-			y = page.Header(l.t(i18n.ListPhonesTitle, nil), l.School.Name+" · "+l.day()+" · "+l.narrowed(what)+" · "+l.count(what), lh)
+			line := slices.DeleteFunc([]string{l.School.Name, l.day(), l.narrowed(what), l.count(what)}, func(s string) bool { return s == "" })
+			y = page.Header(l.t(i18n.ListPhonesTitle, nil), strings.Join(line, " · "), lh)
 		}
 		header()
 	}
@@ -277,7 +286,7 @@ func (l Look) draw(page *pdf.Page, n line, y float64) {
 		page.Fill(danger, pdf.Margin, y-n.height()+1, 2, n.height()-2)
 	}
 	for i, t := range n.text {
-		page.TextIn(n.bold, listSize, pdf.Margin+6, y-float64(i+1)*listLead+1, listWidth-8, t)
+		page.TextIn(n.bold, listSize, pdf.Margin+6, y-float64(i+1)*listLead+1, wideText, t)
 	}
 	x := pdf.Margin
 	for i, c := range n.cells {

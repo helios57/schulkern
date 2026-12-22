@@ -52,22 +52,14 @@ CREATE TABLE contact_list_settings (
 COMMENT ON TABLE contact_list_settings IS 'retention: NONE (a school setting, no personal data)';
 INSERT INTO contact_list_settings DEFAULT VALUES;
 
--- The site and the level a person narrowed the two lists to. A row is a choice, also all and all; without one the choice follows from her class.
+-- The site and the level a person narrowed a list to, per person and list (the names of the lists: package lists, ScopeLists). A row is a choice,
+-- also all and all; without one the choice follows from her class.
 CREATE TABLE contact_list_scopes (
-    user_id    uuid        PRIMARY KEY REFERENCES users (user_id) ON DELETE CASCADE,
+    user_id    uuid        NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
+    list       text        NOT NULL CHECK (list ~ '^[A-Z_]{1,40}$'),
     site_id    uuid        REFERENCES sites (site_id) ON DELETE SET NULL,
     level_id   uuid        REFERENCES school_levels (level_id) ON DELETE SET NULL,
-    updated_at timestamptz NOT NULL
+    updated_at timestamptz NOT NULL,
+    PRIMARY KEY (user_id, list)
 );
 COMMENT ON TABLE contact_list_scopes IS 'retention: OPERATIONAL (a person''s own view setting; no personal data beyond the person)';
-
--- Whom a restriction that holds on one of the days forbids to collect the child, by name (REQ-CUST-SAFE-012): a guardian or somebody without an
--- account. The lists leave her out and name her in the red note. It asks pickup_restrictions as pickup_restricted does (0255). A restriction the
--- authority lifted has an instant in ended_at, a column that comes with the slice that records and ends them (9B.2): it is read through the row
--- as JSON, so this function is right with the column and without it.
-CREATE FUNCTION pickup_forbidden(p_students uuid[], p_days daterange) RETURNS TABLE (student_id uuid, guardian_id uuid, name text)
-LANGUAGE sql STABLE AS $$
-    SELECT DISTINCT r.student_id, r.guardian_id, coalesce(btrim(r.person_name), u.first_name || ' ' || u.last_name)
-    FROM pickup_restrictions r LEFT JOIN guardians g USING (guardian_id) LEFT JOIN users u ON u.user_id = g.user_id
-    WHERE r.student_id = ANY (p_students) AND r.valid_period && p_days AND (to_jsonb(r) ->> 'ended_at') IS NULL
-$$;

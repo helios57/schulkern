@@ -77,12 +77,16 @@ const schoolDaySQL = `SELECT CASE WHEN EXISTS (SELECT 1 FROM academic_years y WH
 	ELSE coalesce((SELECT max(upper(y.period)) - 1 FROM academic_years y WHERE upper(y.period) <= $2::date), $2::date) END`
 
 // EnrolledDay is that day for a list of the children of the school (REQ-CUST-GOV-049): today, or in the summer the last day of the school year
-// that ended last, so the telephone list still finds everybody in the holidays.
+// that ended last, so the telephone list still finds everybody in the holidays. A year whose enrolments end before its last day is asked for the last
+// day that has some.
 func EnrolledDay(ctx context.Context, db interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }, today time.Time) (time.Time, error) {
 	var day time.Time
-	if err := db.QueryRow(ctx, strings.ReplaceAll(schoolDaySQL, "$2", "$1"), today.Format(time.DateOnly)).Scan(&day); err != nil {
+	if err := db.QueryRow(ctx, `
+		SELECT least(d.day, (SELECT max(upper(e.active_period)) - 1 FROM student_enrollments e JOIN classes c USING (class_id) JOIN academic_years y USING (academic_year_id)
+		                     WHERE y.period @> d.day))
+		FROM (SELECT (`+strings.ReplaceAll(schoolDaySQL, "$2", "$1")+`) AS day) d`, today.Format(time.DateOnly)).Scan(&day); err != nil {
 		return time.Time{}, fmt.Errorf("notify: reading the school year: %w", err)
 	}
 	return day, nil

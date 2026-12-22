@@ -295,13 +295,15 @@ func TestRoster_dryRunAndCommit(t *testing.T) {
 			(SELECT count(*) FROM classes), (SELECT count(*) FROM households), (SELECT count(*) FROM field_overrides))`)
 	}
 	kept := records()
-	studentEvents := s.num(`SELECT count(*) FROM domain_events WHERE entity_id <> $1::uuid`, second.GetId())
+	// Only the run itself is announced: to the office by its ID, to the open lists of the children without any.
+	const aboutPeople = `SELECT count(*) FROM domain_events WHERE entity_id <> $1::uuid AND type <> 'schulkern.core.v1.ContactListsChanged'`
+	studentEvents := s.num(aboutPeople, second.GetId())
 	s.clock.Advance(time.Minute)
 	s.apply(ctx, second.GetId())
 	if records() != kept {
 		t.Fatal("the second commit changed a person")
 	}
-	if n := s.num(`SELECT count(*) FROM domain_events WHERE entity_id <> $1::uuid`, second.GetId()); n != studentEvents {
+	if n := s.num(aboutPeople, second.GetId()); n != studentEvents {
 		t.Errorf("the second commit announced %d changed students", n-studentEvents)
 	}
 }

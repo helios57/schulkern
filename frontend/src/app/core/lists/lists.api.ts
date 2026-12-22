@@ -2,13 +2,17 @@ import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom, toArray } from 'rxjs';
 import {
+  ClassListChild,
   ContactListServiceDefinition,
   ContactRole,
   GetContactPersonsResponse,
   GetContactRolesResponse,
   ListFile,
   ListHead,
+  ListKind,
+  ListPlace,
   PhoneListChild,
+  RoleHolder,
 } from '../../../gen/schulkern/core/v1/lists';
 import { PEOPLE_EVENT } from '../people/people.api';
 import { EventStream } from '../rpc/events';
@@ -18,6 +22,14 @@ import type { PlaceChoice } from './place-filter';
 export interface PhoneList {
   readonly head: ListHead;
   readonly children: readonly PhoneListChild[];
+}
+
+/** The class list of a school year: what it is narrowed to, the years to choose, and every child the reader may see. */
+export interface ClassList {
+  readonly head: ListHead;
+  readonly years: readonly ListPlace[];
+  readonly yearId: string;
+  readonly children: readonly ClassListChild[];
 }
 
 /** The pieces of a file put together, ready for saveFile. */
@@ -31,7 +43,10 @@ export function pdfOf(pieces: readonly ListFile[]): { data: Uint8Array; contentT
   return { data, contentType: 'application/pdf', fileName: pieces[0]?.fileName ?? '' };
 }
 
-/** The lists of the school (ContactListService). `changes` moves when the people changed (the office hears it) and when the stream starts anew. */
+/** The live event of the lists for the teachers and the office: a child or a contact person changed. */
+export const LISTS_EVENT = 'schulkern.core.v1.ContactListsChanged';
+
+/** The lists of the school (ContactListService). `changes` moves when a child or a contact person changed and when the stream starts anew. */
 @Injectable()
 export class ListsApi {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
@@ -41,7 +56,11 @@ export class ListsApi {
   constructor() {
     const events = inject(EventStream);
     const moved = () => this.changes.update((n) => n + 1);
-    const subscriptions = [events.of(PEOPLE_EVENT).subscribe(moved), events.snapshots.subscribe(moved)];
+    const subscriptions = [
+      events.of(PEOPLE_EVENT).subscribe(moved),
+      events.of(LISTS_EVENT).subscribe(moved),
+      events.snapshots.subscribe(moved),
+    ];
     inject(DestroyRef).onDestroy(() => subscriptions.forEach((s) => s.unsubscribe()));
   }
 
@@ -62,11 +81,35 @@ export class ListsApi {
     return pdfOf(pieces.map((p) => p.file!));
   }
 
-  /** Keeps the choice of the site and the level for this person, for both lists. */
-  async choose(choice: PlaceChoice): Promise<void> {
+  /** The class list of a school year, '' for the running one. */
+  async classes(yearId: string): Promise<ClassList> {
+    const pieces = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.getClassList, { yearId }).pipe(toArray()),
+    );
+    const first = pieces[0];
+    return {
+      head: ListHead.fromPartial(first?.head ?? {}),
+      years: first?.years ?? [],
+      yearId: first?.yearId ?? '',
+      children: pieces.flatMap((p) => p.children),
+    };
+  }
+
+  /** The PDF of the children, in the order of the page. */
+  async classesPdf(yearId: string, choice: PlaceChoice, studentIds: string[], withCoach: boolean) {
+    const request = { yearId, ...choice, studentIds, withCoach };
+    const pieces = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.exportClassListPdf, request).pipe(toArray()),
+    );
+    return pdfOf(pieces.map((p) => p.file!));
+  }
+
+  /** Keeps the choice of the site and the level for this person and this list. */
+  async choose(list: ListKind, choice: PlaceChoice): Promise<void> {
     await firstValueFrom(
       this.transport.request(this.service, this.service.methods.setListScope, {
         idempotencyKey: crypto.randomUUID(),
+        list,
         ...choice,
       }),
     );
@@ -79,6 +122,18 @@ export class ListsApi {
   async setGuardianRole(studentId: string, guardianId: string, roleId: string): Promise<void> {
     const request = { idempotencyKey: crypto.randomUUID(), studentId, guardianId, roleId };
     await firstValueFrom(this.transport.request(this.service, this.service.methods.setGuardianRole, request));
+  }
+
+  /** Takes the role away from an emergency contact; the parents are told. */
+  async clearRole(studentId: string, contactId: string): Promise<void> {
+    const request = { idempotencyKey: crypto.randomUUID(), studentId, contactId };
+    await firstValueFrom(this.transport.request(this.service, this.service.methods.clearContactRole, request));
+  }
+
+  /** Who has a role, by the name of the child. */
+  async holders(roleId: string): Promise<readonly RoleHolder[]> {
+    return (await firstValueFrom(this.transport.request(this.service, this.service.methods.getRoleHolders, { roleId })))
+      .holders;
   }
 
   roles(): Promise<GetContactRolesResponse> {

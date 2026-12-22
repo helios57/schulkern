@@ -145,4 +145,19 @@ func TestGetPerson_ownChildOfATeacher(t *testing.T) {
 	if got := read(lukas); got != "|" {
 		t.Errorf("restricted and not linked: %s", got)
 	}
+	// He reads who it is and the class, nothing else; no reader learns from his page that a restriction names him, whatever her roles.
+	for _, roles := range []authz.Role{authz.RoleTeacher, authz.RoleSecretary, authz.RoleSchoolAdmin, authz.RoleTeacher | authz.RoleSecretary} {
+		got, err := s.svc.GetPerson(session.WithPrincipal(ctx, session.Principal{UserID: lukas, SessionID: "s", Roles: roles}), &corev1.GetPersonRequest{Id: mael})
+		if err != nil || got.Person.NotTo != nil {
+			t.Errorf("%v reads that a restriction names him: %v, %v", roles, got.GetPerson().GetNotTo(), err)
+		}
+		if roles == authz.RoleTeacher && !proto.Equal(got.Person, &corev1.Person{Id: mael, Kind: corev1.PersonKind_PERSON_KIND_STUDENT, FirstName: "Mael", LastName: "Wyss", ClassName: "3./4. Klasse"}) {
+			t.Errorf("he reads %v", got.Person)
+		}
+	}
+	for _, who := range []string{"UP-12", "UP-09"} {
+		if got, err := s.svc.GetPerson(s.as(who), &corev1.GetPersonRequest{Id: mael}); err != nil || !slices.Equal(got.Person.NotTo, []string{"Lukas Meier"}) {
+			t.Errorf("%s reads %v, %v", who, got.GetPerson().GetNotTo(), err)
+		}
+	}
 }

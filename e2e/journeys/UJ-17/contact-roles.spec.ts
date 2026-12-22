@@ -5,15 +5,17 @@ import { expect, test } from '../../fixtures';
 import { withRpc } from '../../fixtures/health';
 import {
   MAEL,
+  PETRA,
   SANDRA,
+  VERENA,
   addRole,
   childId,
   childrenOf,
-  enterParents,
   names,
   openPhones,
   setRoles,
   setUpPlaces,
+  writeFamily,
 } from '../../fixtures/lists';
 import { signIn, simonEmail, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
@@ -151,19 +153,46 @@ test.describe('UJ-17 the roles of the contact persons', () => {
     page,
     newPage,
     server,
+    mail,
     shot,
   }) => {
-    const admin = await newPage();
+    const [admin, sandra, petra] = [await newPage(), await newPage(), await newPage()];
     await useSession(admin, 'karin');
-    await enterParents(admin, server);
-    await setRoles(admin, server);
+    await writeFamily(admin, sandra, server, mail);
     await useSession(page, 'andrea');
     await openRoles(page);
     const failed = page.getByTestId('lists.roles.failed');
     await page.getByRole('button', { name: 'Vater entfernen' }).click();
     await page.getByTestId('lists.roles.save').click();
     await expect(failed).toContainText('1 Person hat die Rolle «Vater». Gib ihr zuerst eine andere.');
-    expect(await roleNames(page)).toEqual(['Mutter', 'Vater', 'Partner:in', 'Grosseltern', 'Beistand']);
+    const all = ['Mutter', 'Vater', 'Partner:in', 'Grosseltern', 'Beistand', 'Grossmutter'];
+    expect(await roleNames(page)).toEqual(all);
+    const holder = page.getByTestId('lists.roles.holder');
+    await expect(holder).toHaveText(['Reto Wyss, bei Mael Wyss']);
+
+    // The role of an emergency contact is the parents': the office takes it away, and they hear of it. Whoever has the list open sees it at once.
+    await signIn(petra, server, mail, PETRA.email);
+    await openPhones(petra);
+    await petra.getByTestId('lists.filter.level').selectOption({ label: 'Alle Stufen' });
+    const onList = petra.getByTestId('lists.person').filter({ hasText: VERENA }).getByTestId('lists.person.role');
+    await expect(onList).toHaveText('Grossmutter');
+    await page.getByRole('button', { name: 'Grossmutter entfernen' }).click();
+    await page.getByTestId('lists.roles.save').click();
+    await expect(holder).toHaveText([`${VERENA}, bei Mael Wyss`]);
+    await holder.click();
+    const verena = page.getByTestId('people.person').filter({ hasText: VERENA });
+    await verena.getByTestId('people.persons.clear').click();
+    await expect(verena.getByTestId('people.persons.words')).toHaveText('keine Rolle');
+    await expect(onList).toHaveText('');
+    await sandra.goto('/notifications');
+    await expect(sandra.getByTestId('notifications.entry').first()).toContainText(
+      'Bei einem Notfallkontakt von Mael steht keine Rolle mehr: Das Schulbüro hat «Grossmutter» entfernt. Bitte wähle eine andere.',
+    );
+    await openRoles(page);
+    await page.getByRole('button', { name: 'Grossmutter entfernen' }).click();
+    await page.getByTestId('lists.roles.save').click();
+    await expect(page.getByTestId('lists.roles.saved')).toHaveText('Gespeichert');
+    expect(await roleNames(page)).toEqual(all.slice(0, 5));
 
     await row(page, 4).getByTestId('lists.role.name').fill('');
     await row(page, 3).getByTestId('lists.role.name').fill('Mutter');

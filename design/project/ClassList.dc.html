@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Klassenliste</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Petra Lang"><span class="sk-avatar" aria-hidden="true">PL</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Petra Lang</strong><span class="sk-xs sk-muted">Lehrperson</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Modules.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="CoachPlans.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Coachees</a>
+    <a href="#personen" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg>Personen</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">PL</span><span><strong>Petra Lang</strong><span class="sk-xs sk-muted">Lehrperson</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <h1 class="sk-h1">Spiel-Schule – Klassenliste {{year}}</h1>
+      <div class="sk-actions">
+        <label class="sk-check"><input type="checkbox" checked="{{coach}}" onChange="{{setCoach}}">Coach mitdrucken</label>
+        <button type="button" class="sk-btn" disabled="{{isEmpty}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF</button>
+      </div>
+    </header>
+
+    <nav class="sk-tabs" aria-label="Bereich Personen">
+      <a class="sk-btn sk-btn--ghost" href="ContactList.dc.html">Telefonliste</a>
+      <a class="sk-btn sk-btn--ghost" href="#klassenliste" aria-current="page">Klassenliste</a>
+    </nav>
+
+    <!-- The filter of the telephone list, with the school year beside it. Site and level are kept per person, the year is not. -->
+    <div role="search" aria-label="Liste filtern und durchsuchen" class="sk-cols" style="align-items: flex-end">
+      <sc-if value="{{hasSites}}" hint-placeholder-val="{{ true }}">
+        <div class="sk-field" style="flex: 1 1 140px; min-width: 0"><label class="sk-label" for="cs-site">Standort</label>
+          <select class="sk-input" id="cs-site" value="{{site}}" onChange="{{setSite}}"><option value="">Alle Standorte</option><option value="Lernwil">Lernwil</option><option value="Spielhausen">Spielhausen</option></select></div>
+      </sc-if>
+      <div class="sk-field" style="flex: 1 1 140px; min-width: 0"><label class="sk-label" for="cs-level">Stufe</label>
+        <select class="sk-input" id="cs-level" value="{{level}}" onChange="{{setLevel}}"><option value="">Alle Stufen</option><sc-for list="{{levels}}" as="l" hint-placeholder-count="2"><option value="{{l}}">{{l}}</option></sc-for></select></div>
+      <div class="sk-field" style="flex: 1 1 140px; min-width: 0"><label class="sk-label" for="cs-year">Schuljahr</label>
+        <select class="sk-input" id="cs-year" value="{{year}}" onChange="{{setYear}}"><option value="2027/28">2027/28</option><option value="2026/27">2026/27</option><option value="2025/26">2025/26</option></select></div>
+      <div class="sk-field" style="flex: 2 1 200px; min-width: 0"><label class="sk-label" for="cs-q">Suchen</label>
+        <input class="sk-input" id="cs-q" type="search" autocomplete="off" placeholder="Klasse, Name oder Coach" value="{{q}}" onChange="{{setQ}}"></div>
+      <div class="sk-field" style="flex: 1 1 150px; min-width: 0"><label class="sk-label" for="cs-c">Suchen in einer Spalte</label>
+        <select class="sk-input" id="cs-c"><option>überall</option><option>Klasse</option><option>Name</option><option>Vorname</option><option>Stufe</option><option>Coach</option></select></div>
+      <div class="sk-field" style="flex: 1 1 150px; min-width: 0"><label class="sk-label" for="cs-s">Sortieren nach</label>
+        <select class="sk-input" id="cs-s"><option>Name</option><option>Vorname</option><option>Coach</option></select></div>
+    </div>
+
+    <sc-if value="{{noClasses}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-empty"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c2 .6 3.2 2.3 3.8 5"/></svg><div>Für {{year}} sind noch keine Klassen erfasst.</div></div>
+    </sc-if>
+    <sc-if value="{{hasClasses}}" hint-placeholder-val="{{ true }}">
+      <p class="sk-sm sk-muted sk-num sk-m0" role="status">{{count}}</p>
+      <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+        <div class="sk-empty"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg><div>Niemand gefunden.</div>
+          <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{clearQ}}">Suche leeren</button></div></div>
+      </sc-if>
+      <!-- The levels from the youngest, in each its classes, in each the children. A printout has the coach only with the tick. -->
+      <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+        <section style="display: flex; flex-direction: column; gap: 10px">
+          <h2 class="sk-h2 sk-m0">{{g.name}}</h2>
+          <sc-for list="{{g.classes}}" as="c" hint-placeholder-count="1">
+            <table style="width: 100%; table-layout: fixed; border: 1px solid var(--sk-border); border-radius: var(--sk-r); border-spacing: 0; background: var(--sk-surface)">
+              <caption style="padding: 6px 0; text-align: left"><strong>{{c.name}}</strong> <span class="sk-muted">{{c.site}}</span> <span class="sk-muted sk-num">{{c.count}}</span></caption>
+              <thead><tr><th scope="col" style="padding: 8px 12px; text-align: left" class="sk-xs sk-muted">Name</th><th scope="col" style="padding: 8px 12px; text-align: left" class="sk-xs sk-muted">Vorname</th><th scope="col" style="padding: 8px 12px; text-align: left" class="sk-xs sk-muted">Coach</th></tr></thead>
+              <tbody><sc-for list="{{c.children}}" as="x" hint-placeholder-count="3"><tr>
+                <td style="padding: 8px 12px; border-top: 1px solid var(--sk-border)">{{x.last}}</td><td style="padding: 8px 12px; border-top: 1px solid var(--sk-border)">{{x.first}}</td><td style="padding: 8px 12px; border-top: 1px solid var(--sk-border)">{{x.coach}}</td></tr></sc-for></tbody>
+            </table>
+          </sc-for>
+          <p class="sk-muted sk-num sk-m0">{{g.name}}: {{g.count}}</p>
+        </section>
+      </sc-for>
+      <sc-if value="{{hasAny}}" hint-placeholder-val="{{ true }}"><p class="sk-num sk-m0" style="padding-top: 10px; border-top: 2px solid var(--sk-border-strong); font-weight: 650">Total: {{total}}</p></sc-if>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Liste","options":["Liste","niemand gefunden","Schuljahr ohne Klassen"],"section":"Seite"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { site: '', level: '', q: '', year: '2026/27', coach: false }; }
+  renderVals() {
+    const z = this.props.zustand ?? 'Liste';
+    const st = this.state;
+    const year = z === 'Schuljahr ohne Klassen' ? '2027/28' : st.year;
+    const c = (level, name, site, coach, children) => children.map((n) => ({ level: level, name: name, site: site, first: n[0], last: n[1], coach: n[2] ?? coach }));
+    const all = year === '2027/28' ? [] : [].concat(
+      c('Kindergarten', 'Basisstufe', 'Spielhausen', 'Miriam Hofer', [['Ben', 'Aeschlimann'], ['Mia', 'Frei']]),
+      c('Unterstufe', 'Basisstufe', 'Spielhausen', 'Miriam Hofer', [['Noel', 'Christen'], ['Max', 'Lauber']]),
+      c('Mittelstufe', '3./4. Klasse', 'Spielhausen', 'Lukas Meier', [['Leo', 'Keller'], ['Mael', 'Wyss']]),
+      c('Oberstufe', 'OS 7/8', 'Lernwil', 'Petra Lang', [['Nora', 'Keller', 'Lukas Meier'], ['Lara', 'Wenger']]));
+    const levels = ['Kindergarten', 'Unterstufe', 'Mittelstufe', 'Oberstufe'].filter((l) => all.some((x) => x.level === l && (!st.site || x.site === st.site)));
+    const q = (z === 'niemand gefunden' && !st.q ? 'xyz' : st.q).toLowerCase();
+    const there = all.filter((x) => (!st.site || x.site === st.site) && (!st.level || x.level === st.level));
+    const found = there.filter((x) => !q || [x.name, x.last, x.first, x.level, x.coach].join(' ').toLowerCase().indexOf(q) >= 0);
+    const kids = (n) => n + (n === 1 ? ' Kind' : ' Kinder');
+    const groups = levels.map((l) => {
+      const of = found.filter((x) => x.level === l);
+      const names = of.map((x) => x.name).filter((n, i, a) => a.indexOf(n) === i);
+      return { name: l, n: of.length, count: kids(of.length), classes: names.map((n) => { const k = of.filter((x) => x.name === n); return { name: n, site: st.site ? '' : k[0].site, count: kids(k.length), children: k }; }) };
+    }).filter((g) => g.n > 0);
+    return Object.assign(this.look(), {
+      hasSites: true, site: st.site, level: st.level, levels: levels, q: st.q, year: year, coach: st.coach, groups: groups,
+      noClasses: all.length === 0, hasClasses: all.length > 0, isEmpty: found.length === 0, hasAny: found.length > 0, total: kids(found.length),
+      count: q ? found.length + ' von ' + there.length + ' Kindern' : kids(there.length),
+      setSite: (e) => { const s = e.target.value; this.setState({ site: s, level: !s || all.some((x) => x.site === s && x.level === st.level) ? st.level : '' }); },
+      setLevel: (e) => this.setState({ level: e.target.value }),
+      setYear: (e) => this.setState({ year: e.target.value }),
+      setCoach: (e) => this.setState({ coach: e.target.checked }),
+      setQ: (e) => this.setState({ q: e.target.value }),
+      clearQ: () => this.setState({ q: '' })
+    });
+  }
+
+  look() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    return { hue: this.props.hue ?? 220, scheme: mode === 'dark' ? 'dark' : 'light', contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1500px' };
+  }
+}
+</script>
+</body>
+</html>

@@ -851,6 +851,8 @@ export interface Person {
   reportFirstName: boolean;
   /** Students: her own mobile number in E.164, empty for none (REQ-CUST-GOV-049). */
   mobile: string;
+  /** Whom the school does not hand the student over to today (REQ-CUST-SAFE-012), by name; empty for a reader whose own child she is. */
+  notTo: string[];
 }
 
 /** A local correction of an imported field: the value here, the source's value and why. */
@@ -5394,6 +5396,7 @@ function createBasePerson(): Person {
     enteredOn: undefined,
     reportFirstName: false,
     mobile: "",
+    notTo: [],
   };
 }
 
@@ -5504,6 +5507,9 @@ export const Person: MessageFns<Person> = {
     }
     if (message.mobile !== "") {
       writer.uint32(322).string(message.mobile);
+    }
+    for (const v of message.notTo) {
+      writer.uint32(330).string(v!);
     }
     return writer;
   },
@@ -5803,6 +5809,14 @@ export const Person: MessageFns<Person> = {
             message.mobile = reader.string();
             continue;
           }
+          case 41: {
+            if (tag !== 330) {
+              break;
+            }
+
+            message.notTo.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5929,6 +5943,11 @@ export const Person: MessageFns<Person> = {
         ? globalThis.Boolean(object.report_first_name)
         : false,
       mobile: isSet(object.mobile) ? globalThis.String(object.mobile) : "",
+      notTo: globalThis.Array.isArray(object?.notTo)
+        ? object.notTo.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.not_to)
+        ? object.not_to.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -6036,6 +6055,9 @@ export const Person: MessageFns<Person> = {
     if (message.mobile !== "") {
       obj.mobile = message.mobile;
     }
+    if (message.notTo?.length) {
+      obj.notTo = message.notTo;
+    }
     return obj;
   },
 
@@ -6090,6 +6112,7 @@ export const Person: MessageFns<Person> = {
       : undefined;
     message.reportFirstName = object.reportFirstName ?? false;
     message.mobile = object.mobile ?? "";
+    message.notTo = object.notTo?.map((e) => e) || [];
     return message;
   },
 };

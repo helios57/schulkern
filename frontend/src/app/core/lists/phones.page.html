@@ -23,6 +23,10 @@
 
 <sk-people-tabs />
 
+@if (list()) {
+  <p class="sk-lp-printed" data-e2e="lists.printed">{{ printed() }}</p>
+}
+
 @if (failed()) {
   <p class="sk-error" role="alert" data-e2e="lists.phones.failed">{{ i18n.t('lists.failed') }}</p>
 }
@@ -39,7 +43,8 @@
         [levels]="l.head.levels"
         [pairs]="rows()"
         [choice]="choice()"
-        (picked)="pick($event)"
+        [attr.data-kept]="kept.saved()"
+        (picked)="kept.pick($event)"
       />
     }
     <div class="sk-field sk-lp-search">
@@ -47,6 +52,7 @@
       <input
         class="sk-input"
         id="lp-q"
+        #search
         type="search"
         autocomplete="off"
         [placeholder]="i18n.t('lists.search.hint')"
@@ -84,7 +90,7 @@
       </div>
     </div>
   </div>
-  @if (notKept()) {
+  @if (kept.failed()) {
     <p class="sk-error" role="alert" data-e2e="lists.phones.notKept">{{ i18n.t('lists.notKept') }}</p>
   }
   @if (l.head.ownSiteOnly && rows().length > 0) {
@@ -94,7 +100,9 @@
   @if (rows().length === 0) {
     <div class="sk-empty" data-e2e="lists.phones.none">
       <sk-icon name="people" />
-      <div>{{ i18n.t(l.head.ownSiteOnly ? 'lists.noOwnSite' : 'lists.nobody') }}</div>
+      <div>
+        {{ i18n.t(l.head.noOwnSite ? 'lists.noOwnSite' : l.head.othersOnly ? 'lists.othersToday' : 'lists.nobody') }}
+      </div>
     </div>
   } @else {
     <p class="sk-sm sk-muted sk-num sk-m0" role="status" data-e2e="lists.phones.count">{{ count() }}</p>
@@ -104,7 +112,7 @@
         <div>{{ i18n.t('lists.notFound') }}</div>
         <div class="sk-actions">
           @if (searching()) {
-            <button skButton (click)="text.set('')" data-e2e="lists.phones.clear">
+            <button skButton (click)="clearSearch()" data-e2e="lists.phones.clear">
               {{ i18n.t('lists.search.clear') }}
             </button>
           }
@@ -132,7 +140,7 @@
             }
           </tr>
         </thead>
-        @for (r of shown(); track r.id) {
+        @for (r of drawn(); track r.id) {
           <tbody data-e2e="lists.child" [attr.data-id]="r.id">
             <tr class="sk-lp-child">
               <th scope="rowgroup" colspan="2">

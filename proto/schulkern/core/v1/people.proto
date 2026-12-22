@@ -708,6 +708,8 @@ message Person {
   bool report_first_name = 33;
   // Students: her own mobile number in E.164, empty for none (REQ-CUST-GOV-049).
   string mobile = 40;
+  // Whom the school does not hand the student over to today (REQ-CUST-SAFE-012), by name; empty for a reader whose own child she is.
+  repeated string not_to = 41;
 }
 
 // A local correction of an imported field: the value here, the source's value and why.

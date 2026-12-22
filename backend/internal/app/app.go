@@ -338,6 +338,17 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	// students and their guardians follow (AuthzFactsChanged, slice 2D.10).
 	corev1.RegisterSettingsServiceServer(rpc, settingsrpc.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).WithUsages(usages).OnAPIAccessChanged(a.api.AccessChanged).OnCoDecideGradeChanged(func(ctx context.Context, tx pgx.Tx, change settings.CoDecideGradeChanged) error {
 		return a.features.Publish(ctx, tx, change)
+	}).OnYearMoved(func(ctx context.Context, tx pgx.Tx, now time.Time, actorID, yearID string, was, is settings.Calendar) error {
+		days := func(c settings.Calendar) people.Days { return people.Days{From: c.First, To: c.Last.AddDate(0, 0, 1)} }
+		m := people.YearMove{YearID: yearID, Was: days(was), Is: days(is), At: now, ActorID: actorID}
+		err := people.MoveYear(ctx, tx, m)
+		if err == nil {
+			err = a.features.YearMoved(ctx, tx, m)
+		}
+		if held := (*people.YearHeldError)(nil); errors.As(err, &held) {
+			return &settings.YearInUseError{Names: held.Names}
+		}
+		return err
 	}).OnGridsChanged(func(ctx context.Context) {
 		rows, err := a.pool.Query(ctx, `
 			SELECT user_id::text FROM students WHERE user_id IS NOT NULL UNION SELECT user_id::text FROM guardians WHERE user_id IS NOT NULL`)

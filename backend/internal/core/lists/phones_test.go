@@ -147,13 +147,18 @@ func TestPhoneList_ownChild(t *testing.T) {
 			if other := s.child(s.as("Lukas Meier"), s.mael); other.OwnChild || !strings.Contains(other.String(), "Hofmatt") && !strings.Contains(other.String(), "Bernstrasse") {
 				t.Errorf("for a colleague: %v", other)
 			}
-			// The same holds for somebody of the office on the child's page.
+			// The same holds for somebody of the office on the child's page: no number or address more.
 			s.exec(`UPDATE users SET roles = roles | $2 WHERE user_id = $1::uuid`, s.user("Petra Lang"), int32(authz.RoleSecretary))
 			page, err := s.svc.GetContactPersons(s.as("Petra Lang"), &corev1.GetContactPersonsRequest{StudentId: s.mael})
 			if err != nil {
 				t.Fatal(err)
 			}
-			equal(t, "on the page", persons(page.Persons), c.persons)
+			want := c.persons
+			if !strings.HasPrefix(strings.Join(want, ";"), "Mutter") && want != nil {
+				// Without custody the others stand there by name and role alone, so that she can set a role.
+				want = append(slices.Clone(want), "Mutter Sandra Wyss", "Vater Reto Wyss", "Grossmutter Verena Muster", "Partner:in Urs Hug")
+			}
+			equal(t, "on the page", persons(page.Persons), want)
 		})
 	}
 	// Her own address stands there.
@@ -231,6 +236,54 @@ func TestPhoneList_summer(t *testing.T) {
 	}
 }
 
+// UJ-17.E120, E121 (Go): a restriction names somebody of the staff who is no guardian of the child, by the account the school admin chose. She reads
+// neither the numbers nor the addresses nor whose name is forbidden, on the page and in the file; a colleague reads her name in the red note.
+func TestPhoneList_forbiddenColleague(t *testing.T) {
+	s := newSchool(t)
+	s.family()
+	s.exec(`INSERT INTO pickup_restrictions (student_id, person_name, user_id, reference, valid_period, recorded_at)
+		VALUES ($1::uuid, 'S. Hunziker', $2::uuid, 'KESB 2027-1', '[2027-01-01,)', '2027-01-01')`, s.mael, s.user("Simon Hunziker"))
+	simon := s.as("Simon Hunziker")
+	if c := s.child(simon, s.mael); !c.OwnChild || c.Persons != nil || c.Homes != nil || c.Mobile != "" || c.Emails != nil || c.NotTo != nil || c.BirthDate != nil || c.ClassName != "3./4. Klasse" {
+		t.Errorf("he reads %v", c)
+	}
+	file := s.pdf(simon, "", "", s.mael)
+	for _, text := range []string{"Sandra", "Hofmatt", "+41 79 000 43 70", "S. Hunziker"} {
+		if strings.Contains(file, text) {
+			t.Errorf("%q in his file", text)
+		}
+	}
+	if c := s.child(s.as("Petra Lang"), s.mael); !slices.Equal(c.NotTo, []string{"S. Hunziker"}) || len(c.Persons) != 4 {
+		t.Errorf("a colleague reads %v", c)
+	}
+}
+
+// UJ-17.E120 (Go): a restriction that has only a name finds the guardian who is called so.
+func TestPhoneList_forbiddenByNameOnly(t *testing.T) {
+	s := newSchool(t)
+	s.family()
+	s.exec(`INSERT INTO pickup_restrictions (student_id, person_name, reference, valid_period, recorded_at) VALUES ($1::uuid, 'Wyss Reto', 'KESB 2027-1', '[2027-01-01,)', '2027-01-01')`, s.mael)
+	c := s.child(s.as("Petra Lang"), s.mael)
+	if got := strings.Join(persons(c.Persons), ";") + strings.Join(homes(c), ";"); strings.Contains(got, "Reto") || !slices.Equal(c.NotTo, []string{"Wyss Reto"}) {
+		t.Errorf("%s, not to %v", got, c.NotTo)
+	}
+}
+
+// A school year that was made longer without its enrolments still finds everybody, today and in the summer, on the last day somebody was enrolled
+// (UJ-17.S127; the settings let the enrolments follow, core/people.MoveYear).
+func TestLists_longerYear(t *testing.T) {
+	s := newSchool(t)
+	s.exec(`UPDATE academic_years SET period = daterange(lower(period), '2027-07-10')`)
+	petra := s.as("Petra Lang")
+	for _, day := range []time.Time{time.Date(2027, 7, 6, 8, 0, 0, 0, time.UTC), time.Date(2027, 7, 20, 8, 0, 0, 0, time.UTC)} {
+		s.clock.Set(day)
+		_, phones := s.phones(petra)
+		if _, classes := s.classes(petra, ""); len(phones) != 55 || len(classes) != 55 {
+			t.Errorf("%s: %d on the telephone list, %d on the class list", day.Format(time.DateOnly), len(phones), len(classes))
+		}
+	}
+}
+
 // UJ-17.S120 (Go): what the lists are narrowed to: her class, else her coachees, else everything; then her own choice, also everything; a site or a level
 // that is gone turns to all.
 func TestScope(t *testing.T) {
@@ -266,7 +319,7 @@ func TestScope(t *testing.T) {
 	}
 	petra := s.as("Petra Lang")
 	set := func(site, level string) error {
-		_, err := s.svc.SetListScope(petra, &corev1.SetListScopeRequest{IdempotencyKey: idem(), SiteId: site, LevelId: level})
+		_, err := s.svc.SetListScope(petra, &corev1.SetListScopeRequest{IdempotencyKey: idem(), List: corev1.ListKind_LIST_KIND_PHONES, SiteId: site, LevelId: level})
 		return err
 	}
 	for _, c := range [][3]string{{s.spielhausen, s.mittelstufe, "Spielhausen/Mittelstufe/true"}, {"", s.oberstufe, "alle/Oberstufe/true"}, {"", "", "alle/alle/true"},
@@ -288,7 +341,7 @@ func TestScope(t *testing.T) {
 		t.Errorf("without the site: %s", got)
 	}
 	// The same key sent again is the same choice; another person's key is refused; nothing of it is audited.
-	again := &corev1.SetListScopeRequest{IdempotencyKey: idem(), LevelId: s.oberstufe}
+	again := &corev1.SetListScopeRequest{IdempotencyKey: idem(), List: corev1.ListKind_LIST_KIND_PHONES, LevelId: s.oberstufe}
 	for range 2 {
 		if out, err := s.svc.SetListScope(petra, again); err != nil || out.Scope.LevelId != s.oberstufe || !out.Scope.Chosen {
 			t.Errorf("again: %v, %v", out, err)
@@ -296,7 +349,19 @@ func TestScope(t *testing.T) {
 	}
 	_, err := s.svc.SetListScope(s.as("Lukas Meier"), again)
 	want(t, "somebody else's key", err, codes.InvalidArgument, "idempotency_key")
-	_, err = s.svc.SetListScope(petra, &corev1.SetListScopeRequest{})
+	_, err = s.svc.SetListScope(petra, &corev1.SetListScopeRequest{IdempotencyKey: idem()})
+	want(t, "no list", err, codes.InvalidArgument, "list")
+	// Every list keeps its own.
+	if first, _ := s.classes(petra, ""); first.Head.Scope.Chosen || first.Head.Scope.LevelId != s.oberstufe {
+		t.Errorf("the class list took over the choice: %v", first.Head.Scope)
+	}
+	if _, err = s.svc.SetListScope(petra, &corev1.SetListScopeRequest{IdempotencyKey: idem(), List: corev1.ListKind_LIST_KIND_CLASSES, LevelId: s.mittelstufe}); err != nil {
+		t.Fatal(err)
+	}
+	if first, _ := s.classes(petra, ""); first.Head.Scope.LevelId != s.mittelstufe || scope("Petra Lang") != "alle/Oberstufe/true" {
+		t.Errorf("the choice of the class list: %v; the telephone list: %s", first.Head.Scope, scope("Petra Lang"))
+	}
+	_, err = s.svc.SetListScope(petra, &corev1.SetListScopeRequest{List: corev1.ListKind_LIST_KIND_PHONES})
 	want(t, "no key", err, codes.InvalidArgument, "idempotency_key")
 	_, err = s.svc.SetListScope(s.as("Mirjam Keller"), again)
 	want(t, "a guardian", err, codes.PermissionDenied, "lists")
@@ -351,6 +416,16 @@ func TestExportPhoneList(t *testing.T) {
 	in("Spiel-Schule · 11.01.2027 · Alle Standorte · Oberstufe · Auswahl: 1 von 27", true)
 	file = s.pdf(petra, s.lernwil, "", lara)
 	in("Spiel-Schule · 11.01.2027 · Lernwil · Alle Stufen · Auswahl: 1 von 36", true)
+
+	// Every name has its own letters, and an address longer than the row is broken, not cut.
+	long := "Obere Bahnhofstrasse beim alten Schulhaus Lernwil"
+	s.exec(`UPDATE users SET last_name = 'Jovanović' WHERE user_id = $1::uuid`, s.user("Sandra Wyss"))
+	s.exec(`UPDATE households SET street = $1`, long)
+	file = s.pdf(petra, "", "", s.mael)
+	in("Sandra Jovanović", true)
+	if got := strings.Count(file, "alten") + strings.Count(file, "Thun"); got < 3 || strings.Contains(file, "...") || strings.Contains(file, "") {
+		t.Errorf("an address is cut: %d", got)
+	}
 
 	// A teacher whom the school keeps to her site gets nobody else, whatever she asks for.
 	s.exec(`UPDATE contact_list_settings SET teachers_own_site = true`)

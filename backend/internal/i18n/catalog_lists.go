@@ -22,6 +22,19 @@ const (
 	ListHomeOf    Key = "lists.home_of"
 	ListNoCustody Key = "lists.no_custody"
 	ListOwnChild  Key = "lists.own_child"
+	// ListClassesTitle takes {school} and {year}; ListTotal {n}, the number of children in words.
+	ListClassesTitle Key = "lists.classes.title"
+	ListClassesFile  Key = "lists.classes.file"
+	// ListAsOf takes {date}.
+	ListAsOf         Key = "lists.as_of"
+	ListColLastName  Key = "lists.col.last_name"
+	ListColFirstName Key = "lists.col.first_name"
+	ListColCoach     Key = "lists.col.coach"
+	ListNoLevel      Key = "lists.no_level"
+	ListTotal        Key = "lists.total"
+	// NoticeContactRole takes {student} and {role}.
+	NoticeTopicContactRole Key = "notice.topic.contact_role"
+	NoticeContactRole      Key = "notice.contact_role"
 )
 
 func init() {
@@ -35,6 +48,9 @@ func init() {
 // Swiss German writes ss, never the sharp s (AGENTS.md §5).
 var listCatalogs = map[Locale]map[Key]string{
 	DeCH: {
+		ListAsOf:               "Stand: {date}",
+		NoticeTopicContactRole: "Notfallkontakte", NoticeContactRole: "Bei einem Notfallkontakt von {student} steht keine Rolle mehr: Das Schulbüro hat «{role}» entfernt. Bitte wähle eine andere.",
+		ListClassesTitle: "{school} – Klassenliste {year}", ListClassesFile: "klassenliste", ListColLastName: "Name", ListColFirstName: "Vorname", ListColCoach: "Coach", ListNoLevel: "ohne Stufe", ListTotal: "Total: {n}",
 		ListPhonesTitle: "Telefonnummern", ListPhonesFile: "telefonliste",
 		ListChildren: "{n} Kinder", ListChildrenOne: "1 Kind", ListSelection: "Auswahl: {n} von {of}", ListAllSites: "Alle Standorte", ListAllLevels: "Alle Stufen",
 		ListColRole: "Rolle", ListColName: "Name", ListColPrivate: "Telefon privat", ListColWork: "Telefon Geschäft", ListColMobile: "Natel", ListColEmail: "E-Mail",
@@ -42,6 +58,9 @@ var listCatalogs = map[Locale]map[Key]string{
 		ListOwnChild: "Dein Kind: Hier steht, was du auch als Elternteil siehst.",
 	},
 	FrCH: {
+		ListAsOf:               "État au {date}",
+		NoticeTopicContactRole: "Contacts d'urgence", NoticeContactRole: "Un contact d'urgence de {student} n'a plus de rôle : le secrétariat a retiré « {role} ». Choisis-en un autre.",
+		ListClassesTitle: "{school} – Liste des classes {year}", ListClassesFile: "liste-des-classes", ListColLastName: "Nom", ListColFirstName: "Prénom", ListColCoach: "Coach", ListNoLevel: "sans niveau", ListTotal: "Total : {n}",
 		ListPhonesTitle: "Numéros de téléphone", ListPhonesFile: "liste-telephonique",
 		ListChildren: "{n} enfants", ListChildrenOne: "1 enfant", ListSelection: "Sélection : {n} sur {of}", ListAllSites: "Tous les sites", ListAllLevels: "Tous les niveaux",
 		ListColRole: "Rôle", ListColName: "Nom", ListColPrivate: "Téléphone privé", ListColWork: "Téléphone prof.", ListColMobile: "Mobile", ListColEmail: "E-mail",
@@ -49,6 +68,9 @@ var listCatalogs = map[Locale]map[Key]string{
 		ListOwnChild: "Ton enfant : tu vois ici ce que tu vois aussi comme parent.",
 	},
 	ItCH: {
+		ListAsOf:               "Stato al {date}",
+		NoticeTopicContactRole: "Contatti di emergenza", NoticeContactRole: "Un contatto di emergenza di {student} non ha più un ruolo: la segreteria ha tolto «{role}». Scegline un altro.",
+		ListClassesTitle: "{school} – Elenco delle classi {year}", ListClassesFile: "elenco-delle-classi", ListColLastName: "Cognome", ListColFirstName: "Nome", ListColCoach: "Coach", ListNoLevel: "senza livello", ListTotal: "Totale: {n}",
 		ListPhonesTitle: "Numeri di telefono", ListPhonesFile: "elenco-telefonico",
 		ListChildren: "{n} bambini", ListChildrenOne: "1 bambino", ListSelection: "Selezione: {n} di {of}", ListAllSites: "Tutte le sedi", ListAllLevels: "Tutti i livelli",
 		ListColRole: "Ruolo", ListColName: "Nome", ListColPrivate: "Telefono privato", ListColWork: "Telefono lavoro", ListColMobile: "Cellulare", ListColEmail: "E-mail",
@@ -56,6 +78,9 @@ var listCatalogs = map[Locale]map[Key]string{
 		ListOwnChild: "Tuo figlio o tua figlia: qui vedi ciò che vedi anche come genitore.",
 	},
 	En: {
+		ListAsOf:               "As of {date}",
+		NoticeTopicContactRole: "Emergency contacts", NoticeContactRole: "An emergency contact of {student} has no role any more: the school office removed “{role}”. Please choose another one.",
+		ListClassesTitle: "{school} – Class list {year}", ListClassesFile: "class-list", ListColLastName: "Last name", ListColFirstName: "First name", ListColCoach: "Coach", ListNoLevel: "no level", ListTotal: "Total: {n}",
 		ListPhonesTitle: "Telephone numbers", ListPhonesFile: "telephone-list",
 		ListChildren: "{n} children", ListChildrenOne: "1 child", ListSelection: "Selection: {n} of {of}", ListAllSites: "All sites", ListAllLevels: "All levels",
 		ListColRole: "Role", ListColName: "Name", ListColPrivate: "Private phone", ListColWork: "Work phone", ListColMobile: "Mobile", ListColEmail: "Email",

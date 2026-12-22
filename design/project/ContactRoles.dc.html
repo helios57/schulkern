@@ -64,6 +64,8 @@ a{color:inherit}
       <div><button type="button" class="sk-btn sk-btn--primary">Speichern</button></div>
       <sc-if value="{{isSaved}}" hint-placeholder-val="{{ false }}"><div role="status"><span class="sk-save-ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gespeichert</span></div></sc-if>
       <sc-if value="{{isBad}}" hint-placeholder-val="{{ false }}"><div class="sk-save-bad" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>{{why}}</span></div></sc-if>
+      <sc-if value="{{isUsed}}" hint-placeholder-val="{{ false }}"><div class="sk-sm">Wer die Rolle hat:
+        <ul style="margin: 4px 0 0; padding-left: 18px"><li><a href="PersonDetail.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; color: var(--sk-primary-text)">Philipp Wenger, bei Lara Wenger</a></li><li><a href="PersonDetail.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; color: var(--sk-primary-text)">Reto Wyss, bei Mael Wyss</a></li><li>und 31 weitere</li></ul></div></sc-if>
       <sc-if value="{{isStale}}" hint-placeholder-val="{{ false }}"><div><button type="button" class="sk-btn">Neuen Stand laden</button></div></sc-if>
     </section>
 
@@ -98,7 +100,7 @@ class Component extends DCLogic {
         up: () => { const n = list.slice(); n.splice(i - 1, 0, n.splice(i, 1)[0]); this.setState({ roles: n }); },
         remove: () => this.setState({ roles: list.filter((x) => x !== r) }) })),
       add: () => this.setState({ roles: list.concat([['', 0]]) }),
-      isSaved: z === 'gespeichert', isBad: !!why, why: why ?? '', isStale: z === 'inzwischen geändert',
+      isSaved: z === 'gespeichert', isBad: !!why, why: why ?? '', isStale: z === 'inzwischen geändert', isUsed: z === 'in Gebrauch',
       all: !this.state.own, own: this.state.own, setAll: () => this.setState({ own: false }), setOwn: () => this.setState({ own: true })
     });
   }

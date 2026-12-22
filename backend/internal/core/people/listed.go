@@ -165,41 +165,6 @@ func ListGuardians(ctx context.Context, db Querier, day time.Time, studentIDs []
 	return out, nil
 }
 
-// NotTo is somebody the school does not hand a child over to: a guardian, or a person without an account (GuardianID "").
-type NotTo struct{ GuardianID, Name string }
-
-// Is reports whether the guardian or a person with the name is meant. A name is compared without case and extra spaces, so a forbidden person
-// whom somebody entered as an emergency contact is found too.
-func (n NotTo) Is(guardianID, name string) bool {
-	return (guardianID != "" && guardianID == n.GuardianID) || (name != "" && sameName(name, n.Name))
-}
-
-func sameName(a, b string) bool {
-	return strings.EqualFold(strings.Join(strings.Fields(a), " "), strings.Join(strings.Fields(b), " "))
-}
-
-// NotToEach returns, by child, whom a pickup restriction that holds on one of the days names (REQ-CUST-SAFE-012), by name. The restricted person
-// herself is never told: whoever answers a guardian asks RestrictedFor and GuardianRelations first.
-func NotToEach(ctx context.Context, db Querier, days Days, studentIDs []string) (map[string][]NotTo, error) {
-	from, to := days.args()
-	rows, err := db.Query(ctx, `
-		SELECT student_id::text, coalesce(guardian_id::text, ''), name FROM pickup_forbidden($1::uuid[], daterange($2::date, $3::date)) ORDER BY name, 2`,
-		studentIDs, from, to)
-	if err != nil {
-		return nil, fmt.Errorf("people: reading the pickup restrictions: %w", err)
-	}
-	out := map[string][]NotTo{}
-	var student string
-	var n NotTo
-	if _, err := pgx.ForEachRow(rows, []any{&student, &n.GuardianID, &n.Name}, func() error {
-		out[student] = append(out[student], n)
-		return nil
-	}); err != nil {
-		return nil, fmt.Errorf("people: reading the pickup restrictions: %w", err)
-	}
-	return out, nil
-}
-
 // OwnChildren are the children somebody of the staff reads about only as a guardian does, wherever a list shows them among others: those
 // she is linked to today, whatever her rights, and those a pickup restriction keeps from her (REQ-CUST-SAFE-012).
 func OwnChildren(ctx context.Context, db Querier, today time.Time, userID string) (map[string]bool, error) {

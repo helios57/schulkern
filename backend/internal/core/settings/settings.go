@@ -393,6 +393,26 @@ func holidayBefore(a, b Holiday) bool {
 	return a.Name < b.Name
 }
 
+// YearInUseError: what these children have of their own in the school year stands against its new days.
+type YearInUseError struct{ Names []string }
+
+func (e *YearInUseError) Error() string {
+	return "settings: enrolments stand against the days of the school year"
+}
+
+// YearDays returns the first and the last day of a school year, none for "" or an unknown one (SaveCalendar refuses it).
+func YearDays(ctx context.Context, tx DB, yearID string) (Calendar, error) {
+	c := Calendar{YearID: yearID}
+	if yearID == "" {
+		return c, nil
+	}
+	err := tx.QueryRow(ctx, `SELECT lower(period), upper(period) - 1 FROM academic_years WHERE academic_year_id = $1::uuid`, yearID).Scan(&c.First, &c.Last)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return c, fmt.Errorf("settings: reading the school year: %w", err)
+	}
+	return c, nil
+}
+
 // SaveCalendar writes the school year c.YearID, or a new one when it is "", and replaces its
 // holidays (CleanCalendar first). A year that has ended (or no longer exists) is never changed: its
 // classes and enrolments stay with it, so ErrStale, and the form reloads and offers the next year. A

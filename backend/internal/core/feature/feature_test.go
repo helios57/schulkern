@@ -3,6 +3,7 @@ package feature_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -20,6 +21,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	"github.com/helios57/schulkern/backend/internal/httpapi"
@@ -452,6 +454,31 @@ func TestDeps_WakeJobs(t *testing.T) {
 	feature.Deps{Wake: func() { woken++ }}.WakeJobs()
 	if woken != 1 {
 		t.Errorf("woken %d times", woken)
+	}
+}
+
+// A changed school year reaches every feature that keeps something by it, on or off, in their order; the first refusal ends it, and it is found again
+// (people.YearHeldError).
+func TestRegistry_everyFeatureFollowsTheSchoolYear(t *testing.T) {
+	var followed []string
+	part := func(name string, refuse error) feature.Feature {
+		return feature.Feature{Name: name, Register: func(*feature.Registrar) error { return nil },
+			YearMoved: func(_ context.Context, _ pgx.Tx, m people.YearMove, on bool) error {
+				followed = append(followed, fmt.Sprint(name, " ", m.YearID, " ", on))
+				return refuse
+			}}
+	}
+	plain := feature.Feature{Name: "plain", Register: func(*feature.Registrar) error { return nil }}
+	reg, err := feature.New([]feature.Feature{part("on", nil), plain, part("off", &people.YearHeldError{Names: []string{"Leo Keller"}}), part("last", nil)}, []string{"on"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var held *people.YearHeldError
+	if err := reg.YearMoved(context.Background(), nil, people.YearMove{YearID: "y"}); !errors.As(err, &held) || held.Names[0] != "Leo Keller" {
+		t.Errorf("the refusal: %v", err)
+	}
+	if want := []string{"on y true", "off y false"}; !slices.Equal(followed, want) {
+		t.Errorf("followed %q, want %q", followed, want)
 	}
 }
 

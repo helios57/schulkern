@@ -38,6 +38,8 @@ type Person struct {
 	Phones              []people.Phone
 	Email               string
 	NoCustody           bool
+	// Forbidden: a pickup restriction names her today. Only the card of the office has such a person.
+	Forbidden bool
 }
 
 // Name is the whole name.
@@ -94,42 +96,49 @@ type Reader struct {
 
 func (r Reader) today() time.Time { return duty.DayOf(r.Now) }
 
-// students returns the children enrolled on the day that the viewer may see, and whether the school keeps her to her own sites. The office and,
+// Seen are the children a viewer finds.
+type Seen struct {
+	List []people.ListedStudent
+	// OwnSite: the school keeps her to her own sites. NoSite: she has none, so she finds nobody. Others: there are children, at other sites.
+	OwnSite, NoSite, Others bool
+}
+
+// students returns the children enrolled on the day that the viewer may see. The office and,
 // as the school has it from the start, every teacher see every child (head of the partner school, 2026-12-22). With the setting a teacher sees the
 // children of the sites where she has a class or coachees or stands in for somebody; a teacher without any of them sees nobody.
-func (r Reader) students(ctx context.Context, db people.Querier, day time.Time, v Viewer) (list []people.ListedStudent, ownSite bool, err error) {
+func (r Reader) students(ctx context.Context, db people.Querier, day time.Time, v Viewer) (Seen, error) {
 	if !authz.Allow(authz.Subject{UserID: v.UserID, Roles: v.Roles}, authz.ActionContactLists) {
-		return nil, false, nil
+		return Seen{}, nil
 	}
-	list, err = people.EnrolledStudents(ctx, db, day)
+	list, err := people.EnrolledStudents(ctx, db, day)
 	if err != nil || v.Roles&authz.Office != 0 {
-		return list, false, err
+		return Seen{List: list}, err
 	}
 	s, err := ReadSettings(ctx, db, false)
 	if err != nil || !s.TeachersOwnSite {
-		return list, false, err
+		return Seen{List: list}, err
 	}
 	sites, err := people.Sites(ctx, db)
 	if err != nil || len(sites) < 2 {
-		return list, false, err
+		return Seen{List: list}, err
 	}
 	// The sites of today's children, also when the list is of another school year.
 	now, err := notify.EnrolledDay(ctx, db, r.today())
 	if err != nil {
-		return nil, false, err
+		return Seen{}, err
 	}
 	mine, err := people.CoachRelationsAt(ctx, db, now, r.today(), v.UserID)
 	if err != nil {
-		return nil, false, err
+		return Seen{}, err
 	}
 	stood, err := r.Duty.StandsInFor(ctx, db, r.Now, v.UserID)
 	if err != nil {
-		return nil, false, err
+		return Seen{}, err
 	}
 	current := list
 	if !now.Equal(day) {
 		if current, err = people.EnrolledStudents(ctx, db, now); err != nil {
-			return nil, false, err
+			return Seen{}, err
 		}
 	}
 	own := map[string]bool{}
@@ -138,25 +147,29 @@ func (r Reader) students(ctx context.Context, db people.Querier, day time.Time, 
 			own[st.SiteID] = true
 		}
 	}
-	return slices.DeleteFunc(list, func(st people.ListedStudent) bool { return !own[st.SiteID] }), true, nil
+	all := len(list)
+	list = slices.DeleteFunc(list, func(st people.ListedStudent) bool { return !own[st.SiteID] })
+	return Seen{List: list, OwnSite: true, NoSite: len(own) == 0, Others: len(list) < all}, nil
 }
 
 // Phones is the telephone list the viewer reads: the children of the school today, in the summer those of the last day of the school year.
-func (r Reader) Phones(ctx context.Context, db people.Querier, v Viewer) (list []Child, ownSite bool, err error) {
+func (r Reader) Phones(ctx context.Context, db people.Querier, v Viewer) ([]Child, Seen, error) {
 	day, err := notify.EnrolledDay(ctx, db, r.today())
 	if err != nil {
-		return nil, false, err
+		return nil, Seen{}, err
 	}
-	students, ownSite, err := r.students(ctx, db, day, v)
+	seen, err := r.students(ctx, db, day, v)
 	if err != nil {
-		return nil, false, err
+		return nil, seen, err
 	}
-	list, err = r.children(ctx, db, v, students)
-	return list, ownSite, err
+	list, err := r.children(ctx, db, v, seen.List, false)
+	return list, seen, err
 }
 
-// children adds to the students what the viewer may read of them today.
-func (r Reader) children(ctx context.Context, db people.Querier, v Viewer, students []people.ListedStudent) ([]Child, error) {
+// children adds to the students what the viewer may read of them today. card is the card of the contact persons on a child's page in the office, where
+// the roles are set: it names everybody who has or may get one, also whom a restriction names (Forbidden) and, on the page of her own child, the
+// others, whose numbers and addresses she does not read; a list to call from leaves them out.
+func (r Reader) children(ctx context.Context, db people.Querier, v Viewer, students []people.ListedStudent, card bool) ([]Child, error) {
 	today := r.today()
 	ids := make([]string, len(students))
 	for i, s := range students {
@@ -178,12 +191,16 @@ func (r Reader) children(ctx context.Context, db people.Querier, v Viewer, stude
 	if err != nil {
 		return nil, err
 	}
+	banned, err := people.RestrictedFor(ctx, db, people.On(today), v.UserID)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]Child, len(students))
 	for i, s := range students {
 		if own[s.ID] {
-			out[i] = ownChild(v, s, guardians[s.ID], called[s.ID])
+			out[i] = ownChild(v, s, guardians[s.ID], called[s.ID], card && !banned[s.ID])
 		} else {
-			out[i] = staffChild(s, guardians[s.ID], called[s.ID], notTo[s.ID])
+			out[i] = staffChild(s, guardians[s.ID], called[s.ID], notTo[s.ID], card)
 		}
 	}
 	return out, nil
@@ -203,8 +220,9 @@ func contactPerson(c contacts.Contact) Person {
 }
 
 // staffChild is a child as the staff reads her: the parents first, those with custody in their own order (the one of the emergency contacts), then
-// the others, then the emergency contacts in the parents' order. Whoever a pickup restriction names is left out of everything and named in NotTo.
-func staffChild(s people.ListedStudent, guardians []people.ListedGuardian, called contacts.List, notTo []people.NotTo) Child {
+// the others, then the emergency contacts in the parents' order. Whoever a pickup restriction names is left out of everything and named in NotTo; on
+// the card of the office she stands among the persons, marked.
+func staffChild(s people.ListedStudent, guardians []people.ListedGuardian, called contacts.List, notTo []people.NotTo, card bool) Child {
 	out := Child{ListedStudent: s}
 	for _, n := range notTo {
 		if !slices.Contains(out.NotTo, n.Name) {
@@ -216,10 +234,19 @@ func staffChild(s people.ListedStudent, guardians []people.ListedGuardian, calle
 			out.Emails = append(out.Emails, e)
 		}
 	}
+	// Also a restriction that has only a name finds a guardian or a contact who is called so.
 	forbidden := func(guardianID, name string) bool {
 		return slices.ContainsFunc(notTo, func(n people.NotTo) bool { return n.Is(guardianID, name) })
 	}
-	guardians = slices.DeleteFunc(slices.Clone(guardians), func(g people.ListedGuardian) bool { return forbidden(g.GuardianID, "") })
+	add := func(p Person) {
+		id := ""
+		if p.Guardian {
+			id = p.ID
+		}
+		if p.Forbidden = forbidden(id, p.Name()); card || !p.Forbidden {
+			out.Persons = append(out.Persons, p)
+		}
+	}
 	var custodians, others []people.ListedGuardian
 	for _, c := range called.Contacts {
 		if i := slices.IndexFunc(guardians, func(g people.ListedGuardian) bool { return c.Guardian && g.GuardianID == c.ID }); i >= 0 {
@@ -232,14 +259,14 @@ func staffChild(s people.ListedStudent, guardians []people.ListedGuardian, calle
 		}
 	}
 	for _, g := range slices.Concat(custodians, others) {
-		out.Persons = append(out.Persons, guardianPerson(g))
+		add(guardianPerson(g))
 	}
 	for _, c := range called.Contacts {
-		if !c.Guardian && !forbidden("", c.Name) {
-			out.Persons = append(out.Persons, contactPerson(c))
+		if !c.Guardian {
+			add(contactPerson(c))
 		}
 	}
-	out.Homes = homes(custodians)
+	out.Homes = homes(slices.DeleteFunc(custodians, func(g people.ListedGuardian) bool { return forbidden(g.GuardianID, g.FirstName+" "+g.LastName) }))
 	return out
 }
 
@@ -279,41 +306,70 @@ func homes(guardians []people.ListedGuardian) []Home {
 
 // ownChild is a child of the viewer's own as she reads her in her account as a guardian: her own entry with her own address, and with custody the
 // people the school calls, whose list she keeps. She learns neither the other household's address nor whether a restriction exists, and the child's
-// own number and addresses are left out, because her account as a guardian does not show them.
-func ownChild(v Viewer, s people.ListedStudent, guardians []people.ListedGuardian, called contacts.List) Child {
+// own number and addresses are left out, because her account as a guardian does not show them. Whoever is not linked to the child, but kept from her
+// by a restriction, reads her name and her class. With names the others stand there too, with their name and role alone.
+func ownChild(v Viewer, s people.ListedStudent, guardians []people.ListedGuardian, called contacts.List, names bool) Child {
 	s.Mobile, s.Email, s.AccountEmail = "", "", ""
 	out := Child{ListedStudent: s, Own: true}
 	at := slices.IndexFunc(guardians, func(g people.ListedGuardian) bool { return g.UserID == v.UserID })
 	if at < 0 {
-		return out // a restriction names her, and she is not linked to the child any more
-	}
-	me := guardians[at]
-	if !me.Custody {
-		out.Persons = []Person{guardianPerson(me)}
+		out.BirthDate = nil
 		return out
 	}
-	out.Homes = homes([]people.ListedGuardian{me})
-	for _, c := range called.Contacts {
-		if c.ID == me.GuardianID {
-			out.Persons = append(out.Persons, guardianPerson(me))
-		} else {
-			out.Persons = append(out.Persons, contactPerson(c))
+	me := guardians[at]
+	if me.Custody {
+		out.Homes = homes([]people.ListedGuardian{me})
+		for _, c := range called.Contacts {
+			if c.ID == me.GuardianID {
+				out.Persons = append(out.Persons, guardianPerson(me))
+			} else {
+				out.Persons = append(out.Persons, contactPerson(c))
+			}
 		}
+	} else {
+		out.Persons = []Person{guardianPerson(me)}
+	}
+	if !names {
+		return out
+	}
+	add := func(p Person) {
+		if !slices.ContainsFunc(out.Persons, func(have Person) bool { return have.ID == p.ID }) {
+			out.Persons = append(out.Persons, Person{ID: p.ID, Guardian: p.Guardian, RoleID: p.RoleID, Role: p.Role, FirstName: p.FirstName, LastName: p.LastName})
+		}
+	}
+	for _, g := range guardians {
+		add(guardianPerson(g))
+	}
+	for _, c := range called.Contacts {
+		add(contactPerson(c))
 	}
 	return out
 }
 
-// Scope is what somebody narrows the two lists to; "" is all.
+// The lists that keep a choice of the site and the level per person; the names stand in contact_list_scopes.
+const (
+	ListPhones  = "PHONES"
+	ListClasses = "CLASSES"
+)
+
+// ScopeLists says who may read each list and so keep a choice for it. A list that is new adds its line here and its value to ListKind
+// (lists.proto).
+var ScopeLists = map[string]authz.Action{
+	ListPhones:  authz.ActionContactLists,
+	ListClasses: authz.ActionContactLists,
+}
+
+// Scope is what somebody narrows a list to; "" is all.
 type Scope struct {
 	SiteID, LevelID string
 	// Chosen: she chose it herself.
 	Chosen bool
 }
 
-// ScopeOf returns her saved choice, else her own place (OwnPlace).
-func (r Reader) ScopeOf(ctx context.Context, db people.Querier, userID string) (Scope, error) {
+// ScopeOf returns her saved choice for the list, else her own place (OwnPlace).
+func (r Reader) ScopeOf(ctx context.Context, db people.Querier, userID, list string) (Scope, error) {
 	var site, level *string
-	err := db.QueryRow(ctx, `SELECT site_id::text, level_id::text FROM contact_list_scopes WHERE user_id = $1::uuid`, userID).Scan(&site, &level)
+	err := db.QueryRow(ctx, `SELECT site_id::text, level_id::text FROM contact_list_scopes WHERE user_id = $1::uuid AND list = $2`, userID, list).Scan(&site, &level)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return r.OwnPlace(ctx, db, userID)
 	}

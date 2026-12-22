@@ -819,6 +819,14 @@ export function serverErrorOf(error: unknown): ServerError {
       field: 'privacyUrl',
     };
   }
+  if (
+    error instanceof GrpcError &&
+    error.code === GrpcStatus.FAILED_PRECONDITION &&
+    error.message.startsWith('year_in_use:')
+  ) {
+    const names = error.message.slice('year_in_use:'.length).split('|').join(', ');
+    return { key: 'settings.error.yearInUse', params: { names } };
+  }
   return { key: 'settings.error.save' };
 }
 

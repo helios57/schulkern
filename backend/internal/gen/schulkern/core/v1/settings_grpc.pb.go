@@ -59,8 +59,9 @@ type SettingsServiceClient interface {
 	// next_year_exists (a new year while one already lies ahead), last_overlap (the last day reaches the
 	// next year), login_grade (outside 1-12), api_access, id (an entry ID that is not a UUID), section (none
 	// set), idempotency_key (not a UUID, or used for another command). FAILED_PRECONDITION
-	// "link_domain:<domain>" on the public demo for a privacy notice outside the demo's domain, and
-	// "not initialised" while the installation has no school yet. PERMISSION_DENIED "browser_only" for the
+	// "link_domain:<domain>" on the public demo for a privacy notice outside the demo's domain,
+	// "year_in_use:<names>" when something children have of their own in the school year stands against its new days (an entry, an exit or a change of
+	// class that would be cut off, a lunch for the year that begins after its end; at most five names, joined by "|"), and "not initialised" while the installation has no school yet. PERMISSION_DENIED "browser_only" for the
 	// sections sign_in and api_access in a call with an API key.
 	// Switching Google or Microsoft off (section sign_in, slice 5A.3; UJ-01.E11) tells everyone who connected such an account,
 	// with a notice and an email that the sign-in link works; the sign-in link itself has no switch, so nobody is locked out.
@@ -235,8 +236,9 @@ type SettingsServiceServer interface {
 	// next_year_exists (a new year while one already lies ahead), last_overlap (the last day reaches the
 	// next year), login_grade (outside 1-12), api_access, id (an entry ID that is not a UUID), section (none
 	// set), idempotency_key (not a UUID, or used for another command). FAILED_PRECONDITION
-	// "link_domain:<domain>" on the public demo for a privacy notice outside the demo's domain, and
-	// "not initialised" while the installation has no school yet. PERMISSION_DENIED "browser_only" for the
+	// "link_domain:<domain>" on the public demo for a privacy notice outside the demo's domain,
+	// "year_in_use:<names>" when something children have of their own in the school year stands against its new days (an entry, an exit or a change of
+	// class that would be cut off, a lunch for the year that begins after its end; at most five names, joined by "|"), and "not initialised" while the installation has no school yet. PERMISSION_DENIED "browser_only" for the
 	// sections sign_in and api_access in a call with an API key.
 	// Switching Google or Microsoft off (section sign_in, slice 5A.3; UJ-01.E11) tells everyone who connected such an account,
 	// with a notice and an email that the sign-in link works; the sign-in link itself has no switch, so nobody is locked out.

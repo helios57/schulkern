@@ -19,6 +19,14 @@ describe('the settings form and the refusals of the server', () => {
     expect(at('section')).toEqual({ key: 'settings.error.save' });
   });
 
+  it('names the children who hold the days of a school year', () => {
+    const held = new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'year_in_use:Leo Keller|Lara Wenger');
+    expect(serverErrorOf(held)).toEqual({
+      key: 'settings.error.yearInUse',
+      params: { names: 'Leo Keller, Lara Wenger' },
+    });
+  });
+
   it('names the demo domain at the privacy field, and says when the server did not answer', () => {
     expect(serverErrorOf(new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'link_domain:demo.example.ch'))).toEqual({
       key: 'settings.error.linkDomain',

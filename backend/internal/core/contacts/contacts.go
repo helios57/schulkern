@@ -246,6 +246,10 @@ type TxDB interface {
 	people.DB
 }
 
+// newVersion counts a change of a student's list; a list nobody has changed yet has no row.
+const newVersion = `INSERT INTO emergency_contact_lists (student_id, row_version) VALUES ($1::uuid, 1)
+	ON CONFLICT (student_id) DO UPDATE SET row_version = emergency_contact_lists.row_version + 1 RETURNING row_version`
+
 // change locks the student, reads her list, checks the version the caller saw, applies do and writes the list back.
 func change(ctx context.Context, tx TxDB, now time.Time, day time.Time, studentID, userID string, version int64, do func(l *List) error) (List, error) {
 	if err := people.LockStudents(ctx, tx, []string{studentID}); err != nil {
@@ -281,9 +285,7 @@ func change(ctx context.Context, tx TxDB, now time.Time, day time.Time, studentI
 			return List{}, fmt.Errorf("contacts: writing: %w", err)
 		}
 	}
-	if err := tx.QueryRow(ctx, `
-		INSERT INTO emergency_contact_lists (student_id, row_version) VALUES ($1::uuid, 1)
-		ON CONFLICT (student_id) DO UPDATE SET row_version = emergency_contact_lists.row_version + 1 RETURNING row_version`, studentID).Scan(&l.Version); err != nil {
+	if err := tx.QueryRow(ctx, newVersion, studentID).Scan(&l.Version); err != nil {
 		return List{}, fmt.Errorf("contacts: writing: %w", err)
 	}
 	return l, nil

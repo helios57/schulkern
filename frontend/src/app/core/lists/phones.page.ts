@@ -1,6 +1,18 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ListKind } from '../../../gen/schulkern/core/v1/lists';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
@@ -11,9 +23,10 @@ import { officeView } from '../people/office';
 import { SessionStore } from '../rpc/session.store';
 import { saveFile } from '../save-file';
 import { ListsApi, PhoneList } from './lists.api';
+import { KeptChoice, oneAtATime } from './kept-choice';
 import { PeopleTabs } from './people-tabs';
 import { COLUMNS, Column, childRows, found, sorted } from './phone-list';
-import { PlaceChoice, PlaceFilter, shownChoice } from './place-filter';
+import { PlaceFilter, placeLine, shownChoice } from './place-filter';
 
 const LABELS: Readonly<Record<Column, I18nKey>> = {
   name: 'lists.col.name',
@@ -26,6 +39,9 @@ const LABELS: Readonly<Record<Column, I18nKey>> = {
   email: 'lists.col.email',
   address: 'lists.col.address',
 };
+
+/** How many children the page draws at once, and in each frame after it. */
+const FIRST_CHILDREN = 40;
 
 /**
  * *Telefonnummern* (board ContactList; REQ-CUST-GOV-049; UJ-17.S120 to S123, E121, E123, E126): every child the reader may see, with her homes and
@@ -45,6 +61,7 @@ export class PhonesPage {
   private readonly session = inject(SessionStore);
   private readonly document = inject(DOCUMENT);
   protected readonly value = value;
+  private readonly search = viewChild<ElementRef<HTMLInputElement>>('search');
   protected readonly columns = COLUMNS;
   /** The columns of the table; the other ones stand below the name. */
   protected readonly heads = [
@@ -59,8 +76,7 @@ export class PhonesPage {
 
   protected readonly list = signal<PhoneList | null>(null);
   protected readonly failed = signal(false);
-  protected readonly picked = signal<PlaceChoice>({ siteId: '', levelId: '' });
-  protected readonly notKept = signal(false);
+  protected readonly kept = new KeptChoice((c) => this.api.choose(ListKind.LIST_KIND_PHONES, c));
   protected readonly text = signal('');
   protected readonly column = signal<Column | ''>('');
   protected readonly order = signal<{ column: Column; down: boolean }>({ column: 'name', down: false });
@@ -74,7 +90,7 @@ export class PhonesPage {
   );
   protected readonly choice = computed(() => {
     const head = this.list()?.head;
-    return shownChoice(this.picked(), head?.sites ?? [], head?.levels ?? [], this.rows());
+    return shownChoice(this.kept.picked(), head?.sites ?? [], head?.levels ?? [], this.rows());
   });
   private readonly there = computed(() => {
     const { siteId, levelId } = this.choice();
@@ -84,54 +100,60 @@ export class PhonesPage {
     const { column, down } = this.order();
     return sorted(found(this.there(), { text: this.text(), column: this.column() }), column, down, this.i18n.locale());
   });
+  /** The site and the level in words, for a printout of the page. */
+  protected readonly printed = computed(() =>
+    [placeLine(this.i18n, this.choice(), this.list()?.head), this.count()].filter(Boolean).join(' · '),
+  );
+  /** What somebody asked for; a list that only loaded again is no other question. */
+  private readonly question = computed(() => {
+    const { siteId, levelId } = this.choice();
+    const { column, down } = this.order();
+    return JSON.stringify([siteId, levelId, this.text(), this.column(), column, down]);
+  });
+  /** How many children are drawn: the first screens at once, the others in the frames that follow, so 300 children answer while somebody types. */
+  private readonly limit = linkedSignal({ source: this.question, computation: () => FIRST_CHILDREN });
+  protected readonly drawn = computed(() => this.shown().slice(0, this.limit()));
   protected readonly searching = computed(() => this.text().trim() !== '');
   protected readonly narrowed = computed(() => this.choice().siteId !== '' || this.choice().levelId !== '');
   protected readonly count = computed(() => {
     const [n, of] = [this.shown().length, this.there().length];
-    if (this.searching()) return this.i18n.t('lists.count.found', { n, of });
+    if (this.searching()) return this.i18n.t(n === 1 ? 'lists.count.foundOne' : 'lists.count.found', { n, of });
     return this.i18n.t(of === 1 ? 'lists.count.one' : 'lists.count.other', { n: of });
   });
 
   constructor() {
-    let latest = 0;
-    let first = true;
+    const load = oneAtATime(async () => {
+      try {
+        const list = await this.api.phones();
+        this.list.set(list);
+        this.failed.set(false);
+        this.kept.open(list.head.scope);
+      } catch (error) {
+        console.warn('the telephone list did not load', error);
+        this.failed.set(true);
+      }
+    });
     effect(() => {
       this.api.changes();
-      const call = ++latest;
-      untracked(() =>
-        this.api.phones().then(
-          (list) => {
-            if (call !== latest) return;
-            this.list.set(list);
-            this.failed.set(false);
-            // What she chose on this page stays when the list loads again.
-            if (first)
-              this.picked.set({ siteId: list.head.scope?.siteId ?? '', levelId: list.head.scope?.levelId ?? '' });
-            first = false;
-          },
-          (error: unknown) => {
-            console.warn('the telephone list did not load', error);
-            if (call === latest) this.failed.set(true);
-          },
-        ),
-      );
+      untracked(() => void load());
+    });
+    effect((onCleanup) => {
+      const n = this.limit();
+      if (n >= this.shown().length) return;
+      const frame = requestAnimationFrame(() => this.limit.set(n + FIRST_CHILDREN));
+      onCleanup(() => cancelAnimationFrame(frame));
     });
   }
 
-  protected async pick(choice: PlaceChoice): Promise<void> {
-    this.picked.set(choice);
-    this.notKept.set(false);
-    try {
-      await this.api.choose(choice);
-    } catch (error) {
-      console.warn('the choice of the site and the level was not kept', error);
-      if (this.picked() === choice) this.notKept.set(true);
-    }
+  /** Empties the search. The button goes with the empty list, so the focus moves to the field. */
+  protected clearSearch(): void {
+    this.text.set('');
+    this.search()?.nativeElement.focus();
   }
 
   protected showAll(): void {
-    this.text.set('');
-    void this.pick({ siteId: '', levelId: '' });
+    this.clearSearch();
+    void this.kept.pick({ siteId: '', levelId: '' });
   }
 
   protected chooseColumn(column: string): void {

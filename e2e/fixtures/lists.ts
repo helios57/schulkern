@@ -23,6 +23,8 @@ const contacts = EmergencyContactServiceDefinition;
 
 export const PETRA = seed.roster.staff.find((s) => s.name === 'Petra Lang')!;
 export const MAEL = seed.roster.students.find((s) => s.name === 'Mael Wyss')!;
+/** Nora on the roster: her record and her account write her name differently. */
+export const NORAH = seed.roster.students.find((s) => s.persona === seed.people.nora.persona)!;
 export const RETO = 'Reto Wyss';
 export const SANDRA = 'Sandra Wyss';
 export const VERENA = 'Verena Muster';

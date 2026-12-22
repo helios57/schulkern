@@ -76,16 +76,19 @@ func (s *site) inTx(do func(tx pgx.Tx) error) error {
 func TestSaveRoles(t *testing.T) {
 	s := newSite(t)
 	ctx := context.Background()
-	have, err := contacts.Roles(ctx, s.pool)
+	have, err := contacts.Roles(ctx, s.pool, testfx.FixtureStart())
 	if err != nil {
 		t.Fatal(err)
 	}
 	save := func(roles ...contacts.Role) (changes []settings.Change, err error) {
-		err = s.inTx(func(tx pgx.Tx) error { changes, err = contacts.SaveRoles(ctx, tx, roles); return err })
+		err = s.inTx(func(tx pgx.Tx) error {
+			changes, err = contacts.SaveRoles(ctx, tx, testfx.FixtureStart(), roles)
+			return err
+		})
 		return changes, err
 	}
 	mother, father := have[0], have[1]
-	s.exec(`INSERT INTO guardian_roles SELECT $1::uuid, guardian_id, $2::uuid FROM guardians LIMIT 1`, s.mael, mother.ID)
+	s.exec(`INSERT INTO guardian_roles SELECT student_id, guardian_id, $2::uuid FROM student_guardians WHERE student_id = $1::uuid LIMIT 1`, s.mael, mother.ID)
 	for what, c := range map[string]struct {
 		roles []contacts.Role
 		want  string
@@ -116,7 +119,7 @@ func TestSaveRoles(t *testing.T) {
 		if _, err := save(mother); err == nil {
 			t.Errorf("saved without %s", table)
 		}
-		if _, err := contacts.Roles(ctx, s.pool); err == nil {
+		if _, err := contacts.Roles(ctx, s.pool, testfx.FixtureStart()); err == nil {
 			t.Errorf("read without %s", table)
 		}
 		s.exec(`ALTER TABLE gone RENAME TO ` + table)
@@ -228,5 +231,75 @@ func TestSetGuardianRole(t *testing.T) {
 		if got := set(s.mael, vater); !strings.HasPrefix(got, "contacts: ") {
 			t.Errorf("without %s: %s", table, got)
 		}
+	}
+}
+
+// Who has a role, and an emergency contact who loses hers: only a contact of the child who is no guardian, and the list has a new version then.
+func TestHoldersAndClearRole(t *testing.T) {
+	s := newSite(t)
+	ctx, day := context.Background(), testfx.FixtureStart()
+	role := s.text(`SELECT role_id::text FROM contact_roles WHERE name = 'Grosseltern'`)
+	verena, urs := key(), key()
+	s.exec(`INSERT INTO emergency_contacts (student_id, contact_id, place, name, relationship, phones, role_id, set_at) VALUES
+		($1::uuid, $2::uuid, 1, 'Verena Muster', 'Oma', '{+41790004351}', $4::uuid, '2027-01-01'), ($1::uuid, $3::uuid, 2, 'Urs Hug', 'Nachbar', '{+41790004360}', NULL, '2027-01-01')`,
+		s.mael, verena, urs, role)
+	s.exec(`INSERT INTO emergency_contact_lists VALUES ($1::uuid, 7)`, s.mael)
+	s.exec(`INSERT INTO guardian_roles SELECT student_id, guardian_id, $2::uuid FROM student_guardians JOIN guardians USING (guardian_id) JOIN users u USING (user_id)
+		WHERE student_id = $1::uuid AND u.first_name = 'Sandra'`, s.mael, role)
+	holders := func() string {
+		list, err := contacts.Holders(ctx, s.pool, day, role, nil)
+		if err != nil {
+			return err.Error()
+		}
+		var out []string
+		for _, h := range list {
+			out = append(out, fmt.Sprintf("%s %s %v", h.Student, h.Name, h.Guardian))
+		}
+		return strings.Join(out, ", ")
+	}
+	if got := holders(); got != "Mael Wyss Sandra Wyss true, Mael Wyss Verena Muster false" {
+		t.Errorf("who has it: %s", got)
+	}
+	clear := func(contact string) (got string) {
+		err := s.inTx(func(tx pgx.Tx) error {
+			name, version, err := contacts.ClearRole(ctx, tx, s.mael, contact)
+			got = fmt.Sprint(name, " ", version)
+			return err
+		})
+		if err != nil {
+			return err.Error()
+		}
+		return got
+	}
+	for _, c := range [][2]string{{verena, "Grosseltern 8"}, {verena, " 0"}, {urs, " 0"}, {key(), "contacts: no such contact"}} {
+		if got := clear(c[0]); got != c[1] {
+			t.Errorf("%s, want %s", got, c[1])
+		}
+	}
+	// A list without a row of its own (nobody changed it yet) gets one.
+	s.exec(`DELETE FROM emergency_contact_lists WHERE student_id = $1::uuid`, s.mael)
+	s.exec(`UPDATE emergency_contacts SET role_id = $1::uuid WHERE contact_id = $2::uuid`, role, verena)
+	if got := clear(verena); got != "Grosseltern 1" {
+		t.Errorf("a list nobody changed: %s", got)
+	}
+	s.exec(`UPDATE emergency_contact_lists SET row_version = 8`)
+	// What the family wrote stands again.
+	l, err := contacts.Of(ctx, s.pool, day, s.mael)
+	if err != nil || l.Version != 8 || l.Contacts[0].Relationship != "Oma" || l.Contacts[0].RoleID != "" {
+		t.Errorf("%v, %v", l, err)
+	}
+	s.exec(`UPDATE student_guardians SET valid_period = daterange(lower(valid_period), '2027-01-11') WHERE student_id = $1::uuid`, s.mael)
+	if got := holders(); got != "" {
+		t.Errorf("after the links ended: %s", got)
+	}
+	s.exec(`UPDATE emergency_contacts SET role_id = $1::uuid WHERE contact_id = $2::uuid`, role, verena)
+	for _, table := range []string{"emergency_contact_lists", "emergency_contacts", "students"} {
+		s.exec(`ALTER TABLE ` + table + ` RENAME TO gone_` + table)
+		if got := clear(verena); strings.HasPrefix(got, "Grosseltern") {
+			t.Errorf("without %s: %s", table, got)
+		}
+	}
+	if got := holders(); !strings.HasPrefix(got, "contacts: ") {
+		t.Errorf("without the tables: %s", got)
 	}
 }

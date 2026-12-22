@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { Field, Input } from '../../ui/field';
-import { I18n } from '../i18n/i18n';
+import { I18n, I18nKey } from '../i18n/i18n';
 import { value } from '../people/labels';
 
 /** A site or a level by its name. */
@@ -32,6 +32,22 @@ export function shownChoice(
   const siteId = sites.length > 1 && sites.some((s) => s.id === choice.siteId) ? choice.siteId : '';
   const offered = levels.length > 1 ? levelsAt(levels, pairs, siteId) : [];
   return { siteId, levelId: offered.some((l) => l.id === choice.levelId) ? choice.levelId : '' };
+}
+
+/** "Lernwil · Alle Stufen": what a printout of a list is narrowed to; a school with one site or one level has no word for it. */
+export function placeLine(
+  i18n: I18n,
+  choice: PlaceChoice,
+  there: { readonly sites: readonly Place[]; readonly levels: readonly Place[] } | undefined,
+): string {
+  const name = (places: readonly Place[], id: string, all: I18nKey) =>
+    places.length > 1 ? (places.find((p) => p.id === id)?.name ?? i18n.t(all)) : '';
+  return [
+    name(there?.sites ?? [], choice.siteId, 'lists.filter.allSites'),
+    name(there?.levels ?? [], choice.levelId, 'lists.filter.allLevels'),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /**

@@ -1,0 +1,169 @@
+<header class="sk-pagehead">
+  <h1 class="sk-h1">{{ list() ? title() : i18n.t('lists.tab.classList') }}</h1>
+  <div class="sk-actions">
+    <label class="sk-check"
+      ><input
+        type="checkbox"
+        [checked]="withCoach()"
+        (change)="withCoach.set(checked($event))"
+        data-e2e="lists.classes.withCoach"
+      />{{ i18n.t('lists.classes.withCoach') }}</label
+    >
+    <button
+      skButton
+      [disabled]="printing() || shown() === 0"
+      [attr.aria-busy]="printing() ? 'true' : null"
+      (click)="pdf()"
+      data-e2e="lists.classes.pdf"
+    >
+      <sk-icon name="download" />{{ i18n.t('lists.pdf') }}
+    </button>
+  </div>
+</header>
+
+<sk-people-tabs />
+
+@if (list()) {
+  <p class="sk-lp-printed" data-e2e="lists.printed">{{ printed() }}</p>
+}
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="lists.classes.failed">{{ i18n.t('lists.failed') }}</p>
+}
+@if (notPrinted()) {
+  <p class="sk-error" role="alert" data-e2e="lists.classes.notPrinted">{{ i18n.t('lists.notPrinted') }}</p>
+}
+
+@if (list(); as l) {
+  <div class="sk-lp-tools" role="search" [attr.aria-label]="i18n.t('lists.search.label')">
+    <sk-place-filter
+      class="sk-cg-places"
+      [sites]="l.head.sites"
+      [levels]="l.head.levels"
+      [pairs]="l.children"
+      [choice]="choice()"
+      [attr.data-kept]="kept.saved()"
+      (picked)="kept.pick($event)"
+    >
+      <div class="sk-field sk-place-pick">
+        <label class="sk-label" for="cy">{{ i18n.t('lists.classes.year') }}</label>
+        <select class="sk-input" id="cy" (change)="yearId.set(value($event))" data-e2e="lists.classes.year">
+          @for (y of l.years; track y.id) {
+            <option [value]="y.id" [selected]="y.id === l.yearId">{{ y.name }}</option>
+          }
+        </select>
+      </div>
+    </sk-place-filter>
+    <div class="sk-field sk-lp-search">
+      <label class="sk-label" for="cq">{{ i18n.t('lists.search.text') }}</label>
+      <input
+        class="sk-input"
+        id="cq"
+        #search
+        type="search"
+        autocomplete="off"
+        [placeholder]="i18n.t('lists.classes.hint')"
+        [value]="text()"
+        (input)="text.set(value($event))"
+        data-e2e="lists.classes.search"
+      />
+    </div>
+    <div class="sk-field sk-lp-column">
+      <label class="sk-label" for="cc">{{ i18n.t('lists.search.column') }}</label>
+      <select class="sk-input" id="cc" (change)="chooseColumn(value($event))" data-e2e="lists.classes.column">
+        <option value="" [selected]="column() === ''">{{ i18n.t('lists.search.everywhere') }}</option>
+        @for (c of searched; track c) {
+          <option [value]="c" [selected]="column() === c">{{ i18n.t(labels[c]) }}</option>
+        }
+      </select>
+    </div>
+    <div class="sk-field sk-lp-column">
+      <label class="sk-label" for="cs">{{ i18n.t('lists.sort') }}</label>
+      <select class="sk-input" id="cs" (change)="chooseSort(value($event))" data-e2e="lists.classes.sort">
+        @for (c of sortable; track c) {
+          <option [value]="c" [selected]="sort() === c">{{ i18n.t(labels[c]) }}</option>
+        }
+      </select>
+    </div>
+  </div>
+  @if (kept.failed()) {
+    <p class="sk-error" role="alert" data-e2e="lists.classes.notKept">{{ i18n.t('lists.notKept') }}</p>
+  }
+  @if (l.head.ownSiteOnly && l.children.length > 0) {
+    <p class="sk-sm sk-muted sk-m0" data-e2e="lists.classes.ownSites">{{ i18n.t('lists.ownSites') }}</p>
+  }
+
+  @if (l.children.length === 0) {
+    <div class="sk-empty" data-e2e="lists.classes.none">
+      <sk-icon name="people" />
+      <div>
+        {{
+          i18n.t(l.head.noOwnSite ? 'lists.noOwnSite' : l.head.othersOnly ? 'lists.othersOnly' : 'lists.classes.none', {
+            year: year(),
+          })
+        }}
+      </div>
+    </div>
+  } @else {
+    <p class="sk-sm sk-muted sk-num sk-m0" role="status" data-e2e="lists.classes.count">{{ count() }}</p>
+    @for (g of groups(); track g.id) {
+      <section class="sk-cg" [class.sk-cg--coach]="withCoach()" data-e2e="lists.level">
+        @if (byLevel()) {
+          <h2 class="sk-h2 sk-m0" data-e2e="lists.level.name">{{ g.name || i18n.t('lists.classes.noLevel') }}</h2>
+        }
+        @for (c of g.classes; track c.key) {
+          <table class="sk-cg-class" data-e2e="lists.class">
+            <caption [class.sk-vh]="!byClass()">
+              <span class="sk-strong" data-e2e="lists.class.name">{{ c.name }}</span>
+              @if (c.site) {
+                <span class="sk-muted" data-e2e="lists.class.site">{{ c.site }}</span>
+              }
+              <span class="sk-muted sk-num" data-e2e="lists.class.count">{{ children(c.children.length) }}</span>
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ i18n.t('lists.col.lastName') }}</th>
+                <th scope="col">{{ i18n.t('lists.col.firstName') }}</th>
+                <th scope="col" class="sk-cg-coach">{{ i18n.t('lists.col.coach') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (x of c.children; track x.studentId) {
+                <tr data-e2e="lists.pupil">
+                  <td data-e2e="lists.pupil.lastName">{{ x.lastName }}</td>
+                  <td data-e2e="lists.pupil.firstName">{{ x.firstName }}</td>
+                  <td class="sk-cg-coach" data-e2e="lists.pupil.coach">{{ x.coachName }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+        @if (byLevel()) {
+          <p class="sk-cg-sum sk-num" data-e2e="lists.level.count">
+            {{ g.name || i18n.t('lists.classes.noLevel') }}: {{ children(g.count) }}
+          </p>
+        }
+      </section>
+    } @empty {
+      <div class="sk-empty" data-e2e="lists.classes.empty">
+        <sk-icon name="search" />
+        <div>{{ i18n.t('lists.notFound') }}</div>
+        <div class="sk-actions">
+          @if (searching()) {
+            <button skButton (click)="clearSearch()" data-e2e="lists.classes.clear">
+              {{ i18n.t('lists.search.clear') }}
+            </button>
+          }
+          @if (narrowed()) {
+            <button skButton (click)="showAll()" data-e2e="lists.classes.showAll">{{ i18n.t('lists.showAll') }}</button>
+          }
+        </div>
+      </div>
+    }
+    @if (shown() > 0) {
+      <p class="sk-cg-total sk-num" data-e2e="lists.classes.total">
+        {{ i18n.t('lists.classes.total', { n: children(shown()) }) }}
+      </p>
+    }
+  }
+}

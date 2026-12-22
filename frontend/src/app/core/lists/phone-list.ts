@@ -51,12 +51,16 @@ export interface ChildRow {
   readonly sort: Readonly<Record<Column, string>>;
 }
 
+/** Letters that no accent makes: "Łukasz" is found with "lukasz", "Yıldız" with "yildiz". */
+const PLAIN: Readonly<Record<string, string>> = { đ: 'd', ł: 'l', ı: 'i', ø: 'o', æ: 'ae', œ: 'oe', '\u00df': 'ss' };
+
 /** Text without accents and capital letters: "Zürich" is found with "zurich". */
 export function fold(text: string): string {
   return text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
+    .replace(/[đłıøæœ\u00df]/g, (c) => PLAIN[c]!)
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -66,12 +70,17 @@ export function fold(text: string): string {
  * are the same number: the country code stays, a national 0 after it goes.
  */
 export function phoneQuery(text: string): string {
-  const typed = text.trim();
+  // A number copied from a letter or a website has its own spaces and hyphens, and "(0)" for whoever calls at home.
+  const typed = text
+    .replace(/[\s\u2000-\u200b\u202f]/g, ' ')
+    .replace(/[\u2010-\u2015\u2212]/g, '-')
+    .trim();
   if (!/^\+?[0-9 .\-/()']+$/.test(typed)) return '';
-  const digits = (typed.startsWith('+') ? '+' : '') + typed.replace(/[^0-9]/g, '');
+  const abroad = typed.replace(/^((?:\+|00)[0-9 ]+)\( ?0 ?\)/, '$1');
+  const digits = (abroad.startsWith('+') ? '+' : '') + abroad.replace(/[^0-9]/g, '');
   if (digits.replace('+', '').length < 3) return '';
   return digits
-    .replace(/^(\+|00)41 ?0/, '41')
+    .replace(/^(\+|00)410/, '41')
     .replace(/^00/, '')
     .replace('+', '');
 }

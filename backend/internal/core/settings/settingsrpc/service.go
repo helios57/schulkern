@@ -71,6 +71,8 @@ type Service struct {
 	// gridsChanged revises the live streams of the students and their families after a change of the
 	// time grids or levels (slice 2D.10).
 	gridsChanged func(ctx context.Context)
+	// yearMoved lets the enrolments follow a school year whose days changed, in the transaction of the change (OnYearMoved).
+	yearMoved func(ctx context.Context, tx pgx.Tx, now time.Time, actorID, yearID string, was, is settings.Calendar) error
 	// coDecideChanged tells the enabled features in the transaction of the change (OnCoDecideGradeChanged).
 	coDecideChanged func(ctx context.Context, tx pgx.Tx, change settings.CoDecideGradeChanged) error
 	// apiAccessChanged runs after a save of the API access (OnAPIAccessChanged).
@@ -316,6 +318,12 @@ func (s *Service) DeleteTimeGrid(ctx context.Context, req *corev1.DeleteTimeGrid
 	return out, nil
 }
 
+// OnYearMoved sets what runs in the transaction that changes the first or the last day of a school year; its error is the answer.
+func (s *Service) OnYearMoved(f func(ctx context.Context, tx pgx.Tx, now time.Time, actorID, yearID string, was, is settings.Calendar) error) *Service {
+	s.yearMoved = f
+	return s
+}
+
 // OnCoDecideGradeChanged sets what runs in the transaction that changes the co-deciding grade; it returns the service.
 func (s *Service) OnCoDecideGradeChanged(f func(ctx context.Context, tx pgx.Tx, change settings.CoDecideGradeChanged) error) *Service {
 	s.coDecideChanged = f
@@ -484,11 +492,19 @@ func (s *Service) commit(ctx context.Context, p session.Principal, key, method s
 	})
 	var warn *windowWarning
 	var inUse *settings.GridInUseError
+	var held *settings.YearInUseError
 	switch {
 	case err == nil:
 		return nil
 	case errors.As(err, &inUse):
 		return status.Error(codes.FailedPrecondition, fmt.Sprintf("grid_in_use:%d", inUse.Count))
+	case errors.As(err, &held):
+		// The names are joined by "|": one that holds it shows a "/" instead, so the list never breaks.
+		names := make([]string, len(held.Names))
+		for i, n := range held.Names {
+			names[i] = strings.ReplaceAll(n, "|", "/")
+		}
+		return status.Error(codes.FailedPrecondition, "year_in_use:"+strings.Join(names, "|"))
 	case errors.As(err, &warn):
 		return warn
 	case errors.Is(err, settings.ErrInvalid):
@@ -548,8 +564,19 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.Sav
 		if _, err := settings.CleanCalendar(c); err != nil {
 			return nil, invalidArgument(err)
 		}
-		return compared(SectionCalendar, func(ctx context.Context, tx pgx.Tx, _, today time.Time) error {
-			return settings.SaveCalendar(ctx, tx, today, c)
+		return compared(SectionCalendar, func(ctx context.Context, tx pgx.Tx, now, today time.Time) error {
+			was, err := settings.YearDays(ctx, tx, c.YearID)
+			if err != nil {
+				return err
+			}
+			if err := settings.SaveCalendar(ctx, tx, today, c); err != nil {
+				return err
+			}
+			if s.yearMoved == nil || c.YearID == "" || was.First.Equal(c.First) && was.Last.Equal(c.Last) {
+				return nil
+			}
+			p, _ := session.PrincipalFrom(ctx) // SaveSchoolSettings asked for it
+			return s.yearMoved(ctx, tx, now, p.UserID, c.YearID, was, c)
 		}), nil
 	case *corev1.SaveSchoolSettingsRequest_SignIn:
 		in := settings.SignIn{Microsoft: sec.SignIn.GetMicrosoft(), Google: sec.SignIn.GetGoogle(), LoginGrade: int(sec.SignIn.GetLoginGrade())}

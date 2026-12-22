@@ -46,7 +46,7 @@ var visitorSettings = [][2]string{
 	{"catalog_scopes", `INSERT INTO catalog_scopes (user_id, updated_at) SELECT user_id, now() FROM demo_personas LIMIT 1`},
 	{"contact_roles", `INSERT INTO contact_roles (name, place) VALUES ('Neue Rolle', 9)`},
 	{"contact_list_settings", `UPDATE contact_list_settings SET teachers_own_site = true`},
-	{"contact_list_scopes", `INSERT INTO contact_list_scopes (user_id, updated_at) SELECT user_id, now() FROM demo_personas LIMIT 1`},
+	{"contact_list_scopes", `INSERT INTO contact_list_scopes (user_id, list, updated_at) SELECT user_id, 'PHONES', now() FROM demo_personas LIMIT 1`},
 	{"meal_settings", `UPDATE meal_settings SET cutoff = '07:00', cost_centre = 'x'`},
 	{"meal_prices", `INSERT INTO meal_prices VALUES ('2026-12-01', 1200, 600)`},
 	{"meal_weekdays", `INSERT INTO meal_weekdays (weekdays) VALUES (1)`},

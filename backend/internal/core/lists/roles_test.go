@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
 
@@ -209,13 +210,177 @@ func TestSetGuardianRole(t *testing.T) {
 	want(t, "no guardian", set(&corev1.SetGuardianRoleRequest{StudentId: s.mael}), codes.InvalidArgument, "guardian_id")
 	want(t, "no UUID", set(&corev1.SetGuardianRoleRequest{StudentId: s.mael, GuardianId: reto, RoleId: "x"}), codes.InvalidArgument, "role_id")
 	want(t, "no role", set(&corev1.SetGuardianRoleRequest{StudentId: s.mael, GuardianId: reto, RoleId: idem()}), codes.NotFound, "role")
-	want(t, "of another child", set(&corev1.SetGuardianRoleRequest{StudentId: s.student("Leo Keller"), GuardianId: reto}), codes.NotFound, "guardian")
+	want(t, "of another child", set(&corev1.SetGuardianRoleRequest{StudentId: s.student("Leo Keller"), GuardianId: reto}), codes.NotFound, "person")
 	_, err := s.svc.GetContactPersons(andrea, &corev1.GetContactPersonsRequest{StudentId: "x"})
 	want(t, "no UUID", err, codes.InvalidArgument, "student_id")
 	_, err = s.svc.GetContactPersons(andrea, &corev1.GetContactPersonsRequest{StudentId: idem()})
 	want(t, "no child", err, codes.NotFound, "student")
 	if n := s.text(`SELECT count(*)::text FROM processed_commands WHERE response <> ''`); n != "0" {
 		t.Errorf("%s stored answers hold something", n)
+	}
+}
+
+// UJ-17.E124 (Go): who has a role is named with the child; a guardian whose link has ended does not hold it. The office takes it away from an
+// emergency contact, the parents with custody are told the role and never the contact, and the role can go.
+func TestRoleHolders(t *testing.T) {
+	s := newSchool(t)
+	s.family()
+	andrea := s.as("Andrea Brunner")
+	was := s.roles()
+	holders := func(role int) string {
+		t.Helper()
+		out, err := s.svc.GetRoleHolders(andrea, &corev1.GetRoleHoldersRequest{RoleId: was.Roles[role].Id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var list []string
+		for _, h := range out.Holders {
+			list = append(list, fmt.Sprintf("%s of %s, guardian %v, his page %v", h.Name, h.StudentName, h.Guardian, h.StudentId == s.mael))
+		}
+		return strings.Join(list, "; ")
+	}
+	if got := holders(1); got != "Reto Wyss of Mael Wyss, guardian true, his page true" {
+		t.Errorf("Vater: %s", got)
+	}
+	if got := holders(2); got != "Urs Hug of Mael Wyss, guardian false, his page true" {
+		t.Errorf("Partner:in: %s", got)
+	}
+	s.exec(`UPDATE student_guardians SET valid_period = daterange(lower(valid_period), '2027-01-11') WHERE student_id = $1::uuid AND guardian_id = $2::uuid`, s.mael, s.guardian("Reto Wyss"))
+	if got := holders(1); got != "" || s.roles().Roles[1].People != 0 {
+		t.Errorf("Vater after the link ended: %q, %d", got, s.roles().Roles[1].People)
+	}
+	keep := func(list ...int) []*corev1.ContactRole {
+		var out []*corev1.ContactRole
+		for _, i := range list {
+			out = append(out, &corev1.ContactRole{Id: was.Roles[i].Id, Name: was.Roles[i].Name})
+		}
+		return out
+	}
+	if err := s.saveRoles("Andrea Brunner", was.Version, keep(0, 2, 3, 4)...); err != nil {
+		t.Errorf("the role of an ended link stays: %v", err)
+	}
+
+	c := s.child(andrea, s.mael)
+	contact := c.Persons[len(c.Persons)-1]
+	clear := &corev1.ClearContactRoleRequest{IdempotencyKey: idem(), StudentId: s.mael, ContactId: contact.Id}
+	for range 2 { // the same command twice does it once
+		if _, err := s.svc.ClearContactRole(andrea, clear); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.svc.ClearContactRole(andrea, &corev1.ClearContactRoleRequest{IdempotencyKey: idem(), StudentId: s.mael, ContactId: contact.Id}); err != nil {
+		t.Fatal(err)
+	}
+	if got := person(s.child(andrea, s.mael).Persons[len(c.Persons)-1]); got != strings.TrimPrefix(urs, "Partner:in ") {
+		t.Errorf("afterwards: %s", got)
+	}
+	if got := s.text(`SELECT string_agg(u.first_name || ' ' || n.kind || ' ' || (convert_from(n.payload, 'UTF8') LIKE '%Partner:in%')::text || (convert_from(n.payload, 'UTF8') LIKE '%Urs%')::text, '; ')
+		FROM notifications n JOIN users u USING (user_id)`); got != "Sandra core.contact_role_gone truefalse" {
+		t.Errorf("told: %s", got)
+	}
+	if got := s.text(`SELECT string_agg(field || ' ' || before_value || '>' || coalesce(after_value, '') || ' ' || (subject_id = $1::uuid)::text, '; ') FROM admin_audit_log WHERE action = 'CONTACT_ROLE_SET'`, s.mael); got != "contact_role Partner:in> true" {
+		t.Errorf("the trail: %s", got)
+	}
+	if got := s.text(`SELECT row_version::text FROM emergency_contact_lists WHERE student_id = $1::uuid`, s.mael); got != "5" {
+		t.Errorf("the version of the list is %s", got)
+	}
+	if err := s.saveRoles("Andrea Brunner", s.roles().Version, keep(0, 3, 4)...); err != nil {
+		t.Errorf("the role nobody has stays: %v", err)
+	}
+	for what, req := range map[string]*corev1.ClearContactRoleRequest{
+		"student_id": {IdempotencyKey: idem(), StudentId: "x", ContactId: contact.Id},
+		"contact_id": {IdempotencyKey: idem(), StudentId: s.mael, ContactId: "x"},
+	} {
+		_, err := s.svc.ClearContactRole(andrea, req)
+		want(t, what, err, codes.InvalidArgument, what)
+	}
+	// A guardian's role is hers (SetGuardianRole), and a contact of another child is unknown here.
+	for _, id := range []string{s.guardian("Sandra Wyss"), idem()} {
+		_, err := s.svc.ClearContactRole(andrea, &corev1.ClearContactRoleRequest{IdempotencyKey: idem(), StudentId: s.mael, ContactId: id})
+		want(t, "no such contact", err, codes.NotFound, "person")
+	}
+	_, err := s.svc.GetRoleHolders(andrea, &corev1.GetRoleHoldersRequest{RoleId: "x"})
+	want(t, "no UUID", err, codes.InvalidArgument, "role_id")
+	for _, who := range []string{"Petra Lang", "Mirjam Keller"} {
+		_, err := s.svc.GetRoleHolders(s.as(who), &corev1.GetRoleHoldersRequest{RoleId: was.Roles[0].Id})
+		want(t, who, err, codes.PermissionDenied, "lists")
+		_, err = s.svc.ClearContactRole(s.as(who), clear)
+		want(t, who, err, codes.PermissionDenied, "lists")
+	}
+}
+
+// UJ-17.E120, E124 (Go): on the child's page in the office stands also whom a restriction names, marked, so her role can be set and taken away and the role
+// can go; the list to call from leaves her out. Somebody who is not among the persons is named beside them.
+func TestGetContactPersons_restriction(t *testing.T) {
+	s := newSchool(t)
+	s.family()
+	s.forbid(s.mael, "Reto Wyss", "[2027-01-01,)")
+	s.forbid(s.mael, "Verena Muster", "[2027-01-01,)")
+	s.forbid(s.mael, "Karl Hug", "[2027-01-01,)")
+	andrea := s.as("Andrea Brunner")
+	card := func(who context.Context) (out []string, all *corev1.GetContactPersonsResponse) {
+		t.Helper()
+		all, err := s.svc.GetContactPersons(who, &corev1.GetContactPersonsRequest{StudentId: s.mael})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range all.Persons {
+			out = append(out, fmt.Sprintf("%s %s %v %d", p.Role, strings.TrimSpace(p.FirstName+" "+p.LastName), p.Forbidden, len(p.Phones)))
+		}
+		return out, all
+	}
+	got, all := card(andrea)
+	equal(t, "the card", got, []string{"Mutter Sandra Wyss false 2", "Vater Reto Wyss true 2", "Grossmutter Verena Muster true 2", "Partner:in Urs Hug false 2"})
+	equal(t, "somebody else", all.NotTo, []string{"Karl Hug"})
+	if called := strings.Join(persons(s.child(andrea, s.mael).Persons), ";"); strings.Contains(called, "Reto") || strings.Contains(called, "Verena") {
+		t.Errorf("the list to call from: %s", called)
+	}
+	was := s.roles()
+	if _, err := s.svc.SetGuardianRole(andrea, &corev1.SetGuardianRoleRequest{IdempotencyKey: idem(), StudentId: s.mael, GuardianId: s.guardian("Reto Wyss")}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.saveRoles("Andrea Brunner", was.Version, was.Roles[0], was.Roles[2], was.Roles[3], was.Roles[4]); err != nil {
+		t.Errorf("the role of somebody a restriction names stays: %v", err)
+	}
+}
+
+// UJ-17.E121 (Go): on the page of her own child somebody of the office sets the roles of everybody and reads no number or address of the others; whom a
+// restriction keeps from the child finds nobody there, and the child is not named to her among those who have a role.
+func TestGetContactPersons_ownChildOfTheOffice(t *testing.T) {
+	s := newSchool(t)
+	s.family()
+	s.forbid(s.mael, "Reto Wyss", "[2027-01-01,)")
+	andrea := s.as("Andrea Brunner")
+	s.link("Andrea Brunner", s.mael, people.Flags{AcademicView: true})
+	read := func() []string {
+		t.Helper()
+		all, err := s.svc.GetContactPersons(andrea, &corev1.GetContactPersonsRequest{StudentId: s.mael})
+		if err != nil || all.NotTo != nil {
+			t.Fatalf("%v, %v", all, err)
+		}
+		var out []string
+		for _, p := range all.Persons {
+			out = append(out, fmt.Sprintf("%s %s %v %d%s", p.Role, strings.TrimSpace(p.FirstName+" "+p.LastName), p.Forbidden, len(p.Phones), p.Email))
+		}
+		slices.Sort(out)
+		return out
+	}
+	equal(t, "her card", read(), []string{" Andrea Brunner false 0andrea.brunner@example.ch", "Grossmutter Verena Muster false 0", "Mutter Sandra Wyss false 0", "Partner:in Urs Hug false 0", "Vater Reto Wyss false 0"})
+	holders := func() int {
+		t.Helper()
+		out, err := s.svc.GetRoleHolders(andrea, &corev1.GetRoleHoldersRequest{RoleId: s.roles().Roles[0].Id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(out.Holders)
+	}
+	if holders() != 1 {
+		t.Error("Sandra is not named as a mother")
+	}
+	s.exec(`DELETE FROM student_guardians WHERE guardian_id = $1::uuid`, s.guardian("Andrea Brunner"))
+	s.forbid(s.mael, "Andrea Brunner", "[2027-01-01,)")
+	if got := read(); got != nil || holders() != 0 {
+		t.Errorf("a restriction names her: %v, %d", got, holders())
 	}
 }
 
@@ -244,19 +409,21 @@ func TestSaveContactListSettings(t *testing.T) {
 func TestLists_withoutTheDatabase(t *testing.T) {
 	calls := func(s *school, petra, karin context.Context) map[string]error {
 		out := map[string]error{
-			"the list": s.svc.GetPhoneList(&corev1.GetPhoneListRequest{}, &sent[corev1.GetPhoneListResponse]{ctx: petra}),
-			"the file": s.svc.ExportPhoneList(&corev1.ExportPhoneListRequest{StudentIds: []string{s.mael}}, &sent[corev1.ExportPhoneListResponse]{ctx: petra}),
+			"the list":    s.svc.GetPhoneList(&corev1.GetPhoneListRequest{}, &sent[corev1.GetPhoneListResponse]{ctx: petra}),
+			"the file":    s.svc.ExportPhoneList(&corev1.ExportPhoneListRequest{StudentIds: []string{s.mael}}, &sent[corev1.ExportPhoneListResponse]{ctx: petra}),
+			"the classes": s.svc.GetClassList(&corev1.GetClassListRequest{}, &sent[corev1.GetClassListResponse]{ctx: petra}),
+			"their file":  s.svc.ExportClassListPdf(&corev1.ExportClassListPdfRequest{StudentIds: []string{s.mael}}, &sent[corev1.ExportClassListPdfResponse]{ctx: petra}),
 		}
 		_, out["a page"] = s.svc.GetContactPersons(karin, &corev1.GetContactPersonsRequest{StudentId: s.mael})
 		_, out["the roles"] = s.svc.GetContactRoles(karin, &corev1.GetContactRolesRequest{})
 		return out
 	}
-	list, file, page, roles := "the list", "the file", "a page", "the roles"
+	list, file, page, roles, classes, printed := "the list", "the file", "a page", "the roles", "the classes", "their file"
 	for table, broken := range map[string][]string{
-		"contact_list_scopes": {list}, "contact_list_settings": {list, file, roles}, "sites": {list, file, roles}, "emergency_contacts": {list, file, page, roles},
+		"contact_list_scopes": {list, classes}, "contact_list_settings": {list, file, roles, classes, printed}, "sites": {list, file, roles, classes, printed}, "emergency_contacts": {list, file, page, roles},
 		"emergency_contact_lists": {list, file, page}, "guardian_phones": {list, file, page}, "pickup_restrictions": {list, file, page}, "contact_roles": {list, file, page, roles},
-		"academic_years": {list, file}, "student_enrollments": {list, file}, "admin_audit_log": {file}, "school_settings": {file}, "coach_deputies": {list, file},
-		"student_guardians": {list, file, page}, "students": {list, file, page},
+		"academic_years": {list, file, classes, printed}, "student_enrollments": {list, file, classes, printed}, "admin_audit_log": {file, printed}, "school_settings": {file, printed}, "coach_deputies": {list, file, classes, printed},
+		"student_guardians": {list, file, page, roles}, "students": {list, file, page, classes, printed},
 	} {
 		s := newSchool(t)
 		s.exec(`UPDATE contact_list_settings SET teachers_own_site = true`)
@@ -277,6 +444,6 @@ func TestLists_withoutTheDatabase(t *testing.T) {
 	s := newSchool(t)
 	petra := s.as("Petra Lang")
 	s.pool.Close()
-	_, err := s.svc.SetListScope(petra, &corev1.SetListScopeRequest{IdempotencyKey: idem()})
+	_, err := s.svc.SetListScope(petra, &corev1.SetListScopeRequest{IdempotencyKey: idem(), List: corev1.ListKind_LIST_KIND_PHONES})
 	want(t, "a choice", err, codes.Internal, "internal")
 }

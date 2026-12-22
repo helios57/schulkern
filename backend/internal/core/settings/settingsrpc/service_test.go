@@ -2,13 +2,16 @@ package settingsrpc_test
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -275,6 +278,40 @@ func TestSaveSchool_demoKeepsItsLinksOnItsDomain(t *testing.T) {
 func calendar(year string, first, last *commonv1.LocalDate, holidays ...*corev1.Holiday) *corev1.SaveSchoolSettingsRequest {
 	return &corev1.SaveSchoolSettingsRequest{IdempotencyKey: keys(), Section: &corev1.SaveSchoolSettingsRequest_Calendar{
 		Calendar: &corev1.SchoolCalendar{YearId: year, FirstDay: first, LastDay: last, Holidays: holidays}}}
+}
+
+// UJ-17.S127: what follows the days of a school year runs in the transaction that changes them, only when they change; its refusal names the children and
+// nothing is saved.
+func TestSaveCalendar_whatFollowsTheYear(t *testing.T) {
+	s := newSite(t, "")
+	ctx := s.as(seed.Karin.Persona)
+	year := s.get().GetCalendar().GetYearId()
+	var moves []string
+	var refuse error
+	s.svc.OnYearMoved(func(_ context.Context, _ pgx.Tx, _ time.Time, actor, id string, was, is settings.Calendar) error {
+		moves = append(moves, fmt.Sprintf("%v %s %s", id == year, was.Last.Format(time.DateOnly), is.Last.Format(time.DateOnly)))
+		return refuse
+	})
+	save := func(last *commonv1.LocalDate) error {
+		_, err := s.save(ctx, calendar(year, d(2026, 8, 17), last))
+		return err
+	}
+	if err := save(d(2027, 7, 9)); err != nil {
+		t.Fatal(err)
+	}
+	if err := save(d(2027, 7, 9)); err != nil {
+		t.Fatal(err)
+	}
+	refuse = &settings.YearInUseError{Names: []string{"Leo Keller", "A|B"}}
+	if err := save(d(2027, 6, 25)); code(err) != codes.FailedPrecondition || status.Convert(err).Message() != "year_in_use:Leo Keller|A/B" {
+		t.Errorf("the refusal: %v", err)
+	}
+	if got := s.get().GetCalendar().GetLastDay(); got.GetMonth() != 7 || got.GetDay() != 9 {
+		t.Errorf("the last day is %v", got)
+	}
+	if want := []string{"true 2027-07-02 2027-07-09", "true 2027-07-09 2027-06-25"}; !slices.Equal(moves, want) {
+		t.Errorf("followed %q, want %q", moves, want)
+	}
 }
 
 // UJ-17.S20: the list is sorted, a single day is one date, incomplete entries are left out.

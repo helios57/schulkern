@@ -129,10 +129,14 @@ var matrix = map[string]map[string]bool{
 	// The telephone list (slice 9B.5; UJ-17.E122), "Telephone list and class list": R UP-04, UP-09 and UP-12; a guardian, a student, the
 	// kitchen, bus, care, finance and the DPO nothing. "Roles of the contact persons": UP-09 and UP-12. Who sees which children: UP-09.
 	"/schulkern.core.v1.ContactListService/GetPhoneList":            personReaders,
-	"/schulkern.core.v1.ContactListService/SetListScope":            personReaders,
+	"/schulkern.core.v1.ContactListService/SetListScope":            everyone, // whoever may read the list: lists.ScopeLists
 	"/schulkern.core.v1.ContactListService/ExportPhoneList":         personReaders,
+	"/schulkern.core.v1.ContactListService/GetClassList":            personReaders, // slice 9B.6, UJ-17.E127
+	"/schulkern.core.v1.ContactListService/ExportClassListPdf":      personReaders,
 	"/schulkern.core.v1.ContactListService/GetContactPersons":       office,
 	"/schulkern.core.v1.ContactListService/SetGuardianRole":         office,
+	"/schulkern.core.v1.ContactListService/GetRoleHolders":          office,
+	"/schulkern.core.v1.ContactListService/ClearContactRole":        office,
 	"/schulkern.core.v1.ContactListService/GetContactRoles":         office,
 	"/schulkern.core.v1.ContactListService/SaveContactRoles":        office,
 	"/schulkern.core.v1.ContactListService/SaveContactListSettings": schoolAdmin,

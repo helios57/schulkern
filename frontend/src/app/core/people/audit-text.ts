@@ -129,6 +129,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   CLASS_LIST_EXPORTED: 'people.trail.action.CLASS_LIST_EXPORTED',
   // Slice 9B.5: the telephone list and what a guardian is to a child.
   PHONE_LIST_EXPORTED: 'people.trail.action.PHONE_LIST_EXPORTED',
+  CLASS_LIST_PRINTED: 'people.trail.action.CLASS_LIST_PRINTED',
   CONTACT_ROLE_SET: 'people.trail.action.CONTACT_ROLE_SET',
   ENROLMENTS_EXPORTED: 'people.trail.action.ENROLMENTS_EXPORTED',
   // Slice 5A.4: the calendar of another person.
@@ -250,6 +251,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
     actions: [
       'CLASS_LIST_EXPORTED',
       'PHONE_LIST_EXPORTED',
+      'CLASS_LIST_PRINTED',
       'ENROLMENTS_EXPORTED',
       'CALENDAR_EXPORTED',
       'CALENDAR_LINK_CREATED',
@@ -549,7 +551,7 @@ export class AuditText {
   /** The report a school admin downloaded, stored as "epoch=2" or "year=2026-27", or of a coach's group as "group-epoch=2" (slices 2G.2, 2G.4). */
   /** A download of a list of the children (slice 9B.5): "Spielhausen · Mittelstufe · 1 von 9 Kindern". */
   listExport(value: string): string {
-    let f: { site?: string; level?: string; children?: number; of?: number } = {};
+    let f: { site?: string; level?: string; year?: string; children?: number; of?: number; coach?: boolean } = {};
     try {
       f = JSON.parse(value) as typeof f;
     } catch {
@@ -557,12 +559,28 @@ export class AuditText {
     }
     const [n, of] = [f.children ?? 0, f.of ?? 0];
     const where = [f.site, f.level].filter((x) => !!x).join(' · ') || this.i18n.t('people.audit.list.everywhere');
-    const key = n < of ? 'people.audit.list.found' : n === 1 ? 'people.audit.list.one' : 'people.audit.list.children';
-    return this.i18n.t('people.audit.list.phones', { what: `${where} · ${this.i18n.t(key, { n, of })}` });
+    const key: I18nKey =
+      n < of
+        ? n === 1
+          ? 'people.audit.list.foundOne'
+          : 'people.audit.list.found'
+        : n === 1
+          ? 'people.audit.list.one'
+          : 'people.audit.list.children';
+    const parts = [
+      where,
+      f.year ?? '',
+      this.i18n.t(key, { n, of }),
+      f.coach ? this.i18n.t('people.audit.list.coach') : '',
+    ];
+    const what = parts.filter(Boolean).join(' · ');
+    return this.i18n.t(f.year === undefined ? 'people.audit.list.phones' : 'people.audit.list.classes', { what });
   }
 
-  /** What a guardian is to a child now, and what she was. */
+  /** What a guardian is to a child now, and what she was; an emergency contact is not named. */
   contactRole(entry: AuditEntry): string {
+    if (entry.subjectKind === PersonKind.PERSON_KIND_STUDENT)
+      return this.i18n.t('people.audit.contactRole.cleared', { child: entry.subjectName, before: entry.before });
     const key = !entry.after
       ? 'people.audit.contactRole.gone'
       : entry.before
@@ -1023,6 +1041,7 @@ export class AuditText {
       case 'CLASS_LIST_EXPORTED':
         return this.i18n.t('people.trail.change.classList', { filter: this.classList(entry.after) });
       case 'PHONE_LIST_EXPORTED':
+      case 'CLASS_LIST_PRINTED':
         return this.listExport(entry.after);
       case 'CONTACT_ROLE_SET':
         return this.contactRole(entry);

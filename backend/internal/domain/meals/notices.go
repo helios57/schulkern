@@ -35,6 +35,9 @@ const (
 	// KindMoved: the child eats at the site of her new class (After the site, Subject the first day there, Before the weekdays of her
 	// subscription without lunch there); for the office.
 	KindMoved = "meals.moved"
+	// KindYearFirst and KindYear: the days of the school year changed, and the first or the last day of the lunch with them (After the new day).
+	KindYearFirst = "meals.year_first"
+	KindYear      = "meals.year"
 	// KindHalfDays: an approved change takes a half-day away on a weekday with lunch (After the weekdays, Subject the first day of the
 	// change); for the guardians who keep her lunch and the office, who decide about the subscription.
 	KindHalfDays = "meals.halfdays"
@@ -130,6 +133,8 @@ func Renderers() map[string]notify.Renderer {
 		KindWithdrawn:  render(i18n.NoticeMealWithdrawn),
 		KindResumed:    render(i18n.NoticeMealResumed),
 		KindMoved:      render(i18n.NoticeMealMoved),
+		KindYearFirst:  render(i18n.NoticeMealYearFirst),
+		KindYear:       render(i18n.NoticeMealYear),
 		KindHalfDays:   render(i18n.NoticeMealHalfDays),
 	}
 }

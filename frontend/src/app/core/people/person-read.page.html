@@ -8,6 +8,11 @@
       <div class="sk-cluster">
         <span skChip data-e2e="people.read.kind">{{ i18n.t('people.kind.student') }}</span>
         <span skChip data-e2e="people.read.readonly"><sk-icon name="lock" />{{ i18n.t('people.read.readonly') }}</span>
+        @for (n of p.notTo; track n) {
+          <span skChip tone="danger" data-e2e="people.read.notTo"
+            ><sk-icon name="alert" />{{ i18n.t('people.person.notTo', { name: n }) }}</span
+          >
+        }
       </div>
     }
   </div>

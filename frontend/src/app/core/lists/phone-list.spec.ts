@@ -1,6 +1,6 @@
 import { PhoneListChild } from '../../../gen/schulkern/core/v1/lists';
 import { PhoneKind } from '../../../gen/schulkern/core/v1/people';
-import { ChildRow, Column, childRows, found, numberHas, phoneQuery, sorted } from './phone-list';
+import { ChildRow, Column, childRows, fold, found, numberHas, phoneQuery, sorted } from './phone-list';
 
 const { PHONE_KIND_MOBILE: MOBILE, PHONE_KIND_PRIVATE: PRIVATE, PHONE_KIND_WORK: WORK } = PhoneKind;
 
@@ -89,10 +89,14 @@ describe('the telephone list', () => {
       '079/000.43-41',
       '43 41',
       '004341',
+      // Copied from a letter: a no-break and a narrow space, a real hyphen; "(0)" typed with the country code of 0041.
+      '079 000 43 41',
+      '079‑000‑4341',
+      '0041 (0)79 000 43 41',
     ])
       expect(ids(found(rows, { text, column: '' })), text).toBe('mael');
     // The numbers of other countries, at home and from abroad.
-    for (const text of ['+49 170 000 43510', '0049 170 00043510', '0170 000 435', '43510'])
+    for (const text of ['+49 170 000 43510', '+49 (0)170 000 43510', '0049 170 00043510', '0170 000 435', '43510'])
       expect(ids(found(rows, { text, column: 'mobile' })), text).toBe('mael');
     for (const text of ['0790004399', '+41 44 000 43 41'])
       expect(ids(found(rows, { text, column: '' })), text).toBe('');
@@ -120,6 +124,17 @@ describe('the telephone list', () => {
     ];
     for (const [text, column, want] of cases)
       expect(ids(found(rows, { text, column })), `${text} in ${column || 'all'}`).toBe(want);
+  });
+
+  it('compares letters without what a keyboard here does not have', () => {
+    const cases: [string, string][] = [
+      ['Łukasz Đorđević', 'lukasz dordevic'],
+      ['Yıldız', 'yildiz'],
+      ['Søren', 'soren'],
+      ['Zürich  Süd', 'zurich sud'],
+      ['a b', 'a b'],
+    ];
+    for (const [text, want] of cases) expect(fold(text), text).toBe(want);
   });
 
   it('sorts by every column, whoever has nothing there last in both directions', () => {

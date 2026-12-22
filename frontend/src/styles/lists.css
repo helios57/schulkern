@@ -170,11 +170,11 @@ a.sk-lp-name {
   }
 
   .sk-lp thead th:nth-child(2) {
-    width: 14%;
+    width: 12%;
   }
 
   .sk-lp thead th:last-child {
-    width: 23%;
+    width: 27%;
   }
 
   .sk-lp tbody {
@@ -198,6 +198,11 @@ a.sk-lp-name {
     display: table-cell;
     padding: 3px 10px 3px 0;
     vertical-align: top;
+  }
+
+  .sk-lp th:first-child,
+  .sk-lp td:first-child {
+    padding-left: 12px;
   }
 
   .sk-lp-child > th,
@@ -266,4 +271,103 @@ a.sk-lp-name {
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+/* Who has a role that could not go. */
+.sk-lr-who {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.sk-lr-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--sk-primary-text);
+}
+
+/* The class list. */
+.sk-cg-places {
+  flex: 1 1 100%;
+}
+
+.sk-cg {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-cg-class {
+  width: 100%;
+  table-layout: fixed;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-r);
+  border-spacing: 0;
+  background: var(--sk-surface);
+}
+
+.sk-cg-class caption {
+  padding: 6px 0;
+  text-align: left;
+}
+
+.sk-cg-class caption > span {
+  margin-right: 10px;
+}
+
+.sk-cg-class th,
+.sk-cg-class td {
+  padding: 8px 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.sk-cg-class th {
+  color: var(--sk-muted);
+  font-size: var(--sk-fs-xs);
+}
+
+.sk-cg-class td {
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-cg-sum {
+  margin: 0;
+  color: var(--sk-muted);
+}
+
+.sk-cg-total {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 2px solid var(--sk-border-strong);
+  font-weight: 650;
+}
+
+@media print {
+  .sk-cg-class th,
+  .sk-cg-class td {
+    padding: 3px 8px;
+  }
+
+  .sk-cg-class thead,
+  .sk-cg-class caption {
+    break-after: avoid;
+  }
+
+  /* A printout has the coach only when somebody asks for him. */
+  .sk-cg:not(.sk-cg--coach) .sk-cg-coach {
+    display: none;
+  }
+}
+
+/* What the page is narrowed to, for a printout: the filters themselves are not printed. */
+.sk-lp-printed {
+  display: none;
+}
+
+@media print {
+  .sk-lp-printed {
+    display: block;
+    margin: 0;
+  }
 }

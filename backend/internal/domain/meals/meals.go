@@ -20,6 +20,7 @@ func Feature() feature.Feature {
 		Name: Name,
 		Services: []*grpc.ServiceDesc{&mealsv1.MealService_ServiceDesc, &mealsv1.MenuService_ServiceDesc, &mealsv1.StaffMealService_ServiceDesc,
 			&mealsv1.MealBillingService_ServiceDesc, &mealsv1.MealImportService_ServiceDesc},
+		YearMoved: followYear,
 		Register: func(r *feature.Registrar) error {
 			s := NewService(r.Pool, r.Clock, r.Log)
 			r.Service(&mealsv1.MealService_ServiceDesc, s)

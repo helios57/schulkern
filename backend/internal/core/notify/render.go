@@ -72,6 +72,7 @@ type Registry struct {
 func NewRegistry() *Registry {
 	r := &Registry{renderers: map[string]Renderer{}}
 	r.Register(KindCoachChanged, Renderer{AboutStudent: true, Render: renderCoach})
+	r.Register(KindContactRoleGone, Renderer{AboutStudent: true, Render: renderContactRole})
 	r.Register(KindGuardianLinked, Renderer{AboutStudent: true, Render: renderGuardian(i18n.NoticeGuardianLinked)})
 	r.Register(KindGuardianFlags, Renderer{AboutStudent: true, Render: renderGuardian(i18n.NoticeGuardianFlags)})
 	r.Register(KindGuardianUnlinked, Renderer{Render: renderGuardian(i18n.NoticeGuardianUnlinked)})
@@ -338,6 +339,15 @@ func renderCoach(l i18n.Locale, v View) Text {
 	}
 	if v.Params.Subject == CoachLeaves && t.What != "" {
 		t.What += ". " + i18n.T(l, i18n.NoticeCoachLeaves, map[string]string{"before": before, "after": after})
+	}
+	return t
+}
+
+// renderContactRole: an emergency contact of a child has no role any more; it names the role, never the contact.
+func renderContactRole(l i18n.Locale, v View) Text {
+	t := Text{Topic: i18n.T(l, i18n.NoticeTopicContactRole, nil), Link: v.studentLink()}
+	if v.Student != nil {
+		t.What = i18n.T(l, i18n.NoticeContactRole, map[string]string{"student": v.Student.FirstName, "role": v.Params.Before})
 	}
 	return t
 }

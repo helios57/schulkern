@@ -52,6 +52,10 @@ type Feature struct {
 	// Maintain is the feature's nightly maintenance (retention). It runs whether the feature is on or off, so no data is stranded (ADR-24,
 	// *Maintenance hooks always run*); nil for a feature without one.
 	Maintain func(ctx context.Context, pool *pgxpool.Pool, now time.Time) error
+	// YearMoved runs in the transaction that changes the first or the last day of a school year, after the enrolments followed it: what the feature
+	// keeps by the school year follows too, whether the feature is on or off (then it tells nobody and bills nothing); nil for a feature that keeps
+	// nothing by it.
+	YearMoved func(ctx context.Context, tx pgx.Tx, m people.YearMove, on bool) error
 	// Sealed are the feature's columns of values sealed by internal/crypto: `schulkern rotate-keys` rotates them whether the feature is on or off.
 	Sealed []sealed.Column
 }
@@ -238,6 +242,19 @@ func (reg *Registry) Denied(ctx context.Context, p session.Principal, fullMethod
 	for _, h := range reg.denied[name] {
 		h(ctx, p, fullMethod, req)
 	}
+}
+
+// YearMoved lets every feature of the catalog, enabled or not, follow the changed days of a school year.
+func (reg *Registry) YearMoved(ctx context.Context, tx pgx.Tx, m people.YearMove) error {
+	for _, f := range reg.catalog {
+		if f.YearMoved == nil {
+			continue
+		}
+		if err := f.YearMoved(ctx, tx, m, reg.enabled[f.Name]); err != nil {
+			return fmt.Errorf("feature: %s: %w", f.Name, err)
+		}
+	}
+	return nil
 }
 
 // Maintain runs the nightly maintenance of every feature of the catalog, enabled or not. One that fails does not stop the others.

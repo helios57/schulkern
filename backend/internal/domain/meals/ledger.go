@@ -319,10 +319,13 @@ func (st *state) accounts() (list []account, early map[account]bool) {
 	}
 	for _, s := range st.subscriptions {
 		if !Rolling(s.Kind) {
-			for d := s.First; d.Before(s.First.AddDate(0, 0, 7)); d = d.AddDate(0, 0, 1) {
-				if s.Weekdays.Has(d) {
-					y, ok := st.calendar.Year(s.First)
-					put(account{Kind: s.Kind, Start: strconv.Itoa(y.From.Year()), Weekday: isoWeekday(d)}, ok)
+			// The school year is the one its days lie in: its first day may lie before a year that begins later now (followYear).
+			for _, y := range st.calendar.Years {
+				if s.First.After(y.To) || s.Last.Before(y.From) {
+					continue
+				}
+				for _, wd := range s.Weekdays.List() {
+					put(account{Kind: s.Kind, Start: strconv.Itoa(y.From.Year()), Weekday: int(wd)}, true)
 				}
 			}
 			continue
@@ -343,7 +346,8 @@ func (st *state) accounts() (list []account, early map[account]bool) {
 		put(parseAccount(l.Account))
 	}
 	for key, a := range set {
-		if _, ok := due[key]; !ok {
+		// Only a month or a quarter has a turn: the lines of a school year go when none of its days is left, never because no subscription was found.
+		if _, ok := due[key]; !ok && Rolling(a.Kind) {
 			early[a] = true
 		}
 	}

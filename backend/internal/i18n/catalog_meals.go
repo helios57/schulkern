@@ -29,6 +29,10 @@ const (
 	NoticeMealChanged Key = "notice.meals.changed"
 	// NoticeMealEnded takes {student} and {after} (the last day).
 	NoticeMealEnded Key = "notice.meals.ended"
+	// NoticeMealYearFirst takes {student} and {after} (the new first day of the lunch).
+	NoticeMealYearFirst Key = "notice.meals.year_first"
+	// NoticeMealYear takes {student} and {after} (the new last day of the lunch).
+	NoticeMealYear Key = "notice.meals.year"
 	// NoticeMealResumed takes {student} and {after} (the day it would have ended).
 	NoticeMealResumed Key = "notice.meals.resumed"
 	// NoticeMealReduced takes {student}, {after} (the percentage) and {subject} (the day), NoticeMealReductionRemoved the same.
@@ -136,6 +140,8 @@ var mealCatalogs = map[Locale]map[Key]string{
 		MealBillGuest:              "Mittagstisch, Gast",
 		MealBillSingle:             "Mittagstisch, einzelne Mahlzeit",
 		NoticeMealEnded:            "Mittagstisch von {student}: Das Abo endet am {after}.",
+		NoticeMealYearFirst:        "Mittagstisch von {student}: Die Daten des Schuljahrs haben geändert, das Abo beginnt neu am {after}.",
+		NoticeMealYear:             "Mittagstisch von {student}: Die Daten des Schuljahrs haben geändert, das Abo läuft neu bis {after}.",
 		NoticeMealResumed:          "Mittagstisch von {student}: Das Abo endet nicht mehr am {after}, es läuft weiter.",
 		NoticeMealReduced:          "Ermässigung beim Mittagstisch von {student} ab {subject}: {after} %.",
 		NoticeMealReductionRemoved: "Der Mittagstisch von {student} hat ab {subject} keine Ermässigung mehr.",
@@ -170,6 +176,8 @@ var mealCatalogs = map[Locale]map[Key]string{
 		MealBillGuest:              "Repas de midi, invité",
 		MealBillSingle:             "Repas de midi isolé",
 		NoticeMealEnded:            "Repas de midi de {student} : l’abonnement se termine le {after}.",
+		NoticeMealYearFirst:        "Repas de midi de {student} : les dates de l’année scolaire ont changé, l’abonnement commence désormais le {after}.",
+		NoticeMealYear:             "Repas de midi de {student} : les dates de l’année scolaire ont changé, l’abonnement court désormais jusqu’au {after}.",
 		NoticeMealResumed:          "Repas de midi de {student} : l’abonnement ne se termine plus le {after}, il continue.",
 		NoticeMealReduced:          "Réduction sur les repas de midi de {student} dès le {subject} : {after} %.",
 		NoticeMealReductionRemoved: "Les repas de midi de {student} n’ont plus de réduction dès le {subject}.",
@@ -204,6 +212,8 @@ var mealCatalogs = map[Locale]map[Key]string{
 		MealBillGuest:              "Mensa, ospite",
 		MealBillSingle:             "Mensa, singolo pasto",
 		NoticeMealEnded:            "Mensa di {student}: l’abbonamento finisce il {after}.",
+		NoticeMealYearFirst:        "Mensa di {student}: le date dell’anno scolastico sono cambiate, l’abbonamento inizia ora il {after}.",
+		NoticeMealYear:             "Mensa di {student}: le date dell’anno scolastico sono cambiate, l’abbonamento vale ora fino al {after}.",
 		NoticeMealResumed:          "Mensa di {student}: l’abbonamento non finisce più il {after}, continua.",
 		NoticeMealReduced:          "Riduzione per la mensa di {student} dal {subject}: {after} %.",
 		NoticeMealReductionRemoved: "La mensa di {student} non ha più riduzione dal {subject}.",
@@ -238,6 +248,8 @@ var mealCatalogs = map[Locale]map[Key]string{
 		MealBillGuest:              "Lunch, guest",
 		MealBillSingle:             "Lunch, single meal",
 		NoticeMealEnded:            "Lunch for {student}: the subscription ends on {after}.",
+		NoticeMealYearFirst:        "Lunch for {student}: the dates of the school year changed, and the subscription now begins on {after}.",
+		NoticeMealYear:             "Lunch for {student}: the dates of the school year changed, and the subscription now runs until {after}.",
 		NoticeMealResumed:          "Lunch for {student}: the subscription no longer ends on {after}, it goes on.",
 		NoticeMealReduced:          "Reduction on {student}’s lunch from {subject}: {after} %.",
 		NoticeMealReductionRemoved: "{student}’s lunch has no reduction any more from {subject}.",

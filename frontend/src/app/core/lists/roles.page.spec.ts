@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { ContactRole, GetContactRolesResponse } from '../../../gen/schulkern/core/v1/lists';
+import { ContactRole, GetContactRolesResponse, RoleHolder } from '../../../gen/schulkern/core/v1/lists';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { I18n } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
@@ -41,6 +41,17 @@ describe('the roles of the contact persons', () => {
               saves.push([v, roles.map((r) => `${r.id}=${r.name}`)]);
               return answer();
             },
+            holders: (id: string) =>
+              Promise.resolve(
+                Array.from({ length: id === 'v' ? 1 : 12 }, (_, i) =>
+                  RoleHolder.fromPartial({
+                    studentId: `s${i}`,
+                    studentName: 'Mael Wyss',
+                    contactId: 'c',
+                    name: 'Reto Wyss',
+                  }),
+                ),
+              ),
             saveSettings: (v: bigint, own: boolean) => {
               settings.push([v, own]);
               return answer();
@@ -120,9 +131,18 @@ describe('the roles of the contact persons', () => {
     await p.click('lists.roles.save');
     expect(p.names()).toEqual(['Mutter', 'Vater', 'Beistandsperson']);
     expect(p.text('lists.roles.failed')[0]).toContain('1 Person hat die Rolle «Vater». Gib ihr zuerst eine andere.');
+    // Who it is, with the way to the child; the rest in a number.
+    expect(p.text('lists.roles.holder')).toEqual(['Reto Wyss, bei Mael Wyss']);
+    expect(p.all('lists.roles.holder')[0]!.getAttribute('href')).toBe('/people/s0');
     p.refuse(new Error('offline'));
     await p.click('lists.roles.save');
     expect(p.text('lists.roles.failed')[0]).toContain('Bitte nochmals versuchen.');
+    expect(p.all('lists.roles.holders')).toHaveLength(0);
+    await p.click('lists.role.remove', 0);
+    p.refuse(new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'role_in_use:12:Mutter'));
+    await p.click('lists.roles.save');
+    expect(p.text('lists.roles.holder')).toHaveLength(10);
+    expect(p.text('lists.roles.holders')[0]).toContain('und 2 weitere');
   });
 
   it('keeps what was typed when somebody else saved, until she loads the new state', async () => {

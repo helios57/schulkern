@@ -5839,6 +5839,77 @@
   {
    "service": "ContactListService",
    "package": "schulkern.core.v1",
+   "name": "ClearContactRole",
+   "path": "/api/v1/schulkern.core.v1.ContactListService/ClearContactRole",
+   "summary": "Takes the role away from an emergency contact; the parents choose another one.",
+   "description": "Takes the role away from an emergency contact; the parents choose another one. One audit row; the guardians with custody get a notice that names the role, never the contact. A contact without a role: nothing happens. INVALID_ARGUMENT \"student_id\" or \"contact_id\"; NOT_FOUND \"person\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "contacts.roles",
+    "row": "Roles of the contact persons",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "student_id",
+    "contact_id",
+    "person"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ClearContactRoleRequest",
+    "fullName": "schulkern.core.v1.ClearContactRoleRequest",
+    "description": "Asks to take the role away from an emergency contact.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The ID of the student (UUID)."
+     },
+     {
+      "name": "contact_id",
+      "json": "contactId",
+      "type": "string",
+      "description": "The emergency contact."
+     }
+    ]
+   },
+   "response": {
+    "name": "ClearContactRoleResponse",
+    "fullName": "schulkern.core.v1.ClearContactRoleResponse",
+    "description": "The role is taken away.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "contactId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"contactId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/ClearContactRole"
+  },
+  {
+   "service": "ContactListService",
+   "package": "schulkern.core.v1",
    "name": "GetContactPersons",
    "path": "/api/v1/schulkern.core.v1.ContactListService/GetContactPersons",
    "summary": "The contact persons of one child as the telephone list has them, with the roles to choose from, for her page in the office.",
@@ -5897,6 +5968,12 @@
       "json": "roles",
       "type": "ContactRole[]",
       "description": "The roles of the school in its order."
+     },
+     {
+      "name": "not_to",
+      "json": "notTo",
+      "type": "string[]",
+      "description": "Whom else the school does not hand her over to today, by name: somebody who is not among the persons."
      }
     ]
    },
@@ -5972,6 +6049,67 @@
    },
    "example": {},
    "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/GetContactRoles"
+  },
+  {
+   "service": "ContactListService",
+   "package": "schulkern.core.v1",
+   "name": "GetRoleHolders",
+   "path": "/api/v1/schulkern.core.v1.ContactListService/GetRoleHolders",
+   "summary": "Names who has a role (at most 50, by the name of the child), so the office can give them another one before it removes the role.",
+   "description": "Names who has a role (at most 50, by the name of the child), so the office can give them another one before it removes the role. INVALID_ARGUMENT \"role_id\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "contacts.roles",
+    "row": "Roles of the contact persons",
+    "roles": [
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "role_id"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetRoleHoldersRequest",
+    "fullName": "schulkern.core.v1.GetRoleHoldersRequest",
+    "description": "Asks who has a role.",
+    "fields": [
+     {
+      "name": "role_id",
+      "json": "roleId",
+      "type": "string",
+      "description": "The role."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetRoleHoldersResponse",
+    "fullName": "schulkern.core.v1.GetRoleHoldersResponse",
+    "description": "Who has a role.",
+    "fields": [
+     {
+      "name": "holders",
+      "json": "holders",
+      "type": "RoleHolder[]",
+      "description": "The people, by the name of the child."
+     }
+    ]
+   },
+   "example": {
+    "roleId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"roleId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/GetRoleHolders"
   },
   {
    "service": "ContactListService",
@@ -6118,7 +6256,7 @@
    "name": "SetGuardianRole",
    "path": "/api/v1/schulkern.core.v1.ContactListService/SetGuardianRole",
    "summary": "Says what a guardian is to a child, or takes it away.",
-   "description": "Says what a guardian is to a child, or takes it away. One audit row, nobody is told. INVALID_ARGUMENT \"student_id\", \"guardian_id\" or \"role_id\"; NOT_FOUND \"guardian\" for one who is not linked to the child today, or \"role\".",
+   "description": "Says what a guardian is to a child, or takes it away. One audit row, nobody is told. INVALID_ARGUMENT \"student_id\", \"guardian_id\" or \"role_id\"; NOT_FOUND \"person\" for one who is not linked to the child today, or \"role\".",
    "command": true,
    "template": true,
    "notes": [],
@@ -6143,7 +6281,7 @@
     "student_id",
     "guardian_id",
     "role_id",
-    "guardian",
+    "person",
     "role"
    ],
    "warningCodes": [],
@@ -6197,20 +6335,27 @@
    "package": "schulkern.core.v1",
    "name": "SetListScope",
    "path": "/api/v1/schulkern.core.v1.ContactListService/SetListScope",
-   "summary": "Saves the site and the level the caller narrows both lists to, for herself alone; no audit row, nobody is told.",
-   "description": "Saves the site and the level the caller narrows both lists to, for herself alone; no audit row, nobody is told. INVALID_ARGUMENT \"site_id\" or \"level_id\" for an ID that is no UUID; NOT_FOUND \"site\" or \"level\" for one that is gone.",
+   "summary": "Saves the site and the level the caller narrows a list to, for herself and this list alone; no audit row, nobody is told.",
+   "description": "Saves the site and the level the caller narrows a list to, for herself and this list alone; no audit row, nobody is told. Whoever may read the list may call it. INVALID_ARGUMENT \"list\", or \"site_id\" or \"level_id\" for an ID that is no UUID; NOT_FOUND \"site\" or \"level\" for one that is gone.",
    "command": true,
    "template": true,
    "notes": [],
    "overridable": false,
    "warnings": false,
    "rights": {
-    "action": "contacts.lists",
-    "row": "Telephone list and class list",
+    "action": "auth.session.own",
+    "row": "Own account and notifications",
     "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
      "TEACHER",
      "SECRETARY",
-     "SCHOOL_ADMIN"
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "BUS_DRIVER",
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN",
+     "DPO_AUDITOR"
     ],
     "readOnly": false,
     "browserOnly": false,
@@ -6221,6 +6366,7 @@
     "NOT_FOUND"
    ],
    "reasons": [
+    "list",
     "site_id",
     "level_id",
     "site",
@@ -6249,6 +6395,17 @@
       "json": "levelId",
       "type": "string",
       "description": "The level, empty for all."
+     },
+     {
+      "name": "list",
+      "json": "list",
+      "type": "ListKind",
+      "description": "The list the choice is for.",
+      "values": [
+       "LIST_KIND_UNSPECIFIED",
+       "LIST_KIND_PHONES",
+       "LIST_KIND_CLASSES"
+      ]
      }
     ]
    },
@@ -6268,9 +6425,10 @@
    "example": {
     "idempotencyKey": "\u003cnew UUID per change\u003e",
     "siteId": "\u003cid from a List... answer\u003e",
-    "levelId": "\u003cid from a List... answer\u003e"
+    "levelId": "\u003cid from a List... answer\u003e",
+    "list": "\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/SetListScope"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"siteId\":\"\u003cid from a List... answer\u003e\",\"levelId\":\"\u003cid from a List... answer\u003e\",\"list\":\"\u003cone of: LIST_KIND_PHONES, LIST_KIND_CLASSES\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.core.v1.ContactListService/SetListScope"
   },
   {
    "service": "EmergencyContactService",
@@ -10553,7 +10711,7 @@
    "name": "SaveSchoolSettings",
    "path": "/api/v1/schulkern.core.v1.SettingsService/SaveSchoolSettings",
    "summary": "Saves one section.",
-   "description": "Saves one section. Each change is audited (one row) and reaches every open client live (SchoolSettingsChanged, scope school); nobody gets a notice: PROFILES §3, \"Changes and who is informed\", the row of the school name, short name, privacy notice, school year and holidays, sign-in methods and login grade (\"live only\"; students the login grade reaches are invited by a wave). ABORTED \"stale\" when the settings are not at the version the form opened with (expected_version), the school year being edited has ended, or a saved entry the request names (a subject, class or room) is gone: the form reloads. INVALID_ARGUMENT names the field: name (empty or over 100 characters), short_name (empty or over 40), privacy_url (not an https address, or over 500 characters), first_day, last_day (not after first_day, or before today), year_id (not a UUID), holiday (a name over 100 characters, or over 100 holidays), next_year_exists (a new year while one already lies ahead), last_overlap (the last day reaches the next year), login_grade (outside 1-12), api_access, id (an entry ID that is not a UUID), section (none set), idempotency_key (not a UUID, or used for another command). FAILED_PRECONDITION \"link_domain:\u003cdomain\u003e\" on the public demo for a privacy notice outside the demo's domain, and \"not initialised\" while the installation has no school yet. PERMISSION_DENIED \"browser_only\" for the sections sign_in and api_access in a call with an API key. Switching Google or Microsoft off (section sign_in) tells everyone who connected such an account, with a notice and an email that the sign-in link works; the sign-in link itself has no switch, so nobody is locked out. The workload bands are one audit row; nobody gets a notice (PROFILES §3, the row of the workload bands, \"live only\"). The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT \"\u003cwhat\u003e:\u003cname\u003e\" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes), site_duplicate, site_in_use, room_in_use and subject_in_use (an entry in use is kept); room_name, subject_name and site_name (empty or over 60 characters); site_unknown (a class or room assignment names a site that is not in the list); rooms, subjects and sites (over 200 entries).",
+   "description": "Saves one section. Each change is audited (one row) and reaches every open client live (SchoolSettingsChanged, scope school); nobody gets a notice: PROFILES §3, \"Changes and who is informed\", the row of the school name, short name, privacy notice, school year and holidays, sign-in methods and login grade (\"live only\"; students the login grade reaches are invited by a wave). ABORTED \"stale\" when the settings are not at the version the form opened with (expected_version), the school year being edited has ended, or a saved entry the request names (a subject, class or room) is gone: the form reloads. INVALID_ARGUMENT names the field: name (empty or over 100 characters), short_name (empty or over 40), privacy_url (not an https address, or over 500 characters), first_day, last_day (not after first_day, or before today), year_id (not a UUID), holiday (a name over 100 characters, or over 100 holidays), next_year_exists (a new year while one already lies ahead), last_overlap (the last day reaches the next year), login_grade (outside 1-12), api_access, id (an entry ID that is not a UUID), section (none set), idempotency_key (not a UUID, or used for another command). FAILED_PRECONDITION \"link_domain:\u003cdomain\u003e\" on the public demo for a privacy notice outside the demo's domain, \"year_in_use:\u003cnames\u003e\" when something children have of their own in the school year stands against its new days (an entry, an exit or a change of class that would be cut off, a lunch for the year that begins after its end; at most five names, joined by \"|\"), and \"not initialised\" while the installation has no school yet. PERMISSION_DENIED \"browser_only\" for the sections sign_in and api_access in a call with an API key. Switching Google or Microsoft off (section sign_in) tells everyone who connected such an account, with a notice and an email that the sign-in link works; the sign-in link itself has no switch, so nobody is locked out. The workload bands are one audit row; nobody gets a notice (PROFILES §3, the row of the workload bands, \"live only\"). The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or moved entry; nobody gets a notice (PROFILES §3, the row of rooms and subjects). INVALID_ARGUMENT \"\u003cwhat\u003e:\u003cname\u003e\" names the entry: room_duplicate, subject_duplicate, subject_prefix (not three letters), subject_prefix_duplicate, subject_prefix_fixed (a saved prefix never changes), site_duplicate, site_in_use, room_in_use and subject_in_use (an entry in use is kept); room_name, subject_name and site_name (empty or over 60 characters); site_unknown (a class or room assignment names a site that is not in the list); rooms, subjects and sites (over 200 entries).",
    "command": true,
    "template": true,
    "notes": [
@@ -10580,6 +10738,7 @@
    "reasons": [
     "stale",
     "link_domain:\u003cdomain\u003e",
+    "year_in_use:\u003cnames\u003e",
     "browser_only"
    ],
    "warningCodes": [],

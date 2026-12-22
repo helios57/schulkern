@@ -73,5 +73,10 @@ func writeContacts(ctx context.Context, tx pgx.Tx, now time.Time) error {
 		       (SELECT role_id FROM contact_roles WHERE name = x.role), $1
 		FROM (SELECT student_id, last_name, row_number() OVER (ORDER BY last_name, first_name, student_id) AS n FROM students) s
 		JOIN (VALUES (0, 'Rosmarie', 'Grosseltern'), (4, 'Robin', 'Partner:in')) x (rest, name, role) ON s.n % 7 = x.rest`, now)
+	if err != nil {
+		return err
+	}
+	// The parents have written these lists.
+	_, err = tx.Exec(ctx, `INSERT INTO emergency_contact_lists (student_id, row_version) SELECT DISTINCT student_id, 1 FROM emergency_contacts ON CONFLICT DO NOTHING`)
 	return err
 }

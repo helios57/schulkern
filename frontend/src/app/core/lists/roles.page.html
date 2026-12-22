@@ -87,6 +87,23 @@
       [stale]="stale.is()"
       (reload)="reload(stale)"
     />
+    @if (holders().length > 0) {
+      <div class="sk-sm" data-e2e="lists.roles.holders">
+        {{ i18n.t('lists.roles.who') }}
+        <ul class="sk-lr-who">
+          @for (h of holders(); track h.studentId + h.contactId) {
+            <li>
+              <a class="sk-lr-link" [routerLink]="['/people', h.studentId]" data-e2e="lists.roles.holder">{{
+                i18n.t('lists.roles.holder', { name: h.name, child: h.studentName })
+              }}</a>
+            </li>
+          }
+          @if (moreHolders() > 0) {
+            <li>{{ i18n.t('lists.roles.more', { n: moreHolders() }) }}</li>
+          }
+        </ul>
+      </div>
+    }
   </form>
 
   @if (admin() && s.severalSites) {

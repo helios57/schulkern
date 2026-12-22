@@ -37,9 +37,11 @@ var browserOnly = map[string]bool{
 	"/schulkern.core.v1.OfficeCalendarService/CreatePersonCalendarFeed": true,
 	"/schulkern.core.v1.OfficeCalendarService/RenewPersonCalendarFeed":  true,
 
-	// The contact data of every child in one answer never leaves the school through a key (REQ-CUST-GOV-049); both are streams.
-	"/schulkern.core.v1.ContactListService/GetPhoneList":    true,
-	"/schulkern.core.v1.ContactListService/ExportPhoneList": true,
+	// Every child of the school in one answer never leaves it through a key (REQ-CUST-GOV-049, -052); all four are streams.
+	"/schulkern.core.v1.ContactListService/GetClassList":       true,
+	"/schulkern.core.v1.ContactListService/ExportClassListPdf": true,
+	"/schulkern.core.v1.ContactListService/GetPhoneList":       true,
+	"/schulkern.core.v1.ContactListService/ExportPhoneList":    true,
 	// An answer to an anonymous survey: a command with a key writes an audit row with the person and the time (audit.APICall).
 	"/schulkern.epochs.v1.SurveyService/AnswerSurvey": true,
 	// A stream.
@@ -86,6 +88,7 @@ var reads = map[string]bool{
 	"/schulkern.core.v1.EmergencyContactService/ListEmergencyContacts":          true,
 	"/schulkern.core.v1.ContactListService/GetContactPersons":                   true,
 	"/schulkern.core.v1.ContactListService/GetContactRoles":                     true,
+	"/schulkern.core.v1.ContactListService/GetRoleHolders":                      true,
 	"/schulkern.core.v1.MasterDataService/GetDashboard":                         true,
 	"/schulkern.core.v1.MasterDataService/ListPeople":                           true,
 	"/schulkern.core.v1.StaffService/GetStaffStanding":                          true,

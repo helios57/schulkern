@@ -25,8 +25,12 @@ const (
 	ContactListService_GetPhoneList_FullMethodName            = "/schulkern.core.v1.ContactListService/GetPhoneList"
 	ContactListService_SetListScope_FullMethodName            = "/schulkern.core.v1.ContactListService/SetListScope"
 	ContactListService_ExportPhoneList_FullMethodName         = "/schulkern.core.v1.ContactListService/ExportPhoneList"
+	ContactListService_GetClassList_FullMethodName            = "/schulkern.core.v1.ContactListService/GetClassList"
+	ContactListService_ExportClassListPdf_FullMethodName      = "/schulkern.core.v1.ContactListService/ExportClassListPdf"
 	ContactListService_GetContactPersons_FullMethodName       = "/schulkern.core.v1.ContactListService/GetContactPersons"
 	ContactListService_SetGuardianRole_FullMethodName         = "/schulkern.core.v1.ContactListService/SetGuardianRole"
+	ContactListService_GetRoleHolders_FullMethodName          = "/schulkern.core.v1.ContactListService/GetRoleHolders"
+	ContactListService_ClearContactRole_FullMethodName        = "/schulkern.core.v1.ContactListService/ClearContactRole"
 	ContactListService_GetContactRoles_FullMethodName         = "/schulkern.core.v1.ContactListService/GetContactRoles"
 	ContactListService_SaveContactRoles_FullMethodName        = "/schulkern.core.v1.ContactListService/SaveContactRoles"
 	ContactListService_SaveContactListSettings_FullMethodName = "/schulkern.core.v1.ContactListService/SaveContactListSettings"
@@ -45,19 +49,35 @@ type ContactListServiceClient interface {
 	// narrowed to. The page filters, searches and sorts what it holds. PERMISSION_DENIED "lists" for anyone but a teacher and the
 	// office; it has no other error.
 	GetPhoneList(ctx context.Context, in *GetPhoneListRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[GetPhoneListResponse], error)
-	// Saves the site and the level the caller narrows both lists to, for herself alone; no audit row, nobody is told. INVALID_ARGUMENT
-	// "site_id" or "level_id" for an ID that is no UUID; NOT_FOUND "site" or "level" for one that is gone.
+	// Saves the site and the level the caller narrows a list to, for herself and this list alone; no audit row, nobody is told. Whoever may read
+	// the list may call it. INVALID_ARGUMENT "list", or "site_id" or "level_id" for an ID that is no UUID; NOT_FOUND "site" or "level" for one that
+	// is gone.
 	SetListScope(ctx context.Context, in *SetListScopeRequest, opts ...grpc.CallOption) (*SetListScopeResponse, error)
 	// The telephone list as a PDF (A4 portrait) of the children named, in their order, in pieces. A child the caller may not see or who is
 	// not of the site and level is left out. One audit row with the site, the level and the number of children. INVALID_ARGUMENT "site_id",
 	// "level_id" or "student_ids" (none, or one that is no UUID); NOT_FOUND "site" or "level".
 	ExportPhoneList(ctx context.Context, in *ExportPhoneListRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ExportPhoneListResponse], error)
+	// Reads the class list of a school year in pieces: every child the caller may see, by level, class and last name, with the class, the level and
+	// the coach she has on the day of the list (today in the running year, the last day of a former one, the first of a coming one). The first
+	// piece also says what the lists are narrowed to and which years there are. INVALID_ARGUMENT "year_id"; NOT_FOUND "year".
+	GetClassList(ctx context.Context, in *GetClassListRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[GetClassListResponse], error)
+	// The class list as a PDF (A4 portrait) of the children named, in pieces: the levels and classes in their order, the children of a class in
+	// the order given. A child the caller may not see or who is not of the year, site and level is left out. One audit row with site, level,
+	// year, number of children and whether the coach is on it. INVALID_ARGUMENT "year_id", "site_id", "level_id" or "student_ids"; NOT_FOUND
+	// "year", "site" or "level".
+	ExportClassListPdf(ctx context.Context, in *ExportClassListPdfRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ExportClassListPdfResponse], error)
 	// The contact persons of one child as the telephone list has them, with the roles to choose from, for her page in the office.
 	// INVALID_ARGUMENT "student_id"; NOT_FOUND "student".
 	GetContactPersons(ctx context.Context, in *GetContactPersonsRequest, opts ...grpc.CallOption) (*GetContactPersonsResponse, error)
 	// Says what a guardian is to a child, or takes it away. One audit row, nobody is told. INVALID_ARGUMENT "student_id", "guardian_id" or
-	// "role_id"; NOT_FOUND "guardian" for one who is not linked to the child today, or "role".
+	// "role_id"; NOT_FOUND "person" for one who is not linked to the child today, or "role".
 	SetGuardianRole(ctx context.Context, in *SetGuardianRoleRequest, opts ...grpc.CallOption) (*SetGuardianRoleResponse, error)
+	// Names who has a role (at most 50, by the name of the child), so the office can give them another one before it removes the role.
+	// INVALID_ARGUMENT "role_id".
+	GetRoleHolders(ctx context.Context, in *GetRoleHoldersRequest, opts ...grpc.CallOption) (*GetRoleHoldersResponse, error)
+	// Takes the role away from an emergency contact; the parents choose another one. One audit row; the guardians with custody get a notice that
+	// names the role, never the contact. A contact without a role: nothing happens. INVALID_ARGUMENT "student_id" or "contact_id"; NOT_FOUND "person".
+	ClearContactRole(ctx context.Context, in *ClearContactRoleRequest, opts ...grpc.CallOption) (*ClearContactRoleResponse, error)
 	// The roles of the contact persons in the school's order, with how many people have each, and who sees which children. PERMISSION_DENIED for
 	// anyone but the office; it has no other error.
 	GetContactRoles(ctx context.Context, in *GetContactRolesRequest, opts ...grpc.CallOption) (*GetContactRolesResponse, error)
@@ -126,6 +146,44 @@ func (c *contactListServiceClient) ExportPhoneList(ctx context.Context, in *Expo
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type ContactListService_ExportPhoneListClient = grpc.ServerStreamingClient[ExportPhoneListResponse]
 
+func (c *contactListServiceClient) GetClassList(ctx context.Context, in *GetClassListRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[GetClassListResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &ContactListService_ServiceDesc.Streams[2], ContactListService_GetClassList_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[GetClassListRequest, GetClassListResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ContactListService_GetClassListClient = grpc.ServerStreamingClient[GetClassListResponse]
+
+func (c *contactListServiceClient) ExportClassListPdf(ctx context.Context, in *ExportClassListPdfRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ExportClassListPdfResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &ContactListService_ServiceDesc.Streams[3], ContactListService_ExportClassListPdf_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[ExportClassListPdfRequest, ExportClassListPdfResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ContactListService_ExportClassListPdfClient = grpc.ServerStreamingClient[ExportClassListPdfResponse]
+
 func (c *contactListServiceClient) GetContactPersons(ctx context.Context, in *GetContactPersonsRequest, opts ...grpc.CallOption) (*GetContactPersonsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetContactPersonsResponse)
@@ -140,6 +198,26 @@ func (c *contactListServiceClient) SetGuardianRole(ctx context.Context, in *SetG
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SetGuardianRoleResponse)
 	err := c.cc.Invoke(ctx, ContactListService_SetGuardianRole_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *contactListServiceClient) GetRoleHolders(ctx context.Context, in *GetRoleHoldersRequest, opts ...grpc.CallOption) (*GetRoleHoldersResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetRoleHoldersResponse)
+	err := c.cc.Invoke(ctx, ContactListService_GetRoleHolders_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *contactListServiceClient) ClearContactRole(ctx context.Context, in *ClearContactRoleRequest, opts ...grpc.CallOption) (*ClearContactRoleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ClearContactRoleResponse)
+	err := c.cc.Invoke(ctx, ContactListService_ClearContactRole_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -189,19 +267,35 @@ type ContactListServiceServer interface {
 	// narrowed to. The page filters, searches and sorts what it holds. PERMISSION_DENIED "lists" for anyone but a teacher and the
 	// office; it has no other error.
 	GetPhoneList(*GetPhoneListRequest, grpc.ServerStreamingServer[GetPhoneListResponse]) error
-	// Saves the site and the level the caller narrows both lists to, for herself alone; no audit row, nobody is told. INVALID_ARGUMENT
-	// "site_id" or "level_id" for an ID that is no UUID; NOT_FOUND "site" or "level" for one that is gone.
+	// Saves the site and the level the caller narrows a list to, for herself and this list alone; no audit row, nobody is told. Whoever may read
+	// the list may call it. INVALID_ARGUMENT "list", or "site_id" or "level_id" for an ID that is no UUID; NOT_FOUND "site" or "level" for one that
+	// is gone.
 	SetListScope(context.Context, *SetListScopeRequest) (*SetListScopeResponse, error)
 	// The telephone list as a PDF (A4 portrait) of the children named, in their order, in pieces. A child the caller may not see or who is
 	// not of the site and level is left out. One audit row with the site, the level and the number of children. INVALID_ARGUMENT "site_id",
 	// "level_id" or "student_ids" (none, or one that is no UUID); NOT_FOUND "site" or "level".
 	ExportPhoneList(*ExportPhoneListRequest, grpc.ServerStreamingServer[ExportPhoneListResponse]) error
+	// Reads the class list of a school year in pieces: every child the caller may see, by level, class and last name, with the class, the level and
+	// the coach she has on the day of the list (today in the running year, the last day of a former one, the first of a coming one). The first
+	// piece also says what the lists are narrowed to and which years there are. INVALID_ARGUMENT "year_id"; NOT_FOUND "year".
+	GetClassList(*GetClassListRequest, grpc.ServerStreamingServer[GetClassListResponse]) error
+	// The class list as a PDF (A4 portrait) of the children named, in pieces: the levels and classes in their order, the children of a class in
+	// the order given. A child the caller may not see or who is not of the year, site and level is left out. One audit row with site, level,
+	// year, number of children and whether the coach is on it. INVALID_ARGUMENT "year_id", "site_id", "level_id" or "student_ids"; NOT_FOUND
+	// "year", "site" or "level".
+	ExportClassListPdf(*ExportClassListPdfRequest, grpc.ServerStreamingServer[ExportClassListPdfResponse]) error
 	// The contact persons of one child as the telephone list has them, with the roles to choose from, for her page in the office.
 	// INVALID_ARGUMENT "student_id"; NOT_FOUND "student".
 	GetContactPersons(context.Context, *GetContactPersonsRequest) (*GetContactPersonsResponse, error)
 	// Says what a guardian is to a child, or takes it away. One audit row, nobody is told. INVALID_ARGUMENT "student_id", "guardian_id" or
-	// "role_id"; NOT_FOUND "guardian" for one who is not linked to the child today, or "role".
+	// "role_id"; NOT_FOUND "person" for one who is not linked to the child today, or "role".
 	SetGuardianRole(context.Context, *SetGuardianRoleRequest) (*SetGuardianRoleResponse, error)
+	// Names who has a role (at most 50, by the name of the child), so the office can give them another one before it removes the role.
+	// INVALID_ARGUMENT "role_id".
+	GetRoleHolders(context.Context, *GetRoleHoldersRequest) (*GetRoleHoldersResponse, error)
+	// Takes the role away from an emergency contact; the parents choose another one. One audit row; the guardians with custody get a notice that
+	// names the role, never the contact. A contact without a role: nothing happens. INVALID_ARGUMENT "student_id" or "contact_id"; NOT_FOUND "person".
+	ClearContactRole(context.Context, *ClearContactRoleRequest) (*ClearContactRoleResponse, error)
 	// The roles of the contact persons in the school's order, with how many people have each, and who sees which children. PERMISSION_DENIED for
 	// anyone but the office; it has no other error.
 	GetContactRoles(context.Context, *GetContactRolesRequest) (*GetContactRolesResponse, error)
@@ -231,11 +325,23 @@ func (UnimplementedContactListServiceServer) SetListScope(context.Context, *SetL
 func (UnimplementedContactListServiceServer) ExportPhoneList(*ExportPhoneListRequest, grpc.ServerStreamingServer[ExportPhoneListResponse]) error {
 	return status.Error(codes.Unimplemented, "method ExportPhoneList not implemented")
 }
+func (UnimplementedContactListServiceServer) GetClassList(*GetClassListRequest, grpc.ServerStreamingServer[GetClassListResponse]) error {
+	return status.Error(codes.Unimplemented, "method GetClassList not implemented")
+}
+func (UnimplementedContactListServiceServer) ExportClassListPdf(*ExportClassListPdfRequest, grpc.ServerStreamingServer[ExportClassListPdfResponse]) error {
+	return status.Error(codes.Unimplemented, "method ExportClassListPdf not implemented")
+}
 func (UnimplementedContactListServiceServer) GetContactPersons(context.Context, *GetContactPersonsRequest) (*GetContactPersonsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetContactPersons not implemented")
 }
 func (UnimplementedContactListServiceServer) SetGuardianRole(context.Context, *SetGuardianRoleRequest) (*SetGuardianRoleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetGuardianRole not implemented")
+}
+func (UnimplementedContactListServiceServer) GetRoleHolders(context.Context, *GetRoleHoldersRequest) (*GetRoleHoldersResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetRoleHolders not implemented")
+}
+func (UnimplementedContactListServiceServer) ClearContactRole(context.Context, *ClearContactRoleRequest) (*ClearContactRoleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ClearContactRole not implemented")
 }
 func (UnimplementedContactListServiceServer) GetContactRoles(context.Context, *GetContactRolesRequest) (*GetContactRolesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetContactRoles not implemented")
@@ -307,6 +413,28 @@ func _ContactListService_ExportPhoneList_Handler(srv interface{}, stream grpc.Se
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type ContactListService_ExportPhoneListServer = grpc.ServerStreamingServer[ExportPhoneListResponse]
 
+func _ContactListService_GetClassList_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(GetClassListRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(ContactListServiceServer).GetClassList(m, &grpc.GenericServerStream[GetClassListRequest, GetClassListResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ContactListService_GetClassListServer = grpc.ServerStreamingServer[GetClassListResponse]
+
+func _ContactListService_ExportClassListPdf_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(ExportClassListPdfRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(ContactListServiceServer).ExportClassListPdf(m, &grpc.GenericServerStream[ExportClassListPdfRequest, ExportClassListPdfResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ContactListService_ExportClassListPdfServer = grpc.ServerStreamingServer[ExportClassListPdfResponse]
+
 func _ContactListService_GetContactPersons_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetContactPersonsRequest)
 	if err := dec(in); err != nil {
@@ -339,6 +467,42 @@ func _ContactListService_SetGuardianRole_Handler(srv interface{}, ctx context.Co
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ContactListServiceServer).SetGuardianRole(ctx, req.(*SetGuardianRoleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ContactListService_GetRoleHolders_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetRoleHoldersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ContactListServiceServer).GetRoleHolders(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ContactListService_GetRoleHolders_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ContactListServiceServer).GetRoleHolders(ctx, req.(*GetRoleHoldersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ContactListService_ClearContactRole_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ClearContactRoleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ContactListServiceServer).ClearContactRole(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ContactListService_ClearContactRole_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ContactListServiceServer).ClearContactRole(ctx, req.(*ClearContactRoleRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -417,6 +581,14 @@ var ContactListService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _ContactListService_SetGuardianRole_Handler,
 		},
 		{
+			MethodName: "GetRoleHolders",
+			Handler:    _ContactListService_GetRoleHolders_Handler,
+		},
+		{
+			MethodName: "ClearContactRole",
+			Handler:    _ContactListService_ClearContactRole_Handler,
+		},
+		{
 			MethodName: "GetContactRoles",
 			Handler:    _ContactListService_GetContactRoles_Handler,
 		},
@@ -438,6 +610,16 @@ var ContactListService_ServiceDesc = grpc.ServiceDesc{
 		{
 			StreamName:    "ExportPhoneList",
 			Handler:       _ContactListService_ExportPhoneList_Handler,
+			ServerStreams: true,
+		},
+		{
+			StreamName:    "GetClassList",
+			Handler:       _ContactListService_GetClassList_Handler,
+			ServerStreams: true,
+		},
+		{
+			StreamName:    "ExportClassListPdf",
+			Handler:       _ContactListService_ExportClassListPdf_Handler,
 			ServerStreams: true,
 		},
 	},

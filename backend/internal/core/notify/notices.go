@@ -32,6 +32,8 @@ import (
 const (
 	// KindCoachChanged: a student's coach (subject the student; before and after the coaches' names).
 	KindCoachChanged = "core.coach_changed"
+	// KindContactRoleGone: the office took the role away from an emergency contact (subject the student; before the name of the role).
+	KindContactRoleGone = "core.contact_role_gone"
 	// KindGuardianLinked, KindGuardianFlags and KindGuardianUnlinked: a guardian's own link to a child
 	// (subject her account, related the child; before and after the granted flags' names).
 	KindGuardianLinked   = "core.guardian_linked"
@@ -356,6 +358,7 @@ var topicsMu sync.RWMutex
 // topics are the names of the kinds in the neutral email: a topic, never who or which child.
 var topics = map[string]i18n.Key{
 	KindCoachChanged:           i18n.NoticeTopicCoach,
+	KindContactRoleGone:        i18n.NoticeTopicContactRole,
 	KindGuardianLinked:         i18n.NoticeTopicGuardian,
 	KindGuardianFlags:          i18n.NoticeTopicGuardian,
 	KindGuardianUnlinked:       i18n.NoticeTopicGuardian,

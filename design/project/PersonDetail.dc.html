@@ -228,7 +228,9 @@ a{color:inherit}
             <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
               <li class="sk-card" style="padding: 10px 12px"><strong>Mirjam Keller</strong><div class="sk-xs sk-muted sk-num">+41 79 000 11 22 · +41 44 000 33 44 · mirjam@example.ch</div>
                 <div class="sk-field"><label class="sk-label" for="pd-role">Rolle</label><select class="sk-input" id="pd-role"><option>keine Rolle</option><option selected>Mutter</option><option>Vater</option><option>Partner:in</option><option>Grosseltern</option><option>Beistand</option></select></div></li>
-              <li class="sk-card" style="padding: 10px 12px"><strong>Ruth Keller</strong><div class="sk-xs sk-muted sk-num">+41 44 000 33 44</div><div class="sk-sm">Grossmutter</div></li>
+              <li class="sk-card" style="padding: 10px 12px"><strong>Adrian Keller</strong><div class="sk-xs sk-muted sk-num">ohne Sorgerecht · +41 79 000 21 04</div><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Das Kind wird dieser Person nicht übergeben.</span>
+                <div class="sk-field"><label class="sk-label" for="pd-role-2">Rolle</label><select class="sk-input" id="pd-role-2"><option>keine Rolle</option><option>Mutter</option><option selected>Vater</option><option>Partner:in</option><option>Grosseltern</option><option>Beistand</option></select></div></li>
+              <li class="sk-card" style="padding: 10px 12px"><strong>Ruth Keller</strong><div class="sk-xs sk-muted sk-num">+41 44 000 33 44</div><div class="sk-sm">Grossmutter</div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" aria-describedby="pd-clear">Rolle entfernen</button><div class="sk-xs sk-muted" id="pd-clear">Die Eltern erhalten eine Mitteilung und wählen eine andere Rolle.</div></li>
             </ol>
             <a href="ContactRoles.dc.html" style="color: var(--sk-primary-text); font-weight: 650">Rollen der Bezugspersonen</a>
           </section>

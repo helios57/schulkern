@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 	"uuid"
@@ -25,24 +26,57 @@ const (
 	MaxRoleName = 40
 )
 
-// Role is a role of the list; People is how many have it, a guardian and an emergency contact each once per child.
+// Role is a role of the list; People is how many have it, a guardian and an emergency contact each once per child. A guardian whose link to the
+// child has ended does not count.
 type Role struct {
 	ID, Name string
 	People   int
 }
 
-// Roles returns the list in the school's order.
-func Roles(ctx context.Context, db people.Querier) ([]Role, error) {
+// linked is the link of a guardian_roles row (g) that has not ended on the day $1.
+const linked = `EXISTS (SELECT 1 FROM student_guardians sg WHERE sg.student_id = g.student_id AND sg.guardian_id = g.guardian_id
+	AND coalesce(upper(sg.valid_period) > $1::date, true))`
+
+// Roles returns the list in the school's order, with who has each role on the day.
+func Roles(ctx context.Context, db people.Querier, day time.Time) ([]Role, error) {
 	rows, err := db.Query(ctx, `
-		SELECT r.role_id::text, r.name, ((SELECT count(*) FROM guardian_roles g WHERE g.role_id = r.role_id)
+		SELECT r.role_id::text, r.name, ((SELECT count(*) FROM guardian_roles g WHERE g.role_id = r.role_id AND `+linked+`)
 		                                 + (SELECT count(*) FROM emergency_contacts c WHERE c.role_id = r.role_id))::int
-		FROM contact_roles r ORDER BY r.place`)
+		FROM contact_roles r ORDER BY r.place`, day.Format(time.DateOnly))
 	if err != nil {
 		return nil, fmt.Errorf("contacts: reading the roles: %w", err)
 	}
 	out, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Role])
 	if err != nil {
 		return nil, fmt.Errorf("contacts: reading the roles: %w", err)
+	}
+	return out, nil
+}
+
+// Holder is somebody who has a role: a guardian or an emergency contact (ContactID) of a child.
+type Holder struct {
+	StudentID, Student, ContactID, Name string
+	Guardian                            bool
+}
+
+// MaxHolders is how many are named; the number of the role says how many there are.
+const MaxHolders = 50
+
+// Holders returns who has the role on the day, by the name of the child, without the children in except.
+func Holders(ctx context.Context, db people.Querier, day time.Time, roleID string, except []string) ([]Holder, error) {
+	rows, err := db.Query(ctx, `
+		SELECT s.student_id::text, s.first_name || ' ' || s.last_name, h.contact_id, h.name, h.guardian
+		FROM (SELECT g.student_id, g.guardian_id::text AS contact_id, u.first_name || ' ' || u.last_name AS name, true AS guardian
+		      FROM guardian_roles g JOIN guardians x USING (guardian_id) JOIN users u ON u.user_id = x.user_id WHERE g.role_id = $2::uuid AND `+linked+`
+		      UNION ALL SELECT c.student_id, c.contact_id::text, c.name, false FROM emergency_contacts c WHERE c.role_id = $2::uuid) h
+		JOIN students s USING (student_id) WHERE s.student_id <> ALL ($4::uuid[])
+		ORDER BY s.last_name, s.first_name, s.student_id, h.name LIMIT $3`, day.Format(time.DateOnly), roleID, MaxHolders, append([]string{}, except...))
+	if err != nil {
+		return nil, fmt.Errorf("contacts: reading who has a role: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Holder])
+	if err != nil {
+		return nil, fmt.Errorf("contacts: reading who has a role: %w", err)
 	}
 	return out, nil
 }
@@ -54,7 +88,7 @@ func (e *RoleInUseError) Error() string { return "contacts: people have the role
 
 // SaveRoles replaces the list and returns its changes, one per role, and whether anything changed. The caller holds the row of
 // contact_list_settings, so two saves never meet; a role somebody chooses at the same moment is held by a lock (Save, SetGuardianRole).
-func SaveRoles(ctx context.Context, tx TxDB, next []Role) ([]settings.Change, error) {
+func SaveRoles(ctx context.Context, tx TxDB, day time.Time, next []Role) ([]settings.Change, error) {
 	if len(next) > MaxRoles {
 		return nil, InvalidError{"roles"}
 	}
@@ -74,7 +108,7 @@ func SaveRoles(ctx context.Context, tx TxDB, next []Role) ([]settings.Change, er
 	if _, err := tx.Exec(ctx, `SELECT 1 FROM contact_roles ORDER BY role_id FOR UPDATE`); err != nil {
 		return nil, fmt.Errorf("contacts: locking the roles: %w", err)
 	}
-	have, err := Roles(ctx, tx)
+	have, err := Roles(ctx, tx, day)
 	if err != nil {
 		return nil, err
 	}
@@ -95,6 +129,10 @@ func SaveRoles(ctx context.Context, tx TxDB, next []Role) ([]settings.Change, er
 		}
 		if h.People > 0 {
 			return nil, &RoleInUseError{h}
+		}
+		// Only guardians whose link has ended can still have it; they do not keep it.
+		if _, err := tx.Exec(ctx, `DELETE FROM guardian_roles WHERE role_id = $1::uuid`, h.ID); err != nil {
+			return nil, fmt.Errorf("contacts: removing a role: %w", err)
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM contact_roles WHERE role_id = $1::uuid`, h.ID); err != nil {
 			return nil, fmt.Errorf("contacts: removing a role: %w", err)
@@ -208,4 +246,32 @@ func SetGuardianRole(ctx context.Context, tx TxDB, today string, studentID, guar
 		return "", "", fmt.Errorf("contacts: writing a guardian's role: %w", err)
 	}
 	return before, after, nil
+}
+
+// ClearRole takes the role away from an emergency contact and returns its name and the new version of the list, "" when the contact has none;
+// ErrUnknown for a contact the child does not have. The words of the family stay.
+func ClearRole(ctx context.Context, tx TxDB, studentID, contactID string) (role string, version int64, err error) {
+	if err := people.LockStudents(ctx, tx, []string{studentID}); err != nil {
+		return "", 0, err
+	}
+	err = tx.QueryRow(ctx, `
+		SELECT coalesce(r.name, '') FROM emergency_contacts c LEFT JOIN contact_roles r USING (role_id)
+		WHERE c.student_id = $1::uuid AND c.contact_id = $2::uuid AND c.guardian_id IS NULL`, studentID, contactID).Scan(&role)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", 0, ErrUnknown
+	}
+	if err != nil {
+		return "", 0, fmt.Errorf("contacts: reading a contact: %w", err)
+	}
+	if role == "" {
+		return "", 0, nil
+	}
+	if _, err := tx.Exec(ctx, `UPDATE emergency_contacts SET role_id = NULL WHERE student_id = $1::uuid AND contact_id = $2::uuid`, studentID, contactID); err != nil {
+		return "", 0, fmt.Errorf("contacts: taking a role away: %w", err)
+	}
+	// A parent who has the list open saves on the old state no more.
+	if err := tx.QueryRow(ctx, newVersion, studentID).Scan(&version); err != nil {
+		return "", 0, fmt.Errorf("contacts: taking a role away: %w", err)
+	}
+	return role, version, nil
 }

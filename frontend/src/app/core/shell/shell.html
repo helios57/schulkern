@@ -80,9 +80,7 @@
     @for (entry of entries().bar; track entry.id) {
       <a
         [routerLink]="entry.link"
-        routerLinkActive
-        ariaCurrentWhenActive="page"
-        [routerLinkActiveOptions]="{ exact: entry.exact === true }"
+        [attr.aria-current]="here(entry) ? 'page' : null"
         (click)="more.set(false)"
         [attr.data-e2e]="`shell.nav.${entry.id}`"
       >
@@ -112,9 +110,7 @@
         @for (entry of entries().more; track entry.id) {
           <a
             [routerLink]="entry.link"
-            routerLinkActive
-            ariaCurrentWhenActive="page"
-            [routerLinkActiveOptions]="{ exact: entry.exact === true }"
+            [attr.aria-current]="here(entry) ? 'page' : null"
             (click)="more.set(false)"
             [attr.data-e2e]="`shell.nav.${entry.id}`"
           >

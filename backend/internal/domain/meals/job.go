@@ -68,26 +68,15 @@ func (s *Service) settleJob(ctx context.Context, _ jobs.Job) error {
 	return nil
 }
 
-// settleStudent brings a locked student to the calendar as it is now and announces it when a line changed.
+// settleStudent brings a locked student to the calendar as it is now and announces it when a line changed. A single meal on a day without lunch
+// costs nothing and stays: it is a meal again when the calendar is corrected.
 func settleStudent(ctx context.Context, tx pgx.Tx, now time.Time, studentID string, r rules, actor string) error {
 	if err := follow(ctx, tx, now, studentID, r); err != nil {
 		return err
-	}
-	st, err := readState(ctx, tx, studentID, r, dayOf(now))
-	if err != nil {
-		return err
-	}
-	// A coming single meal on a day that has no lunch any more is gone.
-	for _, o := range st.overrides {
-		if o.Extra && o.CancelledAt == nil && !o.Day.Before(st.today) && !st.lunch(o.Site, o.Day) {
-			if err := forget(ctx, tx, o); err != nil {
-				return err
-			}
-		}
 	}
 	changed, err := settle(ctx, tx, now, studentID, r, actor, time.Time{})
 	if err != nil || !changed {
 		return err
 	}
-	return announce(ctx, tx, now, studentID, st.today, time.Time{})
+	return announce(ctx, tx, now, studentID, dayOf(now), time.Time{})
 }

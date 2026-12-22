@@ -19,6 +19,7 @@ var oneCapacity = map[string]string{
 	"schulkern.core.v1.SessionService":                             "who she is, with every role",
 	"schulkern.core.v1.FamilyService":                              "her own children",
 	"schulkern.core.v1.SettingsService":                            "settings everyone reads",
+	"schulkern.core.v1.ContactListService/SetListScope":            "her own choice for a list she may read (lists.ScopeLists)",
 	"schulkern.core.v1.ChoreService":                               "reads: her own children's chores, or those of a class she reads as staff",
 	"schulkern.events.v1.EventService":                             "one stream for all her views",
 	"schulkern.epochs.v1.CatalogService/GetOffering":               "a read of one offering; the family's page asks PlanService",

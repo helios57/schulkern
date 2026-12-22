@@ -7,6 +7,7 @@ import { pdfText } from '../../fixtures/exports';
 import { withRpc } from '../../fixtures/health';
 import {
   MAEL,
+  NORAH,
   PETRA,
   RETO,
   SANDRA,
@@ -39,10 +40,16 @@ const NAME = `${MAEL.lastName} ${MAEL.firstName}`;
 const count = (page: Page) => page.getByTestId('lists.phones.count');
 const site = (page: Page) => page.getByTestId('lists.filter.site');
 const level = (page: Page) => page.getByTestId('lists.filter.level');
-const chosen = (page: Page) =>
-  Promise.all([site(page), level(page)].map((s) => s.locator('option:checked').innerText()));
-/** The choice is kept once its call was answered: another device reads it then. */
-const kept = (page: Page) => expect(page.getByTestId('lists.phones.notKept')).toHaveCount(0);
+/** What the filter shows. */
+async function expectChosen(page: Page, siteName: string, levelName: string): Promise<void> {
+  await expect(site(page).locator('option:checked')).toHaveText(siteName);
+  await expect(level(page).locator('option:checked')).toHaveText(levelName);
+}
+/** The choice the filter shows is saved: another device reads it from now on. */
+async function kept(page: Page): Promise<void> {
+  const now = `${await site(page).inputValue()} ${await level(page).inputValue()}`;
+  await expect(page.locator('sk-place-filter')).toHaveAttribute('data-kept', now);
+}
 
 test.describe('UJ-17 the telephone list', () => {
   test("it opens on one's own site and level, and the choice stays @UJ-17.S120 @phone", async ({
@@ -59,13 +66,13 @@ test.describe('UJ-17 the telephone list', () => {
 
     await openPhones(page);
     await expect(page.getByTestId('lists.phones.day')).toHaveText('11.01.2027');
-    expect(await chosen(page)).toEqual([LERNWIL, 'Oberstufe']);
+    await expectChosen(page, LERNWIL, 'Oberstufe');
     await expect(count(page)).toHaveText('27 Kinder');
     await expect(names(page)).toHaveText(childrenOf(LERNWIL, 'Oberstufe'));
 
     // Only the levels that exist at the site.
     await site(page).selectOption({ label: SPIELHAUSEN });
-    expect(await chosen(page)).toEqual([SPIELHAUSEN, 'Alle Stufen']);
+    await expectChosen(page, SPIELHAUSEN, 'Alle Stufen');
     await expect(level(page).locator('option')).toHaveText([
       'Alle Stufen',
       'Kindergarten',
@@ -84,21 +91,21 @@ test.describe('UJ-17 the telephone list', () => {
     // The next time, and on another device, the last choice stands; a colleague starts with his own.
     await page.reload();
     await expect(count(page)).toHaveText('18 Kinder');
-    expect(await chosen(page)).toEqual(['Alle Standorte', 'Mittelstufe']);
+    await expectChosen(page, 'Alle Standorte', 'Mittelstufe');
     const device = await newPage({ storageState: await page.context().storageState() });
     await openPhones(device);
-    expect(await chosen(device)).toEqual(['Alle Standorte', 'Mittelstufe']);
+    await expectChosen(device, 'Alle Standorte', 'Mittelstufe');
     const lukas = await newPage();
     await useSession(lukas, 'lukas');
     await openPhones(lukas);
-    expect(await chosen(lukas)).toEqual([SPIELHAUSEN, 'Mittelstufe']);
+    await expectChosen(lukas, SPIELHAUSEN, 'Mittelstufe');
 
     // Reading and choosing tell nobody and leave no row of their own in the trail.
     await admin.goto('/audit');
     await expect(admin.getByTestId('audit.row').first()).toBeVisible();
     await expect(admin.getByTestId('audit.row').filter({ hasText: PETRA.name })).toHaveCount(0);
     await server.quiesce();
-    expect(await mail.recipients()).toEqual([PETRA.email]);
+    expect(await mail.recipients()).toEqual([mail.address(PETRA.email)]);
   });
 
   test('who called: a number in every spelling, a town, a name; sorting @UJ-17.S121 @phone', async ({
@@ -120,6 +127,9 @@ test.describe('UJ-17 the telephone list', () => {
 
     const search = page.getByTestId('lists.phones.search');
     for (const typed of ['0790004341', '+41 (0)79 000 43 41', '43 51', 'thun', 'wyss mael']) {
+      // Somebody else in between, so that every spelling has to find him again.
+      await search.fill('wenger lara');
+      await expect(names(page)).toHaveText(['Wenger Lara']);
       await search.fill(typed);
       await expect(count(page), typed).toHaveText('1 von 55 Kindern');
       await expect(names(page), typed).toHaveText([NAME]);
@@ -211,6 +221,7 @@ test.describe('UJ-17 the telephone list', () => {
     await signIn(page, server, mail, PETRA.email);
     await openPhones(page);
     await page.getByTestId('lists.filter.site').selectOption({ label: SPIELHAUSEN });
+    await expect(block(page, NAME)).toBeVisible();
     expect(await personsOf(page, NAME)).toEqual([
       'Mutter | Sandra | private +41 33 000 43 45 | mobile +41 79 000 43 44 | email sandra@example.ch',
       'Vater | Reto | work +41 44 000 43 42 | mobile +41 79 000 43 41 | email reto@example.ch',
@@ -233,7 +244,7 @@ test.describe('UJ-17 the telephone list', () => {
     await expect(trail.nth(1)).toContainText('Reto Wyss ist für Mael Wyss: Vater');
     await expect(trail.nth(0)).toContainText('+41 79 000 43 70');
     await server.quiesce();
-    expect((await mail.recipients()).sort()).toEqual([PETRA.email, SANDRA_EMAIL].sort());
+    expect((await mail.recipients()).sort()).toEqual([PETRA.email, SANDRA_EMAIL].map((a) => mail.address(a)).sort());
   });
 
   test('the list on paper holds what the page shows, and the trail says how much @UJ-17.S123', async ({
@@ -252,8 +263,11 @@ test.describe('UJ-17 the telephone list', () => {
     await site(page).selectOption({ label: SPIELHAUSEN });
     await level(page).selectOption({ label: 'Mittelstufe' });
     await page.getByTestId('lists.phones.sort').selectOption({ label: 'Geburtsdatum' });
-    const order = await names(page).allInnerTexts();
-    expect(order).toHaveLength(9);
+    const order = seed.roster.students
+      .filter((x) => childrenOf(SPIELHAUSEN, 'Mittelstufe').includes(`${x.lastName} ${x.firstName}`))
+      .sort((a, b) => a.birthDate.localeCompare(b.birthDate))
+      .map((x) => `${x.lastName} ${x.firstName}`);
+    await expect(names(page)).toHaveText(order);
     await shot('UJ-17.S123', 'ContactList');
 
     const file = await download(page, 'lists.phones.pdf');
@@ -317,6 +331,7 @@ test.describe('UJ-17 the telephone list', () => {
     await server.quiesce();
     await signIn(page, server, mail, PETRA.email);
     await openPhones(page);
+    await level(page).selectOption({ label: 'Alle Stufen' });
     const own = block(page, NAME);
     await expect(own.getByTestId('lists.child.own')).toHaveText(
       'Dein Kind: Hier steht, was du auch als Elternteil siehst.',
@@ -331,6 +346,7 @@ test.describe('UJ-17 the telephone list', () => {
     const simon = await newPage();
     await signIn(simon, server, mail, simonEmail());
     await openPhones(simon);
+    await level(simon).selectOption({ label: 'Alle Stufen' });
     await expect(block(simon, NAME).getByTestId('lists.child.home')).toHaveText([/Bernstrasse/, /Hofmatt/]);
     await expect(block(simon, NAME).getByTestId('lists.child.own')).toHaveCount(0);
   });
@@ -340,7 +356,7 @@ test.describe('UJ-17 the telephone list', () => {
     await useSession(admin, 'karin');
     const { mirjam, nora, elena, beat, claudia, thomas, marc } = seed.people;
     const mael = await withRpc(admin, server, async (rpc) => {
-      await invite(rpc, [await childId(rpc, nora.name)]);
+      await invite(rpc, [await childId(rpc, NORAH.name)]);
       return childId(rpc, MAEL.name);
     });
     for (const person of [mirjam, nora, elena, beat, claudia, thomas, marc]) {
@@ -374,9 +390,10 @@ test.describe('UJ-17 the telephone list', () => {
     await expect(count(page)).toHaveText('55 Kinder');
     // Nobody entered a number: the parents stand there with their address to write to, and nothing empty.
     const mael = block(page, NAME);
-    expect(await personsOf(page, NAME)).toEqual(
-      [' | Reto | email reto@example.ch', ' | Sandra | email sandra@example.ch'].map((l) => l.trim()),
-    );
+    expect(await personsOf(page, NAME)).toEqual([
+      ' | Reto | email reto@example.ch',
+      ' | Sandra | email sandra@example.ch',
+    ]);
     await expect(mael.getByTestId('lists.child.home')).toHaveCount(0);
 
     const search = page.getByTestId('lists.phones.search');

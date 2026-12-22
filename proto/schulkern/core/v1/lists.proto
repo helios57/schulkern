@@ -18,19 +18,35 @@ service ContactListService {
   // narrowed to. The page filters, searches and sorts what it holds. PERMISSION_DENIED "lists" for anyone but a teacher and the
   // office; it has no other error.
   rpc GetPhoneList(GetPhoneListRequest) returns (stream GetPhoneListResponse);
-  // Saves the site and the level the caller narrows both lists to, for herself alone; no audit row, nobody is told. INVALID_ARGUMENT
-  // "site_id" or "level_id" for an ID that is no UUID; NOT_FOUND "site" or "level" for one that is gone.
+  // Saves the site and the level the caller narrows a list to, for herself and this list alone; no audit row, nobody is told. Whoever may read
+  // the list may call it. INVALID_ARGUMENT "list", or "site_id" or "level_id" for an ID that is no UUID; NOT_FOUND "site" or "level" for one that
+  // is gone.
   rpc SetListScope(SetListScopeRequest) returns (SetListScopeResponse);
   // The telephone list as a PDF (A4 portrait) of the children named, in their order, in pieces. A child the caller may not see or who is
   // not of the site and level is left out. One audit row with the site, the level and the number of children. INVALID_ARGUMENT "site_id",
   // "level_id" or "student_ids" (none, or one that is no UUID); NOT_FOUND "site" or "level".
   rpc ExportPhoneList(ExportPhoneListRequest) returns (stream ExportPhoneListResponse);
+  // Reads the class list of a school year in pieces: every child the caller may see, by level, class and last name, with the class, the level and
+  // the coach she has on the day of the list (today in the running year, the last day of a former one, the first of a coming one). The first
+  // piece also says what the lists are narrowed to and which years there are. INVALID_ARGUMENT "year_id"; NOT_FOUND "year".
+  rpc GetClassList(GetClassListRequest) returns (stream GetClassListResponse);
+  // The class list as a PDF (A4 portrait) of the children named, in pieces: the levels and classes in their order, the children of a class in
+  // the order given. A child the caller may not see or who is not of the year, site and level is left out. One audit row with site, level,
+  // year, number of children and whether the coach is on it. INVALID_ARGUMENT "year_id", "site_id", "level_id" or "student_ids"; NOT_FOUND
+  // "year", "site" or "level".
+  rpc ExportClassListPdf(ExportClassListPdfRequest) returns (stream ExportClassListPdfResponse);
   // The contact persons of one child as the telephone list has them, with the roles to choose from, for her page in the office.
   // INVALID_ARGUMENT "student_id"; NOT_FOUND "student".
   rpc GetContactPersons(GetContactPersonsRequest) returns (GetContactPersonsResponse);
   // Says what a guardian is to a child, or takes it away. One audit row, nobody is told. INVALID_ARGUMENT "student_id", "guardian_id" or
-  // "role_id"; NOT_FOUND "guardian" for one who is not linked to the child today, or "role".
+  // "role_id"; NOT_FOUND "person" for one who is not linked to the child today, or "role".
   rpc SetGuardianRole(SetGuardianRoleRequest) returns (SetGuardianRoleResponse);
+  // Names who has a role (at most 50, by the name of the child), so the office can give them another one before it removes the role.
+  // INVALID_ARGUMENT "role_id".
+  rpc GetRoleHolders(GetRoleHoldersRequest) returns (GetRoleHoldersResponse);
+  // Takes the role away from an emergency contact; the parents choose another one. One audit row; the guardians with custody get a notice that
+  // names the role, never the contact. A contact without a role: nothing happens. INVALID_ARGUMENT "student_id" or "contact_id"; NOT_FOUND "person".
+  rpc ClearContactRole(ClearContactRoleRequest) returns (ClearContactRoleResponse);
   // The roles of the contact persons in the school's order, with how many people have each, and who sees which children. PERMISSION_DENIED for
   // anyone but the office; it has no other error.
   rpc GetContactRoles(GetContactRolesRequest) returns (GetContactRolesResponse);
@@ -51,7 +67,21 @@ message ListPlace {
   string name = 2;
 }
 
-// What the two lists are narrowed to.
+// The lists that keep a choice of the site and the level per person.
+enum ListKind {
+  // No list.
+  LIST_KIND_UNSPECIFIED = 0;
+  // The telephone list.
+  LIST_KIND_PHONES = 1;
+  // The class list.
+  LIST_KIND_CLASSES = 2;
+}
+
+// The live event of the lists (scopes: the teachers and the office): a child or a contact person changed. It names nobody; the open lists load
+// again.
+message ContactListsChanged {}
+
+// What a list is narrowed to.
 message ListScope {
   // The site, empty for all.
   string site_id = 1;
@@ -74,7 +104,7 @@ message GetPhoneListResponse {
 
 // What a list says about itself.
 message ListHead {
-  // What the caller narrows the lists to.
+  // What the caller narrows the list to.
   ListScope scope = 1;
   // The sites that have children on the list, by name; none while the school has no site.
   repeated ListPlace sites = 2;
@@ -84,6 +114,10 @@ message ListHead {
   bool own_site_only = 4;
   // How many children the whole list has.
   int32 children = 5;
+  // She has no class, no coachees and stands in for nobody, so she finds nobody.
+  bool no_own_site = 6;
+  // The list is empty for her, but there are children at other sites.
+  bool others_only = 7;
 }
 
 // A child of the telephone list.
@@ -146,6 +180,9 @@ message ContactPerson {
   string email = 8;
   // A guardian without custody.
   bool no_custody = 9;
+  // A pickup restriction names her today: the school does not hand the child over to her. Only on the child's page in the office; a list to call
+  // from leaves her out.
+  bool forbidden = 10;
 }
 
 // Asks to save what the lists are narrowed to.
@@ -156,6 +193,8 @@ message SetListScopeRequest {
   string site_id = 2;
   // The level, empty for all.
   string level_id = 3;
+  // The list the choice is for.
+  ListKind list = 4;
 }
 
 // The choice as saved.
@@ -188,6 +227,62 @@ message ListFile {
   bytes data = 2;
 }
 
+// Asks for the class list.
+message GetClassListRequest {
+  // The school year, empty for the running one (in the summer the one that ended last).
+  string year_id = 1;
+}
+
+// A piece of the class list.
+message GetClassListResponse {
+  // Only in the first piece: what the list is and whom it shows.
+  ListHead head = 1;
+  // Only in the first piece: the school years, the newest first.
+  repeated ListPlace years = 2;
+  // Only in the first piece: the year of the list, empty while the school has none.
+  string year_id = 3;
+  // The children of the piece.
+  repeated ClassListChild children = 4;
+}
+
+// A child of the class list, as she is on the day of the list.
+message ClassListChild {
+  // The ID of the student (UUID).
+  string student_id = 1;
+  // The first name.
+  string first_name = 2;
+  // The last name.
+  string last_name = 3;
+  // The name of her class.
+  string class_name = 4;
+  // The site of the class, empty while the school has none.
+  string site_id = 5;
+  // Her level, empty when none holds her grade.
+  string level_id = 6;
+  // The name of her coach, empty for none.
+  string coach_name = 7;
+}
+
+// Asks for the PDF of the class list.
+message ExportClassListPdfRequest {
+  // The school year on the page, empty for the running one.
+  string year_id = 1;
+  // The site the page is narrowed to, empty for all.
+  string site_id = 2;
+  // The level the page is narrowed to, empty for all.
+  string level_id = 3;
+  // The children on the page, in their order there.
+  repeated string student_ids = 4;
+  // The column with the coach is on the printout.
+  bool with_coach = 5;
+}
+
+// A piece of the PDF.
+message ExportClassListPdfResponse {
+  // The piece.
+  ListFile file = 1;
+}
+
 // Asks for the contact persons of a child.
 message GetContactPersonsRequest {
   // The ID of the student (UUID).
@@ -200,6 +295,8 @@ message GetContactPersonsResponse {
   repeated ContactPerson persons = 1;
   // The roles of the school in its order.
   repeated ContactRole roles = 2;
+  // Whom else the school does not hand her over to today, by name: somebody who is not among the persons.
+  repeated string not_to = 3;
 }
 
 // Asks to say what a guardian is to a child.
@@ -267,3 +364,42 @@ message SaveContactListSettingsRequest {
 
 // Empty answer: the setting was saved.
 message SaveContactListSettingsResponse {}
+
+// Asks who has a role.
+message GetRoleHoldersRequest {
+  // The role.
+  string role_id = 1;
+}
+
+// Who has a role.
+message GetRoleHoldersResponse {
+  // The people, by the name of the child.
+  repeated RoleHolder holders = 1;
+}
+
+// Somebody who has a role for a child.
+message RoleHolder {
+  // The ID of the student (UUID).
+  string student_id = 1;
+  // The name of the child.
+  string student_name = 2;
+  // The ID of the person among the contact persons of the child.
+  string contact_id = 3;
+  // The name of the person.
+  string name = 4;
+  // A guardian; else an emergency contact.
+  bool guardian = 5;
+}
+
+// Asks to take the role away from an emergency contact.
+message ClearContactRoleRequest {
+  // A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+  string idempotency_key = 1;
+  // The ID of the student (UUID).
+  string student_id = 2;
+  // The emergency contact.
+  string contact_id = 3;
+}
+
+// The role is taken away.
+message ClearContactRoleResponse {}

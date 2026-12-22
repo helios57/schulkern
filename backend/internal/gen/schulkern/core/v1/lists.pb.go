@@ -25,6 +25,59 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// The lists that keep a choice of the site and the level per person.
+type ListKind int32
+
+const (
+	// No list.
+	ListKind_LIST_KIND_UNSPECIFIED ListKind = 0
+	// The telephone list.
+	ListKind_LIST_KIND_PHONES ListKind = 1
+	// The class list.
+	ListKind_LIST_KIND_CLASSES ListKind = 2
+)
+
+// Enum value maps for ListKind.
+var (
+	ListKind_name = map[int32]string{
+		0: "LIST_KIND_UNSPECIFIED",
+		1: "LIST_KIND_PHONES",
+		2: "LIST_KIND_CLASSES",
+	}
+	ListKind_value = map[string]int32{
+		"LIST_KIND_UNSPECIFIED": 0,
+		"LIST_KIND_PHONES":      1,
+		"LIST_KIND_CLASSES":     2,
+	}
+)
+
+func (x ListKind) Enum() *ListKind {
+	p := new(ListKind)
+	*p = x
+	return p
+}
+
+func (x ListKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ListKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_schulkern_core_v1_lists_proto_enumTypes[0].Descriptor()
+}
+
+func (ListKind) Type() protoreflect.EnumType {
+	return &file_schulkern_core_v1_lists_proto_enumTypes[0]
+}
+
+func (x ListKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ListKind.Descriptor instead.
+func (ListKind) EnumDescriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{0}
+}
+
 // A site or a level by its name.
 type ListPlace struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -80,7 +133,45 @@ func (x *ListPlace) GetName() string {
 	return ""
 }
 
-// What the two lists are narrowed to.
+// The live event of the lists (scopes: the teachers and the office): a child or a contact person changed. It names nobody; the open lists load
+// again.
+type ContactListsChanged struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ContactListsChanged) Reset() {
+	*x = ContactListsChanged{}
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ContactListsChanged) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ContactListsChanged) ProtoMessage() {}
+
+func (x *ContactListsChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ContactListsChanged.ProtoReflect.Descriptor instead.
+func (*ContactListsChanged) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{1}
+}
+
+// What a list is narrowed to.
 type ListScope struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The site, empty for all.
@@ -95,7 +186,7 @@ type ListScope struct {
 
 func (x *ListScope) Reset() {
 	*x = ListScope{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[1]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -107,7 +198,7 @@ func (x *ListScope) String() string {
 func (*ListScope) ProtoMessage() {}
 
 func (x *ListScope) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[1]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -120,7 +211,7 @@ func (x *ListScope) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListScope.ProtoReflect.Descriptor instead.
 func (*ListScope) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{1}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ListScope) GetSiteId() string {
@@ -153,7 +244,7 @@ type GetPhoneListRequest struct {
 
 func (x *GetPhoneListRequest) Reset() {
 	*x = GetPhoneListRequest{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[2]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -165,7 +256,7 @@ func (x *GetPhoneListRequest) String() string {
 func (*GetPhoneListRequest) ProtoMessage() {}
 
 func (x *GetPhoneListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[2]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -178,7 +269,7 @@ func (x *GetPhoneListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPhoneListRequest.ProtoReflect.Descriptor instead.
 func (*GetPhoneListRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{2}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{3}
 }
 
 // A piece of the telephone list.
@@ -194,7 +285,7 @@ type GetPhoneListResponse struct {
 
 func (x *GetPhoneListResponse) Reset() {
 	*x = GetPhoneListResponse{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[3]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -206,7 +297,7 @@ func (x *GetPhoneListResponse) String() string {
 func (*GetPhoneListResponse) ProtoMessage() {}
 
 func (x *GetPhoneListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[3]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -219,7 +310,7 @@ func (x *GetPhoneListResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPhoneListResponse.ProtoReflect.Descriptor instead.
 func (*GetPhoneListResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{3}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetPhoneListResponse) GetHead() *ListHead {
@@ -239,7 +330,7 @@ func (x *GetPhoneListResponse) GetChildren() []*PhoneListChild {
 // What a list says about itself.
 type ListHead struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// What the caller narrows the lists to.
+	// What the caller narrows the list to.
 	Scope *ListScope `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
 	// The sites that have children on the list, by name; none while the school has no site.
 	Sites []*ListPlace `protobuf:"bytes,2,rep,name=sites,proto3" json:"sites,omitempty"`
@@ -248,14 +339,18 @@ type ListHead struct {
 	// The school shows teachers only the children of their own sites, and the caller is one.
 	OwnSiteOnly bool `protobuf:"varint,4,opt,name=own_site_only,json=ownSiteOnly,proto3" json:"own_site_only,omitempty"`
 	// How many children the whole list has.
-	Children      int32 `protobuf:"varint,5,opt,name=children,proto3" json:"children,omitempty"`
+	Children int32 `protobuf:"varint,5,opt,name=children,proto3" json:"children,omitempty"`
+	// She has no class, no coachees and stands in for nobody, so she finds nobody.
+	NoOwnSite bool `protobuf:"varint,6,opt,name=no_own_site,json=noOwnSite,proto3" json:"no_own_site,omitempty"`
+	// The list is empty for her, but there are children at other sites.
+	OthersOnly    bool `protobuf:"varint,7,opt,name=others_only,json=othersOnly,proto3" json:"others_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListHead) Reset() {
 	*x = ListHead{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[4]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -267,7 +362,7 @@ func (x *ListHead) String() string {
 func (*ListHead) ProtoMessage() {}
 
 func (x *ListHead) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[4]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -280,7 +375,7 @@ func (x *ListHead) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListHead.ProtoReflect.Descriptor instead.
 func (*ListHead) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{4}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListHead) GetScope() *ListScope {
@@ -318,6 +413,20 @@ func (x *ListHead) GetChildren() int32 {
 	return 0
 }
 
+func (x *ListHead) GetNoOwnSite() bool {
+	if x != nil {
+		return x.NoOwnSite
+	}
+	return false
+}
+
+func (x *ListHead) GetOthersOnly() bool {
+	if x != nil {
+		return x.OthersOnly
+	}
+	return false
+}
+
 // A child of the telephone list.
 type PhoneListChild struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -353,7 +462,7 @@ type PhoneListChild struct {
 
 func (x *PhoneListChild) Reset() {
 	*x = PhoneListChild{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[5]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -365,7 +474,7 @@ func (x *PhoneListChild) String() string {
 func (*PhoneListChild) ProtoMessage() {}
 
 func (x *PhoneListChild) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[5]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -378,7 +487,7 @@ func (x *PhoneListChild) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PhoneListChild.ProtoReflect.Descriptor instead.
 func (*PhoneListChild) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{5}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *PhoneListChild) GetStudentId() string {
@@ -487,7 +596,7 @@ type PhoneListHome struct {
 
 func (x *PhoneListHome) Reset() {
 	*x = PhoneListHome{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[6]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -499,7 +608,7 @@ func (x *PhoneListHome) String() string {
 func (*PhoneListHome) ProtoMessage() {}
 
 func (x *PhoneListHome) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[6]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -512,7 +621,7 @@ func (x *PhoneListHome) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PhoneListHome.ProtoReflect.Descriptor instead.
 func (*PhoneListHome) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{6}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *PhoneListHome) GetAddress() *Address {
@@ -556,14 +665,17 @@ type ContactPerson struct {
 	// The email address, empty for none.
 	Email string `protobuf:"bytes,8,opt,name=email,proto3" json:"email,omitempty"`
 	// A guardian without custody.
-	NoCustody     bool `protobuf:"varint,9,opt,name=no_custody,json=noCustody,proto3" json:"no_custody,omitempty"`
+	NoCustody bool `protobuf:"varint,9,opt,name=no_custody,json=noCustody,proto3" json:"no_custody,omitempty"`
+	// A pickup restriction names her today: the school does not hand the child over to her. Only on the child's page in the office; a list to call
+	// from leaves her out.
+	Forbidden     bool `protobuf:"varint,10,opt,name=forbidden,proto3" json:"forbidden,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ContactPerson) Reset() {
 	*x = ContactPerson{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[7]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -575,7 +687,7 @@ func (x *ContactPerson) String() string {
 func (*ContactPerson) ProtoMessage() {}
 
 func (x *ContactPerson) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[7]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -588,7 +700,7 @@ func (x *ContactPerson) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContactPerson.ProtoReflect.Descriptor instead.
 func (*ContactPerson) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{7}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ContactPerson) GetId() string {
@@ -654,6 +766,13 @@ func (x *ContactPerson) GetNoCustody() bool {
 	return false
 }
 
+func (x *ContactPerson) GetForbidden() bool {
+	if x != nil {
+		return x.Forbidden
+	}
+	return false
+}
+
 // Asks to save what the lists are narrowed to.
 type SetListScopeRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -662,14 +781,16 @@ type SetListScopeRequest struct {
 	// The site, empty for all.
 	SiteId string `protobuf:"bytes,2,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
 	// The level, empty for all.
-	LevelId       string `protobuf:"bytes,3,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
+	LevelId string `protobuf:"bytes,3,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
+	// The list the choice is for.
+	List          ListKind `protobuf:"varint,4,opt,name=list,proto3,enum=schulkern.core.v1.ListKind" json:"list,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SetListScopeRequest) Reset() {
 	*x = SetListScopeRequest{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[8]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -681,7 +802,7 @@ func (x *SetListScopeRequest) String() string {
 func (*SetListScopeRequest) ProtoMessage() {}
 
 func (x *SetListScopeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[8]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -694,7 +815,7 @@ func (x *SetListScopeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetListScopeRequest.ProtoReflect.Descriptor instead.
 func (*SetListScopeRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{8}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SetListScopeRequest) GetIdempotencyKey() string {
@@ -718,6 +839,13 @@ func (x *SetListScopeRequest) GetLevelId() string {
 	return ""
 }
 
+func (x *SetListScopeRequest) GetList() ListKind {
+	if x != nil {
+		return x.List
+	}
+	return ListKind_LIST_KIND_UNSPECIFIED
+}
+
 // The choice as saved.
 type SetListScopeResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -729,7 +857,7 @@ type SetListScopeResponse struct {
 
 func (x *SetListScopeResponse) Reset() {
 	*x = SetListScopeResponse{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[9]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -741,7 +869,7 @@ func (x *SetListScopeResponse) String() string {
 func (*SetListScopeResponse) ProtoMessage() {}
 
 func (x *SetListScopeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[9]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -754,7 +882,7 @@ func (x *SetListScopeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetListScopeResponse.ProtoReflect.Descriptor instead.
 func (*SetListScopeResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *SetListScopeResponse) GetScope() *ListScope {
@@ -779,7 +907,7 @@ type ExportPhoneListRequest struct {
 
 func (x *ExportPhoneListRequest) Reset() {
 	*x = ExportPhoneListRequest{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[10]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -791,7 +919,7 @@ func (x *ExportPhoneListRequest) String() string {
 func (*ExportPhoneListRequest) ProtoMessage() {}
 
 func (x *ExportPhoneListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[10]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -804,7 +932,7 @@ func (x *ExportPhoneListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportPhoneListRequest.ProtoReflect.Descriptor instead.
 func (*ExportPhoneListRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ExportPhoneListRequest) GetSiteId() string {
@@ -839,7 +967,7 @@ type ExportPhoneListResponse struct {
 
 func (x *ExportPhoneListResponse) Reset() {
 	*x = ExportPhoneListResponse{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[11]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -851,7 +979,7 @@ func (x *ExportPhoneListResponse) String() string {
 func (*ExportPhoneListResponse) ProtoMessage() {}
 
 func (x *ExportPhoneListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[11]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -864,7 +992,7 @@ func (x *ExportPhoneListResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportPhoneListResponse.ProtoReflect.Descriptor instead.
 func (*ExportPhoneListResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ExportPhoneListResponse) GetFile() *ListFile {
@@ -887,7 +1015,7 @@ type ListFile struct {
 
 func (x *ListFile) Reset() {
 	*x = ListFile{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[12]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -899,7 +1027,7 @@ func (x *ListFile) String() string {
 func (*ListFile) ProtoMessage() {}
 
 func (x *ListFile) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[12]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -912,7 +1040,7 @@ func (x *ListFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFile.ProtoReflect.Descriptor instead.
 func (*ListFile) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ListFile) GetFileName() string {
@@ -929,6 +1057,353 @@ func (x *ListFile) GetData() []byte {
 	return nil
 }
 
+// Asks for the class list.
+type GetClassListRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The school year, empty for the running one (in the summer the one that ended last).
+	YearId        string `protobuf:"bytes,1,opt,name=year_id,json=yearId,proto3" json:"year_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetClassListRequest) Reset() {
+	*x = GetClassListRequest{}
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetClassListRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetClassListRequest) ProtoMessage() {}
+
+func (x *GetClassListRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetClassListRequest.ProtoReflect.Descriptor instead.
+func (*GetClassListRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *GetClassListRequest) GetYearId() string {
+	if x != nil {
+		return x.YearId
+	}
+	return ""
+}
+
+// A piece of the class list.
+type GetClassListResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Only in the first piece: what the list is and whom it shows.
+	Head *ListHead `protobuf:"bytes,1,opt,name=head,proto3" json:"head,omitempty"`
+	// Only in the first piece: the school years, the newest first.
+	Years []*ListPlace `protobuf:"bytes,2,rep,name=years,proto3" json:"years,omitempty"`
+	// Only in the first piece: the year of the list, empty while the school has none.
+	YearId string `protobuf:"bytes,3,opt,name=year_id,json=yearId,proto3" json:"year_id,omitempty"`
+	// The children of the piece.
+	Children      []*ClassListChild `protobuf:"bytes,4,rep,name=children,proto3" json:"children,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetClassListResponse) Reset() {
+	*x = GetClassListResponse{}
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetClassListResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetClassListResponse) ProtoMessage() {}
+
+func (x *GetClassListResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetClassListResponse.ProtoReflect.Descriptor instead.
+func (*GetClassListResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *GetClassListResponse) GetHead() *ListHead {
+	if x != nil {
+		return x.Head
+	}
+	return nil
+}
+
+func (x *GetClassListResponse) GetYears() []*ListPlace {
+	if x != nil {
+		return x.Years
+	}
+	return nil
+}
+
+func (x *GetClassListResponse) GetYearId() string {
+	if x != nil {
+		return x.YearId
+	}
+	return ""
+}
+
+func (x *GetClassListResponse) GetChildren() []*ClassListChild {
+	if x != nil {
+		return x.Children
+	}
+	return nil
+}
+
+// A child of the class list, as she is on the day of the list.
+type ClassListChild struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the student (UUID).
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The first name.
+	FirstName string `protobuf:"bytes,2,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	// The last name.
+	LastName string `protobuf:"bytes,3,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
+	// The name of her class.
+	ClassName string `protobuf:"bytes,4,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	// The site of the class, empty while the school has none.
+	SiteId string `protobuf:"bytes,5,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
+	// Her level, empty when none holds her grade.
+	LevelId string `protobuf:"bytes,6,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
+	// The name of her coach, empty for none.
+	CoachName     string `protobuf:"bytes,7,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClassListChild) Reset() {
+	*x = ClassListChild{}
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClassListChild) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClassListChild) ProtoMessage() {}
+
+func (x *ClassListChild) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClassListChild.ProtoReflect.Descriptor instead.
+func (*ClassListChild) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ClassListChild) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *ClassListChild) GetFirstName() string {
+	if x != nil {
+		return x.FirstName
+	}
+	return ""
+}
+
+func (x *ClassListChild) GetLastName() string {
+	if x != nil {
+		return x.LastName
+	}
+	return ""
+}
+
+func (x *ClassListChild) GetClassName() string {
+	if x != nil {
+		return x.ClassName
+	}
+	return ""
+}
+
+func (x *ClassListChild) GetSiteId() string {
+	if x != nil {
+		return x.SiteId
+	}
+	return ""
+}
+
+func (x *ClassListChild) GetLevelId() string {
+	if x != nil {
+		return x.LevelId
+	}
+	return ""
+}
+
+func (x *ClassListChild) GetCoachName() string {
+	if x != nil {
+		return x.CoachName
+	}
+	return ""
+}
+
+// Asks for the PDF of the class list.
+type ExportClassListPdfRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The school year on the page, empty for the running one.
+	YearId string `protobuf:"bytes,1,opt,name=year_id,json=yearId,proto3" json:"year_id,omitempty"`
+	// The site the page is narrowed to, empty for all.
+	SiteId string `protobuf:"bytes,2,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
+	// The level the page is narrowed to, empty for all.
+	LevelId string `protobuf:"bytes,3,opt,name=level_id,json=levelId,proto3" json:"level_id,omitempty"`
+	// The children on the page, in their order there.
+	StudentIds []string `protobuf:"bytes,4,rep,name=student_ids,json=studentIds,proto3" json:"student_ids,omitempty"`
+	// The column with the coach is on the printout.
+	WithCoach     bool `protobuf:"varint,5,opt,name=with_coach,json=withCoach,proto3" json:"with_coach,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExportClassListPdfRequest) Reset() {
+	*x = ExportClassListPdfRequest{}
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExportClassListPdfRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExportClassListPdfRequest) ProtoMessage() {}
+
+func (x *ExportClassListPdfRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExportClassListPdfRequest.ProtoReflect.Descriptor instead.
+func (*ExportClassListPdfRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ExportClassListPdfRequest) GetYearId() string {
+	if x != nil {
+		return x.YearId
+	}
+	return ""
+}
+
+func (x *ExportClassListPdfRequest) GetSiteId() string {
+	if x != nil {
+		return x.SiteId
+	}
+	return ""
+}
+
+func (x *ExportClassListPdfRequest) GetLevelId() string {
+	if x != nil {
+		return x.LevelId
+	}
+	return ""
+}
+
+func (x *ExportClassListPdfRequest) GetStudentIds() []string {
+	if x != nil {
+		return x.StudentIds
+	}
+	return nil
+}
+
+func (x *ExportClassListPdfRequest) GetWithCoach() bool {
+	if x != nil {
+		return x.WithCoach
+	}
+	return false
+}
+
+// A piece of the PDF.
+type ExportClassListPdfResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The piece.
+	File          *ListFile `protobuf:"bytes,1,opt,name=file,proto3" json:"file,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExportClassListPdfResponse) Reset() {
+	*x = ExportClassListPdfResponse{}
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExportClassListPdfResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExportClassListPdfResponse) ProtoMessage() {}
+
+func (x *ExportClassListPdfResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExportClassListPdfResponse.ProtoReflect.Descriptor instead.
+func (*ExportClassListPdfResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ExportClassListPdfResponse) GetFile() *ListFile {
+	if x != nil {
+		return x.File
+	}
+	return nil
+}
+
 // Asks for the contact persons of a child.
 type GetContactPersonsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -940,7 +1415,7 @@ type GetContactPersonsRequest struct {
 
 func (x *GetContactPersonsRequest) Reset() {
 	*x = GetContactPersonsRequest{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[13]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -952,7 +1427,7 @@ func (x *GetContactPersonsRequest) String() string {
 func (*GetContactPersonsRequest) ProtoMessage() {}
 
 func (x *GetContactPersonsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[13]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -965,7 +1440,7 @@ func (x *GetContactPersonsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetContactPersonsRequest.ProtoReflect.Descriptor instead.
 func (*GetContactPersonsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GetContactPersonsRequest) GetStudentId() string {
@@ -981,14 +1456,16 @@ type GetContactPersonsResponse struct {
 	// The people in the order of the telephone list.
 	Persons []*ContactPerson `protobuf:"bytes,1,rep,name=persons,proto3" json:"persons,omitempty"`
 	// The roles of the school in its order.
-	Roles         []*ContactRole `protobuf:"bytes,2,rep,name=roles,proto3" json:"roles,omitempty"`
+	Roles []*ContactRole `protobuf:"bytes,2,rep,name=roles,proto3" json:"roles,omitempty"`
+	// Whom else the school does not hand her over to today, by name: somebody who is not among the persons.
+	NotTo         []string `protobuf:"bytes,3,rep,name=not_to,json=notTo,proto3" json:"not_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetContactPersonsResponse) Reset() {
 	*x = GetContactPersonsResponse{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[14]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1000,7 +1477,7 @@ func (x *GetContactPersonsResponse) String() string {
 func (*GetContactPersonsResponse) ProtoMessage() {}
 
 func (x *GetContactPersonsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[14]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1013,7 +1490,7 @@ func (x *GetContactPersonsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetContactPersonsResponse.ProtoReflect.Descriptor instead.
 func (*GetContactPersonsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{14}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetContactPersonsResponse) GetPersons() []*ContactPerson {
@@ -1026,6 +1503,13 @@ func (x *GetContactPersonsResponse) GetPersons() []*ContactPerson {
 func (x *GetContactPersonsResponse) GetRoles() []*ContactRole {
 	if x != nil {
 		return x.Roles
+	}
+	return nil
+}
+
+func (x *GetContactPersonsResponse) GetNotTo() []string {
+	if x != nil {
+		return x.NotTo
 	}
 	return nil
 }
@@ -1047,7 +1531,7 @@ type SetGuardianRoleRequest struct {
 
 func (x *SetGuardianRoleRequest) Reset() {
 	*x = SetGuardianRoleRequest{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[15]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1059,7 +1543,7 @@ func (x *SetGuardianRoleRequest) String() string {
 func (*SetGuardianRoleRequest) ProtoMessage() {}
 
 func (x *SetGuardianRoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[15]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1072,7 +1556,7 @@ func (x *SetGuardianRoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetGuardianRoleRequest.ProtoReflect.Descriptor instead.
 func (*SetGuardianRoleRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{15}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *SetGuardianRoleRequest) GetIdempotencyKey() string {
@@ -1112,7 +1596,7 @@ type SetGuardianRoleResponse struct {
 
 func (x *SetGuardianRoleResponse) Reset() {
 	*x = SetGuardianRoleResponse{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[16]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1124,7 +1608,7 @@ func (x *SetGuardianRoleResponse) String() string {
 func (*SetGuardianRoleResponse) ProtoMessage() {}
 
 func (x *SetGuardianRoleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[16]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1137,7 +1621,7 @@ func (x *SetGuardianRoleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetGuardianRoleResponse.ProtoReflect.Descriptor instead.
 func (*SetGuardianRoleResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{16}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{22}
 }
 
 // A role of the contact persons.
@@ -1155,7 +1639,7 @@ type ContactRole struct {
 
 func (x *ContactRole) Reset() {
 	*x = ContactRole{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[17]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1167,7 +1651,7 @@ func (x *ContactRole) String() string {
 func (*ContactRole) ProtoMessage() {}
 
 func (x *ContactRole) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[17]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1180,7 +1664,7 @@ func (x *ContactRole) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContactRole.ProtoReflect.Descriptor instead.
 func (*ContactRole) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{17}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ContactRole) GetId() string {
@@ -1213,7 +1697,7 @@ type GetContactRolesRequest struct {
 
 func (x *GetContactRolesRequest) Reset() {
 	*x = GetContactRolesRequest{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[18]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1225,7 +1709,7 @@ func (x *GetContactRolesRequest) String() string {
 func (*GetContactRolesRequest) ProtoMessage() {}
 
 func (x *GetContactRolesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[18]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1238,7 +1722,7 @@ func (x *GetContactRolesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetContactRolesRequest.ProtoReflect.Descriptor instead.
 func (*GetContactRolesRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{18}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{24}
 }
 
 // The roles and the settings of the lists.
@@ -1258,7 +1742,7 @@ type GetContactRolesResponse struct {
 
 func (x *GetContactRolesResponse) Reset() {
 	*x = GetContactRolesResponse{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[19]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1270,7 +1754,7 @@ func (x *GetContactRolesResponse) String() string {
 func (*GetContactRolesResponse) ProtoMessage() {}
 
 func (x *GetContactRolesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[19]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1283,7 +1767,7 @@ func (x *GetContactRolesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetContactRolesResponse.ProtoReflect.Descriptor instead.
 func (*GetContactRolesResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{19}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *GetContactRolesResponse) GetRoles() []*ContactRole {
@@ -1329,7 +1813,7 @@ type SaveContactRolesRequest struct {
 
 func (x *SaveContactRolesRequest) Reset() {
 	*x = SaveContactRolesRequest{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[20]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1341,7 +1825,7 @@ func (x *SaveContactRolesRequest) String() string {
 func (*SaveContactRolesRequest) ProtoMessage() {}
 
 func (x *SaveContactRolesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[20]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1354,7 +1838,7 @@ func (x *SaveContactRolesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveContactRolesRequest.ProtoReflect.Descriptor instead.
 func (*SaveContactRolesRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{20}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *SaveContactRolesRequest) GetIdempotencyKey() string {
@@ -1387,7 +1871,7 @@ type SaveContactRolesResponse struct {
 
 func (x *SaveContactRolesResponse) Reset() {
 	*x = SaveContactRolesResponse{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[21]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1399,7 +1883,7 @@ func (x *SaveContactRolesResponse) String() string {
 func (*SaveContactRolesResponse) ProtoMessage() {}
 
 func (x *SaveContactRolesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[21]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1412,7 +1896,7 @@ func (x *SaveContactRolesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveContactRolesResponse.ProtoReflect.Descriptor instead.
 func (*SaveContactRolesResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{21}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{27}
 }
 
 // Asks to set who sees which children.
@@ -1430,7 +1914,7 @@ type SaveContactListSettingsRequest struct {
 
 func (x *SaveContactListSettingsRequest) Reset() {
 	*x = SaveContactListSettingsRequest{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[22]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1442,7 +1926,7 @@ func (x *SaveContactListSettingsRequest) String() string {
 func (*SaveContactListSettingsRequest) ProtoMessage() {}
 
 func (x *SaveContactListSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[22]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1455,7 +1939,7 @@ func (x *SaveContactListSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveContactListSettingsRequest.ProtoReflect.Descriptor instead.
 func (*SaveContactListSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{22}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *SaveContactListSettingsRequest) GetIdempotencyKey() string {
@@ -1488,7 +1972,7 @@ type SaveContactListSettingsResponse struct {
 
 func (x *SaveContactListSettingsResponse) Reset() {
 	*x = SaveContactListSettingsResponse{}
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[23]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1500,7 +1984,7 @@ func (x *SaveContactListSettingsResponse) String() string {
 func (*SaveContactListSettingsResponse) ProtoMessage() {}
 
 func (x *SaveContactListSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_core_v1_lists_proto_msgTypes[23]
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1513,7 +1997,282 @@ func (x *SaveContactListSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveContactListSettingsResponse.ProtoReflect.Descriptor instead.
 func (*SaveContactListSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{23}
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{29}
+}
+
+// Asks who has a role.
+type GetRoleHoldersRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The role.
+	RoleId        string `protobuf:"bytes,1,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetRoleHoldersRequest) Reset() {
+	*x = GetRoleHoldersRequest{}
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetRoleHoldersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetRoleHoldersRequest) ProtoMessage() {}
+
+func (x *GetRoleHoldersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetRoleHoldersRequest.ProtoReflect.Descriptor instead.
+func (*GetRoleHoldersRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *GetRoleHoldersRequest) GetRoleId() string {
+	if x != nil {
+		return x.RoleId
+	}
+	return ""
+}
+
+// Who has a role.
+type GetRoleHoldersResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The people, by the name of the child.
+	Holders       []*RoleHolder `protobuf:"bytes,1,rep,name=holders,proto3" json:"holders,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetRoleHoldersResponse) Reset() {
+	*x = GetRoleHoldersResponse{}
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetRoleHoldersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetRoleHoldersResponse) ProtoMessage() {}
+
+func (x *GetRoleHoldersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetRoleHoldersResponse.ProtoReflect.Descriptor instead.
+func (*GetRoleHoldersResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *GetRoleHoldersResponse) GetHolders() []*RoleHolder {
+	if x != nil {
+		return x.Holders
+	}
+	return nil
+}
+
+// Somebody who has a role for a child.
+type RoleHolder struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the student (UUID).
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The name of the child.
+	StudentName string `protobuf:"bytes,2,opt,name=student_name,json=studentName,proto3" json:"student_name,omitempty"`
+	// The ID of the person among the contact persons of the child.
+	ContactId string `protobuf:"bytes,3,opt,name=contact_id,json=contactId,proto3" json:"contact_id,omitempty"`
+	// The name of the person.
+	Name string `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	// A guardian; else an emergency contact.
+	Guardian      bool `protobuf:"varint,5,opt,name=guardian,proto3" json:"guardian,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RoleHolder) Reset() {
+	*x = RoleHolder{}
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RoleHolder) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RoleHolder) ProtoMessage() {}
+
+func (x *RoleHolder) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RoleHolder.ProtoReflect.Descriptor instead.
+func (*RoleHolder) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *RoleHolder) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *RoleHolder) GetStudentName() string {
+	if x != nil {
+		return x.StudentName
+	}
+	return ""
+}
+
+func (x *RoleHolder) GetContactId() string {
+	if x != nil {
+		return x.ContactId
+	}
+	return ""
+}
+
+func (x *RoleHolder) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *RoleHolder) GetGuardian() bool {
+	if x != nil {
+		return x.Guardian
+	}
+	return false
+}
+
+// Asks to take the role away from an emergency contact.
+type ClearContactRoleRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command repeatable: a repeat with the same key returns the first result and does nothing twice.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The ID of the student (UUID).
+	StudentId string `protobuf:"bytes,2,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// The emergency contact.
+	ContactId     string `protobuf:"bytes,3,opt,name=contact_id,json=contactId,proto3" json:"contact_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClearContactRoleRequest) Reset() {
+	*x = ClearContactRoleRequest{}
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClearContactRoleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClearContactRoleRequest) ProtoMessage() {}
+
+func (x *ClearContactRoleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClearContactRoleRequest.ProtoReflect.Descriptor instead.
+func (*ClearContactRoleRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *ClearContactRoleRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *ClearContactRoleRequest) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *ClearContactRoleRequest) GetContactId() string {
+	if x != nil {
+		return x.ContactId
+	}
+	return ""
+}
+
+// The role is taken away.
+type ClearContactRoleResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClearContactRoleResponse) Reset() {
+	*x = ClearContactRoleResponse{}
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClearContactRoleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClearContactRoleResponse) ProtoMessage() {}
+
+func (x *ClearContactRoleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_core_v1_lists_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClearContactRoleResponse.ProtoReflect.Descriptor instead.
+func (*ClearContactRoleResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_core_v1_lists_proto_rawDescGZIP(), []int{34}
 }
 
 var File_schulkern_core_v1_lists_proto protoreflect.FileDescriptor
@@ -1523,7 +2282,8 @@ const file_schulkern_core_v1_lists_proto_rawDesc = "" +
 	"\x1dschulkern/core/v1/lists.proto\x12\x11schulkern.core.v1\x1a\x1fschulkern/common/v1/types.proto\x1a\x1eschulkern/core/v1/people.proto\"/\n" +
 	"\tListPlace\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"W\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\x15\n" +
+	"\x13ContactListsChanged\"W\n" +
 	"\tListScope\x12\x17\n" +
 	"\asite_id\x18\x01 \x01(\tR\x06siteId\x12\x19\n" +
 	"\blevel_id\x18\x02 \x01(\tR\alevelId\x12\x16\n" +
@@ -1531,13 +2291,16 @@ const file_schulkern_core_v1_lists_proto_rawDesc = "" +
 	"\x13GetPhoneListRequest\"\x86\x01\n" +
 	"\x14GetPhoneListResponse\x12/\n" +
 	"\x04head\x18\x01 \x01(\v2\x1b.schulkern.core.v1.ListHeadR\x04head\x12=\n" +
-	"\bchildren\x18\x02 \x03(\v2!.schulkern.core.v1.PhoneListChildR\bchildren\"\xe8\x01\n" +
+	"\bchildren\x18\x02 \x03(\v2!.schulkern.core.v1.PhoneListChildR\bchildren\"\xa9\x02\n" +
 	"\bListHead\x122\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1c.schulkern.core.v1.ListScopeR\x05scope\x122\n" +
 	"\x05sites\x18\x02 \x03(\v2\x1c.schulkern.core.v1.ListPlaceR\x05sites\x124\n" +
 	"\x06levels\x18\x03 \x03(\v2\x1c.schulkern.core.v1.ListPlaceR\x06levels\x12\"\n" +
 	"\rown_site_only\x18\x04 \x01(\bR\vownSiteOnly\x12\x1a\n" +
-	"\bchildren\x18\x05 \x01(\x05R\bchildren\"\xd5\x03\n" +
+	"\bchildren\x18\x05 \x01(\x05R\bchildren\x12\x1e\n" +
+	"\vno_own_site\x18\x06 \x01(\bR\tnoOwnSite\x12\x1f\n" +
+	"\vothers_only\x18\a \x01(\bR\n" +
+	"othersOnly\"\xd5\x03\n" +
 	"\x0ePhoneListChild\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
@@ -1560,7 +2323,7 @@ const file_schulkern_core_v1_lists_proto_rawDesc = "" +
 	"\rPhoneListHome\x124\n" +
 	"\aaddress\x18\x01 \x01(\v2\x1a.schulkern.core.v1.AddressR\aaddress\x12\x16\n" +
 	"\x06phones\x18\x02 \x03(\tR\x06phones\x12\x1c\n" +
-	"\tguardians\x18\x03 \x03(\tR\tguardians\"\x8b\x02\n" +
+	"\tguardians\x18\x03 \x03(\tR\tguardians\"\xa9\x02\n" +
 	"\rContactPerson\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\bguardian\x18\x02 \x01(\bR\bguardian\x12\x17\n" +
@@ -1572,11 +2335,14 @@ const file_schulkern_core_v1_lists_proto_rawDesc = "" +
 	"\x06phones\x18\a \x03(\v2\x18.schulkern.core.v1.PhoneR\x06phones\x12\x14\n" +
 	"\x05email\x18\b \x01(\tR\x05email\x12\x1d\n" +
 	"\n" +
-	"no_custody\x18\t \x01(\bR\tnoCustody\"r\n" +
+	"no_custody\x18\t \x01(\bR\tnoCustody\x12\x1c\n" +
+	"\tforbidden\x18\n" +
+	" \x01(\bR\tforbidden\"\xa3\x01\n" +
 	"\x13SetListScopeRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x17\n" +
 	"\asite_id\x18\x02 \x01(\tR\x06siteId\x12\x19\n" +
-	"\blevel_id\x18\x03 \x01(\tR\alevelId\"J\n" +
+	"\blevel_id\x18\x03 \x01(\tR\alevelId\x12/\n" +
+	"\x04list\x18\x04 \x01(\x0e2\x1b.schulkern.core.v1.ListKindR\x04list\"J\n" +
 	"\x14SetListScopeResponse\x122\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1c.schulkern.core.v1.ListScopeR\x05scope\"m\n" +
 	"\x16ExportPhoneListRequest\x12\x17\n" +
@@ -1588,13 +2354,43 @@ const file_schulkern_core_v1_lists_proto_rawDesc = "" +
 	"\x04file\x18\x01 \x01(\v2\x1b.schulkern.core.v1.ListFileR\x04file\";\n" +
 	"\bListFile\x12\x1b\n" +
 	"\tfile_name\x18\x01 \x01(\tR\bfileName\x12\x12\n" +
-	"\x04data\x18\x02 \x01(\fR\x04data\"9\n" +
+	"\x04data\x18\x02 \x01(\fR\x04data\".\n" +
+	"\x13GetClassListRequest\x12\x17\n" +
+	"\ayear_id\x18\x01 \x01(\tR\x06yearId\"\xd3\x01\n" +
+	"\x14GetClassListResponse\x12/\n" +
+	"\x04head\x18\x01 \x01(\v2\x1b.schulkern.core.v1.ListHeadR\x04head\x122\n" +
+	"\x05years\x18\x02 \x03(\v2\x1c.schulkern.core.v1.ListPlaceR\x05years\x12\x17\n" +
+	"\ayear_id\x18\x03 \x01(\tR\x06yearId\x12=\n" +
+	"\bchildren\x18\x04 \x03(\v2!.schulkern.core.v1.ClassListChildR\bchildren\"\xdd\x01\n" +
+	"\x0eClassListChild\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
+	"\n" +
+	"first_name\x18\x02 \x01(\tR\tfirstName\x12\x1b\n" +
+	"\tlast_name\x18\x03 \x01(\tR\blastName\x12\x1d\n" +
+	"\n" +
+	"class_name\x18\x04 \x01(\tR\tclassName\x12\x17\n" +
+	"\asite_id\x18\x05 \x01(\tR\x06siteId\x12\x19\n" +
+	"\blevel_id\x18\x06 \x01(\tR\alevelId\x12\x1d\n" +
+	"\n" +
+	"coach_name\x18\a \x01(\tR\tcoachName\"\xa8\x01\n" +
+	"\x19ExportClassListPdfRequest\x12\x17\n" +
+	"\ayear_id\x18\x01 \x01(\tR\x06yearId\x12\x17\n" +
+	"\asite_id\x18\x02 \x01(\tR\x06siteId\x12\x19\n" +
+	"\blevel_id\x18\x03 \x01(\tR\alevelId\x12\x1f\n" +
+	"\vstudent_ids\x18\x04 \x03(\tR\n" +
+	"studentIds\x12\x1d\n" +
+	"\n" +
+	"with_coach\x18\x05 \x01(\bR\twithCoach\"M\n" +
+	"\x1aExportClassListPdfResponse\x12/\n" +
+	"\x04file\x18\x01 \x01(\v2\x1b.schulkern.core.v1.ListFileR\x04file\"9\n" +
 	"\x18GetContactPersonsRequest\x12\x1d\n" +
 	"\n" +
-	"student_id\x18\x01 \x01(\tR\tstudentId\"\x8d\x01\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\"\xa4\x01\n" +
 	"\x19GetContactPersonsResponse\x12:\n" +
 	"\apersons\x18\x01 \x03(\v2 .schulkern.core.v1.ContactPersonR\apersons\x124\n" +
-	"\x05roles\x18\x02 \x03(\v2\x1e.schulkern.core.v1.ContactRoleR\x05roles\"\x9a\x01\n" +
+	"\x05roles\x18\x02 \x03(\v2\x1e.schulkern.core.v1.ContactRoleR\x05roles\x12\x15\n" +
+	"\x06not_to\x18\x03 \x03(\tR\x05notTo\"\x9a\x01\n" +
 	"\x16SetGuardianRoleRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
 	"\n" +
@@ -1622,13 +2418,42 @@ const file_schulkern_core_v1_lists_proto_rawDesc = "" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12)\n" +
 	"\x10expected_version\x18\x02 \x01(\x03R\x0fexpectedVersion\x12*\n" +
 	"\x11teachers_own_site\x18\x03 \x01(\bR\x0fteachersOwnSite\"!\n" +
-	"\x1fSaveContactListSettingsResponse2\xf8\x06\n" +
+	"\x1fSaveContactListSettingsResponse\"0\n" +
+	"\x15GetRoleHoldersRequest\x12\x17\n" +
+	"\arole_id\x18\x01 \x01(\tR\x06roleId\"Q\n" +
+	"\x16GetRoleHoldersResponse\x127\n" +
+	"\aholders\x18\x01 \x03(\v2\x1d.schulkern.core.v1.RoleHolderR\aholders\"\x9d\x01\n" +
+	"\n" +
+	"RoleHolder\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\x12!\n" +
+	"\fstudent_name\x18\x02 \x01(\tR\vstudentName\x12\x1d\n" +
+	"\n" +
+	"contact_id\x18\x03 \x01(\tR\tcontactId\x12\x12\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\x12\x1a\n" +
+	"\bguardian\x18\x05 \x01(\bR\bguardian\"\x80\x01\n" +
+	"\x17ClearContactRoleRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x02 \x01(\tR\tstudentId\x12\x1d\n" +
+	"\n" +
+	"contact_id\x18\x03 \x01(\tR\tcontactId\"\x1a\n" +
+	"\x18ClearContactRoleResponse*R\n" +
+	"\bListKind\x12\x19\n" +
+	"\x15LIST_KIND_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10LIST_KIND_PHONES\x10\x01\x12\x15\n" +
+	"\x11LIST_KIND_CLASSES\x10\x022\xa4\n" +
+	"\n" +
 	"\x12ContactListService\x12a\n" +
 	"\fGetPhoneList\x12&.schulkern.core.v1.GetPhoneListRequest\x1a'.schulkern.core.v1.GetPhoneListResponse0\x01\x12_\n" +
 	"\fSetListScope\x12&.schulkern.core.v1.SetListScopeRequest\x1a'.schulkern.core.v1.SetListScopeResponse\x12j\n" +
-	"\x0fExportPhoneList\x12).schulkern.core.v1.ExportPhoneListRequest\x1a*.schulkern.core.v1.ExportPhoneListResponse0\x01\x12n\n" +
+	"\x0fExportPhoneList\x12).schulkern.core.v1.ExportPhoneListRequest\x1a*.schulkern.core.v1.ExportPhoneListResponse0\x01\x12a\n" +
+	"\fGetClassList\x12&.schulkern.core.v1.GetClassListRequest\x1a'.schulkern.core.v1.GetClassListResponse0\x01\x12s\n" +
+	"\x12ExportClassListPdf\x12,.schulkern.core.v1.ExportClassListPdfRequest\x1a-.schulkern.core.v1.ExportClassListPdfResponse0\x01\x12n\n" +
 	"\x11GetContactPersons\x12+.schulkern.core.v1.GetContactPersonsRequest\x1a,.schulkern.core.v1.GetContactPersonsResponse\x12h\n" +
-	"\x0fSetGuardianRole\x12).schulkern.core.v1.SetGuardianRoleRequest\x1a*.schulkern.core.v1.SetGuardianRoleResponse\x12h\n" +
+	"\x0fSetGuardianRole\x12).schulkern.core.v1.SetGuardianRoleRequest\x1a*.schulkern.core.v1.SetGuardianRoleResponse\x12e\n" +
+	"\x0eGetRoleHolders\x12(.schulkern.core.v1.GetRoleHoldersRequest\x1a).schulkern.core.v1.GetRoleHoldersResponse\x12k\n" +
+	"\x10ClearContactRole\x12*.schulkern.core.v1.ClearContactRoleRequest\x1a+.schulkern.core.v1.ClearContactRoleResponse\x12h\n" +
 	"\x0fGetContactRoles\x12).schulkern.core.v1.GetContactRolesRequest\x1a*.schulkern.core.v1.GetContactRolesResponse\x12k\n" +
 	"\x10SaveContactRoles\x12*.schulkern.core.v1.SaveContactRolesRequest\x1a+.schulkern.core.v1.SaveContactRolesResponse\x12\x80\x01\n" +
 	"\x17SaveContactListSettings\x121.schulkern.core.v1.SaveContactListSettingsRequest\x1a2.schulkern.core.v1.SaveContactListSettingsResponseBMZKgithub.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1b\x06proto3"
@@ -1645,74 +2470,101 @@ func file_schulkern_core_v1_lists_proto_rawDescGZIP() []byte {
 	return file_schulkern_core_v1_lists_proto_rawDescData
 }
 
-var file_schulkern_core_v1_lists_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_schulkern_core_v1_lists_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_schulkern_core_v1_lists_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
 var file_schulkern_core_v1_lists_proto_goTypes = []any{
-	(*ListPlace)(nil),                       // 0: schulkern.core.v1.ListPlace
-	(*ListScope)(nil),                       // 1: schulkern.core.v1.ListScope
-	(*GetPhoneListRequest)(nil),             // 2: schulkern.core.v1.GetPhoneListRequest
-	(*GetPhoneListResponse)(nil),            // 3: schulkern.core.v1.GetPhoneListResponse
-	(*ListHead)(nil),                        // 4: schulkern.core.v1.ListHead
-	(*PhoneListChild)(nil),                  // 5: schulkern.core.v1.PhoneListChild
-	(*PhoneListHome)(nil),                   // 6: schulkern.core.v1.PhoneListHome
-	(*ContactPerson)(nil),                   // 7: schulkern.core.v1.ContactPerson
-	(*SetListScopeRequest)(nil),             // 8: schulkern.core.v1.SetListScopeRequest
-	(*SetListScopeResponse)(nil),            // 9: schulkern.core.v1.SetListScopeResponse
-	(*ExportPhoneListRequest)(nil),          // 10: schulkern.core.v1.ExportPhoneListRequest
-	(*ExportPhoneListResponse)(nil),         // 11: schulkern.core.v1.ExportPhoneListResponse
-	(*ListFile)(nil),                        // 12: schulkern.core.v1.ListFile
-	(*GetContactPersonsRequest)(nil),        // 13: schulkern.core.v1.GetContactPersonsRequest
-	(*GetContactPersonsResponse)(nil),       // 14: schulkern.core.v1.GetContactPersonsResponse
-	(*SetGuardianRoleRequest)(nil),          // 15: schulkern.core.v1.SetGuardianRoleRequest
-	(*SetGuardianRoleResponse)(nil),         // 16: schulkern.core.v1.SetGuardianRoleResponse
-	(*ContactRole)(nil),                     // 17: schulkern.core.v1.ContactRole
-	(*GetContactRolesRequest)(nil),          // 18: schulkern.core.v1.GetContactRolesRequest
-	(*GetContactRolesResponse)(nil),         // 19: schulkern.core.v1.GetContactRolesResponse
-	(*SaveContactRolesRequest)(nil),         // 20: schulkern.core.v1.SaveContactRolesRequest
-	(*SaveContactRolesResponse)(nil),        // 21: schulkern.core.v1.SaveContactRolesResponse
-	(*SaveContactListSettingsRequest)(nil),  // 22: schulkern.core.v1.SaveContactListSettingsRequest
-	(*SaveContactListSettingsResponse)(nil), // 23: schulkern.core.v1.SaveContactListSettingsResponse
-	(*v1.LocalDate)(nil),                    // 24: schulkern.common.v1.LocalDate
-	(*Address)(nil),                         // 25: schulkern.core.v1.Address
-	(*Phone)(nil),                           // 26: schulkern.core.v1.Phone
+	(ListKind)(0),                           // 0: schulkern.core.v1.ListKind
+	(*ListPlace)(nil),                       // 1: schulkern.core.v1.ListPlace
+	(*ContactListsChanged)(nil),             // 2: schulkern.core.v1.ContactListsChanged
+	(*ListScope)(nil),                       // 3: schulkern.core.v1.ListScope
+	(*GetPhoneListRequest)(nil),             // 4: schulkern.core.v1.GetPhoneListRequest
+	(*GetPhoneListResponse)(nil),            // 5: schulkern.core.v1.GetPhoneListResponse
+	(*ListHead)(nil),                        // 6: schulkern.core.v1.ListHead
+	(*PhoneListChild)(nil),                  // 7: schulkern.core.v1.PhoneListChild
+	(*PhoneListHome)(nil),                   // 8: schulkern.core.v1.PhoneListHome
+	(*ContactPerson)(nil),                   // 9: schulkern.core.v1.ContactPerson
+	(*SetListScopeRequest)(nil),             // 10: schulkern.core.v1.SetListScopeRequest
+	(*SetListScopeResponse)(nil),            // 11: schulkern.core.v1.SetListScopeResponse
+	(*ExportPhoneListRequest)(nil),          // 12: schulkern.core.v1.ExportPhoneListRequest
+	(*ExportPhoneListResponse)(nil),         // 13: schulkern.core.v1.ExportPhoneListResponse
+	(*ListFile)(nil),                        // 14: schulkern.core.v1.ListFile
+	(*GetClassListRequest)(nil),             // 15: schulkern.core.v1.GetClassListRequest
+	(*GetClassListResponse)(nil),            // 16: schulkern.core.v1.GetClassListResponse
+	(*ClassListChild)(nil),                  // 17: schulkern.core.v1.ClassListChild
+	(*ExportClassListPdfRequest)(nil),       // 18: schulkern.core.v1.ExportClassListPdfRequest
+	(*ExportClassListPdfResponse)(nil),      // 19: schulkern.core.v1.ExportClassListPdfResponse
+	(*GetContactPersonsRequest)(nil),        // 20: schulkern.core.v1.GetContactPersonsRequest
+	(*GetContactPersonsResponse)(nil),       // 21: schulkern.core.v1.GetContactPersonsResponse
+	(*SetGuardianRoleRequest)(nil),          // 22: schulkern.core.v1.SetGuardianRoleRequest
+	(*SetGuardianRoleResponse)(nil),         // 23: schulkern.core.v1.SetGuardianRoleResponse
+	(*ContactRole)(nil),                     // 24: schulkern.core.v1.ContactRole
+	(*GetContactRolesRequest)(nil),          // 25: schulkern.core.v1.GetContactRolesRequest
+	(*GetContactRolesResponse)(nil),         // 26: schulkern.core.v1.GetContactRolesResponse
+	(*SaveContactRolesRequest)(nil),         // 27: schulkern.core.v1.SaveContactRolesRequest
+	(*SaveContactRolesResponse)(nil),        // 28: schulkern.core.v1.SaveContactRolesResponse
+	(*SaveContactListSettingsRequest)(nil),  // 29: schulkern.core.v1.SaveContactListSettingsRequest
+	(*SaveContactListSettingsResponse)(nil), // 30: schulkern.core.v1.SaveContactListSettingsResponse
+	(*GetRoleHoldersRequest)(nil),           // 31: schulkern.core.v1.GetRoleHoldersRequest
+	(*GetRoleHoldersResponse)(nil),          // 32: schulkern.core.v1.GetRoleHoldersResponse
+	(*RoleHolder)(nil),                      // 33: schulkern.core.v1.RoleHolder
+	(*ClearContactRoleRequest)(nil),         // 34: schulkern.core.v1.ClearContactRoleRequest
+	(*ClearContactRoleResponse)(nil),        // 35: schulkern.core.v1.ClearContactRoleResponse
+	(*v1.LocalDate)(nil),                    // 36: schulkern.common.v1.LocalDate
+	(*Address)(nil),                         // 37: schulkern.core.v1.Address
+	(*Phone)(nil),                           // 38: schulkern.core.v1.Phone
 }
 var file_schulkern_core_v1_lists_proto_depIdxs = []int32{
-	4,  // 0: schulkern.core.v1.GetPhoneListResponse.head:type_name -> schulkern.core.v1.ListHead
-	5,  // 1: schulkern.core.v1.GetPhoneListResponse.children:type_name -> schulkern.core.v1.PhoneListChild
-	1,  // 2: schulkern.core.v1.ListHead.scope:type_name -> schulkern.core.v1.ListScope
-	0,  // 3: schulkern.core.v1.ListHead.sites:type_name -> schulkern.core.v1.ListPlace
-	0,  // 4: schulkern.core.v1.ListHead.levels:type_name -> schulkern.core.v1.ListPlace
-	24, // 5: schulkern.core.v1.PhoneListChild.birth_date:type_name -> schulkern.common.v1.LocalDate
-	6,  // 6: schulkern.core.v1.PhoneListChild.homes:type_name -> schulkern.core.v1.PhoneListHome
-	7,  // 7: schulkern.core.v1.PhoneListChild.persons:type_name -> schulkern.core.v1.ContactPerson
-	25, // 8: schulkern.core.v1.PhoneListHome.address:type_name -> schulkern.core.v1.Address
-	26, // 9: schulkern.core.v1.ContactPerson.phones:type_name -> schulkern.core.v1.Phone
-	1,  // 10: schulkern.core.v1.SetListScopeResponse.scope:type_name -> schulkern.core.v1.ListScope
-	12, // 11: schulkern.core.v1.ExportPhoneListResponse.file:type_name -> schulkern.core.v1.ListFile
-	7,  // 12: schulkern.core.v1.GetContactPersonsResponse.persons:type_name -> schulkern.core.v1.ContactPerson
-	17, // 13: schulkern.core.v1.GetContactPersonsResponse.roles:type_name -> schulkern.core.v1.ContactRole
-	17, // 14: schulkern.core.v1.GetContactRolesResponse.roles:type_name -> schulkern.core.v1.ContactRole
-	17, // 15: schulkern.core.v1.SaveContactRolesRequest.roles:type_name -> schulkern.core.v1.ContactRole
-	2,  // 16: schulkern.core.v1.ContactListService.GetPhoneList:input_type -> schulkern.core.v1.GetPhoneListRequest
-	8,  // 17: schulkern.core.v1.ContactListService.SetListScope:input_type -> schulkern.core.v1.SetListScopeRequest
-	10, // 18: schulkern.core.v1.ContactListService.ExportPhoneList:input_type -> schulkern.core.v1.ExportPhoneListRequest
-	13, // 19: schulkern.core.v1.ContactListService.GetContactPersons:input_type -> schulkern.core.v1.GetContactPersonsRequest
-	15, // 20: schulkern.core.v1.ContactListService.SetGuardianRole:input_type -> schulkern.core.v1.SetGuardianRoleRequest
-	18, // 21: schulkern.core.v1.ContactListService.GetContactRoles:input_type -> schulkern.core.v1.GetContactRolesRequest
-	20, // 22: schulkern.core.v1.ContactListService.SaveContactRoles:input_type -> schulkern.core.v1.SaveContactRolesRequest
-	22, // 23: schulkern.core.v1.ContactListService.SaveContactListSettings:input_type -> schulkern.core.v1.SaveContactListSettingsRequest
-	3,  // 24: schulkern.core.v1.ContactListService.GetPhoneList:output_type -> schulkern.core.v1.GetPhoneListResponse
-	9,  // 25: schulkern.core.v1.ContactListService.SetListScope:output_type -> schulkern.core.v1.SetListScopeResponse
-	11, // 26: schulkern.core.v1.ContactListService.ExportPhoneList:output_type -> schulkern.core.v1.ExportPhoneListResponse
-	14, // 27: schulkern.core.v1.ContactListService.GetContactPersons:output_type -> schulkern.core.v1.GetContactPersonsResponse
-	16, // 28: schulkern.core.v1.ContactListService.SetGuardianRole:output_type -> schulkern.core.v1.SetGuardianRoleResponse
-	19, // 29: schulkern.core.v1.ContactListService.GetContactRoles:output_type -> schulkern.core.v1.GetContactRolesResponse
-	21, // 30: schulkern.core.v1.ContactListService.SaveContactRoles:output_type -> schulkern.core.v1.SaveContactRolesResponse
-	23, // 31: schulkern.core.v1.ContactListService.SaveContactListSettings:output_type -> schulkern.core.v1.SaveContactListSettingsResponse
-	24, // [24:32] is the sub-list for method output_type
-	16, // [16:24] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	6,  // 0: schulkern.core.v1.GetPhoneListResponse.head:type_name -> schulkern.core.v1.ListHead
+	7,  // 1: schulkern.core.v1.GetPhoneListResponse.children:type_name -> schulkern.core.v1.PhoneListChild
+	3,  // 2: schulkern.core.v1.ListHead.scope:type_name -> schulkern.core.v1.ListScope
+	1,  // 3: schulkern.core.v1.ListHead.sites:type_name -> schulkern.core.v1.ListPlace
+	1,  // 4: schulkern.core.v1.ListHead.levels:type_name -> schulkern.core.v1.ListPlace
+	36, // 5: schulkern.core.v1.PhoneListChild.birth_date:type_name -> schulkern.common.v1.LocalDate
+	8,  // 6: schulkern.core.v1.PhoneListChild.homes:type_name -> schulkern.core.v1.PhoneListHome
+	9,  // 7: schulkern.core.v1.PhoneListChild.persons:type_name -> schulkern.core.v1.ContactPerson
+	37, // 8: schulkern.core.v1.PhoneListHome.address:type_name -> schulkern.core.v1.Address
+	38, // 9: schulkern.core.v1.ContactPerson.phones:type_name -> schulkern.core.v1.Phone
+	0,  // 10: schulkern.core.v1.SetListScopeRequest.list:type_name -> schulkern.core.v1.ListKind
+	3,  // 11: schulkern.core.v1.SetListScopeResponse.scope:type_name -> schulkern.core.v1.ListScope
+	14, // 12: schulkern.core.v1.ExportPhoneListResponse.file:type_name -> schulkern.core.v1.ListFile
+	6,  // 13: schulkern.core.v1.GetClassListResponse.head:type_name -> schulkern.core.v1.ListHead
+	1,  // 14: schulkern.core.v1.GetClassListResponse.years:type_name -> schulkern.core.v1.ListPlace
+	17, // 15: schulkern.core.v1.GetClassListResponse.children:type_name -> schulkern.core.v1.ClassListChild
+	14, // 16: schulkern.core.v1.ExportClassListPdfResponse.file:type_name -> schulkern.core.v1.ListFile
+	9,  // 17: schulkern.core.v1.GetContactPersonsResponse.persons:type_name -> schulkern.core.v1.ContactPerson
+	24, // 18: schulkern.core.v1.GetContactPersonsResponse.roles:type_name -> schulkern.core.v1.ContactRole
+	24, // 19: schulkern.core.v1.GetContactRolesResponse.roles:type_name -> schulkern.core.v1.ContactRole
+	24, // 20: schulkern.core.v1.SaveContactRolesRequest.roles:type_name -> schulkern.core.v1.ContactRole
+	33, // 21: schulkern.core.v1.GetRoleHoldersResponse.holders:type_name -> schulkern.core.v1.RoleHolder
+	4,  // 22: schulkern.core.v1.ContactListService.GetPhoneList:input_type -> schulkern.core.v1.GetPhoneListRequest
+	10, // 23: schulkern.core.v1.ContactListService.SetListScope:input_type -> schulkern.core.v1.SetListScopeRequest
+	12, // 24: schulkern.core.v1.ContactListService.ExportPhoneList:input_type -> schulkern.core.v1.ExportPhoneListRequest
+	15, // 25: schulkern.core.v1.ContactListService.GetClassList:input_type -> schulkern.core.v1.GetClassListRequest
+	18, // 26: schulkern.core.v1.ContactListService.ExportClassListPdf:input_type -> schulkern.core.v1.ExportClassListPdfRequest
+	20, // 27: schulkern.core.v1.ContactListService.GetContactPersons:input_type -> schulkern.core.v1.GetContactPersonsRequest
+	22, // 28: schulkern.core.v1.ContactListService.SetGuardianRole:input_type -> schulkern.core.v1.SetGuardianRoleRequest
+	31, // 29: schulkern.core.v1.ContactListService.GetRoleHolders:input_type -> schulkern.core.v1.GetRoleHoldersRequest
+	34, // 30: schulkern.core.v1.ContactListService.ClearContactRole:input_type -> schulkern.core.v1.ClearContactRoleRequest
+	25, // 31: schulkern.core.v1.ContactListService.GetContactRoles:input_type -> schulkern.core.v1.GetContactRolesRequest
+	27, // 32: schulkern.core.v1.ContactListService.SaveContactRoles:input_type -> schulkern.core.v1.SaveContactRolesRequest
+	29, // 33: schulkern.core.v1.ContactListService.SaveContactListSettings:input_type -> schulkern.core.v1.SaveContactListSettingsRequest
+	5,  // 34: schulkern.core.v1.ContactListService.GetPhoneList:output_type -> schulkern.core.v1.GetPhoneListResponse
+	11, // 35: schulkern.core.v1.ContactListService.SetListScope:output_type -> schulkern.core.v1.SetListScopeResponse
+	13, // 36: schulkern.core.v1.ContactListService.ExportPhoneList:output_type -> schulkern.core.v1.ExportPhoneListResponse
+	16, // 37: schulkern.core.v1.ContactListService.GetClassList:output_type -> schulkern.core.v1.GetClassListResponse
+	19, // 38: schulkern.core.v1.ContactListService.ExportClassListPdf:output_type -> schulkern.core.v1.ExportClassListPdfResponse
+	21, // 39: schulkern.core.v1.ContactListService.GetContactPersons:output_type -> schulkern.core.v1.GetContactPersonsResponse
+	23, // 40: schulkern.core.v1.ContactListService.SetGuardianRole:output_type -> schulkern.core.v1.SetGuardianRoleResponse
+	32, // 41: schulkern.core.v1.ContactListService.GetRoleHolders:output_type -> schulkern.core.v1.GetRoleHoldersResponse
+	35, // 42: schulkern.core.v1.ContactListService.ClearContactRole:output_type -> schulkern.core.v1.ClearContactRoleResponse
+	26, // 43: schulkern.core.v1.ContactListService.GetContactRoles:output_type -> schulkern.core.v1.GetContactRolesResponse
+	28, // 44: schulkern.core.v1.ContactListService.SaveContactRoles:output_type -> schulkern.core.v1.SaveContactRolesResponse
+	30, // 45: schulkern.core.v1.ContactListService.SaveContactListSettings:output_type -> schulkern.core.v1.SaveContactListSettingsResponse
+	34, // [34:46] is the sub-list for method output_type
+	22, // [22:34] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_core_v1_lists_proto_init() }
@@ -1726,13 +2578,14 @@ func file_schulkern_core_v1_lists_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_core_v1_lists_proto_rawDesc), len(file_schulkern_core_v1_lists_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   24,
+			NumEnums:      1,
+			NumMessages:   35,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_schulkern_core_v1_lists_proto_goTypes,
 		DependencyIndexes: file_schulkern_core_v1_lists_proto_depIdxs,
+		EnumInfos:         file_schulkern_core_v1_lists_proto_enumTypes,
 		MessageInfos:      file_schulkern_core_v1_lists_proto_msgTypes,
 	}.Build()
 	File_schulkern_core_v1_lists_proto = out.File

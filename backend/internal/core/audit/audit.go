@@ -122,6 +122,9 @@ const (
 	// PhoneListExported: the telephone list as a PDF (subject the school, field "phone_list", after the site, the level and the number of
 	// children as JSON; never a name or a number).
 	PhoneListExported Action = "PHONE_LIST_EXPORTED"
+	// ClassListPrinted: the class list as a PDF (subject the school, field "class_list_pdf", after the site, the level, the school year, the number
+	// of children and whether the coach is on it as JSON).
+	ClassListPrinted Action = "CLASS_LIST_PRINTED"
 	// ContactRoleSet: what a guardian is to a student (related_id), field "contact_role", before and after the names of the roles.
 	ContactRoleSet Action = "CONTACT_ROLE_SET"
 

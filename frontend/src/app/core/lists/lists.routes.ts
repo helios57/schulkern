@@ -19,6 +19,7 @@ export const listsRoutes: Routes = [
     },
     children: [
       { path: 'phones', loadComponent: () => import('./phones.page').then((m) => m.PhonesPage) },
+      { path: 'classes', loadComponent: () => import('./class-list.page').then((m) => m.ClassListPage) },
       {
         path: 'roles',
         canMatch: [officeOnly],
