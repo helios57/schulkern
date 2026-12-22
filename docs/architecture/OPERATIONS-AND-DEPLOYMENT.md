@@ -106,7 +106,7 @@ The daily export makes tampering detectable twice: by the chain and by compariso
 3. **GeBüV:** the live archive (finalized vouchers never deleted before expiry) plus `schulkern export-fiscal-year <year>` for the fiduciary. Backups are not the archive.
 4. **Alerts (`REQ-TECH-OPS-005`):** the watchdog emails the operator when the last backup is > 26 h old, disk free < 15 %, a job dead-letters, an AAD failure or audit-chain break occurs (also to the DPO), or the certificate expires in < 14 days.
 5. **Key rotation:** prepend `v(N+1):<key>` to `SCHULKERN_FIELD_KEYS` in the secret store, restart, `schulkern rotate-keys` (re-encrypts rows of disabled features too), then drop `vN` and refresh the offline copy.
-6. **Incidents (`REQ-TECH-OPS-008`):** `schulkern revoke-all-sessions` (all sockets close with `1008`, live) → snapshot → the DPO exports the affected scope from both audit trails → notify the EDÖB and families with the templates if required (Art. 24 nDSG). Direct production DB access always has a written reason shared with the DPO.
+6. **Incidents (`REQ-TECH-OPS-008`):** `schulkern revoke-all-sessions` or the DPO's page *Vorfall* (all sessions, tickets and personal API keys end, all sockets close with `1008`, live) → snapshot → the DPO exports the affected scope from both audit trails → notify the EDÖB and families with the templates if required (Art. 24 nDSG). Direct production DB access always has a written reason shared with the DPO.
 7. **Locked-out sole admin:** `schulkern recover-admin` ([AUTH §4](AUTH-AND-SECURITY.md)).
 
 Operator commands (`bootstrap`, `init`, `rotate-keys`, `revoke-all-sessions`, `recover-admin`, `feedback …`) run as one-off Jobs with the release image; `backup` and `restore` use the job pods of §5.1.

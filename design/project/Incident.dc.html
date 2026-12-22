@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vorfall</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Marc Bühler"><span class="sk-avatar" aria-hidden="true">MB</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Marc Bühler</strong><span class="sk-xs sk-muted">Datenschutz</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Privacy.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg>Gesuche</a>
+    <a href="HealthAccessLog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Zugriffe</a>
+    <a href="AuditTrail.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5"/></svg>Protokoll</a>
+    <a href="Incident.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Vorfall</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">MB</span><span><strong>Marc Bühler</strong><span class="sk-xs sk-muted">Datenschutz</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <div class="sk-over sk-num">Montag, 11.01.2027</div>
+        <h1 class="sk-h1">Verdacht auf Einbruch</h1>
+        <p class="sk-sm sk-muted" style="margin: 0">Zuerst alle abmelden, dann prüfen, dann melden. Gesendet wird nichts von selbst.</p>
+      </div>
+    </header>
+    <sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+      <div class="sk-banner" role="group" style="border-color: var(--sk-danger); background: var(--sk-danger-soft)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px"><div><strong>Alarm um 08:05:</strong> Eine Gesundheitsangabe passt nicht zu ihrer Person. Sie wurde nicht angezeigt. Der Betrieb hat dieselbe E-Mail erhalten.</div></div></div>
+    </sc-if>
+    <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; max-width: 860px">
+      <li class="sk-card" style="display: flex; flex-direction: column; gap: 12px">
+        <div class="sk-cluster"><span class="sk-rank" aria-hidden="true">1</span><h2 class="sk-h3" style="flex: 1 1 200px">Alle Sitzungen beenden</h2><sc-if value="{{after}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Erledigt um 08:12</span></sc-if></div>
+        <sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+          <p style="margin: 0">Die 63 angemeldeten Personen werden sofort abgemeldet, auch du, und alle API-Schlüssel enden. Danach meldet sich jede Person neu an. Daten gehen keine verloren.</p>
+          <div class="sk-actions"><button type="button" class="sk-btn sk-btn--danger" onClick="{{go_i2}}">Alle Sitzungen beenden</button></div>
+        </sc-if>
+        <sc-if value="{{after}}" hint-placeholder-val="{{ false }}"><p style="margin: 0">63 Sitzungen und 4 API-Schlüssel sind beendet. Du hast dich neu angemeldet.</p></sc-if>
+      </li>
+      <li class="sk-card" style="display: flex; flex-direction: column; gap: 14px">
+        <div class="sk-cluster"><span class="sk-rank sk-rank--soft" aria-hidden="true">2</span><h2 class="sk-h3" style="flex: 1 1 200px">Betroffenen Bereich exportieren</h2><sc-if value="{{exp}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Exportiert um 08:20</span></sc-if></div>
+        <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="in-f">Von</label><input class="sk-input" id="in-f" type="text" autocomplete="off" value="04.01.2027" inputmode="numeric"></div><div class="sk-field"><label class="sk-label" for="in-t">Bis</label><input class="sk-input" id="in-t" type="text" autocomplete="off" value="11.01.2027" inputmode="numeric"></div></div>
+        <div class="sk-field"><label class="sk-label" for="in-p">Personen</label><select class="sk-input" id="in-p"><option selected>Alle</option><option>Leo Keller</option><option>Nora Keller</option></select></div>
+        <ul class="sk-list"><li><span class="sk-list-main"><span class="sk-list-title">Protokoll der Verwaltung</span><span class="sk-list-meta sk-num">412 Einträge · CSV</span></span></li><li><span class="sk-list-main"><span class="sk-list-title">Zugriffe auf Gesundheitsdaten</span><span class="sk-list-meta sk-num">37 Einträge · CSV mit Prüfsummen</span></span></li></ul>
+        <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{go_i4}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Beide exportieren</button></div>
+      </li>
+      <li class="sk-card" style="display: flex; flex-direction: column; gap: 12px">
+        <div class="sk-cluster"><span class="sk-rank sk-rank--soft" aria-hidden="true">3</span><h2 class="sk-h3" style="flex: 1 1 200px">Melden, wenn nötig</h2></div>
+        <p style="margin: 0">Besteht für die betroffenen Personen voraussichtlich ein hohes Risiko, meldet die Schule den Vorfall so rasch als möglich der Datenschutzbehörde. Die Familien informiert sie, wenn es zu ihrem Schutz nötig ist.</p>
+        <ul class="sk-list">
+          <a href="#edoeb" onClick="{{go_i5}}"><span class="sk-list-main"><span class="sk-list-title">Meldung an die Datenschutzbehörde</span><span class="sk-list-meta">Vorlage in 4 Sprachen</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+          <a href="#familien"><span class="sk-list-main"><span class="sk-list-title">Brief an die Familien</span><span class="sk-list-meta">Vorlage in 4 Sprachen</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+        </ul>
+      </li>
+      <li class="sk-card" style="display: flex; flex-direction: column; gap: 12px">
+        <div class="sk-cluster"><span class="sk-rank sk-rank--soft" aria-hidden="true">4</span><h2 class="sk-h3" style="flex: 1 1 200px">Vorfall festhalten</h2></div>
+        <div class="sk-field"><label class="sk-label" for="in-n">Was ist passiert, welche Folgen, welche Massnahmen?</label><textarea class="sk-input" id="in-n"></textarea><div class="sk-help">Der Eintrag bleibt mindestens 2 Jahre ab der Meldung.</div></div>
+        <div class="sk-actions"><button type="button" class="sk-btn">Speichern</button></div>
+      </li>
+    </ol>
+    <sc-if value="{{i2}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-sheet" role="dialog" aria-labelledby="in-su" style="display: flex; flex-direction: column; gap: 12px; max-width: 480px; border-color: var(--sk-primary)">
+        <h2 class="sk-h3" id="in-su">Bestätige, dass du es bist</h2>
+        <p class="sk-sm sk-muted" style="margin: 0">Alle Personen werden sofort abgemeldet. Dafür brauchst du deinen zweiten Faktor.</p>
+        <div class="sk-field" style="max-width: 240px"><label class="sk-label" for="in-code">6-stelliger Code</label><input class="sk-input sk-num" id="in-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
+        <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{go_i1}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--danger" onClick="{{go_i3}}">Alle Sitzungen beenden</button></div>
+      </section>
+    </sc-if>
+    <sc-if value="{{i5}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-sheet" role="dialog" aria-labelledby="in-v" style="display: flex; flex-direction: column; gap: 14px; max-width: 860px; padding: clamp(12px, 4cqw, 20px)">
+        <h2 class="sk-h2" id="in-v">Meldung an die Datenschutzbehörde</h2>
+        <div class="sk-fieldrow">
+          <div class="sk-field"><label class="sk-label" for="in-a">An</label><select class="sk-input" id="in-a"><option selected>EDÖB (Datenschutzgesetz des Bundes)</option><option>Behörde des Kantons (öffentlicher Auftrag)</option></select></div>
+          <div class="sk-field"><label class="sk-label" for="in-l">Sprache</label><select class="sk-input" id="in-l"><option selected>Deutsch</option><option>Français</option><option>Italiano</option><option>English</option></select></div>
+        </div>
+        <div class="sk-field"><label class="sk-label" for="in-x">Text</label><textarea class="sk-input" id="in-x" style="min-height: 330px">Art der Verletzung: …
+Zeitpunkt und Dauer: 04.01.2027 bis 11.01.2027
+Betroffene Daten, Kategorien und ungefähre Zahl: …
+Betroffene Personen, Kategorien und ungefähre Zahl: …
+Folgen und Risiken für die Personen: …
+Getroffene und geplante Massnahmen: Alle Sitzungen und Schlüssel wurden am 11.01.2027 um 08:12 beendet. …
+Ansprechperson: Marc Bühler, datenschutz@example.ch</textarea><div class="sk-help">Fehlt noch eine Angabe, meldest du sie später nach.</div></div>
+        <div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Schulkern sendet diese Meldung nicht. Kopiere den Text in das Meldeportal oder in deinen Brief.</span></div>
+        <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{go_i4}}">Schliessen</button><button type="button" class="sk-btn sk-btn--primary">Text kopieren</button></div>
+      </section>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Alarm","options":["Alarm","Zweiter Faktor","Alle Sitzungen beendet","Protokolle exportiert","Vorlage bearbeiten"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1080}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: '' };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const V = {"Alarm": "i1", "Zweiter Faktor": "i2", "Alle Sitzungen beendet": "i3", "Protokolle exportiert": "i4", "Vorlage bearbeiten": "i5"};
+    const P = this.props.ansicht ?? 'Alarm';
+    if (this._p !== P) { this._p = P; this.state.view = P; }
+    const now = V[this.state.view] || 'i1';
+    const out = {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1080px'
+    };
+    Object.keys(V).forEach((label) => { out[V[label]] = V[label] === now; out['go_' + V[label]] = () => this.setState({ view: label }); });
+    out.open = ["i1", "i2"].includes(now);
+    out.after = ["i3", "i4", "i5"].includes(now);
+    out.exp = ["i4", "i5"].includes(now);
+    return out;
+  }
+}
+</script>
+</body>
+</html>

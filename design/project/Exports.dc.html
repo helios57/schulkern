@@ -22,7 +22,7 @@ a{color:inherit}
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
-    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><span class="sk-account-label">Ansicht</span><a href="Dashboard.dc.html" aria-current="true"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Schulleitung</a><a href="TeacherWeek.dc.html"><span style="width: 20px"></span>Lehrperson</a><span class="sk-account-sep" role="separator"></span><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <details class="sk-acct"><summary aria-label="Konto von {{pName}}"><span class="sk-avatar" aria-hidden="true">{{pIni}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{pName}}</strong><span class="sk-xs sk-muted">{{pRole}}</span></div><span class="sk-account-label">Ansicht</span><a href="Dashboard.dc.html" aria-current="true"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{pRole}}</a><a href="TeacherWeek.dc.html"><span style="width: 20px"></span>Lehrperson</a><span class="sk-account-sep" role="separator"></span><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
     <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
@@ -33,7 +33,7 @@ a{color:inherit}
     <a href="DaySheet.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Blockzeiten</a>
     <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
   </nav>
-  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></span></div>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{pIni}}</span><span><strong>{{pName}}</strong><span class="sk-xs sk-muted">{{pRole}}</span></span></div>
 
   <main class="sk-main">
     <div class="sk-pagehead">
@@ -206,6 +206,33 @@ a{color:inherit}
       </div>
     </div>
 
+    <div class="sk-cols">
+      <section class="sk-card" aria-labelledby="ex-t-mun" style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+        <div class="sk-cluster"><h2 class="sk-h3" id="ex-t-mun" style="flex: 1">Schülerlisten pro Wohngemeinde</h2><span class="sk-chip">PDF</span><span class="sk-chip">CSV</span></div>
+        <div class="sk-field"><label class="sk-label" for="ex-md">Stichtag</label><input class="sk-input" id="ex-md" type="text" autocomplete="off" value="01.09.2026" inputmode="numeric"><div class="sk-help">Name, Geburtsdatum, Klassenstufe und Adresse der Eltern</div></div>
+        <div class="sk-field"><label class="sk-label" for="ex-mt">Wohngemeinde</label><select class="sk-input" id="ex-mt"><option selected>Alle (6 Gemeinden)</option><option>Lernwil</option><option>Spielhausen</option><option>Thun</option></select></div>
+        <sc-if value="{{gMiss}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-banner" role="group"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px"><div><strong>Bei 2 Kindern fehlt die Wohngemeinde.</strong> Sie stehen auf einem eigenen Blatt «Wohngemeinde unbekannt».</div><ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column"><li><a href="PersonDetail.dc.html" class="sk-strong" style="display: inline-flex; align-items: center; min-height: 44px">Milan Kovac ergänzen</a></li><li><a href="PersonDetail.dc.html" class="sk-strong" style="display: inline-flex; align-items: center; min-height: 44px">Robin Portmann ergänzen</a></li></ul></div></div>
+          <div class="sk-actions"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Trotzdem exportieren</button></div>
+        </sc-if>
+        <sc-if value="{{gOk}}" hint-placeholder-val="{{ false }}"><div class="sk-actions"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Listen exportieren</button></div></sc-if>
+        <sc-if value="{{gDone}}" hint-placeholder-val="{{ false }}"><div class="sk-sm sk-strong" role="status">6 PDF und 6 CSV heruntergeladen, Stichtag 01.09.2026, 55 Kinder.</div></sc-if>
+      </section>
+      <section class="sk-card" aria-labelledby="ex-t-stat" style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+        <div class="sk-cluster"><h2 class="sk-h3" id="ex-t-stat" style="flex: 1">Schulstatistik</h2><span class="sk-chip">CSV</span></div>
+        <div class="sk-field"><label class="sk-label" for="ex-sd">Stichtag</label><input class="sk-input" id="ex-sd" type="text" autocomplete="off" value="15.09.2026" inputmode="numeric"><div class="sk-help">Kinder und Personal, die an diesem Tag eingeschrieben oder angestellt sind</div></div>
+        <div role="note" class="sk-sm sk-muted">Zwei Dateien: Kinder (mit AHV-Nummer, Nationalität, Erstsprache, Klasse, Lehrplan) und Personal. Lade sie nur auf ein Gerät der Schule.</div>
+        <sc-if value="{{sMiss}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-banner" role="group"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px"><div><strong>Bei 4 Kindern fehlen Angaben.</strong> Die Felder bleiben im Export leer.</div><ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column"><li><a href="PersonDetail.dc.html" class="sk-strong" style="display: inline-flex; align-items: center; min-height: 44px">Luca Bianchi: AHV-Nummer</a></li><li><a href="PersonDetail.dc.html" class="sk-strong" style="display: inline-flex; align-items: center; min-height: 44px">Milan Kovac: AHV-Nummer</a></li><li><a href="PersonDetail.dc.html" class="sk-strong" style="display: inline-flex; align-items: center; min-height: 44px">Robin Portmann: AHV-Nummer</a></li><li><a href="PersonDetail.dc.html" class="sk-strong" style="display: inline-flex; align-items: center; min-height: 44px">Nico Steffen: Nationalität</a></li></ul><div class="sk-field"><label class="sk-label" for="ex-sw">Begründung</label><textarea class="sk-input" id="ex-sw" style="min-height: 44px">Das Amt braucht die Datei heute, die Angaben folgen.</textarea></div></div></div>
+          <sc-if value="{{sAdm}}" hint-placeholder-val="{{ false }}"><div class="sk-actions"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Trotzdem exportieren</button></div></sc-if>
+          <sc-if value="{{sSec}}" hint-placeholder-val="{{ false }}"><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Über einen Export mit fehlenden Angaben entscheidet die Schulleitung. Karin Tobler wird informiert.</span></div><div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary">Anfrage senden</button></div></sc-if>
+        </sc-if>
+        <sc-if value="{{sSent}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Anfrage gesendet. Du kannst exportieren, sobald Karin Tobler sie angenommen hat.</span></div></sc-if>
+        <sc-if value="{{sOk}}" hint-placeholder-val="{{ false }}"><div class="sk-actions"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Statistik exportieren</button></div></sc-if>
+        <sc-if value="{{sDone}}" hint-placeholder-val="{{ false }}"><div class="sk-sm sk-strong" role="status">Kinder (55 Zeilen) und Personal (8 Zeilen) heruntergeladen, Stichtag 15.09.2026.</div></sc-if>
+      </section>
+    </div>
+    <sc-if value="{{adminOnly}}" hint-placeholder-val="{{ true }}">
     <section class="sk-card" aria-labelledby="ex-t-fin" style="display: flex; flex-direction: column; gap: 10px">
       <h2 class="sk-h3" id="ex-t-fin">Finanzberichte</h2>
       <p class="sk-help" style="margin: 0">Nur für die Schulleitung und nur zum Lesen: Zahlungen nach Standort und Stufe und der Jahresabschluss, mit CSV und PDF.</p>
@@ -214,6 +241,7 @@ a{color:inherit}
         <a class="sk-btn" href="YearEnd.dc.html">Jahresabschluss</a>
       </div>
     </section>
+    </sc-if>
 
     <section aria-labelledby="ex-t-hist" style="display: flex; flex-direction: column; gap: 8px">
       <h2 class="sk-h3" id="ex-t-hist">Verlauf</h2>
@@ -245,7 +273,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"mittagstisch":{"editor":"enum","default":"5 neue Positionen","options":["5 neue Positionen","0 neue Positionen"],"section":"Board state"},"kalender":{"editor":"enum","default":"Lehrpersonen","options":["Lehrpersonen","Kind mit neuem Link"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1840}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"mittagstisch":{"editor":"enum","default":"5 neue Positionen","options":["5 neue Positionen","0 neue Positionen"],"section":"Board state"},"kalender":{"editor":"enum","default":"Lehrpersonen","options":["Lehrpersonen","Kind mit neuem Link"],"section":"Board state"},"listen":{"editor":"enum","default":"ansehen","options":["ansehen","Gemeinde fehlt","Statistik: Angaben fehlen","Sekretariat: Angaben fehlen","Sekretariat: Anfrage gesendet","Exportiert"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2240}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -371,7 +399,18 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1800px',
+      gOk: ['ansehen', 'Statistik: Angaben fehlen', 'Sekretariat: Angaben fehlen', 'Sekretariat: Anfrage gesendet', 'Exportiert'].includes(this.props.listen ?? 'ansehen'),
+      gMiss: ['Gemeinde fehlt'].includes(this.props.listen ?? 'ansehen'),
+      sOk: ['ansehen', 'Gemeinde fehlt', 'Exportiert'].includes(this.props.listen ?? 'ansehen'),
+      sMiss: ['Statistik: Angaben fehlen', 'Sekretariat: Angaben fehlen'].includes(this.props.listen ?? 'ansehen'),
+      sAdm: ['Statistik: Angaben fehlen'].includes(this.props.listen ?? 'ansehen'),
+      sSec: ['Sekretariat: Angaben fehlen'].includes(this.props.listen ?? 'ansehen'),
+      sSent: ['Sekretariat: Anfrage gesendet'].includes(this.props.listen ?? 'ansehen'),
+      gDone: ['Exportiert'].includes(this.props.listen ?? 'ansehen'),
+      sDone: ['Exportiert'].includes(this.props.listen ?? 'ansehen'),
+      adminOnly: ['ansehen', 'Gemeinde fehlt', 'Statistik: Angaben fehlen', 'Exportiert'].includes(this.props.listen ?? 'ansehen'),
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 2200px',
+      pName: (this.props.listen ?? '').startsWith('Sekretariat') ? 'Andrea Brunner' : 'Karin Tobler', pIni: (this.props.listen ?? '').startsWith('Sekretariat') ? 'AB' : 'KT', pRole: (this.props.listen ?? '').startsWith('Sekretariat') ? 'Sekretariat' : 'Schulleitung',
       note: st.note,
       hasNoteEnr: !!st.note && st.noteAt === 'enr', hasNotePart: !!st.note && st.noteAt === 'part', hasNoteTarget: !!st.note && st.noteAt === 'target',
       epoch: st.epoch,

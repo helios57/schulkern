@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Datenschutz: Gesuche, Aufbewahrung, Verzeichnis</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Marc Bühler"><span class="sk-avatar" aria-hidden="true">MB</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Marc Bühler</strong><span class="sk-xs sk-muted">Datenschutz</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Privacy.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg>Gesuche</a>
+    <a href="HealthAccessLog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Zugriffe</a>
+    <a href="AuditTrail.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5"/></svg>Protokoll</a>
+    <a href="Incident.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Vorfall</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">MB</span><span><strong>Marc Bühler</strong><span class="sk-xs sk-muted">Datenschutz</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <h1 class="sk-h1">Datenschutz</h1>
+      </div>
+      <sc-if value="{{reg}}" hint-placeholder-val="{{ false }}"><div class="sk-actions"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>CSV</button><a class="sk-btn sk-btn--primary" href="ProcessingRegisterPdf.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF (A4 hoch)</a></div></sc-if>
+    </header>
+    <nav class="sk-tabs" aria-label="Bereich Datenschutz">
+      <a class="sk-btn sk-btn--ghost" href="#gesuche" aria-current="{{tReq}}" onClick="{{go_d1}}">Gesuche</a>
+      <a class="sk-btn sk-btn--ghost" href="#aufbewahrung" aria-current="{{tRet}}" onClick="{{go_r1}}">Aufbewahrung</a>
+      <a class="sk-btn sk-btn--ghost" href="#verzeichnis" aria-current="{{tReg}}" onClick="{{go_v1}}">Verzeichnis</a>
+    </nav>
+
+    <sc-if value="{{d1}}" hint-placeholder-val="{{ true }}">
+      <section class="sk-vstack" style="max-width: 860px" aria-labelledby="dp-open">
+        <div class="sk-cluster"><h2 class="sk-h3" id="dp-open" style="flex: 1 1 200px">Offene Gesuche</h2><span class="sk-xs sk-muted" style="display: inline-flex; align-items: center; gap: 6px"><span class="sk-live"></span>Live</span></div>
+        <ul class="sk-list">
+          <a href="#g1" onClick="{{go_d3}}"><span class="sk-list-main"><span class="sk-list-title">Anna Graf</span><span class="sk-list-meta sk-num">Auskunft · eingegangen 12.12.2026</span></span><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Tag 30 von 30</span></a>
+          <a href="#g2" onClick="{{go_d2}}"><span class="sk-list-main"><span class="sk-list-title">Reto Wyss</span><span class="sk-list-meta sk-num">Auskunft · eingegangen 17.12.2026</span></span><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Tag 25 von 30</span></a>
+          <a href="#g3" onClick="{{go_d5}}"><span class="sk-list-main"><span class="sk-list-title">Mirjam Keller</span><span class="sk-list-meta sk-num">Berichtigung und Löschung · eingegangen 08.01.2027</span></span><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Tag 3 von 30</span></a>
+        </ul>
+        <p class="sk-help" style="margin: 0">Gelb ab 25 Tagen, rot ab 30 Tagen. Das Gesetz verlangt eine Auskunft innert 30 Tagen. Reicht das nicht, teilst du die neue Frist mit.</p>
+      </section>
+      <section class="sk-vstack" style="max-width: 860px" aria-labelledby="dp-done">
+        <h2 class="sk-h3" id="dp-done">Erledigt</h2>
+        <ul class="sk-list"><li><span class="sk-list-main"><span class="sk-list-title">Carla Bianchi</span><span class="sk-list-meta sk-num">Auskunft · freigegeben am 14.12.2026 nach 6 Tagen</span></span><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Erledigt</span></li></ul>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{ausk}}" hint-placeholder-val="{{ false }}">
+      <button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start" onClick="{{go_d1}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Alle Gesuche</button>
+      <section class="sk-sheet" style="display: flex; flex-direction: column; gap: 16px; padding: clamp(12px, 4cqw, 20px); max-width: 860px" aria-labelledby="dp-a">
+        <div class="sk-cluster"><h2 class="sk-h2" id="dp-a" style="flex: 1 1 200px">Auskunft für {{who}}</h2><sc-if value="{{d2}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Tag 25 von 30</span></sc-if><sc-if value="{{d3}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Tag 30 von 30</span></sc-if><sc-if value="{{d4}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Freigegeben</span></sc-if></div>
+        <sc-if value="{{aopen}}" hint-placeholder-val="{{ false }}">
+          <dl class="sk-kv"><dt>Umfang</dt><dd>{{scope}}</dd><dt>Identität</dt><dd>Im eigenen Konto angefordert</dd></dl>
+          <section class="sk-vstack" aria-labelledby="dp-c" style="gap: 8px">
+            <h3 class="sk-h3" id="dp-c">Das steht drin</h3>
+            <ul class="sk-list"><sc-for list="{{parts}}" as="x" hint-placeholder-count="7"><li style="min-height: 44px"><span class="sk-list-main"><span class="sk-list-title">{{x.t}}</span></span><span class="sk-sm sk-muted sk-num">{{x.n}}</span></li></sc-for></ul>
+          </section>
+          <div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span style="flex: 1; min-width: 0">Nicht enthalten: Daten anderer Kinder; Adresse, Kontakt und Rechnungen von {{other}}.</span></div>
+        </sc-if>
+        <sc-if value="{{d2}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Reto Wyss wird informiert und kann die Auskunft herunterladen.</span></div>
+          <div class="sk-actions" style="justify-content: flex-end"><a class="sk-btn" href="DataExportPdf.dc.html">Vorschau</a><button type="button" class="sk-btn" onClick="{{go_d3}}">Neue Frist mitteilen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_d4}}">Freigeben</button></div>
+        </sc-if>
+        <sc-if value="{{d3}}" hint-placeholder-val="{{ false }}">
+          <section class="sk-card" style="display: flex; flex-direction: column; gap: 14px; border-color: var(--sk-warn)" aria-labelledby="dp-f">
+            <h3 class="sk-h3" id="dp-f">Neue Frist mitteilen</h3>
+            <p class="sk-sm" style="margin: 0">Reichen 30 Tage nicht, muss die Person bis heute erfahren, bis wann die Auskunft kommt.</p>
+            <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="dp-until">Auskunft bis</label><input class="sk-input" id="dp-until" type="text" autocomplete="off" value="25.01.2027" inputmode="numeric"></div></div>
+            <div class="sk-field"><label class="sk-label" for="dp-why">Begründung für Anna Graf</label><textarea class="sk-input" id="dp-why" style="min-height: 64px">Wir prüfen noch drei ältere Dokumente aus dem Archiv.</textarea></div>
+            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Anna Graf wird mit der neuen Frist und der Begründung informiert.</span></div>
+            <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{go_d1}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_d1}}">Frist mitteilen</button></div>
+          </section>
+        </sc-if>
+        <sc-if value="{{d4}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Freigegeben am 11.01.2027 um 08:40. Reto Wyss wurde informiert.</span></div>
+          <dl class="sk-kv"><dt>Dateien</dt><dd>Zusammenfassung als PDF, Daten als JSON, 11 Dokumente</dd><dt>Herunterladbar</dt><dd class="sk-num">bis 10.02.2027</dd><dt>Heruntergeladen</dt><dd>noch nicht</dd></dl>
+        </sc-if>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{ber}}" hint-placeholder-val="{{ false }}">
+      <button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start" onClick="{{go_d1}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Alle Gesuche</button>
+      <section class="sk-sheet" style="display: flex; flex-direction: column; gap: 16px; padding: clamp(12px, 4cqw, 20px); max-width: 860px" aria-labelledby="dp-b">
+        <div class="sk-cluster"><h2 class="sk-h2" id="dp-b" style="flex: 1 1 200px">Gesuch von Mirjam Keller</h2><sc-if value="{{d5}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Tag 3 von 30</span></sc-if><sc-if value="{{d6}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Beantwortet am 11.01.2027</span></sc-if></div>
+        <p class="sk-sm sk-muted sk-num" style="margin: 0">Für Leo Keller · eingegangen 08.01.2027, 20:05</p>
+        <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+          <li class="sk-card sk-vstack" style="gap: 8px"><div class="sk-cluster"><span class="sk-strong" style="flex: 1 1 200px">Zweiten Vornamen berichtigen</span><sc-if value="{{d6}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Berichtigt</span></sc-if></div><dl class="sk-kv"><dt>Heute</dt><dd>Matheo</dd><dt>Richtig</dt><dd class="sk-strong">Matteo</dd></dl><sc-if value="{{d5}}" hint-placeholder-val="{{ false }}"><div class="sk-seg" role="group" aria-label="Entscheid zum Vornamen" style="align-self: flex-start"><button type="button" aria-pressed="true">Berichtigen</button><button type="button" aria-pressed="false">Ablehnen</button></div><p class="sk-help" style="margin: 0">Wird als lokale Korrektur gespeichert und bleibt beim nächsten Import erhalten.</p></sc-if></li>
+          <li class="sk-card sk-vstack" style="gap: 8px"><div class="sk-cluster"><span class="sk-strong" style="flex: 1 1 200px">Foto vom Ausflug löschen</span><sc-if value="{{d6}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gelöscht</span></sc-if></div><p class="sk-sm sk-num" style="margin: 0">Waldmorgen vom 24.09.2026, 1 Bild</p><sc-if value="{{d5}}" hint-placeholder-val="{{ false }}"><div class="sk-seg" role="group" aria-label="Entscheid zum Foto" style="align-self: flex-start"><button type="button" aria-pressed="true">Löschen</button><button type="button" aria-pressed="false">Ablehnen</button></div></sc-if></li>
+          <li class="sk-card sk-vstack" style="gap: 8px"><div class="sk-cluster"><span class="sk-strong" style="flex: 1 1 200px">Absenznotiz löschen</span><sc-if value="{{d6}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gelöscht</span></sc-if></div><p class="sk-sm sk-num" style="margin: 0">Notiz zur Absenz vom 14.01.2025</p><sc-if value="{{d5}}" hint-placeholder-val="{{ false }}"><div class="sk-seg" role="group" aria-label="Entscheid zur Absenznotiz" style="align-self: flex-start"><button type="button" aria-pressed="true">Löschen</button><button type="button" aria-pressed="false">Ablehnen</button></div></sc-if></li>
+        </ol>
+        <div class="sk-banner" role="group"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px"><div><strong>18 abgeschlossene Rechnungen nennen Leo.</strong> Belege der Buchführung bleiben 10 Jahre. Sie werden gesperrt, nicht gelöscht.</div></div></div>
+        <sc-if value="{{d5}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-field"><label class="sk-label" for="dp-ans">Antwort an Mirjam Keller</label><textarea class="sk-input" id="dp-ans">Der zweite Vorname ist berichtigt, Foto und Absenznotiz sind gelöscht. Abgeschlossene Rechnungen mit Leos Namen müssen wir 10 Jahre aufbewahren. Sie sind gesperrt und werden danach gelöscht.</textarea><div class="sk-help">Eine Ablehnung braucht hier ihre Begründung.</div></div>
+          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Mirjam Keller wird informiert.</span></div>
+          <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_d6}}">Ausführen und antworten</button></div>
+        </sc-if>
+        <sc-if value="{{d6}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Ausgeführt und beantwortet von Marc Bühler. Das Protokoll hält fest, welche Felder betroffen waren, ohne die gelöschten Inhalte.</span></div></sc-if>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{r1}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-vstack" aria-labelledby="dp-r">
+        <div class="sk-cluster"><h2 class="sk-h3 sk-num" id="dp-r" style="flex: 1 1 200px">Letzter Lauf: 01.08.2028, 03:00</h2><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Vollständig</span></div>
+        <table class="sk-table sk-table--cards">
+          <thead><tr><th scope="col">Daten</th><th scope="col">Kategorie</th><th scope="col">Ergebnis</th><th scope="col" style="text-align: right">Anzahl</th></tr></thead>
+          <tbody><sc-for list="{{runs}}" as="x" hint-placeholder-count="6"><tr><td>{{x.t}}</td><td data-label="Kategorie">{{x.k}}</td><td data-label="Ergebnis">{{x.a}}</td><td data-label="Anzahl" class="sk-num" style="text-align: right">{{x.n}}</td></tr></sc-for></tbody>
+        </table>
+        <p class="sk-help" style="margin: 0">Der Bericht nennt keine Namen. Die Fristen legt die Schulleitung in den Einstellungen fest.</p>
+      </section>
+      <section class="sk-vstack" aria-labelledby="dp-old">
+        <h2 class="sk-h3" id="dp-old">Frühere Läufe</h2>
+        <ul class="sk-list"><a href="#lauf1"><span class="sk-list-main"><span class="sk-list-title sk-num">31.07.2028, 03:00</span><span class="sk-list-meta sk-num">Nichts abgelaufen</span></span><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Vollständig</span></a><a href="#lauf2"><span class="sk-list-main"><span class="sk-list-title sk-num">30.07.2028, 03:00</span><span class="sk-list-meta sk-num">2 gelöscht · unterbrochen, am nächsten Tag fortgesetzt</span></span><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Unterbrochen</span></a></ul>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{reg}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-vstack" aria-labelledby="dp-v">
+        <h2 class="sk-h3" id="dp-v">Verzeichnis der Bearbeitungstätigkeiten</h2>
+        <p class="sk-sm sk-muted" style="margin: 0">Vorausgefüllt aus den eingeschalteten Funktionen und den Aufbewahrungsfristen. Ergänze, was nur die Schule weiss.</p>
+        <table class="sk-table sk-table--cards">
+          <thead><tr><th scope="col">Daten</th><th scope="col">Zweck</th><th scope="col">Aufbewahrung</th><th scope="col">Auftragsbearbeiter</th><th scope="col"><span class="sk-vh">Aktion</span></th></tr></thead>
+          <tbody><sc-for list="{{cats}}" as="x" hint-placeholder-count="6"><tr><td>{{x.t}}</td><td data-label="Zweck">{{x.p}}</td><td data-label="Aufbewahrung">{{x.r}}</td><td data-label="Auftragsbearbeiter">{{x.q}}</td><td style="text-align: right"><button type="button" class="sk-btn" onClick="{{go_v2}}">Bearbeiten</button></td></tr></sc-for></tbody>
+        </table>
+      </section>
+      <sc-if value="{{v2}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-sheet" role="dialog" style="display: flex; flex-direction: column; gap: 14px; max-width: 640px" aria-labelledby="dp-e">
+          <h2 class="sk-h2" id="dp-e">Betrieb: Absenzen, Buchungen, Nachrichten</h2>
+          <div class="sk-field"><label class="sk-label" for="dp-p">Zweck</label><textarea class="sk-input" id="dp-p" style="min-height: 64px">Tagesbetrieb organisieren</textarea></div>
+          <div class="sk-field"><label class="sk-label" for="dp-q">Auftragsbearbeiter und Empfänger</label><textarea class="sk-input" id="dp-q" style="min-height: 64px">Hosting und E-Mail-Versand in der Schweiz</textarea></div>
+          <div class="sk-field"><label class="sk-label" for="dp-s">Sicherheitsmassnahmen (freiwillig)</label><textarea class="sk-input" id="dp-s" style="min-height: 64px"></textarea></div>
+          <p class="sk-help" style="margin: 0">Die Aufbewahrung kommt aus den Einstellungen: 1 Jahr nach dem Schuljahr.</p>
+          <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{go_v1}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_v1}}">Speichern</button></div>
+        </section>
+      </sc-if>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Gesuche: Übersicht","options":["Gesuche: Übersicht","Auskunft: prüfen","Auskunft: neue Frist mitteilen","Auskunft: freigegeben","Berichtigung und Löschung: entscheiden","Berichtigung und Löschung: beantwortet","Aufbewahrung: Bericht","Verzeichnis","Verzeichnis: Eintrag bearbeiten"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1160}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: '' };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const V = {"Gesuche: Übersicht": "d1", "Auskunft: prüfen": "d2", "Auskunft: neue Frist mitteilen": "d3", "Auskunft: freigegeben": "d4", "Berichtigung und Löschung: entscheiden": "d5", "Berichtigung und Löschung: beantwortet": "d6", "Aufbewahrung: Bericht": "r1", "Verzeichnis": "v1", "Verzeichnis: Eintrag bearbeiten": "v2"};
+    const P = this.props.ansicht ?? 'Gesuche: Übersicht';
+    if (this._p !== P) { this._p = P; this.state.view = P; }
+    const now = V[this.state.view] || 'd1';
+    const out = {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1160px',
+      parts: [
+        {"t": "Stammdaten und Familie", "n": "2 Personen"},
+        {"t": "Einwilligungen", "n": "3 Einträge"},
+        {"t": "Epochenpläne und Abschlüsse", "n": "3 Pläne"},
+        {"t": "Lernberichte und Dokumente", "n": "11 Dateien"},
+        {"t": "Absenzen und Buchungen", "n": "41 Einträge"},
+        {"t": "Rechnungen und Zahlungen", "n": "12 Belege"},
+        {"t": "Nachrichten und Mitteilungen", "n": "118 Einträge"}
+      ],
+      runs: [
+        {"t": "Absenznotizen", "k": "Betrieb", "a": "Gelöscht", "n": "14"},
+        {"t": "Nachrichten und Mitteilungen", "k": "Betrieb", "a": "Gelöscht", "n": "212"},
+        {"t": "Anwesenheit", "k": "Betrieb", "a": "Anonymisiert", "n": "186"},
+        {"t": "Abgelaufene Dokumente", "k": "Betrieb", "a": "Gelöscht", "n": "6"},
+        {"t": "Verwaiste Dateien", "k": "Technik", "a": "Gelöscht", "n": "3"},
+        {"t": "Rechnungen und Belege", "k": "Finanzen", "a": "Gesperrt bis 31.12.2037", "n": "12"}
+      ],
+      cats: [
+        {"t": "Stammdaten und Familien", "p": "Vertrag und Schulbetrieb führen", "r": "10 Jahre nach dem Austritt", "q": "Hosting in der Schweiz"},
+        {"t": "Unterricht und Abschlüsse", "p": "Laufbahn und Lernberichte dokumentieren", "r": "10 Jahre nach dem Austritt", "q": "Hosting in der Schweiz"},
+        {"t": "Betrieb: Absenzen, Buchungen, Nachrichten", "p": "Tagesbetrieb organisieren", "r": "1 Jahr nach dem Schuljahr", "q": "Hosting und E-Mail-Versand in der Schweiz"},
+        {"t": "Gesundheitsangaben", "p": "Kinder im Notfall schützen, nur mit Einwilligung", "r": "bis zum Widerruf, höchstens 1 Jahr nach dem Austritt", "q": "Hosting in der Schweiz"},
+        {"t": "Rechnungen und Belege", "p": "Buchführungspflicht erfüllen", "r": "10 Jahre nach dem Geschäftsjahr", "q": "Hosting in der Schweiz, Treuhand"},
+        {"t": "Microsoft 365, ab OS 7", "p": "Gruppenarbeit in Modulen, nur mit Einwilligung", "r": "bis zum Austritt oder Widerruf", "q": "Microsoft, EU und EFTA"}
+      ]
+    };
+    Object.keys(V).forEach((label) => { out[V[label]] = V[label] === now; out['go_' + V[label]] = () => this.setState({ view: label }); });
+    out.ausk = ["d2", "d3", "d4"].includes(now);
+    out.ber = ["d5", "d6"].includes(now);
+    out.reg = ["v1", "v2"].includes(now);
+    out.aopen = ["d2", "d3"].includes(now);
+    out.tReq = ({"d1": "page", "d2": "page", "d3": "page", "d4": "page", "d5": "page", "d6": "page", "*": "false"})[now] ?? "false";
+    out.tRet = ({"r1": "page", "*": "false"})[now] ?? "false";
+    out.tReg = ({"v1": "page", "v2": "page", "*": "false"})[now] ?? "false";
+    out.who = ({"d3": "Anna Graf", "*": "Reto Wyss"})[now] ?? "Reto Wyss";
+    out.scope = ({"d3": "Eigene Daten und die Daten von Lina", "*": "Eigene Daten und die Daten von Mael"})[now] ?? "Eigene Daten und die Daten von Mael";
+    out.other = ({"d3": "Daniel Graf", "*": "Sandra Wyss"})[now] ?? "Sandra Wyss";
+    return out;
+  }
+}
+</script>
+</body>
+</html>

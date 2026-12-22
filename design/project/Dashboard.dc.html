@@ -37,12 +37,15 @@ a{color:inherit}
   <main class="sk-main">
     <header class="sk-pagehead">
       <div>
-        <div class="sk-over">Mittwoch, 07.10.2026</div>
+        <div class="sk-over">{{today}}</div>
         <h1 class="sk-h1">Übersicht</h1>
       </div>
       <span class="sk-xs sk-muted" style="display: inline-flex; align-items: center; gap: 6px; min-height: 24px"><span class="sk-live"></span>Live</span>
     </header>
 
+    <sc-if value="{{tDisk}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-banner" role="group" style="border-color: var(--sk-danger); background: var(--sk-danger-soft)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px"><div><strong>Der Speicher ist fast voll: 91 % belegt.</strong> Dateien lassen sich noch hochladen. Der Betrieb hat eine E-Mail erhalten und schafft Platz.</div></div></div>
+    </sc-if>
     <div class="sk-cols">
 
       <div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
@@ -88,6 +91,17 @@ a{color:inherit}
             </a>
           </li>
           </sc-for>
+          <sc-if value="{{tFam}}" hint-placeholder-val="{{ false }}">
+          <li><a class="sk-row" href="Withdrawal.dc.html" style="padding: 10px 12px; text-decoration: none"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-primary-text)"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">1 Austritt zu bestätigen</span><span class="sk-xs sk-muted sk-num" style="display: block">Nora Keller · letzter Schultag 12.02.2027 · beantragt am 14.01.2027</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+          <li><div class="sk-row" style="flex-wrap: wrap; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-primary-text)"><path d="M12 21c4-5 7-8 7-12a7 7 0 0 0-14 0c0 4 3 7 7 12zM12 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span style="flex: 1 1 200px; min-width: 0"><span class="sk-strong" style="display: block">Haltestelle prüfen: Mael Wyss</span><span class="sk-xs sk-muted sk-num" style="display: block">Neue Adresse von Sandra Wyss ab 01.03.2027: Seestrasse 3, 3700 Spiez</span></span><button type="button" class="sk-btn">Erledigt</button></div></li>
+          </sc-if>
+          <sc-if value="{{tRe}}" hint-placeholder-val="{{ false }}">
+          <li><a class="sk-row" href="ReEnrollment.dc.html" style="padding: 10px 12px; text-decoration: none"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-warn)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">3 Haushalte ohne Antwort zur Wiedereinschreibung</span><span class="sk-xs sk-muted sk-num" style="display: block">Ursula Aebi, Carla Bianchi, Stefan Bucher · Frist war der 30.04.2027</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+          </sc-if>
+          <sc-if value="{{tRo}}" hint-placeholder-val="{{ false }}">
+          <li><a class="sk-row" href="Rollover.dc.html" style="padding: 10px 12px; text-decoration: none"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-warn)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">2 Kinder sind nicht im neuen Schuljahr</span><span class="sk-xs sk-muted" style="display: block">Finn Gerber, Lara Wenger · Vertrag verlängern oder austreten lassen</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+          </sc-if>
+<sc-if value="{{tOld}}" hint-placeholder-val="{{ true }}">
           <li>
             <a class="sk-row" href="Enrolments.dc.html" style="padding: 10px 12px; text-decoration: none">
               <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-primary-text)"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
@@ -140,6 +154,7 @@ a{color:inherit}
               <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
             </a>
           </li>
+</sc-if>
         </ul>
       </section>
 
@@ -154,6 +169,7 @@ a{color:inherit}
       </section>
       </div>
 
+<sc-if value="{{tOld}}" hint-placeholder-val="{{ true }}">
       <aside style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
         <section class="sk-card" aria-labelledby="db-epoch" style="display: flex; flex-direction: column; gap: 12px">
           <div style="display: flex; flex-direction: column; gap: 6px">
@@ -201,8 +217,10 @@ a{color:inherit}
           <p class="sk-xs sk-muted" style="margin: 0">Epoche 1 (17.08.–09.10.2026) ist in der Abschlusswoche.</p>
         </section>
       </aside>
+</sc-if>
     </div>
 
+<sc-if value="{{tOld}}" hint-placeholder-val="{{ true }}">
     <section aria-labelledby="db-audit" style="display: flex; flex-direction: column; gap: 10px">
       <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
         <h2 class="sk-h3" id="db-audit" style="flex: 1 1 200px">Letzte Einträge im Protokoll</h2>
@@ -229,11 +247,12 @@ a{color:inherit}
         </tbody>
       </table>
     </section>
+</sc-if>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"aufgaben":{"editor":"enum","default":"Normal","options":["Normal","Halbtage, Wiederherstellung, Gesundheit"],"section":"Board state"},"alltag":{"editor":"enum","default":"aus","options":["aus","Präsenzkontrolle fehlt","Kind vermisst","Abholung bewilligen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1180}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"aufgaben":{"editor":"enum","default":"Einschreibung","options":["Einschreibung","Halbtage, Wiederherstellung, Gesundheit","Familienänderungen","Nach der Wiedereinschreibung","Nach dem Schuljahreswechsel","Speicher fast voll"],"section":"Board state"},"alltag":{"editor":"enum","default":"aus","options":["aus","Präsenzkontrolle fehlt","Kind vermisst","Abholung bewilligen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1180}}'>
 class Component extends DCLogic {
   renderVals() {
     const mode = this.props.scheme ?? 'light';
@@ -249,9 +268,15 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
+      tFam: ['Familienänderungen'].includes(this.props.aufgaben ?? 'Einschreibung'),
+      tRe: ['Nach der Wiedereinschreibung'].includes(this.props.aufgaben ?? 'Einschreibung'),
+      tRo: ['Nach dem Schuljahreswechsel'].includes(this.props.aufgaben ?? 'Einschreibung'),
+      tDisk: ['Speicher fast voll'].includes(this.props.aufgaben ?? 'Einschreibung'),
+      tOld: ['Einschreibung', 'Halbtage, Wiederherstellung, Gesundheit', 'Speicher fast voll'].includes(this.props.aufgaben ?? 'Einschreibung'),
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1180px',
       more: this.props.aufgaben === 'Halbtage, Wiederherstellung, Gesundheit',
       urgent: u ? [{ what: u[0], text: u[1], href: u[2] }] : [],
+      today: { 'Familienänderungen': 'Freitag, 15.01.2027', 'Nach der Wiedereinschreibung': 'Montag, 03.05.2027', 'Nach dem Schuljahreswechsel': 'Montag, 14.06.2027' }[this.props.aufgaben] ?? 'Mittwoch, 07.10.2026',
       audit: [
         au('Leo Keller in «Werken» eingeschrieben (in Vertretung)', 'Lukas Meier', '07.10.2026, 08:02'),
         au('Coach von Emma Vogel geändert: Daniel Ryser → Petra Lang', 'Karin Tobler', '06.10.2026, 16:40'),

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Datenschutzhinweis</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="{{appCls}}">
+
+  <sc-if value="{{adm}}" hint-placeholder-val="{{ false }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></span></div>
+  </sc-if>
+
+  <main class="sk-main">
+    <sc-if value="{{gate}}" hint-placeholder-val="{{ true }}">
+      <section class="sk-sheet" style="width: 100%; max-width: 640px; margin: auto; display: flex; flex-direction: column; gap: 16px; padding: clamp(16px, 4cqw, 24px)" aria-labelledby="pn-t">
+        <div class="sk-cluster"><div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div><span class="sk-sm sk-strong" style="flex: 1">Spiel-Schule</span><span class="sk-sm sk-muted">Mirjam Keller</span></div>
+        <h1 class="sk-h1" id="pn-t">{{head}}</h1>
+        <p style="margin: 0">{{lead}}</p>
+        <sc-if value="{{news}}" hint-placeholder-val="{{ true }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0"><strong style="display: block">Neu in Version 3, 11.01.2027</strong>E-Mails der Schule verschickt ein neuer Anbieter in der Schweiz.</span></div></sc-if>
+        <div tabindex="0" role="region" aria-label="Datenschutzhinweis, ganzer Text" style="max-height: 300px; overflow: auto; padding: 14px; border: 1px solid var(--sk-border); border-radius: var(--sk-r); background: var(--sk-sunken)" class="sk-sm">
+          <p style="margin: 0 0 10px"><strong>Wer ist verantwortlich?</strong><br>Spiel-Schule, Schulweg 1, 3000 Spielhausen. Datenschutz: Marc Bühler, datenschutz@example.ch</p>
+          <p style="margin: 0 0 10px"><strong>Wozu brauchen wir Daten?</strong><br>Für Unterricht, Lernberichte, Absenzen, Buchungen, Rechnungen und die Sicherheit der Kinder.</p>
+          <p style="margin: 0 0 10px"><strong>Wer bekommt Daten?</strong><br>Das Hosting und der E-Mail-Versand in der Schweiz. Microsoft 365 nur ab OS 7 und nur mit Einwilligung; diese Daten liegen in der EU und der EFTA.</p>
+          <p style="margin: 0 0 10px"><strong>Wie lange?</strong><br>Nachrichten und Absenzen 1 Jahr nach dem Schuljahr, Lernberichte 10 Jahre nach dem Austritt, Rechnungen 10 Jahre.</p>
+          <p style="margin: 0"><strong>Deine Rechte</strong><br>Auskunft, Berichtigung und Löschung verlangst du im Konto unter Datenschutz.</p>
+        </div>
+        <p class="sk-sm sk-muted" style="margin: 0">Du bestätigst nur, dass du den Hinweis gesehen hast. Eine Einwilligung ist das nicht.</p>
+        <div class="sk-actions" style="justify-content: flex-end"><a class="sk-btn" href="Login.dc.html">Abmelden</a><button type="button" class="sk-btn sk-btn--primary">Gelesen, weiter</button></div>
+      </section>
+    </sc-if>
+    <sc-if value="{{adm}}" hint-placeholder-val="{{ false }}">
+      <header class="sk-pagehead">
+        <div>
+          <a href="SettingsSchool.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Einstellungen</a>
+          <h1 class="sk-h1">Datenschutzhinweis</h1>
+        </div>
+        <sc-if value="{{vers}}" hint-placeholder-val="{{ false }}"><div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_a2}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neue Version</button></div></sc-if>
+      </header>
+      <sc-if value="{{a3}}" hint-placeholder-val="{{ false }}"><div style="max-width: 820px"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Version 3 ist veröffentlicht. Wer angemeldet ist, bestätigt sie jetzt, alle anderen beim nächsten Anmelden.</span></div></div></sc-if>
+      <sc-if value="{{vers}}" hint-placeholder-val="{{ false }}">
+        <ul class="sk-list" style="max-width: 820px" aria-label="Versionen">
+          <sc-if value="{{a3}}" hint-placeholder-val="{{ false }}"><a href="#v3"><span class="sk-list-main"><span class="sk-list-title">Version 3</span><span class="sk-list-meta sk-num">11.01.2027 · Karin Tobler · 4 von 126 bestätigt</span></span><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gilt</span></a></sc-if>
+          <a href="#v2"><span class="sk-list-main"><span class="sk-list-title">Version 2</span><span class="sk-list-meta sk-num">17.08.2026 · Karin Tobler · 124 von 126 bestätigt</span></span><sc-if value="{{a1}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gilt</span></sc-if><sc-if value="{{a3}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Abgelöst</span></sc-if></a>
+          <a href="#v1"><span class="sk-list-main"><span class="sk-list-title">Version 1</span><span class="sk-list-meta sk-num">01.06.2026 · Karin Tobler · 98 bestätigt</span></span><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Abgelöst</span></a>
+        </ul>
+        <p class="sk-help" style="margin: 0">Zu jeder Person ist gespeichert, welche Version sie wann bestätigt hat.</p>
+      </sc-if>
+      <sc-if value="{{a2}}" hint-placeholder-val="{{ false }}">
+        <form class="sk-form" style="max-width: 760px">
+          <div class="sk-seg" role="group" aria-label="Sprache"><button type="button" aria-pressed="true">Deutsch</button><button type="button" aria-pressed="false">Français</button><button type="button" aria-pressed="false">Italiano</button><button type="button" aria-pressed="false">English</button></div>
+          <div class="sk-field"><label class="sk-label" for="pn-new">Was ist neu?</label><textarea class="sk-input" id="pn-new" style="min-height: 64px">E-Mails der Schule verschickt ein neuer Anbieter in der Schweiz.</textarea><div class="sk-help">Steht zuoberst, wenn die Personen den Hinweis bestätigen.</div></div>
+          <div class="sk-field"><label class="sk-label" for="pn-txt">Hinweis auf Deutsch</label><textarea class="sk-input" id="pn-txt" style="min-height: 260px">Wer ist verantwortlich?
+Spiel-Schule, Schulweg 1, 3000 Spielhausen. Datenschutz: Marc Bühler, datenschutz@example.ch
+
+Wozu brauchen wir Daten?
+Für Unterricht, Lernberichte, Absenzen, Buchungen, Rechnungen und die Sicherheit der Kinder.
+
+Wer bekommt Daten?
+Das Hosting und der E-Mail-Versand in der Schweiz. Microsoft 365 nur ab OS 7 und nur mit Einwilligung; diese Daten liegen in der EU und der EFTA.</textarea></div>
+          <div class="sk-banner" role="group"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px"><div>Der Hinweis auf Italiano fehlt noch. Wer Italiano gewählt hat, liest den Text auf Deutsch.</div></div></div>
+          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>126 Personen bestätigen die neue Version, bevor sie weiterarbeiten.</span></div>
+          <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{go_a1}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_a3}}">Veröffentlichen</button></div>
+        </form>
+      </sc-if>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Anmelden: neue Version","options":["Anmelden: neue Version","Anmelden: erstes Mal","Offene Sitzung","Schulleitung: Versionen","Schulleitung: neue Version","Schulleitung: veröffentlicht"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1060}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: '' };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const V = {"Anmelden: neue Version": "n1", "Anmelden: erstes Mal": "n2", "Offene Sitzung": "n3", "Schulleitung: Versionen": "a1", "Schulleitung: neue Version": "a2", "Schulleitung: veröffentlicht": "a3"};
+    const P = this.props.ansicht ?? 'Anmelden: neue Version';
+    if (this._p !== P) { this._p = P; this.state.view = P; }
+    const now = V[this.state.view] || 'n1';
+    const out = {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1060px'
+    };
+    Object.keys(V).forEach((label) => { out[V[label]] = V[label] === now; out['go_' + V[label]] = () => this.setState({ view: label }); });
+    out.gate = ["n1", "n2", "n3"].includes(now);
+    out.news = ["n1", "n3"].includes(now);
+    out.adm = ["a1", "a2", "a3"].includes(now);
+    out.vers = ["a1", "a3"].includes(now);
+    out.appCls = ({"n1": "sk-app sk-app--bare", "n2": "sk-app sk-app--bare", "n3": "sk-app sk-app--bare", "*": "sk-app"})[now] ?? "sk-app";
+    out.head = ({"n2": "So geht die Schule mit deinen Daten um", "*": "Der Datenschutzhinweis ist neu"})[now] ?? "Der Datenschutzhinweis ist neu";
+    out.lead = ({"n1": "Lies kurz, was sich geändert hat. Danach geht es weiter.", "n2": "Lies den Hinweis der Schule. Danach geht es weiter.", "n3": "Die Schule hat ihn soeben geändert. Danach geht es weiter, wo du warst; dein Entwurf bleibt erhalten."})[now] ?? "";
+    return out;
+  }
+}
+</script>
+</body>
+</html>

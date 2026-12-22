@@ -59,6 +59,14 @@ SECTIONS = [
         ('LeaveRequest', 'Leave request'), ('LeaveQueue', 'Decide leave'), ('TransitionPdf', 'PDF: transition document (A4)'), ('PickupRestrictions', 'Pickup restrictions'),
         ('Broadcast', 'Emergency broadcast'), ('BroadcastStatus', 'Acknowledgements'), ('CallListPdf', 'PDF: call list (A4)'), ('Evacuation', 'Evacuation'),
         ('IncidentReport', 'Accident report'), ('IncidentPdf', 'PDF: accident report (A4)'), ('Excursion', 'Excursion'), ('Medication', 'Medication')]),
+    ('Family changes and withdrawal', [
+        ('AddressChange', 'Address change'), ('Guardians', 'Info-only view, pickup person, pickup restriction'), ('Withdrawal', 'Withdrawal and exit checklist'),
+        ('ProRataInvoicePdf', 'PDF: invoice with calculation (A4)'), ('SchoolConfirmationPdf', 'PDF: school confirmation (A4)')]),
+    ('Privacy rights and Microsoft 365', [
+        ('Consents', 'Consents'), ('StudentDocuments', 'Documents of a child'), ('DataExport', 'Data export'), ('PrivacyRequest', 'Correct or delete data'),
+        ('Privacy', 'Data protection officer'), ('DataExportPdf', 'PDF: data export summary (A4)'), ('PrivacyNotice', 'Privacy notice'), ('ProcessingRegisterPdf', 'PDF: processing register (A4)')]),
+    ('School year, release and operations', [
+        ('Rollover', 'School-year rollover'), ('ReEnrollment', 'Re-enrollment'), ('PupilListPdf', 'PDF: pupil list (A4)'), ('Incident', 'Suspected breach'), ('Maintenance', 'Maintenance and new version')]),
     ('Office: settings and governance', [
         ('SettingsSchool', 'School settings'), ('TimeWindows', 'Time windows'), ('AuditTrail', 'Audit trail'),
         ('Requests', 'Requests'), ('Exports', 'Exports')]),

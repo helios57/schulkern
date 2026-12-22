@@ -16,13 +16,13 @@ a{color:inherit}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; overflow: hidden">
-<dc-import name="Exports" frame="phone" kalender="{{ kalender }}" hue="{{ hue }}" scheme="{{ scheme }}" mittagstisch="{{ mittagstisch }}" hint-size="390px,844px"></dc-import>
+<dc-import name="Exports" frame="phone" kalender="{{ kalender }}" hue="{{ hue }}" scheme="{{ scheme }}" mittagstisch="{{ mittagstisch }}" listen="{{ listen }}" hint-size="390px,844px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"mittagstisch":{"editor":"enum","default":"5 neue Positionen","options":["5 neue Positionen","0 neue Positionen"],"section":"Board state"},"kalender":{"editor":"enum","default":"Lehrpersonen","options":["Lehrpersonen","Kind mit neuem Link"],"section":"Board state"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"mittagstisch":{"editor":"enum","default":"5 neue Positionen","options":["5 neue Positionen","0 neue Positionen"],"section":"Board state"},"kalender":{"editor":"enum","default":"Lehrpersonen","options":["Lehrpersonen","Kind mit neuem Link"],"section":"Board state"},"listen":{"editor":"enum","default":"ansehen","options":["ansehen","Gemeinde fehlt","Statistik: Angaben fehlen","Sekretariat: Angaben fehlen","Sekretariat: Anfrage gesendet","Exportiert"],"section":"Board state"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
-    return { hue: this.props.hue ?? 220, scheme: this.props.scheme ?? 'light', mittagstisch: this.props.mittagstisch ?? '5 neue Positionen', kalender: this.props.kalender ?? 'Lehrpersonen' };
+    return { hue: this.props.hue ?? 220, scheme: this.props.scheme ?? 'light', mittagstisch: this.props.mittagstisch ?? '5 neue Positionen', kalender: this.props.kalender ?? 'Lehrpersonen', listen: this.props.listen ?? 'ansehen' };
   }
 }
 </script>

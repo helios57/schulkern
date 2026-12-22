@@ -17,7 +17,22 @@ a{color:inherit}
 </helmet>
 <div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
 <div class="sk-app">
-
+<sc-if value="{{ms9_k2}}" hint-placeholder-val="{{ false }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Nora Keller"><span class="sk-avatar" aria-hidden="true">NK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Nora Keller</strong><span class="sk-xs sk-muted">Schülerin</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Account.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">NK</span><span><strong>Nora Keller</strong><span class="sk-xs sk-muted">Schülerin</span></span></div>
+</sc-if>
+<sc-if value="{{ms9NoraOff}}" hint-placeholder-val="{{ true }}">
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
@@ -32,8 +47,84 @@ a{color:inherit}
     <a href="Account.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
   </nav>
   <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{initials}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{role}}</span></span></div>
+</sc-if>
 
   <main class="sk-main">
+<sc-if value="{{ms9}}" hint-placeholder-val="{{ false }}">
+    <header class="sk-pagehead">
+      <div>
+        <a href="Account.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Konto</a>
+        <h1 class="sk-h1">Einwilligungen</h1>
+        <sc-if value="{{ms9_par}}" hint-placeholder-val="{{ false }}"><p class="sk-sm sk-muted" style="margin: 0">Jede Einwilligung ist freiwillig. Du kannst sie jederzeit widerrufen.</p></sc-if>
+        <sc-if value="{{ms9_k2}}" hint-placeholder-val="{{ false }}"><p class="sk-sm sk-muted" style="margin: 0">Hier entscheidest du mit, was mit deinen Daten passiert.</p></sc-if>
+      </div>
+      <sc-if value="{{ms9_par}}" hint-placeholder-val="{{ false }}">
+        <div class="sk-seg" role="group" aria-label="Kind"><button type="button" aria-pressed="{{ms9_noraOn}}">Nora</button><button type="button" aria-pressed="{{ms9_leoOn}}">Leo</button></div>
+      </sc-if>
+    </header>
+
+    <sc-if value="{{ms9_ms}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card" style="max-width: 760px; display: flex; flex-direction: column; gap: 14px" aria-labelledby="co-ms">
+        <div class="sk-cluster">
+          <h2 class="sk-h2" id="co-ms" style="flex: 1 1 200px">Microsoft 365</h2>
+          <sc-if value="{{ms9_k1}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen</span></sc-if><sc-if value="{{ms9_k2}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Deine Antwort fehlt</span></sc-if><sc-if value="{{ms9_on}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Erteilt</span></sc-if><sc-if value="{{ms9_k5}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Widerrufen</span></sc-if>
+        </div>
+        <sc-if value="{{ms9_par}}" hint-placeholder-val="{{ false }}"><p style="margin: 0">Nora arbeitet in Microsoft Teams mit ihren Modulgruppen. Ab OS 7 entscheidet ihr gemeinsam: ein Elternteil und Nora.</p></sc-if>
+        <sc-if value="{{ms9_k2}}" hint-placeholder-val="{{ false }}"><p style="margin: 0">Mit Microsoft Teams arbeitest du mit deinen Modulgruppen zusammen. Dafür braucht es dein Ja und das eines Elternteils.</p></sc-if>
+        <ul class="sk-list" aria-label="Wer hat entschieden">
+          <li><span class="sk-list-main"><span class="sk-list-title">Mirjam Keller</span><span class="sk-list-meta">Elternteil</span></span><sc-if value="{{ms9_k1}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen</span></sc-if><sc-if value="{{ms9_k2}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Ja, 06.10.2026</span></sc-if><sc-if value="{{ms9_on}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Ja, 06.10.2026</span></sc-if><sc-if value="{{ms9_k5}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Widerrufen, 11.01.2027</span></sc-if></li>
+          <li><span class="sk-list-main"><span class="sk-list-title">Nora Keller</span><span class="sk-list-meta">Schülerin, OS 8</span></span><sc-if value="{{ms9_k1}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen</span></sc-if><sc-if value="{{ms9_k2}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen</span></sc-if><sc-if value="{{ms9_on}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Ja, 07.10.2026</span></sc-if><sc-if value="{{ms9_k5}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Ja, 07.10.2026</span></sc-if></li>
+        </ul>
+        <dl class="sk-kv">
+          <dt>Geht an Microsoft</dt><dd>Name, Schul-E-Mail, Klasse und Modulgruppen</dd>
+          <dt>Geht nie an Microsoft</dt><dd>Gesundheit, Absenzen, Adresse, Rechnungen</dd>
+          <dt>Speicherort</dt><dd>EU und EFTA</dd>
+          <dt>Ohne Einwilligung</dt><dd>Alle Module bleiben offen; Unterlagen gibt die Lehrperson direkt.</dd>
+        </dl>
+        <a href="PrivacyNotice.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start">Datenschutzhinweis lesen</a>
+        <sc-if value="{{ms9_k1}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn">Nicht einverstanden</button><button type="button" class="sk-btn sk-btn--primary">Einverstanden</button></div>
+        </sc-if>
+        <sc-if value="{{ms9_k2}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn">Nicht einverstanden</button><button type="button" class="sk-btn sk-btn--primary">Einverstanden</button></div>
+        </sc-if>
+        <sc-if value="{{ms9_k3}}" hint-placeholder-val="{{ false }}"><div class="sk-actions"><button type="button" class="sk-btn sk-btn--danger">Widerrufen</button></div></sc-if>
+        <sc-if value="{{ms9_k5}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Widerrufen am 11.01.2027. Nora wird aus ihren Teams entfernt, das dauert wenige Minuten.</span></div><div class="sk-actions"><button type="button" class="sk-btn">Wieder einwilligen</button></div></sc-if>
+      </section>
+      <sc-if value="{{ms9_k4}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-sheet sk-vstack" role="dialog" aria-labelledby="co-rev" style="max-width: 560px">
+          <h2 class="sk-h2" id="co-rev">Microsoft 365 für Nora widerrufen?</h2>
+          <p style="margin: 0">Nora wird sofort aus ihren laufenden Teams entfernt. Ihre Einschreibungen bleiben.</p>
+          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Nora und die Lehrpersonen dieser Teams werden informiert.</span></div>
+          <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn">Abbrechen</button><button type="button" class="sk-btn sk-btn--danger">Einwilligung widerrufen</button></div>
+        </section>
+      </sc-if>
+    </sc-if>
+
+    <sc-if value="{{ms9_k0}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card sk-vstack" style="max-width: 760px" aria-labelledby="co-leo">
+        <div class="sk-cluster"><h2 class="sk-h2" id="co-leo" style="flex: 1 1 200px">Microsoft 365</h2><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Noch nicht möglich</span></div>
+        <p style="margin: 0">Leo ist in der 3. Klasse. Die Schule nutzt Microsoft 365 erst ab OS 7. Vorher gehen keine Daten von Leo an Microsoft.</p>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{ms9_hea}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card" style="max-width: 760px; display: flex; flex-direction: column; gap: 14px" aria-labelledby="co-he">
+        <div class="sk-cluster"><h2 class="sk-h2" id="co-he" style="flex: 1 1 200px">Gesundheitsangaben</h2><sc-if value="{{ms9_g1}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Erteilt am 17.08.2026</span></sc-if><sc-if value="{{ms9_g2}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Widerrufen am 11.01.2027</span></sc-if></div>
+        <sc-if value="{{ms9_g1}}" hint-placeholder-val="{{ false }}"><p style="margin: 0">Zu Nora ist eine Gesundheitsnotiz gespeichert. Klassenlehrperson und Coach können sie lesen; jeder Zugriff wird protokolliert.</p></sc-if>
+        <sc-if value="{{ms9_g2}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Die Gesundheitsnotiz ist ausgeblendet und wird gelöscht. Niemand an der Schule sieht sie mehr.</span></div></sc-if>
+      </section>
+      <sc-if value="{{ms9_g1}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-sheet sk-vstack" role="dialog" aria-labelledby="co-hrev" style="max-width: 560px">
+          <h2 class="sk-h2" id="co-hrev">Gesundheitsangaben für Nora widerrufen?</h2>
+          <p style="margin: 0">Die Notiz verschwindet sofort aus allen Ansichten. Nora hat keine lebensbedrohliche Allergie; darum bleibt kein Hinweis sichtbar.</p>
+          <p class="sk-sm sk-muted" style="margin: 0">Niemand bekommt dazu eine Mitteilung.</p>
+          <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn">Abbrechen</button><button type="button" class="sk-btn sk-btn--danger">Einwilligung widerrufen</button></div>
+        </section>
+      </sc-if>
+    </sc-if>
+</sc-if>
+<sc-if value="{{ms9Off}}" hint-placeholder-val="{{ true }}">
     <header class="sk-pagehead">
       <div>
         <a href="Account.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Konto</a>
@@ -71,11 +162,12 @@ a{color:inherit}
         </ul>
       </section>
     </div>
+</sc-if>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Einwilligungen","options":["Einwilligungen","erteilt","widerrufen: bestätigen","widerrufen","nur lesen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Einwilligungen","options":["Einwilligungen","erteilt","widerrufen: bestätigen","widerrufen","nur lesen","Microsoft 365: Elternteil entscheidet","Microsoft 365: Kind entscheidet","Microsoft 365: beide einverstanden","Microsoft 365: Widerruf","Microsoft 365: widerrufen","Microsoft 365: Kind unter der Klassenstufe","Gesundheit: Widerruf ohne Sicherheitshinweis","Gesundheit: widerrufen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -92,7 +184,7 @@ class Component extends DCLogic {
       'widerrufen': ['gone', 'mirjam'],
       'nur lesen': ['read', 'daniel']
     };
-    const [want] = VIEWS[this.props.ansicht ?? 'Einwilligungen'];
+    const [want] = (VIEWS[this.props.ansicht ?? 'Einwilligungen'] || VIEWS['Einwilligungen']);
     if (this._want !== want) { this._want = want; this.state.view = want; }
     const view = this.state.view;
     const on = (...keys) => keys.includes(view);
@@ -122,6 +214,20 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
+      ms9_k1: ['Microsoft 365: Elternteil entscheidet'].includes((this.props.ansicht ?? 'Einwilligungen')),
+      ms9_k2: ['Microsoft 365: Kind entscheidet'].includes((this.props.ansicht ?? 'Einwilligungen')),
+      ms9_k3: ['Microsoft 365: beide einverstanden'].includes((this.props.ansicht ?? 'Einwilligungen')),
+      ms9_k4: ['Microsoft 365: Widerruf'].includes((this.props.ansicht ?? 'Einwilligungen')),
+      ms9_k5: ['Microsoft 365: widerrufen'].includes((this.props.ansicht ?? 'Einwilligungen')),
+      ms9_k0: ['Microsoft 365: Kind unter der Klassenstufe'].includes((this.props.ansicht ?? 'Einwilligungen')),
+      ms9_g1: ['Gesundheit: Widerruf ohne Sicherheitshinweis'].includes((this.props.ansicht ?? 'Einwilligungen')),
+      ms9_g2: ['Gesundheit: widerrufen'].includes((this.props.ansicht ?? 'Einwilligungen')),
+      ms9_par: ['Microsoft 365: Elternteil entscheidet', 'Microsoft 365: beide einverstanden', 'Microsoft 365: Widerruf', 'Microsoft 365: widerrufen', 'Microsoft 365: Kind unter der Klassenstufe', 'Gesundheit: Widerruf ohne Sicherheitshinweis', 'Gesundheit: widerrufen'].includes((this.props.ansicht ?? 'Einwilligungen')),
+      ms9_ms: ['Microsoft 365: Elternteil entscheidet', 'Microsoft 365: Kind entscheidet', 'Microsoft 365: beide einverstanden', 'Microsoft 365: Widerruf', 'Microsoft 365: widerrufen'].includes((this.props.ansicht ?? 'Einwilligungen')),
+      ms9_on: ['Microsoft 365: beide einverstanden', 'Microsoft 365: Widerruf'].includes((this.props.ansicht ?? 'Einwilligungen')),
+      ms9_hea: ['Gesundheit: Widerruf ohne Sicherheitshinweis', 'Gesundheit: widerrufen'].includes((this.props.ansicht ?? 'Einwilligungen')),
+      ms9: ['Microsoft 365: Elternteil entscheidet', 'Microsoft 365: Kind entscheidet', 'Microsoft 365: beide einverstanden', 'Microsoft 365: Widerruf', 'Microsoft 365: widerrufen', 'Microsoft 365: Kind unter der Klassenstufe', 'Gesundheit: Widerruf ohne Sicherheitshinweis', 'Gesundheit: widerrufen'].includes((this.props.ansicht ?? 'Einwilligungen')), ms9Off: !['Microsoft 365: Elternteil entscheidet', 'Microsoft 365: Kind entscheidet', 'Microsoft 365: beide einverstanden', 'Microsoft 365: Widerruf', 'Microsoft 365: widerrufen', 'Microsoft 365: Kind unter der Klassenstufe', 'Gesundheit: Widerruf ohne Sicherheitshinweis', 'Gesundheit: widerrufen'].includes((this.props.ansicht ?? 'Einwilligungen')), ms9NoraOff: (this.props.ansicht ?? 'Einwilligungen') !== 'Microsoft 365: Kind entscheidet',
+      ms9_leoOn: (this.props.ansicht ?? 'Einwilligungen') === 'Microsoft 365: Kind unter der Klassenstufe' ? 'true' : 'false', ms9_noraOn: (this.props.ansicht ?? 'Einwilligungen') === 'Microsoft 365: Kind unter der Klassenstufe' ? 'false' : 'true',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px',
       who: who, initials: initials, role: role,
       on_read: on('read'),

@@ -192,6 +192,17 @@ a{color:inherit}
           </dl>
         </section>
 
+        <sc-if value="{{mt}}" hint-placeholder-val="{{ false }}">
+          <section class="sk-card" aria-labelledby="od-teams" style="display: flex; flex-direction: column; gap: 10px">
+            <div class="sk-cluster"><h2 class="sk-h3" id="od-teams" style="flex: 1 1 140px">Microsoft Teams</h2><sc-if value="{{mt1}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Wird erstellt</span></sc-if><sc-if value="{{mt2}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bereit</span></sc-if><sc-if value="{{mt3}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Archiviert</span></sc-if></div>
+            <sc-if value="{{mt1}}" hint-placeholder-val="{{ false }}"><p class="sk-sm" style="margin: 0">Klasse und Team entstehen gerade. Das dauert bis zu 15 Minuten; die Schaltfläche erscheint hier von selbst.</p></sc-if>
+            <sc-if value="{{mt2}}" hint-placeholder-val="{{ false }}">
+              <dl class="sk-kv"><dt>Leitung</dt><dd>Simon Hunziker</dd><dt>Mitglieder</dt><dd class="sk-num">6 von 8 Teilnehmenden</dd><dt>Ohne Einwilligung</dt><dd>Lara Wenger, Tim Aebi</dd></dl>
+              <a href="#teams" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>In Microsoft Teams öffnen</a>
+            </sc-if>
+            <sc-if value="{{mt3}}" hint-placeholder-val="{{ false }}"><p class="sk-sm sk-num" style="margin: 0">Archiviert am 18.12.2026 mit dem Ende der Epoche. Das Team lässt sich noch lesen.</p><a href="#teams" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>In Microsoft Teams öffnen</a></sc-if>
+          </section>
+        </sc-if>
         <section class="sk-card" aria-labelledby="od-act-title" style="display: flex; flex-direction: column; gap: 8px">
           <h2 class="sk-h3" id="od-act-title">Aktionen</h2>
 
@@ -381,7 +392,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Vor Epochenbeginn","options":["Vor Epochenbeginn","Epoche läuft"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1780}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Vor Epochenbeginn","options":["Vor Epochenbeginn","Epoche läuft"],"section":"Board state"},"teams":{"editor":"enum","default":"kein Team","options":["kein Team","Team wird erstellt","Team bereit","Team archiviert"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1780}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -484,6 +495,10 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
+      mt: ['Team wird erstellt', 'Team bereit', 'Team archiviert'].includes(this.props.teams ?? 'kein Team'),
+      mt1: ['Team wird erstellt'].includes(this.props.teams ?? 'kein Team'),
+      mt2: ['Team bereit'].includes(this.props.teams ?? 'kein Team'),
+      mt3: ['Team archiviert'].includes(this.props.teams ?? 'kein Team'),
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden; position: relative' : 'min-height: 1780px',
       cancelled: st.cancelled, active: !st.cancelled,
       stateLabel: st.cancelled ? 'Abgesagt' : 'Freigegeben',

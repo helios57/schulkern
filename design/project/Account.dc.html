@@ -54,14 +54,37 @@ a{color:inherit}
         <h2 class="sk-h3" id="ac-profile">Profil</h2>
         <dl class="sk-kv">
           <dt style="margin-top: 0">Name</dt><dd>{{who}}</dd>
-          <dt>E-Mail für die Anmeldung</dt><dd style="overflow-wrap: anywhere">{{mail}}</dd>
+          <dt>E-Mail für die Anmeldung</dt><dd style="overflow-wrap: anywhere">{{signMail}}</dd>
+          <dt>Adresse</dt><dd>Seefeldstrasse 42, 8008 Zürich</dd>
           <dt>Sprache</dt><dd>Deutsch</dd>
         </dl>
         <div class="sk-actions">
           <button type="button" class="sk-btn">E-Mail ändern</button>
+          <a href="AddressChange.dc.html" class="sk-btn">Adresse ändern</a>
           <a href="Appearance.dc.html" class="sk-btn">Sprache ändern</a>
         </div>
-        <p class="sk-xs sk-muted" style="margin: 0">Stimmt dein Name nicht? Melde es dem Sekretariat. Eine neue E-Mail-Adresse bestätigst du per Link; die bisherige Adresse wird informiert.</p>
+        <p class="sk-xs sk-muted" style="margin: 0">Stimmt dein Name nicht? Melde es dem Sekretariat. Eine neue E-Mail-Adresse bestätigst du per Link; die bisherige kann 24 Stunden lang Einspruch erheben.</p>
+        <sc-if value="{{mEdit}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-vstack" style="padding-top: 12px; border-top: 1px solid var(--sk-border)">
+            <div class="sk-field"><label class="sk-label" for="ac-mail">Neue E-Mail für die Anmeldung</label><input class="sk-input" id="ac-mail" type="email" inputmode="email" autocomplete="email" value="mirjam.keller@example.ch"></div>
+            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Beide Adressen werden informiert. Die neue gilt, sobald du sie bestätigt hast und 24 Stunden kein Einspruch kommt.</span></div>
+            <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary">Links senden</button></div>
+          </div>
+        </sc-if>
+        <sc-if value="{{mWait}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-vstack" style="padding-top: 12px; border-top: 1px solid var(--sk-border)" role="status">
+            <div class="sk-cluster"><strong style="flex: 1 1 160px">E-Mail wird geändert</strong><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Noch nicht wirksam</span></div>
+            <ul class="sk-list">
+              <li><span class="sk-list-main"><span class="sk-list-title">mirjam.keller@example.ch</span><span class="sk-list-meta">Neue Adresse</span></span><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span></li>
+              <li><span class="sk-list-main"><span class="sk-list-title">mirjam@example.ch</span><span class="sk-list-meta sk-num">Einspruch möglich bis 12.01.2027, 08:10</span></span><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Kein Einspruch</span></li>
+            </ul>
+            <p class="sk-xs sk-muted" style="margin: 0">Bis dahin meldest du dich mit der bisherigen Adresse an.</p>
+            <div class="sk-actions"><button type="button" class="sk-btn">Änderung abbrechen</button></div>
+          </div>
+        </sc-if>
+        <sc-if value="{{mDone}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Du meldest dich jetzt mit mirjam.keller@example.ch an. Deine anderen Geräte sind abgemeldet.</span></div>
+        </sc-if>
       </section>
 
       <section class="sk-card" aria-labelledby="ac-signin" style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
@@ -282,6 +305,21 @@ a{color:inherit}
           </section>
         </sc-if>
 
+        <sc-if value="{{isParent}}" hint-placeholder-val="{{ true }}">
+        <section class="sk-vstack" aria-labelledby="ac-fam" style="gap: 8px">
+          <h2 class="sk-h3" id="ac-fam">Schule verlassen</h2>
+          <ul class="sk-list"><a href="Withdrawal.dc.html"><span class="sk-list-main"><span class="sk-list-title">Kind abmelden</span><span class="sk-list-meta">Letzter Schultag, Vertragsende, Dokumente</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></ul>
+        </section>
+        </sc-if>
+        <section class="sk-vstack" aria-labelledby="ac-priv" style="gap: 8px">
+          <h2 class="sk-h3" id="ac-priv">Datenschutz</h2>
+          <ul class="sk-list">
+            <a href="Consents.dc.html"><span class="sk-list-main"><span class="sk-list-title">Einwilligungen</span><span class="sk-list-meta">Gesundheit, Fotos, Ausflüge, Microsoft 365</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+            <a href="DataExport.dc.html"><span class="sk-list-main"><span class="sk-list-title">Datenauskunft</span><span class="sk-list-meta">Alles, was die Schule gespeichert hat</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+            <a href="PrivacyRequest.dc.html"><span class="sk-list-main"><span class="sk-list-title">Daten berichtigen oder löschen</span><span class="sk-list-meta">Falsches melden, Unnötiges löschen lassen</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+            <a href="PrivacyNotice.dc.html"><span class="sk-list-main"><span class="sk-list-title">Datenschutzhinweis</span><span class="sk-list-meta sk-num">Version 2, bestätigt am 02.09.2026</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+          </ul>
+        </section>
         <a href="Appearance.dc.html" class="sk-card" style="display: flex; align-items: center; gap: 12px; min-height: 44px; text-decoration: none; color: inherit">
           <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M12 8l6-2M12 12h8M12 16l6 2"/></svg>
           <span style="flex: 1; min-width: 0">
@@ -296,7 +334,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"passkey":{"editor":"enum","default":"Zwei Passkeys","options":["Zwei Passkeys","Noch keiner","Bezeichnung","Abgewiesen","Entfernen"],"section":"Board state"},"fahrpin":{"editor":"enum","default":"aus","options":["aus","noch keine","gesetzt"],"section":"Board state"},"rolle":{"editor":"enum","default":"Elternteil","options":["Elternteil","Lehrperson"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2100}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"passkey":{"editor":"enum","default":"Zwei Passkeys","options":["Zwei Passkeys","Noch keiner","Bezeichnung","Abgewiesen","Entfernen"],"section":"Board state"},"fahrpin":{"editor":"enum","default":"aus","options":["aus","noch keine","gesetzt"],"section":"Board state"},"rolle":{"editor":"enum","default":"Elternteil","options":["Elternteil","Lehrperson"],"section":"Board state"},"email":{"editor":"enum","default":"ansehen","options":["ansehen","E-Mail ändern","E-Mail: Bestätigung offen","E-Mail geändert"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2100}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -348,6 +386,10 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
+      mView: ['ansehen', 'E-Mail geändert'].includes(this.props.email ?? 'ansehen'),
+      mEdit: ['E-Mail ändern'].includes(this.props.email ?? 'ansehen'),
+      mWait: ['E-Mail: Bestätigung offen'].includes(this.props.email ?? 'ansehen'),
+      mDone: ['E-Mail geändert'].includes(this.props.email ?? 'ansehen'),
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 2100px',
       isParent: !teacher, isTeacher: teacher,
       who: teacher ? 'Lukas Meier' : 'Mirjam Keller', ini: teacher ? 'LM' : 'MK', role: teacher ? 'Lehrperson und Coach' : 'Mutter von Nora und Leo',
@@ -358,6 +400,7 @@ class Component extends DCLogic {
       quietSchool: st.quiet === 'school', quietOwn: st.quiet === 'own', pickSchool: () => this.setState({ quiet: 'school', quietStatus: 'Gespeichert: Es gilt die Ruhezeit der Schule.' }), pickOwn: () => this.setState({ quiet: 'own', quietStatus: '' }),
       saveQuiet: () => this.setState({ quietStatus: 'Gespeichert: Mo–Fr 18:30–07:00 und das ganze Wochenende.' }), quietStatus: st.quietStatus,
       awaySet: st.away, awayForm: !st.away, saveAway: () => this.setState({ away: true }), editAway: () => this.setState({ away: false }),
+      signMail: teacher ? 'lukas.meier@example.ch' : this.props.email === 'E-Mail geändert' ? 'mirjam.keller@example.ch' : 'mirjam@example.ch',
       devices: devices,
       deviceStatus: st.deviceStatus,
       outAll: () => this.setState({ deviceStatus: 'Bestätige mit deinem Passkey. Danach sind alle Geräte abgemeldet, auch dieses.' }),

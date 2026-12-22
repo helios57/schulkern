@@ -80,6 +80,8 @@ The brand block and menu markup are identical on every screen of a role (copy fr
 | :--- | :--- |
 | Student / guardian | Start → `MyWeek` (links to `Completions` and `Reports`; `Completions` links to both) · Module → `Planner` (week plan) and `Browse` (search and enrol), joined by two tab links · Konto → `Account` |
 | Teacher / coach | Start → `TeacherWeek` · Coachees → `CoachPlans` (plans) and `CoachReports` (statistics), joined by the tab pair *Pläne · Auswertungen*; a self module is reviewed and completed in `SelfModuleReview` · Module → `Modules` (own modules; create, offer for an epoch, release; participants in `TeacherModule`) · Konto → `Account` |
+| Info-only guardian / pickup person | Start → `Guardians` · Rechnungen (only a debtor) · Konto → `Account` |
+| Data protection officer | Gesuche → `Privacy` (tabs *Gesuche · Aufbewahrung · Verzeichnis*) · Zugriffe → the access log of `health` · Protokoll → `AuditTrail` · Vorfall → `Incident` · Konto → `Account` |
 | Office / school admin | Übersicht → `Dashboard` (links to `CoachReports`) · Personen → `People` · Module → `Catalog` · Exporte → `Exports` · Einstellungen → `SettingsSchool` (the bottom bar shows the short label "Schule": `<span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span>`) |
 | Finance (`meals` on, `finance` off) | Start → `Home` · Mittagstisch → `MealSubscription` and `StaffMeals` (tab links *Abos · Personal und Gäste*) · Exporte → `Exports` (only its own cards) · Konto → `Account` |
 | Kitchen | Küche → `Kitchen` · Menüplan → `MenuPlan` · Konto → `Account`; a paired device has no menu |
@@ -154,6 +156,8 @@ Payroll boards: every figure is the one of `UJ-18` (accounts are an example char
 | Milan Kovac (OS 9, guest, added by hand; guardian Jana Kovac) | Manual person, requests |
 | Samuel Rüegg, Tobias Suter, Nina Schär, Alina Tanner, Rafael Oberli, Lea Pfister, Anna Nussbaum (3./4. Klasse) with their parents; Ruth and Karl Keller, Leo's grandparents; Peter Wenger, a neighbour of the Kellers; Hélène Favre (`fr-CH`) | Roll call, bus, care and safety boards |
 | Émile Dubois (born 2022), parents Sophie and Julien Dubois (`UP-13`); Mila Keller (born 2022, sister of Nora and Leo); Ava Brügger, Lio Marti, Ilan Steck, Noa Zimmerli | Applicants of `admissions`: no account, no class |
+| Marc Bühler (`UP-10`, *Datenschutz*), Claudia Schmid (`UP-07`, *Betreuung*), Marco Lehmann (partner of Anna Graf, pickup only), Daniel Graf (info-only) | Privacy requests and incidents, pickup list, rights of guardians |
+| Alma Zurbriggen (3. Klasse from 15.03.2027, mother Nadine Zurbriggen) | The pro rata invoice of a start in the middle of the month |
 | Lina Graf (Kindergarten, *Lernwil*, mother Anna Graf, info-only father Daniel Graf; `UP-14`), Mia Meier (Kindergarten, daughter of the teacher Lukas Meier, class teacher and coach Miriam Hofer; also the person with two roles), Nico Steffen (Kindergarten, no class yet, mother Eva Steffen), household of Petra and Marc Odermatt | Finance reports, import of the open items |
 
 The boards of half-days, health and reports also use Ruth Keller (Leo's grandmother, emergency contact), Sarah Kunz (`UP-11`, substitute and successor of Lukas Meier), Marc Bühler (`UP-10`, data protection), Lea Studer (5./6. Klasse) and Ben Aeschlimann (Basisstufe), both coached by Miriam Hofer. Half-days: Leo 6 (Mo–Do morning, Di and Do afternoon), Mael 7 (all mornings, Di and Do afternoon). Health data on a board is Leo's peanut allergy only.

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Datenauskunft, Zusammenfassung (PDF, A4)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk" data-scheme="light" style="--sk-h: {{hue}}; width: 794px; height: 1123px; overflow: hidden; display: flex; flex-direction: column; padding: 48px 52px 40px; background: #fff; color: #000; font-family: Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.3">
+
+  <header style="display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--sk-primary)">
+    <div class="sk-logo" role="img" aria-label="Logo der Spiel-Schule" style="width: 30px; height: 30px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <div style="flex: 1; font-size: 12pt; font-weight: 700">Spiel-Schule</div>
+    <div style="font-size: 9pt; text-align: right">Datenauskunft vom 13.01.2027</div>
+  </header>
+
+  <sc-if value="{{x}}" hint-placeholder-val="{{ true }}">
+  <h1 style="margin: 18px 0 0; font-size: 17pt; font-weight: 700; line-height: 1.15">Datenauskunft: Zusammenfassung</h1>
+  <div style="margin-top: 4px">Für Mirjam Keller, mit den Daten von Leo und Nora Keller · angefordert am 11.01.2027 · Stand 13.01.2027, 09:05</div>
+
+  <section aria-labelledby="xp-1" style="margin-top: 18px"><h2 id="xp-1" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Wer ist verantwortlich</h2>
+    <div>Spiel-Schule, Schulweg 1, 3000 Spielhausen · Datenschutz: Marc Bühler, datenschutz@example.ch</div></section>
+
+  <section aria-labelledby="xp-2" style="margin-top: 16px"><h2 id="xp-2" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Was ist gespeichert, wozu, woher und wie lange</h2>
+    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt">
+      <thead><tr><th scope="col" style="width: 24%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Daten</th><th scope="col" style="width: 20%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Zweck</th><th scope="col" style="width: 25%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Herkunft</th><th scope="col" style="width: 21%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Aufbewahrung</th><th scope="col" style="width: 10%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">Einträge</th></tr></thead>
+      <tbody><sc-for list="{{cats}}" as="c" hint-placeholder-count="8"><tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top"><strong>{{c.t}}</strong></td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">{{c.p}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">{{c.h}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">{{c.r}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top; text-align: right; font-variant-numeric: tabular-nums">{{c.n}}</td></tr></sc-for></tbody>
+    </table></section>
+
+  <section aria-labelledby="xp-3" style="margin-top: 16px"><h2 id="xp-3" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Wer Daten bekommt</h2>
+    <div>Hosting und E-Mail-Versand: Anbieter in der Schweiz. Treuhand der Schule: Rechnungen. Microsoft 365: Name, Schul-E-Mail und Modulgruppen von Nora, mit Einwilligung vom 07.10.2026; gespeichert in der EU und der EFTA.</div></section>
+
+  <section aria-labelledby="xp-4" style="margin-top: 16px"><h2 id="xp-4" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Automatische Entscheide</h2>
+    <div>Plätze in begrenzten Angeboten vergibt am Ende des Einschreibefensters ein Los. Alle Anfragen haben die gleiche Chance; die Reihenfolge der Anmeldung zählt nicht. Nora: 1 Ziehung am 09.10.2026, Platz erhalten.</div></section>
+
+  <section aria-labelledby="xp-5" style="margin-top: 16px"><h2 id="xp-5" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Was fehlt und warum</h2>
+    <div>Daten anderer Kinder und Familien sowie Angaben, die andere Personen schützen, sind nicht enthalten (Art. 26 Abs. 1 Bst. b DSG). Passwörter und Schlüssel sind nur als Prüfwerte gespeichert und werden nie herausgegeben.</div></section>
+
+  <section aria-labelledby="xp-6" style="margin-top: 16px"><h2 id="xp-6" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Deine Rechte</h2>
+    <div>Etwas ist falsch, oder die Schule braucht es nicht mehr? Verlange die Berichtigung oder Löschung im Konto unter «Datenschutz». Alle Daten findest du vollständig in der Datei «daten.json», die Dokumente im Ordner «dokumente».</div></section>
+  </sc-if>
+  <sc-if value="{{y}}" hint-placeholder-val="{{ false }}">
+  <h1 style="margin: 18px 0 0; font-size: 17pt; font-weight: 700; line-height: 1.15">Leo Keller</h1>
+  <section aria-labelledby="xp-7" style="margin-top: 14px"><h2 id="xp-7" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Stammdaten</h2>
+    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt"><tbody>
+      <tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">Name</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">Leo Matteo Keller</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">Geburtsdatum</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">02.06.2018</td></tr>
+      <tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">Klasse</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">3./4. Klasse, 3. Klasse</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">Coach</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">Lukas Meier</td></tr>
+      <tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">Eintritt</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">17.08.2026</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">Nationalität</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">Schweiz</td></tr>
+      <tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">Erstsprache</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">Deutsch</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">AHV-Nummer</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">756.1234.5678.97</td></tr>
+    </tbody></table></section>
+  <section aria-labelledby="xp-8" style="margin-top: 16px"><h2 id="xp-8" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Einwilligungen</h2>
+    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt"><thead><tr><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Einwilligung</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Stand</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Von</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Datum</th></tr></thead><tbody>
+      <tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">Gesundheitsangaben</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">erteilt</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">Mirjam Keller</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">17.08.2026</td></tr>
+      <tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">Fotos</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">abgelehnt</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">Mirjam Keller</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">17.08.2026</td></tr>
+    </tbody></table></section>
+  <section aria-labelledby="xp-9" style="margin-top: 16px"><h2 id="xp-9" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Gesundheitsangaben</h2>
+    <div>Allergie: Erdnuss (Anaphylaxie). Notfallhinweis und Notiz stehen vollständig in «daten.json».</div></section>
+  <section aria-labelledby="xp-10" style="margin-top: 16px"><h2 id="xp-10" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Rechnungen, die Leo nennen</h2>
+    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt"><thead><tr><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Rechnung</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Monat</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Stand</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">CHF</th></tr></thead><tbody>
+      <tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">2026-1014</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">Oktober 2026</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">bezahlt</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top; text-align: right; font-variant-numeric: tabular-nums">1’303.00</td></tr>
+      <tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">2026-1031</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">November 2026</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">bezahlt</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top; text-align: right; font-variant-numeric: tabular-nums">1’303.00</td></tr>
+      <tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">2026-1052</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">Dezember 2026</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">bezahlt</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top; text-align: right; font-variant-numeric: tabular-nums">1’293.50</td></tr>
+    </tbody></table></section>
+  <section aria-labelledby="xp-11" style="margin-top: 16px"><h2 id="xp-11" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Epochenpläne, Dokumente, Absenzen, Nachrichten</h2>
+    <div>Die folgenden Seiten führen sie einzeln auf, gleich aufgebaut wie oben.</div></section>
+  </sc-if>
+  <div style="flex: 1"></div>
+  <footer style="margin-top: 14px; font-size: 8pt; display: flex; justify-content: space-between"><span>Vertraulich · Datenauskunft Familie Keller</span><span>Seite {{pg}} von 6</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"ansicht":{"editor":"enum","default":"Seite 1","options":["Seite 1","Seite 2"],"section":"Board state"},"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: '' };
+  }
+  renderVals() {
+    const V = {"Seite 1": "x", "Seite 2": "y"};
+    const P = this.props.ansicht ?? 'Seite 1';
+    if (this._p !== P) { this._p = P; this.state.view = P; }
+    const now = V[this.state.view] || 'x';
+    const out = {
+      hue: this.props.hue ?? 220,
+      cats: [
+        {"t": "Stammdaten und Familie", "p": "Vertrag und Schulbetrieb", "h": "von dir und aus dem Import vom 14.09.2026", "r": "10 Jahre nach dem Austritt", "n": "3 Personen"},
+        {"t": "Einwilligungen", "p": "Nachweis deiner Entscheide", "h": "von dir und von Nora", "r": "10 Jahre nach dem Austritt", "n": "5"},
+        {"t": "Epochenpläne und Abschlüsse", "p": "Laufbahn dokumentieren", "h": "von Nora, Leo, Lehrpersonen", "r": "10 Jahre nach dem Austritt", "n": "6"},
+        {"t": "Lernberichte und Dokumente", "p": "Laufbahn dokumentieren", "h": "von Lehrpersonen und Büro", "r": "10 Jahre nach dem Austritt", "n": "23"},
+        {"t": "Absenzen und Buchungen", "p": "Tagesbetrieb", "h": "von dir und vom Büro", "r": "1 Jahr nach dem Schuljahr", "n": "41"},
+        {"t": "Rechnungen und Zahlungen", "p": "Buchführungspflicht", "h": "von der Finanzstelle", "r": "10 Jahre nach dem Geschäftsjahr", "n": "18"},
+        {"t": "Nachrichten und Mitteilungen", "p": "Verständigung mit der Schule", "h": "von dir und von der Schule", "r": "1 Jahr nach dem Schuljahr", "n": "118"},
+        {"t": "Zugriffe auf Gesundheitsdaten", "p": "Nachweis, wer sie gelesen hat", "h": "automatisch", "r": "2 Jahre", "n": "9"}
+      ]
+    };
+    Object.keys(V).forEach((label) => { out[V[label]] = V[label] === now; out['go_' + V[label]] = () => this.setState({ view: label }); });
+    out.pg = ({"x": "1", "y": "2"})[now] ?? "";
+    return out;
+  }
+}
+</script>
+</body>
+</html>

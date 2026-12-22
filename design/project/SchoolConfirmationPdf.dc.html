@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Schulbestätigung (PDF, A4)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk" data-scheme="light" style="--sk-h: {{hue}}; width: 794px; height: 1123px; overflow: hidden; display: flex; flex-direction: column; padding: 48px 52px 40px; background: #fff; color: #000; font-family: Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.3">
+
+  <header style="display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--sk-primary)">
+    <div class="sk-logo" role="img" aria-label="Logo der Spiel-Schule" style="width: 30px; height: 30px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <div style="flex: 1; font-size: 12pt; font-weight: 700">Spiel-Schule</div>
+    <div style="font-size: 9pt; text-align: right">Schulweg 1<br>3000 Spielhausen</div>
+  </header>
+
+  <address style="margin: 60px 0 0 370px; font-style: normal">Mirjam Keller<br>Seefeldstrasse 42<br>8008 Zürich</address>
+  <div style="margin-top: 56px">Spielhausen, 15.01.2027</div>
+  <h1 style="margin: 34px 0 0; font-size: 18pt; font-weight: 700; line-height: 1.15">Schulbestätigung</h1>
+  <p style="margin: 22px 0 0; font-size: 11pt; line-height: 1.5">Wir bestätigen, dass</p>
+  <table style="width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 11pt">
+    <tbody>
+      <tr><td style="width: 170px; padding: 6px 0">Name</td><td style="padding: 6px 0; font-weight: 700">Nora Keller</td></tr>
+      <tr><td style="padding: 6px 0">Geburtsdatum</td><td style="padding: 6px 0">14.03.2012</td></tr>
+      <tr><td style="padding: 6px 0">Klassenstufe</td><td style="padding: 6px 0">OS 8</td></tr>
+      <tr><td style="padding: 6px 0">Klasse</td><td style="padding: 6px 0">OS 7/8</td></tr>
+    </tbody>
+  </table>
+  <sc-if value="{{x}}" hint-placeholder-val="{{ true }}"><p style="margin: 14px 0 0; font-size: 11pt; line-height: 1.5">vom 17.08.2026 bis 12.02.2027 unsere Schule besucht. Der letzte Schultag ist der 12.02.2027.</p></sc-if>
+  <sc-if value="{{y}}" hint-placeholder-val="{{ false }}"><p style="margin: 14px 0 0; font-size: 11pt; line-height: 1.5">seit dem 17.08.2026 unsere Schule besucht und im Schuljahr 2026/27 eingeschrieben ist.</p></sc-if>
+  <p style="margin: 34px 0 0; font-size: 11pt; line-height: 1.5">Freundliche Grüsse<br><strong>Karin Tobler</strong><br>Schulleitung</p>
+  <div style="flex: 1"></div>
+  <section aria-label="Prüfcode" style="padding: 12px 14px; border: 1px solid #000">
+    <div style="font-size: 9pt">Prüfcode</div>
+    <div style="margin-top: 2px; font-size: 15pt; font-weight: 700; letter-spacing: .08em">7K4M-2QXD-9FHT</div>
+    <div style="margin-top: 6px; font-size: 9pt">Elektronisch erstellt, gültig ohne Unterschrift. Das Sekretariat bestätigt auf Anfrage, dass dieser Code zu dieser Bestätigung gehört: sekretariat@example.ch</div>
+  </section>
+  <footer style="margin-top: 14px; font-size: 8pt; display: flex; justify-content: space-between"><span>Spiel-Schule · Schulbestätigung Nora Keller</span><span>Seite 1 von 1</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"ansicht":{"editor":"enum","default":"Nach dem Austritt","options":["Nach dem Austritt","Laufender Schulbesuch"],"section":"Board state"},"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: '' };
+  }
+  renderVals() {
+    const V = {"Nach dem Austritt": "x", "Laufender Schulbesuch": "y"};
+    const P = this.props.ansicht ?? 'Nach dem Austritt';
+    if (this._p !== P) { this._p = P; this.state.view = P; }
+    const now = V[this.state.view] || 'x';
+    const out = {
+      hue: this.props.hue ?? 220
+    };
+    Object.keys(V).forEach((label) => { out[V[label]] = V[label] === now; out['go_' + V[label]] = () => this.setState({ view: label }); });
+    return out;
+  }
+}
+</script>
+</body>
+</html>

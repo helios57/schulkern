@@ -100,10 +100,11 @@ English is the working language; Swiss terms stay where a translation would lose
 | :--- | :--- |
 | nDSG / revDSG | Revised Swiss Federal Act on Data Protection (in force since 1 Sep 2023). Applies directly to private schools. |
 | DSV | Data Protection Ordinance; Art. 4 (access logging) and Art. 15 (incident records), see ADR-08 and ADR-20. |
+| DSchG | Data protection act of the canton of Fribourg (SGF 17.1): applies to public bodies and to private institutions as far as they fulfil public tasks ([AUTH-AND-SECURITY §6](architecture/AUTH-AND-SECURITY.md)). |
 | Art. 5 lit. c nDSG | Defines sensitive personal data (health, among others). |
 | Art. 12 nDSG | Register of processing activities. |
 | Art. 24 nDSG | Data breach notification to the FDPIC (*EDÖB*). |
-| Art. 25 / 28 nDSG | Right of access (30 days) / right to data portability. |
+| Art. 25 / 28 nDSG | Right of access (30 days, Art. 18 DSV) / right to data portability. |
 | Art. 32 nDSG | Claims for rectification, deletion, restriction. |
 | Art. 16 ZGB | Capacity of judgement (*Urteilsfähigkeit*), which lets adolescents consent themselves. |
 | Art. 275a ZGB | Information right of a parent without parental custody, granted on request. |

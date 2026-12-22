@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Daten berichtigen oder löschen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Mirjam Keller"><span class="sk-avatar" aria-hidden="true">MK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Elternteil</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="FamilyFinance.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span class="sk-only-desk">Rechnungen</span><span class="sk-only-phone">Rechnung</span></a>
+    <a href="Account.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">MK</span><span><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Elternteil</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <a href="Account.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Konto</a>
+        <h1 class="sk-h1">Daten berichtigen oder löschen</h1>
+        <p class="sk-sm sk-muted" style="margin: 0">Etwas ist falsch, oder die Schule braucht es nicht mehr? Melde es hier.</p>
+      </div>
+    </header>
+    <sc-if value="{{q1}}" hint-placeholder-val="{{ true }}">
+      <form class="sk-form" style="max-width: 720px">
+        <section class="sk-vstack" aria-labelledby="pq-list" style="gap: 8px">
+          <h2 class="sk-h3" id="pq-list">Dein Gesuch für Leo</h2>
+          <ul class="sk-list">
+            <li><span class="sk-list-main"><span class="sk-list-title">Zweiten Vornamen berichtigen</span><span class="sk-list-meta">Matheo → Matteo</span></span><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Zweiter Vorname: Punkt entfernen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>
+            <li><span class="sk-list-main"><span class="sk-list-title">Foto vom Ausflug löschen</span><span class="sk-list-meta sk-num">Waldmorgen, 24.09.2026</span></span><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Foto vom Ausflug: Punkt entfernen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>
+          </ul>
+        </section>
+        <section class="sk-card" style="display: flex; flex-direction: column; gap: 14px" aria-labelledby="pq-new">
+          <h2 class="sk-h3" id="pq-new">Weiteren Punkt hinzufügen</h2>
+          <div class="sk-seg" role="group" aria-label="Was soll geschehen" style="align-self: flex-start"><button type="button" aria-pressed="false">Berichtigen</button><button type="button" aria-pressed="true">Löschen</button></div>
+          <div class="sk-field"><label class="sk-label" for="pq-kid">Für wen</label><select class="sk-input" id="pq-kid"><option>Mich</option><option selected>Leo Keller</option><option>Nora Keller</option></select></div>
+          <div class="sk-field"><label class="sk-label" for="pq-what">Was soll gelöscht werden?</label><textarea class="sk-input" id="pq-what" style="min-height: 64px">Notiz zur Absenz vom 14.01.2025</textarea></div>
+          <div class="sk-actions"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Hinzufügen</button></div>
+        </section>
+        <p class="sk-sm sk-muted" style="margin: 0">Manches muss die Schule aufbewahren, zum Beispiel Rechnungen. Du bekommst zu jedem Punkt eine Antwort.</p>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Der Datenschutzbeauftragte der Schule wird informiert. Du bekommst die Antwort innert 30 Tagen.</span></div>
+        <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{go_q2}}">Gesuch einreichen</button>
+      </form>
+    </sc-if>
+    <sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card sk-vstack" style="max-width: 720px" aria-labelledby="pq-s">
+        <div class="sk-cluster"><h2 class="sk-h3" id="pq-s" style="flex: 1 1 200px">Dein Gesuch für Leo</h2><sc-if value="{{q2}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>In Arbeit</span></sc-if><sc-if value="{{q3}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Beantwortet am 11.01.2027</span></sc-if></div>
+        <p class="sk-sm sk-muted sk-num" style="margin: 0">Eingereicht am 08.01.2027 · Antwort bis 07.02.2027</p>
+        <ul class="sk-list">
+          <li><span class="sk-list-main"><span class="sk-list-title">Zweiten Vornamen berichtigen</span><span class="sk-list-meta">Matheo → Matteo</span></span><sc-if value="{{q2}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen</span></sc-if><sc-if value="{{q3}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Berichtigt</span></sc-if></li>
+          <li><span class="sk-list-main"><span class="sk-list-title">Foto vom Ausflug löschen</span><span class="sk-list-meta sk-num">Waldmorgen, 24.09.2026</span></span><sc-if value="{{q2}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen</span></sc-if><sc-if value="{{q3}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gelöscht</span></sc-if></li>
+          <li><span class="sk-list-main"><span class="sk-list-title">Absenznotiz löschen</span><span class="sk-list-meta sk-num">Absenz vom 14.01.2025</span></span><sc-if value="{{q2}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen</span></sc-if><sc-if value="{{q3}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gelöscht</span></sc-if></li>
+          <sc-if value="{{q3}}" hint-placeholder-val="{{ false }}"><li><span class="sk-list-main"><span class="sk-list-title">Rechnungen mit Leos Namen</span><span class="sk-list-meta">Belege bleiben 10 Jahre, danach werden sie gelöscht</span></span><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Gesperrt</span></li></sc-if>
+        </ul>
+        <sc-if value="{{q3}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-row" style="align-items: flex-start; padding: 10px 12px"><span style="flex: 1; min-width: 0"><strong style="display: block">Antwort von Marc Bühler, Datenschutz</strong>Der zweite Vorname ist berichtigt, Foto und Absenznotiz sind gelöscht. Abgeschlossene Rechnungen mit Leos Namen müssen wir 10 Jahre aufbewahren. Sie sind gesperrt und werden danach gelöscht.</span></div>
+          <p class="sk-help" style="margin: 0">Nicht einverstanden? Schreibe an datenschutz@example.ch. Du kannst dich auch an die Datenschutzbehörde wenden, die der Datenschutzhinweis nennt.</p>
+        </sc-if>
+      </section>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Erfassen","options":["Erfassen","Eingereicht","Beantwortet"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1080}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: '' };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const V = {"Erfassen": "q1", "Eingereicht": "q2", "Beantwortet": "q3"};
+    const P = this.props.ansicht ?? 'Erfassen';
+    if (this._p !== P) { this._p = P; this.state.view = P; }
+    const now = V[this.state.view] || 'q1';
+    const out = {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1080px'
+    };
+    Object.keys(V).forEach((label) => { out[V[label]] = V[label] === now; out['go_' + V[label]] = () => this.setState({ view: label }); });
+    out.sent = ["q2", "q3"].includes(now);
+    return out;
+  }
+}
+</script>
+</body>
+</html>

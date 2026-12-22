@@ -143,6 +143,13 @@ a{color:inherit}
 
       <aside style="{{sideCol}}">
 
+        <sc-if value="{{inTeams}}" hint-placeholder-val="{{ false }}">
+          <section class="sk-card" aria-labelledby="oi-teams" style="display: flex; flex-direction: column; gap: 10px">
+            <h2 class="sk-h3" id="oi-teams">Microsoft Teams</h2>
+            <p class="sk-sm" style="margin: 0">Deine Gruppe hat ein Team für Unterlagen und Fragen.</p>
+            <a href="#teams" class="sk-btn sk-btn--primary sk-btn--block"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>In Microsoft Teams öffnen</a>
+          </section>
+        </sc-if>
         <section class="sk-card" aria-labelledby="oi-places" style="display: flex; flex-direction: column; gap: 8px">
           <h2 class="sk-h3" id="oi-places">Plätze</h2>
           <div class="sk-num" style="font-size: var(--sk-fs-xl); font-weight: 700; line-height: 1.2">{{placesBig}}</div>
@@ -252,7 +259,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"example":{"editor":"enum","default":"Platz anfragen","options":["Platz anfragen","Einschreiben","Regel nicht erfüllt","Zeitfenster belegt","Eigene Zeit belegt","Fenster geschlossen","Zurückgewiesen","Schnuppern","Eigene Zeit","Plan bestätigt","Zählt nicht"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1060}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"example":{"editor":"enum","default":"Platz anfragen","options":["Platz anfragen","Einschreiben","Regel nicht erfüllt","Zeitfenster belegt","Eigene Zeit belegt","Fenster geschlossen","Zurückgewiesen","Schnuppern","Eigene Zeit","Plan bestätigt","Zählt nicht","In Microsoft Teams"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1060}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -319,7 +326,8 @@ class Component extends DCLogic {
       'Schnuppern': { o: 'hand', warn: '', trial: true },
       'Eigene Zeit': { o: 'eigen', warn: '' },
       'Plan bestätigt': { o: 'holz', warn: '', confirmed: true },
-      'Zählt nicht': { o: 'rat', warn: '' }
+      'Zählt nicht': { o: 'rat', warn: '' },
+      'In Microsoft Teams': { o: 'holz', warn: '', confirmed: true, teams: true }
     };
     const cs = cases[ex] || cases['Platz anfragen'];
     const o = O[cs.o];
@@ -369,6 +377,7 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
+      inTeams: ['In Microsoft Teams'].includes(this.props.example ?? 'Platz anfragen'),
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1060px',
       // phone: one column and the action stays in view at the bottom; desktop: details left, places and action right
       layout: phone ? 'display: flex; flex-direction: column; gap: 14px'
@@ -391,7 +400,7 @@ class Component extends DCLogic {
       meterPct: o.max ? Math.min(100, Math.round(100 * count / o.max)) + '%' : '0%',
       showAltSide: !!o.max && !warn && !isTrial && !confirmed && !phone, showAltPin: !!o.max && !warn && !isTrial && !confirmed && phone && !done,
       alt: st.alt, setAlt: (e) => this.setState({ alt: e.target.value }),
-      planWhen: o.win.split(' (')[0], planLine: warn === 'clashOwn' ? 'ist in deinem Plan belegt durch Schulgarten.' : warn === 'clash' ? 'ist in deinem Plan belegt durch Holzwerkstatt II.' : (done || isTrial ? 'steht in deinem Plan.' : 'ist in deinem Plan frei.'),
+      planWhen: o.win.split(' (')[0], planLine: warn === 'clashOwn' ? 'ist in deinem Plan belegt durch Schulgarten.' : warn === 'clash' ? 'ist in deinem Plan belegt durch Holzwerkstatt II.' : (done || isTrial || cs.teams ? 'steht in deinem Plan.' : 'ist in deinem Plan frei.'),
       planIcon: warn.startsWith('clash') ? 'M12 4l9 16H3zM12 10v4M12 17v.5' : 'M5 12l5 5 9-10',
       alts: Object.keys(altLabels).map((id) => ({ id: id, label: altLabels[id], on: st.alt === id, pick: () => this.setState({ alt: id }) })),
       showWarn: !!warn && !done && !isRej, warnTitle: w[0], warnText: w[1],
@@ -403,7 +412,7 @@ class Component extends DCLogic {
       showTrial: !cs.trial && !done && !isRej && !confirmed,
       tnote: st.tnote, setTnote: (e) => this.setState({ tnote: e.target.value }),
       askTrial: () => this.setState({ trial: ex }), dropTrial: () => this.setState({ trial: '' }),
-      showAct: !done && !isRej && !confirmed, isConfirmed: confirmed, isDone: done, isReq: isReq, isIn: isIn, isWait: isWait, isRej: isRej,
+      showAct: !done && !isRej && !confirmed, isConfirmed: confirmed, isDone: done, isReq: isReq, isIn: isIn || !!cs.teams, isWait: isWait, isRej: isRej,
       actLabel: isTrial ? 'Definitiv einschreiben' : (warn ? 'Trotzdem einschreiben' : (o.max ? 'Platz anfragen' : 'Einschreiben')),
       act: () => this.setState({ doneFor: ex }),
       undo: () => this.setState({ doneFor: '' }),

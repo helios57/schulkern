@@ -76,7 +76,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil","Elternteil (Einstellungen der Schule)","Lehrperson","Schulleitung","Personal (Lohn)","Elternteil (Stundenplan, Gesundheit, Berichte)","Elternteil (Austritt der Lehrperson)","Nachfolge (Austritt)","Schulleitung (Gesuche und Aufgaben)","Lehrperson (Berichte)","Elternteil (Post)","Lehrperson (Post)"],"section":"Board state"},"liste":{"editor":"enum","default":"Mit Einträgen","options":["Mit Einträgen","Leer"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"rolle":{"editor":"enum","default":"Schülerin","options":["Schülerin","Elternteil","Elternteil (Einstellungen der Schule)","Lehrperson","Schulleitung","Personal (Lohn)","Elternteil (Stundenplan, Gesundheit, Berichte)","Elternteil (Austritt der Lehrperson)","Nachfolge (Austritt)","Schulleitung (Gesuche und Aufgaben)","Lehrperson (Berichte)","Elternteil (Post)","Lehrperson (Post)","Elternteil (Austritt und Datenschutz)","Elternteil (Wiedereinschreibung)","Elternteil (Rechte geändert)","Coach (Familienänderungen)"],"section":"Board state"},"liste":{"editor":"enum","default":"Mit Einträgen","options":["Mit Einträgen","Leer"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1320}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -138,6 +138,21 @@ class Component extends DCLogic {
         ['n1', 1, 'Heute, 12:01', 'Aufgabe mit Eltern', 'Bitte mit den Eltern von Leo Keller sprechen', 'Mirjam Keller (Mutter)', '', 'Zur Aufgabe', 'EmergencyCard.dc.html'],
         ['n2', 1, 'Heute, 08:50', 'Wiederherstellung', 'Für Lukas Meier eröffnet, wartet auf deine Bewilligung', 'Andrea Brunner (Sekretariat)', '', 'Zur Person', 'PersonDetail.dc.html'],
         ['n3', 1, '05.10.2026, 19:40', 'Stundenplan-Gesuch', 'Neu: Leo Keller, 6 → 7 Halbtage ab 19.10.2026', 'Mirjam Keller (Mutter)', '', 'Zum Gesuch', 'ScheduleDecision.dc.html']
+      ] },
+      'Elternteil (Austritt und Datenschutz)': { who: 'Mirjam Keller', ini: 'MK', menu: family, items: [
+        ['n1', 1, 'Heute, 08:20', 'Nora · Austritt', 'Beantragt → bestätigt: letzter Schultag 12.02.2027, Vertragsende 30.04.2027', 'Karin Tobler (Schulleitung)', 'Alles Gute für den Umzug.', 'Zum Austritt', 'Withdrawal.dc.html'],
+        ['n2', 1, '13.01.2027, 09:05', 'Deine Datenauskunft', 'In Arbeit → bereit, herunterladbar bis 12.02.2027', 'Marc Bühler (Datenschutz)', '', 'Zur Datenauskunft', 'DataExport.dc.html'],
+        ['n3', 0, '11.01.2027, 08:35', 'Dein Gesuch für Leo', 'In Arbeit → beantwortet', 'Marc Bühler (Datenschutz)', '', 'Zur Antwort', 'PrivacyRequest.dc.html']
+      ] },
+      'Elternteil (Wiedereinschreibung)': { who: 'Mirjam Keller', ini: 'MK', menu: family, items: [
+        ['n1', 1, 'Heute, 08:00', 'Schuljahr 2027/28', 'Bleiben Leo und Nora? Bitte antworte bis am 30.04.2027.', 'Karin Tobler (Schulleitung)', '', 'Antworten', 'ReEnrollment.dc.html']
+      ] },
+      'Elternteil (Rechte geändert)': { who: 'Reto Wyss', ini: 'RW', menu: [m('Guardians.dc.html', 'home', 'Start'), m('FamilyFinance.dc.html', 'grid', 'Rechnungen', 'Rechnung'), m('Account.dc.html', 'user', 'Konto')], items: [
+        ['n1', 1, 'Heute, 08:15', 'Deine Rechte für Mael', 'Sorgerecht, Schulisches, Rechnungen, Abholen, Einwilligungen → Nur Information, Rechnungen', 'Karin Tobler (Schulleitung)', '', 'Zu deinen Rechten', 'Guardians.dc.html']
+      ] },
+      'Coach (Familienänderungen)': { who: 'Lukas Meier', ini: 'LM', menu: [m('TeacherWeek.dc.html', 'home', 'Start'), m('CoachPlans.dc.html', 'people', 'Coachees'), m('Modules.dc.html', 'grid', 'Module'), m('Account.dc.html', 'user', 'Konto')], items: [
+        ['n1', 1, 'Heute, 10:02', 'Mael Wyss · Klassenstufe', 'Aufstieg in die 5. Klasse → wiederholt die 4. Klasse ab 16.08.2027', 'Karin Tobler (Schulleitung)', '', 'Zur Person', 'PersonDetail.dc.html'],
+        ['n2', 0, '15.01.2027, 08:20', 'Nora Keller tritt aus', 'Letzter Schultag 12.02.2027. Ihre Einschreibungen enden an diesem Tag.', 'Karin Tobler (Schulleitung)', '', 'Zu Noras Plan', 'CoachPlans.dc.html']
       ] },
       'Lehrperson': { who: 'Lukas Meier', ini: 'LM', menu: [m('TeacherWeek.dc.html', 'home', 'Start'), m('CoachPlans.dc.html', 'people', 'Coachees'), m('Modules.dc.html', 'grid', 'Module'), m('Account.dc.html', 'user', 'Konto')], items: [
         ['n1', 1, 'Heute, 10:26', 'Module für Epoche 3', 'Importiert: 12 Angebote als Entwurf', 'Karin Tobler (Schulleitung)', 'Bitte prüfen und freigeben.', 'Zu meinen Modulen', 'Modules.dc.html'],

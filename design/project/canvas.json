@@ -500,8 +500,8 @@
       "is_interactive": true
     },
     "Consents.dc.html": {
-      "x": 3900,
-      "y": 18423,
+      "x": 0,
+      "y": 68927,
       "w": 1280,
       "h": 900,
       "title": "Consents",
@@ -509,8 +509,8 @@
       "is_interactive": true
     },
     "ConsentsPhone.dc.html": {
-      "x": 5260,
-      "y": 18423,
+      "x": 1360,
+      "y": 68927,
       "w": 390,
       "h": 844,
       "title": "Consents (phone)",
@@ -1869,9 +1869,251 @@
       "title": "Medication (phone)",
       "is_interactive": true
     },
-    "SettingsSchool.dc.html": {
+    "AddressChange.dc.html": {
       "x": 0,
       "y": 65744,
+      "w": 1280,
+      "h": 1000,
+      "title": "Address change",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "AddressChangePhone.dc.html": {
+      "x": 1360,
+      "y": 65744,
+      "w": 390,
+      "h": 844,
+      "title": "Address change (phone)",
+      "is_interactive": true
+    },
+    "Guardians.dc.html": {
+      "x": 1950,
+      "y": 65744,
+      "w": 1280,
+      "h": 900,
+      "title": "Info-only view, pickup person, pickup restriction",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "GuardiansPhone.dc.html": {
+      "x": 3310,
+      "y": 65744,
+      "w": 390,
+      "h": 844,
+      "title": "Info-only view, pickup person, pickup restriction (phone)",
+      "is_interactive": true
+    },
+    "Withdrawal.dc.html": {
+      "x": 3900,
+      "y": 65744,
+      "w": 1280,
+      "h": 1180,
+      "title": "Withdrawal and exit checklist",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "WithdrawalPhone.dc.html": {
+      "x": 5260,
+      "y": 65744,
+      "w": 390,
+      "h": 844,
+      "title": "Withdrawal and exit checklist (phone)",
+      "is_interactive": true
+    },
+    "ProRataInvoicePdf.dc.html": {
+      "x": 5850,
+      "y": 65744,
+      "w": 794,
+      "h": 1123,
+      "title": "PDF: invoice with calculation (A4)",
+      "paper": "a4"
+    },
+    "SchoolConfirmationPdf.dc.html": {
+      "x": 0,
+      "y": 67084,
+      "w": 794,
+      "h": 1123,
+      "title": "PDF: school confirmation (A4)",
+      "paper": "a4"
+    },
+    "StudentDocuments.dc.html": {
+      "x": 1950,
+      "y": 68927,
+      "w": 1280,
+      "h": 1000,
+      "title": "Documents of a child",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "StudentDocumentsPhone.dc.html": {
+      "x": 3310,
+      "y": 68927,
+      "w": 390,
+      "h": 844,
+      "title": "Documents of a child (phone)",
+      "is_interactive": true
+    },
+    "DataExport.dc.html": {
+      "x": 3900,
+      "y": 68927,
+      "w": 1280,
+      "h": 900,
+      "title": "Data export",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "DataExportPhone.dc.html": {
+      "x": 5260,
+      "y": 68927,
+      "w": 390,
+      "h": 844,
+      "title": "Data export (phone)",
+      "is_interactive": true
+    },
+    "PrivacyRequest.dc.html": {
+      "x": 5850,
+      "y": 68927,
+      "w": 1280,
+      "h": 1080,
+      "title": "Correct or delete data",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PrivacyRequestPhone.dc.html": {
+      "x": 7210,
+      "y": 68927,
+      "w": 390,
+      "h": 844,
+      "title": "Correct or delete data (phone)",
+      "is_interactive": true
+    },
+    "Privacy.dc.html": {
+      "x": 0,
+      "y": 70167,
+      "w": 1280,
+      "h": 1160,
+      "title": "Data protection officer",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PrivacyPhone.dc.html": {
+      "x": 1360,
+      "y": 70167,
+      "w": 390,
+      "h": 844,
+      "title": "Data protection officer (phone)",
+      "is_interactive": true
+    },
+    "DataExportPdf.dc.html": {
+      "x": 1950,
+      "y": 70167,
+      "w": 794,
+      "h": 1123,
+      "title": "PDF: data export summary (A4)",
+      "paper": "a4"
+    },
+    "PrivacyNotice.dc.html": {
+      "x": 3024,
+      "y": 70167,
+      "w": 1280,
+      "h": 1060,
+      "title": "Privacy notice",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PrivacyNoticePhone.dc.html": {
+      "x": 4384,
+      "y": 70167,
+      "w": 390,
+      "h": 844,
+      "title": "Privacy notice (phone)",
+      "is_interactive": true
+    },
+    "ProcessingRegisterPdf.dc.html": {
+      "x": 4974,
+      "y": 70167,
+      "w": 794,
+      "h": 1123,
+      "title": "PDF: processing register (A4)",
+      "paper": "a4"
+    },
+    "Rollover.dc.html": {
+      "x": 0,
+      "y": 72047,
+      "w": 1280,
+      "h": 1180,
+      "title": "School-year rollover",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "RolloverPhone.dc.html": {
+      "x": 1360,
+      "y": 72047,
+      "w": 390,
+      "h": 844,
+      "title": "School-year rollover (phone)",
+      "is_interactive": true
+    },
+    "ReEnrollment.dc.html": {
+      "x": 1950,
+      "y": 72047,
+      "w": 1280,
+      "h": 1000,
+      "title": "Re-enrollment",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ReEnrollmentPhone.dc.html": {
+      "x": 3310,
+      "y": 72047,
+      "w": 390,
+      "h": 844,
+      "title": "Re-enrollment (phone)",
+      "is_interactive": true
+    },
+    "PupilListPdf.dc.html": {
+      "x": 3900,
+      "y": 72047,
+      "w": 794,
+      "h": 1123,
+      "title": "PDF: pupil list (A4)",
+      "paper": "a4"
+    },
+    "Incident.dc.html": {
+      "x": 4974,
+      "y": 72047,
+      "w": 1280,
+      "h": 1080,
+      "title": "Suspected breach",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "IncidentPhone.dc.html": {
+      "x": 6334,
+      "y": 72047,
+      "w": 390,
+      "h": 844,
+      "title": "Suspected breach (phone)",
+      "is_interactive": true
+    },
+    "Maintenance.dc.html": {
+      "x": 0,
+      "y": 73387,
+      "w": 1280,
+      "h": 900,
+      "title": "Maintenance and new version",
+      "expand": "fill"
+    },
+    "MaintenancePhone.dc.html": {
+      "x": 1360,
+      "y": 73387,
+      "w": 390,
+      "h": 844,
+      "title": "Maintenance and new version (phone)"
+    },
+    "SettingsSchool.dc.html": {
+      "x": 0,
+      "y": 75007,
       "w": 1280,
       "h": 1800,
       "title": "School settings",
@@ -1880,7 +2122,7 @@
     },
     "SettingsSchoolPhone.dc.html": {
       "x": 1360,
-      "y": 65744,
+      "y": 75007,
       "w": 390,
       "h": 844,
       "title": "School settings (phone)",
@@ -1888,7 +2130,7 @@
     },
     "TimeWindows.dc.html": {
       "x": 1950,
-      "y": 65744,
+      "y": 75007,
       "w": 1280,
       "h": 1300,
       "title": "Time windows",
@@ -1897,7 +2139,7 @@
     },
     "TimeWindowsPhone.dc.html": {
       "x": 3310,
-      "y": 65744,
+      "y": 75007,
       "w": 390,
       "h": 844,
       "title": "Time windows (phone)",
@@ -1905,7 +2147,7 @@
     },
     "AuditTrail.dc.html": {
       "x": 3900,
-      "y": 65744,
+      "y": 75007,
       "w": 1280,
       "h": 1740,
       "title": "Audit trail",
@@ -1914,7 +2156,7 @@
     },
     "AuditTrailPhone.dc.html": {
       "x": 5260,
-      "y": 65744,
+      "y": 75007,
       "w": 390,
       "h": 844,
       "title": "Audit trail (phone)",
@@ -1922,7 +2164,7 @@
     },
     "Requests.dc.html": {
       "x": 5850,
-      "y": 65744,
+      "y": 75007,
       "w": 1280,
       "h": 1340,
       "title": "Requests",
@@ -1931,7 +2173,7 @@
     },
     "RequestsPhone.dc.html": {
       "x": 7210,
-      "y": 65744,
+      "y": 75007,
       "w": 390,
       "h": 844,
       "title": "Requests (phone)",
@@ -1939,16 +2181,16 @@
     },
     "Exports.dc.html": {
       "x": 0,
-      "y": 67704,
+      "y": 76967,
       "w": 1280,
-      "h": 1840,
+      "h": 2240,
       "title": "Exports",
       "expand": "fill",
       "is_interactive": true
     },
     "ExportsPhone.dc.html": {
       "x": 1360,
-      "y": 67704,
+      "y": 76967,
       "w": 390,
       "h": 844,
       "title": "Exports (phone)",
@@ -1956,7 +2198,7 @@
     },
     "MealSubscription.dc.html": {
       "x": 0,
-      "y": 70264,
+      "y": 79927,
       "w": 1280,
       "h": 1620,
       "title": "Lunch subscription",
@@ -1965,7 +2207,7 @@
     },
     "MealSubscriptionPhone.dc.html": {
       "x": 1360,
-      "y": 70264,
+      "y": 79927,
       "w": 390,
       "h": 844,
       "title": "Lunch subscription (phone)",
@@ -1973,7 +2215,7 @@
     },
     "Kitchen.dc.html": {
       "x": 1950,
-      "y": 70264,
+      "y": 79927,
       "w": 1024,
       "h": 1080,
       "title": "Kitchen view (tablet)",
@@ -1981,7 +2223,7 @@
     },
     "KitchenPhone.dc.html": {
       "x": 3054,
-      "y": 70264,
+      "y": 79927,
       "w": 390,
       "h": 844,
       "title": "Kitchen view (tablet) (phone)",
@@ -1989,7 +2231,7 @@
     },
     "MenuPlan.dc.html": {
       "x": 3644,
-      "y": 70264,
+      "y": 79927,
       "w": 1280,
       "h": 1740,
       "title": "Weekly menu",
@@ -1998,7 +2240,7 @@
     },
     "MenuPlanPhone.dc.html": {
       "x": 5004,
-      "y": 70264,
+      "y": 79927,
       "w": 390,
       "h": 844,
       "title": "Weekly menu (phone)",
@@ -2006,7 +2248,7 @@
     },
     "StaffMeals.dc.html": {
       "x": 5594,
-      "y": 70264,
+      "y": 79927,
       "w": 1280,
       "h": 900,
       "title": "Staff and guest meals",
@@ -2015,7 +2257,7 @@
     },
     "StaffMealsPhone.dc.html": {
       "x": 6954,
-      "y": 70264,
+      "y": 79927,
       "w": 390,
       "h": 844,
       "title": "Staff and guest meals (phone)",
@@ -2023,7 +2265,7 @@
     },
     "MealImport.dc.html": {
       "x": 0,
-      "y": 72164,
+      "y": 81827,
       "w": 1280,
       "h": 1000,
       "title": "Import of the subscriptions (CSV)",
@@ -2032,7 +2274,7 @@
     },
     "MealImportPhone.dc.html": {
       "x": 1360,
-      "y": 72164,
+      "y": 81827,
       "w": 390,
       "h": 844,
       "title": "Import of the subscriptions (CSV) (phone)",
@@ -2040,7 +2282,7 @@
     },
     "Devices.dc.html": {
       "x": 1950,
-      "y": 72164,
+      "y": 81827,
       "w": 1280,
       "h": 940,
       "title": "Shared devices",
@@ -2049,7 +2291,7 @@
     },
     "DevicesPhone.dc.html": {
       "x": 3310,
-      "y": 72164,
+      "y": 81827,
       "w": 390,
       "h": 844,
       "title": "Shared devices (phone)",
@@ -2057,7 +2299,7 @@
     },
     "DevicePairing.dc.html": {
       "x": 3900,
-      "y": 72164,
+      "y": 81827,
       "w": 1024,
       "h": 768,
       "title": "Pairing screen on the device",
@@ -2065,7 +2307,7 @@
     },
     "DevicePairingPhone.dc.html": {
       "x": 5004,
-      "y": 72164,
+      "y": 81827,
       "w": 390,
       "h": 844,
       "title": "Pairing screen on the device (phone)",
@@ -2073,7 +2315,7 @@
     },
     "BillingRun.dc.html": {
       "x": 0,
-      "y": 73884,
+      "y": 83547,
       "w": 1280,
       "h": 1460,
       "title": "Billing of a month",
@@ -2082,7 +2324,7 @@
     },
     "BillingRunPhone.dc.html": {
       "x": 1360,
-      "y": 73884,
+      "y": 83547,
       "w": 390,
       "h": 844,
       "title": "Billing of a month (phone)",
@@ -2090,7 +2332,7 @@
     },
     "Debtor.dc.html": {
       "x": 1950,
-      "y": 73884,
+      "y": 83547,
       "w": 1280,
       "h": 1460,
       "title": "Debtor account",
@@ -2099,7 +2341,7 @@
     },
     "DebtorPhone.dc.html": {
       "x": 3310,
-      "y": 73884,
+      "y": 83547,
       "w": 390,
       "h": 844,
       "title": "Debtor account (phone)",
@@ -2107,7 +2349,7 @@
     },
     "Payments.dc.html": {
       "x": 3900,
-      "y": 73884,
+      "y": 83547,
       "w": 1280,
       "h": 900,
       "title": "Payments",
@@ -2116,7 +2358,7 @@
     },
     "PaymentsPhone.dc.html": {
       "x": 5260,
-      "y": 73884,
+      "y": 83547,
       "w": 390,
       "h": 844,
       "title": "Payments (phone)",
@@ -2124,7 +2366,7 @@
     },
     "Dunning.dc.html": {
       "x": 5850,
-      "y": 73884,
+      "y": 83547,
       "w": 1280,
       "h": 1140,
       "title": "Dunning and statements",
@@ -2133,7 +2375,7 @@
     },
     "DunningPhone.dc.html": {
       "x": 7210,
-      "y": 73884,
+      "y": 83547,
       "w": 390,
       "h": 844,
       "title": "Dunning and statements (phone)",
@@ -2141,7 +2383,7 @@
     },
     "Tariffs.dc.html": {
       "x": 0,
-      "y": 75504,
+      "y": 85167,
       "w": 1280,
       "h": 1540,
       "title": "Tariffs, contracts, billing details",
@@ -2150,7 +2392,7 @@
     },
     "TariffsPhone.dc.html": {
       "x": 1360,
-      "y": 75504,
+      "y": 85167,
       "w": 390,
       "h": 844,
       "title": "Tariffs, contracts, billing details (phone)",
@@ -2158,7 +2400,7 @@
     },
     "FinanceExport.dc.html": {
       "x": 1950,
-      "y": 75504,
+      "y": 85167,
       "w": 1280,
       "h": 1690,
       "title": "Accounting export",
@@ -2167,7 +2409,7 @@
     },
     "FinanceExportPhone.dc.html": {
       "x": 3310,
-      "y": 75504,
+      "y": 85167,
       "w": 390,
       "h": 844,
       "title": "Accounting export (phone)",
@@ -2175,7 +2417,7 @@
     },
     "FamilyFinance.dc.html": {
       "x": 3900,
-      "y": 75504,
+      "y": 85167,
       "w": 1280,
       "h": 1320,
       "title": "Family: invoices",
@@ -2184,7 +2426,7 @@
     },
     "FamilyFinancePhone.dc.html": {
       "x": 5260,
-      "y": 75504,
+      "y": 85167,
       "w": 390,
       "h": 844,
       "title": "Family: invoices (phone)",
@@ -2192,7 +2434,7 @@
     },
     "QrBillPdf.dc.html": {
       "x": 5850,
-      "y": 75504,
+      "y": 85167,
       "w": 794,
       "h": 1123,
       "title": "PDF: invoice with QR-bill (A4)",
@@ -2200,7 +2442,7 @@
     },
     "CreditNotePdf.dc.html": {
       "x": 0,
-      "y": 77354,
+      "y": 87017,
       "w": 794,
       "h": 1123,
       "title": "PDF: credit note, storno, payout (A4)",
@@ -2208,7 +2450,7 @@
     },
     "StatementPdf.dc.html": {
       "x": 1074,
-      "y": 77354,
+      "y": 87017,
       "w": 794,
       "h": 1123,
       "title": "PDF: statement and dunning letter (A4)",
@@ -2438,6 +2680,37 @@
     "ExcursionPhone.dc.html",
     "Medication.dc.html",
     "MedicationPhone.dc.html",
+    "AddressChange.dc.html",
+    "AddressChangePhone.dc.html",
+    "Guardians.dc.html",
+    "GuardiansPhone.dc.html",
+    "Withdrawal.dc.html",
+    "WithdrawalPhone.dc.html",
+    "ProRataInvoicePdf.dc.html",
+    "SchoolConfirmationPdf.dc.html",
+    "Consents.dc.html",
+    "ConsentsPhone.dc.html",
+    "StudentDocuments.dc.html",
+    "StudentDocumentsPhone.dc.html",
+    "DataExport.dc.html",
+    "DataExportPhone.dc.html",
+    "PrivacyRequest.dc.html",
+    "PrivacyRequestPhone.dc.html",
+    "Privacy.dc.html",
+    "PrivacyPhone.dc.html",
+    "DataExportPdf.dc.html",
+    "PrivacyNotice.dc.html",
+    "PrivacyNoticePhone.dc.html",
+    "ProcessingRegisterPdf.dc.html",
+    "Rollover.dc.html",
+    "RolloverPhone.dc.html",
+    "ReEnrollment.dc.html",
+    "ReEnrollmentPhone.dc.html",
+    "PupilListPdf.dc.html",
+    "Incident.dc.html",
+    "IncidentPhone.dc.html",
+    "Maintenance.dc.html",
+    "MaintenancePhone.dc.html",
     "SettingsSchool.dc.html",
     "SettingsSchoolPhone.dc.html",
     "TimeWindows.dc.html",
@@ -2575,20 +2848,41 @@
     "t14": {
       "x": 0,
       "y": 65444,
+      "text": "Family changes and withdrawal",
+      "kind": "title1",
+      "maxW": 6724
+    },
+    "t15": {
+      "x": 0,
+      "y": 68627,
+      "text": "Privacy rights and Microsoft 365",
+      "kind": "title1",
+      "maxW": 7600
+    },
+    "t16": {
+      "x": 0,
+      "y": 71747,
+      "text": "School year, release and operations",
+      "kind": "title1",
+      "maxW": 6724
+    },
+    "t17": {
+      "x": 0,
+      "y": 74707,
       "text": "Office: settings and governance",
       "kind": "title1",
       "maxW": 7600
     },
-    "t15": {
+    "t18": {
       "x": 0,
-      "y": 69964,
+      "y": 79627,
       "text": "Lunch: subscriptions, kitchen, shared devices",
       "kind": "title1",
       "maxW": 7344
     },
-    "t16": {
+    "t19": {
       "x": 0,
-      "y": 73584,
+      "y": 83247,
       "text": "Finance: invoices, payments, dunning",
       "kind": "title1",
       "maxW": 7600

@@ -83,6 +83,9 @@ a{color:inherit}
         </span>
         <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </a>
+      <a href="PrivacyNotice.dc.html" class="sk-row" style="min-height: 60px; text-decoration: none"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">Datenschutzhinweis</span><span class="sk-xs sk-muted" style="display: block">Version 2 · 124 von 126 bestätigt</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+      <a href="Rollover.dc.html" class="sk-row" style="min-height: 60px; text-decoration: none"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">Schuljahreswechsel</span><span class="sk-xs sk-muted" style="display: block">Vorschau für 2027/28</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+      <a href="ReEnrollment.dc.html" class="sk-row" style="min-height: 60px; text-decoration: none"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.300-5.700M20 4v4h-4"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">Wiedereinschreibung</span><span class="sk-xs sk-muted" style="display: block">Familien für 2027/28 fragen</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
     </nav>
 
     <div class="sk-cols">
@@ -194,6 +197,57 @@ a{color:inherit}
             <div class="sk-xs sk-muted" role="status">Gespeichert um 14:02</div>
           </sc-if>
         </section>
+
+        <section class="sk-card" aria-labelledby="ss-t-exit" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px"><h2 class="sk-h3" id="ss-t-exit" style="flex: 1">Austritt</h2><sc-if value="{{xView}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Austritt bearbeiten"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button></sc-if></div>
+          <sc-if value="{{xView}}" hint-placeholder-val="{{ false }}">
+            <dl class="sk-kv"><dt>Kündigungsfrist</dt><dd class="sk-num">3 Monate auf Monatsende</dd><dt>Teilmonate</dt><dd>nach Kalendertagen verrechnet</dd><dt>Dokumente danach</dt><dd class="sk-num">12 Monate herunterladbar</dd><dt>Checkliste von Hand</dt><dd>Wohngemeinde informieren, Schlüssel und Material zurück</dd></dl>
+          </sc-if>
+          <sc-if value="{{xEdit}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-form">
+              <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ss-x1">Kündigungsfrist in Monaten</label><input class="sk-input" id="ss-x1" type="text" autocomplete="off" value="3" inputmode="numeric"><div class="sk-help">auf Monatsende</div></div><div class="sk-field"><label class="sk-label" for="ss-x2">Dokumente danach, Monate</label><input class="sk-input" id="ss-x2" type="text" autocomplete="off" value="12" inputmode="numeric"></div></div>
+              <div class="sk-field"><label class="sk-label" for="ss-x3">Teilmonate verrechnen</label><select class="sk-input" id="ss-x3"><option selected>nach Kalendertagen</option><option>nach Schultagen</option><option>als ganzen Monat</option></select></div>
+              <div class="sk-field"><label class="sk-label" for="ss-x4">Checkliste von Hand, ein Punkt pro Zeile</label><textarea class="sk-input" id="ss-x4" style="min-height: 72px">Wohngemeinde über den Austritt informieren
+Schlüssel und Material zurück</textarea></div>
+              <div class="sk-actions"><button type="button" class="sk-btn">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary">Speichern</button></div>
+            </div>
+          </sc-if>
+        </section>
+
+        <section class="sk-card" aria-labelledby="ss-t-keep" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px"><h2 class="sk-h3" id="ss-t-keep" style="flex: 1">Aufbewahrung</h2><sc-if value="{{kView}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Aufbewahrung bearbeiten"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button></sc-if></div>
+          <sc-if value="{{kView}}" hint-placeholder-val="{{ false }}">
+            <dl class="sk-kv"><dt>Betrieb</dt><dd class="sk-num">1 Jahr nach dem Schuljahr</dd><dt>Schulisches</dt><dd class="sk-num">10 Jahre nach dem Austritt</dd><dt>Gesundheit</dt><dd class="sk-num">bis zum Widerruf, höchstens 1 Jahr nach dem Austritt</dd><dt>Vorfälle mit Kindern</dt><dd class="sk-num">2 Jahre nach dem Austritt</dd><dt>Finanzen, Löhne</dt><dd class="sk-num">10 Jahre, gesetzlich</dd></dl>
+          </sc-if>
+          <sc-if value="{{kEdit}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-form">
+              <div class="sk-field"><label class="sk-label" for="ss-k1">Betrieb: Jahre nach dem Schuljahr</label><input class="sk-input" id="ss-k1" type="text" autocomplete="off" value="1" inputmode="numeric"><div class="sk-help">Absenzen, Buchungen, Nachrichten</div></div>
+              <div class="sk-field"><label class="sk-label" for="ss-k2">Schulisches: Jahre nach dem Austritt</label><input class="sk-input" id="ss-k2" type="text" autocomplete="off" value="10" inputmode="numeric"><div class="sk-help">Pläne, Abschlüsse, Lernberichte</div></div>
+              <div class="sk-field"><label class="sk-label" for="ss-k3">Gesundheit: Jahre nach dem Austritt</label><input class="sk-input" id="ss-k3" type="text" autocomplete="off" value="1" inputmode="numeric"><div class="sk-help">Nach einem Widerruf sofort</div></div>
+              <sc-if value="{{kGood}}" hint-placeholder-val="{{ false }}"><div class="sk-field"><label class="sk-label" for="ss-k4">Finanzen: Jahre nach dem Geschäftsjahr</label><input class="sk-input" id="ss-k4" type="text" autocomplete="off" value="10" inputmode="numeric"><div class="sk-help">Mindestens 10 Jahre, gesetzlich</div></div></sc-if>
+              <sc-if value="{{kBad}}" hint-placeholder-val="{{ false }}"><div class="sk-field"><label class="sk-label" for="ss-k5">Finanzen: Jahre nach dem Geschäftsjahr</label><input class="sk-input" id="ss-k5" type="text" inputmode="numeric" autocomplete="off" value="5" aria-invalid="true" aria-describedby="ss-k5-e"><div class="sk-error" id="ss-k5-e"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Belege der Buchführung bleiben von Gesetzes wegen mindestens 10 Jahre.</div></div></sc-if>
+              <p class="sk-help" style="margin: 0">Kürzere Fristen gelten ab der nächsten Nacht. Was dann abgelaufen ist, wird endgültig gelöscht.</p>
+              <div class="sk-actions"><button type="button" class="sk-btn">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary">Speichern</button></div>
+            </div>
+          </sc-if>
+        </section>
+
+        <section class="sk-card" aria-labelledby="ss-t-maint" style="display: flex; flex-direction: column; gap: 12px">
+          <h2 class="sk-h3" id="ss-t-maint" style="margin: 0">Wartung</h2>
+          <sc-if value="{{wNone}}" hint-placeholder-val="{{ false }}"><p class="sk-sm sk-muted" style="margin: 0">Keine Wartung angekündigt.</p><button type="button" class="sk-btn" style="align-self: flex-start">Wartung ankündigen</button></sc-if>
+          <sc-if value="{{wEdit}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-form">
+              <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="ss-w1">Datum</label><input class="sk-input" id="ss-w1" type="text" autocomplete="off" value="16.01.2027" inputmode="numeric"></div><div class="sk-field"><label class="sk-label" for="ss-w2">Von</label><input class="sk-input" id="ss-w2" type="text" autocomplete="off" value="07:00" inputmode="numeric"></div><div class="sk-field"><label class="sk-label" for="ss-w3">Bis</label><input class="sk-input" id="ss-w3" type="text" autocomplete="off" value="07:15" inputmode="numeric"></div></div>
+              <div class="sk-field"><label class="sk-label" for="ss-w4">Text (freiwillig)</label><textarea class="sk-input" id="ss-w4" style="min-height: 64px">Schulkern ist dann kurz nicht erreichbar.</textarea></div>
+              <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Alle sehen ab jetzt bis zum Ende der Wartung einen Hinweis. Niemand bekommt eine E-Mail.</span></div>
+              <div class="sk-actions"><button type="button" class="sk-btn">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary">Ankündigen</button></div>
+            </div>
+          </sc-if>
+          <sc-if value="{{wSet}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-row" style="padding: 8px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong sk-num" style="display: block">Sa, 16.01.2027, 07:00 bis 07:15</span><span class="sk-xs sk-muted" style="display: block">Schulkern ist dann kurz nicht erreichbar.</span></span></div>
+            <div class="sk-actions"><button type="button" class="sk-btn">Ändern</button><button type="button" class="sk-btn sk-btn--ghost">Hinweis entfernen</button></div>
+          </sc-if>
+        </section>
       </div>
 
       <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
@@ -272,6 +326,8 @@ a{color:inherit}
             </ul>
             <dl class="sk-kv">
               <dt>Eigenes Login ab</dt><dd>{{gradeLabel}}</dd>
+              <dt>Microsoft 365 ab</dt><dd>OS 7, mit Einwilligung</dd>
+              <dt>Kind entscheidet mit ab</dt><dd>OS 7</dd>
             </dl>
             <p class="sk-help" style="margin: 0">Jüngere Kinder haben kein Login: Ihre Eltern planen für sie, Coach oder Büro schreiben sie ein. Mitarbeitende melden sich immer mit einem zweiten Faktor an.</p>
           </sc-if>
@@ -296,6 +352,10 @@ a{color:inherit}
                   <option value="11">9. Klasse</option>
                 </select>
                 <div class="sk-help">Ab dieser Klasse laden wir Schülerinnen und Schüler mit einem eigenen Login ein. Für jüngere Kinder planen die Eltern.</div>
+              </div>
+              <div class="sk-fieldrow">
+                <div class="sk-field"><label class="sk-label" for="ss-msg">Microsoft 365 ab</label><select class="sk-input" id="ss-msg"><option>6. Klasse</option><option selected>OS 7</option><option>OS 8</option></select><div class="sk-help">Jüngere Kinder werden nie bei Microsoft erfasst.</div></div>
+                <div class="sk-field"><label class="sk-label" for="ss-co">Kind entscheidet mit ab</label><select class="sk-input" id="ss-co"><option>6. Klasse</option><option selected>OS 7</option><option>OS 8</option></select><div class="sk-help">Ab hier braucht es das Ja von Elternteil und Kind.</div></div>
               </div>
               <sc-if value="{{signinTell}}" hint-placeholder-val="{{ false }}">
                 <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{signinTellText}}</span></div>
@@ -779,7 +839,7 @@ Notizen</textarea><div class="sk-help">Eine Zeile pro Feld.</div></div>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"listen":{"editor":"enum","default":"ansehen","options":["ansehen","Räume bearbeiten","Fächer bearbeiten"],"section":"Board state"},"apiKeys":{"editor":"enum","default":"zwei Schlüssel","options":["zwei Schlüssel","keine Schlüssel"],"section":"Board state"},"mittagstisch":{"editor":"enum","default":"ansehen","options":["ansehen","Mittagstisch bearbeiten"],"section":"Board state"},"umstellen":{"editor":"enum","default":"ansehen","options":["ansehen","Italiano aus, Standard Français","Letzte Sprache abwählen","Google aus"],"section":"Board state"},"stundenplan":{"editor":"enum","default":"ansehen","options":["ansehen","Mindestzahl ändern","Mindestzahl ungültig","Mindestzahl gespeichert"],"section":"Board state"},"berichte":{"editor":"enum","default":"ansehen","options":["ansehen","Jahresbericht bearbeiten","Lernbericht bearbeiten","gespeichert"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"listen":{"editor":"enum","default":"ansehen","options":["ansehen","Räume bearbeiten","Fächer bearbeiten"],"section":"Board state"},"apiKeys":{"editor":"enum","default":"zwei Schlüssel","options":["zwei Schlüssel","keine Schlüssel"],"section":"Board state"},"mittagstisch":{"editor":"enum","default":"ansehen","options":["ansehen","Mittagstisch bearbeiten"],"section":"Board state"},"umstellen":{"editor":"enum","default":"ansehen","options":["ansehen","Italiano aus, Standard Français","Letzte Sprache abwählen","Google aus"],"section":"Board state"},"stundenplan":{"editor":"enum","default":"ansehen","options":["ansehen","Mindestzahl ändern","Mindestzahl ungültig","Mindestzahl gespeichert"],"section":"Board state"},"berichte":{"editor":"enum","default":"ansehen","options":["ansehen","Jahresbericht bearbeiten","Lernbericht bearbeiten","gespeichert"],"section":"Board state"},"verwaltung":{"editor":"enum","default":"ansehen","options":["ansehen","Austritt bearbeiten","Aufbewahrung bearbeiten","Aufbewahrung: Frist zu kurz","Wartung ankündigen","Wartung angekündigt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1800}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -938,6 +998,15 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
+      xView: ['ansehen', 'Aufbewahrung bearbeiten', 'Aufbewahrung: Frist zu kurz', 'Wartung ankündigen', 'Wartung angekündigt'].includes(this.props.verwaltung ?? 'ansehen'),
+      xEdit: ['Austritt bearbeiten'].includes(this.props.verwaltung ?? 'ansehen'),
+      kView: ['ansehen', 'Austritt bearbeiten', 'Wartung ankündigen', 'Wartung angekündigt'].includes(this.props.verwaltung ?? 'ansehen'),
+      kEdit: ['Aufbewahrung bearbeiten', 'Aufbewahrung: Frist zu kurz'].includes(this.props.verwaltung ?? 'ansehen'),
+      kBad: ['Aufbewahrung: Frist zu kurz'].includes(this.props.verwaltung ?? 'ansehen'),
+      kGood: ['Aufbewahrung bearbeiten'].includes(this.props.verwaltung ?? 'ansehen'),
+      wNone: ['ansehen', 'Austritt bearbeiten', 'Aufbewahrung bearbeiten', 'Aufbewahrung: Frist zu kurz'].includes(this.props.verwaltung ?? 'ansehen'),
+      wEdit: ['Wartung ankündigen'].includes(this.props.verwaltung ?? 'ansehen'),
+      wSet: ['Wartung angekündigt'].includes(this.props.verwaltung ?? 'ansehen'),
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1800px',
       cancel: cancel,
       viewComm: st.extra !== 'comm', editComm: st.extra === 'comm', openComm: () => this.setState({ extra: 'comm', extraMsg: '' }), saveComm: () => this.setState({ extra: '', extraMsg: 'comm' }), statusComm: st.extraMsg === 'comm' ? 'Gespeichert um 14:02' : '',

@@ -94,6 +94,31 @@ a{color:inherit}
       </section>
     </sc-if>
 
+    <sc-if value="{{isNewMail}}" hint-placeholder-val="{{ false }}">
+      <section class="au-card" aria-labelledby="ls-new" style="width: 100%; max-width: 420px; margin: auto; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; align-items: center; gap: 10px"><div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div><span class="sk-sm sk-strong">Spiel-Schule</span></div>
+        <h1 class="sk-h1" id="ls-new">Neue E-Mail bestätigen</h1>
+        <p style="margin: 0">Anna Graf meldet sich künftig mit <strong style="overflow-wrap: anywhere">anna.graf@example.ch</strong> an.</p>
+        <button type="button" class="sk-btn sk-btn--primary sk-btn--block">Adresse bestätigen</button>
+        <p class="sk-sm sk-muted" style="margin: 0">Danach dauert es 24 Stunden, bis die Adresse gilt. So lange kann die bisherige Adresse Einspruch erheben.</p>
+      </section>
+    </sc-if>
+    <sc-if value="{{isObject}}" hint-placeholder-val="{{ false }}">
+      <section class="au-card" aria-labelledby="ls-obj" style="width: 100%; max-width: 420px; margin: auto; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; align-items: center; gap: 10px"><div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div><span class="sk-sm sk-strong">Spiel-Schule</span></div>
+        <h1 class="sk-h1" id="ls-obj">Hast du deine E-Mail geändert?</h1>
+        <p style="margin: 0">Ab 12.01.2027, 08:10 gilt für deine Anmeldung <strong style="overflow-wrap: anywhere">anna.graf@example.ch</strong> statt <strong style="overflow-wrap: anywhere">anna@example.ch</strong>.</p>
+        <p style="margin: 0">Warst du das, musst du nichts tun. Warst du es nicht, stoppe die Änderung.</p>
+        <button type="button" class="sk-btn sk-btn--danger sk-btn--block">Änderung stoppen</button>
+      </section>
+    </sc-if>
+    <sc-if value="{{isStopped}}" hint-placeholder-val="{{ false }}">
+      <section class="au-card" aria-labelledby="ls-stop" style="width: 100%; max-width: 420px; margin: auto; display: flex; flex-direction: column; gap: 16px">
+        <h1 class="sk-h1" id="ls-stop">Änderung gestoppt</h1>
+        <p style="margin: 0">Du meldest dich weiter mit <strong style="overflow-wrap: anywhere">anna@example.ch</strong> an. Prüfe jetzt deine Geräte: Jemand anderes war vielleicht in deinem Konto.</p>
+        <a href="Login.dc.html" class="sk-btn sk-btn--primary sk-btn--block">Anmelden und Geräte prüfen</a>
+      </section>
+    </sc-if>
     <footer style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px">
       <span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>Testversion · Build 3f2a91c</span>
       <a href="#datenschutz" class="sk-btn sk-btn--ghost" style="margin-right: -16px">Datenschutz</a>
@@ -103,14 +128,14 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Link gesendet","options":["Link gesendet","Link geöffnet","Link abgelaufen","Wiederherstellung geöffnet","Wiederherstellung abgelaufen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":860}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"zustand":{"editor":"enum","default":"Link gesendet","options":["Link gesendet","Link geöffnet","Link abgelaufen","Wiederherstellung geöffnet","Wiederherstellung abgelaufen","Neue E-Mail bestätigen","E-Mail-Änderung stoppen","E-Mail-Änderung gestoppt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":860}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = { view: 'sent', sends: 1, confirmed: false };
   }
   renderVals() {
-    const zKey = { 'Link gesendet': 'sent', 'Link geöffnet': 'confirm', 'Link abgelaufen': 'expired', 'Wiederherstellung geöffnet': 'recover', 'Wiederherstellung abgelaufen': 'recoverOld' }[this.props.zustand ?? 'Link gesendet'];
+    const zKey = { 'Link gesendet': 'sent', 'Link geöffnet': 'confirm', 'Link abgelaufen': 'expired', 'Wiederherstellung geöffnet': 'recover', 'Wiederherstellung abgelaufen': 'recoverOld', 'Neue E-Mail bestätigen': 'newmail', 'E-Mail-Änderung stoppen': 'object', 'E-Mail-Änderung gestoppt': 'stopped' }[this.props.zustand ?? 'Link gesendet'];
     if (this._z !== zKey) { this._z = zKey; Object.assign(this.state, { view: zKey, confirmed: false }); }
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
@@ -123,6 +148,9 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
+      isNewMail: ['Neue E-Mail bestätigen'].includes(this.props.zustand ?? 'Link gesendet'),
+      isObject: ['E-Mail-Änderung stoppen'].includes(this.props.zustand ?? 'Link gesendet'),
+      isStopped: ['E-Mail-Änderung gestoppt'].includes(this.props.zustand ?? 'Link gesendet'),
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 860px',
       views: [view('sent', 'Link gesendet'), view('confirm', 'Link geöffnet'), view('expired', 'Link abgelaufen')],
       isSent: st.view === 'sent',

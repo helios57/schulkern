@@ -35,6 +35,60 @@ a{color:inherit}
   <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></span></div>
 
   <main class="sk-main">
+<sc-if value="{{rights}}" hint-placeholder-val="{{ false }}">
+    <header class="sk-pagehead">
+      <div>
+        <sc-if value="{{rEdit}}" hint-placeholder-val="{{ false }}"><a href="PersonDetail.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Mael Wyss</a><h1 class="sk-h1">Rechte von Reto Wyss</h1><div class="sk-sm sk-muted">Elternteil von Mael Wyss, 4. Klasse</div></sc-if>
+        <sc-if value="{{rNew}}" hint-placeholder-val="{{ false }}"><a href="PersonDetail.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Lina Graf</a><h1 class="sk-h1">Elternteil oder Bezugsperson hinzufügen</h1><div class="sk-sm sk-muted">Für Lina Graf, Kindergarten</div></sc-if>
+      </div>
+    </header>
+    <sc-if value="{{rStale}}" hint-placeholder-val="{{ false }}">
+      <div style="max-width: 760px"><div class="sk-banner" role="group"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px"><div><strong>Ruth Ammann hat diese Rechte inzwischen geändert.</strong> Deine Änderung wurde nicht gespeichert. Du siehst jetzt den neuen Stand: «Abholen» ist seit 08:14 nicht mehr erteilt. Prüfe die Rechte und speichere nochmals.</div></div></div></div>
+    </sc-if>
+    <sc-if value="{{rEdit}}" hint-placeholder-val="{{ false }}">
+      <form class="sk-form" style="max-width: 760px" aria-label="Rechte von Reto Wyss">
+        <section class="sk-card" style="display: flex; flex-direction: column; gap: 14px">
+          <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0"><legend class="sk-h3" style="padding: 0; margin-bottom: 6px">Rechte</legend>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px">
+              <label class="sk-check"><input type="checkbox" style="flex: none">Sorgerecht</label><label class="sk-check"><input type="checkbox" style="flex: none">Schulisches</label><label class="sk-check"><input type="checkbox" checked style="flex: none">Rechnungen</label><label class="sk-check"><input type="checkbox" style="flex: none">Abholen</label><label class="sk-check"><input type="checkbox" style="flex: none">Einwilligungen</label><label class="sk-check"><input type="checkbox" checked style="flex: none">Nur Information</label>
+            </div>
+          </fieldset>
+          <label class="sk-switch"><input type="checkbox"><span></span><span style="flex: 1; min-width: 0"><span class="sk-sm sk-strong" style="display: block">Automatische Mitteilungen zu Mael</span><span class="sk-xs sk-muted">Bei «Nur Information» ausgeschaltet, ausser die Schule schaltet sie ein</span></span></label>
+          <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="pr-from">Gültig ab</label><input class="sk-input" id="pr-from" type="text" autocomplete="off" value="11.01.2027" inputmode="numeric"><div class="sk-help">Heute: gilt sofort, auch in offenen Fenstern</div></div><div class="sk-field"><label class="sk-label" for="pr-to">Gültig bis (freiwillig)</label><input class="sk-input" id="pr-to" type="text" autocomplete="off" value="" inputmode="numeric"></div></div>
+          <div class="sk-field"><label class="sk-label" for="pr-why">Begründung</label><textarea class="sk-input" id="pr-why" style="min-height: 44px">Gerichtsentscheid vom 08.01.2027</textarea><div class="sk-help">Steht im Protokoll, nur für Schulleitung und Datenschutz</div></div>
+        </section>
+        <section class="sk-card" style="display: flex; flex-direction: column; gap: 14px" aria-labelledby="pr-lock">
+          <label class="sk-switch"><input type="checkbox" checked><span></span><span class="sk-h3" id="pr-lock">Abholsperre</span></label>
+          <p class="sk-sm" style="margin: 0">Reto Wyss darf Mael nicht abholen. Betreuung, Lehrpersonen und Begleitung von Ausflügen sehen das als rotes Band. Reto Wyss sieht die Sperre nie.</p>
+          <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="pr-ref">Aktenzeichen</label><input class="sk-input" id="pr-ref" type="text" autocomplete="off" value="KESB 2027-014"></div><div class="sk-field"><label class="sk-label" for="pr-l1">Gültig ab</label><input class="sk-input" id="pr-l1" type="text" autocomplete="off" value="11.01.2027" inputmode="numeric"></div><div class="sk-field"><label class="sk-label" for="pr-l2">Gültig bis (freiwillig)</label><input class="sk-input" id="pr-l2" type="text" autocomplete="off" value="" inputmode="numeric"></div></div>
+        </section>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Reto Wyss wird informiert, was sich an seinen Rechten geändert hat, ohne die Abholsperre. Sandra Wyss wird nicht informiert. Die Finanzstelle prüft den Vertrag.</span></div>
+        <div class="sk-actions" style="justify-content: flex-end"><a class="sk-btn" href="PersonDetail.dc.html">Abbrechen</a><button type="button" class="sk-btn sk-btn--primary">Rechte speichern</button></div>
+      </form>
+    </sc-if>
+    <sc-if value="{{rNew}}" hint-placeholder-val="{{ false }}">
+      <form class="sk-form" style="max-width: 760px" aria-label="Bezugsperson hinzufügen">
+        <section class="sk-card" style="display: flex; flex-direction: column; gap: 16px" aria-labelledby="pn-who">
+          <h2 class="sk-h3" id="pn-who">Person</h2>
+          <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="pn-gf">Vorname</label><input class="sk-input" id="pn-gf" type="text" autocomplete="off" value="Marco"></div><div class="sk-field"><label class="sk-label" for="pn-gl">Nachname</label><input class="sk-input" id="pn-gl" type="text" autocomplete="off" value="Lehmann"></div></div>
+          <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="pn-gm">E-Mail</label><input class="sk-input" id="pn-gm" type="text" autocomplete="off" value="marco.lehmann@example.ch" inputmode="email"><div class="sk-help">Bestehende Eltern werden an der Adresse erkannt</div></div><div class="sk-field"><label class="sk-label" for="pn-gt">Mobil</label><input class="sk-input" id="pn-gt" type="text" autocomplete="off" value="079 000 99 00" inputmode="tel"></div></div>
+          <div class="sk-field"><label class="sk-label" for="pn-rel">Beziehung zu Lina</label><input class="sk-input" id="pn-rel" type="text" autocomplete="off" value="Partner der Mutter"></div>
+        </section>
+        <section class="sk-card">
+          <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0"><legend class="sk-h3" style="padding: 0; margin-bottom: 6px">Rechte</legend>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px">
+              <label class="sk-check"><input type="checkbox" style="flex: none">Sorgerecht</label><label class="sk-check"><input type="checkbox" style="flex: none">Schulisches</label><label class="sk-check"><input type="checkbox" style="flex: none">Rechnungen</label><label class="sk-check"><input type="checkbox" checked style="flex: none">Abholen</label><label class="sk-check"><input type="checkbox" style="flex: none">Einwilligungen</label><label class="sk-check"><input type="checkbox" style="flex: none">Nur Information</label>
+            </div>
+            <p class="sk-help" style="margin: 4px 0 0">Mit «Abholen» allein sieht Marco Lehmann nur Zeiten, Termine und Ankündigungen.</p>
+          </fieldset>
+        </section>
+        <label class="sk-check"><input type="checkbox" checked style="flex: none">Jetzt per E-Mail einladen</label>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Marco Lehmann wird informiert. Anna und Daniel Graf werden nicht informiert.</span></div>
+        <div class="sk-actions" style="justify-content: flex-end"><a class="sk-btn" href="PersonDetail.dc.html">Abbrechen</a><button type="button" class="sk-btn sk-btn--primary">Hinzufügen und einladen</button></div>
+      </form>
+    </sc-if>
+</sc-if>
+<sc-if value="{{rightsOff}}" hint-placeholder-val="{{ true }}">
 
     <header class="sk-pagehead">
       <div>
@@ -367,11 +421,12 @@ a{color:inherit}
         </div>
       </div>
     </form>
+</sc-if>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"beispiel":{"editor":"enum","default":"Bearbeiten","options":["Bearbeiten","Neu erfassen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1280}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"beispiel":{"editor":"enum","default":"Bearbeiten","options":["Bearbeiten","Neu erfassen","Rechte und Abholsperre","Rechte: veralteter Stand","Neuer Elternteil mit Abholrecht"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1280}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -430,6 +485,11 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
+      rights: ['Rechte und Abholsperre', 'Rechte: veralteter Stand', 'Neuer Elternteil mit Abholrecht'].includes(this.props.beispiel ?? 'Bearbeiten'),
+      rEdit: ['Rechte und Abholsperre', 'Rechte: veralteter Stand'].includes(this.props.beispiel ?? 'Bearbeiten'),
+      rStale: ['Rechte: veralteter Stand'].includes(this.props.beispiel ?? 'Bearbeiten'),
+      rNew: ['Neuer Elternteil mit Abholrecht'].includes(this.props.beispiel ?? 'Bearbeiten'),
+      rightsOff: ['Bearbeiten', 'Neu erfassen'].includes(this.props.beispiel ?? 'Bearbeiten'),
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1280px',
       modes: [['edit', 'Bearbeiten'], ['new', 'Neu erfassen']].map((m) => ({ label: m[1], on: st.mode === m[0], pick: () => this.setState(this.startState(m[0])) })),
       isEdit: edit, isNew: !edit,

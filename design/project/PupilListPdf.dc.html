@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Schülerliste pro Wohngemeinde (PDF, A4)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk" data-scheme="light" style="--sk-h: {{hue}}; width: 794px; height: 1123px; overflow: hidden; display: flex; flex-direction: column; padding: 48px 52px 40px; background: #fff; color: #000; font-family: Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.3">
+
+  <header style="display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--sk-primary)">
+    <div class="sk-logo" role="img" aria-label="Logo der Spiel-Schule" style="width: 30px; height: 30px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <div style="flex: 1; font-size: 12pt; font-weight: 700">Spiel-Schule</div>
+    <div style="font-size: 9pt; text-align: right">Stichtag 01.09.2026</div>
+  </header>
+
+  <h1 style="margin: 18px 0 0; font-size: 17pt; font-weight: 700; line-height: 1.15">Schülerinnen und Schüler, {{town}}</h1>
+  <div style="margin-top: 4px">Am 01.09.2026 an der Spiel-Schule eingeschrieben · {{sub}} · erstellt am 11.01.2027</div>
+  <div style="height: 12px"></div>
+  <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt">
+    <thead><tr><th scope="col" style="width: 24%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Name</th><th scope="col" style="width: 16%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Geburtsdatum</th><th scope="col" style="width: 18%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Klassenstufe</th><th scope="col" style="width: 42%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Eltern und Adresse</th></tr></thead>
+    <tbody><sc-if value="{{x}}" hint-placeholder-val="{{ true }}"><sc-for list="{{kids}}" as="k" hint-placeholder-count="8"><tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top"><strong>{{k.n}}</strong></td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">{{k.b}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">{{k.g}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">{{k.a}}</td></tr></sc-for></sc-if><sc-if value="{{y}}" hint-placeholder-val="{{ false }}"><sc-for list="{{miss}}" as="k" hint-placeholder-count="2"><tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top"><strong>{{k.n}}</strong></td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">{{k.b}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">{{k.g}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">{{k.a}}</td></tr></sc-for></sc-if></tbody>
+  </table>
+  <p style="margin: 14px 0 0; font-size: 9pt">Kinder mit zwei Haushalten stehen unter der Wohngemeinde, die auf der Einschreibung steht.</p>
+  <div style="flex: 1"></div>
+  <footer style="margin-top: 14px; font-size: 8pt; display: flex; justify-content: space-between"><span>Spiel-Schule · Schülerliste {{town}}, Stichtag 01.09.2026</span><span>Seite 1 von 1</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"ansicht":{"editor":"enum","default":"Wohngemeinde Lernwil","options":["Wohngemeinde Lernwil","Ohne Wohngemeinde"],"section":"Board state"},"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: '' };
+  }
+  renderVals() {
+    const V = {"Wohngemeinde Lernwil": "x", "Ohne Wohngemeinde": "y"};
+    const P = this.props.ansicht ?? 'Wohngemeinde Lernwil';
+    if (this._p !== P) { this._p = P; this.state.view = P; }
+    const now = V[this.state.view] || 'x';
+    const out = {
+      hue: this.props.hue ?? 220,
+      kids: [
+        {"n": "Aebi Tim", "b": "02.05.2013", "g": "OS 7", "a": "Ursula Aebi, Dorfstrasse 11, 3010 Lernwil"},
+        {"n": "Bucher Elin", "b": "19.11.2013", "g": "OS 7", "a": "Stefan Bucher, Mühleweg 4, 3010 Lernwil"},
+        {"n": "Graf Lina", "b": "08.03.2020", "g": "2 · Kindergarten", "a": "Anna Graf, Seestrasse 3, 3010 Lernwil"},
+        {"n": "Kaufmann Ben", "b": "14.02.2015", "g": "6. Klasse", "a": "Irene Kaufmann, Hubelweg 2, 3010 Lernwil"},
+        {"n": "Kaufmann Levin", "b": "30.09.2016", "g": "5. Klasse", "a": "Irene Kaufmann, Hubelweg 2, 3010 Lernwil"},
+        {"n": "Steffen Nico", "b": "12.12.2020", "g": "1 · Kindergarten", "a": "Eva Steffen, Postfach, 3010 Lernwil"},
+        {"n": "Vogel Emma", "b": "21.07.2015", "g": "6. Klasse", "a": "Peter Vogel, Schulgasse 9, 3010 Lernwil"},
+        {"n": "Wyss Mael", "b": "03.04.2017", "g": "4. Klasse", "a": "Reto Wyss, Hofmatt, 3010 Lernwil"}
+      ],
+      miss: [
+        {"n": "Kovac Milan", "b": "17.01.2012", "g": "OS 9", "a": "Jana Kovac, Adresse fehlt"},
+        {"n": "Portmann Robin", "b": "25.08.2012", "g": "OS 9", "a": "Doris Portmann, Adresse fehlt"}
+      ]
+    };
+    Object.keys(V).forEach((label) => { out[V[label]] = V[label] === now; out['go_' + V[label]] = () => this.setState({ view: label }); });
+    out.town = ({"x": "Lernwil", "y": "Wohngemeinde unbekannt"})[now] ?? "";
+    out.sub = ({"x": "8 Kinder", "y": "2 Kinder"})[now] ?? "";
+    return out;
+  }
+}
+</script>
+</body>
+</html>

@@ -35,6 +35,66 @@ a{color:inherit}
   <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></span></div>
 
   <main class="sk-main">
+<sc-if value="{{full}}" hint-placeholder-val="{{ false }}">
+    <header class="sk-pagehead">
+      <div>
+        <h1 class="sk-h1">Alles importieren</h1>
+        <div class="sk-sm sk-muted">Personen und die Daten jeder eingeschalteten Funktion in einem Schritt. Gespeichert wird alles zusammen oder nichts.</div>
+      </div>
+    </header>
+    <nav class="sk-tabs" aria-label="Bereich Personen"><a class="sk-btn sk-btn--ghost" href="People.dc.html">Liste</a><a class="sk-btn sk-btn--ghost" href="Classes.dc.html">Klassen und Coaches</a><a class="sk-btn sk-btn--ghost" href="Invitations.dc.html">Einladungen</a><a class="sk-btn sk-btn--ghost" href="#import" aria-current="page">Import</a></nav>
+    <ol class="sk-steps" aria-label="Schritte des Imports"><li aria-current="{{fStep1}}">1 Dateien</li><li aria-current="{{fStep2}}">2 Prüfen</li><li aria-current="{{fStep3}}">3 Übernehmen</li></ol>
+    <sc-if value="{{f1}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-vstack" aria-labelledby="rf-1">
+        <h2 class="sk-h2" id="rf-1">Dateien wählen</h2>
+        <div class="sk-drop"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg><div>Alle CSV-Dateien zusammen hierher ziehen</div><button type="button" class="sk-btn">Dateien wählen</button></div>
+        <ul class="sk-list">
+          <li><span class="sk-list-main"><span class="sk-list-title">students.csv</span><span class="sk-list-meta sk-num">Kinder und Eltern · 55 Zeilen</span></span><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gelesen</span></li>
+          <li><span class="sk-list-main"><span class="sk-list-title">staff.csv</span><span class="sk-list-meta sk-num">Personal · 8 Zeilen</span></span><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gelesen</span></li>
+          <li><span class="sk-list-main"><span class="sk-list-title">halfdays.csv</span><span class="sk-list-meta sk-num">Halbtage · 55 Zeilen</span></span><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gelesen</span></li>
+          <li><span class="sk-list-main"><span class="sk-list-title">contracts.csv</span><span class="sk-list-meta sk-num">Verträge und Schuldner · 57 Zeilen</span></span><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gelesen</span></li>
+          <li><span class="sk-list-main"><span class="sk-list-title">bus_stops.csv</span><span class="sk-list-meta sk-num">Haltestellen · 31 Zeilen</span></span><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gelesen</span></li>
+          <li><span class="sk-list-main"><span class="sk-list-title">meal_subscriptions.csv</span><span class="sk-list-meta">Mittagstisch, freiwillig</span></span><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Fehlt</span><a href="#vorlage" class="sk-btn sk-btn--icon" aria-label="Vorlage meal_subscriptions.csv herunterladen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg></a></li>
+        </ul>
+        <p class="sk-help" style="margin: 0">Nur students.csv und staff.csv sind Pflicht. Die Liste zeigt die Dateien der eingeschalteten Funktionen; jede hat eine Vorlage.</p>
+        <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn sk-btn--primary">Probelauf starten</button></div>
+      </section>
+    </sc-if>
+    <sc-if value="{{f2}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-vstack" aria-labelledby="rf-2" style="gap: 16px">
+        <div class="sk-vstack" style="gap: 4px"><h2 class="sk-h2" id="rf-2">Probelauf prüfen</h2><p class="sk-sm sk-muted sk-num" style="margin: 0">11.01.2027, 08:12 · 5 Dateien, 206 Zeilen. Es wurde noch nichts gespeichert.</p></div>
+        <sc-if value="{{f2a}}" hint-placeholder-val="{{ false }}">
+          <table class="sk-table sk-table--cards">
+            <thead><tr><th scope="col">Problem</th><th scope="col">Datei</th><th scope="col">Zeile</th><th scope="col">Spalte</th><th scope="col">Was tun</th></tr></thead>
+            <tbody>
+              <tr><td><span class="sk-cluster" style="gap: 6px"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Fehler</span><span>IBAN ungültig (Prüfziffer)</span></span></td><td data-label="Datei">contracts.csv</td><td data-label="Zeile" class="sk-num">24</td><td data-label="Spalte">debtor_iban</td><td data-label="Was tun">In der Datei berichtigen und neu hochladen</td></tr>
+              <tr><td><span class="sk-cluster" style="gap: 6px"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Fehler</span><span>Postleitzahl fehlt</span></span></td><td data-label="Datei">students.csv</td><td data-label="Zeile" class="sk-num">31</td><td data-label="Spalte">guardian1_postal_code</td><td data-label="Was tun">In der Datei ergänzen und neu hochladen</td></tr>
+            </tbody>
+          </table>
+        </sc-if>
+        <sc-if value="{{f2b}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">2 Fehler sind behoben. Es bleibt 1 Warnung.</span></div></sc-if>
+        <div class="sk-banner" role="group"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px"><div><strong>halfdays.csv, Zeile 12: Emma Vogel hat 4 Halbtage.</strong> Die Schule verlangt mindestens 5.</div><div class="sk-field"><label class="sk-label" for="rf-why">Begründung, damit die Zeile gilt</label><textarea class="sk-input" id="rf-why" style="min-height: 44px">Reduzierte Woche vereinbart</textarea></div></div></div>
+        <section class="sk-card sk-vstack" aria-labelledby="rf-ign">
+          <div class="sk-cluster"><h3 class="sk-h3" id="rf-ign" style="flex: 1 1 200px">Ignorierte Spalten</h3><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Nie gespeichert</span></div>
+          <p class="sk-sm" style="margin: 0">students.csv: <strong>Passwort Lernplattform</strong>. Zugangsdaten anderer Systeme werden nie übernommen.</p>
+        </section>
+        <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn">Dateien ersetzen</button><sc-if value="{{f2b}}" hint-placeholder-val="{{ false }}"><button type="button" class="sk-btn sk-btn--primary">Alles übernehmen</button></sc-if></div>
+        <sc-if value="{{f2a}}" hint-placeholder-val="{{ false }}"><p class="sk-sm sk-muted" style="margin: 0; text-align: right">Übernehmen geht, sobald die 2 Fehler behoben sind.</p></sc-if>
+      </section>
+    </sc-if>
+    <sc-if value="{{f3}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card sk-vstack" role="status" style="max-width: 760px; border-color: var(--sk-ok)" aria-labelledby="rf-3">
+        <div class="sk-cluster"><h2 class="sk-h2" id="rf-3" style="flex: 1 1 200px">Alles übernommen</h2><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Vollständig</span></div>
+        <dl class="sk-kv"><dt>Neu</dt><dd class="sk-num">55 Kinder, 85 Eltern, 8 Personal, 5 Klassen</dd><dt>Dazu</dt><dd class="sk-num">55 Halbtagspläne, 57 Verträge, 31 Haltestellen</dd><dt>Ausnahme</dt><dd><span class="sk-cluster" style="gap: 6px"><span>Emma Vogel: 4 Halbtage · Reduzierte Woche vereinbart</span><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Ausnahme</span></span></dd><dt>Ignoriert</dt><dd>Spalte Passwort Lernplattform</dd></dl>
+      </section>
+      <section class="sk-card sk-vstack" style="max-width: 760px; background: var(--sk-accent-soft); border-color: transparent" aria-labelledby="rf-4">
+        <h2 class="sk-h3" id="rf-4">Noch keine Einladung ist draussen</h2>
+        <p class="sk-sm" style="margin: 0">Welle 1 geht an 40 Eltern, je Haushalt eine Person, in ihrer Sprache: 31 Deutsch, 6 Français, 2 Italiano, 1 English.</p>
+        <div class="sk-actions"><a class="sk-btn sk-btn--primary" href="Invitations.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>Welle 1 vorbereiten</a></div>
+      </section>
+    </sc-if>
+</sc-if>
+<sc-if value="{{fullOff}}" hint-placeholder-val="{{ true }}">
     <header class="sk-pagehead">
       <div>
         <h1 class="sk-h1">Personen importieren</h1>
@@ -327,11 +387,12 @@ a{color:inherit}
         </sc-if>
       </section>
     </sc-if>
+</sc-if>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1160}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"umfang":{"editor":"enum","default":"Personen","options":["Personen","Vollimport: Dateien","Vollimport: Probelauf","Vollimport: korrigiert","Vollimport: übernommen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1160}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -352,7 +413,15 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
+      full: ['Vollimport: Dateien', 'Vollimport: Probelauf', 'Vollimport: korrigiert', 'Vollimport: übernommen'].includes(this.props.umfang ?? 'Personen'),
+      fullOff: ['Personen'].includes(this.props.umfang ?? 'Personen'),
+      f1: ['Vollimport: Dateien'].includes(this.props.umfang ?? 'Personen'),
+      f2: ['Vollimport: Probelauf', 'Vollimport: korrigiert'].includes(this.props.umfang ?? 'Personen'),
+      f2a: ['Vollimport: Probelauf'].includes(this.props.umfang ?? 'Personen'),
+      f2b: ['Vollimport: korrigiert'].includes(this.props.umfang ?? 'Personen'),
+      f3: ['Vollimport: übernommen'].includes(this.props.umfang ?? 'Personen'),
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1160px',
+      fStep1: this.props.umfang === 'Vollimport: Dateien' ? 'step' : 'false', fStep2: ['Vollimport: Probelauf', 'Vollimport: korrigiert'].includes(this.props.umfang) ? 'step' : 'false', fStep3: this.props.umfang === 'Vollimport: übernommen' ? 'step' : 'false',
       steps: names.map((n, i) => {
         const done = i + 1 < st.step || (i === 2 && st.committed);
         const current = i + 1 === st.step;

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Verzeichnis der Bearbeitungstätigkeiten (PDF, A4)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk" data-scheme="light" style="--sk-h: {{hue}}; width: 794px; height: 1123px; overflow: hidden; display: flex; flex-direction: column; padding: 48px 52px 40px; background: #fff; color: #000; font-family: Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.3">
+
+  <header style="display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--sk-primary)">
+    <div class="sk-logo" role="img" aria-label="Logo der Spiel-Schule" style="width: 30px; height: 30px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <div style="flex: 1; font-size: 12pt; font-weight: 700">Spiel-Schule</div>
+    <div style="font-size: 9pt; text-align: right">Stand 11.01.2027</div>
+  </header>
+
+  <h1 style="margin: 18px 0 0; font-size: 17pt; font-weight: 700; line-height: 1.15">Verzeichnis der Bearbeitungstätigkeiten</h1>
+  <div style="margin-top: 4px">Verantwortlich: Spiel-Schule, Schulweg 1, 3000 Spielhausen · Datenschutz: Marc Bühler, datenschutz@example.ch</div>
+  <div style="height: 12px"></div>
+  <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt">
+    <thead><tr><th scope="col" style="width: 18%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Daten</th><th scope="col" style="width: 14%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Personen</th><th scope="col" style="width: 18%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Zweck</th><th scope="col" style="width: 17%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Empfänger</th><th scope="col" style="width: 17%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Aufbewahrung</th><th scope="col" style="width: 16%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Auftrags&shy;bearbeiter, Ort</th></tr></thead>
+    <tbody><sc-for list="{{cats}}" as="c" hint-placeholder-count="9"><tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top"><strong>{{c.t}}</strong></td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">{{c.w}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">{{c.p}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">{{c.e}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">{{c.r}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); vertical-align: top">{{c.q}}</td></tr></sc-for></tbody>
+  </table>
+  <section aria-labelledby="pr-1" style="margin-top: 18px"><h2 id="pr-1" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Sicherheitsmassnahmen</h2>
+    <div>Verschlüsselte Verbindung, verschlüsselte Gesundheits- und Lohnfelder, zweiter Faktor für das Personal, Rechte nach Rolle und Beziehung, Protokoll der Zugriffe, stündliche Sicherung mit wöchentlichem Test.</div></section>
+  <section aria-labelledby="pr-2" style="margin-top: 14px"><h2 id="pr-2" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Bekanntgabe ins Ausland</h2>
+    <div>Nur Microsoft 365: EU und EFTA, Staaten mit angemessenem Datenschutz.</div></section>
+  <div style="flex: 1"></div>
+  <footer style="margin-top: 14px; font-size: 8pt; display: flex; justify-content: space-between"><span>Spiel-Schule · Verzeichnis der Bearbeitungstätigkeiten</span><span>Seite 1 von 1</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const out = {
+      hue: this.props.hue ?? 220,
+      cats: [
+        {"t": "Stammdaten und Familien", "w": "Kinder, Eltern, Personal", "p": "Vertrag und Schulbetrieb führen", "e": "Büro, Lehrpersonen", "r": "10 Jahre nach dem Austritt", "q": "Hosting, Schweiz"},
+        {"t": "Unterricht und Abschlüsse", "w": "Kinder", "p": "Laufbahn und Lernberichte dokumentieren", "e": "Lehrpersonen, Eltern", "r": "10 Jahre nach dem Austritt", "q": "Hosting, Schweiz"},
+        {"t": "Betrieb: Absenzen, Buchungen, Nachrichten", "w": "Kinder, Eltern, Personal", "p": "Tagesbetrieb organisieren", "e": "Büro, Lehrpersonen, Küche, Betreuung", "r": "1 Jahr nach dem Schuljahr", "q": "Hosting und E-Mail-Versand, Schweiz"},
+        {"t": "Gesundheit (besonders schützenswert)", "w": "Kinder", "p": "Kinder im Notfall schützen, nur mit Einwilligung", "e": "Klassenlehrperson, Coach", "r": "bis zum Widerruf, höchstens 1 Jahr nach dem Austritt", "q": "Hosting, Schweiz"},
+        {"t": "Vorfälle und Medikamente", "w": "Kinder", "p": "Aufsichtspflicht nachweisen", "e": "Schulleitung, Betreuung", "r": "2 Jahre nach dem Austritt", "q": "Hosting, Schweiz"},
+        {"t": "Rechnungen und Belege", "w": "Eltern, Personal", "p": "Buchführungspflicht erfüllen", "e": "Finanzstelle, Treuhand", "r": "10 Jahre nach dem Geschäftsjahr", "q": "Hosting, Schweiz"},
+        {"t": "Lohndaten", "w": "Personal", "p": "Löhne auszahlen und abrechnen", "e": "Finanzstelle, Ausgleichskasse, Steuerbehörde", "r": "10 Jahre nach dem Kalenderjahr", "q": "Hosting, Schweiz"},
+        {"t": "Microsoft 365, ab OS 7", "w": "Kinder ab OS 7, Lehrpersonen", "p": "Gruppenarbeit in Modulen, nur mit Einwilligung", "e": "Lehrpersonen der Gruppe", "r": "bis zum Austritt oder Widerruf", "q": "Microsoft, EU und EFTA"},
+        {"t": "Protokolle", "w": "alle Personen mit Konto", "p": "Änderungen und Zugriffe nachweisen", "e": "Schulleitung, Datenschutz", "r": "10 Jahre; Zugriffe auf Gesundheit 2 Jahre", "q": "Hosting, Schweiz"}
+      ]
+    };
+    return out;
+  }
+}
+</script>
+</body>
+</html>

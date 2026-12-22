@@ -122,6 +122,11 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Trial feedback: record / read (`REQ-CUST-ADM-003`) | – | – | – | ◐ children assigned to her, reads only her own | – | R | – | – | – | – | R | – | – | – |
 | Admission settings and the deletion report of applicants (codes only) | – | – | – | – | – | – | – | – | – | – | ✓ | R report | – | – |
 | Applicant pipeline (making, extending, declining and converting over the capacity: school admin only) | – | – | – | ◐ trial feedback | – | ✓ | – | – | – | R deposit | ✓ offer | – | ◐ own | – |
+| Address of the own household from a date (`REQ-CUST-GOV-011`): enter / confirm (with `finance` on) | ◐ enter (`custody`, own household) | – | – | – | – | ✓ enter | – | – | – | ✓ confirm | ✓ enter | – | – | – |
+| Withdrawal (`REQ-CUST-ADM-007`): request / confirm, checklist | ◐ request (`custody`) | – | – | – | – | ✓ request | – | – | – | – | ✓ confirm | – | – | – |
+| Re-enrollment (`REQ-CUST-ADM-006`): answer / open, remind, extend | ◐ answer (`custody`) | – | – | – | – | R | – | – | – | – | ✓ | – | – | – |
+| Repetition or skipping of a grade (`REQ-CUST-ADM-008`); school-year rollover (`REQ-CUST-ACAD-011`) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| Consent to Microsoft 365 (`REQ-CUST-GOV-004`): give / revoke | ◐ `consent_authority`; from the co-deciding grade together with the student, revoke alone | – | ◐ own, from the co-deciding grade | – | – | – | – | – | – | – | R who has consented | – | – | – |
 | Documents & learning reports (never a tax assessment: its own row) | ◐ | ◐ | ◐ own (OS) | ◐ author; R every student's released learning reports | – | ◐ confirmations | – | – | – | ◐ finance docs | ✓ | – | ◐ contract | – |
 | Write a learning report (author: class teacher or coach; comment: a teacher the author asked) and the year report (coach, her deputy during her period), release them | – | – | – | ◐ | – | – | – | – | – | – | – | – | – | – |
 | Roster import/sync, exports, pupil lists | – | – | – | – | – | ✓ | – | – | – | ◐ billing export | ✓ | – | – | – |
@@ -142,8 +147,12 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Roles, staff lifecycle, guardian links and flags, account locks | – | – | – | – | – | ◐ contact changes; open a recovery | – | – | – | – | ✓ | – | – | – |
 | Administrative audit trail | – | – | – | – | – | – | – | – | – | – | R | R | – | – |
 | Health-data access log (`audit` schema) | – | – | – | – | – | – | – | – | – | – | – | R + verify | – | – |
-| DSAR export (Art. 25/28 nDSG) | ◐ own family | ◐ own data | ◐ own (OS) | – | – | – | – | – | – | – | ✓ on behalf | ✓ verify | – | – |
-| Retention, deletion, breach tools | – | – | – | – | – | – | – | – | – | – | ◐ configure | ✓ | – | – |
+| DSAR export (Art. 25/28 nDSG) | ◐ request own family | ◐ request own data | ◐ request own | – | – | – | – | – | – | – | ✓ request on behalf | ✓ release, tell a new date | – | – |
+| Correction or deletion of data (`REQ-CUST-GOV-014`): request / decide | ◐ request own family | ◐ request own data | ◐ request own | – | – | – | – | – | – | – | – | ✓ decide | – | – |
+| Retention periods (settings); retention report | – | – | – | – | – | – | – | – | – | – | ✓ set | R report | – | – |
+| Processing register; privacy notice (`REQ-CUST-GOV-018`) | ◐ acknowledge | ◐ acknowledge | ◐ acknowledge | ◐ acknowledge | ◐ acknowledge | ◐ acknowledge | ◐ acknowledge | ◐ acknowledge | ◐ acknowledge | ◐ acknowledge | ✓ publish the notice | ✓ register: edit, export | – | – |
+| End all sessions, incident export and templates (`REQ-CUST-GOV-017`) | – | – | – | – | – | – | – | – | – | – | – | ✓ step-up | – | ✓ CLI (sessions) |
+| Maintenance notice (`REQ-TECH-OPS-009`): announce / see | R | R | R | R | R | R | R | R | R | R | ✓ | R | – | – |
 | Installation, upgrades, backups, `recover-admin`, feedback export | – | – | – | – | – | – | – | – | – | – | – | – | – | ✓ CLI |
 
 ### Soft Rules and Their Owners ([ADR-23](../DECISIONS.md), `REQ-CUST-GOV-021`)
@@ -159,7 +168,8 @@ Only the owner (and always the school admin, who sees every request in the offic
 | Releasing an offering in a window in which its teacher already teaches (or in a booked room, `REQ-CUST-ACAD-017`) | The offering's teacher |
 | On a coaching appointment (`REQ-CUST-ACAD-054`): outside the windows *Coaching wählbar* of the grid, over the grid's *Höchstens pro Woche*, overlapping an enrolment, an offering of the coach or another appointment, or with no day outside the school holidays | The student's coach (own coachees; her deputy during her period), with a reason |
 | Half-day minimum, schedule notice deadline, rollover checks, admissions capacity, offer expiry, a successor of a planned exit without the teacher role, overlapping epochs, a changed time window that is in use (offerings, self modules or coaching appointments), cancelling an offering with enrolments after the epoch started | School admin |
-| Missing export data (people without an external ID in the enrolments export) | Office (secretary, school admin) |
+| Missing data in the statistics export (AHV number, nationality and the other fields of `REQ-CUST-ADM-011`), half-day minimum, schedule notice deadline, rollover checks, admissions capacity, offer expiry, overlapping epochs, a changed time window that is in use (offerings, self modules or coaching appointments), cancelling an offering with enrolments after the epoch started | School admin |
+| Missing export data (people without an external ID in the enrolments export, pupils without a home municipality in the pupil lists) | Office (secretary, school admin) |
 | Past-date absence, bus capacity | Secretary |
 | Registration deadline of an event | The event's author (teacher or office) |
 | Second conference for a child while separate slots are off; a guardian's overlapping conferences | The teacher of the slot (a second slot, entered by her); the guardian herself (the overlap) |
@@ -188,7 +198,10 @@ Every change, decision, cancellation or override that affects other people write
 | A student's coach changed (also by an offboarding, and on the first day of her next enrollment when it names another coach, [ADR-27](../DECISIONS.md) *Coach*; a student left without a coach counts as a change) | Family, the old and the new coach, and the old coach's deputy during her period (owner, 2026-12-18) |
 | A deputy for a coach appointed, its dates or its deputy changed, or removed (`REQ-CUST-GOV-030`; the end of its period tells nobody) | The deputy (the old one only when her days change: a hand-over that starts after her last day tells her nothing; and the new one), the coach and the family of each of the coach's coachees, with who is responsible from and to which day |
 | The class teacher of a class set or changed in the settings (`REQ-CUST-GOV-029`; no coach data changes; a student without an own coach assignment has the class teacher as coach by default, [DATA-MODEL §2](../architecture/DATA-MODEL.md), so for her the row above applies) | The old and the new class teacher |
-| A guardian linked to a child, the guardian's flags changed, the link removed | That guardian only (also an info-only guardian: it is about the own access) |
+| A guardian linked to a child, the guardian's flags changed, the link removed | That guardian only (also an info-only guardian: it is about the own access); finance gets the task *Vertrag prüfen* when a debtor's rights change (with `finance` on), without the reason |
+| A pickup restriction recorded, changed or ended (`REQ-CUST-SAFE-012`) | Nobody by notice: staff views show the red banner live; the restricted person never learns of it, not in a view, a notice or a data export |
+| The sign-in email changed with *E-Mail ändern* (`REQ-CUST-GOV-011`) | The person, by email in any case (not mutable) to the old and the new address; the old one can stop the change for 24 h |
+| The address of a household entered or changed (`REQ-CUST-GOV-011`) | Finance (to-do and a notice, with `finance` on), the school admin (the task *Haltestelle prüfen*, with `bus` on), and the guardians of that household when the office entered it; never the other household. Finance confirms: the row *Invoice …, address confirmed* below |
 | A recovery opened / approved or declined | School admins who can approve it: to-do list live and a notice / the opener (the person herself: next row) |
 | An exit of a staff member planned, changed or lifted | That person and the successor (the old one too when the successor changes); on the day itself the successor gets what she took over, and the rows for a changed coach and a changed teacher apply |
 | Roles changed; account locked or unlocked; second factor reset by a recovery | The person; by email in any case (not mutable); after `recover-admin` also the DPO by email (`UJ-11.S16`) |
@@ -252,8 +265,8 @@ Every change, decision, cancellation or override that affects other people write
 | Survey results available after closing | The offering's teachers or the coach; nobody else, and never a name |
 | **Later features** | |
 | Schedule change requested | School admins: to-do list live and a notice; withdrawn: live only |
-| Schedule change approved or rejected; repetition, stage change, rollover | Guardians with `custody`, the class teacher and the coach (old and new) |
 | Minimum of half-days, template of the learning report, sections of the year report changed | Nobody (audit row) |
+| Schedule change approved or rejected; repetition or skipping set, changed or cancelled; rollover run (new class and grade) | Guardians with `custody`, the class teacher and the coach (old and new) |
 | Absence reported, changed or cancelled by one guardian or by the office; leave decided | The other guardians with `custody`, never the reason; staff views live |
 | Meal, bus or care booking changed by staff; waitlist promotion; overbooking; meal reduction; *Kulanz* | The guardians of that booking (the reduction and the waiver: guardians with `billing`; never the reason) |
 | A guardian's own meal subscription or single-day meal change; a staff or guest meal; the weekly menu published or changed; the lunch settings changed | Live only (the kitchen count and the other guardians' views follow) |
@@ -299,7 +312,14 @@ Every change, decision, cancellation or override that affects other people write
 | Information evening or trial day moved or cancelled; applicant entered over the seats | The families booked, by email with a new calendar invitation; the teacher of the trial day |
 | Offer made or extended, application decided (declined, put on the waitlist, converted), withdrawal confirmed | The applicant's or custodial guardians (applicants by email); on a withdrawal also the class teacher and the coach |
 | Applicant state set by the office; admission settings changed; applicants deleted by the nightly job | Live only (the family's page shows the state; the deletion report lists codes) |
-| Consent revoked; deletion, rectification or data request decided | The requester (and the guardian told what stays visible, `REQ-CUST-GOV-004`) |
+| Offer made or extended, application decided | The applicant's or custodial guardians |
+| Withdrawal requested; confirmed (`REQ-CUST-ADM-007`; also its last day changed) | Requested: the school admin (to-do list live and a notice). Confirmed: the guardians with `custody`, the class teacher, the coach (and her deputy during her period) and the teachers of the student's offerings, with the last day, never the reason; an info-only guardian is not told; the entry of a check round is removed without a notice |
+| Re-enrollment opened; its reminder; a wish sent (`REQ-CUST-ADM-006`) | Opened: the guardians with `custody` of the households asked. Reminder: those of the households without an answer. A wish: the school admin live (overview and rollover preview) |
+| Microsoft 365 consent given or revoked by one of the two | The other one (guardian or student); on a revocation also the teachers of the teams the student leaves |
+| Health consent revoked | The requester only, with what stays visible (`REQ-CUST-GOV-004`); while the flag of a life-threatening allergy stays, the school admin has the follow-up task |
+| Data export or correction and deletion requested; released, answered or given a new date | Requested: the DPO (to-do list live and a notice). Then the requester only |
+| New version of a document in a student's repository (`REQ-CUST-GOV-002`) | Whoever may read it in the family: the guardians with `custody` or `academic_view`, and the student with a login |
+| Privacy notice published; maintenance announced; all sessions ended; retention periods changed | Nobody by notice: everybody acknowledges the notice at the next sign-in or at once, sees the maintenance banner, or signs in again |
 | **`payroll`** ([ADR-28](../DECISIONS.md)) | |
 | Payroll run or correction run approved (payslip ready); salary certificate issued or re-issued | Each person paid in it, about the own payslip or certificate only; the notice and the email carry no amount |
 | Run started or recomputed (until it is approved); one-off lines, hours, rates, payroll settings or pay profiles changed; pay profiles imported; a manual payment recorded | Live only (finance and the school admin; the person sees the result on the next payslip, the salary itself is agreed outside the system) |

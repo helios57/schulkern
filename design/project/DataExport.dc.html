@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Datenauskunft</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Mirjam Keller"><span class="sk-avatar" aria-hidden="true">MK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Elternteil</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="FamilyFinance.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span class="sk-only-desk">Rechnungen</span><span class="sk-only-phone">Rechnung</span></a>
+    <a href="Account.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">MK</span><span><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Elternteil</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <a href="Account.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Konto</a>
+        <h1 class="sk-h1">Datenauskunft</h1>
+        <p class="sk-sm sk-muted" style="margin: 0">Alles, was die Schule über dich und deine Kinder gespeichert hat. Kostenlos.</p>
+      </div>
+    </header>
+    <sc-if value="{{x1}}" hint-placeholder-val="{{ true }}">
+      <form class="sk-form" style="max-width: 720px">
+        <section class="sk-card" style="display: flex; flex-direction: column; gap: 6px">
+          <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0"><legend class="sk-h3" style="padding: 0; margin-bottom: 6px">Für wen?</legend>
+            <label class="sk-check"><input type="checkbox" checked style="flex: none">Meine eigenen Daten</label>
+            <label class="sk-check"><input type="checkbox" checked style="flex: none">Leo Keller</label>
+            <label class="sk-check"><input type="checkbox" checked style="flex: none">Nora Keller</label>
+          </fieldset>
+          <p class="sk-help" style="margin: 0">Nora kann ihre Auskunft auch selbst in ihrem Konto anfordern.</p>
+        </section>
+        <section class="sk-card sk-vstack" aria-labelledby="de-in"><h2 class="sk-h3" id="de-in">Das bekommst du</h2>
+          <ul class="sk-list"><li><span class="sk-list-main"><span class="sk-list-title">Zusammenfassung</span><span class="sk-list-meta">PDF, zum Lesen und Ausdrucken</span></span></li><li><span class="sk-list-main"><span class="sk-list-title">Alle Daten</span><span class="sk-list-meta">JSON, für andere Programme</span></span></li><li><span class="sk-list-main"><span class="sk-list-title">Dokumente</span><span class="sk-list-meta">Lernberichte, Rechnungen, Bestätigungen</span></span></li></ul>
+        </section>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Der Datenschutzbeauftragte der Schule wird informiert. Die Auskunft kommt innert 30 Tagen.</span></div>
+        <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{go_x2}}">Auskunft anfordern</button>
+      </form>
+    </sc-if>
+    <sc-if value="{{wait}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card sk-vstack" style="max-width: 720px" aria-labelledby="de-w">
+        <div class="sk-cluster"><h2 class="sk-h3" id="de-w" style="flex: 1 1 200px">Dein Gesuch</h2><sc-if value="{{x2}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>In Arbeit</span></sc-if><sc-if value="{{x5}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Dauert länger</span></sc-if></div>
+        <dl class="sk-kv"><dt>Angefordert</dt><dd class="sk-num">11.01.2027, 08:12</dd><dt>Umfang</dt><dd>Du, Leo und Nora</dd><dt>Auskunft bis</dt><dd class="sk-num sk-strong"><sc-if value="{{x2}}" hint-placeholder-val="{{ false }}">10.02.2027</sc-if><sc-if value="{{x5}}" hint-placeholder-val="{{ false }}">24.02.2027 (bisher 10.02.2027)</sc-if></dd></dl>
+        <sc-if value="{{x2}}" hint-placeholder-val="{{ false }}"><p class="sk-sm sk-muted" style="margin: 0">Du bekommst eine Mitteilung, sobald du die Auskunft herunterladen kannst.</p></sc-if>
+        <sc-if value="{{x5}}" hint-placeholder-val="{{ false }}"><p style="margin: 0">Marc Bühler, Datenschutz: «Wir prüfen noch drei ältere Dokumente aus dem Archiv.»</p></sc-if>
+      </section>
+    </sc-if>
+    <sc-if value="{{ready}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-card sk-vstack" style="max-width: 720px" aria-labelledby="de-r">
+        <div class="sk-cluster"><h2 class="sk-h3" id="de-r" style="flex: 1 1 200px">Deine Auskunft</h2><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bereit</span></div>
+        <dl class="sk-kv"><dt>Angefordert</dt><dd class="sk-num">11.01.2027</dd><dt>Stand der Daten</dt><dd class="sk-num">13.01.2027, 09:05</dd><dt>Herunterladbar</dt><dd class="sk-num">bis 12.02.2027</dd></dl>
+        <ul class="sk-list">
+          <a href="DataExportPdf.dc.html" onClick="{{go_x4}}"><span class="sk-list-main"><span class="sk-list-title">Zusammenfassung</span><span class="sk-list-meta sk-num">PDF · 6 Seiten</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg></a>
+          <a href="#zip" onClick="{{go_x4}}"><span class="sk-list-main"><span class="sk-list-title">Alles zusammen</span><span class="sk-list-meta sk-num">ZIP · 48 MB · JSON, Zusammenfassung und 23 Dokumente</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg></a>
+        </ul>
+        <p class="sk-help" style="margin: 0">Die Dateien enthalten persönliche Daten deiner Familie. Speichere sie nur auf einem eigenen Gerät.</p>
+        <div class="sk-actions"><a class="sk-btn" href="PrivacyRequest.dc.html">Etwas stimmt nicht</a></div>
+      </section>
+      <sc-if value="{{x4}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-sheet" role="dialog" aria-labelledby="de-su" style="display: flex; flex-direction: column; gap: 12px; max-width: 480px; border-color: var(--sk-primary)">
+          <h2 class="sk-h3" id="de-su">Bestätige, dass du es bist</h2>
+          <p class="sk-sm sk-muted" style="margin: 0">Vor dem Herunterladen prüfen wir, wer du bist. Du hast keinen zweiten Faktor; darum schicken wir dir einen neuen Anmeldelink an mirjam@example.ch.</p>
+          <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{go_x3}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary">Link senden</button></div>
+        </section>
+      </sc-if>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Anfordern","options":["Anfordern","In Arbeit","Neue Frist","Bereit","Identität bestätigen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: '' };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const V = {"Anfordern": "x1", "In Arbeit": "x2", "Neue Frist": "x5", "Bereit": "x3", "Identität bestätigen": "x4"};
+    const P = this.props.ansicht ?? 'Anfordern';
+    if (this._p !== P) { this._p = P; this.state.view = P; }
+    const now = V[this.state.view] || 'x1';
+    const out = {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px'
+    };
+    Object.keys(V).forEach((label) => { out[V[label]] = V[label] === now; out['go_' + V[label]] = () => this.setState({ view: label }); });
+    out.ready = ["x3", "x4"].includes(now);
+    out.wait = ["x2", "x5"].includes(now);
+    return out;
+  }
+}
+</script>
+</body>
+</html>

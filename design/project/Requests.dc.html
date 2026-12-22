@@ -163,7 +163,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"halbtage":{"editor":"enum","default":"aus","options":["aus","Stundenplan an"],"section":"Board state"},"anfragen":{"editor":"enum","default":"Module","options":["Module","Absenz und Bus","Lehrperson: Anmeldung nach der Frist","Schulleitung: Aufnahme und Helfereinsatz"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1340}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"halbtage":{"editor":"enum","default":"aus","options":["aus","Stundenplan an"],"section":"Board state"},"anfragen":{"editor":"enum","default":"Module","options":["Module","Absenz und Bus","Lehrperson: Anmeldung nach der Frist","Schulleitung: Aufnahme und Helfereinsatz","Export mit fehlenden Angaben"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1340}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -221,7 +221,14 @@ class Component extends DCLogic {
       { id: 'a2', ini: 'MK', who: 'Mirjam Keller', whoRole: 'Mutter', forWho: 'Leo Keller, 3. Klasse', what: 'Anderer Halt heute: Lindenhof', slot: 'Do, 19.11.2026 · Route Süd, Rückfahrt 15:45', when: '19.11.2026, 12:10', warns: [{ short: 'Fahrt voll', title: 'Fahrt voll', text: '8 von 8 Plätzen sind belegt. Mit Leo sind es 9.' }], effect: 'Route Süd 9 statt 8 Kinder, Route Nord ohne Leo. Der Fahrer sieht «+1 über Kapazität» mit deiner Begründung.', owner: 'Andrea Brunner', ownerRole: 'Sekretariat', done: 'Leo Keller fährt heute mit der Route Süd bis Lindenhof.' }
     ];
       const dayDone = [{ who: 'Mirjam Keller für Leo Keller, 3. Klasse', what: 'Absenz nachträglich melden · Fr, 13.11.2026', warn: 'Vergangenes Datum', ok: false, by: 'Andrea Brunner, Sekretariat', at: '16.11.2026, 09:40', reason: 'Leo war an diesem Tag im Unterricht' }];
-      const list = teacher ? late : daily ? day : kind === 'Module' ? this._own.pending : school;
+      const gaps = [{
+        id: 'r3', ini: 'AB', who: 'Andrea Brunner', whoRole: 'Sekretariat', forWho: '4 Kinder mit fehlenden Angaben',
+        what: 'Statistik exportieren trotz fehlender Angaben', slot: 'Stichtag 15.09.2026 · 55 Zeilen', when: '11.01.2027, 09:12',
+        warns: [{ short: 'Angaben fehlen', title: 'Angaben fehlen', text: 'AHV-Nummer: Luca Bianchi, Milan Kovac, Robin Portmann. Nationalität: Nico Steffen. Begründung: «Das Amt braucht die Datei heute, die Angaben folgen.»' }],
+        effect: 'Andrea Brunner kann die Datei herunterladen. Die fehlenden Felder bleiben leer.',
+        owner: 'Karin Tobler', ownerRole: 'Schulleitung', done: 'Andrea Brunner kann die Statistik jetzt herunterladen.'
+      }];
+      const list = teacher ? late : daily ? day : kind === 'Export mit fehlenden Angaben' ? gaps : kind === 'Module' ? this._own.pending : school;
       Object.assign(st, { pending: list, decided: kind === 'Module' ? this._own.decided : daily ? dayDone : [], sel: list[0].id, open: before === undefined ? st.open : false, reason: '', reasonErr: false, note: '' });
     }
     const cur = st.pending.find((r) => r.id === st.sel) || st.pending[0] || null;

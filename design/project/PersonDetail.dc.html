@@ -55,6 +55,59 @@ a{color:inherit}
 </sc-if>
 
   <main class="sk-main">
+<sc-if value="{{mael}}" hint-placeholder-val="{{ false }}">
+    <header class="sk-pagehead">
+      <div>
+        <a href="People.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Personen</a>
+        <h1 class="sk-h1">Mael Wyss</h1>
+        <div class="sk-cluster"><span class="sk-chip">Schüler</span><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Kein Login</span></div>
+      </div>
+      <div class="sk-actions"><a class="sk-btn sk-btn--primary" href="PersonEdit.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</a></div>
+    </header>
+    <sc-if value="{{pLock}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-banner" role="group" style="border-color: var(--sk-danger); background: var(--sk-danger-soft)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px"><div><strong>Abholsperre: Reto Wyss darf Mael nicht abholen.</strong> Gilt ab 11.01.2027, bis auf Weiteres · Aktenzeichen KESB 2027-014</div></div></div>
+      <div class="sk-cols">
+        <section class="sk-card sk-vstack" style="flex: 1 1 380px; min-width: 0" aria-labelledby="pm-g">
+          <h2 class="sk-h3" id="pm-g">Eltern</h2>
+          <div class="sk-card sk-vstack" style="gap: 6px; padding: 12px"><div class="sk-cluster"><span class="sk-strong" style="flex: 1 1 140px">Sandra Wyss</span><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Aktiv</span></div><div class="sk-xs">Bernstrasse 8, 3600 Thun</div><div class="sk-xs sk-num">ab 01.03.2027: Seestrasse 3, 3700 Spiez</div><div class="sk-cluster" style="gap: 6px"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Sorgerecht</span><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Schulisches</span><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Rechnungen</span><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Abholen</span><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Einwilligungen</span></div></div>
+          <div class="sk-card sk-vstack" style="gap: 6px; padding: 12px"><div class="sk-cluster"><span class="sk-strong" style="flex: 1 1 140px">Reto Wyss</span><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Aktiv</span></div><div class="sk-xs">Hofmatt, 3550 Langnau im Emmental</div><div class="sk-cluster" style="gap: 6px"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Rechnungen</span><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Nur Information</span><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Abholsperre</span></div><div class="sk-xs sk-muted sk-num">Geändert am 11.01.2027, 08:15 von Karin Tobler: Gerichtsentscheid vom 08.01.2027</div></div>
+          <div class="sk-actions"><a class="sk-btn" href="PersonEdit.dc.html">Rechte bearbeiten</a><a class="sk-btn sk-btn--ghost" href="PersonEdit.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Bezugsperson hinzufügen</a></div>
+        </section>
+        <section class="sk-card sk-vstack" style="flex: 1 1 320px; min-width: 0" aria-labelledby="pm-s">
+          <h2 class="sk-h3" id="pm-s">Stammdaten</h2>
+          <dl class="sk-kv"><dt>Geburtsdatum</dt><dd class="sk-num">03.04.2017</dd><dt>Klassenstufe</dt><dd>4. Klasse</dd><dt>Klasse</dt><dd>3./4. Klasse · Klassenlehrperson Lukas Meier</dd><dt>Coach</dt><dd>Lukas Meier</dd></dl>
+        </section>
+      </div>
+    </sc-if>
+    <sc-if value="{{pGrade}}" hint-placeholder-val="{{ false }}">
+      <form class="sk-form" style="max-width: 720px" aria-label="Klassenstufe wechseln">
+        <section class="sk-card" style="display: flex; flex-direction: column; gap: 16px" aria-labelledby="pm-w">
+          <h2 class="sk-h3" id="pm-w">Klassenstufe wechseln</h2>
+          <dl class="sk-kv"><dt>Heute</dt><dd>4. Klasse</dd><dt>Nächstes Schuljahr</dt><dd>5. Klasse, ohne Wechsel</dd></dl>
+          <div class="sk-fieldrow">
+            <div class="sk-field"><label class="sk-label" for="pm-to">Neue Klassenstufe</label><select class="sk-input" id="pm-to"><option selected>4. Klasse (wiederholt)</option><option>5. Klasse (wie geplant)</option><option>6. Klasse (überspringt)</option></select></div>
+            <div class="sk-field"><label class="sk-label" for="pm-from">Gültig ab</label><input class="sk-input" id="pm-from" type="text" autocomplete="off" value="16.08.2027" inputmode="numeric"><div class="sk-help">Bis dahin ändert sich nichts</div></div>
+          </div>
+          <p class="sk-sm" style="margin: 0">Ab diesem Tag gelten der Tarif und die Modulregeln der 4. Klasse. Das Schuljahr 2026/27 bleibt unverändert.</p>
+        </section>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Eltern mit Sorgerecht, die Klassenlehrperson und der Coach werden informiert.</span></div>
+        <div class="sk-field"><label class="sk-label" for="pm-msg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="pm-msg" style="min-height: 64px"></textarea></div>
+        <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary">Wechsel speichern</button></div>
+      </form>
+    </sc-if>
+    <sc-if value="{{pGraded}}" hint-placeholder-val="{{ false }}">
+      <div style="max-width: 720px"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Gespeichert. Mael wiederholt ab 16.08.2027 die 4. Klasse.</span></div></div>
+      <section class="sk-card sk-vstack" style="max-width: 720px" aria-labelledby="pm-h">
+        <h2 class="sk-h3" id="pm-h">Laufbahn</h2>
+        <ul class="sk-list">
+          <li><span class="sk-list-main"><span class="sk-list-title">4. Klasse, wiederholt</span><span class="sk-list-meta sk-num">ab 16.08.2027 · Karin Tobler</span></span><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Geplant</span></li>
+          <li><span class="sk-list-main"><span class="sk-list-title">4. Klasse</span><span class="sk-list-meta sk-num">17.08.2026 bis 31.07.2027 · 3./4. Klasse</span></span><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gilt</span></li>
+        </ul>
+        <div class="sk-actions"><button type="button" class="sk-btn">Wechsel ändern</button><button type="button" class="sk-btn sk-btn--ghost">Wechsel aufheben</button></div>
+      </section>
+    </sc-if>
+</sc-if>
+<sc-if value="{{maelOff}}" hint-placeholder-val="{{ true }}">
 
     <header class="sk-pagehead">
       <div>
@@ -218,6 +271,14 @@ a{color:inherit}
             </dl>
           </section>
 
+          <section class="sk-vstack" aria-labelledby="pd-more" style="gap: 8px">
+            <h2 class="sk-h3" id="pd-more">Dokumente und Laufbahn</h2>
+            <ul class="sk-list">
+              <a href="StudentDocuments.dc.html"><span class="sk-list-main"><span class="sk-list-title">Dokumente</span><span class="sk-list-meta">Versionen, Downloads, Schulbestätigung</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+              <a href="#klassenstufe"><span class="sk-list-main"><span class="sk-list-title">Klassenstufe wechseln</span><span class="sk-list-meta">Wiederholen oder überspringen, mit Datum</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+              <a href="Withdrawal.dc.html"><span class="sk-list-main"><span class="sk-list-title">Austritt</span><span class="sk-list-meta">Letzter Schultag und Checkliste</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+            </ul>
+          </section>
           <section class="sk-card" aria-labelledby="pd-guardians" style="display: flex; flex-direction: column; gap: 10px">
             <h2 class="sk-h3" id="pd-guardians">Eltern</h2>
             <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
@@ -378,18 +439,19 @@ a{color:inherit}
       </sc-if>
       </sc-if>
     </sc-if>
+</sc-if>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"module":{"editor":"enum","default":"mit Modulen","options":["mit Modulen","ohne Module"],"section":"Board state"},"beispiel":{"editor":"enum","default":"Schülerin","options":["Schülerin","Lehrperson","Sekretariat","Lehrperson liest Schülerin"],"section":"Board state"},"vorgang":{"editor":"enum","default":"Keiner","options":["Keiner","Wiederherstellung eröffnen","Wiederherstellung offen","Wiederherstellung bewilligen","Selbst eröffnet","Wiederherstellung bewilligt","Wiederherstellung abgelehnt","Austritt planen","Nachfolge ohne Lehrrolle","Austritt geplant","Ausgetreten"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Nur Kern und Module","options":["Nur Kern und Module","Mit Berichten und Notfallkarte"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1420}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"module":{"editor":"enum","default":"mit Modulen","options":["mit Modulen","ohne Module"],"section":"Board state"},"beispiel":{"editor":"enum","default":"Schülerin","options":["Schülerin","Lehrperson","Sekretariat","Lehrperson liest Schülerin","Abholsperre","Klassenstufe wechseln","Klassenstufe gewechselt"],"section":"Board state"},"vorgang":{"editor":"enum","default":"Keiner","options":["Keiner","Wiederherstellung eröffnen","Wiederherstellung offen","Wiederherstellung bewilligen","Selbst eröffnet","Wiederherstellung bewilligt","Wiederherstellung abgelehnt","Austritt planen","Nachfolge ohne Lehrrolle","Austritt geplant","Ausgetreten"],"section":"Board state"},"bereiche":{"editor":"enum","default":"Nur Kern und Module","options":["Nur Kern und Module","Mit Berichten und Notfallkarte"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1420}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = { who: 'student', reinvited: false };
   }
   renderVals() {
-    const bKey = { 'Schülerin': 'student', 'Lehrperson': 'teacher', 'Sekretariat': 'office', 'Lehrperson liest Schülerin': 'read' }[this.props.beispiel ?? 'Schülerin'];
+    const bKey = { 'Schülerin': 'student', 'Lehrperson': 'teacher', 'Sekretariat': 'office', 'Lehrperson liest Schülerin': 'read' }[this.props.beispiel ?? 'Schülerin'] || 'student';
     if (this._b !== bKey) { this._b = bKey; Object.assign(this.state, { who: bKey, reinvited: false }); }
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
@@ -447,6 +509,11 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
+      mael: ['Abholsperre', 'Klassenstufe wechseln', 'Klassenstufe gewechselt'].includes(this.props.beispiel ?? 'Schülerin'),
+      pLock: ['Abholsperre'].includes(this.props.beispiel ?? 'Schülerin'),
+      pGrade: ['Klassenstufe wechseln'].includes(this.props.beispiel ?? 'Schülerin'),
+      pGraded: ['Klassenstufe gewechselt'].includes(this.props.beispiel ?? 'Schülerin'),
+      maelOff: ['Schülerin', 'Lehrperson', 'Sekretariat', 'Lehrperson liest Schülerin'].includes(this.props.beispiel ?? 'Schülerin'),
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1420px',
       meName: isAdmin ? 'Karin Tobler' : 'Andrea Brunner', meIni: isAdmin ? 'KT' : 'AB', meRole: isAdmin ? 'Schulleitung' : 'Sekretariat', isAdmin: isAdmin,
       areas: this.props.bereiche === 'Mit Berichten und Notfallkarte', idle: st.flow === 'Keiner' || at('Wiederherstellung abgelehnt'),

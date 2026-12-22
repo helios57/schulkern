@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Wiedereinschreibung</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <sc-if value="{{fam}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Mirjam Keller"><span class="sk-avatar" aria-hidden="true">MK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Elternteil</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="MyWeek.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="FamilyFinance.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span class="sk-only-desk">Rechnungen</span><span class="sk-only-phone">Rechnung</span></a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">MK</span><span><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Elternteil</span></span></div>
+  </sc-if>
+  <sc-if value="{{adm}}" hint-placeholder-val="{{ false }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></span></div>
+  </sc-if>
+
+  <main class="sk-main">
+    <sc-if value="{{fam}}" hint-placeholder-val="{{ true }}">
+      <header class="sk-pagehead">
+        <div>
+          <a href="MyWeek.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Start</a>
+          <h1 class="sk-h1">Schuljahr 2027/28</h1>
+          <p class="sk-sm sk-muted sk-num" style="margin: 0">Sag uns bis am 30.04.2027, ob deine Kinder bleiben.</p>
+        </div>
+      </header>
+      <sc-if value="{{form}}" hint-placeholder-val="{{ true }}">
+        <form class="sk-form" style="max-width: 720px">
+          <section class="sk-card" style="display: flex; flex-direction: column; gap: 12px" aria-labelledby="re-leo">
+            <div class="sk-cluster"><h2 class="sk-h2" id="re-leo" style="flex: 1 1 160px">Leo Keller</h2><span class="sk-sm sk-muted">3. Klasse → 4. Klasse</span></div>
+            <div role="radiogroup" aria-label="Leo Keller" style="display: flex; flex-direction: column; gap: 8px">
+              <button type="button" class="sk-row" role="radio" aria-checked="{{leoSame}}" onClick="{{go_w1}}"><span style="flex: 1">Leo bleibt, alles wie bisher</span><sc-if value="{{w1}}" hint-placeholder-val="{{ true }}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></sc-if></button>
+              <button type="button" class="sk-row" role="radio" aria-checked="{{leoWish}}" onClick="{{go_w2}}"><span style="flex: 1">Leo bleibt, mit einer Änderung</span><sc-if value="{{w2}}" hint-placeholder-val="{{ false }}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></sc-if></button>
+              <a class="sk-row" href="Withdrawal.dc.html" style="text-decoration: none"><span style="flex: 1">Leo verlässt die Schule</span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+            </div>
+            <sc-if value="{{w2}}" hint-placeholder-val="{{ false }}">
+              <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0"><legend class="sk-label" style="padding: 0">Halbtage ab 16.08.2027</legend>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px">
+                  <label class="sk-check"><input type="checkbox" checked style="flex: none">Mo Vormittag</label><label class="sk-check"><input type="checkbox" checked style="flex: none">Mo Nachmittag</label>
+                  <label class="sk-check"><input type="checkbox" checked style="flex: none">Di Vormittag</label><label class="sk-check"><input type="checkbox" checked style="flex: none">Di Nachmittag</label>
+                  <label class="sk-check"><input type="checkbox" checked style="flex: none">Mi Vormittag</label><label class="sk-check"><input type="checkbox" checked style="flex: none"><strong>Mi Nachmittag, neu</strong></label>
+                  <label class="sk-check"><input type="checkbox" checked style="flex: none">Do Vormittag</label><label class="sk-check"><input type="checkbox" checked style="flex: none">Do Nachmittag</label>
+                  <label class="sk-check"><input type="checkbox" checked style="flex: none">Fr Vormittag</label><label class="sk-check"><input type="checkbox" style="flex: none">Fr Nachmittag</label>
+                </div>
+              </fieldset>
+              <div class="sk-field"><label class="sk-label" for="re-w">Weitere Wünsche (freiwillig)</label><textarea class="sk-input" id="re-w" style="min-height: 64px"></textarea></div>
+            </sc-if>
+          </section>
+          <section class="sk-card" style="display: flex; flex-direction: column; gap: 12px" aria-labelledby="re-nora">
+            <div class="sk-cluster"><h2 class="sk-h2" id="re-nora" style="flex: 1 1 160px">Nora Keller</h2><span class="sk-sm sk-muted">OS 8 → OS 9</span></div>
+            <div role="radiogroup" aria-label="Nora Keller" style="display: flex; flex-direction: column; gap: 8px">
+              <button type="button" class="sk-row" role="radio" aria-checked="true"><span style="flex: 1">Nora bleibt, alles wie bisher</span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>
+              <button type="button" class="sk-row" role="radio" aria-checked="false"><span style="flex: 1">Nora bleibt, mit einer Änderung</span></button>
+              <a class="sk-row" href="Withdrawal.dc.html" style="text-decoration: none"><span style="flex: 1">Nora verlässt die Schule</span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+            </div>
+          </section>
+          <sc-if value="{{w2}}" hint-placeholder-val="{{ false }}"><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Schulleitung wird über den Wunsch informiert und entscheidet beim Schuljahreswechsel.</span></div></sc-if>
+          <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{go_w3}}">Antwort senden</button>
+        </form>
+      </sc-if>
+      <sc-if value="{{w3}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-card sk-vstack" style="max-width: 720px" aria-labelledby="re-ok">
+          <div class="sk-cluster"><h2 class="sk-h3" id="re-ok" style="flex: 1 1 200px">Danke, deine Antwort ist da</h2><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span></div>
+          <ul class="sk-list">
+            <li><span class="sk-list-main"><span class="sk-list-title">Leo Keller</span><span class="sk-list-meta">Bleibt · Wunsch: zusätzlich Mittwochnachmittag</span></span><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Wunsch offen</span></li>
+            <li><span class="sk-list-main"><span class="sk-list-title">Nora Keller</span><span class="sk-list-meta">Bleibt, alles wie bisher</span></span><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bestätigt</span></li>
+          </ul>
+          <p class="sk-sm sk-muted sk-num" style="margin: 0">Gesendet am 12.04.2027, 20:14. Bis am 30.04.2027 kannst du die Antwort ändern.</p>
+          <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{go_w2}}">Antwort ändern</button></div>
+        </section>
+      </sc-if>
+    </sc-if>
+
+    <sc-if value="{{adm}}" hint-placeholder-val="{{ false }}">
+      <header class="sk-pagehead">
+        <div>
+          <a href="Dashboard.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Übersicht</a>
+          <h1 class="sk-h1">Wieder&shy;einschreibung 2027/28</h1>
+        </div>
+        <sc-if value="{{b2}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-muted" style="display: inline-flex; align-items: center; gap: 6px; min-height: 24px"><span class="sk-live"></span>Live</span></sc-if>
+      </header>
+      <sc-if value="{{b1}}" hint-placeholder-val="{{ false }}">
+        <form class="sk-form" style="max-width: 720px">
+          <section class="sk-card" style="display: flex; flex-direction: column; gap: 16px" aria-labelledby="re-op">
+            <h2 class="sk-h3" id="re-op">Familien fragen</h2>
+            <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="re-f">Offen ab</label><input class="sk-input" id="re-f" type="text" autocomplete="off" value="01.04.2027" inputmode="numeric"></div><div class="sk-field"><label class="sk-label" for="re-t">Antwort bis</label><input class="sk-input" id="re-t" type="text" autocomplete="off" value="30.04.2027" inputmode="numeric"></div></div>
+            <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0"><legend class="sk-label" style="padding: 0">Familien können wünschen</legend>
+              <label class="sk-check"><input type="checkbox" checked style="flex: none">Andere Halbtage</label>
+              <label class="sk-check"><input type="checkbox" checked style="flex: none">Freien Text</label>
+            </fieldset>
+            <p class="sk-help" style="margin: 0">Gefragt werden 40 Haushalte. Kinder, die in diesem Jahr abschliessen, sind nicht dabei.</p>
+          </section>
+          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Eltern mit Sorgerecht von 40 Haushalten werden am 01.04.2027 informiert.</span></div>
+          <div class="sk-field"><label class="sk-label" for="re-msg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="re-msg" style="min-height: 64px"></textarea></div>
+          <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn sk-btn--primary" onClick="{{go_b2}}">Eröffnen</button></div>
+        </form>
+      </sc-if>
+      <sc-if value="{{b2}}" hint-placeholder-val="{{ false }}">
+        <ul aria-label="Antworten in Zahlen" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px">
+          <li class="sk-card sk-stat"><span class="sk-over">Bestätigt</span><span class="sk-stat-value sk-num">37 von 40</span><span class="sk-xs sk-muted">Haushalte</span></li>
+          <li class="sk-card sk-stat"><span class="sk-over">Mit Wunsch</span><span class="sk-stat-value sk-num">1</span><span class="sk-xs sk-muted">Leo Keller</span></li>
+          <li class="sk-card sk-stat" style="border-color: var(--sk-warn)"><span class="sk-over" style="color: var(--sk-warn)">Ohne Antwort</span><span class="sk-stat-value sk-num">3</span><span class="sk-xs sk-muted sk-num">Frist war der 30.04.2027</span></li>
+        </ul>
+        <div class="sk-cols">
+          <section class="sk-vstack" style="flex: 1 1 380px; min-width: 0" aria-labelledby="re-no">
+            <h2 class="sk-h3" id="re-no">Ohne Antwort</h2>
+            <ul class="sk-list"><sc-for list="{{hh}}" as="x" hint-placeholder-count="3"><a href="PersonDetail.dc.html"><span class="sk-list-main"><span class="sk-list-title">{{x.n}}</span><span class="sk-list-meta">{{x.k}}</span></span><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen</span></a></sc-for></ul>
+            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Eltern mit Sorgerecht dieser 3 Haushalte werden informiert.</span></div>
+            <div class="sk-actions"><button type="button" class="sk-btn">Erinnern</button><button type="button" class="sk-btn">Frist verlängern</button></div>
+          </section>
+          <section class="sk-vstack" style="flex: 1 1 380px; min-width: 0" aria-labelledby="re-wi">
+            <h2 class="sk-h3" id="re-wi">Wünsche</h2>
+            <ul class="sk-list"><li style="flex-wrap: wrap"><span class="sk-list-main" style="flex: 1 1 180px"><span class="sk-list-title">Leo Keller</span><span class="sk-list-meta sk-num">Zusätzlich Mittwochnachmittag ab 16.08.2027</span></span><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Ausstehend</span></li></ul>
+            <p class="sk-help" style="margin: 0">Wünsche erscheinen in der Vorschau des Schuljahreswechsels.</p>
+            <a class="sk-btn" href="Rollover.dc.html" style="align-self: flex-start">Zum Schuljahreswechsel</a>
+          </section>
+        </div>
+      </sc-if>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Familie: Antwort","options":["Familie: Antwort","Familie: Änderungswunsch","Familie: bestätigt","Schulleitung: eröffnen","Schulleitung: Übersicht"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: '' };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const V = {"Familie: Antwort": "w1", "Familie: Änderungswunsch": "w2", "Familie: bestätigt": "w3", "Schulleitung: eröffnen": "b1", "Schulleitung: Übersicht": "b2"};
+    const P = this.props.ansicht ?? 'Familie: Antwort';
+    if (this._p !== P) { this._p = P; this.state.view = P; }
+    const now = V[this.state.view] || 'w1';
+    const out = {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1000px',
+      hh: [
+        {"n": "Ursula Aebi", "k": "Tim Aebi, OS 7"},
+        {"n": "Carla Bianchi", "k": "Luca Bianchi, OS 8"},
+        {"n": "Stefan Bucher", "k": "Elin Bucher, OS 7"}
+      ]
+    };
+    Object.keys(V).forEach((label) => { out[V[label]] = V[label] === now; out['go_' + V[label]] = () => this.setState({ view: label }); });
+    out.fam = ["w1", "w2", "w3"].includes(now);
+    out.form = ["w1", "w2"].includes(now);
+    out.adm = ["b1", "b2"].includes(now);
+    out.leoSame = ({"w1": "true", "*": "false"})[now] ?? "false";
+    out.leoWish = ({"w2": "true", "*": "false"})[now] ?? "false";
+    return out;
+  }
+}
+</script>
+</body>
+</html>
