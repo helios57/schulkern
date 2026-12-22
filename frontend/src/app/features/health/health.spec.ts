@@ -651,16 +651,21 @@ describe('Notfall ohne Verbindung', () => {
       schoolAdminsTold: true,
     });
 
-  it('says so and sends nothing, takes a call back that is on its way, and opens with the same key afterwards', async () => {
-    const calls: { key: string; stopped: boolean; resolve: (a: OpenEmergencyCardInEmergencyResponse) => void }[] = [];
+  it('says so, tries again at once and opens the card she tapped for when it is back, with one key', async () => {
+    const calls: { key: string; id: string; stopped: boolean }[] = [];
+    let reconnects = 0;
+    let lists = 0;
+    const answers: ((a: OpenEmergencyCardInEmergencyResponse) => void)[] = [];
     const page = await render(
       EmergencyPage,
       {
-        atSchool: () => Promise.resolve([LEO]),
-        emergency: (key: string, _: string, stop: Observable<unknown>) =>
+        atSchool: () => (++lists === 1 ? refused(GrpcStatus.UNAVAILABLE, 'gone') : Promise.resolve([LEO])),
+        reconnect: () => reconnects++,
+        emergency: (key: string, id: string, stop: Observable<unknown>) =>
           new Promise((resolve, reject) => {
-            const call = { key, stopped: false, resolve };
+            const call = { key, id, stopped: false };
             calls.push(call);
+            answers.push(resolve);
             stop.subscribe(() => {
               call.stopped = true;
               reject(new Error('taken back'));
@@ -669,30 +674,62 @@ describe('Notfall ohne Verbindung', () => {
       },
       Role.ROLE_TEACHER,
     );
+    expect(page.at('emergency.failed')).not.toBeNull();
+    page.connected.set(false);
+    await page.settle();
+    expect(page.text('emergency.offline')).toContain('Die Karten lassen sich jetzt nicht öffnen.');
+    page.connected.set(true);
+    await page.settle();
+    // The list came with the second try, and the message of the first one is gone.
+    expect(page.at('emergency.failed')).toBeNull();
     await page.type('emergency.search', 'leo');
     page.connected.set(false);
     await page.settle();
-    expect(page.text('emergency.offline')).toContain('Ruf 144 an und danach die Schule.');
+    expect([calls.length, reconnects]).toEqual([0, 0]);
     await page.click('emergency.student');
-    expect(calls).toHaveLength(0);
+    expect([calls.length, reconnects]).toEqual([0, 1]);
+    expect(page.text('emergency.offline')).toContain('Die Karte von Leo Keller öffnet sich');
 
     page.connected.set(true);
     await page.settle();
-    expect(page.at('emergency.offline')).toBeNull();
-    expect(calls).toHaveLength(0); // nobody tapped since
-    await page.click('emergency.student');
+    expect(calls).toHaveLength(1);
     expect(page.text('emergency.opening')).toBe('Die Karte wird geöffnet …');
+    // It goes again while the card is on its way: the call is taken back and made again, as the same opening.
     page.connected.set(false);
     await page.settle();
     expect(calls[0].stopped).toBe(true);
-    expect(page.at('emergency.opening')).toBeNull();
+    expect(page.text('emergency.offline')).toContain('Es wird weiter versucht');
     page.connected.set(true);
     await page.settle();
-    expect(calls).toHaveLength(1);
-    await page.click('emergency.student');
+    expect(calls).toHaveLength(2);
     expect(calls[1].key).toBe(calls[0].key);
+    answers[1](answer('neu'));
+    await page.settle();
+    expect(page.text('card.hint.text')).toBe('neu');
+  });
+
+  it('takes everything back when she leaves', async () => {
+    const calls: boolean[] = [];
+    const page = await render(
+      EmergencyPage,
+      {
+        atSchool: () => Promise.resolve([LEO]),
+        reconnect: () => undefined,
+        emergency: (_: string, __: string, stop: Observable<unknown>) =>
+          new Promise(() => {
+            const n = calls.push(false) - 1;
+            stop.subscribe(() => (calls[n] = true));
+          }),
+      },
+      Role.ROLE_TEACHER,
+    );
+    await page.type('emergency.search', 'leo');
+    await page.click('emergency.student');
     page.destroy();
-    expect(calls[1].stopped).toBe(true);
+    expect(calls).toEqual([true]);
+    page.connected.set(false);
+    page.connected.set(true);
+    expect(calls).toHaveLength(1);
   });
 
   it('keeps an open card when a refresh fails, and takes it away when it is refused', async () => {

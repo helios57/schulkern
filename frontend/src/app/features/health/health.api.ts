@@ -77,7 +77,11 @@ export class HealthApi {
       }),
     ];
     const view = inject(DOCUMENT).defaultView;
-    const look = () => this.online.set(view?.navigator.onLine !== false);
+    const look = () => {
+      const on = view?.navigator.onLine !== false;
+      if (on && !this.online()) this.reconnect();
+      this.online.set(on);
+    };
     look();
     view?.addEventListener('online', look);
     view?.addEventListener('offline', look);
@@ -147,6 +151,11 @@ export class HealthApi {
   async atSchool(): Promise<HealthStudent[]> {
     return (await firstValueFrom(this.transport.request(this.rpc, this.rpc.methods.listStudentsInEmergency, {})))
       .students;
+  }
+
+  /** Tries the connection again at once, instead of at the end of the client's own wait. */
+  reconnect(): void {
+    this.client.reconnect();
   }
 
   /** Opens the card of a child with *Notfall*; `stop` takes the call back, so it never goes out later. */

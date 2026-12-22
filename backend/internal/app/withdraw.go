@@ -48,19 +48,23 @@ func WithdrawConsentCommand(ctx context.Context, getenv func(string) string, c c
 	way := "the ID in the school's list"
 	err = pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
 		id := strings.TrimSpace(*student)
+		find := func(column, id string) ([]string, error) {
+			rows, err := tx.Query(ctx, `SELECT student_id::text FROM students WHERE `+column+` = $1`, id)
+			if err != nil {
+				return nil, err
+			}
+			return pgx.CollectRows(rows, pgx.RowTo[string])
+		}
+		ids, err := find("external_id", id)
+		if err != nil {
+			return err
+		}
 		// A child entered by hand has no ID in the school's list.
-		column := "external_id"
-		if _, err := uuid.Parse(id); err == nil {
-			column, way = "student_id::text", "the ID in the address of her page"
-			id = strings.ToLower(id)
-		}
-		rows, err := tx.Query(ctx, `SELECT student_id::text FROM students WHERE `+column+` = $1`, id)
-		if err != nil {
-			return err
-		}
-		ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
-		if err != nil {
-			return err
+		if _, wrong := uuid.Parse(id); len(ids) == 0 && wrong == nil {
+			way = "the ID in the address of her page"
+			if ids, err = find("student_id::text", strings.ToLower(id)); err != nil {
+				return err
+			}
 		}
 		if ids = slices.Compact(ids); len(ids) != 1 {
 			return errStudent

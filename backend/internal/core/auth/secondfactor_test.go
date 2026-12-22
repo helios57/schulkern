@@ -432,9 +432,26 @@ func TestSecondFactor_givenUpIsSetUpAnew(t *testing.T) {
 			if _, has, err := f.svc.Sessions(ctx, full.UserID, full.SessionID); err != nil || has {
 				t.Errorf("the account page says that the app is there: %t, %v", has, err)
 			}
-			// Until she sets it up, the next sign-in asks again.
-			if other, _ := f.identity(t, who); other.State != auth.StateRequired {
-				t.Errorf("another sign-in before the new app: %s", other.State)
+			// She opens the set-up and goes away: the lost factor is owed as before, so whoever holds her mailbox gets no further and sets up no app of his own.
+			begun, err := f.svc.BeginTOTP(ctx, full, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if again, err := f.svc.BeginTOTP(ctx, full, ""); err != nil || again.Secret != begun.Secret {
+				t.Errorf("the page loaded again shows another secret: %v", err)
+			}
+			other, _ := f.identity(t, who)
+			if other.State != auth.StateRequired || !other.HasFactor || other.HasTOTP {
+				t.Errorf("another sign-in after the set-up was left: %s, factor %t, app %t", other.State, other.HasFactor, other.HasTOTP)
+			}
+			if _, err := f.svc.BeginTOTP(ctx, other, ""); !errors.Is(err, auth.ErrWrongState) {
+				t.Errorf("another session sets up an app: %v", err)
+			}
+			if _, err := f.svc.PendingSetup(ctx, other); !errors.Is(err, auth.ErrWrongState) {
+				t.Errorf("another session sees the new secret: %v", err)
+			}
+			if err := f.svc.VerifyTOTP(ctx, other, f.code(t, begun.Secret)); !errors.Is(err, auth.ErrCodeInvalid) {
+				t.Errorf("a code of the app that is not active yet: %v", err)
 			}
 			secret, _ = activate(full, auth.Setup{Secret: secret})
 			f.clock.Advance(time.Minute)

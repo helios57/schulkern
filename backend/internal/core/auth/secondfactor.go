@@ -161,8 +161,11 @@ var (
 // totpField is the name of the field in the AAD of a TOTP secret: user_id ":" "totp_secret".
 const totpField = "totp_secret"
 
-// Sealed is the column of the TOTP secrets (`schulkern rotate-keys`).
-var Sealed = sealed.Column{Table: "auth_totp", ID: "user_id", Column: "secret", Field: totpField}
+// Sealed is the column of the TOTP secrets (`schulkern rotate-keys`), SealedNext that of a new one beside a secret that was given up.
+var (
+	Sealed     = sealed.Column{Table: "auth_totp", ID: "user_id", Column: "secret", Field: totpField}
+	SealedNext = sealed.Column{Table: "auth_totp", ID: "user_id", Column: "next_secret", Field: totpField}
+)
 
 // Setup is what the set-up page shows (board Totp, "Einrichten").
 type Setup struct {
@@ -226,12 +229,15 @@ func (s *Service) BeginTOTP(ctx context.Context, id Identity, current string) (S
 		if err != nil {
 			return err
 		}
-		// Of two first calls at once, one inserts; both read the row that won. A secret that the operator gave up counts as none, a pending one and an active one: canSetUp
-		// has seen that this session needs no proof by it any more.
+		// Of two first calls at once, one inserts; both read the row that won. A secret that the operator gave up is replaced when it was pending. An active
+		// one stays owed, with the new secret beside it, until ActivateTOTP: a set-up that is only looked at never leaves the account without a factor.
 		_, err = tx.Exec(ctx, `
 			INSERT INTO auth_totp (user_id, secret, created_at) VALUES ($1::uuid, $2, $3)
-			ON CONFLICT (user_id) DO UPDATE SET secret = EXCLUDED.secret, created_at = EXCLUDED.created_at, confirmed_at = NULL, last_used_totp_step = DEFAULT
-			WHERE substr(auth_totp.secret, 1, 2) = '\x0000'`, id.UserID, sealed, now)
+			ON CONFLICT (user_id) DO UPDATE SET
+				secret = CASE WHEN auth_totp.confirmed_at IS NULL THEN EXCLUDED.secret ELSE auth_totp.secret END,
+				next_secret = CASE WHEN auth_totp.confirmed_at IS NOT NULL THEN EXCLUDED.secret END
+			WHERE substr(auth_totp.secret, 1, 2) = '\x0000' AND (auth_totp.next_secret IS NULL OR substr(auth_totp.next_secret, 1, 2) = '\x0000')`,
+			id.UserID, sealed, now)
 		return err
 	})
 	if errors.Is(err, errLockedMeanwhile) {
@@ -280,8 +286,9 @@ func (s *Service) pendingSetup(ctx context.Context, id Identity) (Setup, error) 
 func (s *Service) readSecret(ctx context.Context, db dbtx, userID string, confirmed bool) (secret []byte, lastUsed int64, err error) {
 	var sealed []byte
 	err = db.QueryRow(ctx, `
-		SELECT secret, last_used_totp_step FROM auth_totp
-		WHERE user_id = $1::uuid AND (confirmed_at IS NOT NULL) = $2`, userID, confirmed).Scan(&sealed, &lastUsed)
+		SELECT CASE WHEN $2 THEN secret ELSE coalesce(next_secret, secret) END, last_used_totp_step FROM auth_totp
+		WHERE user_id = $1::uuid AND CASE WHEN $2 THEN confirmed_at IS NOT NULL ELSE confirmed_at IS NULL OR next_secret IS NOT NULL END`, userID, confirmed).
+		Scan(&sealed, &lastUsed)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -372,8 +379,8 @@ func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code, current s
 			return ErrWrongState
 		}
 		tag, err := tx.Exec(ctx, `
-			UPDATE auth_totp SET confirmed_at = $2, last_used_totp_step = $3
-			WHERE user_id = $1::uuid AND confirmed_at IS NULL`, id.UserID, now, step)
+			UPDATE auth_totp SET secret = coalesce(next_secret, secret), next_secret = NULL, confirmed_at = $2, last_used_totp_step = $3
+			WHERE user_id = $1::uuid AND (confirmed_at IS NULL OR next_secret IS NOT NULL)`, id.UserID, now, step)
 		if err != nil {
 			return err
 		}

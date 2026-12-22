@@ -33,8 +33,8 @@ const SHOWN = 8;
 /**
  * *Notfall* on the phone of a teacher on duty (boards EmergencyCard, EmergencyCardPhone, states *Notfall*; slice 6A.1; UJ-06.S60, E60): 144 first,
  * then the child, then her card without a second factor. The school admins and the guardians are told, and the page says so. When the card does
- * not open the page says what helps instead. Without a connection nothing is asked and nothing waits: the family must never be told late about a card
- * that nobody read (UJ-06.E63).
+ * not open the page says what helps instead. Without a connection the page says so and keeps trying for the child she tapped, as long as she stays
+ * on it; leaving takes everything back, so the family is never told late about a card that nobody read (UJ-06.E63).
  */
 @Component({
   selector: 'sk-emergency-page',
@@ -100,6 +100,15 @@ export class EmergencyPage {
       if (this.connected()) untracked(() => this.list());
       else untracked(() => this.stop.next());
     });
+    // The connection is back and she still stands here: the card she tapped for opens.
+    effect(() => {
+      const id = this.wanted();
+      if (!id || !this.connected() || this.busy()) return;
+      untracked(() => {
+        this.wanted.set('');
+        void this.choose(id);
+      });
+    });
     inject(DestroyRef).onDestroy(() => this.stop.next());
     // The card follows the family while the emergency lasts; opening it again tells nobody twice (the same key).
     effect(() => {
@@ -121,6 +130,12 @@ export class EmergencyPage {
   private again = false;
   /** The child tapped while the card of another one was still loading. */
   private waiting = '';
+  /** The child tapped without a connection, or whose card was on its way when it went. */
+  protected readonly wanted = signal('');
+  protected readonly trying = computed(() => {
+    const s = this.students()?.find((x) => x.id === this.wanted());
+    return s ? this.i18n.t('health.emergency.trying', { name: studentName(s) }) : '';
+  });
   /** Takes the call that is on its way back: the connection is gone, or she left. */
   private readonly stop = new Subject<void>();
 
@@ -128,7 +143,10 @@ export class EmergencyPage {
   private list(): void {
     if (this.students()) return;
     this.api.atSchool().then(
-      (list) => this.students.set(list),
+      (list) => {
+        this.students.set(list);
+        this.failed.set(false);
+      },
       (error: unknown) => this.refuse(error),
     );
   }
@@ -145,8 +163,14 @@ export class EmergencyPage {
       this.waiting = id;
       return;
     }
-    // A second tap on the same child while her card loads is the same opening. Without a connection the page says so, and nothing is sent.
-    if (this.busy() || !this.connected()) return;
+    // A second tap on the same child while her card loads is the same opening.
+    if (this.busy()) return;
+    if (!this.connected()) {
+      this.wanted.set(id);
+      this.api.reconnect();
+      return;
+    }
+    this.wanted.set('');
     const key = this.keys.get(id) ?? crypto.randomUUID();
     this.keys.set(id, key);
     await this.open(id, key);
@@ -182,6 +206,7 @@ export class EmergencyPage {
     if (this.answer() && !refusedWith(error, GrpcStatus.PERMISSION_DENIED)) return;
     this.answer.set(null);
     if (this.connected()) this.refuse(error);
+    else this.wanted.set(this.shown());
   }
 
   protected another(): void {
