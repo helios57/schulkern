@@ -34071,7 +34071,7 @@
     },
     "/api/v1/schulkern.epochs.v1.ReportService/ExportTeacherYear": {
       "post": {
-        "description": "The same list as a CSV (UTF-8), one row per module: external_id, name, class, coach, epoch, module_code, status, comment, feedback, general_feedback. The general part of an offering's feedback stands once, in the first row of the offering. A long list comes in parts. The first part writes one row of the export history. Errors: those of ListTeacherYear, for example NOT_FOUND \"teacher\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"School statistics (whole school, per subject, grade filter); a teacher's students of the year\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The same list as a CSV (UTF-8), one row per module: external_id, name, class, coach, epoch, module_code, status, comment, feedback, general_feedback. The general part of an offering's feedback stands once, in the first row of the offering. A long list comes in parts. The first part writes one row of the export history; a later part writes it when the caller has none for this list within the last hour. Errors: those of ListTeacherYear, for example NOT_FOUND \"teacher\".\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"School statistics (whole school, per subject, grade filter); a teacher's students of the year\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "ReportService_ExportTeacherYear",
         "requestBody": {
           "content": {
