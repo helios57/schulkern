@@ -17,6 +17,10 @@ func recordKeys(ctx context.Context, db interface {
 	Begin(ctx context.Context) (pgx.Tx, error)
 }, now time.Time, keys *crypto.Keys) error {
 	if err := pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		// Two servers that start at the same moment write one after the other.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('field_keys_in_use'))`); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `DELETE FROM field_keys_in_use`); err != nil {
 			return err
 		}

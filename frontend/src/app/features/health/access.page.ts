@@ -77,6 +77,7 @@ const PURPOSE_KEYS: Readonly<Record<string, I18nKey>> = {
   RETENTION: 'health.log.why.RETENTION',
   ACCESS_LOG: 'health.log.why.ACCESS_LOG',
   KEY_ROTATION: 'health.log.why.KEY_ROTATION',
+  CONSENT_REVOKED_FOR: 'health.log.why.CONSENT_REVOKED_FOR',
   CHAIN_SETTLED: 'health.log.why.CHAIN_SETTLED',
   RESTORED: 'health.log.why.RESTORED',
 };

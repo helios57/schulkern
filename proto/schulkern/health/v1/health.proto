@@ -128,6 +128,8 @@ message SealedText {
   string text = 1;
   // Something is stored that does not open now: a missing key or a damaged value. The operator is told.
   bool unreadable = 2;
+  // The operator found that it cannot be brought back and gave it up (`schulkern rotate-keys`); unreadable is set too. The family enters it anew.
+  bool given_up = 3;
 }
 
 // A student as the pages of the feature name her.

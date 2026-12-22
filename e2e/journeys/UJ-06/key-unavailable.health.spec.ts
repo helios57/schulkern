@@ -1,10 +1,11 @@
 import { expect, test } from '../../fixtures';
-import { FLAG, HEALTH, PEANUTS, openHealth } from '../../fixtures/health';
+import { FLAG, HEALTH, PEANUTS, accessRows, filterChild, openHealth } from '../../fixtures/health';
 import { signIn, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 
 // UJ-06.E7: SCHULKERN_FIELD_KEYS lost the key of Leo's entries (slice 6A.3, feature health, board HealthProfile). Nothing is shown as empty, nothing can
-// be written over it, and what does not need the key is still there. The rotation of the keys is UJ-12.S5 (Go).
+// be written over it, and what does not need the key is still there. UJ-06.E62: the operator gave them up, and Mirjam enters them anew. The rotation of the
+// keys is UJ-12.S5 (Go).
 
 const { mirjam, marc } = seed.people;
 
@@ -54,5 +55,49 @@ test.describe('a field key is missing', () => {
     expect(dpo[0].text).toContain('Der Schlüssel einer gespeicherten Angabe fehlt auf dem Server.');
     for (const { text } of [...operator, ...dpo])
       for (const word of ['Leo', 'Keller', 'Erdn']) expect(text).not.toContain(word);
+  });
+});
+
+test.describe('the operator gave the entries up', () => {
+  test.use({ lostFieldKey: 'given-up' });
+
+  test('Mirjam reads that hint and note are lost and enters them anew; nobody is alarmed @UJ-06.E62', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    await signIn(page, server, mail, mirjam.email);
+    await openHealth(page, 'Leo');
+    await expect(page.getByTestId('health.givenUp')).toHaveText(
+      /Ein Teil der Angaben von Leo ist verloren\.\s+Der Betrieb der Schule konnte sie nicht wiederherstellen\. Bitte erfasse sie neu\./,
+    );
+    await expect(page.getByTestId('health.broken')).toHaveCount(0);
+    await expect(page.getByTestId('health.data.hint')).toContainText('Verloren');
+    await expect(page.getByTestId('health.data.note')).toContainText('Verloren');
+    await expect(page.getByTestId('health.data.allergy')).toHaveText(PEANUTS);
+    await shot('UJ-06.E62', 'HealthProfile');
+    await page.getByTestId('health.data.edit').click();
+    await expect(page.getByTestId('health.form.hint')).toHaveValue('');
+    await page.getByTestId('health.form.hint').fill(HEALTH.hint);
+    await page.getByTestId('health.form.note').fill(HEALTH.note);
+    await page.getByTestId('health.form.save').click();
+    await expect(page.getByTestId('health.saved')).toContainText('Gespeichert um');
+    await expect(page.getByTestId('health.givenUp')).toHaveCount(0);
+    await expect(page.getByTestId('health.data.hint')).toContainText(HEALTH.hint);
+    await expect(page.getByTestId('health.data.note')).toContainText(HEALTH.note);
+
+    // The operator knew it, so no alarm went out; the log says that nobody could read them, and who wrote them anew.
+    await server.quiesce();
+    expect((await mail.to(HEALTH.operator)).filter((m) => m.subject.startsWith('Schulkern alert: '))).toEqual([]);
+    const dpo = await newPage();
+    await signIn(dpo, server, mail, marc.email);
+    await dpo.goto('/health/access');
+    await expect(dpo.getByTestId('access.table')).toBeVisible();
+    await filterChild(dpo, 'Leo Keller');
+    const rows = await accessRows(dpo);
+    expect(rows[0]).toBe('Mirjam Keller | Geändert | Leo Keller | Notfallhinweis, Notiz | Seite der Familie');
+    expect(rows.at(-1)).toContain('Mirjam Keller | Nicht lesbar | Leo Keller | Notfallhinweis, Notiz');
   });
 });

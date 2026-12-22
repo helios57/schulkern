@@ -2,16 +2,19 @@ package health_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/consent"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -156,6 +159,76 @@ func TestSealedNoteInAnotherRow(t *testing.T) {
 	// Nothing is written over a value that does not open.
 	_, err := s.save(mirjam, s.nora, 1, "", "neu")
 	want(t, "saving", err, codes.FailedPrecondition, "unreadable")
+}
+
+// Step UJ-06.E62 (Go): a value the operator gave up says so, raises no alarm any more, and the family enters it anew or lets it go.
+func TestGivenUp_theFamilyEntersItAnew(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	s.filled()
+	mirjam := s.as("Mirjam Keller")
+	var held []byte
+	if err := s.pool.QueryRow(context.Background(), `SELECT parents_note_sealed FROM student_health_profiles WHERE student_id = $1::uuid`, s.leo).Scan(&held); err != nil {
+		t.Fatal(err)
+	}
+	give := func() {
+		t.Helper()
+		s.exec(`UPDATE student_health_profiles SET parents_note_sealed = $2 WHERE student_id = $1::uuid`, s.leo, crypto.GiveUp(held))
+	}
+	give()
+	if p := s.profile(mirjam, s.leo); !p.ParentsNote.GivenUp || !p.ParentsNote.Unreadable || p.ParentsNote.Text != "" || p.EmergencyHint.GivenUp || p.EmergencyHint.Text != hint {
+		t.Errorf("the page: %+v", p)
+	}
+	same(t, "no alarm", s.text(`SELECT count(*)::text FROM background_jobs WHERE kind = 'ops.security_alert'`), "0")
+	var version int64
+	same(t, "entered anew", s.since(func() {
+		v, err := s.save(mirjam, s.leo, 1, hint, note, peanuts())
+		s.ok(err)
+		version = v
+	}), "UPDATE Mirjam Keller/GUARDIAN Leo parents_note PROFILE")
+	if p := s.profile(mirjam, s.leo); p.ParentsNote.GivenUp || p.ParentsNote.Text != note {
+		t.Errorf("after it: %+v", p)
+	}
+	give()
+	same(t, "let go", s.since(func() {
+		_, err := s.save(mirjam, s.leo, version, hint, "", peanuts())
+		s.ok(err)
+	}), "DELETE Mirjam Keller/GUARDIAN Leo parents_note PROFILE")
+	same(t, "nothing is left of it", s.text(`SELECT (parents_note_sealed IS NULL)::text FROM student_health_profiles WHERE student_id = $1::uuid`, s.leo), "true")
+}
+
+// REQ-CUST-GOV-004: the operator withdraws the consent for the family while the feature is off; all it covered goes, the safety flag stays, the log names who did it.
+func TestWithdraw(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	s := newSite(t)
+	s.filled()
+	withdraw := func(student string) (flagged bool, err error) {
+		err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) {
+			flagged, err = health.Withdraw(ctx, tx, s.clock.Now(), student, "Reto Keller")
+			return err
+		})
+		return flagged, err
+	}
+	same(t, "the entries", s.since(func() {
+		if flagged, err := withdraw(s.leo); err != nil || !flagged {
+			t.Errorf("Leo: %t, %v", flagged, err)
+		}
+	}), "DELETE -/SYSTEM Leo consent,allergies,emergency_hint,parents_note CONSENT_REVOKED_FOR Reto Keller\nCREATE -/SYSTEM Leo safety_flag VITAL_INTEREST")
+	same(t, "what is left", s.text(`SELECT concat_ws(' ', (SELECT count(*) FROM student_diet_tags), (SELECT count(*) FROM consents WHERE revoked_at IS NULL),
+		(SELECT count(*) FROM student_health_profiles WHERE emergency_hint_sealed IS NOT NULL OR parents_note_sealed IS NOT NULL), (SELECT count(*) FROM vital_interest_flags WHERE closed_at IS NULL))`), "0 0 0 1")
+	if _, err := withdraw(s.leo); !errors.Is(err, consent.ErrNotGiven) {
+		t.Errorf("twice: %v", err)
+	}
+	// Nothing life-threatening: no flag. A parent gives the consent again, when the feature is back.
+	s.ok(s.give(s.as("Mirjam Keller"), s.nora))
+	if flagged, err := withdraw(s.nora); err != nil || flagged {
+		t.Errorf("Nora: %t, %v", flagged, err)
+	}
+	s.ok(s.give(s.as("Mirjam Keller"), s.nora))
+	if _, err := withdraw(key()); err == nil {
+		t.Error("an unknown child")
+	}
 }
 
 // Step UJ-06.E7 (Go): without the key of a stored value nothing is shown as empty; the allergy and the contacts still show, on every page.

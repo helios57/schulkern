@@ -146,7 +146,11 @@ describe('Gesundheit und Notfall', () => {
     });
     await page.click('health.data.edit');
     await page.type('health.form.hint', 'EpiPen im Rucksack');
-    stored = { ...stored, rowVersion: 4n, emergencyHint: { text: 'EpiPen im Schrank', unreadable: false } };
+    stored = {
+      ...stored,
+      rowVersion: 4n,
+      emergencyHint: { text: 'EpiPen im Schrank', unreadable: false, givenUp: false },
+    };
     page.health.set({ studentId: 'leo', rowVersion: 4n });
     await page.settle();
     expect(loads).toHaveLength(2);
@@ -329,7 +333,7 @@ describe('Gesundheit und Notfall', () => {
   });
 
   it('shows a value it cannot read as such, never as empty, and offers no form over it', async () => {
-    stored = { ...stored, emergencyHint: { text: '', unreadable: true } };
+    stored = { ...stored, emergencyHint: { text: '', unreadable: true, givenUp: false } };
     const page = await render(HealthProfilePage, api());
     expect(page.at('health.broken')).not.toBeNull();
     expect(page.at('health.data.edit')).toBeNull();
@@ -524,7 +528,7 @@ describe('the open card', () => {
   const contact = (name: string) => EmergencyContact.fromPartial({ id: name, name, phones: ['+41790001122'] });
   const card = (hint: string, names: string[]) => ({
     student: LEO,
-    emergencyHint: { text: hint, unreadable: false },
+    emergencyHint: { text: hint, unreadable: false, givenUp: false },
     contacts: names.map(contact),
   });
 

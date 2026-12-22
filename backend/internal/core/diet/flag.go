@@ -41,10 +41,10 @@ func Clear(ctx context.Context, tx DB, studentID string) error {
 	return nil
 }
 
-// OpenFlag opens the safety flag of a student for the person who revoked the consent; one that is open stays.
+// OpenFlag opens the safety flag of a student for the person who revoked the consent ("" for the operator); one that is open stays.
 func OpenFlag(ctx context.Context, tx DB, now time.Time, studentID, userID string) error {
 	if _, err := tx.Exec(ctx, `
-		INSERT INTO vital_interest_flags (student_id, opened_at, opened_by) VALUES ($1::uuid, $2, $3::uuid)
+		INSERT INTO vital_interest_flags (student_id, opened_at, opened_by) VALUES ($1::uuid, $2, NULLIF($3, '')::uuid)
 		ON CONFLICT (student_id) WHERE closed_at IS NULL DO NOTHING`, studentID, now, userID); err != nil {
 		return fmt.Errorf("diet: opening the safety flag: %w", err)
 	}

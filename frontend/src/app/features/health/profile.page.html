@@ -226,7 +226,7 @@
               {{ i18n.t('health.data.never', { name: name() }) }}
             </p>
           }
-        } @else if (nothing() && !broken()) {
+        } @else if (nothing() && !broken() && !givenUp()) {
           <p class="sk-sm sk-muted sk-m0" data-e2e="health.data.empty">{{ i18n.t('health.data.empty') }}</p>
         } @else {
           @if (broken()) {
@@ -235,6 +235,15 @@
               <div class="sk-grow sk-min0">
                 <span class="sk-strong">{{ i18n.t('health.data.brokenTitle', { name: name() }) }}</span>
                 {{ i18n.t('health.data.broken') }}
+              </div>
+            </div>
+          }
+          @if (givenUp() && !broken()) {
+            <div class="sk-banner" role="status" data-e2e="health.givenUp">
+              <sk-icon name="alert" />
+              <div class="sk-grow sk-min0">
+                <span class="sk-strong">{{ i18n.t('health.data.givenUpTitle', { name: name() }) }}</span>
+                {{ i18n.t('health.data.givenUp') }}
               </div>
             </div>
           }
@@ -257,7 +266,9 @@
               <span class="sk-xs sk-muted sk-strong">{{ i18n.t('health.field.hint') }}</span>
               @if (d.emergencyHint?.unreadable) {
                 <span skChip tone="danger" class="sk-self-start"
-                  ><sk-icon name="lock" />{{ i18n.t('health.unreadable') }}</span
+                  ><sk-icon name="lock" />{{
+                    i18n.t(d.emergencyHint?.givenUp ? 'health.givenUp' : 'health.unreadable')
+                  }}</span
                 >
               } @else {
                 <span class="sk-strong sk-wrap-anywhere">{{
@@ -270,7 +281,9 @@
               <span class="sk-xs sk-muted sk-strong">{{ i18n.t('health.field.note') }}</span>
               @if (d.parentsNote?.unreadable) {
                 <span skChip tone="danger" class="sk-self-start"
-                  ><sk-icon name="lock" />{{ i18n.t('health.unreadable') }}</span
+                  ><sk-icon name="lock" />{{
+                    i18n.t(d.parentsNote?.givenUp ? 'health.givenUp' : 'health.unreadable')
+                  }}</span
                 >
               } @else {
                 <span class="sk-strong sk-wrap-anywhere sk-hp-text">{{

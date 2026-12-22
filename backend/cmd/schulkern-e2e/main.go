@@ -22,7 +22,7 @@
 // school before its first roster sync: students, guardians and classes are removed, fresh.go), optional
 // SCHULKERN_E2E_HOST=localhost (the base URL names localhost: passkeys need a domain), optional
 // SCHULKERN_E2E_WITHOUT_LAST_EPOCH=1 (the last epoch of the school year is removed, fresh.go), optional
-// SCHULKERN_E2E_LOST_FIELD_KEY=1 (Leo's health data is sealed with a key the server does not have, health.go; UJ-06.E7), optional
+// SCHULKERN_E2E_LOST_FIELD_KEY=1 (Leo's health data is sealed with a key the server does not have, health.go; UJ-06.E7; "given-up": and the operator gave it up; UJ-06.E62), optional
 // SCHULKERN_E2E_PROFILE_DIR (CPU, heap and allocation profiles of the process
 // are written there, ci/profile.sh), optional SCHULKERN_TEST_SMTP_ADDR (the
 // shared Mailpit as host:port; without it sending mail fails). The mail
@@ -396,7 +396,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	}
 	// The health data of UJ-06 exists where its feature is on (seed.WriteHealth); a demo and a fresh school have none.
 	if slices.Contains(cfg.Features, health.Name) && !cfg.Demo && getenv("SCHULKERN_E2E_FRESH") != "1" {
-		if err := healthData(ctx, db, cfg.FieldKeys, fake.Now(), getenv("SCHULKERN_E2E_LOST_FIELD_KEY") == "1"); err != nil {
+		if err := healthData(ctx, db, cfg.FieldKeys, fake.Now(), getenv("SCHULKERN_E2E_LOST_FIELD_KEY")); err != nil {
 			listener.Close()
 			return err
 		}

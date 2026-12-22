@@ -47,6 +47,7 @@ const (
 	purposeConsent   = "CONSENT"
 	purposeRevoked   = "CONSENT_REVOKED"
 	purposeVital     = "VITAL_INTEREST"
+	purposeForFamily = "CONSENT_REVOKED_FOR"
 	purposeTalk      = "TALK_WITH_PARENTS"
 	purposeNew       = "NEW_CONSENT"
 	purposeCard      = "EMERGENCY_CARD"
@@ -288,11 +289,14 @@ func admins(ctx context.Context, tx pgx.Tx) ([]string, error) {
 type opened struct {
 	text    string
 	stored  bool
-	failure error // crypto.ErrOpen or crypto.ErrKeyUnavailable
+	failure error // crypto.ErrOpen, crypto.ErrKeyUnavailable or crypto.ErrGivenUp
 }
 
+// givenUp reports whether the operator gave the value up: whoever keeps it enters it anew.
+func (o opened) givenUp() bool { return errors.Is(o.failure, crypto.ErrGivenUp) }
+
 func (o opened) proto() *healthv1.SealedText {
-	return &healthv1.SealedText{Text: o.text, Unreadable: o.failure != nil}
+	return &healthv1.SealedText{Text: o.text, Unreadable: o.failure != nil, GivenUp: o.givenUp()}
 }
 
 func (s *Service) open(sealed []byte, studentID, field string) opened {
@@ -307,16 +311,20 @@ func (s *Service) open(sealed []byte, studentID, field string) opened {
 }
 
 // entry appends what was read of the fields: one entry for those that opened (or for the access itself when none is stored) and one for
-// those that did not, with the alarm for the operator and the DPO. It is the last statement of the transaction.
+// those that did not, with the alarm for the operator and the DPO; of a value she gave up herself the operator hears no more. It is the last statement of the transaction.
 func (s *Service) entry(ctx context.Context, tx pgx.Tx, e accesslog.Entry, fields map[string]opened) error {
 	var failed []string
-	kind := alerts.KeyUnavailable
+	kind, alarm := alerts.KeyUnavailable, false
 	for _, name := range []string{FieldHint, FieldNote} {
 		o, asked := fields[name]
 		switch {
 		case !asked || !o.stored:
 		case o.failure != nil:
 			failed = append(failed, name)
+			if o.givenUp() {
+				continue
+			}
+			alarm = true
 			if !errors.Is(o.failure, crypto.ErrKeyUnavailable) {
 				kind = alerts.AADFailure
 			}
@@ -334,7 +342,7 @@ func (s *Service) entry(ctx context.Context, tx pgx.Tx, e accesslog.Entry, field
 	}
 	e.Action, e.Fields = accesslog.Failed, failed
 	no, err := accesslog.Append(ctx, tx, e)
-	if err != nil {
+	if err != nil || !alarm {
 		return err
 	}
 	s.log.Error("health: a stored value does not open", "class", string(kind), "entry", no)

@@ -179,7 +179,7 @@ var alarms = map[alerts.Kind]struct {
 	alerts.AADFailure: {"A sealed value does not belong to the row or field it stands in, or it is damaged. Nothing was shown. Compare the row with the last " +
 		"backups; if somebody wrote to the database, this is an incident (OPERATIONS-AND-DEPLOYMENT §5.6).", i18n.AlertValue},
 	alerts.KeyUnavailable: {"A sealed value needs a key version that SCHULKERN_FIELD_KEYS does not hold. Nothing is lost: put the key back into the secret and " +
-		"restart. Remove an old key only after `schulkern rotate-keys` reports that nothing uses it.", i18n.AlertKey},
+		"start the server with it (Compose: `up -d app`, which a restart is not; OPERATIONS-AND-DEPLOYMENT §5.5). Remove an old key only after `schulkern rotate-keys` reports that nothing uses it.", i18n.AlertKey},
 	alerts.ChainBroken: {"The hash chain of the access log is broken: entries were changed or removed outside the app. This is an incident " +
 		"(OPERATIONS-AND-DEPLOYMENT §5.6). The retention keeps the last backup from before; `schulkern settle-access-log` closes the incident when it is cleared up.", i18n.AlertChain},
 	alerts.ChainSettled: {"An incident of the access log was closed with `schulkern settle-access-log`: entries that did not fit are taken as they are. The entry below " +

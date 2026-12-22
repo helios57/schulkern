@@ -262,12 +262,14 @@ func TestList_whoReads(t *testing.T) {
 	// Lukas, the class teacher, is Mael's guardian too: he keeps the list as a guardian and reads it as staff.
 	s.exec(`UPDATE guardians SET user_id = (SELECT user_id FROM users WHERE first_name = 'Lukas' AND last_name = 'Meier')
 		WHERE user_id = (SELECT user_id FROM users WHERE first_name = 'Reto' AND last_name = 'Wyss')`)
-	both, _ := session.PrincipalFrom(s.as("Lukas Meier"))
-	for role, edits := range map[authz.Role]bool{authz.RoleGuardian: true, authz.RoleTeacher: false, authz.RoleTeacher | authz.RoleGuardian: true} {
-		p := both
-		p.Roles = role
-		if got := s.list(session.WithPrincipal(context.Background(), p)); got.CanEdit != edits {
-			t.Errorf("Lukas as %v may edit: %v", role.Names(), got.CanEdit)
+	s.exec(`UPDATE users SET roles = roles | $1 WHERE first_name = 'Lukas' AND last_name = 'Meier'`, int32(authz.RoleGuardian))
+	for _, tc := range []struct {
+		view  *corev1.Role
+		edits bool
+	}{{corev1.Role_ROLE_GUARDIAN.Enum(), true}, {corev1.Role_ROLE_TEACHER.Enum(), false}, {nil, true}} {
+		got, err := s.svc.ListEmergencyContacts(s.as("Lukas Meier"), &corev1.ListEmergencyContactsRequest{StudentId: s.mael, View: tc.view})
+		if err != nil || got.CanEdit != tc.edits || len(got.List.Contacts) != 2 {
+			t.Errorf("Lukas in the view %v: %+v, %v", tc.view, got, err)
 		}
 	}
 	s.hook.Substitutions = standsIn{s.text(`SELECT user_id::text FROM users WHERE first_name = 'Simon' AND last_name = 'Hunziker'`), s.mael}

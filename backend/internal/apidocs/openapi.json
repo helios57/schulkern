@@ -22555,6 +22555,10 @@
       "schulkern.health.v1.SealedText": {
         "description": "A field of the health tier. A field that cannot be opened is never shown as empty.",
         "properties": {
+          "givenUp": {
+            "description": "The operator found that it cannot be brought back and gave it up (`schulkern rotate-keys`); unreadable is set too. The family enters it anew.",
+            "type": "boolean"
+          },
           "text": {
             "description": "The text, empty when there is none and when it is unreadable.",
             "type": "string"

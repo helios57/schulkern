@@ -148,8 +148,23 @@ func (k *Keys) Seal(plaintext []byte, aad Binding) ([]byte, error) {
 	return aead.Seal(out, out[versionSize:], plaintext, []byte(aad.text)), nil
 }
 
-// Open decrypts what Seal returned for the same aad. Any failure is ErrOpen, a key that is not configured ErrKeyUnavailable.
+// ErrGivenUp is the answer to a value that the operator gave up (GiveUp): it never opens again, and whoever keeps it enters it anew.
+var ErrGivenUp = errors.New("crypto: the value was given up")
+
+// GiveUp marks a value that no key opens any more as given up: the number 0, which no key has, in front of the bytes as they were. Nothing that asks which keys the
+// stored values need counts it, and with the bytes behind the mark it can still be brought back.
+func GiveUp(sealed []byte) []byte { return append(make([]byte, versionSize), sealed...) }
+
+// GivenUp reports whether the value was given up.
+func GivenUp(sealed []byte) bool {
+	return len(sealed) >= versionSize && binary.BigEndian.Uint16(sealed) == 0
+}
+
+// Open decrypts what Seal returned for the same aad. Any failure is ErrOpen, a key that is not configured ErrKeyUnavailable, a value given up ErrGivenUp.
 func (k *Keys) Open(sealed []byte, aad Binding) ([]byte, error) {
+	if GivenUp(sealed) {
+		return nil, ErrGivenUp
+	}
 	if len(sealed) < versionSize+nonceSize {
 		return nil, ErrOpen
 	}

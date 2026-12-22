@@ -275,7 +275,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-SEC-002` | MUST | No takeover, staff MFA | `UJ-01.S2`, `UJ-01.S3`, `UJ-01.S7`, `UJ-01.S9`, `UJ-01.E1`, `UJ-01.E5`, `UJ-01.E9`, `UJ-01.E10`, `UJ-11.S6`, `UJ-11.E5`, `UJ-11.S20`, `UJ-11.E21`, `UJ-11.E22`, `UJ-11.S3`, `UJ-11.S5`, `UJ-11.S18`, `UJ-11.S46`, `UJ-11.S47`, `UJ-11.E46`, `UJ-11.E47` |
 | `REQ-TECH-SEC-003` | MUST | WebSocket auth & revocation | `UJ-01.S4`, `UJ-01.S11`, `UJ-11.S9`, `UJ-01.E2`, `UJ-01.E3`, `UJ-10.E3`, `UJ-11.E4`, `UJ-11.S3`, `UJ-11.S4`, `UJ-10.E2`, `UJ-12.S6` |
 | `REQ-TECH-SEC-004` | MUST | CSRF & iCal tokens | `UJ-01.E4`, `UJ-04.E2`, `UJ-15.S19`, `UJ-15.E9`, `UJ-11.S11` |
-| `REQ-TECH-SEC-005` | MUST | Field encryption | `UJ-06.S1`, `UJ-06.E1`, `UJ-06.E7`, `UJ-18.S2`, `UJ-18.E11`, `UJ-17.S58` |
+| `REQ-TECH-SEC-005` | MUST | Field encryption | `UJ-06.S1`, `UJ-06.E1`, `UJ-06.E7`, `UJ-06.E62`, `UJ-18.S2`, `UJ-18.E11`, `UJ-17.S58` |
 | `REQ-TECH-SEC-006` | MUST | Health-data access log | `UJ-06.S1`, `UJ-06.E2`, `UJ-12.E4`, `UJ-06.S21`, `UJ-06.E20`, `UJ-02.S32`, `UJ-02.E8`, `UJ-06.S26`, `UJ-06.S27`, `UJ-06.S30`, `UJ-06.S28`, `UJ-06.S60` |
 | `REQ-TECH-SEC-007` | MUST | Ephemeral bus cache | `UJ-03.S3`, `UJ-09.S6`, `UJ-09.S9`, `UJ-09.S55` |
 | `REQ-TECH-SEC-008` | MUST | Headers & log hygiene | Go header test on every route + log-scanner test |
@@ -303,7 +303,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-OPS-004` | MUST | Backups | `UJ-12.S4`, `UJ-12.E5` |
 | `REQ-TECH-OPS-005` | MUST | Probes & alerts | `UJ-12.E2`, `UJ-12.E3`, `UJ-12.E5`, `UJ-12.S6`, `UJ-12.E30` |
 | `REQ-TECH-OPS-006` | MUST | PII-free logs | CI log-scanner test |
-| `REQ-TECH-OPS-007` | MUST | Secret rotation | `UJ-12.S5`, `UJ-06.E7` |
+| `REQ-TECH-OPS-007` | MUST | Secret rotation | `UJ-12.S5`, `UJ-06.E7`, `UJ-06.E62` |
 | `REQ-TECH-OPS-008` | MUST | Incident response | `UJ-12.S6` |
 | `REQ-TECH-OPS-009` | SHOULD | Maintenance notice | `UJ-12.S7` |
 | `REQ-TECH-OPS-010` | MUST | Housekeeping | Go retention/pruning integration tests + load suite |

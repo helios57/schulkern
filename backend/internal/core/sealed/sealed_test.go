@@ -92,7 +92,7 @@ func (s *site) text(k *crypto.Keys, id string) string {
 }
 
 func (s *site) rotate(ctx context.Context, k *crypto.Keys) (sealed.Result, error) {
-	out, err := sealed.Rotate(ctx, s.pool, k, testfx.FixtureStart(), []sealed.Column{column}, false)
+	out, err := sealed.Rotate(ctx, s.pool, k, testfx.FixtureStart(), []sealed.Column{column}, sealed.GiveUp{})
 	if len(out) != 1 {
 		return sealed.Result{}, err
 	}
@@ -108,6 +108,14 @@ func (s *site) content() (x string) {
 	return x
 }
 
+func (s *site) bytes(id string) (x string) {
+	s.t.Helper()
+	if err := s.pool.QueryRow(context.Background(), `SELECT encode(text_sealed, 'hex') FROM notes WHERE note_id = $1::uuid`, id).Scan(&x); err != nil {
+		s.t.Fatal(err)
+	}
+	return x
+}
+
 func (s *site) entries() (x string) {
 	s.t.Helper()
 	if err := s.pool.QueryRow(context.Background(), `SELECT coalesce(string_agg(action || ' ' || actor_role || ' ' || fields::text || ' ' || purpose, ', ' ORDER BY entry_no), '') FROM audit.entries`).Scan(&x); err != nil {
@@ -116,10 +124,10 @@ func (s *site) entries() (x string) {
 	return x
 }
 
-func (s *site) want(got sealed.Result, rotated, current, damaged int) {
+func (s *site) want(got sealed.Result, rotated, current, givenUp int) {
 	s.t.Helper()
-	if got.Rotated != rotated || got.Current != current || got.Damaged != damaged {
-		s.t.Errorf("the run: %d rotated, %d current, %d damaged, want %d, %d, %d", got.Rotated, got.Current, got.Damaged, rotated, current, damaged)
+	if n := got.GivenUp["notes.text_sealed"]; got.Rotated != rotated || got.Current != current || n != givenUp {
+		s.t.Errorf("the run: %d rotated, %d current, %d given up, want %d, %d, %d", got.Rotated, got.Current, n, rotated, current, givenUp)
 	}
 }
 
@@ -191,22 +199,23 @@ func TestRotate_theKeysMustFit(t *testing.T) {
 	}
 	s.want(got, 4, 2, 0)
 	for name, k := range map[string]*crypto.Keys{"no keys": nil, "the zero keys": {}} {
-		if _, err := sealed.Rotate(ctx, s.pool, k, testfx.FixtureStart(), nil, false); err == nil {
+		if _, err := sealed.Rotate(ctx, s.pool, k, testfx.FixtureStart(), nil, sealed.GiveUp{}); err == nil {
 			t.Errorf("%s: no error", name)
 		}
 	}
 }
 
-// A value copied from another row and one that is damaged: their key fits, so the operator may go on without them. Each is an entry of the access log.
-func TestRotate_damagedValues(t *testing.T) {
+// A value copied from another row and one that is damaged: their key fits, so the operator may give them up. That has an end: the run without the old key and a rotation to
+// a further one go on, no key is asked for because of them, the bytes stay behind the mark, and somebody can enter the value anew.
+func TestRotate_damagedValuesAreGivenUp(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	s := newSite(t, 5)
 	s.exec(`UPDATE notes SET text_sealed = (SELECT text_sealed FROM notes WHERE note_id = $2::uuid) WHERE note_id = $1::uuid`, s.ids[1], s.ids[2])
 	s.exec(`UPDATE notes SET text_sealed = '\x00' WHERE note_id = $1::uuid`, s.ids[3])
-	before := s.content()
+	before, moved := s.content(), s.bytes(s.ids[1])
 	both := keys(t, v2, v1)
-	if _, err := s.rotate(ctx, both); err == nil || !strings.Contains(err.Error(), "1 of notes.text_sealed, 1 of notes.text_sealed") || !strings.Contains(err.Error(), "--leave-damaged") {
+	if _, err := s.rotate(ctx, both); err == nil || !strings.Contains(err.Error(), "2 of notes.text_sealed; restore them") || !strings.Contains(err.Error(), "--leave-damaged") {
 		t.Errorf("without the word of the operator: %v", err)
 	}
 	if s.content() != before {
@@ -216,14 +225,62 @@ func TestRotate_damagedValues(t *testing.T) {
 	if got := s.entries(); got != failed+", "+failed {
 		t.Errorf("the entries: %s", got)
 	}
-	out, err := sealed.Rotate(ctx, s.pool, both, testfx.FixtureStart(), []sealed.Column{column}, true)
+	run := func(k *crypto.Keys, give sealed.GiveUp) sealed.Result {
+		t.Helper()
+		out, err := sealed.Rotate(ctx, s.pool, k, testfx.FixtureStart(), []sealed.Column{column}, give)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if out[0].Late != 0 {
+			t.Errorf("%d late values", out[0].Late)
+		}
+		return out[0]
+	}
+	s.want(run(both, sealed.GiveUp{Damaged: true}), 3, 0, 2)
+	if got := s.bytes(s.ids[1]); got != "0000"+moved || s.bytes(s.ids[3]) != "000000" {
+		t.Errorf("the bytes of the value are not behind the mark: %s", got)
+	}
+	s.want(run(both, sealed.GiveUp{}), 0, 3, 2)
+	s.want(run(keys(t, v2), sealed.GiveUp{}), 0, 3, 2)
+	s.want(run(keys(t, v3, v2), sealed.GiveUp{}), 3, 0, 2)
+	if got, err := sealed.Versions(ctx, s.pool, []sealed.Column{column}); err != nil || fmt.Sprint(got) != "[3]" {
+		t.Errorf("a backup needs %v, %v", got, err)
+	}
+	s.put(keys(t, v3), s.ids[1], "entered anew")
+	s.want(run(keys(t, v3), sealed.GiveUp{}), 0, 4, 1)
+}
+
+// A key that is gone for good: only the word of the operator, with its number, gives up what it sealed, never while the key is there or another one is missing.
+func TestRotate_aLostKey(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	s := newSite(t, 4)
+	s.put(keys(t, v2), s.ids[0], "sealed with v2")
+	before := s.content()
+	for name, tc := range map[string]struct {
+		keys *crypto.Keys
+		give sealed.GiveUp
+		want string
+	}{
+		"damaged is not lost":  {keys(t, v2), sealed.GiveUp{Damaged: true}, "v1 is missing: 3 of notes.text_sealed need it; nothing was changed"},
+		"another one is lost":  {keys(t, v2), sealed.GiveUp{Lost: []uint16{7}}, "v1 is missing"},
+		"the key is there":     {keys(t, v2, v1), sealed.GiveUp{Lost: []uint16{1}}, "v1 stands in SCHULKERN_FIELD_KEYS, so it is not lost"},
+		"and one more missing": {keys(t, v3), sealed.GiveUp{Lost: []uint16{1}}, "v2 is missing: 1 of notes.text_sealed"},
+	} {
+		if _, err := sealed.Rotate(ctx, s.pool, tc.keys, testfx.FixtureStart(), []sealed.Column{column}, tc.give); err == nil || !strings.Contains(err.Error(), tc.want) || s.content() != before {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	out, err := sealed.Rotate(ctx, s.pool, keys(t, v2), testfx.FixtureStart(), []sealed.Column{column}, sealed.GiveUp{Lost: []uint16{1}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.want(out[0], 3, 0, 2)
-	if out[0].Late != 0 {
-		t.Errorf("%d late values", out[0].Late)
+	s.want(out[0], 0, 1, 3)
+	again, err := s.rotate(ctx, keys(t, v2))
+	if err != nil {
+		t.Fatal(err)
 	}
+	s.want(again, 0, 1, 3)
 }
 
 // The health data is not touched without the access log.
@@ -288,7 +345,7 @@ func TestRotate_goesOnAfterACrash(t *testing.T) {
 	for n := int64(1); ; n++ {
 		crash.n.Store(n)
 		crash.calls.Store(0)
-		out, err := sealed.Rotate(ctx, pool, both, testfx.FixtureStart(), []sealed.Column{column}, false)
+		out, err := sealed.Rotate(ctx, pool, both, testfx.FixtureStart(), []sealed.Column{column}, sealed.GiveUp{})
 		if len(out) > 0 {
 			done += out[0].Rotated
 		}
@@ -337,7 +394,7 @@ func TestRotate_whilePeopleSave(t *testing.T) {
 	}
 	for range 2 {
 		runs.Go(func() {
-			if _, err := sealed.Rotate(ctx, s.pool, both, testfx.FixtureStart(), []sealed.Column{column}, false); err != nil {
+			if _, err := sealed.Rotate(ctx, s.pool, both, testfx.FixtureStart(), []sealed.Column{column}, sealed.GiveUp{}); err != nil {
 				t.Error(err)
 			}
 		})
@@ -387,7 +444,7 @@ func TestRotate_aSaveInBetween(t *testing.T) {
 	t.Parallel()
 	s := newSite(t, 1)
 	db := &swap{DB: s.pool, do: func() { s.put(keys(t, v1), s.ids[0], "saved meanwhile") }}
-	out, err := sealed.Rotate(context.Background(), db, keys(t, v2, v1), testfx.FixtureStart(), []sealed.Column{column}, false)
+	out, err := sealed.Rotate(context.Background(), db, keys(t, v2, v1), testfx.FixtureStart(), []sealed.Column{column}, sealed.GiveUp{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -405,7 +462,7 @@ func TestRotate_aLateSaveWithTheOldKey(t *testing.T) {
 	db := &swap{DB: s.pool}
 	db.do = func() { db.do = func() { s.put(keys(t, v1), s.ids[0], "behind the run") } }
 	both := keys(t, v2, v1)
-	out, err := sealed.Rotate(ctx, db, both, testfx.FixtureStart(), []sealed.Column{column}, false)
+	out, err := sealed.Rotate(ctx, db, both, testfx.FixtureStart(), []sealed.Column{column}, sealed.GiveUp{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -438,7 +495,7 @@ func TestRotate_theFieldStandsInTheRow(t *testing.T) {
 		}
 		s.exec(`INSERT INTO files VALUES ($1::uuid, $2, $3)`, run, kind, x)
 	}
-	out, err := sealed.Rotate(ctx, s.pool, both, testfx.FixtureStart(), []sealed.Column{{Table: "files", ID: "run_id", Column: "file_sealed", FieldColumn: "kind", Health: true}}, false)
+	out, err := sealed.Rotate(ctx, s.pool, both, testfx.FixtureStart(), []sealed.Column{{Table: "files", ID: "run_id", Column: "file_sealed", FieldColumn: "kind", Health: true}}, sealed.GiveUp{})
 	if err != nil {
 		t.Fatal(err)
 	}

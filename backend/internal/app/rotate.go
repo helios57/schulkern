@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
+	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -18,7 +20,7 @@ import (
 )
 
 // RotateKeysUsage is the usage of the rotation of the field keys.
-const RotateKeysUsage = "usage: schulkern rotate-keys [--leave-damaged]"
+const RotateKeysUsage = "usage: schulkern rotate-keys [--leave-damaged] [--lost v<number>]"
 
 // SealedColumns are all columns of sealed values: core's and those of every feature of the catalog, enabled or not.
 func SealedColumns() []sealed.Column {
@@ -29,14 +31,38 @@ func SealedColumns() []sealed.Column {
 	return out
 }
 
+// giveUp reads which values the operator gives up.
+func giveUp(args []string) (sealed.GiveUp, error) {
+	var give sealed.GiveUp
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "--leave-damaged":
+			give.Damaged = true
+		case "--lost":
+			i++
+			if i == len(args) || !strings.HasPrefix(args[i], "v") {
+				return give, errors.New(RotateKeysUsage)
+			}
+			v, err := strconv.ParseUint(args[i][1:], 10, 16)
+			if err != nil || v == 0 {
+				return give, errors.New(RotateKeysUsage)
+			}
+			give.Lost = append(give.Lost, uint16(v))
+		default:
+			return give, errors.New(RotateKeysUsage)
+		}
+	}
+	return give, nil
+}
+
 // RotateKeysCommand is `schulkern rotate-keys` (UJ-12.S5, OPERATIONS-AND-DEPLOYMENT §5.5): after the new key stands first in SCHULKERN_FIELD_KEYS and
 // the server started with it, it seals every value of an older key with the new one while people work. It can be stopped and run again. Its output counts values
 // per column and names no person and no key. Nothing starts when the running server works with other keys, when the first key is not the newest one, or while a
 // value does not open: each of these ends in values that nobody can read once the old key is gone.
 func RotateKeysCommand(ctx context.Context, getenv func(string) string, c clock.Clock, args []string, out io.Writer) error {
-	leave := len(args) == 1 && args[0] == "--leave-damaged"
-	if len(args) > 0 && !leave {
-		return errors.New(RotateKeysUsage)
+	give, err := giveUp(args)
+	if err != nil {
+		return err
 	}
 	cfg, err := pgx.ParseConfig(getenv("SCHULKERN_DB_URL"))
 	if getenv("SCHULKERN_DB_URL") == "" || err != nil {
@@ -67,14 +93,14 @@ func RotateKeysCommand(ctx context.Context, getenv func(string) string, c clock.
 	if why := sameKeys(ids, server); why != "" {
 		return fmt.Errorf("rotate-keys: %s; start the server with exactly these keys first (OPERATIONS-AND-DEPLOYMENT §5.5); nothing was changed", why)
 	}
-	results, runErr := sealed.Rotate(ctx, conn, keys, c.Now(), SealedColumns(), leave)
-	damaged := 0
+	results, runErr := sealed.Rotate(ctx, conn, keys, c.Now(), SealedColumns(), give)
+	lost := map[string]int{}
 	var late []string
 	for _, r := range results {
 		if _, err := fmt.Fprintf(out, "schulkern rotate-keys: %s: %d re-encrypted with v%d, %d were already.\n", r.Name(), r.Rotated, keys.Version(), r.Current); err != nil {
 			return err
 		}
-		damaged += r.Damaged
+		maps.Copy(lost, r.GivenUp)
 		if r.Late > 0 {
 			late = append(late, fmt.Sprintf("%d of %s", r.Late, r.Name()))
 		}
@@ -88,11 +114,13 @@ func RotateKeysCommand(ctx context.Context, getenv func(string) string, c clock.
 	if len(late) > 0 {
 		return fmt.Errorf("rotate-keys: these values were saved with an older key meanwhile: %s; start every server with the new key first and run it again", strings.Join(late, ", "))
 	}
-	if damaged > 0 {
-		if _, err := fmt.Fprintf(out, "schulkern rotate-keys: %d damaged values were left as they are.\n", damaged); err != nil {
+	which := "every value"
+	if len(lost) > 0 {
+		which = "every other value"
+		if _, err := fmt.Fprintf(out, "schulkern rotate-keys: given up, to be entered anew: %s (which ones: OPERATIONS-AND-DEPLOYMENT §5.5).\n", sealed.Counts(lost)); err != nil {
 			return err
 		}
 	}
-	_, err = fmt.Fprintf(out, "schulkern rotate-keys: every value is sealed with v%d; the older keys can be removed from SCHULKERN_FIELD_KEYS; keep them offline as long as a backup from before is kept.\n", keys.Version())
+	_, err = fmt.Fprintf(out, "schulkern rotate-keys: "+which+" is sealed with v%d; the older keys can be removed from SCHULKERN_FIELD_KEYS; keep them offline as long as a backup from before is kept.\n", keys.Version())
 	return err
 }

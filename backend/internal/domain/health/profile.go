@@ -285,6 +285,38 @@ func (s *Service) RevokeHealthConsent(ctx context.Context, req *healthv1.RevokeH
 	return out, nil
 }
 
+// Withdraw ends the consent for the family while the feature is off, when no page of hers can (`schulkern withdraw-health-consent`): what it covered is deleted, and of a
+// life-threatening allergy only that there is one stays, as in RevokeHealthConsent. by is the operator's name for the access log. consent.ErrNotGiven when none stands.
+func Withdraw(ctx context.Context, tx pgx.Tx, now time.Time, studentID, by string) (flagged bool, err error) {
+	if err := people.LockStudents(ctx, tx, []string{studentID}); err != nil {
+		return false, err
+	}
+	x, err := load(ctx, tx, duty.DayOf(now), studentID)
+	if err != nil {
+		return false, err
+	}
+	if err := consent.Revoke(ctx, tx, now, studentID, consent.Health, ""); err != nil {
+		return false, err
+	}
+	version, err := empty(ctx, tx, now, studentID, "")
+	if err != nil {
+		return false, err
+	}
+	e := accesslog.Entry{At: now, Role: "SYSTEM", Action: accesslog.Delete, Student: studentID, Fields: append([]string{fieldConsent}, x.stored()...), Purpose: purposeForFamily, Reason: by}
+	if err := changed(ctx, tx, now, studentID, version); err != nil {
+		return false, err
+	}
+	if _, err := accesslog.Append(ctx, tx, e); err != nil || !x.lifeThreatening() {
+		return false, err
+	}
+	if err := diet.OpenFlag(ctx, tx, now, studentID, ""); err != nil {
+		return false, err
+	}
+	e.Action, e.Fields, e.Purpose, e.Reason = accesslog.Create, []string{fieldFlag}, purposeVital, ""
+	_, err = accesslog.Append(ctx, tx, e)
+	return true, err
+}
+
 // reachable reports whether an account can sign in: a notice to any other one is read by nobody.
 func reachable(ctx context.Context, tx pgx.Tx, account string) (ok bool, err error) {
 	if account == "" {
@@ -343,7 +375,7 @@ func erase(ctx context.Context, tx pgx.Tx, studentID string) error {
 // stale also after a new consent. It returns the version, 0 for a student who never had a row.
 func empty(ctx context.Context, tx pgx.Tx, now time.Time, studentID, userID string) (int64, error) {
 	var version int64
-	err := tx.QueryRow(ctx, `UPDATE student_health_profiles SET emergency_hint_sealed = NULL, parents_note_sealed = NULL, updated_by = $2::uuid, updated_at = $3,
+	err := tx.QueryRow(ctx, `UPDATE student_health_profiles SET emergency_hint_sealed = NULL, parents_note_sealed = NULL, updated_by = NULLIF($2, '')::uuid, updated_at = $3,
 		row_version = row_version + 1 WHERE student_id = $1::uuid RETURNING row_version`, studentID, userID, now).Scan(&version)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return 0, err
@@ -427,9 +459,9 @@ func (s *Service) SaveHealthData(ctx context.Context, req *healthv1.SaveHealthDa
 		}
 		for _, name := range []string{FieldHint, FieldNote} {
 			switch b := before[name]; {
-			case b.failure != nil:
+			case b.failure != nil && !b.givenUp():
 				return status.Error(codes.FailedPrecondition, "unreadable")
-			case b.text == texts[name]:
+			case b.text == texts[name] && !b.givenUp():
 			case texts[name] == "":
 				written[accesslog.Delete] = append(written[accesslog.Delete], name)
 			case b.stored:

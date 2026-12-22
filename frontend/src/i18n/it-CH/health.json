@@ -62,6 +62,9 @@
   "data.flagGone": "Non è salvato nessun dato. L'indicazione di sicurezza è stata tolta il {date} dopo il colloquio con te.",
   "data.brokenTitle": "Al momento i dati di {name} non si possono leggere.",
   "data.broken": "Non è cancellato nulla. La gestione tecnica della scuola è avvisata. Finché non è risolto non puoi cambiare nulla.",
+  "data.givenUpTitle": "Una parte dei dati di {name} è andata persa.",
+  "data.givenUp": "La gestione tecnica della scuola non è riuscita a ripristinarla. Inseriscila di nuovo.",
+  "givenUp": "Perso",
   "unreadable": "Non leggibile",
   "field.allergies": "Allergie e intolleranze",
   "field.hint": "Indicazione d'emergenza",
@@ -299,5 +302,6 @@
   "log.why.ACCESS_LOG": "Registro letto",
   "log.why.CHAIN_SETTLED": "Incidente chiuso, voci {reason}",
   "log.why.RESTORED": "Ripristinato dal backup: {reason}",
+  "log.why.CONSENT_REVOKED_FOR": "Consenso ritirato su richiesta della famiglia: {reason}",
   "log.why.KEY_ROTATION": "Chiave cambiata"
 }

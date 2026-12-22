@@ -97,7 +97,8 @@ type Manifest struct {
 	AuditGone bool `json:"audit_gone,omitempty"`
 
 	// FieldKeys name the keys its sealed values need: without them a restore brings back values that nobody can read. Never a key.
-	FieldKeys []crypto.KeyID `json:"field_keys,omitempty"`
+	// nil: the backup is older than that and does not say it.
+	FieldKeys []crypto.KeyID `json:"field_keys"`
 
 	logResult string // what the restore test found, for the record of its run
 }
@@ -875,7 +876,7 @@ func neededKeys(ctx context.Context, tx pgx.Tx) ([]crypto.KeyID, error) {
 	if err != nil {
 		return nil, err
 	}
-	var out []crypto.KeyID
+	out := []crypto.KeyID{}
 	for _, v := range versions {
 		id := crypto.KeyID{Version: v}
 		if i := slices.IndexFunc(running, func(x crypto.KeyID) bool { return x.Version == v }); i >= 0 {
@@ -903,6 +904,9 @@ func (m *Manifest) missingKeys(ctx context.Context, conn *pgx.Conn) (string, err
 
 // keyNote says which keys the restored values need.
 func (m *Manifest) keyNote() string {
+	if m.FieldKeys == nil {
+		return "schulkern restore: the backup is from a release that did not write down its field keys, so its keys are unknown: SCHULKERN_FIELD_KEYS must hold every key that was in use when it was made.\n"
+	}
 	if len(m.FieldKeys) == 0 {
 		return ""
 	}

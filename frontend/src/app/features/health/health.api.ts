@@ -30,6 +30,7 @@ import {
   SaveHealthDataResponse,
 } from '../../../gen/schulkern/health/v1/health';
 import { EventStream } from '../../core/rpc/events';
+import { SessionStore } from '../../core/rpc/session.store';
 
 const HEALTH_EVENT = 'schulkern.health.v1.HealthChanged';
 const CONTACTS_EVENT = 'schulkern.core.v1.EmergencyContactsChanged';
@@ -50,6 +51,7 @@ export class HealthApi {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly rpc = HealthServiceDefinition;
   private readonly people = EmergencyContactServiceDefinition;
+  private readonly session = inject(SessionStore, { optional: true });
   readonly health = signal<Change | null>(null);
   readonly contacts = signal<Change | null>(null);
 
@@ -159,9 +161,13 @@ export class HealthApi {
     return (await firstValueFrom(this.transport.request(log, log.methods.checkAccessLog, {}))).check;
   }
 
+  /** The list as her view shows it: a teacher reads that of her own child as staff and keeps it as a guardian. */
   contactList(studentId: string): Promise<ListEmergencyContactsResponse> {
     return firstValueFrom(
-      this.transport.request(this.people, this.people.methods.listEmergencyContacts, { studentId }),
+      this.transport.request(this.people, this.people.methods.listEmergencyContacts, {
+        studentId,
+        view: this.session?.view(),
+      }),
     );
   }
 

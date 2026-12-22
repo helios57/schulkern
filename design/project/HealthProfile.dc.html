@@ -82,6 +82,10 @@ a{color:inherit}
             <dl class="sk-kv"><dt>Notfallhinweis</dt><dd><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Nicht lesbar</span></dd><dt>Notiz</dt><dd><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Nicht lesbar</span></dd><dt>Allergie</dt><dd class="sk-strong">Erdnüsse (Anaphylaxie)</dd></dl>
             <div><button type="button" class="sk-btn" onClick="{{keep}}">Nochmals versuchen</button></div>
           </sc-if>
+          <sc-if value="{{givenUp}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><span class="sk-strong">Ein Teil der Angaben von Leo ist verloren.</span> Der Betrieb der Schule konnte sie nicht wiederherstellen. Bitte erfasse sie neu.</div></div>
+            <dl class="sk-kv"><dt>Allergie</dt><dd class="sk-strong">Erdnüsse (Anaphylaxie)</dd><dt>Notfallhinweis</dt><dd><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Verloren</span></dd><dt>Notiz</dt><dd><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Verloren</span></dd></dl>
+          </sc-if>
           <sc-if value="{{filled}}" hint-placeholder-val="{{ false }}">
             <ul style="list-style: none; margin: 0; padding: 0">
               <sc-for list="{{data}}" as="d" hint-placeholder-count="3"><li style="display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--sk-border)">
@@ -153,7 +157,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Ausgefüllt","options":["Ausgefüllt","Ohne Einwilligung","Angabe erfassen","Kontakt hinzufügen","Kontakt wartet auf die Schule","Einwilligung zurückziehen","Zurückgezogen","Hinweis geklärt","Nicht lesbar"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1440}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Ausgefüllt","options":["Ausgefüllt","Ohne Einwilligung","Angabe erfassen","Kontakt hinzufügen","Kontakt wartet auf die Schule","Einwilligung zurückziehen","Zurückgezogen","Hinweis geklärt","Nicht lesbar","Verloren"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1440}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -182,15 +186,15 @@ class Component extends DCLogic {
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1440px',
       who: me.who, ini: me.ini, roleName: me.roleName, menu: me.menu.map((x) => Object.assign({ cur: x.href === (me.menu[0].href) ? 'page' : 'false' }, x)),
-      given: is('Ausgefüllt', 'Angabe erfassen', 'Kontakt hinzufügen', 'Einwilligung zurückziehen', 'Nicht lesbar'),
+      given: is('Ausgefüllt', 'Angabe erfassen', 'Kontakt hinzufügen', 'Einwilligung zurückziehen', 'Nicht lesbar', 'Verloren'),
       never: is('Ohne Einwilligung') || W, waits: W, noWait: !W, kidsTwo: !W, kid: W ? 'Mael' : 'Leo', kidLine: W ? 'Mael Wyss, 4. Klasse' : 'Leo Keller, 3. Klasse',
       revoked: is('Zurückgezogen', 'Hinweis geklärt'), scope: !W && !is('Ohne Einwilligung'),
       filled: is('Ausgefüllt', 'Kontakt hinzufügen', 'Einwilligung zurückziehen'),
       edit: is('Angabe erfassen'),
       addContact: is('Kontakt hinzufügen'),
       asking: is('Einwilligung zurückziehen'),
-      broken: is('Nicht lesbar'),
-      canRevoke: is('Ausgefüllt', 'Angabe erfassen', 'Kontakt hinzufügen'),
+      broken: is('Nicht lesbar'), givenUp: is('Verloren'),
+      canRevoke: is('Ausgefüllt', 'Angabe erfassen', 'Kontakt hinzufügen', 'Verloren'),
       flagStays: is('Zurückgezogen'),
       flagGone: is('Hinweis geklärt'),
       noConsent: W || is('Ohne Einwilligung', 'Zurückgezogen', 'Hinweis geklärt'), noAdd: !is('Kontakt hinzufügen'),

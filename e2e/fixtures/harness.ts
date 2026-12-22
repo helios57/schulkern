@@ -91,8 +91,8 @@ export interface HarnessOptions {
    * address, so such a test signs in itself.
    */
   host: '' | 'localhost';
-  /** Leo's health data is sealed with a field key the server does not have (feature health, UJ-06.E7). */
-  lostFieldKey: boolean;
+  /** Leo's health data is sealed with a field key the server does not have (feature health, UJ-06.E7); 'given-up': and the operator gave it up (UJ-06.E62). */
+  lostFieldKey: boolean | 'given-up';
 }
 
 /** What a test asks of its server besides the features. */
@@ -268,7 +268,7 @@ async function start(
       SCHULKERN_DEMO_VIDEOS_URL: options.videosUrl,
       SCHULKERN_DEMO_MAIL_DOMAIN: options.mailDomain,
       SCHULKERN_E2E_FRESH: options.fresh ? '1' : '',
-      SCHULKERN_E2E_LOST_FIELD_KEY: options.lostFieldKey ? '1' : '',
+      SCHULKERN_E2E_LOST_FIELD_KEY: options.lostFieldKey === true ? '1' : options.lostFieldKey || '',
       SCHULKERN_E2E_WITHOUT_LAST_EPOCH: options.withoutLastEpoch ? '1' : '',
       ...sessionEnv(features, options),
       ...(smtpAddr ? { SCHULKERN_TEST_SMTP_ADDR: smtpAddr } : {}),

@@ -62,6 +62,9 @@
   "data.flagGone": "No data is stored. The safety hint was removed on {date} after the talk with you.",
   "data.brokenTitle": "{name}'s data cannot be read right now.",
   "data.broken": "Nothing is deleted. The school's operator has been alerted. Until it is fixed you cannot change anything.",
+  "data.givenUpTitle": "Some of {name}'s data is lost.",
+  "data.givenUp": "The school's operator could not restore it. Please enter it again.",
+  "givenUp": "Lost",
   "unreadable": "Not readable",
   "field.allergies": "Allergies and intolerances",
   "field.hint": "Emergency hint",
@@ -299,5 +302,6 @@
   "log.why.ACCESS_LOG": "Log read",
   "log.why.CHAIN_SETTLED": "Incident closed, entries {reason}",
   "log.why.RESTORED": "Restored from the backup: {reason}",
+  "log.why.CONSENT_REVOKED_FOR": "Consent withdrawn at the wish of the family: {reason}",
   "log.why.KEY_ROTATION": "Key changed"
 }

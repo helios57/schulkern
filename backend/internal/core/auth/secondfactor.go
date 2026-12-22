@@ -265,7 +265,7 @@ func (s *Service) pendingSetup(ctx context.Context, id Identity) (Setup, error) 
 		return Setup{}, ErrWrongState
 	}
 	if err != nil {
-		return Setup{}, err
+		return Setup{}, s.alarm(ctx, err)
 	}
 	school, err := settings.ReadSchool(ctx, s.pool)
 	if err != nil {
@@ -285,19 +285,32 @@ func (s *Service) readSecret(ctx context.Context, db dbtx, userID string, confir
 	}
 	secret, err = s.keys.Open(sealed, crypto.AAD(userID, totpField))
 	if err != nil {
-		// A key that is missing or a row that was moved: fail closed and say so to the operator.
-		s.log.Error("auth: a TOTP secret does not open with the field keys", "class", "crypto")
-		a := alerts.Alarm{Kind: alerts.AADFailure, Episode: "totp", Detail: Sealed.Name()}
-		if errors.Is(err, crypto.ErrKeyUnavailable) {
-			a.Kind = alerts.KeyUnavailable
-		}
-		// On the pool: the caller rolls her transaction back.
-		if raised := alerts.Raise(ctx, s.pool, s.clock.Now(), a); raised != nil {
-			s.log.Error("auth: the alarm about it was not raised", "class", "database")
-		}
-		return nil, 0, err
+		return nil, 0, unopened{err}
 	}
 	return secret, lastUsed, nil
+}
+
+// unopened is the failure of a secret that is stored and does not open.
+type unopened struct{ error }
+
+func (e unopened) Unwrap() error { return e.error }
+
+// alarm tells the operator about a secret that does not open: a key that is missing or a row that was moved. The caller has ended her transaction before, so that the alarm
+// stays when it is rolled back and needs no second connection beside it. It returns err as it is.
+func (s *Service) alarm(ctx context.Context, err error) error {
+	var x unopened
+	if !errors.As(err, &x) || errors.Is(err, crypto.ErrGivenUp) {
+		return err
+	}
+	s.log.Error("auth: a TOTP secret does not open with the field keys", "class", "crypto")
+	a := alerts.Alarm{Kind: alerts.AADFailure, Episode: "totp", Detail: Sealed.Name()}
+	if errors.Is(err, crypto.ErrKeyUnavailable) {
+		a.Kind = alerts.KeyUnavailable
+	}
+	if raised := alerts.Raise(ctx, s.pool, s.clock.Now(), a); raised != nil {
+		s.log.Error("auth: the alarm about it was not raised", "class", "database")
+	}
+	return err
 }
 
 // ActivateTOTP checks the first code of a pending set-up. When it is right, the second factor is
@@ -320,7 +333,7 @@ func (s *Service) ActivateTOTP(ctx context.Context, id Identity, code, current s
 		return nil, ErrWrongState
 	}
 	if err != nil {
-		return nil, err
+		return nil, s.alarm(ctx, err)
 	}
 	now := s.clock.Now()
 	step, ok := matchTOTP(secret, strings.TrimSpace(code), now, 0)
@@ -414,7 +427,7 @@ func (s *Service) VerifyTOTP(ctx context.Context, id Identity, code string) erro
 		return ErrNoFieldKeys
 	}
 	now := s.clock.Now()
-	return s.withTx(ctx, func(tx dbtx) error {
+	return s.alarm(ctx, s.withTx(ctx, func(tx dbtx) error {
 		if err := lockAccount(ctx, tx, id.UserID); err != nil {
 			return err
 		}
@@ -440,7 +453,7 @@ func (s *Service) VerifyTOTP(ctx context.Context, id Identity, code string) erro
 			return ErrCodeInvalid
 		}
 		return passSession(ctx, tx, id.SessionID, now)
-	})
+	}))
 }
 
 // UseRecoveryCode accepts one of the unused recovery codes of a session in StateRequired in place

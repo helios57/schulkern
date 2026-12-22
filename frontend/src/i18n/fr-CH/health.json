@@ -62,6 +62,9 @@
   "data.flagGone": "Aucune donnée n'est enregistrée. L'indication de sécurité a été retirée le {date} après l'entretien avec toi.",
   "data.brokenTitle": "Les données de {name} sont illisibles en ce moment.",
   "data.broken": "Rien n'est effacé. L'exploitation technique de l'école est alertée. Tant que ce n'est pas réglé, tu ne peux rien modifier.",
+  "data.givenUpTitle": "Une partie des données de {name} est perdue.",
+  "data.givenUp": "L'exploitation technique de l'école n'a pas pu la restaurer. Merci de la saisir à nouveau.",
+  "givenUp": "Perdu",
   "unreadable": "Illisible",
   "field.allergies": "Allergies et intolérances",
   "field.hint": "Indication d'urgence",
@@ -299,5 +302,6 @@
   "log.why.ACCESS_LOG": "Journal lu",
   "log.why.CHAIN_SETTLED": "Incident clos, entrées {reason}",
   "log.why.RESTORED": "Rétabli depuis la sauvegarde : {reason}",
+  "log.why.CONSENT_REVOKED_FOR": "Consentement retiré à la demande de la famille : {reason}",
   "log.why.KEY_ROTATION": "Clé changée"
 }

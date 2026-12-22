@@ -241,6 +241,8 @@ export interface SealedText {
   text: string;
   /** Something is stored that does not open now: a missing key or a damaged value. The operator is told. */
   unreadable: boolean;
+  /** The operator found that it cannot be brought back and gave it up (`schulkern rotate-keys`); unreadable is set too. The family enters it anew. */
+  givenUp: boolean;
 }
 
 /** A student as the pages of the feature name her. */
@@ -776,7 +778,7 @@ export const Allergy: MessageFns<Allergy> = {
 };
 
 function createBaseSealedText(): SealedText {
-  return { text: "", unreadable: false };
+  return { text: "", unreadable: false, givenUp: false };
 }
 
 export const SealedText: MessageFns<SealedText> = {
@@ -786,6 +788,9 @@ export const SealedText: MessageFns<SealedText> = {
     }
     if (message.unreadable !== false) {
       writer.uint32(16).bool(message.unreadable);
+    }
+    if (message.givenUp !== false) {
+      writer.uint32(24).bool(message.givenUp);
     }
     return writer;
   },
@@ -819,6 +824,14 @@ export const SealedText: MessageFns<SealedText> = {
             message.unreadable = reader.bool();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.givenUp = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -835,6 +848,11 @@ export const SealedText: MessageFns<SealedText> = {
     return {
       text: isSet(object.text) ? globalThis.String(object.text) : "",
       unreadable: isSet(object.unreadable) ? globalThis.Boolean(object.unreadable) : false,
+      givenUp: isSet(object.givenUp)
+        ? globalThis.Boolean(object.givenUp)
+        : isSet(object.given_up)
+        ? globalThis.Boolean(object.given_up)
+        : false,
     };
   },
 
@@ -846,6 +864,9 @@ export const SealedText: MessageFns<SealedText> = {
     if (message.unreadable !== false) {
       obj.unreadable = message.unreadable;
     }
+    if (message.givenUp !== false) {
+      obj.givenUp = message.givenUp;
+    }
     return obj;
   },
 
@@ -856,6 +877,7 @@ export const SealedText: MessageFns<SealedText> = {
     const message = createBaseSealedText();
     message.text = object.text ?? "";
     message.unreadable = object.unreadable ?? false;
+    message.givenUp = object.givenUp ?? false;
     return message;
   },
 };

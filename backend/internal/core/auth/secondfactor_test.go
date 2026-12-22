@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	"github.com/helios57/schulkern/backend/internal/seed"
@@ -340,6 +342,35 @@ func TestSecondFactor_aSecretThatDoesNotOpenFailsClosed(t *testing.T) {
 	}
 	if err := f.pool.QueryRow(ctx, `SELECT count(*)::text FROM background_jobs WHERE kind = 'ops.security_alert' AND convert_from(payload, 'UTF8') LIKE 'CiphertextKeyUnavailable%auth_totp.secret'`).Scan(&alarms); err != nil || alarms != "1" {
 		t.Errorf("the alarm about the missing key: %q, %v", alarms, err)
+	}
+	// The alarm waits for the end of the transaction: with a single connection it would else wait for itself.
+	cfg := f.pool.Config().Copy()
+	cfg.MaxConns = 1
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	f.clock.Advance(24 * time.Hour)
+	short, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	one := auth.New(auth.Options{Pool: pool, Clock: f.clock, Log: quiet(), Mailer: f.box, BaseURL: baseURL + "/", FieldKeys: newer})
+	if err := one.VerifyTOTP(short, second, "000000"); !errors.Is(err, crypto.ErrKeyUnavailable) || short.Err() != nil {
+		t.Errorf("with one connection: %v", err)
+	}
+	if err := f.pool.QueryRow(ctx, `SELECT count(*)::text FROM background_jobs WHERE kind = 'ops.security_alert' AND convert_from(payload, 'UTF8') LIKE 'CiphertextKeyUnavailable%'`).Scan(&alarms); err != nil || alarms != "2" {
+		t.Errorf("the alarm of the next day: %q, %v", alarms, err)
+	}
+	// The operator gave the secret up: it stays shut, and nobody is alarmed again.
+	f.clock.Advance(24 * time.Hour)
+	if _, err := f.pool.Exec(ctx, `UPDATE auth_totp SET secret = '\x0000'::bytea || secret`); err != nil {
+		t.Fatal(err)
+	}
+	if err := one.VerifyTOTP(ctx, second, "000000"); !errors.Is(err, crypto.ErrGivenUp) {
+		t.Errorf("a secret given up: %v", err)
+	}
+	if err := f.pool.QueryRow(ctx, `SELECT count(*)::text FROM background_jobs WHERE kind = 'ops.security_alert' AND convert_from(payload, 'UTF8') LIKE 'CiphertextKeyUnavailable%'`).Scan(&alarms); err != nil || alarms != "2" {
+		t.Errorf("no alarm about it: %q, %v", alarms, err)
 	}
 }
 

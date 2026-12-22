@@ -110,8 +110,12 @@ export class HealthProfilePage {
   );
   protected readonly severe = computed(() => this.data()?.allergies.some((a) => a.lifeThreatening) ?? false);
   /** A stored field does not open: nothing is shown as empty, and nothing may be written over it (UJ-06.E7). */
-  protected readonly broken = computed(
-    () => !!(this.data()?.emergencyHint?.unreadable || this.data()?.parentsNote?.unreadable),
+  protected readonly broken = computed(() =>
+    [this.data()?.emergencyHint, this.data()?.parentsNote].some((x) => x?.unreadable && !x.givenUp),
+  );
+  /** The operator gave a stored field up: it never opens again, and the family enters it anew (UJ-06.E62). */
+  protected readonly givenUp = computed(
+    () => !!(this.data()?.emergencyHint?.givenUp || this.data()?.parentsNote?.givenUp),
   );
   protected readonly nothing = computed(() => {
     const d = this.data();
@@ -381,8 +385,8 @@ export class HealthProfilePage {
               ...held,
               rowVersion: answer.rowVersion,
               allergies: [...allergies].sort((a, b) => a.allergen - b.allergen),
-              emergencyHint: { text: d.hint.trim(), unreadable: false },
-              parentsNote: { text: d.note.trim(), unreadable: false },
+              emergencyHint: { text: d.hint.trim(), unreadable: false, givenUp: false },
+              parentsNote: { text: d.note.trim(), unreadable: false, givenUp: false },
             }
           : held,
       );

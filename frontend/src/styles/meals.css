@@ -162,6 +162,7 @@
 /* The red badge is the largest word in its row. */
 .sk-ml-alarm {
   font-size: var(--sk-fs-sm);
+  white-space: normal; /* the longest one is wider than a phone */
 }
 
 .sk-ml-sites {

@@ -211,7 +211,7 @@ SCHULKERN_OPERATOR_EMAIL=it@example.ch        # backup alerts and restore-test r
 # SCHULKERN_PUBLISH=127.0.0.1:8080            # where the app listens on the host (the default)
 ```
 
-Without `SCHULKERN_FIELD_KEYS` the server refuses to start in production, and without the key the two-factor secrets (and later the health data) of a restored backup are unreadable: keep it in a password manager and on paper.
+Without `SCHULKERN_FIELD_KEYS` the server refuses to start in production, and without the key the two-factor secrets, the AHV numbers and the health data of a restored backup are unreadable: keep it in a password manager and on paper.
 
 **3. First start**
 

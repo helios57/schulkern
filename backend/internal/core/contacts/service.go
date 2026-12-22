@@ -114,6 +114,7 @@ func (s *Service) ListEmergencyContacts(ctx context.Context, req *corev1.ListEme
 	if !isUUID(req.GetStudentId()) {
 		return nil, status.Error(codes.InvalidArgument, "student_id")
 	}
+	p = p.InView(req.GetView())
 	now := s.clock.Now()
 	out := &corev1.ListEmergencyContactsResponse{}
 	err := pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {

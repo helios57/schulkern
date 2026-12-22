@@ -260,10 +260,13 @@ func SealAHV(keys *crypto.Keys, studentID, digits string) ([]byte, error) {
 	return keys.Seal([]byte(digits), crypto.AAD(studentID, FieldAHV))
 }
 
+// noAHV reports whether there is no number: none was stored, or the operator gave it up (crypto.GiveUp) and the office enters it anew.
+func noAHV(sealed []byte) bool { return len(sealed) == 0 || crypto.GivenUp(sealed) }
+
 // OpenAHV opens a student's sealed AHV number; "" for none. A ciphertext of another row or field
 // does not open (crypto.ErrOpen).
 func OpenAHV(keys *crypto.Keys, studentID string, sealed []byte) (string, error) {
-	if len(sealed) == 0 {
+	if noAHV(sealed) {
 		return "", nil
 	}
 	if keys == nil {
@@ -378,7 +381,7 @@ func FillStatistics(ctx context.Context, db DB, keys *crypto.Keys, id string, s 
 	next := Statistics{Sex: pick("sex", cur.Sex, s.Sex), Nationality: pick("nationality", cur.Nationality, s.Nationality),
 		FirstLanguage: pick("first_language", cur.FirstLanguage, s.FirstLanguage)}
 	newSealed := sealed
-	if len(sealed) == 0 && s.AHV != "" {
+	if noAHV(sealed) && s.AHV != "" {
 		if newSealed, err = SealAHV(keys, id, s.AHV); err != nil {
 			return nil, err
 		}
@@ -410,7 +413,7 @@ func EmptyStatistics(ctx context.Context, db rowReader, id string, s Statistics)
 			out = append(out, f[0])
 		}
 	}
-	if len(sealed) == 0 && s.AHV != "" {
+	if noAHV(sealed) && s.AHV != "" {
 		out = append(out, FieldAHV)
 	}
 	if cur.CurriculumStatus == "" && s.CurriculumStatus != "" {

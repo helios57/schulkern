@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -153,6 +154,20 @@ func TestStatistics_sealedAndAudited(t *testing.T) {
 	}
 	if _, err := s.svc.GetPerson(ctx, &corev1.GetPersonRequest{Id: leo}); code(err) != codes.Internal {
 		t.Fatalf("Leo's page with Nora's ciphertext: %v", err)
+	}
+	// Given up by the operator, it counts as none: the page opens, and the office enters the number anew.
+	if _, err := s.pool.Exec(bg, `UPDATE students SET ahv_number_sealed = $2 WHERE student_id = $1::uuid`, leo, crypto.GiveUp(sealed)); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.person(leo).GetStatistics().GetAhvNumber(); got != "" {
+		t.Fatalf("a number that was given up shows as %q", got)
+	}
+	var filled []string
+	if err := pgx.BeginFunc(bg, s.pool, func(tx pgx.Tx) (err error) {
+		filled, err = people.FillStatistics(bg, tx, keys, leo, people.Statistics{AHV: "7561234567897"})
+		return err
+	}); err != nil || !slices.Contains(filled, people.FieldAHV) || s.person(leo).GetStatistics().GetAhvNumber() != exampleAHV {
+		t.Fatalf("entered anew: %v, %v, %q", filled, err, s.person(leo).GetStatistics().GetAhvNumber())
 	}
 
 	// One audit row, no reason, no override, the AHV number as changed and nowhere its digits.

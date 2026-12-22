@@ -76,10 +76,10 @@ func Give(ctx context.Context, tx DB, now time.Time, studentID string, p Purpose
 	return nil
 }
 
-// Revoke ends the consent that stands; ErrNotGiven for none. What it covered is the caller's to delete in the same transaction.
+// Revoke ends the consent that stands, by the person of userID ("" for the operator); ErrNotGiven for none. What it covered is the caller's to delete in the same transaction.
 func Revoke(ctx context.Context, tx DB, now time.Time, studentID string, p Purpose, userID string) error {
 	tag, err := tx.Exec(ctx, `
-		UPDATE consents SET revoked_at = greatest($4, given_at), revoked_by = $3::uuid WHERE student_id = $1::uuid AND purpose = $2 AND revoked_at IS NULL`,
+		UPDATE consents SET revoked_at = greatest($4, given_at), revoked_by = NULLIF($3, '')::uuid WHERE student_id = $1::uuid AND purpose = $2 AND revoked_at IS NULL`,
 		studentID, string(p), userID, now)
 	if err != nil {
 		return fmt.Errorf("consent: revoking: %w", err)

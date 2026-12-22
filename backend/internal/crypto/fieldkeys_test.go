@@ -127,3 +127,25 @@ func TestAAD_everySpellingIsTheSameRow(t *testing.T) {
 		t.Error("which keys are there")
 	}
 }
+
+// A value given up opens with no key, says so, keeps its bytes behind the mark and counts for no key; a value too short for a number can be given up too.
+func TestGiveUp(t *testing.T) {
+	keys, err := ParseKeys(NewKeySpec())
+	if err != nil {
+		t.Fatal(err)
+	}
+	aad := AAD("0199a6b2-user", "totp_secret")
+	sealed, err := keys.Seal([]byte("JBSWY3DPEHPK3PXP"), aad)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, held := range [][]byte{sealed, {7}, {}} {
+		up := GiveUp(held)
+		if GivenUp(held) || !GivenUp(up) || keys.IsCurrent(up) || !bytes.Equal(up[2:], held) {
+			t.Errorf("%x: %x", held, up)
+		}
+		if _, err := keys.Open(up, aad); !errors.Is(err, ErrGivenUp) {
+			t.Errorf("%x opens: %v", up, err)
+		}
+	}
+}

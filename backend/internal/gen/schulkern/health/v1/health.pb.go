@@ -265,7 +265,9 @@ type SealedText struct {
 	// The text, empty when there is none and when it is unreadable.
 	Text string `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
 	// Something is stored that does not open now: a missing key or a damaged value. The operator is told.
-	Unreadable    bool `protobuf:"varint,2,opt,name=unreadable,proto3" json:"unreadable,omitempty"`
+	Unreadable bool `protobuf:"varint,2,opt,name=unreadable,proto3" json:"unreadable,omitempty"`
+	// The operator found that it cannot be brought back and gave it up (`schulkern rotate-keys`); unreadable is set too. The family enters it anew.
+	GivenUp       bool `protobuf:"varint,3,opt,name=given_up,json=givenUp,proto3" json:"given_up,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -310,6 +312,13 @@ func (x *SealedText) GetText() string {
 func (x *SealedText) GetUnreadable() bool {
 	if x != nil {
 		return x.Unreadable
+	}
+	return false
+}
+
+func (x *SealedText) GetGivenUp() bool {
+	if x != nil {
+		return x.GivenUp
 	}
 	return false
 }
@@ -2836,13 +2845,14 @@ const file_schulkern_health_v1_health_proto_rawDesc = "" +
 	" schulkern/health/v1/health.proto\x12\x13schulkern.health.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fschulkern/common/v1/types.proto\x1a schulkern/core/v1/contacts.proto\"o\n" +
 	"\aAllergy\x129\n" +
 	"\ballergen\x18\x01 \x01(\x0e2\x1d.schulkern.health.v1.AllergenR\ballergen\x12)\n" +
-	"\x10life_threatening\x18\x02 \x01(\bR\x0flifeThreatening\"@\n" +
+	"\x10life_threatening\x18\x02 \x01(\bR\x0flifeThreatening\"[\n" +
 	"\n" +
 	"SealedText\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x1e\n" +
 	"\n" +
 	"unreadable\x18\x02 \x01(\bR\n" +
-	"unreadable\"\xee\x01\n" +
+	"unreadable\x12\x19\n" +
+	"\bgiven_up\x18\x03 \x01(\bR\agivenUp\"\xee\x01\n" +
 	"\rHealthStudent\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +

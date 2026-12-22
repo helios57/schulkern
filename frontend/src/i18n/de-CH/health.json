@@ -62,6 +62,9 @@
   "data.flagGone": "Es sind keine Angaben gespeichert. Der Sicherheitshinweis wurde am {date} nach dem Gespräch mit dir entfernt.",
   "data.brokenTitle": "Die Angaben von {name} lassen sich gerade nicht lesen.",
   "data.broken": "Es ist nichts gelöscht. Der Betrieb der Schule ist alarmiert. Bis es behoben ist, kannst du nichts ändern.",
+  "data.givenUpTitle": "Ein Teil der Angaben von {name} ist verloren.",
+  "data.givenUp": "Der Betrieb der Schule konnte sie nicht wiederherstellen. Bitte erfasse sie neu.",
+  "givenUp": "Verloren",
   "unreadable": "Nicht lesbar",
   "field.allergies": "Allergien und Unverträglichkeiten",
   "field.hint": "Notfallhinweis",
@@ -299,5 +302,6 @@
   "log.why.ACCESS_LOG": "Protokoll gelesen",
   "log.why.CHAIN_SETTLED": "Vorfall abgeschlossen, Einträge {reason}",
   "log.why.RESTORED": "Aus der Sicherung wiederhergestellt: {reason}",
+  "log.why.CONSENT_REVOKED_FOR": "Einwilligung auf Wunsch der Familie zurückgezogen: {reason}",
   "log.why.KEY_ROTATION": "Schlüssel gewechselt"
 }
