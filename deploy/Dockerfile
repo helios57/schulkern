@@ -21,6 +21,8 @@ COPY backend/web/ backend/web/
 RUN npm run build -w frontend
 
 # 2. The release binary: static, no cgo, stripped, the build ID stamped at link time (WhoAmI `build`).
+# grpcnotrace leaves golang.org/x/net/trace out of gRPC (its debug pages, which nothing here serves). It is the last package that brings
+# text/template, and with that the linker keeps every exported method: 5 MB of the binary.
 FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS go
 ARG BUILD_ID=dev
 WORKDIR /src/backend
@@ -32,7 +34,7 @@ COPY --from=web /src/backend/web/dist/ web/dist/
 RUN --mount=type=cache,target=/go/pkg/mod,id=schulkern-gomod \
     --mount=type=cache,target=/root/.cache/go-build,id=schulkern-gobuild \
     case "$BUILD_ID" in *[!0-9a-z+.-]*|'') echo "BUILD_ID must be a short commit SHA" >&2; exit 1 ;; esac \
- && CGO_ENABLED=0 GOOS=linux go build -trimpath \
+ && CGO_ENABLED=0 GOOS=linux go build -trimpath -tags grpcnotrace \
       -ldflags="-s -w -X github.com/helios57/schulkern/backend/internal/app.buildStamp=$BUILD_ID" \
       -o /out/schulkern ./cmd/schulkern \
  && test -s web/dist/index.html \

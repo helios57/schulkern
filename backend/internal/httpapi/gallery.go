@@ -1,7 +1,9 @@
 package httpapi
 
 import (
-	"html/template"
+	"fmt"
+	"html"
+	"io"
 	"io/fs"
 	"net/http"
 	"os"
@@ -25,19 +27,39 @@ type Gallery struct {
 // galleryFile is the name of a screenshot: "UJ-13.S9.Feedback.1280.png" (the shot helper of e2e/).
 var galleryFile = regexp.MustCompile(`^(UJ-[0-9]{2}\.[SE][0-9]+|K[0-9]+-[a-z-]+)\.([A-Za-z-]+)\.(320|1280)\.png$`)
 
-var galleryPage = template.Must(template.New("gallery").Parse(`<!doctype html>
+// galleryIndex writes the index page. It is written without html/template on purpose: a program that links text/template keeps every
+// exported method of every type it uses, because a template may call it by name, and the linker then drops none of them
+// (5 MB of the release binary; deploy/Dockerfile).
+func galleryIndex(w io.Writer, key string, shots []string) {
+	esc := html.EscapeString
+	fmt.Fprintf(w, `<!doctype html>
 <html lang="de">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Galerie · Build {{.Key}}</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Galerie · Build %[1]s</title></head>
 <body>
-<h1>Galerie · Build {{.Key}}</h1>
-<p>{{len .Shots}} Bildschirmfotos, je Schritt und Board bei 320 px und 1280 px (de-CH).</p>
-{{range .Steps}}<section>
-<h2 id="{{.Step}}">{{.Step}}</h2>
-{{range .Files}}<figure><a href="{{.}}"><img src="{{.}}" alt="{{.}}" loading="lazy" width="320"></a><figcaption>{{.}}</figcaption></figure>
-{{end}}</section>
-{{end}}</body>
+<h1>Galerie · Build %[1]s</h1>
+<p>%[2]d Bildschirmfotos, je Schritt und Board bei 320 px und 1280 px (de-CH).</p>
+`, esc(key), len(shots))
+	last := ""
+	for _, name := range shots {
+		if step := galleryFile.FindStringSubmatch(name)[1]; step != last {
+			if last != "" {
+				fmt.Fprintln(w, `</section>`)
+			}
+			fmt.Fprintf(w, `<section>
+<h2 id="%[1]s">%[1]s</h2>
+`, esc(step))
+			last = step
+		}
+		fmt.Fprintf(w, `<figure><a href="%[1]s"><img src="%[1]s" alt="%[1]s" loading="lazy" width="320"></a><figcaption>%[1]s</figcaption></figure>
+`, esc(name))
+	}
+	if last != "" {
+		fmt.Fprintln(w, `</section>`)
+	}
+	fmt.Fprint(w, `</body>
 </html>
-`))
+`)
+}
 
 func (g *Gallery) register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /gallery/{sha}/{$}", g.index)
@@ -70,25 +92,9 @@ func (g *Gallery) index(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	type step struct {
-		Step  string
-		Files []string
-	}
-	var steps []step
-	for _, name := range shots {
-		id := galleryFile.FindStringSubmatch(name)[1]
-		if len(steps) == 0 || steps[len(steps)-1].Step != id {
-			steps = append(steps, step{Step: id})
-		}
-		steps[len(steps)-1].Files = append(steps[len(steps)-1].Files, name)
-	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
-	_ = galleryPage.Execute(w, struct {
-		Key   string
-		Shots []string
-		Steps []step
-	}{g.Key, shots, steps})
+	galleryIndex(w, g.Key, shots)
 }
 
 func (g *Gallery) file(w http.ResponseWriter, r *http.Request) {
