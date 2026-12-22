@@ -52,8 +52,8 @@ service CompletionService {
   // INVALID_ARGUMENT "self_module_id"; NOT_FOUND "self_module" for one that does not exist or is not APPROVED.
   rpc GetSelfModuleCompletion(GetSelfModuleCompletionRequest) returns (GetSelfModuleCompletionResponse);
   // Records or changes the completion of an approved self module (once per idempotency key): the status and a comment. Shown as
-  // recorded by the caller; the student, her guardians and her coach (never the caller) are told in the same transaction and
-  // follow live. An entry equal to the saved completion changes nothing and tells nobody. Errors: PERMISSION_DENIED "self_module"
+  // recorded by the caller; the entry tells nobody and the screens follow live, and the entry that completes the student's epoch sends the
+  // one notice of the epoch. An entry equal to the saved completion changes nothing. Errors: PERMISSION_DENIED "self_module"
   // for a teacher who is neither the student's coach nor the school admin, and "permission denied" for every other role;
   // NOT_FOUND "self_module"; INVALID_ARGUMENT "idempotency_key", "self_module_id", "status" (neither COMPLETED nor NOT_COMPLETED)
   // or "comment" (more than 500 characters after trimming spaces).
@@ -472,6 +472,8 @@ message MyCompletion {
   repeated Upgrade upgrades = 17;
   // The kind of the module (SELF for a self module): STUDY_TIME counts as no module, OFFER counts as one without WS.
   ModuleKind module_kind = 25;
+  // True for study time (*Lernzeit*), which has no completion sheet and is never open (slice 2F.10).
+  bool no_sheet = 18;
 }
 
 // One epoch with its modules and tiles.
@@ -482,6 +484,12 @@ message MyEpochCompletions {
   repeated MyCompletion rows = 2;
   // The tiles of the epoch.
   CompletionTotals totals = 3;
+  // How many modules that take a completion have none yet (slice 2F.10).
+  int32 open = 4;
+  // How many modules take a completion: study time has none (slice 2F.10).
+  int32 with_sheet = 5;
+  // The number of the next epoch, on whose first day whoever was not told gets the notice; 0 while it is not saved (slice 2F.10).
+  int32 next_epoch_number = 6;
 }
 
 // The completions of one student.

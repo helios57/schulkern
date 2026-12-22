@@ -85,8 +85,8 @@ type CompletionServiceClient interface {
 	// INVALID_ARGUMENT "self_module_id"; NOT_FOUND "self_module" for one that does not exist or is not APPROVED.
 	GetSelfModuleCompletion(ctx context.Context, in *GetSelfModuleCompletionRequest, opts ...grpc.CallOption) (*GetSelfModuleCompletionResponse, error)
 	// Records or changes the completion of an approved self module (once per idempotency key): the status and a comment. Shown as
-	// recorded by the caller; the student, her guardians and her coach (never the caller) are told in the same transaction and
-	// follow live. An entry equal to the saved completion changes nothing and tells nobody. Errors: PERMISSION_DENIED "self_module"
+	// recorded by the caller; the entry tells nobody and the screens follow live, and the entry that completes the student's epoch sends the
+	// one notice of the epoch. An entry equal to the saved completion changes nothing. Errors: PERMISSION_DENIED "self_module"
 	// for a teacher who is neither the student's coach nor the school admin, and "permission denied" for every other role;
 	// NOT_FOUND "self_module"; INVALID_ARGUMENT "idempotency_key", "self_module_id", "status" (neither COMPLETED nor NOT_COMPLETED)
 	// or "comment" (more than 500 characters after trimming spaces).
@@ -389,8 +389,8 @@ type CompletionServiceServer interface {
 	// INVALID_ARGUMENT "self_module_id"; NOT_FOUND "self_module" for one that does not exist or is not APPROVED.
 	GetSelfModuleCompletion(context.Context, *GetSelfModuleCompletionRequest) (*GetSelfModuleCompletionResponse, error)
 	// Records or changes the completion of an approved self module (once per idempotency key): the status and a comment. Shown as
-	// recorded by the caller; the student, her guardians and her coach (never the caller) are told in the same transaction and
-	// follow live. An entry equal to the saved completion changes nothing and tells nobody. Errors: PERMISSION_DENIED "self_module"
+	// recorded by the caller; the entry tells nobody and the screens follow live, and the entry that completes the student's epoch sends the
+	// one notice of the epoch. An entry equal to the saved completion changes nothing. Errors: PERMISSION_DENIED "self_module"
 	// for a teacher who is neither the student's coach nor the school admin, and "permission denied" for every other role;
 	// NOT_FOUND "self_module"; INVALID_ARGUMENT "idempotency_key", "self_module_id", "status" (neither COMPLETED nor NOT_COMPLETED)
 	// or "comment" (more than 500 characters after trimming spaces).

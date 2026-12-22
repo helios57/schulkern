@@ -285,6 +285,12 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.CompletionService/GetTimeLog":         ActionPlanBuild,
 	"/schulkern.epochs.v1.CompletionService/SaveTimeEntry":      ActionPlanBuild,
 	"/schulkern.epochs.v1.CompletionService/DeleteTimeEntry":    ActionPlanBuild,
+	// The evaluation of an epoch (slice 2F.10): every signed-in role reads the reminders, the school admin saves them; the coach, her
+	// deputy and the school admin see how far a coachee's completions are and tell the guardians (the service checks the coachee).
+	"/schulkern.epochs.v1.EvaluationService/GetCompletionReminders":  ActionSettingsRead,
+	"/schulkern.epochs.v1.EvaluationService/SaveCompletionReminders": ActionSettings,
+	"/schulkern.epochs.v1.EvaluationService/GetCompletionProgress":   ActionCoachPlans,
+	"/schulkern.epochs.v1.EvaluationService/NotifyParents":           ActionCoachPlans,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.

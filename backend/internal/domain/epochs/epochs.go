@@ -13,6 +13,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/completions"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/daysheet"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/exports"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/importer"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/kinds"
@@ -47,7 +48,7 @@ type catalogServer struct {
 func Feature() feature.Feature {
 	return feature.Feature{
 		Name:     Name,
-		Services: []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc, &epochsv1.EnrolmentAdminService_ServiceDesc, &epochsv1.CoachService_ServiceDesc, &epochsv1.TeacherService_ServiceDesc, &epochsv1.SelfModuleService_ServiceDesc, &epochsv1.ExportService_ServiceDesc, &epochsv1.CatalogImportService_ServiceDesc, &epochsv1.DaySheetService_ServiceDesc, &epochsv1.CompletionService_ServiceDesc, &epochsv1.CoachingService_ServiceDesc, &epochsv1.ReflectionCatalogService_ServiceDesc, &epochsv1.TimetableService_ServiceDesc},
+		Services: []*grpc.ServiceDesc{&epochsv1.CatalogService_ServiceDesc, &epochsv1.ModuleService_ServiceDesc, &epochsv1.PlanService_ServiceDesc, &epochsv1.EnrolmentAdminService_ServiceDesc, &epochsv1.CoachService_ServiceDesc, &epochsv1.TeacherService_ServiceDesc, &epochsv1.SelfModuleService_ServiceDesc, &epochsv1.ExportService_ServiceDesc, &epochsv1.CatalogImportService_ServiceDesc, &epochsv1.DaySheetService_ServiceDesc, &epochsv1.CompletionService_ServiceDesc, &epochsv1.CoachingService_ServiceDesc, &epochsv1.ReflectionCatalogService_ServiceDesc, &epochsv1.TimetableService_ServiceDesc, &epochsv1.EvaluationService_ServiceDesc},
 		Register: func(r *feature.Registrar) error {
 			planner := plans.NewService(r.Pool, r.Clock, r.Log)
 			// A cancel ends the enrolments of the offering and a raised maximum promotes its waitlist (slice 2D.3).
@@ -87,6 +88,13 @@ func Feature() feature.Feature {
 			// The questions of the weekly and epoch reflection in the settings (slice 2F.11).
 			r.Service(&epochsv1.ReflectionCatalogService_ServiceDesc, completions.NewQuestionService(completed))
 			completions.RegisterTopics()
+			// What follows the completions of an epoch: the reminders, the one notice, *Eltern benachrichtigen* (slice 2F.10).
+			evaluationSvc := evaluation.NewService(r.Pool, r.Clock, r.Log, plans.PlanFor)
+			r.Service(&epochsv1.EvaluationService_ServiceDesc, evaluationSvc)
+			evaluation.RegisterTopics()
+			for kind, handler := range evaluationSvc.Jobs() {
+				r.Job(kind, handler)
+			}
 			// The notice that an enrolment window opened, queued when an epoch is saved (slice 2B.1).
 			r.Job(catalog.JobEnrolmentOpen, planner.OpenJob)
 			// The draw at the close of the window (slice 2B.5).
@@ -98,6 +106,9 @@ func Feature() feature.Feature {
 			// The reminders of the epochs that exist already, queued once (the key makes later starts no-ops).
 			if r.Pool != nil {
 				if err := catalog.EnqueueRemindersBackfill(context.Background(), r.Pool, r.Clock.Now()); err != nil {
+					return err
+				}
+				if err := catalog.EnqueueCompletionsBackfill(context.Background(), r.Pool, r.Clock.Now()); err != nil {
 					return err
 				}
 			}
@@ -160,6 +171,9 @@ func Feature() feature.Feature {
 					r.Notices.Register(kind, renderer)
 				}
 				for kind, renderer := range completions.Renderers() {
+					r.Notices.Register(kind, renderer)
+				}
+				for kind, renderer := range evaluation.Renderers() {
 					r.Notices.Register(kind, renderer)
 				}
 				for kind, renderer := range offerings.RequestRenderers() {

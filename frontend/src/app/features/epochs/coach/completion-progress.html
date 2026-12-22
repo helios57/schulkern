@@ -1,0 +1,62 @@
+@if (progress(); as p) {
+  @if (p.due) {
+    <section class="sk-card sk-vstack" aria-labelledby="co-done" data-e2e="coach.done">
+      <div class="sk-cluster">
+        <h3 class="sk-h3 sk-m0 sk-grow" id="co-done">{{ i18n.t('epochs.done.title', { epoch: p.epochNumber }) }}</h3>
+        @if (p.open > 0) {
+          <span skChip data-e2e="coach.done.chip"
+            ><sk-icon name="clock" />{{ i18n.t('epochs.done.chip.open', { n: p.open }) }}</span
+          >
+        } @else {
+          <span skChip tone="ok" data-e2e="coach.done.chip"
+            ><sk-icon name="check" />{{ i18n.t('epochs.done.chip.done') }}</span
+          >
+        }
+      </div>
+      <p class="sk-sm sk-strong sk-m0" id="co-done-line" data-e2e="coach.done.line">{{ line() }}</p>
+      @if (!p.parentsNotifiedOn) {
+        @if (p.open === 0) {
+          <p class="sk-xs sk-muted sk-m0" data-e2e="coach.done.auto">{{ auto() }}</p>
+          <sk-effect-line data-e2e="coach.done.tells">{{
+            names() ? i18n.t('epochs.done.tells', { names: names() }) : i18n.t('epochs.done.tells.none')
+          }}</sk-effect-line>
+          <div class="sk-actions">
+            <button
+              skButton
+              variant="primary"
+              type="button"
+              [disabled]="sending()"
+              (click)="notify()"
+              data-e2e="coach.done.notify"
+            >
+              <sk-icon name="bell" />{{ i18n.t('epochs.done.notify') }}
+            </button>
+          </div>
+        } @else {
+          <div class="sk-actions">
+            <button
+              skButton
+              type="button"
+              disabled
+              aria-describedby="co-done-line co-done-why"
+              data-e2e="coach.done.notify"
+            >
+              <sk-icon name="bell" />{{ i18n.t('epochs.done.notify') }}
+            </button>
+          </div>
+          <p class="sk-xs sk-muted sk-m0" id="co-done-why" data-e2e="coach.done.why">{{ auto() }}</p>
+        }
+      }
+      @if (failed()) {
+        <p class="sk-error sk-m0" role="alert" data-e2e="coach.done.failed">
+          <sk-icon name="alert" />{{ i18n.t('epochs.done.failed') }}
+        </p>
+      }
+      <div class="sk-sm" role="status" data-e2e="coach.done.status">
+        @if (sent()) {
+          {{ i18n.t('epochs.done.sent') }}
+        }
+      </div>
+    </section>
+  }
+}

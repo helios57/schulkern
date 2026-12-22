@@ -42,6 +42,7 @@ import { CoachingSection } from '../coaching/coaching-section';
 import { coachingFeed, overlappedOfferings, placedIn, unplaced } from '../coaching/coaching';
 import { CoachingForm } from '../coaching/coaching-form';
 import { CoachApi } from './coach.api';
+import { CompletionProgressCard } from './completion-progress';
 import { PlanNotes } from './plan-notes';
 import { SeriesRemoval } from './series-removal';
 import {
@@ -75,6 +76,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
 @Component({
   selector: 'sk-coach-page',
   imports: [
+    CompletionProgressCard,
     Button,
     Chip,
     CoachingCard,

@@ -231,6 +231,8 @@ func (s *site) selfModule(student, state string) string {
 func TestSelfModuleCompletion(t *testing.T) {
 	s := newSite(t)
 	tim := s.student("Tim", "Aebi")
+	// Another module of his stays open: only the entry that completes the epoch tells anybody (package evaluation).
+	s.offering("Holzwerkstatt III", 4, 1, 2, tim)
 	s.at(2026, 12, 15)
 	sm := s.selfModule(tim, "APPROVED")
 	coachID := s.id(`SELECT coalesce(se.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments se LEFT JOIN classes c ON c.class_id = se.class_id WHERE se.student_id = $1::uuid`, tim)

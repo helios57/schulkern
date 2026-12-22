@@ -4,14 +4,15 @@ import { DONE, chooseStatus, closingWeek, enter, recordAllBut } from '../../fixt
 import { signIn } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 import { decideSelf, proposeSelf } from '../../fixtures/self';
+import { noticeList } from '../../fixtures/unlock';
 import { noticeCount } from '../../fixtures/weekplans';
 
 // UJ-02.S7 (slice 2F.3, feature epochs, boards TeacherModule and Completions; REQ-CUST-ACAD-018): in the closing week Lukas Meier
-// records Nora's last completion, Holzwerkstatt II, in *Abschluss*; Nora and her mother see it live in *Meine Abschlüsse*, saving tells
-// nobody (the one notice per epoch is slice 2F.10), and the tile of Epoche 2 reads 19 of 20,5 WS and 13 of 14 modules.
+// records Nora's last completion, Holzwerkstatt II, in *Abschluss*; Nora and her mother see it live in *Meine Abschlüsse*, Nora gets the
+// one notice of the epoch (slice 2F.10), her mother none yet, and the tile of Epoche 2 reads 19 of 20,5 WS and 13 of 14 modules.
 
 test.describe('UJ-02 the completion appears live for the student and her mother', () => {
-  test('Lukas saves Abgeschlossen with 85 % and 90 % in Holzwerkstatt II: Nora and Mirjam see it live and are not told, Epoche 2 reads 19 von 20,5 WS @UJ-02.S7 @phone', async ({
+  test('Lukas saves Abgeschlossen with 85 % and 90 % in Holzwerkstatt II: Nora and Mirjam see it live, Nora gets the one notice of the epoch and Mirjam none, Epoche 2 reads 19 von 20,5 WS @UJ-02.S7 @phone', async ({
     server,
     mail,
     newPage,
@@ -40,7 +41,11 @@ test.describe('UJ-02 the completion appears live for the student and her mother'
       const holz = page.getByTestId('cp.row').filter({ hasText: 'Holzwerkstatt II' });
       await expect(holz.getByTestId('cp.row.state')).toHaveText('Offen');
     }
-    const before = { nora: await noticeCount(nora, server), mirjam: await noticeCount(mirjam, server) };
+    const before = {
+      nora: await noticeCount(nora, server),
+      mirjam: await noticeCount(mirjam, server),
+      lukas: await noticeCount(w.lukas, server),
+    };
 
     // Lukas Meier opens *Abschluss* of Holzwerkstatt II and records Nora.
     await w.lukas.goto(`/modules/offering/${w.world.offerings['holz']}?tab=completion`);
@@ -69,9 +74,11 @@ test.describe('UJ-02 the completion appears live for the student and her mother'
     await shot('UJ-02.S7', 'Completions', nora);
     await shot('UJ-02.S7', 'Completions', mirjam);
 
-    // Saving tells nobody (the one notice per epoch comes with slice 2F.10).
+    // This entry completes her epoch: Nora gets the one notice, Lukas, who made it and is her coach, none, and her mother none yet.
     await server.quiesce();
-    expect(await noticeCount(nora, server)).toBe(before.nora);
+    expect(await noticeCount(nora, server)).toBe(before.nora + 1);
     expect(await noticeCount(mirjam, server)).toBe(before.mirjam);
+    expect(await noticeCount(w.lukas, server)).toBe(before.lukas);
+    expect((await noticeList(nora))[0]).toBe('Die Abschlüsse der Epoche 2 sind eingetragen.');
   });
 });

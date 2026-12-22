@@ -439,3 +439,64 @@ func TestMigration0166_onlyProvablyWaitingEntries(t *testing.T) {
 		}
 	}
 }
+
+// 0155 marks every plan that has a completion as told for the student and the coach, with the latest entry of its enrolments and self
+// modules, and leaves its guardians untold; a plan without a completion stays unmarked (slice 2F.10, roll-out). The test puts the clone
+// back to the state before the file, writes what the previous binary wrote and runs the file.
+func TestMigration0155_plansWithCompletionsCountAsTold(t *testing.T) {
+	pool := testfx.NewPool(t)
+	ctx := context.Background()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	id := func(sql string, args ...any) (v string) {
+		t.Helper()
+		if err := pool.QueryRow(ctx, sql, args...).Scan(&v); err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	exec(`DROP TABLE completion_reminder_settings`)
+	exec(`ALTER TABLE epoch_plans DROP COLUMN completions_notified_at, DROP COLUMN parents_notified_at, DROP COLUMN parents_notified_by`)
+	exec(`ALTER TABLE epoch_reminders DROP CONSTRAINT epoch_reminders_kind_check`)
+	exec(`ALTER TABLE epoch_reminders ADD CONSTRAINT epoch_reminders_kind_check CHECK (kind IN ('TRIAL', 'PLANS'))`)
+	epoch := id(`SELECT epoch_id::text FROM epochs ORDER BY number LIMIT 1`)
+	user := id(`SELECT user_id::text FROM users LIMIT 1`)
+	offering := id(`INSERT INTO module_offerings (module_id, epoch_id, status, released_at, created_at, updated_at)
+		SELECT module_id, $1::uuid, 'RELEASED', now(), now(), now() FROM modules LIMIT 1 RETURNING offering_id::text`, epoch)
+	plan := func(n int) (plan, student string) {
+		student = id(`SELECT student_id::text FROM students ORDER BY student_id OFFSET $1 LIMIT 1`, n)
+		return id(`INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, 16, 18, now(), now()) RETURNING plan_id::text`, student, epoch), student
+	}
+	recorded, pupil := plan(0)
+	selfOnly, other := plan(1)
+	open, _ := plan(2)
+	for _, p := range []string{recorded, open} {
+		exec(`INSERT INTO enrolments (plan_id, offering_id, status, created_at, updated_at) VALUES ($1::uuid, $2::uuid, 'CONFIRMED', now(), now())`, p, offering)
+	}
+	exec(`INSERT INTO module_completions (enrolment_id, status, comment, recorded_by, recorded_at)
+		SELECT enrolment_id, 'COMPLETED', '', $2::uuid, '2026-12-15 10:00+01' FROM enrolments WHERE plan_id = $1::uuid`, recorded, user)
+	for student, at := range map[string]string{pupil: "2026-12-17 10:00+01", other: "2026-12-16 10:00+01"} {
+		self := id(`INSERT INTO self_modules (student_id, epoch_id, title, workload_ws, state, submitted_at, decided_at, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, 'Solar', 1, 'APPROVED', now(), now(), now(), now()) RETURNING self_module_id::text`, student, epoch)
+		exec(`INSERT INTO self_module_completions (self_module_id, status, comment, recorded_by, recorded_at) VALUES ($1::uuid, 'COMPLETED', '', $2::uuid, $3::timestamptz)`, self, user, at)
+	}
+	sql, err := migrations.FS.ReadFile("0155_epochs_completion_notices.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec(string(sql))
+	for p, want := range map[string]string{recorded: "2026-12-17 10:00", selfOnly: "2026-12-16 10:00", open: ""} {
+		if got := id(`SELECT coalesce(to_char(completions_notified_at AT TIME ZONE 'Europe/Zurich', 'YYYY-MM-DD HH24:MI'), '') FROM epoch_plans WHERE plan_id = $1::uuid`, p); got != want {
+			t.Errorf("told at %q, want %q", got, want)
+		}
+	}
+	if n := id(`SELECT count(*)::text FROM epoch_plans WHERE parents_notified_at IS NOT NULL OR parents_notified_by IS NOT NULL`); n != "0" {
+		t.Errorf("%s plans whose guardians count as told", n)
+	}
+	exec(`INSERT INTO epoch_reminders (epoch_id, kind, sent_at) VALUES ($1::uuid, 'COMPLETION_NOTICE', now())`, epoch)
+}

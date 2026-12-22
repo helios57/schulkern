@@ -16,17 +16,19 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
 // The completion of an approved self module (slice 2F.2; REQ-CUST-ACAD-018, UJ-16.S13): the coach of the student (the school admin
-// too) records status and comment; it shows as recorded by her, and the student, her guardians and her coach are told like for the
-// completion of an offering (the notice names the self module's title).
+// too) records status and comment; it shows as recorded by her, and the entry tells nobody, as for the completion of an offering; the
+// one that completes the epoch sends the one notice of the epoch (package evaluation, slice 2F.10).
 
 // selfFacts are the self module's student, title and whether the caller records it.
 type selfFacts struct {
-	student, title string
-	records        bool
+	student, epoch, title string
+	records               bool
 }
 
 // selfFactsOf reads an APPROVED self module; NOT_FOUND "self_module" for any other.
@@ -34,8 +36,8 @@ func selfFactsOf(ctx context.Context, db catalog.DB, p session.Principal, now ti
 	var f selfFacts
 	var coach *string
 	err := db.QueryRow(ctx, `
-		SELECT sm.student_id::text, sm.title, `+catalog.CoachSQL("sm.student_id", "$2::date")+`::text
-		FROM self_modules sm WHERE sm.self_module_id = $1::uuid AND sm.state = 'APPROVED'`, id, dateText(catalog.Day(now))).Scan(&f.student, &f.title, &coach)
+		SELECT sm.student_id::text, sm.epoch_id::text, sm.title, `+catalog.CoachSQL("sm.student_id", "$2::date")+`::text
+		FROM self_modules sm WHERE sm.self_module_id = $1::uuid AND sm.state = 'APPROVED'`, id, dateText(catalog.Day(now))).Scan(&f.student, &f.epoch, &f.title, &coach)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return f, status.Error(codes.NotFound, "self_module")
 	}
@@ -137,11 +139,19 @@ func (s *Service) RecordSelfModuleCompletion(ctx context.Context, req *epochsv1.
 			proto.Merge(out, v)
 			return nil
 		}
+		// The plan before the entry, which completes the epoch when it is the last one (slice 2F.10).
+		plan, err := plans.PlanFor(ctx, tx, now, f.student, f.epoch)
+		if err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO self_module_completions (self_module_id, status, comment, recorded_by, recorded_at)
 			VALUES ($1::uuid, $2, $3, $4::uuid, $5)
 			ON CONFLICT (self_module_id) DO UPDATE SET status = EXCLUDED.status, comment = EXCLUDED.comment, recorded_by = EXCLUDED.recorded_by,
 			       recorded_at = EXCLUDED.recorded_at, row_version = self_module_completions.row_version + 1`, id, next, comment, p.UserID, now); err != nil {
+			return err
+		}
+		if err := evaluation.SettleAlone(ctx, tx, p.UserID, now, plan); err != nil {
 			return err
 		}
 		circle, err := catalog.CircleOf(ctx, tx, catalog.Day(now), f.student)

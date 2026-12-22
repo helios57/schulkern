@@ -77,6 +77,18 @@
       }
     </div>
 
+    @if (standing(); as s) {
+      <div class="sk-row" [class.sk-row--info]="!s.open" role="note" data-e2e="cp.standing">
+        <sk-icon [name]="s.open ? 'clock' : 'check'" />
+        <span class="sk-grow">
+          @if (s.title) {
+            <span class="sk-strong">{{ s.title }}</span>
+          }
+          {{ s.text }}
+        </span>
+      </div>
+    }
+
     @if (rows().length > 0) {
       <table class="sk-table sk-table--cards sk-table--compact" data-e2e="cp.table">
         <thead>
@@ -101,32 +113,42 @@
               </td>
               <td [attr.data-label]="i18n.t('plan.cp.col.ws')" class="sk-num" data-e2e="cp.row.ws">{{ r.ws }}</td>
               <td [attr.data-label]="i18n.t('plan.cp.col.state')">
-                <span skChip [tone]="r.tone" data-e2e="cp.row.state">
-                  @if (r.done) {
-                    <sk-icon name="check" />
-                  } @else if (r.not) {
-                    <sk-icon name="close" />
-                  }
-                  {{ r.state }}
-                </span>
+                @if (r.row.noSheet) {
+                  <span class="sk-muted" data-e2e="cp.row.state">{{ i18n.t('plan.cp.nosheet') }}</span>
+                } @else {
+                  <span skChip [tone]="r.tone" data-e2e="cp.row.state">
+                    @if (r.done) {
+                      <sk-icon name="check" />
+                    } @else if (r.not) {
+                      <sk-icon name="close" />
+                    } @else if (r.open) {
+                      <sk-icon name="clock" />
+                    }
+                    {{ r.state }}
+                  </span>
+                }
               </td>
               <td [attr.data-label]="i18n.t('plan.cp.col.percent')" class="sk-num" data-e2e="cp.row.percent">
                 {{ r.percent }}
               </td>
               <td [attr.data-label]="i18n.t('plan.cp.col.comment')" data-e2e="cp.row.comment">{{ r.comment }}</td>
               <td [attr.data-label]="i18n.t('plan.cp.col.sheet')">
-                <button
-                  type="button"
-                  class="sk-btn sk-btn--ghost"
-                  [attr.aria-expanded]="isOpen(r.row)"
-                  [attr.aria-controls]="isOpen(r.row) ? 'cp-sheet-region' : null"
-                  [attr.aria-label]="i18n.t('plan.cp.open.label', { title: r.title })"
-                  (click)="toggle(r.row)"
-                  data-e2e="cp.row.open"
-                  [attr.data-key]="r.row.enrolmentId || r.row.selfModuleId"
-                >
-                  {{ i18n.t('plan.cp.open') }}
-                </button>
+                @if (r.row.noSheet) {
+                  –
+                } @else {
+                  <button
+                    type="button"
+                    class="sk-btn sk-btn--ghost"
+                    [attr.aria-expanded]="isOpen(r.row)"
+                    [attr.aria-controls]="isOpen(r.row) ? 'cp-sheet-region' : null"
+                    [attr.aria-label]="i18n.t('plan.cp.open.label', { title: r.title })"
+                    (click)="toggle(r.row)"
+                    data-e2e="cp.row.open"
+                    [attr.data-key]="r.row.enrolmentId || r.row.selfModuleId"
+                  >
+                    {{ i18n.t('plan.cp.open') }}
+                  </button>
+                }
               </td>
               <td [attr.data-label]="i18n.t('plan.cp.col.reflection')">
                 @if (r.row.enrolmentId) {

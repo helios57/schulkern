@@ -881,5 +881,10 @@
   "audit.coaching.max": "at most {n} per week",
   "audit.coaching.noMax": "no maximum",
   "audit.coaching.told": "guardians notified",
-  "audit.coaching.childOnly": "only the child notified"
+  "audit.coaching.childOnly": "only the child notified",
+  "audit.reminders": "Reminders of open completions: {after} (before {before})",
+  "audit.reminders.none": "none",
+  "audit.reminders.1": "{a} days after the closing week",
+  "audit.reminders.2": "{b} days after that",
+  "audit.reminders.3": "{c} days before the next epoch"
 }

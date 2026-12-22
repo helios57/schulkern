@@ -16,6 +16,7 @@ import { holzWorld } from '../../fixtures/exports';
 import { signIn, signInByLink } from '../../fixtures/login';
 import { goalsAndPass } from '../../fixtures/sheet';
 import { seed } from '../../fixtures/seed';
+import { noticeList } from '../../fixtures/unlock';
 import { PETRA, noticeCount } from '../../fixtures/weekplans';
 
 // UJ-16.S11, S12: recording the completions of an offering from the to-do on the start page, and *Nicht abgeschlossen* with percents
@@ -37,7 +38,7 @@ test.describe('UJ-16 completions of an offering', () => {
     await server.quiesce();
     const miriam = await newPage();
     await signIn(miriam, server, mail, MIRIAM.email);
-    const before = await noticeCount(miriam, server);
+    const before = await noticeList(miriam);
 
     // The start page names the offering with its 11 open participants.
     await w.lukas.goto('/');
@@ -75,9 +76,12 @@ test.describe('UJ-16 completions of an offering', () => {
     await expect(w.lukas.getByTestId('cmp.state').filter({ hasText: 'Offen' })).toHaveCount(2);
     await expect(rows.nth(7).getByTestId('cmp.state')).toHaveText('Besucht');
     await expect(rows.nth(8).getByTestId('cmp.state')).toHaveText('Nicht abgeschlossen');
-    // No single entry sends a notice (the one notice per epoch is slice 2F.10).
+    // No single entry sends a notice of its own. Miriam Hofer coaches children who attend only this offering, so their entry completes
+    // their epoch and she gets the one notice of the epoch for each (UJ-15.S46).
     await server.quiesce();
-    expect(await noticeCount(miriam, server)).toBe(before);
+    expect((await noticeList(miriam)).filter((t) => t !== 'Die Abschlüsse der Epoche 2 sind eingetragen.')).toEqual(
+      before,
+    );
 
     // The to-do counts down to the two that are open, and is gone when all are recorded.
     await w.lukas.goto('/');

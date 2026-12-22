@@ -1,0 +1,94 @@
+@if (ready()) {
+  <section class="sk-card sk-st-card" aria-labelledby="st-t-rem" data-e2e="settings.reminders">
+    <div class="sk-st-head">
+      <h2 class="sk-h3" id="st-t-rem">
+        {{ i18n.t('epochs.rem.title') }} <span skChip>{{ i18n.t('epochs.bands.only') }}</span>
+      </h2>
+      @if (current() && !editing()) {
+        <button
+          skButton
+          variant="ghost"
+          class="sk-st-edit"
+          [attr.aria-label]="i18n.t('epochs.rem.edit')"
+          (click)="open()"
+          data-e2e="settings.reminders.edit"
+        >
+          <sk-icon name="edit" />{{ i18n.t('settings.edit') }}
+        </button>
+      }
+    </div>
+    @if (failed()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="settings.reminders.loadFailed">
+        {{ i18n.t('epochs.rem.failed.load') }}
+      </p>
+    }
+    @if (!editing()) {
+      @if (current(); as r) {
+        <dl class="sk-kv">
+          <dt>{{ i18n.t('epochs.rem.count') }}</dt>
+          <dd data-e2e="settings.reminders.count">{{ r.count === 0 ? i18n.t('epochs.rem.none') : r.count }}</dd>
+          @for (row of rows(); track row.label) {
+            <dt>{{ row.label }}</dt>
+            <dd data-e2e="settings.reminders.row">{{ row.text }}</dd>
+          }
+        </dl>
+      }
+      <p class="sk-help sk-m0">{{ i18n.t('epochs.rem.lead') }}</p>
+    } @else {
+      <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()" data-e2e="settings.reminders.form">
+        <fieldset class="sk-st-set">
+          <legend class="sk-label">{{ i18n.t('epochs.rem.count.label') }}</legend>
+          <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('epochs.rem.count.label')">
+            @for (n of counts; track n) {
+              <button
+                type="button"
+                [attr.aria-pressed]="count() === n"
+                (click)="count.set(n)"
+                [attr.data-e2e]="`settings.reminders.count.${n}`"
+              >
+                {{ n === 0 ? i18n.t('epochs.rem.count.none') : n }}
+              </button>
+            }
+          </div>
+        </fieldset>
+        @for (f of form(); track f.index) {
+          <sk-field
+            [label]="f.label"
+            [help]="f.help"
+            [error]="f.bad ? i18n.t('epochs.rem.error') : ''"
+          >
+            <input
+              skInput
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              class="sk-num"
+              [value]="f.days"
+              (input)="setDays(f.index, value($event))"
+              [attr.data-e2e]="`settings.reminders.days.${f.index + 1}`"
+            />
+          </sk-field>
+        }
+        <p class="sk-help sk-m0">{{ i18n.t('epochs.rem.defaults') }}</p>
+        @if (saveFailed()) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="settings.reminders.failed">
+            {{ i18n.t('epochs.rem.failed.save') }}
+          </p>
+        }
+        <div class="sk-actions">
+          <button skButton type="button" (click)="cancel()" data-e2e="settings.reminders.cancel">
+            {{ i18n.t('settings.cancel') }}
+          </button>
+          <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.reminders.save">
+            {{ i18n.t('settings.save') }}
+          </button>
+        </div>
+      </form>
+    }
+    <div class="sk-xs sk-muted" role="status" data-e2e="settings.reminders.saved">
+      @if (savedAt()) {
+        {{ i18n.t('settings.saved', { time: savedAt() }) }}
+      }
+    </div>
+  </section>
+}

@@ -19,6 +19,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -351,6 +352,16 @@ func (s *Service) endSeries(ctx context.Context, tx pgx.Tx, now time.Time, p ses
 	}
 	if err := s.tellSeriesRemoved(ctx, tx, p, now, student, ending, reason, only); err != nil {
 		return err
+	}
+	// A removal of the last open module completes the completions of its epoch (slice 2F.10).
+	for _, h := range ending {
+		var plan string
+		if err := tx.QueryRow(ctx, `SELECT plan_id::text FROM enrolments WHERE enrolment_id = $1::uuid`, h.enrolment).Scan(&plan); err != nil {
+			return err
+		}
+		if err := evaluation.SettleAlone(ctx, tx, p.UserID, now, plan); err != nil {
+			return err
+		}
 	}
 	// The places it freed move the series' waitlist up when every offering whose epoch has not ended has a free place (slice 2D.24).
 	return s.promoteBy(ctx, tx, now, p.UserID, offerings[0])

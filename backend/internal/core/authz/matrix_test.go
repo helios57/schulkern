@@ -310,6 +310,11 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.CompletionService/GetTimeLog":                 planBuilders,
 	"/schulkern.epochs.v1.CompletionService/SaveTimeEntry":              planBuilders,
 	"/schulkern.epochs.v1.CompletionService/DeleteTimeEntry":            planBuilders,
+	// The evaluation of an epoch (slice 2F.10): the reminders are a setting, the progress and *Eltern benachrichtigen* are the coach's.
+	"/schulkern.epochs.v1.EvaluationService/GetCompletionReminders":  everyone,
+	"/schulkern.epochs.v1.EvaluationService/SaveCompletionReminders": schoolAdmin,
+	"/schulkern.epochs.v1.EvaluationService/GetCompletionProgress":   moduleWriters,
+	"/schulkern.epochs.v1.EvaluationService/NotifyParents":           moduleWriters,
 }
 
 // offeringReaders is the row of reading one offering: UP-01 (guardian) and UP-03 (student) read

@@ -1,0 +1,141 @@
+// The messages of EvaluationService (PROTO-CONTRACTS §3, epochs.v1): what the school sets and what the coach does around the
+// completions of an epoch (slice 2F.10; REQ-CUST-ACAD-018; UJ-16.S52, S55, E45, UJ-15.S46, E32, UJ-17.S91, E91; boards SettingsSchool
+// and CoachPlans): the reminders of open completions as a setting of the school, how far the completions of a coachee's epoch are, and
+// *Eltern benachrichtigen*.
+syntax = "proto3";
+
+package schulkern.epochs.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/common/v1/types.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
+
+// The evaluation of an epoch beside the completion sheets of CompletionService. A call without a session is UNAUTHENTICATED
+// "no session"; every other role than the ones a method names is PERMISSION_DENIED "permission denied".
+service EvaluationService {
+  // The reminders of open completions as the school set them, or the defaults (three: 7 days after the closing week, 14 days after the
+  // first, 7 days before the next epoch). Every signed-in role reads them. Errors: UNAUTHENTICATED "no session".
+  rpc GetCompletionReminders(GetCompletionRemindersRequest) returns (GetCompletionRemindersResponse);
+  // Saves the reminders (the school admin; once per idempotency key): how many there are and their days. The jobs of every epoch are
+  // queued for the new days; a reminder that went out stays sent and none goes out for a day that has passed. A change is one audit
+  // row and a live event; nobody is told. Errors: INVALID_ARGUMENT "idempotency_key", "count" (outside 0 to 3), "first_days",
+  // "second_days" or "third_days" (outside 1 to 99, for a reminder the count holds).
+  rpc SaveCompletionReminders(SaveCompletionRemindersRequest) returns (SaveCompletionRemindersResponse);
+  // How far the completions of a student's epoch are and whether her guardians were told: for her coach, the coach's deputy during her
+  // period and the school admin. Errors: INVALID_ARGUMENT "student_id" or "epoch_id" for a malformed ID; NOT_FOUND "epoch";
+  // PERMISSION_DENIED "coachee" for another teacher.
+  rpc GetCompletionProgress(GetCompletionProgressRequest) returns (GetCompletionProgressResponse);
+  // *Eltern benachrichtigen*: tells the guardians with custody or academic view (never an information-only one) that the completions of
+  // the epoch are recorded, at most once per epoch (once per idempotency key). Errors: as GetCompletionProgress, and
+  // INVALID_ARGUMENT "idempotency_key"; FAILED_PRECONDITION "completions_open" while a module of the epoch has no status (or waits for
+  // the removal after *Bitte abmelden*) and "already_sent" once the guardians were told, by the coach or on the next epoch's first day.
+  rpc NotifyParents(NotifyParentsRequest) returns (NotifyParentsResponse);
+}
+
+// The reminders a teacher with open completions gets after an epoch.
+message CompletionReminders {
+  // How many reminders there are, 0 to 3; the first ones count.
+  int32 count = 1;
+  // The first reminder: days after the last day of the closing week, 1 to 99.
+  int32 first_days = 2;
+  // The second reminder: days after the first, 1 to 99.
+  int32 second_days = 3;
+  // The third reminder: days before the first day of the next epoch, 1 to 99.
+  int32 third_days = 4;
+}
+
+// Asks for the reminders of the school.
+message GetCompletionRemindersRequest {}
+
+// The reminders of the school.
+message GetCompletionRemindersResponse {
+  // The reminders that hold.
+  CompletionReminders reminders = 1;
+}
+
+// Asks to save the reminders of the school.
+message SaveCompletionRemindersRequest {
+  // UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.
+  string idempotency_key = 1;
+  // The reminders; the days of a reminder beyond the count are kept as they are saved and not checked.
+  CompletionReminders reminders = 2;
+}
+
+// The reminders after the call.
+message SaveCompletionRemindersResponse {
+  // The reminders that hold.
+  CompletionReminders reminders = 1;
+  // When they were saved.
+  google.protobuf.Timestamp saved_at = 2;
+}
+
+// The live event of a change of the reminders (scope school); no content.
+message CompletionRemindersChanged {}
+
+// How far the completions of one student's epoch are.
+message CompletionProgress {
+  // The ID of the student (UUID).
+  string student_id = 1;
+  // The ID of the epoch (UUID).
+  string epoch_id = 2;
+  // The number of the epoch in its school year.
+  int32 epoch_number = 3;
+  // The modules of the epoch that take a completion: her confirmed enrolments (trials and study time left out) and her approved self
+  // modules.
+  int32 modules = 4;
+  // Those without a status, or waiting for the removal after *Bitte abmelden*.
+  int32 open = 5;
+  // True from the first day of the closing week, or as soon as nothing is open: the coach's plan shows the card then.
+  bool due = 6;
+  // The day the guardians were told; unset while they were not.
+  schulkern.common.v1.LocalDate parents_notified_on = 7;
+  // The display name of the person who told them; empty when the server did on the next epoch's first day.
+  string parents_notified_by = 8;
+  // The number of the next epoch (also of the next school year), 0 while it is not saved.
+  int32 next_epoch_number = 9;
+  // The first day of the next epoch, when the server tells whoever was not told; unset while it is not saved.
+  schulkern.common.v1.LocalDate next_epoch_first_day = 10;
+  // The display names of the guardians *Eltern benachrichtigen* tells.
+  repeated string guardian_names = 11;
+  // True once the student and the coach were told.
+  bool completed_notified = 12;
+}
+
+// Asks how far the completions of a student's epoch are.
+message GetCompletionProgressRequest {
+  // The ID of the student (UUID).
+  string student_id = 1;
+  // The ID of the epoch (UUID).
+  string epoch_id = 2;
+}
+
+// How far the completions are.
+message GetCompletionProgressResponse {
+  // The progress.
+  CompletionProgress progress = 1;
+}
+
+// Asks to tell the guardians of a student.
+message NotifyParentsRequest {
+  // UUID that makes the command repeatable: a repeat with the same key returns the same result and tells nobody twice.
+  string idempotency_key = 1;
+  // The ID of the student (UUID).
+  string student_id = 2;
+  // The ID of the epoch (UUID).
+  string epoch_id = 3;
+}
+
+// The progress after the call.
+message NotifyParentsResponse {
+  // The progress, with who told the guardians and when.
+  CompletionProgress progress = 1;
+}
+
+// The live event when the notices of a student's epoch went out (scopes: the office and every teacher): IDs only.
+message CompletionProgressChanged {
+  // The ID of the student (UUID).
+  string student_id = 1;
+  // The ID of the epoch (UUID).
+  string epoch_id = 2;
+}

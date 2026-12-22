@@ -881,5 +881,10 @@
   "audit.coaching.max": "au plus {n} par semaine",
   "audit.coaching.noMax": "sans maximum",
   "audit.coaching.told": "parents informés",
-  "audit.coaching.childOnly": "seul l'enfant est informé"
+  "audit.coaching.childOnly": "seul l'enfant est informé",
+  "audit.reminders": "Rappels des validations en suspens : {after} (avant : {before})",
+  "audit.reminders.none": "aucun",
+  "audit.reminders.1": "{a} jours après la semaine de clôture",
+  "audit.reminders.2": "{b} jours plus tard",
+  "audit.reminders.3": "{c} jours avant l’époque suivante"
 }

@@ -2,7 +2,8 @@
 // S51, UJ-02.E9): the completion sheet of each participant of an offering with one of six statuses, a comment, the percents of the
 // tests and the assignments and any number of upgrades, recorded by the offering's teachers and the school admin as each value is
 // entered. A participant without a row is *Offen*. A late entry is normal: it needs no reason, and saving tells nobody; only
-// *Bitte abmelden* sends one notice to the student's coach (and her deputy).
+// *Bitte abmelden* sends one notice to the student's coach (and her deputy), and the entry that completes a student's epoch the one
+// notice of the epoch (package evaluation, slice 2F.10).
 package completions
 
 import (
@@ -27,6 +28,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -343,16 +345,16 @@ func (a saved) same(b saved) bool {
 
 // participant is one confirmed, non-trial participant of the offering with what is saved of her sheet.
 type participant struct {
-	enrolment string
-	goals     []string
-	current   *saved
+	enrolment, plan string
+	goals           []string
+	current         *saved
 }
 
 // participants reads the participants of the offering by student, with their saved sheets (nil for none).
 func participants(ctx context.Context, tx pgx.Tx, offering string) (map[string]participant, error) {
 	people := map[string]participant{}
 	found, err := tx.Query(ctx, `
-		SELECT pl.student_id::text, en.enrolment_id::text, coalesce(mc.status, ''), coalesce(mc.comment, ''), mc.tests_percent, mc.tasks_percent,
+		SELECT pl.student_id::text, en.enrolment_id::text, pl.plan_id::text, coalesce(mc.status, ''), coalesce(mc.comment, ''), mc.tests_percent, mc.tasks_percent,
 		       coalesce(mc.assessed_on::text, ''), mc.required_percent, `+upgradeCols+`, mc.goal_ratings, coalesce(en.individual_goals, m.learning_goals)
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
@@ -363,12 +365,12 @@ func participants(ctx context.Context, tx pgx.Tx, offering string) (map[string]p
 	}
 	defer found.Close()
 	for found.Next() {
-		var student, enrolment string
+		var student, enrolment, plan string
 		var cur saved
 		var goals []string
 		var tests, tasks, required *int16
 		sh := sheet{}
-		if err := found.Scan(&student, &enrolment, &sh.status, &cur.comment, &tests, &tasks, &cur.assessed, &required,
+		if err := found.Scan(&student, &enrolment, &plan, &sh.status, &cur.comment, &tests, &tasks, &cur.assessed, &required,
 			&sh.raw, &sh.has, &sh.retakeOn, &sh.retakePct, &cur.ratings, &goals); err != nil {
 			return nil, err
 		}
@@ -388,7 +390,7 @@ func participants(ctx context.Context, tx pgx.Tx, offering string) (map[string]p
 			v := int32(*required)
 			cur.required = &v
 		}
-		pt := participant{enrolment: enrolment, goals: goals}
+		pt := participant{enrolment: enrolment, plan: plan, goals: goals}
 		if cur.status != "" {
 			pt.current = &cur
 		}
@@ -471,14 +473,25 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('completions:' || $1))`, offering); err != nil {
 			return err
 		}
+		// The plans of the students first, in the order of their IDs (lock.go of plans): of two entries that complete a student's epoch
+		// at the same moment the second one sees the first (slice 2F.10), and no removal runs in between.
+		ids := make([]string, 0, len(entries))
+		for id := range seen {
+			ids = append(ids, id)
+		}
+		if _, err := tx.Exec(ctx, `
+			SELECT 1 FROM epoch_plans pl JOIN enrolments en ON en.plan_id = pl.plan_id
+			WHERE en.offering_id = $1::uuid AND pl.student_id = ANY($2::uuid[]) ORDER BY pl.plan_id FOR UPDATE OF pl`, offering, ids); err != nil {
+			return err
+		}
 		people, err := participants(ctx, tx, offering)
 		if err != nil {
 			return err
 		}
 		type change struct {
-			student, enrolment, was string
-			now                     saved
-			raw                     []byte
+			student, enrolment, plan, was string
+			now                           saved
+			raw                           []byte
 		}
 		var changes []change
 		for _, en := range entries {
@@ -540,7 +553,7 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 			if err != nil {
 				return err
 			}
-			c := change{student: student, enrolment: pt.enrolment, now: next, raw: raw}
+			c := change{student: student, enrolment: pt.enrolment, plan: pt.plan, now: next, raw: raw}
 			if pt.current != nil {
 				c.was = pt.current.status
 			}
@@ -575,6 +588,12 @@ func (s *Service) RecordCompletions(ctx context.Context, req *epochsv1.RecordCom
 				if err := s.askRemoval(ctx, tx, batch, p, now, c.student, offering, f.title, c.now.comment); err != nil {
 					return err
 				}
+			}
+		}
+		// An entry that completes the epoch of a student tells her and her coach once (slice 2F.10); a single entry tells nobody.
+		for _, c := range changes {
+			if err := evaluation.Settle(ctx, tx, batch, now, c.plan); err != nil {
+				return err
 			}
 		}
 		if err := batch.Close(ctx, tx); err != nil {

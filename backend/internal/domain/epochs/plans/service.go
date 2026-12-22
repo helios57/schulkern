@@ -32,6 +32,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/kinds"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
@@ -1367,6 +1368,10 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 	}
 	if state == Confirmed && !trial {
 		if err := s.promoteBy(ctx, tx, now, p.UserID, offeringID); err != nil {
+			return err
+		}
+		// The removal of the last open module completes the epoch's completions (slice 2F.10; REQ-CUST-ACAD-018).
+		if err := evaluation.SettleAlone(ctx, tx, p.UserID, now, planID); err != nil {
 			return err
 		}
 	}

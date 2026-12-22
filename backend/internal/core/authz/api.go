@@ -126,6 +126,8 @@ var reads = map[string]bool{
 	"/schulkern.epochs.v1.ReflectionCatalogService/GetReflectionCatalog": true,
 	"/schulkern.epochs.v1.CompletionService/GetMyGoal":                   true,
 	"/schulkern.epochs.v1.CompletionService/GetTimeLog":                  true,
+	"/schulkern.epochs.v1.EvaluationService/GetCompletionReminders":    true,
+	"/schulkern.epochs.v1.EvaluationService/GetCompletionProgress":     true,
 }
 
 // ReadOnlyRPC reports whether the RPC only reads.

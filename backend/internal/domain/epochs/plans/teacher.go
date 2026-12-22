@@ -169,7 +169,7 @@ func (t *TeacherService) GetTeacherWeek(ctx context.Context, req *epochsv1.GetTe
 }
 
 // completionsToRecord lists the offerings the caller teaches whose closing week has begun and that still have confirmed
-// participants without a completion (slice 2F.2; UJ-16.S11), the oldest epoch first.
+// participants without a completion (slice 2F.2; UJ-16.S11), the oldest epoch first; study time has no sheet (slice 2F.10).
 func completionsToRecord(ctx context.Context, db catalog.DB, teacher string, now time.Time) ([]*epochsv1.CompletionToRecord, error) {
 	rows, err := db.Query(ctx, `
 		SELECT o.offering_id::text, m.title || coalesce(' · ' || o.group_label, ''), count(*)
@@ -177,7 +177,7 @@ func completionsToRecord(ctx context.Context, db catalog.DB, teacher string, now
 		JOIN module_offering_teachers t ON t.offering_id = o.offering_id AND t.user_id = $1::uuid
 		JOIN enrolments en ON en.offering_id = o.offering_id AND en.status = 'CONFIRMED' AND NOT en.trial
 		LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
-		WHERE o.status = 'RELEASED' AND lower(e.closing_week) <= $2::date AND mc.enrolment_id IS NULL
+		WHERE o.status = 'RELEASED' AND m.kind <> 'STUDY_TIME' AND lower(e.closing_week) <= $2::date AND mc.enrolment_id IS NULL
 		GROUP BY o.offering_id, m.title, o.group_label, e.number
 		ORDER BY e.number, m.title, coalesce(o.group_label, ''), o.offering_id`, teacher, catalog.Day(now).Format(time.DateOnly))
 	if err != nil {

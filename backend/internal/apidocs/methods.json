@@ -10578,7 +10578,7 @@
    "path": "/api/v1/schulkern.epochs.v1.CompletionService/RecordSelfModuleCompletion",
    "feature": "epochs",
    "summary": "Records or changes the completion of an approved self module (once per idempotency key): the status and a comment.",
-   "description": "Records or changes the completion of an approved self module (once per idempotency key): the status and a comment. Shown as recorded by the caller; the student, her guardians and her coach (never the caller) are told in the same transaction and follow live. An entry equal to the saved completion changes nothing and tells nobody. Errors: PERMISSION_DENIED \"self_module\" for a teacher who is neither the student's coach nor the school admin, and \"permission denied\" for every other role; NOT_FOUND \"self_module\"; INVALID_ARGUMENT \"idempotency_key\", \"self_module_id\", \"status\" (neither COMPLETED nor NOT_COMPLETED) or \"comment\" (more than 500 characters after trimming spaces).",
+   "description": "Records or changes the completion of an approved self module (once per idempotency key): the status and a comment. Shown as recorded by the caller; the entry tells nobody and the screens follow live, and the entry that completes the student's epoch sends the one notice of the epoch. An entry equal to the saved completion changes nothing. Errors: PERMISSION_DENIED \"self_module\" for a teacher who is neither the student's coach nor the school admin, and \"permission denied\" for every other role; NOT_FOUND \"self_module\"; INVALID_ARGUMENT \"idempotency_key\", \"self_module_id\", \"status\" (neither COMPLETED nor NOT_COMPLETED) or \"comment\" (more than 500 characters after trimming spaces).",
    "command": true,
    "template": true,
    "notes": [],
@@ -12499,6 +12499,301 @@
     "epochId": "\u003cid from a List... answer\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"epochId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder"
+  },
+  {
+   "service": "EvaluationService",
+   "package": "schulkern.epochs.v1",
+   "name": "GetCompletionProgress",
+   "path": "/api/v1/schulkern.epochs.v1.EvaluationService/GetCompletionProgress",
+   "feature": "epochs",
+   "summary": "How far the completions of a student's epoch are and whether her guardians were told: for her coach, the coach's deputy during her period and the school admin.",
+   "description": "How far the completions of a student's epoch are and whether her guardians were told: for her coach, the coach's deputy during her period and the school admin. Errors: INVALID_ARGUMENT \"student_id\" or \"epoch_id\" for a malformed ID; NOT_FOUND \"epoch\"; PERMISSION_DENIED \"coachee\" for another teacher.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.coach.plans",
+    "row": "Confirm an epoch plan, send it back, set the target band",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "student_id",
+    "epoch_id",
+    "epoch",
+    "coachee"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetCompletionProgressRequest",
+    "fullName": "schulkern.epochs.v1.GetCompletionProgressRequest",
+    "description": "Asks how far the completions of a student's epoch are.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The ID of the student (UUID)."
+     },
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "The ID of the epoch (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetCompletionProgressResponse",
+    "fullName": "schulkern.epochs.v1.GetCompletionProgressResponse",
+    "description": "How far the completions are.",
+    "fields": [
+     {
+      "name": "progress",
+      "json": "progress",
+      "type": "CompletionProgress",
+      "description": "The progress."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "epochId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"epochId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/GetCompletionProgress"
+  },
+  {
+   "service": "EvaluationService",
+   "package": "schulkern.epochs.v1",
+   "name": "GetCompletionReminders",
+   "path": "/api/v1/schulkern.epochs.v1.EvaluationService/GetCompletionReminders",
+   "feature": "epochs",
+   "summary": "The reminders of open completions as the school set them, or the defaults (three: 7 days after the closing week, 14 days after the first, 7 days before the next epoch).",
+   "description": "The reminders of open completions as the school set them, or the defaults (three: 7 days after the closing week, 14 days after the first, 7 days before the next epoch). Every signed-in role reads them. Errors: UNAUTHENTICATED \"no session\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.read",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SECRETARY",
+     "KITCHEN_STAFF",
+     "CARE_STAFF",
+     "BUS_DRIVER",
+     "FINANCE_ADMIN",
+     "SCHOOL_ADMIN",
+     "DPO_AUDITOR"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "UNAUTHENTICATED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetCompletionRemindersRequest",
+    "fullName": "schulkern.epochs.v1.GetCompletionRemindersRequest",
+    "description": "Asks for the reminders of the school.",
+    "fields": []
+   },
+   "response": {
+    "name": "GetCompletionRemindersResponse",
+    "fullName": "schulkern.epochs.v1.GetCompletionRemindersResponse",
+    "description": "The reminders of the school.",
+    "fields": [
+     {
+      "name": "reminders",
+      "json": "reminders",
+      "type": "CompletionReminders",
+      "description": "The reminders that hold."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/GetCompletionReminders"
+  },
+  {
+   "service": "EvaluationService",
+   "package": "schulkern.epochs.v1",
+   "name": "NotifyParents",
+   "path": "/api/v1/schulkern.epochs.v1.EvaluationService/NotifyParents",
+   "feature": "epochs",
+   "summary": "*Eltern benachrichtigen*: tells the guardians with custody or academic view (never an information-only one) that the completions of the epoch are recorded, at most once per epoch (once per idempotency key).",
+   "description": "*Eltern benachrichtigen*: tells the guardians with custody or academic view (never an information-only one) that the completions of the epoch are recorded, at most once per epoch (once per idempotency key). Errors: as GetCompletionProgress, and INVALID_ARGUMENT \"idempotency_key\"; FAILED_PRECONDITION \"completions_open\" while a module of the epoch has no status (or waits for the removal after *Bitte abmelden*) and \"already_sent\" once the guardians were told, by the coach or on the next epoch's first day.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.coach.plans",
+    "row": "Confirm an epoch plan, send it back, set the target band",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "completions_open",
+    "already_sent"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "NotifyParentsRequest",
+    "fullName": "schulkern.epochs.v1.NotifyParentsRequest",
+    "description": "Asks to tell the guardians of a student.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and tells nobody twice."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "The ID of the student (UUID)."
+     },
+     {
+      "name": "epoch_id",
+      "json": "epochId",
+      "type": "string",
+      "description": "The ID of the epoch (UUID)."
+     }
+    ]
+   },
+   "response": {
+    "name": "NotifyParentsResponse",
+    "fullName": "schulkern.epochs.v1.NotifyParentsResponse",
+    "description": "The progress after the call.",
+    "fields": [
+     {
+      "name": "progress",
+      "json": "progress",
+      "type": "CompletionProgress",
+      "description": "The progress, with who told the guardians and when."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "epochId": "\u003cid from a List... answer\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"epochId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/NotifyParents"
+  },
+  {
+   "service": "EvaluationService",
+   "package": "schulkern.epochs.v1",
+   "name": "SaveCompletionReminders",
+   "path": "/api/v1/schulkern.epochs.v1.EvaluationService/SaveCompletionReminders",
+   "feature": "epochs",
+   "summary": "Saves the reminders (the school admin; once per idempotency key): how many there are and their days.",
+   "description": "Saves the reminders (the school admin; once per idempotency key): how many there are and their days. The jobs of every epoch are queued for the new days; a reminder that went out stays sent and none goes out for a day that has passed. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\", \"count\" (outside 0 to 3), \"first_days\", \"second_days\" or \"third_days\" (outside 1 to 99, for a reminder the count holds).",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "idempotency_key",
+    "count",
+    "first_days",
+    "second_days",
+    "third_days"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveCompletionRemindersRequest",
+    "fullName": "schulkern.epochs.v1.SaveCompletionRemindersRequest",
+    "description": "Asks to save the reminders of the school.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice."
+     },
+     {
+      "name": "reminders",
+      "json": "reminders",
+      "type": "CompletionReminders",
+      "description": "The reminders; the days of a reminder beyond the count are kept as they are saved and not checked."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveCompletionRemindersResponse",
+    "fullName": "schulkern.epochs.v1.SaveCompletionRemindersResponse",
+    "description": "The reminders after the call.",
+    "fields": [
+     {
+      "name": "reminders",
+      "json": "reminders",
+      "type": "CompletionReminders",
+      "description": "The reminders that hold."
+     },
+     {
+      "name": "saved_at",
+      "json": "savedAt",
+      "type": "timestamp",
+      "description": "When they were saved."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "reminders": {
+     "count": "\u003cnumber\u003e",
+     "firstDays": "\u003cnumber\u003e",
+     "secondDays": "\u003cnumber\u003e",
+     "thirdDays": "\u003cnumber\u003e"
+    }
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"reminders\":{\"count\":\"\u003cnumber\u003e\",\"firstDays\":\"\u003cnumber\u003e\",\"secondDays\":\"\u003cnumber\u003e\",\"thirdDays\":\"\u003cnumber\u003e\"}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/SaveCompletionReminders"
   },
   {
    "service": "ExportService",

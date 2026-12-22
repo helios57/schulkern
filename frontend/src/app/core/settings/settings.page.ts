@@ -266,6 +266,8 @@ export class SettingsPage {
   protected readonly bandsPanel = signal<Type<unknown> | null>(null);
   /** *Reflexion*, a part of the feature epochs too (slice 2F.11; UJ-17.S94). */
   protected readonly reflectionPanel = signal<Type<unknown> | null>(null);
+  /** *Erinnerungen an offene Abschlüsse*, the same (slice 2F.10; UJ-17.S91). */
+  protected readonly remindersPanel = signal<Type<unknown> | null>(null);
 
   protected readonly calendarCheck = computed(() => checkCalendar(this.calendar()));
   protected readonly calendarErrors = computed<CalendarErrors>(() => this.calendarCheck().errors);
@@ -282,6 +284,9 @@ export class SettingsPage {
         );
         void import('../../features/epochs/office/reflection-panel').then((m) =>
           this.reflectionPanel.set(m.ReflectionPanel),
+        );
+        void import('../../features/epochs/office/completion-reminders-panel').then((m) =>
+          this.remindersPanel.set(m.CompletionRemindersPanel),
         );
       }
     });

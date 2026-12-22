@@ -54,7 +54,7 @@ export class MyCompletionsPage {
   protected readonly data = signal<GetMyCompletionsResponse | undefined>(undefined);
   protected readonly failed = signal(false);
   /** The epoch the person picked (its number); 0 for the latest that has started. */
-  private readonly picked = signal(0);
+  private readonly picked = signal(Number(inject(ActivatedRoute).snapshot.queryParamMap.get('epoch') ?? 0));
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
 
   protected readonly epochs = computed(() => this.data()?.epochs ?? []);
@@ -113,6 +113,24 @@ export class MyCompletionsPage {
           to: date(e.dates?.lastDay, true),
         })
       : '';
+  });
+  /** What is open in the epoch (slice 2F.10): all recorded, or how many are open and when the notice comes; empty without a module. */
+  protected readonly standing = computed(() => {
+    const e = this.current();
+    if (!e || e.withSheet === 0) return undefined;
+    const first = this.child()?.firstName;
+    const n = e.epoch?.number ?? 0;
+    if (e.open === 0)
+      return {
+        open: false,
+        title: '',
+        text: first ? this.i18n.t('plan.cp.all.child', { first, n }) : this.i18n.t('plan.cp.all.own', { n }),
+      };
+    return {
+      open: true,
+      title: this.i18n.t(e.open === 1 ? 'plan.cp.some.one' : 'plan.cp.some', { n: e.open }),
+      text: this.i18n.t(first ? 'plan.cp.some.child' : 'plan.cp.some.own'),
+    };
   });
   /** The module whose sheet is open (its enrolment or self module ID); empty for none. */
   private readonly opened = signal('');
@@ -186,6 +204,7 @@ export class MyCompletionsPage {
       tone: stateTone(r.status),
       done: countsAsDone(r.status),
       not: r.status === CompletionStatus.COMPLETION_STATUS_NOT_COMPLETED,
+      open: !r.noSheet && r.status === CompletionStatus.COMPLETION_STATUS_UNSPECIFIED,
       percent: percentText(r.testsPercent, r.assignmentsPercent),
       comment: r.comment || '–',
     })),

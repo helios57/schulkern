@@ -881,5 +881,10 @@
   "audit.coaching.max": "al massimo {n} per settimana",
   "audit.coaching.noMax": "senza massimo",
   "audit.coaching.told": "genitori informati",
-  "audit.coaching.childOnly": "informato solo il bambino"
+  "audit.coaching.childOnly": "informato solo il bambino",
+  "audit.reminders": "Promemoria delle conclusioni aperte: {after} (prima {before})",
+  "audit.reminders.none": "nessuno",
+  "audit.reminders.1": "{a} giorni dopo la settimana di chiusura",
+  "audit.reminders.2": "{b} giorni dopo",
+  "audit.reminders.3": "{c} giorni prima della prossima epoca"
 }

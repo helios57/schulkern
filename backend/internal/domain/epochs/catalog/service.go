@@ -270,6 +270,10 @@ func (s *Service) SaveEpoch(ctx context.Context, req *epochsv1.SaveEpochRequest)
 		if err := ScheduleReminders(ctx, tx, now, after.ID, after.Dates); err != nil {
 			return err
 		}
+		// The reminders and the notice after this epoch and after the one before it, whose days follow this one's first day (slice 2F.10).
+		if err := ScheduleCompletionJobs(ctx, tx, now); err != nil {
+			return err
+		}
 		was, is := "", auditJSON(after)
 		if req.GetId() != "" {
 			was = auditJSON(before)

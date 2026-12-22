@@ -114,7 +114,7 @@ a{color:inherit}
               </td>
               <td data-label="Tests · Aufträge" class="sk-num" style="white-space: nowrap">{{r.percent}}</td>
               <td data-label="Rückmeldung"><span style="flex: 1; min-width: 0; text-align: left">{{r.comment}}</span></td>
-              <td><sc-if value="{{r.done}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn sk-btn--ghost" aria-pressed="{{r.on}}" aria-label="{{r.openLabel}}" onClick="{{r.show}}" style="padding: 0 8px">Ansehen</button></sc-if><sc-if value="{{r.open}}" hint-placeholder-val="{{ false }}"><span class="sk-muted">noch kein Blatt</span></sc-if></td>
+              <td><button type="button" class="sk-btn sk-btn--ghost" aria-pressed="{{r.on}}" aria-label="{{r.openLabel}}" onClick="{{r.show}}" style="padding: 0 8px">Ansehen</button></td>
             </tr>
           </sc-for>
         </tbody>
@@ -250,7 +250,7 @@ class Component extends DCLogic {
       'Französisch B1': { date: '15.12.2026', need: 60, first: 55, d2: '17.12.2026', p2: 65 }
     };
     const sheetOf = (r) => Object.assign({ date: st.epoch === 'e1' ? '06.10.2026' : '15.12.2026', need: 60, goals: [] }, sheets[r[0]] || {});
-    const cur = kid[st.epoch].find((r) => r[0] === st.sheet && r[7] !== 'open') || null;
+    const cur = kid[st.epoch].find((r) => r[0] === st.sheet) || null;
     const cs = cur ? sheetOf(cur) : null;
     const label = (r) => (r[7] === 'upgrade' ? 'Abgeschlossen mit Upgrade' : (r[7] === 'attended' ? 'Besucht' : 'Abgeschlossen'));
     const rows = kid[st.epoch].map((r) => ({
@@ -265,7 +265,7 @@ class Component extends DCLogic {
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1980px',
-      hasSheet: !!cur, sheetTitle: cur ? cur[0] : '', sheetOk: !!cur && cur[3], sheetNot: !!cur && !cur[3] && cur[7] !== 'missing', sheetWarn: !!cur && cur[7] === 'missing',
+      hasSheet: !!cur, sheetTitle: cur ? cur[0] : '', sheetOk: !!cur && cur[3], sheetNot: !!cur && !cur[3] && cur[7] !== 'missing' && cur[7] !== 'open', sheetWarn: !!cur && cur[7] === 'missing',
       sheetOkLabel: cur ? label(cur) : '',
       sheetRows: cur ? [
         { k: 'Lehrperson', v: cur[1] },

@@ -9,7 +9,7 @@ import type { CoachWorld } from './coach';
 import type { Server } from './harness';
 import { AFTER_DRAW } from './exports';
 import { NORA_PICKS } from './planner';
-import { rawRpc } from './rpc';
+import { type RawRpc, rawRpc } from './rpc';
 import { moveWindow } from './warnings';
 
 /**
@@ -59,6 +59,18 @@ export function entry(
   };
 }
 
+/** Records the entries of an offering through an open raw client. */
+async function recordWith(rpc: RawRpc, offeringId: string, entries: CompletionEntry[]): Promise<void> {
+  const answer = await firstValueFrom(
+    rpc.transport.request(completions, completions.methods.recordCompletions, {
+      idempotencyKey: crypto.randomUUID(),
+      offeringId,
+      entries,
+    }),
+  );
+  if (answer.errors.length > 0) throw new Error(`recording: ${JSON.stringify(answer.errors)}`);
+}
+
 /** The person of the page (the school admin records for any offering) records the entries of an offering. */
 export async function record(
   page: Page,
@@ -68,14 +80,7 @@ export async function record(
 ): Promise<void> {
   const rpc = await rawRpc(page.request, server.url);
   try {
-    const answer = await firstValueFrom(
-      rpc.transport.request(completions, completions.methods.recordCompletions, {
-        idempotencyKey: crypto.randomUUID(),
-        offeringId,
-        entries,
-      }),
-    );
-    if (answer.errors.length > 0) throw new Error(`recording: ${JSON.stringify(answer.errors)}`);
+    await recordWith(rpc, offeringId, entries);
   } finally {
     rpc.close();
   }
@@ -149,16 +154,26 @@ export async function recordAllBut(
   missing: string,
   selfModuleId: string,
 ): Promise<void> {
-  for (const key of NORA_PICKS) {
-    if (key === missing) continue;
-    const not = key === 'recht';
-    await record(w.office, server, w.world.offerings[key]!, [
-      entry(w.studentIds.nora, not ? NOT_DONE : DONE, {
-        comment: not ? 'Drei Aufträge fehlen, der Abschlusstest liegt unter dem Ziel.' : '',
-        testsPercent: not ? 45 : undefined,
-        assignmentsPercent: not ? 60 : undefined,
-      }),
-    ]);
+  // One client for the twelve entries, four at a time: a socket per entry costs seconds.
+  const rpc = await rawRpc(w.office.request, server.url);
+  try {
+    const keys = NORA_PICKS.filter((key) => key !== missing);
+    for (let i = 0; i < keys.length; i += 4) {
+      await Promise.all(
+        keys.slice(i, i + 4).map((key) => {
+          const not = key === 'recht';
+          return recordWith(rpc, w.world.offerings[key]!, [
+            entry(w.studentIds.nora, not ? NOT_DONE : DONE, {
+              comment: not ? 'Drei Aufträge fehlen, der Abschlusstest liegt unter dem Ziel.' : '',
+              testsPercent: not ? 45 : undefined,
+              assignmentsPercent: not ? 60 : undefined,
+            }),
+          ]);
+        }),
+      );
+    }
+  } finally {
+    rpc.close();
   }
   await recordSelf(w.lukas, server, selfModuleId, DONE, 'Die Station läuft, die Messreihe ist vollständig.');
 }
