@@ -88,6 +88,12 @@ sk-icon {
   text-align: center;
 }
 
+/* the view of a person with several roles, under the school's name */
+.sk-brand-view {
+  display: block;
+  font-weight: 500;
+}
+
 /* a group inside a sign-in card: heading, text and its buttons */
 .sk-auth-group {
   display: flex;

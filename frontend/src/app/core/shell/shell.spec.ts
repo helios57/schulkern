@@ -34,7 +34,15 @@ const mirjam: WhoAmIResponse = {
 describe('Shell', () => {
   async function render(roles: Role[]) {
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ path: 'login', children: [] }]), provideNgGoRpc(), SessionStore, NotificationStore],
+      providers: [
+        provideRouter([
+          { path: 'login', children: [] },
+          { path: 'overview', children: [] },
+        ]),
+        provideNgGoRpc(),
+        SessionStore,
+        NotificationStore,
+      ],
     });
     const i18n = TestBed.inject(I18n);
     await i18n.use('de-CH');
@@ -198,12 +206,16 @@ describe('Shell', () => {
     const teacher = at(`shell.account.role-${Role.ROLE_TEACHER}`)!;
     const admin = at(`shell.account.role-${Role.ROLE_SCHOOL_ADMIN}`)!;
     expect(teacher.getAttribute('aria-current')).toBe('true');
+    // The header names the view under the school's name.
+    expect(at('shell.brand.view')!.textContent!.trim()).toBe('Ansicht: Lehrperson');
     expect(admin.getAttribute('aria-current')).toBeNull();
     expect(admin.textContent!.trim()).toBe('Schulleitung');
 
     admin.click();
     await fixture.whenStable();
     expect(store.view()).toBe(Role.ROLE_SCHOOL_ADMIN);
+    expect(TestBed.inject(Router).url).toBe('/overview');
+    expect(at('shell.brand.view')!.textContent!.trim()).toBe('Ansicht: Schulleitung');
     expect(at('shell.account.role')!.textContent).toBe('Schulleitung');
     expect(at(`shell.account.role-${Role.ROLE_SCHOOL_ADMIN}`)!.getAttribute('aria-current')).toBe('true');
     // The school admin's view has the settings: "Einstellungen" on wide screens, "Schule" on phones.

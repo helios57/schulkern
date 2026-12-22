@@ -55,7 +55,7 @@ export class SessionStore {
   readonly features = computed(() => this.me()?.features ?? []);
   readonly view = computed(() => {
     const chosen = this.chosen();
-    return chosen !== null && this.roles().includes(chosen) ? chosen : (this.roles()[0] ?? Role.ROLE_UNSPECIFIED);
+    return chosen !== null && this.roles().includes(chosen) ? chosen : firstView(this.roles());
   });
   readonly name = computed(() => {
     const me = this.me();
@@ -117,9 +117,13 @@ export class SessionStore {
     });
   }
 
-  /** Switches to the view of another of the person's roles. */
+  /**
+   * Switches to the view of another of the person's roles: which menus and pages this tab shows, never what the server
+   * allows. The tab keeps it over a reload.
+   */
   choose(role: Role): void {
     this.chosen.set(role);
+    keepView(this.me()?.userId ?? '', role);
   }
 
   /** Asks WhoAmI again and takes the appearance it reports, if newer than the one held. */
@@ -181,6 +185,7 @@ export class SessionStore {
     this.appearance.release();
     await this.appearance.adopt(fromWire(me.appearance, me.locale), me.appearanceVersion);
     setOwnGradeLabels(me.gradeLabels);
+    this.chosen.set(keptView(me.userId));
     this.me.set(me);
     return true;
   }
@@ -195,5 +200,30 @@ export class SessionStore {
       console.warn('WhoAmI did not answer', error);
       return null;
     }
+  }
+}
+
+/** The view a person starts in: her work at the school first, then her own children or her own plan. */
+export function firstView(roles: readonly Role[]): Role {
+  return roles.find((r) => r !== Role.ROLE_GUARDIAN && r !== Role.ROLE_STUDENT_OS) ?? roles[0] ?? Role.ROLE_UNSPECIFIED;
+}
+
+/** Where a tab keeps the view its person chose, by her account: another person on this device starts in her own. */
+const VIEW_KEY = 'schulkern.view';
+
+function keepView(userId: string, role: Role): void {
+  try {
+    sessionStorage.setItem(VIEW_KEY, `${userId}:${role}`);
+  } catch {
+    // Without storage the view lasts until the page is loaded again.
+  }
+}
+
+function keptView(userId: string): Role | null {
+  try {
+    const [who, role] = (sessionStorage.getItem(VIEW_KEY) ?? '').split(':');
+    return who === userId && role ? (Number(role) as Role) : null;
+  } catch {
+    return null;
   }
 }

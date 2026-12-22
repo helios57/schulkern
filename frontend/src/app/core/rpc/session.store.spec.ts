@@ -54,12 +54,16 @@ describe('SessionStore', () => {
 
     store.me.set({ ...mirjam, roles: [Role.ROLE_GUARDIAN, Role.ROLE_TEACHER] });
     expect(store.name()).toBe('Mirjam Keller');
-    expect(store.view()).toBe(Role.ROLE_GUARDIAN);
-    store.choose(Role.ROLE_TEACHER);
+    // She starts in her work at the school, not as a guardian (UJ-11.S5).
     expect(store.view()).toBe(Role.ROLE_TEACHER);
-    // The roles changed (signed in again): a view the person no longer has falls back to the first.
-    store.me.set({ ...mirjam, roles: [Role.ROLE_GUARDIAN] });
+    store.choose(Role.ROLE_GUARDIAN);
     expect(store.view()).toBe(Role.ROLE_GUARDIAN);
+    // The roles changed (signed in again): a view the person no longer has falls back to the first.
+    store.me.set({ ...mirjam, roles: [Role.ROLE_TEACHER] });
+    expect(store.view()).toBe(Role.ROLE_TEACHER);
+    // The tab keeps the choice for her account alone.
+    expect(sessionStorage.getItem('schulkern.view')).toBe(`${mirjam.userId}:${Role.ROLE_GUARDIAN}`);
+    sessionStorage.removeItem('schulkern.view');
     expect(store.connection.isConnected()).toBe(false);
   });
 

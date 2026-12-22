@@ -165,10 +165,15 @@ test.describe('UJ-11 the exit of a staff member', () => {
     await page.getByTestId('people.exit.save').click();
     await expect(page.getByTestId('people.exit.planned')).toBeVisible();
     const rpc = await rawRpc(his.request, server.url);
-    await server.clock.set(END_OF_DAY);
-    await server.quiesce();
-    await server.clock.set('2026-10-10T00:00:05+02:00');
     try {
+      // His own connection is open and answered when the day ends.
+      const me = await firstValueFrom(
+        rpc.transport.request(SessionServiceDefinition, SessionServiceDefinition.methods.whoAmI, {}),
+      );
+      expect(me.email).toBe(lukas.email);
+      await server.clock.set(END_OF_DAY);
+      await server.quiesce();
+      await server.clock.set('2026-10-10T00:00:05+02:00');
       const refused = await firstValueFrom(
         rpc.transport.request(SessionServiceDefinition, SessionServiceDefinition.methods.whoAmI, {}),
       ).then(

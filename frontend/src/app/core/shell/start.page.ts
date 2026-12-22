@@ -24,8 +24,8 @@ export class StartPage {
   protected readonly i18n = inject(I18n);
   protected readonly school = inject(School);
   protected readonly session = inject(SessionStore);
-  /** A guardian sees her children (in the guardian's view or with that role among others). */
-  protected readonly guardian = computed(() => this.session.roles().includes(Role.ROLE_GUARDIAN));
+  /** A guardian sees her children; with several roles in the guardian's view only (UJ-11.S5). */
+  protected readonly guardian = computed(() => this.session.view() === Role.ROLE_GUARDIAN);
   protected readonly today = computed(() => {
     const today = this.session.me()?.today;
     return today ? longDate(today, this.i18n.locale()) : '';

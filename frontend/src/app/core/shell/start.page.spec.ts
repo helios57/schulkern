@@ -51,4 +51,19 @@ describe('StartPage', () => {
     expect(text('shell.start.title')).toBe('Bonjour Mirjam Keller');
     expect(text('shell.start.today')).toContain('janvier 2027');
   });
+
+  it('shows the children of a teacher who is a guardian too only in her view as a guardian', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideNgGoRpc(), SessionStore] });
+    const store = TestBed.inject(SessionStore);
+    store.me.set({ ...mirjam, roles: [Role.ROLE_GUARDIAN, Role.ROLE_TEACHER] });
+    const fixture = TestBed.createComponent(StartPage);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('[data-e2e="shell.start.card"]')).not.toBeNull();
+    expect(el.querySelector('sk-my-children')).toBeNull();
+    store.choose(Role.ROLE_GUARDIAN);
+    await fixture.whenStable();
+    expect(el.querySelector('sk-my-children')).not.toBeNull();
+    sessionStorage.removeItem('schulkern.view');
+  });
 });
