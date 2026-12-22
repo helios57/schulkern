@@ -99,6 +99,7 @@ func kindOf(name string) accountv1.CalendarKind {
 type scope struct {
 	ok       bool
 	student  string
+	left     bool // the student has left the school: no link shows anything (hasLeft)
 	children []child
 }
 
@@ -111,7 +112,11 @@ func (s *Service) scopeOf(ctx context.Context, today time.Time, userID string, r
 		if errors.Is(err, pgx.ErrNoRows) {
 			return scope{}, nil
 		}
-		return scope{ok: err == nil, student: id}, err
+		if err != nil {
+			return scope{}, err
+		}
+		left, err := s.hasLeft(ctx, today, id)
+		return scope{ok: err == nil, student: id, left: left}, err
 	case accountv1.CalendarKind_CALENDAR_KIND_FAMILY:
 		rel, err := people.Relations(ctx, s.pool, today, userID)
 		if err != nil {
@@ -223,7 +228,7 @@ func (s *Service) have(ctx context.Context, kind accountv1.CalendarKind) (sessio
 
 // feedProto is the wire form of a calendar of the caller.
 func feedProto(kind accountv1.CalendarKind, sc scope, since *time.Time) *accountv1.CalendarFeed {
-	out := &accountv1.CalendarFeed{Kind: kind, Active: since != nil}
+	out := &accountv1.CalendarFeed{Kind: kind, Active: since != nil, Left: sc.left}
 	if since != nil {
 		out.Since = timestamppb.New(*since)
 	}
@@ -338,6 +343,9 @@ func (s *Service) CreateCalendarFeed(ctx context.Context, req *accountv1.CreateC
 	if err != nil {
 		return nil, s.internal("making a secret")
 	}
+	if sc.left {
+		return nil, status.Error(codes.FailedPrecondition, "left")
+	}
 	now := s.clock.Now()
 	tag, err := s.pool.Exec(ctx, `
 		INSERT INTO ical_feeds (user_id, kind, token_hash, created_at) VALUES ($1::uuid, $2, $3, $4)
@@ -406,11 +414,10 @@ func (s *Service) Fetch(ctx context.Context, file string) (body []byte, found bo
 	sc := scope{ok: true, student: studentID} // a student without an account
 	if userID != "" {
 		sc, err = s.scopeOf(ctx, day(now), userID, authz.Role(roles), kind)
+	} else {
+		sc.left, err = s.hasLeft(ctx, day(now), studentID)
 	}
-	if err == nil && sc.ok && kind == accountv1.CalendarKind_CALENDAR_KIND_STUDENT {
-		sc.ok, err = s.enrolled(ctx, day(now), sc.student)
-	}
-	if err != nil || !sc.ok {
+	if err != nil || !sc.ok || sc.left {
 		return nil, false, err
 	}
 	data, _, err := s.render(ctx, now, userID, kind, sc)
@@ -420,13 +427,26 @@ func (s *Service) Fetch(ctx context.Context, file string) (body []byte, found bo
 	return data, true, nil
 }
 
-// enrolled reports whether a student has a current or coming enrolment: the link of one who left is dead, and in the summer
-// that of one who stays works.
-func (s *Service) enrolled(ctx context.Context, today time.Time, student string) (ok bool, err error) {
+// lastSchoolDay is today, or between two school years the last day of the one that is over. Whoever was enrolled then has not
+// left: in the summer nobody is enrolled, and an empty calendar is the right answer to a phone that asks for hers.
+func lastSchoolDay(ctx context.Context, db people.Querier, today time.Time) (d time.Time, err error) {
+	err = db.QueryRow(ctx, `
+		SELECT coalesce((SELECT max(upper(period)) - 1 FROM academic_years
+		                 WHERE upper(period) <= $1::date AND NOT EXISTS (SELECT 1 FROM academic_years WHERE period @> $1::date)), $1::date)`,
+		today.Format(time.DateOnly)).Scan(&d)
+	return d, err
+}
+
+// hasLeft reports whether a student has left the school: no enrolment on the last school day and none to come.
+func (s *Service) hasLeft(ctx context.Context, today time.Time, student string) (left bool, err error) {
+	from, err := lastSchoolDay(ctx, s.pool, today)
+	if err != nil {
+		return false, err
+	}
 	err = s.pool.QueryRow(ctx, `
-		SELECT EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND NOT active_period << daterange($2::date, NULL))`,
-		student, today.Format(time.DateOnly)).Scan(&ok)
-	return ok, err
+		SELECT NOT EXISTS (SELECT 1 FROM student_enrollments WHERE student_id = $1::uuid AND NOT active_period << daterange($2::date, NULL))`,
+		student, from.Format(time.DateOnly)).Scan(&left)
+	return left, err
 }
 
 // validToken reports whether the text has the alphabet of a secret, so a made-up path never reaches the database.

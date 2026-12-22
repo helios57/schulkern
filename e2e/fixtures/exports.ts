@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { type Download, type Page, expect } from '@playwright/test';
 import { firstValueFrom } from 'rxjs';
 import { MasterDataServiceDefinition } from '../../frontend/src/gen/schulkern/core/v1/people';
@@ -177,9 +178,23 @@ export function csvRows(file: Buffer): string[][] {
     .map((l) => l.split(','));
 }
 
+/** A PDF of the in-house writer as text (latin1), its compressed pages written out. */
+export function pdfText(file: Buffer): string {
+  const text = file.toString('latin1');
+  let out = '';
+  let read = 0;
+  for (const m of text.matchAll(/<< \/Length (\d+) \/Filter \/FlateDecode >>\nstream\n/g)) {
+    const from = m.index + m[0].length;
+    const to = from + Number(m[1]);
+    out += text.slice(read, from) + inflateSync(file.subarray(from, to)).toString('latin1');
+    read = to;
+  }
+  return out + text.slice(read);
+}
+
 /** The lines a PDF of the in-house writer sets (each `(…) Tj`), decoded from WinAnsi. */
 export function pdfLines(file: Buffer): string[] {
-  const text = file.toString('latin1');
+  const text = pdfText(file);
   return [...text.matchAll(/\(((?:\\.|[^\\)])*)\) Tj/g)].map((m) => winAnsi(m[1]!.replace(/\\(.)/g, '$1')));
 }
 
@@ -212,6 +227,6 @@ function winAnsi(s: string): string {
 
 /** The lines each page of a PDF of the in-house writer sets (each page is one content stream), decoded from WinAnsi. */
 export function pdfPageLines(file: Buffer): string[][] {
-  const text = file.toString('latin1');
+  const text = pdfText(file);
   return [...text.matchAll(/stream\n([\s\S]*?)endstream/g)].map((page) => pdfLines(Buffer.from(page[1]!, 'latin1')));
 }

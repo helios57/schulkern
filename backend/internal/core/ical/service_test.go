@@ -53,13 +53,14 @@ type site struct {
 	pool *pgxpool.Pool
 	svc  *ical.Service
 	src  *stub
+	clk  *clocktest.FakeClock
 }
 
 func newSite(t *testing.T, withSource bool) *site {
 	t.Helper()
 	pool := testfx.NewPool(t)
 	clk := clocktest.NewFakeClock(time.Date(2026, time.October, 6, 10, 0, 0, 0, clock.Zurich))
-	s := &site{t: t, pool: pool, src: &stub{}}
+	s := &site{t: t, pool: pool, src: &stub{}, clk: clk}
 	sources := &ical.Sources{}
 	if withSource {
 		sources.Add(s.src)

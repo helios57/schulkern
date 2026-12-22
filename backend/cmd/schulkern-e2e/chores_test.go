@@ -21,6 +21,7 @@ import (
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	eventsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"
 	"github.com/helios57/schulkern/backend/internal/pdf"
+	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
@@ -305,7 +306,7 @@ func TestChores_printoutAndFamilyView(t *testing.T) {
 	// The A4 portrait weekly grid of weeks 39–41: one page for the 9 students.
 	var grid corev1.ExportChoreGridResponse
 	unary(t, lukas, choreService+"ExportChoreGrid", &corev1.ExportChoreGridRequest{ClassId: c.class, FirstWeek: week(2026, 9, 21), LastWeek: week(2026, 10, 5)}, &grid)
-	doc := grid.Pdf
+	doc := pdftest.Plain(grid.Pdf)
 	if !bytes.HasPrefix(doc, []byte("%PDF-1.4")) || bytes.Count(doc, []byte("/Type /Page ")) != 1 || !bytes.Contains(doc, []byte("/MediaBox [0 0 595.28 841.89]")) {
 		t.Fatalf("the grid is no one-page A4 portrait PDF (%d bytes)", len(doc))
 	}
@@ -405,7 +406,7 @@ func TestChores_aChoreWithChecksIsArchived(t *testing.T) {
 	}
 	var grid corev1.ExportChoreGridResponse
 	unary(t, lukas, choreService+"ExportChoreGrid", &corev1.ExportChoreGridRequest{ClassId: c.class, FirstWeek: week(2026, 9, 21), LastWeek: week(2026, 10, 5)}, &grid)
-	if !bytes.Contains(grid.Pdf, []byte("(Pflanzen giessen)")) || !bytes.Contains(grid.Pdf, []byte("(nicht erledigt)")) {
+	if doc := pdftest.Plain(grid.Pdf); !bytes.Contains(doc, []byte("(Pflanzen giessen)")) || !bytes.Contains(doc, []byte("(nicht erledigt)")) {
 		t.Fatal("the PDF of the period lost the archived chore")
 	}
 

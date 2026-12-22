@@ -20,6 +20,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
@@ -354,7 +355,7 @@ func TestChores(t *testing.T) {
 		t.Fatalf("the grid: %s, %d bytes", pdf.FileName, len(pdf.Pdf))
 	}
 	for _, want := range []string{"(Keller Leo)", "(Tafel putzen)", "(erledigt)", "(Pflanzen giessen)", "(nicht erledigt)", "(offen)", "(Woche 41)"} {
-		if !strings.Contains(string(pdf.Pdf), want) {
+		if !strings.Contains(string(pdftest.Plain(pdf.Pdf)), want) {
 			t.Errorf("the grid lacks %s", want)
 		}
 	}
@@ -408,7 +409,7 @@ func TestChores(t *testing.T) {
 			t.Fatalf("Mael's past weeks: %v", st)
 		}
 	}
-	if pdf, err := export(lukas, day(2026, 9, 21), day(2026, 10, 5)); err != nil || !strings.Contains(string(pdf.Pdf), "(Pflanzen giessen)") {
+	if pdf, err := export(lukas, day(2026, 9, 21), day(2026, 10, 5)); err != nil || !strings.Contains(string(pdftest.Plain(pdf.Pdf)), "(Pflanzen giessen)") {
 		t.Fatalf("the PDF of the period after the archiving: %v", err)
 	}
 	if got := s.count(`SELECT count(*) FROM notifications WHERE kind <> 'core.chore_assigned'`); got != 0 {

@@ -64,7 +64,7 @@ Allowed runtime dependencies: [AGENTS.md §4](../../AGENTS.md) (exhaustive).
 | Migrations | small `embed.FS` runner with `pg_advisory_lock`, stored checksums and a per-file "no transaction" marker ([AGENTS.md §10](../../AGENTS.md)) |
 | Jobs & events | `background_jobs` / `domain_events` + `FOR UPDATE SKIP LOCKED` |
 | Auth | Port of `lernja` ([ADR-10](../DECISIONS.md)); TOTP, ID-token verification, the Argon2 semaphore and the PostgreSQL ticket store are own code on the stdlib |
-| PDF + QR | In-house PDF 1.4 writer; QR encoder ported from `rsc.io/qr` into `internal/qr` ([ADR-14](../DECISIONS.md)), first used for the TOTP set-up code (server-rendered SVG) |
+| PDF + QR | In-house PDF 1.4 writer with compressed pages (one answer holds 240 KB; the school logo takes at most 64 KB of it; golden files hold the pages uncompressed, `internal/pdf/pdftest`); QR encoder ported from `rsc.io/qr` into `internal/qr` ([ADR-14](../DECISIONS.md)), first used for the TOTP set-up code (server-rendered SVG) |
 | camt / pain / iCal / CSV | `encoding/xml`, `encoding/csv`, ~80-line RFC 5545 writer |
 | Theme | `/theme.css` generated from `school_settings.theme` ([FRONTEND §3](FRONTEND-AND-UX.md)) |
 | i18n | Signal-based service with lazy JSON dictionaries; Go catalogs for emails, PDFs and notification texts (each feature registers a renderer, so the shell's notification list loads no feature code) |

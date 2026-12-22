@@ -33,7 +33,7 @@ const (
 	CalendarGroup_CALENDAR_GROUP_UNSPECIFIED CalendarGroup = 0
 	// The teachers: their offerings and the fixed blocks.
 	CalendarGroup_CALENDAR_GROUP_TEACHERS CalendarGroup = 1
-	// The students with a current or coming enrolment, and those who left and still have a link: their confirmed modules.
+	// The students of the school, and those who left and still have a link: their confirmed modules.
 	CalendarGroup_CALENDAR_GROUP_STUDENTS CalendarGroup = 2
 )
 
@@ -95,7 +95,8 @@ type PersonCalendar struct {
 	Since *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=since,proto3" json:"since,omitempty"`
 	// True while the account is locked: there is no link to hand out, because it would answer 404.
 	Locked bool `protobuf:"varint,7,opt,name=locked,proto3" json:"locked,omitempty"`
-	// True for a teacher and for a student with a current or coming enrolment. A student who left is listed while she has a
+	// True for a teacher and for a student who has not left: enrolled on the last school day (in the summer the last one of the
+	// school year that is over) or later. A student who left is listed while she has a
 	// link: it answers 404, and renewing it makes sure that the old one stays dead when she comes back.
 	Enrolled      bool `protobuf:"varint,8,opt,name=enrolled,proto3" json:"enrolled,omitempty"`
 	unknownFields protoimpl.UnknownFields

@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/helios57/schulkern/backend/internal/pdf"
+	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 )
 
 // The school's logo stands in the place of its initials, with its proportions and its transparency (slice 5A.1).
@@ -24,6 +25,7 @@ func TestLetterhead_theLogoReplacesTheInitials(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	doc = pdftest.Plain(doc)
 	// Twice as wide as high: 30 by 15 points.
 	if !bytes.Contains(doc, []byte("q 30 0 0 15 ")) || !bytes.Contains(doc, []byte("/L1 Do Q")) {
 		t.Error("the logo is not drawn with its proportions")
@@ -54,7 +56,7 @@ func TestLetterhead_theLogoReplacesTheInitials(t *testing.T) {
 	high := image.NewNRGBA(image.Rect(0, 0, 2, 4))
 	page := pdf.NewPage()
 	page.Header("Plan", "", pdf.Letterhead{Mark: "SP", Logo: high})
-	if doc := pdf.Compose([]*pdf.Page{page, pdf.NewPage()}); !bytes.Contains(doc, []byte("q 15 0 0 30 ")) || bytes.Count(doc, []byte("/XObject << /L1 9 0 R >>")) != 2 {
+	if doc := pdftest.Plain(pdf.Compose([]*pdf.Page{page, pdf.NewPage()})); !bytes.Contains(doc, []byte("q 15 0 0 30 ")) || bytes.Count(doc, []byte("/XObject << /L1 9 0 R >>")) != 2 {
 		t.Error("the composed document does not hold the logo")
 	}
 }

@@ -25,6 +25,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
@@ -147,7 +148,7 @@ var setTj = regexp.MustCompile(`\(((?:\\.|[^\\)])*)\) Tj`)
 // text are the lines of text a PDF of the in-house writer sets.
 func text(doc []byte) []string {
 	var out []string
-	for _, m := range setTj.FindAllSubmatch(doc, -1) {
+	for _, m := range setTj.FindAllSubmatch(pdftest.Plain(doc), -1) {
 		raw := bytes.ReplaceAll(bytes.ReplaceAll(bytes.ReplaceAll(m[1], []byte(`\(`), []byte("(")), []byte(`\)`), []byte(")")), []byte(`\\`), []byte(`\`))
 		var b strings.Builder
 		for _, c := range raw {

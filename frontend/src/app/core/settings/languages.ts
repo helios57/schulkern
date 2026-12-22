@@ -38,3 +38,9 @@ export function switchedOff(
   const languages = saved.offered.filter((l) => !draft.offered.includes(l) && uses(l) > 0);
   return { languages, people: languages.reduce((sum, l) => sum + uses(l), 0) };
 }
+
+/** Whether the school offers the same languages with the same default in both states of the settings. */
+export function sameLanguages(a: LanguageSettings | undefined, b: LanguageSettings | undefined): boolean {
+  const [x, y] = [draftOfLanguages(a), draftOfLanguages(b)];
+  return x.def === y.def && x.offered.length === y.offered.length && x.offered.every((l) => y.offered.includes(l));
+}

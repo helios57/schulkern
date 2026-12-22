@@ -3,12 +3,15 @@
 // pages in Helvetica (the weekly chore grid); later slices extend it. The output is deterministic
 // (no dates, no IDs), so a golden file pins it.
 //
+// The content of a page is compressed; a test reads it with pdftest.Plain.
+//
 // Text is set in the standard fonts Helvetica and Helvetica-Bold with WinAnsiEncoding: the PDF
 // carries no font file, and a character outside Windows-1252 prints as "?".
 package pdf
 
 import (
 	"bytes"
+	"compress/zlib"
 	"errors"
 	"fmt"
 	"image"
@@ -262,7 +265,11 @@ func assemble(pages []*bytes.Buffer, logo image.Image) []byte {
 	for i, p := range pages {
 		obj(fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>%s >> /Contents %d 0 R >>",
 			num(PageWidth), num(PageHeight), xobject, 6+2*i))
-		obj(fmt.Sprintf("<< /Length %d >>\nstream\n%sendstream", p.Len(), p.String()))
+		var z bytes.Buffer
+		w := zlib.NewWriter(&z)
+		_, _ = w.Write(p.Bytes()) // a bytes.Buffer never fails
+		_ = w.Close()
+		obj(fmt.Sprintf("<< /Length %d /Filter /FlateDecode >>\nstream\n%s\nendstream", z.Len(), z.String()))
 	}
 	if logo != nil {
 		img, mask := logoObjects(logo, picture+1)
@@ -350,7 +357,7 @@ func helvetica(c byte) int {
 }
 
 // Literal is a line of text as a content stream holds it, "(…)" in WinAnsiEncoding: a test finds a
-// printed line with it.
+// printed line with it in the document of pdftest.Plain.
 func Literal(s string) []byte {
 	return []byte("(" + escape(encode(s)) + ")")
 }

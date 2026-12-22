@@ -23,6 +23,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
@@ -158,7 +159,7 @@ func TestExportParticipants(t *testing.T) {
 		t.Fatalf("pdf: %v", err)
 	}
 	for _, want := range []string{"(Participants T\xf6pfern \xb7 G1)", "(Ma 1", "(Confirm\xe9)", "Imprim\xe9 le 06.10.2026 \xe0 10:00", "Page 1 sur 1"} {
-		if !bytes.Contains(pdf.Data, []byte(want)) {
+		if !bytes.Contains(pdftest.Plain(pdf.Data), []byte(want)) {
 			t.Errorf("the PDF lacks %q", want)
 		}
 	}
@@ -367,7 +368,7 @@ func TestExportParticipants_edges(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{"(Ohne feste Zeit)", "(Ohne Raum)", "(Schnuppern)", "(2 von 5)", "(!)"} {
-		if !bytes.Contains(pdf.Data, []byte(want)) {
+		if !bytes.Contains(pdftest.Plain(pdf.Data), []byte(want)) {
 			t.Errorf("the PDF lacks %q", want)
 		}
 	}

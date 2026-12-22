@@ -6,7 +6,7 @@ import { useSession } from './login';
 import { type RawRpc, rawRpc } from './rpc';
 import { seed } from './seed';
 import { JOURNEY_DAY, plannerWorld, type PlannerWorld } from './planner';
-import { pdfLines } from './exports';
+import { pdfLines, pdfText } from './exports';
 import { epochOf, moduleId, offer } from './warnings';
 import { enrolFor, studentIds } from './week';
 
@@ -155,7 +155,7 @@ const FILL = /([0-9.]+) ([0-9.]+) ([0-9.]+) rg ([0-9.-]+) ([0-9.-]+) ([0-9.-]+) 
 
 /** The pages of a PDF of the in-house writer: every text and every fill with its position. */
 export function sheetPages(file: Buffer): SheetPage[] {
-  return [...file.toString('latin1').matchAll(/stream\n([\s\S]*?)endstream/g)].map((page) => {
+  return [...pdfText(file).matchAll(/stream\n([\s\S]*?)endstream/g)].map((page) => {
     const stream = page[1]!;
     return {
       texts: [...stream.matchAll(TEXT)].map((m) => ({

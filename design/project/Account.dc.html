@@ -235,6 +235,9 @@ a{color:inherit}
             <h2 class="sk-h3" id="ac-cal">Kalender exportieren</h2>
             <p class="sk-sm sk-muted" style="margin: 0">{{calText}}</p>
           </div>
+          <sc-if value="{{left}}" hint-placeholder-val="{{ false }}">
+            <p class="sk-sm" style="margin: 0">Du bist zurzeit nicht eingeschrieben. Ein Abo-Link zeigt darum nichts an.</p>
+          </sc-if>
           <div style="display: flex; flex-direction: column; gap: 4px">
             <button type="button" class="sk-btn" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>.ics herunterladen</button>
             <div class="sk-help">Einmalige Datei mit dem heutigen Stand. Sie aktualisiert sich nicht.</div>
@@ -334,7 +337,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"passkey":{"editor":"enum","default":"Zwei Passkeys","options":["Zwei Passkeys","Noch keiner","Bezeichnung","Abgewiesen","Entfernen"],"section":"Board state"},"fahrpin":{"editor":"enum","default":"aus","options":["aus","noch keine","gesetzt"],"section":"Board state"},"rolle":{"editor":"enum","default":"Elternteil","options":["Elternteil","Lehrperson"],"section":"Board state"},"email":{"editor":"enum","default":"ansehen","options":["ansehen","E-Mail ändern","E-Mail: Bestätigung offen","E-Mail geändert"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2400}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"passkey":{"editor":"enum","default":"Zwei Passkeys","options":["Zwei Passkeys","Noch keiner","Bezeichnung","Abgewiesen","Entfernen"],"section":"Board state"},"fahrpin":{"editor":"enum","default":"aus","options":["aus","noch keine","gesetzt"],"section":"Board state"},"rolle":{"editor":"enum","default":"Elternteil","options":["Elternteil","Lehrperson"],"section":"Board state"},"email":{"editor":"enum","default":"ansehen","options":["ansehen","E-Mail ändern","E-Mail: Bestätigung offen","E-Mail geändert"],"section":"Board state"},"enrolment":{"editor":"enum","default":"Eingeschrieben","options":["Eingeschrieben","Nicht eingeschrieben"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2400}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -412,7 +415,8 @@ class Component extends DCLogic {
       feedUrl: 'https://app.schulkern.test/ical/v1/' + st.token + '.ics',
       copyFeed: () => this.setState({ feedStatus: 'Link kopiert.' }),
       renewFeed: () => this.setState({ token: 'Lm5Xw2Qe8RtY4uJ7nB6vKs3D', feedStatus: 'Neuer Link erstellt. Der alte Link funktioniert nicht mehr.' }),
-      feedStatus: st.feedStatus
+      feedStatus: st.feedStatus,
+      left: this.props.enrolment === 'Nicht eingeschrieben'
     };
   }
 }

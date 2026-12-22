@@ -3,7 +3,7 @@ import { CoachServiceDefinition } from '../../../frontend/src/gen/schulkern/epoc
 import { SessionServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/session';
 import { expect, test } from '../../fixtures';
 import { NORA, coachWorld, submit } from '../../fixtures/coach';
-import { bytesOf, downloadOf, holzWorld, pdfLines, pdfPageLines } from '../../fixtures/exports';
+import { bytesOf, downloadOf, holzWorld, pdfLines, pdfPageLines, pdfText } from '../../fixtures/exports';
 import { useSession } from '../../fixtures/login';
 import { enrolAll } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
@@ -77,7 +77,7 @@ test.describe('UJ-16 printouts', () => {
       // 11 rows of 16 boxes (the strokes of the boxes), one column of names.
       expect(content.join('\n')).not.toMatch(/\?/);
     }
-    const raw = sheet.toString('latin1');
+    const raw = pdfText(sheet);
     expect(raw.match(/ re S\n/g)!.length).toBeGreaterThanOrEqual(2 * 11 * 16);
 
     // The secretary downloads the same under Teilnehmerlisten in Exporte; nothing is stored: the history stays empty.

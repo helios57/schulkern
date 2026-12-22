@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+
+	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 )
 
 func TestWrap(t *testing.T) {
@@ -67,6 +69,7 @@ func TestPage_composesADocument(t *testing.T) {
 	pages[1].Footer(Letterhead{}, 2, 2) // no footer without a text
 	doc := Compose(pages)
 	checkStructure(t, doc, 2)
+	doc = pdftest.Plain(doc)
 	for _, want := range []string{"(Seite 1 von 2)", "(Seite 2 von 2)", "(Anwesend)", "0 1 -1 0 ", "(Mitte)", "(rechts)"} {
 		if !bytes.Contains(doc, []byte(want)) {
 			t.Errorf("the document lacks %q", want)

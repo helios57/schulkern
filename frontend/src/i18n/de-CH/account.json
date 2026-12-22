@@ -188,6 +188,7 @@
   "calendar.text.student": "Deine bestätigten Module mit festem Zeitpunkt für alle Wochen der laufenden und der kommenden Epochen. Die Einträge zeigen nur Titel, Zeit und Raum.",
   "calendar.text.family": "Familienkalender für {names} mit den bestätigten Modulen. Jeder Eintrag beginnt mit dem Vornamen des Kindes und zeigt nur Titel, Zeit und Raum.",
   "calendar.text.teacher": "Deine Angebote und die festen Blöcke (zum Beispiel Coaching) für alle Wochen der laufenden und der kommenden Epochen. Die Einträge zeigen nur Titel, Zeit und Raum.",
+  "calendar.left": "Du bist zurzeit nicht eingeschrieben. Ein Abo-Link zeigt darum nichts an.",
   "calendar.download": ".ics herunterladen",
   "calendar.download.help": "Einmalige Datei mit dem heutigen Stand. Sie aktualisiert sich nicht.",
   "calendar.subscribe": "Kalender abonnieren",

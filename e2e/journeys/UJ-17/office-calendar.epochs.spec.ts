@@ -3,11 +3,13 @@ import { GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { CalendarKind } from '../../../frontend/src/gen/schulkern/account/v1/calendar';
 import { CalendarGroup, OfficeCalendarServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/calendars';
+import { MasterDataServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/people';
+import { SettingsServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/settings';
 import { expect, test } from '../../fixtures';
 import { allowClipboard, clipboardOf, createLink, feedEvents, fetchFeed, parseIcs } from '../../fixtures/calendar';
 import { writeOfferings, withRpc } from '../../fixtures/catalog';
 import { bytesOf, downloadOf } from '../../fixtures/exports';
-import { signIn, useSession } from '../../fixtures/login';
+import { signIn, storedFactor, useSession } from '../../fixtures/login';
 import { JOURNEY_DAY } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
@@ -141,5 +143,79 @@ test.describe('UJ-17 the calendars of other people', () => {
         rpc.close();
       }
     }
+
+    // A locked account gets no link. The next school year is entered too, without an enrolment yet.
+    await withRpc(page, server, async (rpc) => {
+      const { people: teachers } = await firstValueFrom(
+        rpc.transport.request(service, service.methods.listPersonCalendars, {
+          group: CalendarGroup.CALENDAR_GROUP_TEACHERS,
+        }),
+      );
+      await firstValueFrom(
+        rpc.transport.request(MasterDataServiceDefinition, MasterDataServiceDefinition.methods.lockAccount, {
+          idempotencyKey: crypto.randomUUID(),
+          id: teachers.find((t) => t.name === 'Ruth Ammann')!.personId,
+        }),
+      );
+      const settings = SettingsServiceDefinition.methods;
+      const now = await firstValueFrom(
+        rpc.transport.request(SettingsServiceDefinition, settings.getSchoolSettings, {}),
+      );
+      await firstValueFrom(
+        rpc.transport.request(SettingsServiceDefinition, settings.saveSchoolSettings, {
+          idempotencyKey: crypto.randomUUID(),
+          expectedVersion: now.settings!.version,
+          section: {
+            $case: 'calendar',
+            calendar: {
+              yearId: '',
+              firstDay: { year: 2027, month: 8, day: 16 },
+              lastDay: { year: 2028, month: 7, day: 31 },
+              holidays: [],
+            },
+          },
+        }),
+      );
+    });
+    await page.goto('/exports');
+    const ruth = await rowOf(page, 'ruth', 'Ruth Ammann');
+    await expect(ruth.getByTestId('calendars.meta')).toHaveText('Konto gesperrt, darum kein Abo-Link');
+    await expect(ruth.getByTestId('calendars.file')).toBeVisible();
+    await expect(ruth.getByTestId('calendars.feed')).toHaveCount(0);
+
+    // Between the two school years nobody is enrolled and nobody has left: Leo's link answers an empty calendar.
+    await server.clock.set('2027-08-05T08:00:00+02:00');
+    await server.quiesce();
+    expect(await feedEvents(second)).toEqual([]);
+
+    // The new year has begun and he is not enrolled: the link is dead, and the office can still replace it.
+    await server.clock.set('2027-08-16T08:00:00+02:00');
+    await server.quiesce();
+    expect((await fetchFeed(second)).status).toBe(404);
+    storedFactor(server, 'karin', seed.people.karin.email);
+    await signIn(page, server, mail, seed.people.karin.email);
+    await page.goto('/exports');
+    await page.getByTestId('calendars.group.students').click();
+    await expect(page.getByTestId('calendars.count')).toHaveText('1 von 1 angezeigt');
+    const left = await rowOf(page, 'leo kel', 'Leo Keller');
+    await expect(left.getByTestId('calendars.meta')).toHaveText('Zurzeit nicht eingeschrieben · Abo-Link aktiv');
+    await left.getByTestId('calendars.feed').click();
+    await left.getByTestId('calendars.make').click();
+    await expect(left.getByTestId('calendars.left')).toHaveText(
+      'Solange das Kind nicht eingeschrieben ist, zeigt der Link nichts an.',
+    );
+    expect((await fetchFeed((await left.getByTestId('calendars.link').textContent())!.trim())).status).toBe(404);
+    await shot('UJ-17.S44', 'Exports');
+
+    // A student with a login reads the same on her own page.
+    const jonas = await newPage();
+    const { email } = seed.roster.students.find((s) => s.name === 'Jonas Flury')!;
+    await signIn(jonas, server, mail, email);
+    await jonas.goto('/account');
+    await expect(jonas.getByTestId('cal.left')).toHaveText(
+      'Du bist zurzeit nicht eingeschrieben. Ein Abo-Link zeigt darum nichts an.',
+    );
+    await expect(jonas.getByTestId('cal.subscribe')).toHaveCount(0);
+    await shot('UJ-17.S44', 'Account', jonas);
   });
 });

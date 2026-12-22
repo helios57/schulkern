@@ -13,6 +13,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/exports"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 )
 
 // The control sheet of slice 2E.5 (REQ-CUST-ACAD-023; UJ-16.S26) and the printouts of a plan (UJ-16.E13, S29, UJ-15.S34, E23)
@@ -23,7 +24,7 @@ var tj = regexp.MustCompile(`\(((?:\\.|[^\\)])*)\) Tj`)
 // text is the lines a PDF sets, as one string with a line feed after each.
 func text(doc []byte) string {
 	var b strings.Builder
-	for _, m := range tj.FindAllSubmatch(doc, -1) {
+	for _, m := range tj.FindAllSubmatch(pdftest.Plain(doc), -1) {
 		for _, c := range bytes.ReplaceAll(bytes.ReplaceAll(m[1], []byte(`\(`), []byte("(")), []byte(`\)`), []byte(")")) {
 			switch c {
 			case 0x96:

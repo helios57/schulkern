@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 )
 
 var update = flag.Bool("update", false, "write the golden files")
@@ -30,6 +32,8 @@ func TestTable_matchesTheGoldenFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkStructure(t, got, 1)
+	got = pdftest.Plain(got)
 	golden := filepath.Join("testdata", "table.golden.pdf")
 	if *update {
 		if err := os.WriteFile(golden, got, 0o644); err != nil {
@@ -79,7 +83,7 @@ func checkStructure(t *testing.T, doc []byte, pages int) {
 	if !bytes.Contains(doc, []byte(fmt.Sprintf("/Count %d ", pages))) {
 		t.Fatalf("the page tree does not count %d pages", pages)
 	}
-	// Every content stream has its stated length.
+	// Every content stream has its stated length (pdftest.Plain checks a compressed one).
 	for _, m := range regexp.MustCompile(`(?s)<< /Length (\d+) >>\nstream\n(.*?)endstream`).FindAllSubmatch(doc, -1) {
 		if n, _ := strconv.Atoi(string(m[1])); n != len(m[2]) {
 			t.Fatalf("a stream of %d bytes says /Length %d", len(m[2]), n)
@@ -98,6 +102,7 @@ func TestTable_breaksPages(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkStructure(t, doc, 5)
+	doc = pdftest.Plain(doc)
 	if got := bytes.Count(doc, []byte("(Name)")); got != 5 {
 		t.Fatalf("the header is on %d pages, want 5", got)
 	}
@@ -174,6 +179,8 @@ func TestTable_letterheadMatchesTheGoldenFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkStructure(t, got, 1)
+	got = pdftest.Plain(got)
 	golden := filepath.Join("testdata", "letterhead.golden.pdf")
 	if *update {
 		if err := os.WriteFile(golden, got, 0o644); err != nil {
@@ -206,6 +213,7 @@ func TestTable_letterheadOnManyPages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	doc = pdftest.Plain(doc)
 	pages := bytes.Count(doc, []byte("/Type /Page "))
 	if pages < 2 {
 		t.Fatalf("%d pages", pages)

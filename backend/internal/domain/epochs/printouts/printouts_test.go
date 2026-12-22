@@ -18,6 +18,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/printouts"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
+	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 )
 
 var update = flag.Bool("update", false, "write the golden files")
@@ -32,7 +33,7 @@ var winAnsi = map[byte]string{0x80: "€", 0x85: "…", 0x91: "‘", 0x92: "’"
 // lines are the lines of text a PDF of the in-house writer sets, decoded from WinAnsi.
 func lines(doc []byte) []string {
 	var out []string
-	for _, m := range setTj.FindAllSubmatch(doc, -1) {
+	for _, m := range setTj.FindAllSubmatch(pdftest.Plain(doc), -1) {
 		var b strings.Builder
 		raw := bytes.ReplaceAll(bytes.ReplaceAll(bytes.ReplaceAll(m[1], []byte(`\(`), []byte("(")), []byte(`\)`), []byte(")")), []byte(`\\`), []byte(`\`))
 		for _, c := range raw {
@@ -68,9 +69,10 @@ func has(t *testing.T, all []string, want ...string) {
 	}
 }
 
-// golden compares the document with its golden file.
+// golden compares the document, its pages not compressed, with its golden file.
 func golden(t *testing.T, name string, got []byte) {
 	t.Helper()
+	got = pdftest.Plain(got)
 	path := filepath.Join("testdata", name+".golden.pdf")
 	if *update {
 		if err := os.MkdirAll("testdata", 0o755); err != nil {
@@ -158,7 +160,7 @@ func TestControlSheet(t *testing.T) {
 		}
 	}
 	// Four boxes per student and week: 11 × 4 on each page.
-	if n := bytes.Count(got, []byte(" re S\n")); n < 2*11*16 {
+	if n := bytes.Count(pdftest.Plain(got), []byte(" re S\n")); n < 2*11*16 {
 		t.Errorf("%d boxes", n)
 	}
 	// Page 1 holds the first four weeks, page 2 the others.
@@ -359,7 +361,7 @@ func TestWeekPlan(t *testing.T) {
 	// The colours: Werken (2) and Mathematik (7) of the palette, the Art colour (5) for Handarbeit; no goal box.
 	for _, c := range []int32{2, 7, 5} {
 		tint, _ := printouts.Tint(c)
-		if want := fmt.Sprintf("%.3f %.3f %.3f rg", tint.R, tint.G, tint.B); !bytes.Contains(got, []byte(want)) {
+		if want := fmt.Sprintf("%.3f %.3f %.3f rg", tint.R, tint.G, tint.B); !bytes.Contains(pdftest.Plain(got), []byte(want)) {
 			t.Errorf("colour %d is not drawn", c)
 		}
 	}

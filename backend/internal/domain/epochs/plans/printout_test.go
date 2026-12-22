@@ -14,6 +14,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 )
 
 // The printouts of a plan (slice 2E.5; REQ-CUST-ACAD-023; UJ-16.S29, E13, UJ-15.S34, E23) against a clone of the fixtures: they show
@@ -24,7 +25,7 @@ var setText = regexp.MustCompile(`\(((?:\\.|[^\\)])*)\) Tj`)
 // printed is the text a PDF of the in-house writer sets, one line per string.
 func printed(doc []byte) string {
 	var b strings.Builder
-	for _, m := range setText.FindAllSubmatch(doc, -1) {
+	for _, m := range setText.FindAllSubmatch(pdftest.Plain(doc), -1) {
 		for _, c := range bytes.ReplaceAll(bytes.ReplaceAll(m[1], []byte(`\(`), []byte("(")), []byte(`\)`), []byte(")")) {
 			switch c {
 			case 0x96:

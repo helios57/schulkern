@@ -188,6 +188,7 @@
   "calendar.text.student": "Your confirmed modules with a fixed time for every week of the running and the coming epochs. Entries show only title, time and room.",
   "calendar.text.family": "Family calendar for {names} with the confirmed modules. Each entry starts with the child’s first name and shows only title, time and room.",
   "calendar.text.teacher": "Your offerings and the fixed blocks (for example Coaching) for every week of the running and the coming epochs. Entries show only title, time and room.",
+  "calendar.left": "You are not enrolled at the moment, so a subscription link shows nothing.",
   "calendar.download": "Download .ics",
   "calendar.download.help": "A one-time file with today’s state. It does not update.",
   "calendar.subscribe": "Subscribe to calendar",

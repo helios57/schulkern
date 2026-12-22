@@ -188,6 +188,7 @@
   "calendar.text.student": "I tuoi moduli confermati con orario fisso per tutte le settimane delle epoche in corso e future. Le voci mostrano solo titolo, ora e aula.",
   "calendar.text.family": "Calendario della famiglia per {names} con i moduli confermati. Ogni voce inizia con il nome del figlio e mostra solo titolo, ora e aula.",
   "calendar.text.teacher": "Le tue offerte e i blocchi fissi (per esempio Coaching) per tutte le settimane delle epoche in corso e future. Le voci mostrano solo titolo, ora e aula.",
+  "calendar.left": "Al momento non risulti iscritto. Un link di abbonamento quindi non mostra nulla.",
   "calendar.download": "Scarica il .ics",
   "calendar.download.help": "File unico con lo stato di oggi. Non si aggiorna.",
   "calendar.subscribe": "Abbonati al calendario",

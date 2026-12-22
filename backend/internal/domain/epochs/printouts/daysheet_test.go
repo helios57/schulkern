@@ -11,6 +11,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/printouts"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/pdf"
+	"github.com/helios57/schulkern/backend/internal/pdf/pdftest"
 )
 
 // The day sheet of slice 2E.6 (REQ-CUST-ACAD-034; UJ-17.S65, E34): the golden files pin the bytes, and the tests read where each
@@ -47,7 +48,7 @@ func num(s string) float64 {
 // pagesOf reads the texts and the fills of every page of a PDF of the in-house writer.
 func pagesOf(doc []byte) []sheetPage {
 	var out []sheetPage
-	for _, m := range streamRe.FindAllSubmatch(doc, -1) {
+	for _, m := range streamRe.FindAllSubmatch(pdftest.Plain(doc), -1) {
 		var p sheetPage
 		for _, t := range textRe.FindAllSubmatch(m[1], -1) {
 			p.texts = append(p.texts, item{num(string(t[2])), num(string(t[3])), num(string(t[1])), strings.NewReplacer(`\(`, "(", `\)`, ")").Replace(decode(t[4]))})

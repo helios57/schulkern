@@ -9,11 +9,14 @@
       <h2 class="sk-h3" [id]="`cal-${name()}`">{{ i18n.t('account.calendar.title') }}</h2>
       <p class="sk-sm sk-muted sk-m0" data-e2e="cal.text">{{ text() }}</p>
     </div>
+    @if (feed()?.left) {
+      <p class="sk-sm sk-m0" data-e2e="cal.left">{{ i18n.t('account.calendar.left') }}</p>
+    }
     <div class="sk-actions">
       <button skButton type="button" [disabled]="busy()" (click)="download()" data-e2e="cal.download">
         <sk-icon name="download" />{{ i18n.t('account.calendar.download') }}
       </button>
-      @if (!feed()?.active && !link() && !demo()) {
+      @if (!feed()?.active && !link() && !demo() && !feed()?.left) {
         <button skButton type="button" [disabled]="busy()" (click)="subscribe()" data-e2e="cal.subscribe">
           <sk-icon name="calendar" />{{ i18n.t('account.calendar.subscribe') }}
         </button>

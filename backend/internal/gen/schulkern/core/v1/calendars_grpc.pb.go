@@ -38,7 +38,7 @@ const (
 // never with the link.
 type OfficeCalendarServiceClient interface {
 	// The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher,
-	// or every student with a current or coming enrolment and whoever else still has a link. INVALID_ARGUMENT "group" when the
+	// or every student who has not left the school and whoever else still has a link. INVALID_ARGUMENT "group" when the
 	// group is not set.
 	ListPersonCalendars(ctx context.Context, in *ListPersonCalendarsRequest, opts ...grpc.CallOption) (*ListPersonCalendarsResponse, error)
 	// The calendar of a person as a one-time `.ics` file, the same as her own (CalendarService.ExportCalendar).
@@ -112,7 +112,7 @@ func (c *officeCalendarServiceClient) RenewPersonCalendarFeed(ctx context.Contex
 // never with the link.
 type OfficeCalendarServiceServer interface {
 	// The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher,
-	// or every student with a current or coming enrolment and whoever else still has a link. INVALID_ARGUMENT "group" when the
+	// or every student who has not left the school and whoever else still has a link. INVALID_ARGUMENT "group" when the
 	// group is not set.
 	ListPersonCalendars(context.Context, *ListPersonCalendarsRequest) (*ListPersonCalendarsResponse, error)
 	// The calendar of a person as a one-time `.ics` file, the same as her own (CalendarService.ExportCalendar).

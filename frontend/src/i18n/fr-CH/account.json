@@ -188,6 +188,7 @@
   "calendar.text.student": "Tes modules confirmés avec un horaire fixe pour toutes les semaines des époques en cours et à venir. Les entrées n’indiquent que le titre, l’heure et la salle.",
   "calendar.text.family": "Calendrier familial pour {names} avec les modules confirmés. Chaque entrée commence par le prénom de l’enfant et n’indique que le titre, l’heure et la salle.",
   "calendar.text.teacher": "Tes offres et les blocs fixes (par exemple Coaching) pour toutes les semaines des époques en cours et à venir. Les entrées n’indiquent que le titre, l’heure et la salle.",
+  "calendar.left": "Tu n’es pas inscrit actuellement. Un lien d’abonnement ne montre donc rien.",
   "calendar.download": "Télécharger le .ics",
   "calendar.download.help": "Fichier unique avec l’état d’aujourd’hui. Il ne se met pas à jour.",
   "calendar.subscribe": "S’abonner au calendrier",

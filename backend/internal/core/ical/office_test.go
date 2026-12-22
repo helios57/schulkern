@@ -2,12 +2,16 @@ package ical_test
 
 import (
 	"context"
+	"io"
+	"log/slog"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc/codes"
 
+	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/ical"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -331,8 +335,7 @@ func TestOffice_twoRenewalsAtOnce(t *testing.T) {
 	}
 }
 
-// A child who left has a dead link, which the office still finds and replaces, so the old one stays dead when she comes back. In
-// the summer today lies in no school year: the link of a child who stays works, and the office lists her with her next class.
+// A child who left has a dead link, which the office still finds and replaces, so the old one stays dead when she comes back.
 func TestOffice_betweenAndAfterTheEnrolments(t *testing.T) {
 	o := newOffice(t)
 	kid := o.studentWithoutLogin()
@@ -394,5 +397,67 @@ func TestOffice_noLinkForALockedAccount(t *testing.T) {
 		if _, err := o.office.CreatePersonCalendarFeed(o.ctx, &corev1.CreatePersonCalendarFeedRequest{Group: group, PersonId: id}); !refused(err) {
 			t.Errorf("a new link: %v", err)
 		}
+	}
+}
+
+// On 5 July the school year is over and nobody is enrolled: every link answers an empty calendar, never 404, and nobody has left. A
+// child who left in the spring has a dead link then too, and so has everyone without an enrolment once the next year began.
+func TestLinks_betweenTwoSchoolYears(t *testing.T) {
+	o := newOffice(t)
+	o.svc = ical.NewService(o.pool, o.clk, slog.New(slog.NewTextHandler(io.Discard, nil)), &ical.Sources{}) // no feature has a date in the summer
+	o.office = ical.NewOffice(o.svc, func() {})
+	own := o.id(`SELECT s.user_id::text FROM students s JOIN users u USING (user_id) JOIN student_enrollments e USING (student_id)
+		WHERE u.status = 'ACTIVE' AND e.active_period @> '2026-10-06'::date ORDER BY s.student_id LIMIT 1`)
+	kid := o.studentWithoutLogin()
+	gone := o.id(`SELECT student_id::text FROM students WHERE user_id IS NULL AND student_id <> $1::uuid ORDER BY student_id LIMIT 1`, kid)
+	made, err := o.svc.CreateCalendarFeed(o.as(own), &accountv1.CreateCalendarFeedRequest{Kind: accountv1.CalendarKind_CALENDAR_KIND_STUDENT})
+	if err != nil {
+		t.Fatal(err)
+	}
+	links := map[string]string{"with a login": fileOf(made.GetPath()), "without a login": o.create(students, kid)}
+	left := o.create(students, gone)
+	o.exec(`UPDATE academic_years SET period = daterange(lower(period), '2027-07-03') WHERE period @> '2026-10-06'::date`)
+	o.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), CASE WHEN student_id = $1::uuid THEN '2027-03-01'::date ELSE '2027-07-03'::date END)
+		WHERE active_period @> '2026-10-06'::date`, gone)
+
+	o.clk.Set(time.Date(2027, time.July, 5, 9, 0, 0, 0, clock.Zurich))
+	for who, file := range links {
+		if body := o.fetched(file); !strings.Contains(body, "END:VCALENDAR") || strings.Contains(body, "BEGIN:VEVENT") {
+			t.Errorf("5 July, %s: %q; want an empty calendar", who, body)
+		}
+	}
+	if o.fetched(left) != "" {
+		t.Error("5 July: the link of a child who left in the spring works")
+	}
+	if p := o.find(students, kid); !p.GetEnrolled() || p.GetClassName() == "" {
+		t.Errorf("5 July in the office: %v", p)
+	}
+	if o.find(students, gone).GetEnrolled() {
+		t.Error("5 July in the office: the child who left counts as enrolled")
+	}
+	if f := o.feeds(o.as(own)); len(f) != 1 || f[0].GetLeft() {
+		t.Errorf("5 July on the account page: %v", f)
+	}
+
+	// The next year is entered and has begun, without an enrolment: now she has left, and her own page says so.
+	o.exec(`INSERT INTO academic_years (name, period) VALUES ('2027/28', daterange('2027-08-16', '2028-07-08'))`)
+	if o.fetched(links["with a login"]) == "" {
+		t.Error("an entered next year ends the summer")
+	}
+	o.clk.Set(time.Date(2027, time.August, 16, 9, 0, 0, 0, clock.Zurich))
+	for who, file := range links {
+		if o.fetched(file) != "" {
+			t.Errorf("16 August, %s: the link works", who)
+		}
+	}
+	if f := o.feeds(o.as(own)); len(f) != 1 || !f[0].GetLeft() || !f[0].GetActive() {
+		t.Errorf("16 August on the account page: %v", f)
+	}
+	if _, err := o.svc.RenewCalendarFeed(o.as(own), &accountv1.RenewCalendarFeedRequest{Kind: accountv1.CalendarKind_CALENDAR_KIND_STUDENT}); err != nil {
+		t.Errorf("her old link cannot be ended: %v", err)
+	}
+	o.exec(`DELETE FROM ical_feeds`)
+	if _, err := o.svc.CreateCalendarFeed(o.as(own), &accountv1.CreateCalendarFeedRequest{Kind: accountv1.CalendarKind_CALENDAR_KIND_STUDENT}); code(err) != codes.FailedPrecondition {
+		t.Errorf("a new link of a student who left: %v", err)
 	}
 }

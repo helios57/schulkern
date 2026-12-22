@@ -23,7 +23,7 @@ export enum CalendarGroup {
   CALENDAR_GROUP_UNSPECIFIED = 0,
   /** CALENDAR_GROUP_TEACHERS - The teachers: their offerings and the fixed blocks. */
   CALENDAR_GROUP_TEACHERS = 1,
-  /** CALENDAR_GROUP_STUDENTS - The students with a current or coming enrolment, and those who left and still have a link: their confirmed modules. */
+  /** CALENDAR_GROUP_STUDENTS - The students of the school, and those who left and still have a link: their confirmed modules. */
   CALENDAR_GROUP_STUDENTS = 2,
   UNRECOGNIZED = -1,
 }
@@ -79,7 +79,8 @@ export interface PersonCalendar {
   /** True while the account is locked: there is no link to hand out, because it would answer 404. */
   locked: boolean;
   /**
-   * True for a teacher and for a student with a current or coming enrolment. A student who left is listed while she has a
+   * True for a teacher and for a student who has not left: enrolled on the last school day (in the summer the last one of the
+   * school year that is over) or later. A student who left is listed while she has a
    * link: it answers 404, and renewing it makes sure that the old one stays dead when she comes back.
    */
   enrolled: boolean;
@@ -1066,7 +1067,7 @@ export const OfficeCalendarServiceDefinition = {
   methods: {
     /**
      * The people of a group with whether they have a subscription link, by last name, never the link itself: every teacher,
-     * or every student with a current or coming enrolment and whoever else still has a link. INVALID_ARGUMENT "group" when the
+     * or every student who has not left the school and whoever else still has a link. INVALID_ARGUMENT "group" when the
      * group is not set.
      */
     listPersonCalendars: {

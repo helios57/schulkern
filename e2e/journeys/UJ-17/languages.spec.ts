@@ -86,6 +86,7 @@ test.describe('UJ-17 the languages of the school', () => {
 
   test('the last language and the default language stay ticked, each with its reason @UJ-17.E9', async ({
     page,
+    newTab,
     shot,
   }) => {
     await useSession(page, 'karin');
@@ -110,6 +111,27 @@ test.describe('UJ-17 the languages of the school', () => {
     expect(((await (await page.request.get('/school.json')).json()) as { languages: string[] }).languages).toHaveLength(
       4,
     );
+
+    // A second window switches English off while a choice is open here: the choice stays, and only a click drops it.
+    const open = await openLanguages(page);
+    await open.getByTestId('settings.languages.check.it-CH').uncheck();
+    const second = await newTab();
+    await second.goto('/');
+    const other = await openLanguages(second);
+    await other.getByTestId('settings.languages.check.en').uncheck();
+    await other.getByTestId('settings.languages.save').click();
+    await expect(other.getByTestId('settings.languages.row.en')).toContainText('Aus');
+    await open.getByTestId('settings.languages.save').click();
+    await expect(open.getByTestId('settings.languages.stale')).toContainText(
+      'Inzwischen hat jemand anderes hier gespeichert.',
+    );
+    await expect(open.getByTestId('settings.languages.check.it-CH')).not.toBeChecked();
+    await expect(open.getByTestId('settings.languages.check.en')).toBeChecked();
+    await shot('UJ-17.E9', 'SettingsSchool');
+    await open.getByTestId('settings.languages.loadNew').click();
+    await expect(open.getByTestId('settings.languages.stale')).toHaveCount(0);
+    await expect(open.getByTestId('settings.languages.check.it-CH')).toBeChecked();
+    await expect(open.getByTestId('settings.languages.check.en')).not.toBeChecked();
   });
 
   test('Italiano off while a guardian has it: she is moved live, told, and not moved back @UJ-17.E22', async ({
