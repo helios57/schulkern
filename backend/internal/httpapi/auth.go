@@ -275,7 +275,7 @@ func (a *authAPI) refreshSession(w http.ResponseWriter, r *http.Request) {
 	unlock()
 	switch {
 	case errors.Is(err, auth.ErrNoSession):
-		clearAuthCookies(w)
+		// The cookies stay: a dead token opens nothing, and the browser may hold those of a sign-in that renewed the session meanwhile.
 		a.refreshDevice(w, r)
 	case err != nil:
 		a.internalError(w, r, "refresh")

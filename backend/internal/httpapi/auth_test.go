@@ -467,16 +467,15 @@ func TestAuth_refreshRenewsTheSessionCookie(t *testing.T) {
 		t.Fatalf("with the new cookie: %d", res.StatusCode)
 	}
 
-	// Without a session to refresh: 401, and the browser is told to drop both cookies.
+	// Without a session to refresh: 401, and the cookies stay as they are: a sign-in in another tab may have replaced them meanwhile.
 	for name, sent := range map[string][]*http.Cookie{
 		"no cookie":         nil,
 		"an unknown cookie": {{Name: RefreshCookie, Value: strings.Repeat("A", 43)}},
 		"a session cookie":  {newSession},
 	} {
 		res := s.do("POST", "/auth/refresh", "", sent)
-		cleared := res.Cookies()
-		if res.StatusCode != 401 || len(cleared) != 2 || cleared[0].MaxAge != -1 || cleared[1].MaxAge != -1 || cleared[0].Value != "" {
-			t.Errorf("%s: %d, cookies %+v; want 401 and both cookies cleared", name, res.StatusCode, cleared)
+		if res.StatusCode != 401 || len(res.Cookies()) != 0 {
+			t.Errorf("%s: %d, cookies %+v; want 401 and no cookie touched", name, res.StatusCode, res.Cookies())
 		}
 	}
 }

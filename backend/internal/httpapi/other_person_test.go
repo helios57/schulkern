@@ -181,47 +181,66 @@ func TestAuth_aSignInWithoutItsSecondFactorLeavesTheFullSession(t *testing.T) {
 // the cookies are not cleared.
 func TestAuth_aRefreshThatWaitedForTheRenewalKeepsTheCookies(t *testing.T) {
 	s := newSite(t)
-	ctx := context.Background()
 	karin := s.fullStaff(seed.Karin)
 	session := s.sessionOf(karin.cookies)
 	s.clock.Advance(time.Minute)
 	pending := s.signInWith(seed.Karin, karin.cookies)
 	// The renewal stops after it deleted the row of the new sign-in, until the test lets it go on.
-	if _, err := s.pool.Exec(ctx, `
-		CREATE FUNCTION hold() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_advisory_xact_lock(1); RETURN NEW; END $$;
-		CREATE TRIGGER hold BEFORE UPDATE ON auth_sessions FOR EACH ROW WHEN (OLD.refresh_hash <> NEW.refresh_hash) EXECUTE FUNCTION hold()`); err != nil {
-		t.Fatal(err)
-	}
-	conn, err := s.pool.Acquire(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer conn.Release()
-	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock(1)`); err != nil {
-		t.Fatal(err)
-	}
-	waiting := func(n int) func() bool {
-		return func() bool {
-			return s.count(`SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()`) == n
-		}
-	}
 	var verified, refreshed *http.Response
 	var wg sync.WaitGroup
+	defer wg.Wait()
+	release := testfx.Hold(t, s.pool, `BEFORE UPDATE ON auth_sessions FOR EACH ROW WHEN (OLD.refresh_hash <> NEW.refresh_hash)`)
+	defer release()
 	wg.Go(func() {
 		verified = s.do("POST", "/auth/totp/verify", `{"code":"`+s.code(karin.secret)+`"}`, pending)
 	})
-	testfx.Eventually(t, "the renewal waits", waiting(1))
+	testfx.Eventually(t, "the renewal waits", testfx.Waiting(t, s.pool, 1))
 	wg.Go(func() { refreshed = s.do("POST", "/auth/refresh", "", pending) })
-	testfx.Eventually(t, "the refresh waits for it", waiting(2))
-	if _, err := conn.Exec(ctx, `SELECT pg_advisory_unlock(1)`); err != nil {
-		t.Fatal(err)
-	}
+	testfx.Eventually(t, "the refresh waits for it", testfx.Waiting(t, s.pool, 2))
+	release()
 	wg.Wait()
 	if verified.StatusCode != http.StatusOK || refreshed.StatusCode != http.StatusOK {
 		t.Fatalf("the code %d, the refresh %d", verified.StatusCode, refreshed.StatusCode)
 	}
 	if got := s.sessionOf(keep(pending, refreshed)); got != session {
 		t.Errorf("the cookies open %q, want the renewed session %s", got, session)
+	}
+}
+
+// A refresh of another tab waits while a sign-in without a second factor renews the session, which kills its token: the answer says so, and the
+// cookies of the renewed session, which the browser may have by then, stay.
+func TestAuth_aRefreshWithTheTokenBeforeTheRenewalKeepsTheCookies(t *testing.T) {
+	s := newSite(t)
+	before := s.signIn(seed.Mirjam)
+	session := s.sessionOf(before)
+	token := s.token(seed.Mirjam)
+	var signedIn, refreshed *http.Response
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	release := testfx.Hold(t, s.pool, `BEFORE UPDATE ON auth_sessions FOR EACH ROW WHEN (OLD.refresh_hash <> NEW.refresh_hash)`)
+	defer release()
+	wg.Go(func() { signedIn = s.do("POST", "/auth/magic-link/confirm", `{"token":"`+token+`"}`, before) })
+	testfx.Eventually(t, "the renewal waits", testfx.Waiting(t, s.pool, 1))
+	wg.Go(func() { refreshed = s.do("POST", "/auth/refresh", "", before) })
+	testfx.Eventually(t, "the refresh waits for it", testfx.Waiting(t, s.pool, 2))
+	release()
+	wg.Wait()
+	if signedIn.StatusCode != http.StatusOK || refreshed.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("the sign-in %d, the refresh %d", signedIn.StatusCode, refreshed.StatusCode)
+	}
+	// The answers arrive in either order, and a request that left with the old cookies arrives after both.
+	for what, answers := range map[string][]*http.Response{
+		"the refresh last": {signedIn, refreshed},
+		"the sign-in last": {refreshed, signedIn},
+		"a late refresh":   {signedIn, refreshed, s.do("POST", "/auth/refresh", "", before)},
+	} {
+		cookies := before
+		for _, res := range answers {
+			cookies = keep(cookies, res)
+		}
+		if got := s.sessionOf(cookies); got != session {
+			t.Errorf("%s: the cookies open %q, want the renewed session %s", what, got, session)
+		}
 	}
 }
 

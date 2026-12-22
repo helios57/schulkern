@@ -143,7 +143,7 @@ func (s *Service) Refresh(ctx context.Context, refresh string) (Identity, Tokens
 		var sessionExpires, refreshExpires time.Time
 		var err error
 		// Twice: whoever waited for the row of a sign-in that was joined to the session it renews (renewSession) finds that row gone, and
-		// her token at the renewed session. The answer "no session" would clear the cookies that hold it.
+		// her token at the renewed session.
 		for range 2 {
 			err = tx.QueryRow(ctx, `
 				SELECT session_id::text, generation, session_expires_at, refresh_expires_at

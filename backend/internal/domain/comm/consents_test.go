@@ -1,7 +1,6 @@
 package comm_test
 
 import (
-	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -394,43 +393,28 @@ func TestPhotos_neverBecomeFiles(t *testing.T) {
 func TestSettings_aConsentInTheSameMoment(t *testing.T) {
 	s := newSite(t)
 	s.authority()
-	ctx := context.Background()
 	leo := s.student("Leo", "Keller")
 	got, err := s.settings.GetCommSettings(s.as(karin), &commv1.GetCommSettingsRequest{})
 	if err != nil {
 		t.Fatal(err)
-	}
-	s.exec(`CREATE FUNCTION hold() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_advisory_xact_lock(1); RETURN NEW; END $$`)
-	s.exec(`CREATE TRIGGER hold BEFORE INSERT ON photo_consents FOR EACH ROW EXECUTE FUNCTION hold()`)
-	conn, err := s.pool.Acquire(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer conn.Release()
-	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock(1)`); err != nil {
-		t.Fatal(err)
-	}
-	waiting := func(n int) func() bool {
-		return func() bool {
-			return get[int](s, `SELECT count(*)::int FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()`) == n
-		}
 	}
 	request := s.photoRequest(leo, forClass, true)
 	mother, office := s.as(mirjam), s.as(karin)
 	var agreed, saved error
 	var out *commv1.SaveCommSettingsResponse
 	var wg sync.WaitGroup
+	defer wg.Wait()
+	release := testfx.Hold(t, s.pool, `BEFORE INSERT ON photo_consents FOR EACH ROW`)
+	defer release()
 	wg.Go(func() { _, agreed = s.consents.SetPhotoConsent(mother, request) })
-	testfx.Eventually(t, "the consent is on its way", waiting(1))
+	testfx.Eventually(t, "the consent is on its way", testfx.Waiting(t, s.pool, 1))
 	next := got.Settings
 	next.PhotoAudiences[0].Name = "Lerngruppe"
 	wg.Go(func() {
 		out, saved = s.settings.SaveCommSettings(office, &commv1.SaveCommSettingsRequest{IdempotencyKey: key(), Settings: next})
 	})
-	testfx.Eventually(t, "the settings wait for it", waiting(2))
-	if _, err := conn.Exec(ctx, `SELECT pg_advisory_unlock(1)`); err != nil {
-		t.Fatal(err)
-	}
+	testfx.Eventually(t, "the settings wait for it", testfx.Waiting(t, s.pool, 2))
+	release()
 	wg.Wait()
 	if agreed != nil || saved != nil || out.GetEnding() != 1 {
 		t.Fatalf("the consent %v, the settings %v, %d children", agreed, saved, out.GetEnding())
