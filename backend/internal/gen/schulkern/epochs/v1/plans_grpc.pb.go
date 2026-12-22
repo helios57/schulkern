@@ -133,7 +133,8 @@ type PlanServiceClient interface {
 	// ADR-27; *Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose
 	// epoch number is from_epoch_number or later and has not ended ends, in one transaction (with only_this_epoch, slice
 	// 2D.24, *Für diese Epoche abmelden*, only the one of epoch number from_epoch_number, for example for a camp, and the
-	// later epochs stay). The enrolment of an epoch that has not started becomes CANCELLED with cancel_reason REMOVED, the one of the running epoch WITHDRAWN; the earlier
+	// later epochs stay). The enrolment of an epoch that has not started becomes CANCELLED with cancel_reason REMOVED, the one of the running epoch WITHDRAWN when she held the
+	// place (CONFIRMED), else REMOVED as well (also after *Bitte abmelden*); the earlier
 	// epochs stay, and the plan keeps its state (a confirmed plan stays confirmed). One audit row (REMOVED_ON_BEHALF, with
 	// the reason) per enrolment. The places it frees move the series' waitlist up when a place is free in every offering whose
 	// epoch has not ended (a place freed in one epoch only stays free for that epoch). The student's family, her coach and the
@@ -508,7 +509,8 @@ type PlanServiceServer interface {
 	// ADR-27; *Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose
 	// epoch number is from_epoch_number or later and has not ended ends, in one transaction (with only_this_epoch, slice
 	// 2D.24, *Für diese Epoche abmelden*, only the one of epoch number from_epoch_number, for example for a camp, and the
-	// later epochs stay). The enrolment of an epoch that has not started becomes CANCELLED with cancel_reason REMOVED, the one of the running epoch WITHDRAWN; the earlier
+	// later epochs stay). The enrolment of an epoch that has not started becomes CANCELLED with cancel_reason REMOVED, the one of the running epoch WITHDRAWN when she held the
+	// place (CONFIRMED), else REMOVED as well (also after *Bitte abmelden*); the earlier
 	// epochs stay, and the plan keeps its state (a confirmed plan stays confirmed). One audit row (REMOVED_ON_BEHALF, with
 	// the reason) per enrolment. The places it frees move the series' waitlist up when a place is free in every offering whose
 	// epoch has not ended (a place freed in one epoch only stays free for that epoch). The student's family, her coach and the

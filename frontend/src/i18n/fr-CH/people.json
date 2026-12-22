@@ -526,6 +526,8 @@
   "classes.messageHint": "p. ex. Petra Lang accompagne désormais l’OS 7.",
   "classes.tell": "{names}, leurs parents et les deux coachs sont informés.",
   "classes.tellNone": "Les élèves choisi·es, leurs parents et les deux coachs sont informés.",
+  "classes.tellDeputy": "{names}, leurs parents, les deux coachs et la remplaçante ou le remplaçant {deputy} sont informés.",
+  "classes.tellNoneDeputy": "Les élèves choisi·es, leurs parents, les deux coachs et la remplaçante ou le remplaçant {deputy} sont informés.",
   "classes.move": "Déplacer",
   "classes.move.n": "Déplacer ({n})",
   "classes.moved.one": "1 élève déplacé·e vers {name}. La modification figure dans le journal.",

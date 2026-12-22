@@ -19,7 +19,7 @@ import { gradeNames, gradeText, numericDate, parseDate, value, zurichDateTime } 
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { SessionStore } from '../rpc/session.store';
 import { PeopleApi } from './people.api';
-import { deputyDays } from './deputy-days';
+import { deputyDays, deputyOn } from './deputy-days';
 
 /** The longest message a change carries (MoveCoachees, 200 characters). */
 export const MAX_MESSAGE = 200;
@@ -133,12 +133,21 @@ export class ClassesPage {
       n(d.students, 'people.classes.n.students.one', 'people.classes.n.students.other'),
     ].join(' · ');
   });
-  /** Who will be told, before anyone saves (PROFILES §3, *A student's coach changed*). */
+  /**
+   * Who will be told, before anyone saves (PROFILES §3, *A student's coach changed*): the coach's deputy of today by name too,
+   * unless she is the new coach herself.
+   */
   protected readonly tellLine = computed(() => {
-    const names = this.chosen().map((c) => c.firstName);
-    return names.length > 0
-      ? this.i18n.t('people.classes.tell', { names: names.join(', ') })
-      : this.i18n.t('people.classes.tellNone');
+    const names = this.chosen()
+      .map((c) => c.firstName)
+      .join(', ');
+    const deputy = deputyOn(this.coach()?.deputies, this.session.me()?.today);
+    if (deputy && deputy.userId !== this.target()) {
+      return names
+        ? this.i18n.t('people.classes.tellDeputy', { names, deputy: deputy.name })
+        : this.i18n.t('people.classes.tellNoneDeputy', { deputy: deputy.name });
+    }
+    return names ? this.i18n.t('people.classes.tell', { names }) : this.i18n.t('people.classes.tellNone');
   });
 
   constructor() {

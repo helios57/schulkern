@@ -173,7 +173,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-GOV-026` | MUST | School doctor and dentist checks (state and date only) | `UP-09`, `UP-12`, `UP-04`, `UP-01` | `UJ-19.S7`, `UJ-19.S8`, `UJ-19.S9`, `UJ-19.E5`, `UJ-19.E6`, `UJ-19.E7`, `UJ-19.E20`, `UJ-19.E22`, `UJ-19.E30`, `UJ-19.E34`, `UJ-19.E36` |
 | `REQ-CUST-GOV-027` | MUST | Several sign-in addresses and linked accounts | `UP-01`, `UP-02`, `UP-04` | `UJ-11.S19`, `UJ-11.S20`, `UJ-11.S21`, `UJ-11.E19`, `UJ-11.E20`, `UJ-11.E21`, `UJ-11.E22` |
 | `REQ-CUST-GOV-028` | MUST | The school's levels (*Stufen*) and grade labels | `UP-09`, `UP-12`, `UP-04` | `UJ-17.S71`, `UJ-17.E46`, `UJ-17.E50`, `UJ-17.S74`, `UJ-17.E52`, `UJ-17.S77`, `UJ-17.S76`, `UJ-17.E54`, `UJ-05.S13` |
-| `REQ-CUST-GOV-029` | MUST | Classes in the settings | `UP-09`, `UP-12` | `UJ-17.S72`, `UJ-17.S73`, `UJ-17.E47`, `UJ-17.E48`, `UJ-17.E49`, `UJ-17.E51`, `UJ-17.E53`, `UJ-17.S88`, `UJ-17.E72` |
+| `REQ-CUST-GOV-029` | MUST | Classes in the settings | `UP-09`, `UP-12` | `UJ-17.S72`, `UJ-17.S73`, `UJ-17.E47`, `UJ-17.E48`, `UJ-17.E49`, `UJ-17.E51`, `UJ-17.E53`, `UJ-17.S88`, `UJ-17.E72`, `UJ-17.E107` |
 | `REQ-CUST-GOV-030` | MUST | A deputy for a coach for a date range | `UP-12`, `UP-04`, `UP-03`, `UP-01` | `UJ-17.S81`, `UJ-16.S35`, `UJ-16.E29`, `UJ-17.E59`, `UJ-17.E60`, `UJ-17.E61`, `UJ-17.E106` |
 | `REQ-CUST-GOV-031` | MUST | API access of the school | `UP-09`, `UP-04`, `UP-12`, `UP-01` | `UJ-17.S86`, `UJ-11.E23` |
 | `REQ-CUST-ADM-001` | MUST | Public inquiry form | `UP-13`, `UP-12` | `UJ-08.S1`, `UJ-08.E1` |

@@ -526,6 +526,8 @@
   "classes.messageHint": "p. es. Petra Lang ora accompagna la OS 7.",
   "classes.tell": "{names}, i loro genitori e entrambi i coach vengono informati.",
   "classes.tellNone": "I coachee selezionati, i loro genitori e entrambi i coach vengono informati.",
+  "classes.tellDeputy": "{names}, i loro genitori, entrambi i coach e la supplenza {deputy} vengono informati.",
+  "classes.tellNoneDeputy": "I coachee selezionati, i loro genitori, entrambi i coach e la supplenza {deputy} vengono informati.",
   "classes.move": "Sposta",
   "classes.move.n": "Sposta ({n})",
   "classes.moved.one": "1 coachee spostato a {name}. La modifica è nel registro.",

@@ -526,6 +526,8 @@
   "classes.messageHint": "e.g. Petra Lang now mentors OS 7.",
   "classes.tell": "{names}, their parents and both coaches will be informed.",
   "classes.tellNone": "The selected coachees, their parents and both coaches will be informed.",
+  "classes.tellDeputy": "{names}, their parents, both coaches and the deputy {deputy} will be informed.",
+  "classes.tellNoneDeputy": "The selected coachees, their parents, both coaches and the deputy {deputy} will be informed.",
   "classes.move": "Move",
   "classes.move.n": "Move ({n})",
   "classes.moved.one": "1 coachee moved to {name}. The change is in the audit trail.",

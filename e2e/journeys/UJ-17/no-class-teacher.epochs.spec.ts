@@ -11,7 +11,7 @@ import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 import { studentIds } from '../../fixtures/week';
 
-// UJ-17.S88, E72: a school without class teachers never sees the term (slice 2E.10, boards Classes, PersonDetail, PersonEdit
+// UJ-17.S88, E72, E107: a school without class teachers never sees the term (slice 2E.10, boards Classes, PersonDetail, PersonEdit
 // and SettingsSchool; REQ-CUST-GOV-029). The set-up gives every student an own coach and clears the class teacher of every
 // class; the optional field of the class form stays, and the first class teacher brings the column and the sentences back.
 
@@ -185,16 +185,38 @@ test.describe('UJ-17 a school without class teachers', () => {
     await expect(
       lukas.getByTestId('notifications.entry.what').filter({ hasText: 'Klassenlehrperson von «3./4. Klasse»' }),
     ).toHaveText([/: Lukas Meier$/, /Lukas Meier → Ruth Ammann$/]);
+  });
 
-    // Two sites (UJ-17.S62): the classes at Lernwil have no class teacher, the school has one, so the column stays.
+  test('two sites, a class teacher at one: the column stays in the list of the other site @UJ-17.E107', async ({
+    page,
+    server,
+    shot,
+  }) => {
+    await useSession(page, 'karin');
+    await withoutClassTeachers(page, server);
     const rpc = await rawRpc(page.request, server.url);
     try {
+      const listed = await firstValueFrom(rpc.transport.request(people, people.methods.listClasses, {}));
+      await firstValueFrom(
+        rpc.transport.request(people, people.methods.saveClass, {
+          idempotencyKey: crypto.randomUUID(),
+          classId: listed.classes.find((c) => c.name === '3./4. Klasse')!.id,
+          name: '3./4. Klasse',
+          siteId: '',
+          classTeacherId: listed.teachers.find((t) => t.name === 'Lukas Meier')!.id,
+          confirmNoCoach: false,
+        }),
+      );
       await setUpSites(rpc);
     } finally {
       rpc.close();
     }
     await page.goto('/people/classes');
+    const teachers = page.getByTestId('people.classes.class.teacher');
     await page.getByTestId('people.classes.site').selectOption({ label: 'Lernwil' });
-    await expect(page.getByTestId('people.classes.class.teacher')).toHaveText(['keine', 'keine', 'keine']);
+    await expect(teachers).toHaveText(['keine', 'keine', 'keine']);
+    await shot('UJ-17.E107', 'Classes');
+    await page.getByTestId('people.classes.site').selectOption({ label: 'Spielhausen' });
+    await expect(teachers).toHaveText(['Lukas Meier', 'keine']);
   });
 });

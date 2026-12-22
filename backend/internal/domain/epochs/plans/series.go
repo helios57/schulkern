@@ -358,7 +358,7 @@ func (s *Service) endSeries(ctx context.Context, tx pgx.Tx, now time.Time, p ses
 
 // RemoveFromSeries ends the student's enrolments in a whole-year series from an epoch on (slice 2D.23; REQ-CUST-ACAD-047;
 // UJ-16.S38, E31; ADR-27, a hard stop only for the family): the enrolment of an epoch that has not started is REMOVED, the one of
-// the running epoch WITHDRAWN, the earlier epochs stay and the plan keeps its state. With only_this_epoch (*Für diese Epoche abmelden*,
+// the running epoch WITHDRAWN when she held the place, else REMOVED too (removalCause), the earlier epochs stay and the plan keeps its state. With only_this_epoch (*Für diese Epoche abmelden*,
 // slice 2D.24) the epoch alone ends and the later epochs stay too.
 func (s *Service) RemoveFromSeries(ctx context.Context, req *epochsv1.RemoveFromSeriesRequest) (*epochsv1.RemoveFromSeriesResponse, error) {
 	p, err := principal(ctx)

@@ -257,6 +257,21 @@ test.describe('UJ-17 a deputy for a coach', () => {
     const mirjamBefore = (await noticeWhat(mirjam)).length;
 
     await pickLukas(andrea);
+    // Who a move would tell today: his deputy by name, unless the coachees go to her.
+    const effect = andrea.getByTestId('people.classes.effect');
+    await expect(effect).toHaveText(
+      'Die ausgewählten Coachees, ihre Eltern, beide Coaches und die Stellvertretung Petra Lang werden informiert.',
+    );
+    await andrea
+      .getByTestId('people.classes.coachee')
+      .filter({ hasText: JONAS.name })
+      .getByTestId('people.classes.coachee.select')
+      .check();
+    await expect(effect).toHaveText(
+      'Jonas, ihre Eltern, beide Coaches und die Stellvertretung Petra Lang werden informiert.',
+    );
+    await andrea.getByTestId('people.classes.target').selectOption({ label: 'Petra Lang' });
+    await expect(effect).toHaveText('Jonas, ihre Eltern und beide Coaches werden informiert.');
     await andrea.getByTestId('people.classes.deputy.change').click();
     await expect(andrea.getByTestId('people.classes.deputy.first')).toHaveValue('02.11.2026');
     await andrea.getByTestId('people.classes.deputy.last').fill('06.11.2026');

@@ -366,3 +366,76 @@ func TestMigration0152_completionStatesRewriteNothing(t *testing.T) {
 		t.Error("an unknown status is accepted")
 	}
 }
+
+// 0166 turns WITHDRAWN into REMOVED for the entries whose columns prove that they waited (a note or a warning of the family that nobody
+// decided, a position behind the places of the draw) and leaves every held place and every doubtful row alone.
+func TestMigration0166_onlyProvablyWaitingEntries(t *testing.T) {
+	pool := testfx.NewPool(t)
+	ctx := context.Background()
+	var module, epoch, student, staff string
+	if err := pool.QueryRow(ctx, `SELECT (SELECT module_id::text FROM modules LIMIT 1), (SELECT epoch_id::text FROM epochs LIMIT 1),
+		(SELECT student_id::text FROM students LIMIT 1), (SELECT user_id::text FROM users LIMIT 1)`).Scan(&module, &epoch, &student, &staff); err != nil {
+		t.Fatal(err)
+	}
+	id := func(sql string, args ...any) string {
+		t.Helper()
+		var id string
+		if err := pool.QueryRow(ctx, sql, args...).Scan(&id); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+		return id
+	}
+	plan := id(`INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at)
+		VALUES ($1::uuid, $2::uuid, 16, 18, '2026-10-06', '2026-10-06') RETURNING plan_id::text`, student, epoch)
+	// ended is an enrolment cancelled with the reason; set names the columns that tell its story ($3 the staff member, $4 a draw run
+	// with 2 places).
+	ended := func(reason, set string) string {
+		t.Helper()
+		offering := id(`INSERT INTO module_offerings (module_id, epoch_id, status, released_at, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, 'RELEASED', '2026-10-06', '2026-10-06', '2026-10-06') RETURNING offering_id::text`, module, epoch)
+		run := id(`INSERT INTO draw_runs (epoch_id, offering_id, run_at, requests, places, result_sha256)
+			VALUES ($1::uuid, $2::uuid, '2026-10-09', 5, 2, repeat('a', 64)) RETURNING draw_run_id::text`, epoch, offering)
+		en := id(`INSERT INTO enrolments (plan_id, offering_id, status, cancelled_at, cancel_reason, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, 'CANCELLED', '2026-11-02', $3, '2026-10-06', '2026-11-02') RETURNING enrolment_id::text`, plan, offering, reason)
+		return id(`WITH v AS (SELECT $2::uuid AS staff, $3::uuid AS run)
+			UPDATE enrolments SET `+set+` FROM v WHERE enrolment_id = $1::uuid RETURNING enrolment_id::text`, en, staff, run)
+	}
+	audited := func(en, action string) string {
+		t.Helper()
+		id(`INSERT INTO admin_audit_log (at, actor_roles, action, subject_kind, subject_id, related_id)
+			SELECT '2026-10-07', 0, $2, 'STUDENT', $3::uuid, offering_id FROM enrolments WHERE enrolment_id = $1::uuid RETURNING entry_id::text`, en, action, student)
+		return en
+	}
+	want := map[string]struct{ what, reason string }{
+		ended("WITHDRAWN", `student_note = 'Bitte', warnings = '{RULE_AGREEMENT}'`):                   {"pending with a note", "REMOVED"},
+		ended("WITHDRAWN", `student_note = 'Bitte', warnings = '{CLASH}', entered_by = v.staff`):      {"pending of a class teacher's run", "REMOVED"},
+		ended("WITHDRAWN", `warnings = '{CLASH}'`):                                                    {"pending without a note", "REMOVED"},
+		ended("WITHDRAWN", `draw_run_id = v.run, draw_position = 3`):                                  {"behind the places of the draw", "REMOVED"},
+		ended("WITHDRAWN", `draw_run_id = v.run, draw_position = 2`):                                  {"the last winner of the draw", "WITHDRAWN"},
+		ended("WITHDRAWN", `draw_run_id = v.run`):                                                     {"promoted from the waitlist", "WITHDRAWN"},
+		ended("WITHDRAWN", `warnings = '{}'`):                                                         {"confirmed at once", "WITHDRAWN"},
+		ended("WITHDRAWN", `student_note = 'Bitte', warnings = '{CLASH}', decided_at = '2026-10-08'`): {"accepted", "WITHDRAWN"},
+		ended("WITHDRAWN", `warnings = '{CLASH}', entered_by = v.staff`):                              {"entered by staff: a doubt", "WITHDRAWN"},
+		ended("WITHDRAWN", `warnings = '{CLASH}', override_at = '2026-10-08'`):                        {"over the maximum", "WITHDRAWN"},
+		ended("WITHDRAWN", `draw_position = 4, entered_by = v.staff`):                                 {"a position without a run: a doubt", "WITHDRAWN"},
+		audited(ended("WITHDRAWN", `warnings = '{CLASH}'`), "ENROLMENT_MOVED"):                        {"moved by a person whose account is gone", "WITHDRAWN"},
+		ended("OFFERING_CANCELLED", `student_note = 'Bitte', warnings = '{CLASH}'`):                   {"another reason", "OFFERING_CANCELLED"},
+	}
+	sheet := ended("WITHDRAWN", `warnings = '{CLASH}'`)
+	want[sheet] = struct{ what, reason string }{"with a completion sheet", "WITHDRAWN"}
+	id(`INSERT INTO module_completions (enrolment_id, status, recorded_by, recorded_at)
+		VALUES ($1::uuid, 'NOT_COMPLETED', $2::uuid, '2026-11-01') RETURNING enrolment_id::text`, sheet, staff)
+
+	sql, err := migrations.FS.ReadFile("0166_epochs_withdrawn_held.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, string(sql)); err != nil {
+		t.Fatal(err)
+	}
+	for en, w := range want {
+		if got := id(`SELECT cancel_reason FROM enrolments WHERE enrolment_id = $1::uuid`, en); got != w.reason {
+			t.Errorf("%s: %s, want %s", w.what, got, w.reason)
+		}
+	}
+}
