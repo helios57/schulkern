@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: collected minors of the reviews (issue 105)
+
+Only a held place ends as *withdrawn* while its epoch runs; an entry that still waited ends as removed, also when another pick replaces it, and migration 0166 corrects the older rows whose own columns prove it. A change of a student's coach also tells the old coach's deputy, and the line that says who is told names her. A demo visitor gets no calendar link: the server refuses it and the page says why. A second factor that lies in the future, after the clock was set back, is not fresh. The list *Klassen und Coaches* keeps the class-teacher column when it is filtered to a site without class teachers, and the coaching settings of a grid say *1 Fenster* in the singular. New steps `UJ-15.E67`, `UJ-17.E106`, `E107`. CI keeps one Go cache per day instead of one per commit and runs the Go tests in two parts.
+
 ## 2026-12-22: boards and specs for milestones 2G, 3A, 3B, 3C and 5A
 
 **2G, reports and statistics** (issues 188 to 193): the boards show the six statuses, what is not counted, the year list with the percentage, a child without weekly hours (her modules are counted) and a child whose level has feedback instead of a report; the coach statistics with the remark, the deputy and the coachees with feedback; the school statistics per student and per subject with their PDF (`StatisticsPdf`). A module marked *Zählt nicht in der Auswertung* is not on the epoch and year reports unless its level shows it (wish 163). New steps `UJ-15.S68`, `S69`, `UJ-16.S76`, `S77`, `UJ-17.S108`, `S109`.

@@ -10,7 +10,7 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 | **Milestone** | 1D, 2F |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
 | **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 1D.15, 1D.16, 1D.17, 1D.18, 1D.19, 1D.20, 1D.21, 1D.22, 1D.23, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9, 2C.10, 2D.1, 2D.2, 2D.3, 2D.4, 2D.5, 2D.6, 2D.7, 2D.8, 2D.9, 2D.10, 2D.11, 2D.12, 2D.13, 2D.15, 2D.16, 2D.17, 2D.18, 2D.19, 2D.20, 2D.21, 2D.22, 2D.23, 2D.24, 2D.25, 2D.26, 2E.1, 2E.2, 2E.3, 2E.4, 2E.5, 2E.5a, 2E.6, 2E.7, 2E.8, 2E.9, 2E.10, 2F.1, 2F.2, 2F.3, 2F.4, 2F.5, 2F.6, 2F.7, 2F.8, 2F.9, 2F.9a, 2F.9b, 2F.9c, 2F.9d, 2F.9e |
-| **Steps green** | 477 of 579 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
+| **Steps green** | 480 of 582 in phases 0–2: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
 | **Last green commit** | `c18f885e` (`main`), full gates green in CI |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
 | **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after milestone 2G (2H waits with milestone 1D, owner 2026-12-12), because the partner school wants to drop its old databases and licences soon; Phase 4 is the small `payroll` feature, so the school can also drop its old staff database ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
@@ -35,7 +35,7 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 | :---: | :--- | :--- | :--- |
 | 0 | Walking skeleton, sessions, staff MFA, feature registry, design tokens, container image and manifests, backup, CI, test instance, feedback | UJ-01.S3, S6, S8–S10, E2–E7, E9; UJ-12.S1–S4, E1, E2, E5–E7; UJ-13.S4–S7, S9, S11, S12, E3–E8 | `SYS-001`–`008`, `SYS-010`; `RPC-001`–`007`; `DB-003`, `-004`, `-006`, `-009`; `QA-001`–`005`, `-011`, `-012` (demo mode); `TECH-OPS-001`–`004`, `-005` (backup-age alert), `-010`; `SEC-003` (TOTP) |
 | 1 | Minimal core: people, classes and coaches, roster upload, invitations, notifications, settings (time windows, rooms, subjects), audit trail, password sign-in, then Microsoft and Google, account, personal appearance, further sign-in addresses and linked accounts | UJ-01.S1, S2, S4, S5, S7, S11, S12, E1, E8, E10; UJ-11.S1, S2, S8, S9, S12, S13, S14, S16, S17, S19–S22, E3, E9, E11, E12–E15, E18–E25; UJ-13.S1, S13–S16, E1, E10–E12; UJ-17.S1–S20, S22, S24, S25, S49–S51, S58–S62, S67, S71–S74, S77, S84, S86, E1–E8, E10–E12, E30, E36, E46–E49, E51–E53, E65; UJ-19.S1–S13, S19–S21, E1–E12, E19, E20, E23, E24, E26–E30, E32–E34, E36 | `ACAD-001`; `GOV-001`, `-009`, `-012` (sessions, second factor), `-015`, `-021`, `-023`–`-025`; `COMM-005`, `-010`; `SEC-001`–`005` (`-005`: a student's AHV number), `-008`–`010`; `DB-010`; `QA-008`; `SYS-011`; `RPC-008`, `-012`, `-013` (print view); `OPS-019`, `-020`; `GOV-026`–`-029`; `COMM-018` (milestone 1D) |
-| **2** | **`epochs` feature → first test version** | UJ-01.S13; UJ-02.S2, S3, S5, S7–S12, S15, S16, E3, E4, E6, E7, E9–E13, E15; UJ-11.S10, S11, E10; UJ-13.S2, S3, S8, S10, S17, E2; UJ-14 (all); UJ-15 (all); UJ-16 (all); UJ-17.S23, S26–S32, S34–S42, S45–S48, S52–S57, S63–S66, S68–S70, S75, S76, S78–S83, S85, S87–S90, S108, S109, E13–E19, E21, E23–E29, E31–E34, E37–E45, E50, E54–E64, E66–E74; UJ-19.S14–S18, E13–E15, E17, E18, E31, E35 | `ACAD-006`–`010`, `-012`, `-017`–`-052`; `COMM-009`, `-011` (core part); `GOV-028` (a level by hand), `-030` (a coach's deputy); `SYS-009` |
+| **2** | **`epochs` feature → first test version** | UJ-01.S13; UJ-02.S2, S3, S5, S7–S12, S15, S16, E3, E4, E6, E7, E9–E13, E15; UJ-11.S10, S11, E10; UJ-13.S2, S3, S8, S10, S17, E2; UJ-14 (all); UJ-15 (all); UJ-16 (all); UJ-17.S23, S26–S32, S34–S42, S45–S48, S52–S57, S63–S66, S68–S70, S75, S76, S78–S83, S85, S87–S90, S108, S109, E13–E19, E21, E23–E29, E31–E34, E37–E45, E50, E54–E64, E66–E74, E106, E107; UJ-19.S14–S18, E13–E15, E17, E18, E31, E35 | `ACAD-006`–`010`, `-012`, `-017`–`-052`; `COMM-009`, `-011` (core part); `GOV-028` (a level by hand), `-030` (a coach's deputy); `SYS-009` |
 | 3 | `finance` and `meals`: tuition with split debtors, QR-bills, camt reconciliation, Banana CSV, dunning, credit notes, the childcare cost certificate; meal subscriptions billed in advance per weekday and period, single-day changes, cutoff, credits only as *Kulanz*, menu, staff and guest meals at their own price, kitchen view on a paired tablet; billable meals through core `billable_lines` to `finance` or the `BillingSink` CSV | UJ-05 (all except S10, E9, E13); UJ-03.S5, S9, S11–S16, E11–E14, E16, E17; UJ-11.S6, E6, E26, E27 | `FIN-*`; `OPS-003`–`005`, `-013`, `-014`, `-018`; `GOV-020`; `SYS-005`, `-006` |
 | 4 | `payroll` ([ADR-28](DECISIONS.md)): rates per year, pay profiles, monthly run with approval, payslip PDFs, salary payments as `pain.001`, correction runs, withholding tax list, salary certificates, AHV annual list | UJ-18 (all) | `PAY-*`; `SEC-005` (IBAN, AHV number); `SYS-009` |
 | 5 | School theme studio; `schedules`; passkeys, account self-service; scheduled roster fetch | UJ-01.E11; UJ-02.S1, S4, S13, S14, E1, E2, E5, E14, E19; UJ-11.S3–S5, S7, S15, S18, E1, E2, E4, E5, E7, E8, E16, E17; UJ-17.S21, S44, E9, E22 | `ACAD-002`–`005`, `-013`; `GOV-012` (recovery), `-013`, `-022` |
@@ -53,7 +53,7 @@ flowchart LR
     P0["0 skeleton<br/>K1–K10"] --> P1["1 core<br/>1A · 1B · 1C · 1D"] --> P2["2 epochs<br/>2A–2G<br/>first test version<br/>(2H waits with 1D)"] --> P3["3 finance<br/>and meals"] --> P4["4 payroll"] --> P510["5–10 features<br/>in the owner's order"] --> P11["11 v1.0"]
 ```
 
-Phases 0–2 hold 579 steps (34 · 148 · 397) in 139 slices and Phase 3 holds 63 in 26 slices. They are planned in full below. Phase 2 is accepted at the exit of milestone 2G, while 2H waits with milestone 1D (owner, 2026-12-12); the first slice of Phase 3 (finance and meals) follows that roll-out. Phases 4–11 get their slice plan later: Phase 4, payroll, when Phase 3 ends.
+Phases 0–2 hold 582 steps (34 · 148 · 400) in 139 slices and Phase 3 holds 63 in 26 slices. They are planned in full below. Phase 2 is accepted at the exit of milestone 2G, while 2H waits with milestone 1D (owner, 2026-12-12); the first slice of Phase 3 (finance and meals) follows that roll-out. Phases 4–11 get their slice plan later: Phase 4, payroll, when Phase 3 ends.
 
 ## 1. How We Build
 
@@ -304,7 +304,7 @@ Owner, 2026-12-08: these functions of the partner school's current system are `M
 
 **Exit of Phase 1 (milestone 1D):** all 148 steps green in `core-only`; authorization matrix covers every core RPC; security review of the letters (merge fields, recipients, the info-only choice), of the check entries and of the further sign-in addresses and linked accounts; phase review done. **Owner can test:** assign a chore and check it, enter a pass and print the list for an excursion day, plan a dentist round and mark the class, send a letter to the two Primary classes and print it two-sided, add a second sign-in address and a Google account with another address and sign in with each.
 
-## 6. Phase 2: Epoch Modules (397 Steps)
+## 6. Phase 2: Epoch Modules (400 Steps)
 
 Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`–`0199`. Proto: `epochs.v1`. Backend: `internal/domain/epochs/{catalog,plan,enrol,draw,decide,selfmodule,completion,report,ical,export,importer}`; frontend: `features/epochs/{teacher,student,coach,office}`. Seed v4 (added in 2A.1 and extended per slice): epochs 1–5 of 2026/27, the fixture table of `UJ-02` (Nora's plan with WS per offering), modules `WER-001`…, the offerings of the boards.
 
@@ -357,7 +357,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 
 **Exit of 2C:** security review of decisions and on-behalf actions. **Owner can test:** as coach accept and reject pending enrolments with the child, send a plan back with a note, confirm it; as guardian see *Meine Woche* of the child.
 
-### Milestone 2D: Self Modules, Changes, Cancellations, Week Plans for Coaches and Teachers, Time Grids and Kinds, Levels by Hand and Unlocked Grids, Requests, Coach Deputies, Year Planning, Series and Workload Targets (104 Steps)
+### Milestone 2D: Self Modules, Changes, Cancellations, Week Plans for Coaches and Teachers, Time Grids and Kinds, Levels by Hand and Unlocked Grids, Requests, Coach Deputies, Year Planning, Series and Workload Targets (105 Steps)
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -378,7 +378,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 | **2D.16** Every teacher reads a student's person page | Story, acceptance criteria, tests and definition of done: [#28](https://github.com/helios57/schulkern/issues/28) | `UJ-17.S78`, `E55`, `E56` | — | — | — | 2D.9, 2D.12, 1A.10 |
 | **2D.17** Another level's offerings by grade | Story, acceptance criteria, tests and definition of done: [#89](https://github.com/helios57/schulkern/issues/89) | `UJ-17.S79`, `UJ-16.E27`, `UJ-17.E57`, `UJ-17.E58`, `E62` (`go`) | — | — | — | 2D.13 |
 | **2D.18** Another level for several students at once | Story, acceptance criteria, tests and definition of done: [#90](https://github.com/helios57/schulkern/issues/90) | `UJ-16.S34`, `UJ-17.S80`, `UJ-16.E28` | — | — | — | 2D.17, 1A.8 |
-| **2D.19** A deputy for a coach | Story, acceptance criteria, tests and definition of done: [#91](https://github.com/helios57/schulkern/issues/91) | `UJ-17.S81`, `UJ-16.S35`, `UJ-16.E29`, `UJ-17.E59`, `UJ-17.E60`, `UJ-17.E61` | — | — | — | 2D.9, 1A.8, 2D.13, 2D.15 |
+| **2D.19** A deputy for a coach | Story, acceptance criteria, tests and definition of done: [#91](https://github.com/helios57/schulkern/issues/91) | `UJ-17.S81`, `UJ-16.S35`, `UJ-16.E29`, `UJ-17.E59`, `UJ-17.E60`, `UJ-17.E61`, `UJ-17.E106` (`go`) | — | — | — | 2D.9, 1A.8, 2D.13, 2D.15 |
 | **2D.20** Class teacher and offering's teacher enrol several | Story, acceptance criteria, tests and definition of done: [#92](https://github.com/helios57/schulkern/issues/92) | `UJ-16.S36`, `UJ-16.S37`, `UJ-16.E30`, `UJ-16.S42`, `UJ-16.E34` | — | — | — | 2D.5, 2D.12 |
 | **2D.21** Enrol in every epoch of the year | Story, acceptance criteria, tests and definition of done: [#93](https://github.com/helios57/schulkern/issues/93) | `UJ-17.S82`, `UJ-15.S40`, `UJ-15.E29`, `UJ-17.E63` | — | — | — | 2D.6, 2B.5 |
 | **2D.22** Offering series | Story, acceptance criteria, tests and definition of done: [#94](https://github.com/helios57/schulkern/issues/94) | `UJ-14.S28`, `UJ-14.E26`, `UJ-15.S41` | — | — | — | 2D.21 |
@@ -389,12 +389,12 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 
 **Exit of 2D:** **Owner can test:** move a released module to another time and see who is told; cancel an under-filled offering; ask for a removal after the window as a student whose plan is not confirmed yet and decide it as coach; see that a confirmed plan cannot be changed by the student; as coach look at a coachee's plan of an earlier epoch; as a teacher open the week plan of a student she does not coach; as admin set up a time grid for the middle level of one site and give the kinds of a grid their own labels and colours, then see them in a student's planner; as admin show the upper level's offerings to one grade of a site, and as secretary unlock them for a whole class; appoint a deputy for a coach and act as that deputy on a coachee's confirmed plan; as class teacher enrol the own class in another teacher's offering; as admin open the enrolment for the whole school year, plan a later epoch as a student, enrol in a series from a chosen epoch, as coach remove a student from a whole-year series with a reason, see one draw for a whole-year series with a maximum, and set the workload bands of a level and an individual target for one student.
 
-### Milestone 2E: Lists, Calendar, Notification Choice, Import, Printouts, Day Sheet, Catalog by Level and Site, Travel Time (49 Steps)
+### Milestone 2E: Lists, Calendar, Notification Choice, Import, Printouts, Day Sheet, Catalog by Level and Site, Travel Time (51 Steps)
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **2E.1** Participant lists and exports | Story, acceptance criteria, tests and definition of done: [#75](https://github.com/helios57/schulkern/issues/75) | `UJ-16.S9`, `S10`, `UJ-17.S42`, `E19`, `UJ-13.S3`, `UJ-17.S34` | — | — | — | 2C.2, 2B.8, 1D.1 |
-| **2E.2** Calendar | Story, acceptance criteria, tests and definition of done: [#76](https://github.com/helios57/schulkern/issues/76) | `UJ-15.S18`, `S19`, `E9` (`go`), `UJ-16.S14`, `UJ-11.S11`, `UJ-17.E39` | — | — | — | 2C.4, 2D.1, 1C.3 |
+| **2E.2** Calendar | Story, acceptance criteria, tests and definition of done: [#76](https://github.com/helios57/schulkern/issues/76) | `UJ-15.S18`, `S19`, `E9` (`go`), `E67`, `UJ-16.S14`, `UJ-11.S11`, `UJ-17.E39` | — | — | — | 2C.4, 2D.1, 1C.3 |
 | **2E.3** Notification choice; feature off | Story, acceptance criteria, tests and definition of done: [#77](https://github.com/helios57/schulkern/issues/77) | `UJ-11.S10`, `E10`, `UJ-13.S10`, `E2` (`go`) | — | — | — | 1A.9, K4, 1C.3, 2B.4, 2B.6, 2C.2 |
 | **2E.4** Catalog import | Story, acceptance criteria, tests and definition of done: [#78](https://github.com/helios57/schulkern/issues/78) | `UJ-17.S48`, `E23`, `E24`, `E67`, `E68`, `E69`, `E70` | — | — | — | 2A.7, 2A.12, 1A.4, 2D.10 |
 | **2E.5** Printouts | Story, acceptance criteria, tests and definition of done: [#79](https://github.com/helios57/schulkern/issues/79) | `UJ-16.S26`, `S29`, `UJ-15.S34`, `UJ-16.E13` (`go`), `UJ-15.E23` | — | — | — | 2E.1, 2C.4, 2D.1, 2A.12 |
@@ -403,7 +403,7 @@ Runs with core + `epochs` only (project `alone-epochs`). Migration range `0100`�
 | **2E.7** Denials across the epoch screens | Story, acceptance criteria, tests and definition of done: [#81](https://github.com/helios57/schulkern/issues/81) | `UJ-16.E8` (`go`), `UJ-17.E25` | — | — | — | 2E.1, 2C.5, 2D.3 |
 | **2E.8** Modules and offerings of one level at one site | Story, acceptance criteria, tests and definition of done: [#128](https://github.com/helios57/schulkern/issues/128) (head of the partner school, 2026-12-17: top priority, [AGENTS §9](../AGENTS.md)) | `UJ-16.S43`, `S44`, `E35`, `E36` | — | `Modules`, `Catalog` (the choice; the catalog is open to teachers) | — | 2A.7, 2D.10, 2D.12, 2D.20 |
 | **2E.9** Travel time between sites | Story, acceptance criteria, tests and definition of done: [#135](https://github.com/helios57/schulkern/issues/135) (owner, 2026-12-17) | `UJ-17.S87`, `E71`, `UJ-15.S45`, `E31`, `UJ-14.E30` | — | `SettingsSchool` (the travel time in *Standorte*) | — | 2E.8, 2D.10 |
-| **2E.10** A coach enrols several coachees at once; a school without class teachers | Story, acceptance criteria, tests and definition of done: [#147](https://github.com/helios57/schulkern/issues/147) (head of the partner school, 2026-12-17, question [#134](https://github.com/helios57/schulkern/issues/134); top priority, [AGENTS §9](../AGENTS.md)) | `UJ-16.S45`, `E37`, `UJ-17.S88`, `E72` | — | `TeacherModule` (the coach's panel), `Classes`, `PersonDetail`, `PersonEdit` (no class teacher named where a class has none) | — | 2E.9, 2D.20 |
+| **2E.10** A coach enrols several coachees at once; a school without class teachers | Story, acceptance criteria, tests and definition of done: [#147](https://github.com/helios57/schulkern/issues/147) (head of the partner school, 2026-12-17, question [#134](https://github.com/helios57/schulkern/issues/134); top priority, [AGENTS §9](../AGENTS.md)) | `UJ-16.S45`, `E37`, `UJ-17.S88`, `E72`, `E107` | — | `TeacherModule` (the coach's panel), `Classes`, `PersonDetail`, `PersonEdit` (no class teacher named where a class has none) | — | 2E.9, 2D.20 |
 
 **Exit of 2E:** **Owner can test:** print a participant list, subscribe to the family calendar on the phone, choose a daily summary, import a sample catalog.
 
@@ -447,7 +447,7 @@ Milestone issue: [#210](https://github.com/helios57/schulkern/issues/210) (its s
 | **2G.5** Real-size seed | Story, acceptance criteria, tests and definition of done: [#192](https://github.com/helios57/schulkern/issues/192) | `UJ-13.S8` | — | — | — | 2B.2, 2B.6, 2F.2, 2G.1 |
 | **2G.6** School statistics, a teacher's year list, modules that do not count | Story, acceptance criteria, tests and definition of done: [#193](https://github.com/helios57/schulkern/issues/193) | `UJ-17.S56`, `UJ-16.S27`, `E14` (`go`), `UJ-14.S22`, `E15`, `UJ-17.S108`, `S109` | — | — | — | 2G.3, 2G.4, 2F.12 |
 
-**Exit of 2G, which is the exit of Phase 2 (owner, 2026-12-12; 2H waits with milestone 1D; [#194](https://github.com/helios57/schulkern/issues/194)):** the 385 steps of Phase 2 outside 2H green in `alone-epochs`, the steps of the finished Phase 1 slices still green in `core-only`; security review of the statistics and PDFs (coach, teacher's year list and admin scope); the code review and the security review on the phase diff, recorded in Status; roll-out; Phase 2 is offered to the users as the first test version. **Owner can test:** read the epoch report on screen, open the year report and the coach statistics, print the group overview, and a full epoch cycle on the test instance (teacher creates and releases, student plans and enrols, coach decides and confirms, draw, timetable, completion, self-reflection, epoch report as PDF). The owner accepts the build and approves it for the school's installation, which then sets the new image reference ([ADR-25](DECISIONS.md)); the school imports its real roster and its module catalog.
+**Exit of 2G, which is the exit of Phase 2 (owner, 2026-12-12; 2H waits with milestone 1D; [#194](https://github.com/helios57/schulkern/issues/194)):** the 388 steps of Phase 2 outside 2H green in `alone-epochs`, the steps of the finished Phase 1 slices still green in `core-only`; security review of the statistics and PDFs (coach, teacher's year list and admin scope); the code review and the security review on the phase diff, recorded in Status; roll-out; Phase 2 is offered to the users as the first test version. **Owner can test:** read the epoch report on screen, open the year report and the coach statistics, print the group overview, and a full epoch cycle on the test instance (teacher creates and releases, student plans and enrols, coach decides and confirms, draw, timetable, completion, self-reflection, epoch report as PDF). The owner accepts the build and approves it for the school's installation, which then sets the new image reference ([ADR-25](DECISIONS.md)); the school imports its real roster and its module catalog.
 
 ### Milestone 2H: Surveys (12 Steps)
 
@@ -461,7 +461,7 @@ Owner, 2026-12-08 (`MUST`, [AGENTS §9](../AGENTS.md)). Proto `epochs.v1` (`Surv
 | **2H.2** Coach survey | Story, acceptance criteria, tests and definition of done: [#208](https://github.com/helios57/schulkern/issues/208) | `UJ-19.S17`, `S18`, `E17`, `E18`, `E35` | — | — | — | 2H.1 |
 | **2H.3** Survey form limits | Story, acceptance criteria, tests and definition of done: [#209](https://github.com/helios57/schulkern/issues/209) | `UJ-19.E31` | — | — | — | 2H.1 |
 
-**Exit of 2H** (later, with milestone 1D): all 397 steps of Phase 2 green in `alone-epochs`; security review of the survey anonymity. **Owner can test:** open the survey, answer as a student, read the results as a teacher after closing.
+**Exit of 2H** (later, with milestone 1D): all 400 steps of Phase 2 green in `alone-epochs`; security review of the survey anonymity. **Owner can test:** open the survey, answer as a student, read the results as a teacher after closing.
 
 ## 6a. Phase 3: Finance and Meals (63 Steps)
 
@@ -522,7 +522,7 @@ Milestone issue: [#222](https://github.com/helios57/schulkern/issues/222) (its s
 
 ## 7. Step → Slice Table (Source of `e2e/steps.tsv`)
 
-Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`, `E11`; `UJ-05.E4`, `E8`, `E21`–`E24`; `UJ-11.S16`, `E3`, `E6`, `E15`, `E24`, `E25`; all of `UJ-12`; `UJ-13.S5`, `S6`, `S7`, `E2`, `E3`, `E5`, `E7`, `E8`, `E10`, `E11`, `E12`; `UJ-14.E7`, `E22`; `UJ-15.E7`, `E9`, `E16`, `E17`, `S43`, `E34`; `UJ-16.E1`, `E8`, `E13`, `E14`, `E15`, `E26`, `S49`, `E41`; `UJ-17.E62`, `E67`, `E68`, `E69`, `E70`; `UJ-19.S1`–`S13`, `S19`, `S20`, `E1`–`E4`, `E6`–`E8`, `E11`, `E12`, `E19`–`E24`, `E27`–`E30`, `E32`–`E34`, `E36`, `S14`–`S18`, `E13`–`E15`, `E17`, `E18`, `E31`, `E35` (until its boards exist, then the steps with a screen become `playwright`; the five UJ-19 steps named in the header of that journey (four raw-RPC steps and the bounce step) are `playwright` from the start, the other raw-RPC denials stay `go`).
+Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`, `E11`; `UJ-05.E4`, `E8`, `E21`–`E24`; `UJ-11.S16`, `E3`, `E6`, `E15`, `E24`, `E25`; all of `UJ-12`; `UJ-13.S5`, `S6`, `S7`, `E2`, `E3`, `E5`, `E7`, `E8`, `E10`, `E11`, `E12`; `UJ-14.E7`, `E22`; `UJ-15.E7`, `E9`, `E16`, `E17`, `S43`, `E34`; `UJ-16.E1`, `E8`, `E13`, `E14`, `E15`, `E26`, `S49`, `E41`; `UJ-17.E62`, `E67`, `E68`, `E69`, `E70`, `E106`; `UJ-19.S1`–`S13`, `S19`, `S20`, `E1`–`E4`, `E6`–`E8`, `E11`, `E12`, `E19`–`E24`, `E27`–`E30`, `E32`–`E34`, `E36`, `S14`–`S18`, `E13`–`E15`, `E17`, `E18`, `E31`, `E35` (until its boards exist, then the steps with a screen become `playwright`; the five UJ-19 steps named in the header of that journey (four raw-RPC steps and the bounce step) are `playwright` from the start, the other raw-RPC denials stay `go`).
 
 | Slice | Steps |
 | :--- | :--- |
@@ -619,7 +619,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`,
 | 2D.16 | UJ-17.S78, UJ-17.E55, UJ-17.E56 |
 | 2D.17 | UJ-17.S79, UJ-16.E27, UJ-17.E57, UJ-17.E58, UJ-17.E62 |
 | 2D.18 | UJ-16.S34, UJ-17.S80, UJ-16.E28 |
-| 2D.19 | UJ-17.S81, UJ-16.S35, UJ-16.E29, UJ-17.E59, UJ-17.E60, UJ-17.E61 |
+| 2D.19 | UJ-17.S81, UJ-16.S35, UJ-16.E29, UJ-17.E59, UJ-17.E60, UJ-17.E61, UJ-17.E106 |
 | 2D.20 | UJ-16.S36, UJ-16.S37, UJ-16.E30, UJ-16.S42, UJ-16.E34 |
 | 2D.21 | UJ-17.S82, UJ-15.S40, UJ-15.E29, UJ-17.E63 |
 | 2D.22 | UJ-14.S28, UJ-14.E26, UJ-15.S41 |
@@ -628,7 +628,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`,
 | 2D.25 | UJ-17.S83, UJ-17.E64, UJ-16.S40, UJ-16.S41, UJ-16.E32, UJ-16.E33 |
 | 2D.26 | UJ-17.S85, UJ-17.E66 |
 | 2E.1 | UJ-16.S9, UJ-16.S10, UJ-17.S42, UJ-17.E19, UJ-13.S3, UJ-17.S34 |
-| 2E.2 | UJ-15.S18, UJ-15.S19, UJ-15.E9, UJ-16.S14, UJ-11.S11, UJ-17.E39 |
+| 2E.2 | UJ-15.S18, UJ-15.S19, UJ-15.E9, UJ-15.E67, UJ-16.S14, UJ-11.S11, UJ-17.E39 |
 | 2E.3 | UJ-11.S10, UJ-11.E10, UJ-13.S10, UJ-13.E2 |
 | 2E.4 | UJ-17.S48, UJ-17.E23, UJ-17.E24, UJ-17.E67, UJ-17.E68, UJ-17.E69, UJ-17.E70 |
 | 2E.5 | UJ-16.S26, UJ-16.S29, UJ-15.S34, UJ-16.E13, UJ-15.E23 |
@@ -637,7 +637,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E10`,
 | 2E.7 | UJ-16.E8, UJ-17.E25 |
 | 2E.8 | UJ-16.S43, UJ-16.S44, UJ-16.E35, UJ-16.E36 |
 | 2E.9 | UJ-17.S87, UJ-17.E71, UJ-15.S45, UJ-15.E31, UJ-14.E30 |
-| 2E.10 | UJ-16.S45, UJ-16.E37, UJ-17.S88, UJ-17.E72 |
+| 2E.10 | UJ-16.S45, UJ-16.E37, UJ-17.S88, UJ-17.E72, UJ-17.E107 |
 | 2F.1 | UJ-02.E9, UJ-16.E6, UJ-16.E7, UJ-15.S31 |
 | 2F.2 | UJ-16.E11, UJ-16.S11, UJ-16.S12 |
 | 2F.3 | UJ-15.S20, UJ-15.S27, UJ-15.E12, UJ-15.E15, UJ-15.E16, UJ-02.S7 |

@@ -2,9 +2,12 @@
 -- DATA-MODEL, enrolments). Earlier builds also wrote WITHDRAWN when an entry that still waited was removed while its epoch ran,
 -- so the reports would count it as withdrawn. This corrects the rows whose own columns prove that they waited; a row that leaves
 -- a doubt stays (DATA-MODEL names those). The previous binary reads REMOVED as before.
+-- A row is used again when the student enrols again (UNIQUE plan and offering), so its columns speak of its last entry only: they
+-- prove that this entry never held a place, not that no earlier entry of the row did.
 --
 -- PENDING: nobody decided it, and it carries a note, which only a waiting entry keeps, or the family entered it with a warning
--- (what staff enter or move with a warning can be held without a decision, so an audit row of theirs leaves a doubt).
+-- (what staff enter or move with a warning can be held without a decision, so an audit row of theirs leaves a doubt; also an older
+-- one of an earlier entry, so the family's own waiting entry without a note after it stays WITHDRAWN).
 -- WAITLISTED: its position is behind the places of its draw run; a promotion clears the position. A completion sheet proves
 -- that the place was held.
 UPDATE enrolments en
