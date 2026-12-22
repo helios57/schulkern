@@ -9,8 +9,8 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 | **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; in milestone 1D the slices under *Finished slices* are built, and the other slices of 1D wait until the owner releases them (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»; 2026-12-12, question 5: neither is a priority, so Phase 3 follows 2G); milestones 2A to 2F, 5A and 5B are built (2D: [#3](https://github.com/helios57/schulkern/issues/3), 2E: [#82](https://github.com/helios57/schulkern/issues/82), 2F: [#146](https://github.com/helios57/schulkern/issues/146)), one slice at a time ([§1a](#1a-lanes-and-merges)); 2H is built too ([#212](https://github.com/helios57/schulkern/issues/212)), without the letters of slice 1D.4: a family without an account is not told of a survey; 2G ([#210](https://github.com/helios57/schulkern/issues/210)) lacks only 2G.5, the demo in real size. Phase 0 is accepted and released as `v0.1.9`. |
 | **Milestone** | 1D, 2G |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
-| **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 1D.15, 1D.16, 1D.17, 1D.18, 1D.19, 1D.20, 1D.21, 1D.22, 1D.23, 1D.24, 1D.25, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9, 2C.10, 2D.1, 2D.2, 2D.3, 2D.4, 2D.5, 2D.6, 2D.7, 2D.8, 2D.9, 2D.10, 2D.11, 2D.12, 2D.13, 2D.15, 2D.16, 2D.17, 2D.18, 2D.19, 2D.20, 2D.21, 2D.22, 2D.23, 2D.24, 2D.25, 2D.26, 2E.1, 2E.2, 2E.3, 2E.4, 2E.5, 2E.5a, 2E.6, 2E.7, 2E.8, 2E.9, 2E.10, 2F.1, 2F.2, 2F.3, 2F.4, 2F.5, 2F.6, 2F.7, 2F.8, 2F.9, 2F.9a, 2F.9b, 2F.9c, 2F.9d, 2F.9e, 2F.9f, 2F.9g, 2F.9h, 2F.9i, 2F.10, 2F.11, 2F.12, 2F.13, 2F.14, 2F.15, 2F.16, 2F.17, 2F.18, 2F.19, 2F.20, 2F.21, 2G.1, 2G.2, 2G.3, 2G.4, 2G.6, 2H.1, 2H.2, 2H.3, 5A.1, 5A.2, 5A.3, 5A.4, 5B.1, 5B.2, 5B.3, 8A.1, 8A.2, 8A.6, 8A.10 |
-| **Steps green** | 593 of 638 in phases 0–2, 31 of phase 5 and 20 of phase 8: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
+| **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 1D.15, 1D.16, 1D.17, 1D.18, 1D.19, 1D.20, 1D.21, 1D.22, 1D.23, 1D.24, 1D.25, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9, 2C.10, 2D.1, 2D.2, 2D.3, 2D.4, 2D.5, 2D.6, 2D.7, 2D.8, 2D.9, 2D.10, 2D.11, 2D.12, 2D.13, 2D.15, 2D.16, 2D.17, 2D.18, 2D.19, 2D.20, 2D.21, 2D.22, 2D.23, 2D.24, 2D.25, 2D.26, 2E.1, 2E.2, 2E.3, 2E.4, 2E.5, 2E.5a, 2E.6, 2E.7, 2E.8, 2E.9, 2E.10, 2F.1, 2F.2, 2F.3, 2F.4, 2F.5, 2F.6, 2F.7, 2F.8, 2F.9, 2F.9a, 2F.9b, 2F.9c, 2F.9d, 2F.9e, 2F.9f, 2F.9g, 2F.9h, 2F.9i, 2F.10, 2F.11, 2F.12, 2F.13, 2F.14, 2F.15, 2F.16, 2F.17, 2F.18, 2F.19, 2F.20, 2F.21, 2G.1, 2G.2, 2G.3, 2G.4, 2G.6, 2H.1, 2H.2, 2H.3, 3A.1, 3A.2, 3A.3, 3A.5, 3A.6, 3A.7, 5A.1, 5A.2, 5A.3, 5A.4, 5B.1, 5B.2, 5B.3, 8A.1, 8A.2, 8A.6, 8A.10 |
+| **Steps green** | 593 of 638 in phases 0–2, 19 of phase 3, 31 of phase 5 and 20 of phase 8: the steps of the slices under *Finished slices*, as `ci/steps.mjs check` counts them |
 | **Last green commit** | `9e722804` (`main`), full gates green in CI |
 | **Build on the test instance** | the newest green `main` image: the hosting project rolls the demo and test instance forward by itself ([CLAUDE.md](../CLAUDE.md) rule 13) |
 | **Order of phases 3–10** | owner, 2026-12-08: Phase 3 is `finance` and `meals`, directly after milestone 2G, because the partner school wants to drop its old databases and licences soon; Phase 4 is the small `payroll` feature, so the school can also drop its old staff database ([ADR-28](DECISIONS.md)); Phases 5–10 follow in the order listed below ([ADR-24](DECISIONS.md)) |
@@ -53,7 +53,7 @@ flowchart LR
     P0["0 skeleton<br/>K1–K10"] --> P1["1 core<br/>1A · 1B · 1C · 1D"] --> P2["2 epochs<br/>2A–2H<br/>first test version"] --> P3["3 finance<br/>and meals"] --> P4["4 payroll"] --> P510["5–10 features<br/>in the owner's order"] --> P11["11 v1.0"]
 ```
 
-Phases 0–2 hold 638 steps (34 · 151 · 453) in 153 slices, Phase 3 holds 72 in 26 slices (§6a) and phases 4–11 hold 323 in 89 slices (§6b); six steps are in no phase. Phase 2 is accepted at the exit of milestone 2G (owner, 2026-12-12); the first slice of Phase 3 (finance and meals) follows that roll-out.
+Phases 0–2 hold 638 steps (34 · 151 · 453) in 153 slices, Phase 3 holds 76 in 26 slices (§6a) and phases 4–11 hold 323 in 89 slices (§6b); six steps are in no phase. Phase 2 is accepted at the exit of milestone 2G (owner, 2026-12-12); the first slice of Phase 3 (finance and meals) follows that roll-out.
 
 ## 1. How We Build
 
@@ -530,7 +530,7 @@ Owner, 2026-12-08 (`MUST`, [AGENTS §9](../AGENTS.md)). Proto `epochs.v1` (`Surv
 
 What the phase delivers and its exit are in [§9](#9-later-phases). Two features, `meals` and `finance`, each alone and both together: Playwright projects `alone-meals`, `alone-finance` and `all` (`UJ-05.S1`, `S19`, `S41` and `E41` need both), each with its phone project. Protos `meals.v1` and `finance.v1`; the core gets `billable_lines` (3A.1) and the pairing of shared devices (3A.5). The boards are drawn ([design/README §6](../design/README.md)). A step without `(screens: …)` is a Go test.
 
-### Milestone 3A: Lunch (20 Steps)
+### Milestone 3A: Lunch (24 Steps)
 
 Milestone issue: [#220](https://github.com/helios57/schulkern/issues/220) (its slices as sub-issues in the order of the board).
 
@@ -538,9 +538,9 @@ Milestone issue: [#220](https://github.com/helios57/schulkern/issues/220) (its s
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **3A.1** Lunch subscription, a day cancelled, *Kulanz* | Story, acceptance criteria, tests and definition of done: [#319](https://github.com/helios57/schulkern/issues/319) | `UJ-03.S11`, `E16` | — | — | — | 1A.1, 1A.9, 1B.1 |
 | **3A.2** Meal weekdays per site, billing per month, a single extra meal | Story, acceptance criteria, tests and definition of done: [#320](https://github.com/helios57/schulkern/issues/320) | `UJ-03.S12`, `E12`, `S16` | — | — | — | 3A.1 |
-| **3A.3** Reduction in percent, a start and an end inside a period | Story, acceptance criteria, tests and definition of done: [#321](https://github.com/helios57/schulkern/issues/321) | `UJ-03.S13`, `E14`, `S15` | — | — | — | 3A.2 |
-| **3A.4** Weekly menu with allergens, staff and guest meals | Story, acceptance criteria, tests and definition of done: [#322](https://github.com/helios57/schulkern/issues/322) | `UJ-03.S5`, `S9`, `E17`, `S40`, `E40` (`go`) | — | — | — | 3A.2 |
-| **3A.5** Paired kitchen tablet | Story, acceptance criteria, tests and definition of done: [#323](https://github.com/helios57/schulkern/issues/323) | `UJ-11.S6`, `E6` (`go`), `E26`, `E27` | — | — | — | 3A.4 |
+| **3A.3** Reduction in percent, a start and an end inside a period | Story, acceptance criteria, tests and definition of done: [#321](https://github.com/helios57/schulkern/issues/321) | `UJ-03.S13`, `E14`, `S15`, `S17`, `E18`, `E19` | — | — | — | 3A.2 |
+| **3A.4** Weekly menu with allergens, staff and guest meals | Story, acceptance criteria, tests and definition of done: [#322](https://github.com/helios57/schulkern/issues/322). Before the first use of `meals` | `UJ-03.S5`, `S9`, `E17`, `S40`, `E40` (`go`) | — | — | — | 3A.2 |
+| **3A.5** Paired kitchen tablet | Story, acceptance criteria, tests and definition of done: [#323](https://github.com/helios57/schulkern/issues/323) | `UJ-11.S6`, `E6` (`go`), `E26`, `E27`, `E28` | — | — | — | 3A.2 |
 | **3A.6** Billable meals as CSV without `finance` | Story, acceptance criteria, tests and definition of done: [#324](https://github.com/helios57/schulkern/issues/324) | `UJ-03.E11` | — | — | — | 3A.3, 2E.1 |
 | **3A.7** One-time import of the subscriptions | Story, acceptance criteria, tests and definition of done: [#325](https://github.com/helios57/schulkern/issues/325) | `UJ-03.S14`, `E13` | — | — | — | 3A.3 |
 
@@ -935,9 +935,9 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E2`, 
 | 2H.3 | UJ-19.E31 |
 | 3A.1 | UJ-03.S11, UJ-03.E16 |
 | 3A.2 | UJ-03.S12, UJ-03.E12, UJ-03.S16 |
-| 3A.3 | UJ-03.S13, UJ-03.E14, UJ-03.S15 |
+| 3A.3 | UJ-03.S13, UJ-03.E14, UJ-03.S15, UJ-03.S17, UJ-03.E18, UJ-03.E19 |
 | 3A.4 | UJ-03.S5, UJ-03.S9, UJ-03.E17, UJ-03.S40, UJ-03.E40 |
-| 3A.5 | UJ-11.S6, UJ-11.E6, UJ-11.E26, UJ-11.E27 |
+| 3A.5 | UJ-11.S6, UJ-11.E6, UJ-11.E26, UJ-11.E27, UJ-11.E28 |
 | 3A.6 | UJ-03.E11 |
 | 3A.7 | UJ-03.S14, UJ-03.E13 |
 | 3B.1 | UJ-05.S1, UJ-05.E4, UJ-05.E8, UJ-05.S31, UJ-05.E32 |

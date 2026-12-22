@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: lunch, the larger part of milestone 3A (issues 319, 320, 321, 323, 324, 325 and 220)
+
+The feature `meals`, off by default: guardians subscribe their children to lunch per weekday, cancel or add a single day, and see what it costs; the office waives, reduces and changes with a reason; the kitchen reads its list on a paired tablet; the lines for the accounting leave as a CSV, each once; the subscriptions of before are imported once. The menu plan follows complete in a later pull request. On the phone, more than five entries of the navigation stand behind *Mehr* (migrations 0170 to 0179 and 0270 to 0272).
+
 ## 2026-12-22: the first part of milestone 8A, communication (issues 258, 261, 278 and 295)
 
 The feature `comm`, off by default: the school writes letters and events with a registration to an audience, sees which households have read them and reminds the others; guardians book conferences with teachers, one time for siblings, separate times for separated parents where the school allows it; the guardians of a class share their phone number if they want to (migrations 0226 to 0234).

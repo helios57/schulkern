@@ -84,6 +84,14 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - Jede Lehrperson liest die Pläne aller Schüler:innen, die Teilnehmerlisten (CSV und PDF) und die Einschreibungsübersicht, aber nur lesend: Ändern und einschreiben kann sie nur bei ihren Coachees, in ihren eigenen Angeboten und als Klassenlehrperson für ihre Klasse; ein anderes Kind in ein fremdes Angebot einschreiben kann sie nicht. Das Sekretariat liest nur den Katalog und die Einschreibungsübersicht; Verschieben, Absagen, Anlegen und Erinnerungen sind ihm verwehrt. Die Teilnehmerlisten und das Einschreiben im Namen eines Kindes bleiben ihm.
 - Coaches sehen die Wochenpläne ihrer Coachees in allen Epochen aller Schuljahre; die Pläne früherer Schuljahre nur zum Ansehen. Alle Lehrpersonen sehen die schulischen Angaben aller Kinder, weil alle für alle Kinder verantwortlich sind; Gesundheitsangaben, Lohn, Rechnungen und Sorgerecht bleiben geschützt.
 
+### Mittagstisch (grösster Teil, noch ausgeschaltet)
+
+Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet. Der Menüplan folgt fertig in einem späteren Schritt.
+
+- **Abos:** Eltern melden ihr Kind pro Wochentag an, melden einzelne Tage ab oder an und sehen, was es kostet. Das Büro ändert, ermässigt oder erlässt mit einer Begründung.
+- **Küche:** Die Küchenliste zeigt, wer isst, auch auf einem Tablet, das ohne Person angemeldet ist.
+- **Buchhaltung:** Die Mittagessen eines Monats lassen sich als Datei herunterladen, jede Zeile genau einmal. Die Abos der bisherigen Liste werden einmal eingelesen.
+
 ### Kommunikation (erster Teil, noch ausgeschaltet)
 
 Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet.
