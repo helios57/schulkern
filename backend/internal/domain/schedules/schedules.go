@@ -21,6 +21,10 @@ func Feature() feature.Feature {
 		Services: []*grpc.ServiceDesc{&schedulesv1.ScheduleService_ServiceDesc},
 		Register: func(r *feature.Registrar) error {
 			r.Service(&schedulesv1.ScheduleService_ServiceDesc, NewService(r.Pool, r.Clock, r.Log, r.HalfDays))
+			// The approved timetables are what the other features know of the half-days (slice 5B.3).
+			if r.HalfDays != nil {
+				r.HalfDays.SetPresence(presence{})
+			}
 			RegisterTopics()
 			if r.Topics != nil {
 				r.Topics.Register(Name, i18n.NoticeCategorySchedules)

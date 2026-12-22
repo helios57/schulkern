@@ -60,6 +60,13 @@
     </div>
   }
 
+  @if (halfDays() && api.child()) {
+    <a class="sk-row" routerLink="/half-days" [queryParams]="{ student: api.child() }" data-e2e="week.halfDays"
+      ><span class="sk-grow sk-strong">{{ i18n.t('plan.week.halfDays') }}</span
+      ><sk-icon name="chevron"
+    /></a>
+  }
+
   @if (full()) {
     <nav class="sk-seg sk-wk-tabs" [attr.aria-label]="i18n.t('plan.week.tabs')" data-e2e="week.tabs">
       <a href="/" aria-current="page" data-e2e="week.tab.week">{{ i18n.t('plan.week.tab.week') }}</a>

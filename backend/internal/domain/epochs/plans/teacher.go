@@ -469,6 +469,9 @@ func (t *TeacherService) GetStudentWeekPlan(ctx context.Context, req *epochsv1.G
 	if err != nil {
 		return nil, s.done("reading the plan", err)
 	}
+	if err := s.hintHalfDays(ctx, s.pool, now, p.UserID, view.Plan, e); err != nil {
+		return nil, s.done("reading the half-days", err)
+	}
 	view.ReadOnly = true
 	return &epochsv1.GetStudentWeekPlanResponse{Plan: &epochsv1.StudentWeekPlan{View: view}}, nil
 }

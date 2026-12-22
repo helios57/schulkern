@@ -353,6 +353,8 @@
             </div>
           }
 
+          <sk-half-days-hint [outside]="d.plan?.outsideHalfDays ?? []" [name]="firstName()" [staff]="true" />
+
           @if (lowHint()) {
             <div class="sk-banner" role="status" data-e2e="coach.low">
               <sk-icon name="alert" /><span>{{ lowHint() }}</span>

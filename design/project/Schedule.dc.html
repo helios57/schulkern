@@ -178,7 +178,7 @@ class Component extends DCLogic {
       unchanged: is('Abgelehnt', 'Zurückgezogen'),
       badDate: is('Nach dem Ende der Einschreibung'),
       viewNow: is('Aktueller Stundenplan', 'Eingereicht', 'Bewilligt', 'Abgelehnt', 'Zurückgezogen', 'Zu spät zurückgezogen', 'Zweiter Haushalt'),
-      canAsk: is('Aktueller Stundenplan', 'Bewilligt', 'Abgelehnt', 'Zurückgezogen', 'Zu spät zurückgezogen'),
+      canAsk: is('Zweiter Haushalt', 'Aktueller Stundenplan', 'Bewilligt', 'Abgelehnt', 'Zurückgezogen', 'Zu spät zurückgezogen'),
       form: is('Gesuch ausfüllen', 'Unter dem Minimum', 'Pflicht-Halbtag fehlt', 'Frist nicht eingehalten', 'Nicht am Beginn einer Epoche', 'Nach dem Ende der Einschreibung'),
       hasReq: is('Eingereicht', 'Bewilligt', 'Abgelehnt', 'Zurückgezogen', 'Zu spät zurückgezogen', 'Zweiter Haushalt'),
       two: !second, kid: second ? 'Mael Wyss, 4. Klasse' : 'Leo Keller, 3. Klasse', noReq: is('Aktueller Stundenplan'), okDate: !is('Nach dem Ende der Einschreibung'),
@@ -197,7 +197,7 @@ class Component extends DCLogic {
         { icon: 'M3 7h18v11H3zM3 11h18M7 15h3', t: 'Schulgeld', v: chf(count(LEO) * 175) + ' → ' + chf(n * 175) + ' pro Monat' + (n === count(LEO) ? '' : ' (' + (more ? '+' : '−') + chf(Math.abs(n - count(LEO)) * 175).replace('CHF ', 'CHF ') + ')') },
         { icon: 'M5 5h14v12H5zM5 12h14M8 17v3M16 17v3', t: 'Bus', v: more ? 'Für Fr Vormittag ist keine Fahrt gebucht. Buche sie nach der Bewilligung.' : 'Die Fahrten an den wegfallenden Halbtagen enden am 18.10.2026.' },
         { icon: 'M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 9h3zM17 12v9', t: 'Mittagstisch', v: gonePm ? 'Leos Mittagessen am Dienstag und Donnerstag enden am 18.10.2026.' : 'Keine Änderung nötig.' },
-        { icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', t: 'Module', v: gonePm ? 'Werken (Do 13:30) liegt danach ausserhalb von Leos Halbtagen.' : 'Kein Modul liegt ausserhalb der Halbtage.' }
+        { icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', t: 'Module', v: gonePm ? 'Werken (Do 13:30–14:30) liegt danach ausserhalb der Halbtage.' : 'Kein Modul liegt ausserhalb der Halbtage.' }
       ] : []),
       submitLabel: warnText ? 'Trotzdem einreichen' : 'Gesuch einreichen', submit: go('Eingereicht'), cancel: go('Aktueller Stundenplan')
     };

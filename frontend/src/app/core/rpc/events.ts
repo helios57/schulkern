@@ -4,6 +4,12 @@ import { Observable, Subject, Subscription, filter } from 'rxjs';
 import { Event, SubscribeResponse, EventServiceDefinition } from '../../../gen/schulkern/events/v1/events';
 
 /**
+ * The live event of a changed half-day timetable (scopes: the student's family, the office, every teacher): the pages that show
+ * what lies outside a child's half-days load again. It comes only while the feature that keeps the half-days is on (milestone 5B).
+ */
+export const HALF_DAYS_EVENT = 'schulkern.schedules.v1.ScheduleChanged';
+
+/**
  * The live stream of the signed-in person (EventService.Subscribe, REALTIME-AND-TRANSPORT §2): one
  * resilient stream per shell, resumed after a reconnect from the last published_seq it applied, so
  * nothing is lost and nothing comes twice. The envelope is all the shell knows: a feature's lazy

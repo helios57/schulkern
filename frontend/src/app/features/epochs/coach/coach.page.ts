@@ -53,6 +53,7 @@ import { CoachingCard } from '../coaching/coaching-card';
 import { CoachingSection } from '../coaching/coaching-section';
 import { coachingFeed, overlappedOfferings, placedIn } from '../coaching/coaching';
 import { CoachingForm } from '../coaching/coaching-form';
+import { HalfDaysHint } from '../plan/half-days-hint';
 import { CoachApi } from './coach.api';
 import { CompletionProgressCard } from './completion-progress';
 import { PlanNotes } from './plan-notes';
@@ -102,6 +103,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
     Field,
     GridUnlockPanel,
     GridUnlockSeveralPanel,
+    HalfDaysHint,
     Icon,
     Input,
     NgTemplateOutlet,

@@ -311,6 +311,9 @@ func (c *CoachService) GetCoacheePlan(ctx context.Context, req *epochsv1.GetCoac
 	if err != nil {
 		return nil, c.s.done("reading the plan", err)
 	}
+	if err := c.s.hintHalfDays(ctx, c.s.pool, now, p.UserID, out.Plan, e); err != nil {
+		return nil, c.s.done("reading the half-days", err)
+	}
 	if !out.ReadOnly {
 		if out.GridUnlocks, err = gridUnlocksOf(ctx, c.s.pool, now, req.GetStudentId(), e, true); err != nil {
 			return nil, c.s.done("reading the grid unlocks", err)

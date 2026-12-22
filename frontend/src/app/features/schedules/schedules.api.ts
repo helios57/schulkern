@@ -13,11 +13,9 @@ import {
   ScheduleServiceDefinition,
   ScheduleSettings,
 } from '../../../gen/schulkern/schedules/v1/schedules';
-import { EventStream } from '../../core/rpc/events';
+import { EventStream, HALF_DAYS_EVENT } from '../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../core/rpc/session.store';
 
-/** The live event of a request or of a changed timetable (scopes: the student's family, the office, every teacher). */
-const SCHEDULE_EVENT = 'schulkern.schedules.v1.ScheduleChanged';
 /** The live event of a change of the school's rules for half-days (scope school). */
 const RULES_EVENT = 'schulkern.schedules.v1.ScheduleSettingsChanged';
 
@@ -35,7 +33,7 @@ export class SchedulesApi {
     const events = inject(EventStream, { optional: true });
     const bump = () => this.changes.update((n) => n + 1);
     const subs = [
-      events?.of(SCHEDULE_EVENT).subscribe(bump),
+      events?.of(HALF_DAYS_EVENT).subscribe(bump),
       events?.of(RULES_EVENT).subscribe(bump),
       events?.of(SETTINGS_CHANGED).subscribe(bump),
       events?.snapshots.subscribe(bump),

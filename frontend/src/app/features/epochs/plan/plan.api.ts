@@ -24,7 +24,7 @@ import {
 } from '../../../../gen/schulkern/epochs/v1/plans';
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import { I18n } from '../../../core/i18n/i18n';
-import { EventStream } from '../../../core/rpc/events';
+import { EventStream, HALF_DAYS_EVENT } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
 import { Undo, removalOver, toldOf } from './plan';
 import { CHILDREN_EVENT } from '../../../core/shell/my-children';
@@ -72,6 +72,7 @@ export class PlanApi {
     const live = events?.of(OFFERING_EVENT).subscribe(bump);
     const plans = events?.of(PLAN_EVENT).subscribe(bump);
     const types = events?.of(TYPES_EVENT).subscribe(bump);
+    const halfDays = events?.of(HALF_DAYS_EVENT).subscribe(bump);
     const year = events?.of(YEAR_EVENT).subscribe(bump);
     const settings = events?.of(SETTINGS_CHANGED).subscribe(bump);
     const snapshots = events?.snapshots.subscribe(bump);
@@ -85,6 +86,7 @@ export class PlanApi {
       live?.unsubscribe();
       plans?.unsubscribe();
       types?.unsubscribe();
+      halfDays?.unsubscribe();
       year?.unsubscribe();
       settings?.unsubscribe();
       snapshots?.unsubscribe();

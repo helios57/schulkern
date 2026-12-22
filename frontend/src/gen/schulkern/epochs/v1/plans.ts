@@ -508,6 +508,21 @@ export interface Plan {
    * every approved self module. The planner and the search list show this number.
    */
   moduleCount: number;
+  /**
+   * The half-days in which something of the plan lies although the student does not attend them (milestone 5B; REQ-CUST-ACAD-008):
+   * a hint that stops nothing. Empty while no feature keeps half-days, and in the answers of the calls that change a plan.
+   */
+  outsideHalfDays: OutsideHalfDay[];
+}
+
+/** A half-day the student does not attend, with what of her plan lies in it. */
+export interface OutsideHalfDay {
+  /** 1 (Monday) to 5 (Friday). */
+  weekday: number;
+  /** The afternoon; else the morning. */
+  afternoon: boolean;
+  /** What lies there, in the caller's language: "Sport: Ballspiele (Mo 13:30–15:45)". */
+  blocks: string[];
 }
 
 /** Asks for the epoch plan of a student. */
@@ -3170,6 +3185,7 @@ function createBasePlan(): Plan {
     targetIndividual: false,
     trialTenths: 0,
     moduleCount: 0,
+    outsideHalfDays: [],
   };
 }
 
@@ -3234,6 +3250,9 @@ export const Plan: MessageFns<Plan> = {
     }
     if (message.moduleCount !== 0) {
       writer.uint32(160).int32(message.moduleCount);
+    }
+    for (const v of message.outsideHalfDays) {
+      OutsideHalfDay.encode(v!, writer.uint32(194).fork()).join();
     }
     return writer;
   },
@@ -3411,6 +3430,14 @@ export const Plan: MessageFns<Plan> = {
             message.moduleCount = reader.int32();
             continue;
           }
+          case 24: {
+            if (tag !== 194) {
+              break;
+            }
+
+            message.outsideHalfDays.push(OutsideHalfDay.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3505,6 +3532,11 @@ export const Plan: MessageFns<Plan> = {
         : isSet(object.module_count)
         ? globalThis.Number(object.module_count)
         : 0,
+      outsideHalfDays: globalThis.Array.isArray(object?.outsideHalfDays)
+        ? object.outsideHalfDays.map((e: any) => OutsideHalfDay.fromJSON(e))
+        : globalThis.Array.isArray(object?.outside_half_days)
+        ? object.outside_half_days.map((e: any) => OutsideHalfDay.fromJSON(e))
+        : [],
     };
   },
 
@@ -3570,6 +3602,9 @@ export const Plan: MessageFns<Plan> = {
     if (message.moduleCount !== 0) {
       obj.moduleCount = Math.round(message.moduleCount);
     }
+    if (message.outsideHalfDays?.length) {
+      obj.outsideHalfDays = message.outsideHalfDays.map((e) => OutsideHalfDay.toJSON(e));
+    }
     return obj;
   },
 
@@ -3600,6 +3635,108 @@ export const Plan: MessageFns<Plan> = {
     message.targetIndividual = object.targetIndividual ?? false;
     message.trialTenths = object.trialTenths ?? 0;
     message.moduleCount = object.moduleCount ?? 0;
+    message.outsideHalfDays = object.outsideHalfDays?.map((e) => OutsideHalfDay.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseOutsideHalfDay(): OutsideHalfDay {
+  return { weekday: 0, afternoon: false, blocks: [] };
+}
+
+export const OutsideHalfDay: MessageFns<OutsideHalfDay> = {
+  encode(message: OutsideHalfDay, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.weekday !== 0) {
+      writer.uint32(8).int32(message.weekday);
+    }
+    if (message.afternoon !== false) {
+      writer.uint32(16).bool(message.afternoon);
+    }
+    for (const v of message.blocks) {
+      writer.uint32(26).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): OutsideHalfDay {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseOutsideHalfDay();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.weekday = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.afternoon = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.blocks.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): OutsideHalfDay {
+    return {
+      weekday: isSet(object.weekday) ? globalThis.Number(object.weekday) : 0,
+      afternoon: isSet(object.afternoon) ? globalThis.Boolean(object.afternoon) : false,
+      blocks: globalThis.Array.isArray(object?.blocks) ? object.blocks.map((e: any) => globalThis.String(e)) : [],
+    };
+  },
+
+  toJSON(message: OutsideHalfDay): unknown {
+    const obj: any = {};
+    if (message.weekday !== 0) {
+      obj.weekday = Math.round(message.weekday);
+    }
+    if (message.afternoon !== false) {
+      obj.afternoon = message.afternoon;
+    }
+    if (message.blocks?.length) {
+      obj.blocks = message.blocks;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<OutsideHalfDay>): OutsideHalfDay {
+    return OutsideHalfDay.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<OutsideHalfDay>): OutsideHalfDay {
+    const message = createBaseOutsideHalfDay();
+    message.weekday = object.weekday ?? 0;
+    message.afternoon = object.afternoon ?? false;
+    message.blocks = object.blocks?.map((e) => e) || [];
     return message;
   },
 };

@@ -50,6 +50,7 @@ import {
 import { NoFixedBlock, noFixedTenths } from './nofixed-block';
 import { EpochChoice } from './epoch-choice';
 import { SchoolGrids } from './school-grids';
+import { HalfDaysHint } from './half-days-hint';
 import { PlanApi } from './plan.api';
 import { UndoToast } from './undo-toast';
 
@@ -89,7 +90,18 @@ interface Option {
  */
 @Component({
   selector: 'sk-planner-page',
-  imports: [Chip, CoachingCard, EnrolSheet, EpochChoice, GridUnlockPanel, Icon, NoFixedBlock, RouterLink, UndoToast],
+  imports: [
+    Chip,
+    CoachingCard,
+    EnrolSheet,
+    EpochChoice,
+    GridUnlockPanel,
+    HalfDaysHint,
+    Icon,
+    NoFixedBlock,
+    RouterLink,
+    UndoToast,
+  ],
   templateUrl: './planner.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

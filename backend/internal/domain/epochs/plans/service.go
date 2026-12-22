@@ -29,6 +29,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
@@ -74,6 +75,8 @@ type Service struct {
 	factsChanged func(ctx context.Context, userIDs []string)
 	// overrides holds the requests to the owners of soft rules (slice 2D.4): this service registers its kinds there.
 	overrides *override.Registry
+	// halfDays is what the installation knows about the half-days of the students (milestone 5B); nil knows nothing.
+	halfDays *halfdays.Hooks
 }
 
 // OnFactsChanged sets what a change of what a student sees tells the live streams of her family (slice 2D.13).
@@ -433,6 +436,9 @@ func (s *Service) GetPlan(ctx context.Context, req *epochsv1.GetPlanRequest) (*e
 	plan, err := planOf(ctx, s.pool, s.clock.Now(), student, e.ID)
 	if err != nil {
 		return nil, s.done("reading the plan", err)
+	}
+	if err := s.hintHalfDays(ctx, s.pool, now, p.UserID, plan, e); err != nil {
+		return nil, s.done("reading the half-days", err)
 	}
 	coach, err := coachNameOf(ctx, s.pool, student, now)
 	if err != nil {

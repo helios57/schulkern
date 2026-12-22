@@ -9,7 +9,7 @@ import {
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import { Plan, PlanServiceDefinition, WithdrawResponse } from '../../../../gen/schulkern/epochs/v1/plans';
 import { TeacherServiceDefinition } from '../../../../gen/schulkern/epochs/v1/teacher';
-import { EventStream } from '../../../core/rpc/events';
+import { EventStream, HALF_DAYS_EVENT } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
 
 /** The live event of an offering (released offerings reach everyone, scope school). */
@@ -47,6 +47,7 @@ export class CoachApi {
     const subs = [
       events?.of(OFFERING_EVENT).subscribe(bump),
       events?.of(PLAN_EVENT).subscribe(bump),
+      events?.of(HALF_DAYS_EVENT).subscribe(bump),
       events?.of(COACHING_EVENT).subscribe(bump),
       events?.of(COACHING_SETTINGS_EVENT).subscribe(bump),
       events?.of(PEOPLE_EVENT).subscribe(bump),

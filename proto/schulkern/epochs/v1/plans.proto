@@ -529,6 +529,19 @@ message Plan {
   // The modules of the plan that count (REQ-CUST-ACAD-021): an enrolment that is no trial and no *Lernzeit*, and
   // every approved self module. The planner and the search list show this number.
   int32 module_count = 20;
+  // The half-days in which something of the plan lies although the student does not attend them (milestone 5B; REQ-CUST-ACAD-008):
+  // a hint that stops nothing. Empty while no feature keeps half-days, and in the answers of the calls that change a plan.
+  repeated OutsideHalfDay outside_half_days = 24;
+}
+
+// A half-day the student does not attend, with what of her plan lies in it.
+message OutsideHalfDay {
+  // 1 (Monday) to 5 (Friday).
+  int32 weekday = 1;
+  // The afternoon; else the morning.
+  bool afternoon = 2;
+  // What lies there, in the caller's language: "Sport: Ballspiele (Mo 13:30–15:45)".
+  repeated string blocks = 3;
 }
 
 // Asks for the epoch plan of a student.

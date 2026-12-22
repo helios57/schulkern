@@ -157,6 +157,11 @@
       }}</span>
     </div>
   }
+  <sk-half-days-hint
+    [outside]="m.plan.outsideHalfDays"
+    [name]="behalfFirst() || (selected()?.firstName ?? '')"
+    [staff]="!!behalfName()"
+  />
   @if (boundHint()) {
     <div class="sk-notice-line" role="status" data-e2e="plan.confirmed.hint">
       <sk-icon name="lock" /><span>{{ boundHint() }}</span>

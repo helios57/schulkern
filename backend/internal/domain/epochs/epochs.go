@@ -67,6 +67,12 @@ func Feature() feature.Feature {
 				planner.UseOverrides(r.Overrides)
 				offeringsSvc.UseOverrides(r.Overrides)
 			}
+			// The half-days of the students beside their plans, the modules a change of them touches, and the starts of the epochs (slice 5B.3).
+			planner.UseHalfDays(r.HalfDays)
+			if r.HalfDays != nil {
+				r.HalfDays.AddEffects(plans.HalfDays{})
+				r.HalfDays.SetTerms(plans.HalfDays{})
+			}
 			r.Service(&epochsv1.PlanService_ServiceDesc, planner)
 			r.Service(&epochsv1.EnrolmentAdminService_ServiceDesc, plans.NewAdminService(planner))
 			r.Service(&epochsv1.CoachService_ServiceDesc, plans.NewCoachService(planner))

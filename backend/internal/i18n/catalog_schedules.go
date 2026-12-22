@@ -8,6 +8,12 @@ const (
 	// HalfDaysAdded and HalfDaysRemoved take {days}, a list of half-days.
 	HalfDaysAdded   Key = "halfdays.added"
 	HalfDaysRemoved Key = "halfdays.removed"
+	// HalfDaysModules is the title of the line about the modules in the preview of a change; HalfDaysModulesInside says that none lies
+	// outside, HalfDaysModuleOutside and HalfDaysModulesOutside take {modules}.
+	HalfDaysModules        Key = "halfdays.modules"
+	HalfDaysModulesInside  Key = "halfdays.modules.inside"
+	HalfDaysModuleOutside  Key = "halfdays.module.outside"
+	HalfDaysModulesOutside Key = "halfdays.modules.outside"
 	// NoticeCategorySchedules is the name of the topic on the account page.
 	NoticeCategorySchedules Key = "notice.category.schedules"
 	// NoticeTopicSchedule is the topic of a decision, NoticeTopicScheduleRequest of a new request.
@@ -34,6 +40,8 @@ var scheduleCatalogs = map[Locale]map[Key]string{
 	DeCH: {
 		HalfDayMorning: "{day} Vormittag", HalfDayAfternoon: "{day} Nachmittag",
 		HalfDaysAdded: "dazu {days}", HalfDaysRemoved: "weg {days}",
+		HalfDaysModules: "Module", HalfDaysModulesInside: "Kein Modul liegt ausserhalb der Halbtage.",
+		HalfDaysModuleOutside: "{modules} liegt danach ausserhalb der Halbtage.", HalfDaysModulesOutside: "{modules} liegen danach ausserhalb der Halbtage.",
 		NoticeCategorySchedules: "Stundenplan (Halbtage)",
 		NoticeTopicSchedule:     "Stundenplan", NoticeTopicScheduleRequest: "Stundenplan-Gesuch",
 		NoticeScheduleRequested: "Neu: {student}, {before} → {after} Halbtage ab {date}",
@@ -43,6 +51,8 @@ var scheduleCatalogs = map[Locale]map[Key]string{
 	FrCH: {
 		HalfDayMorning: "{day} matin", HalfDayAfternoon: "{day} après-midi",
 		HalfDaysAdded: "en plus {days}", HalfDaysRemoved: "en moins {days}",
+		HalfDaysModules: "Modules", HalfDaysModulesInside: "Aucun module n'est en dehors des demi-journées.",
+		HalfDaysModuleOutside: "{modules} est ensuite en dehors des demi-journées.", HalfDaysModulesOutside: "{modules} sont ensuite en dehors des demi-journées.",
 		NoticeCategorySchedules: "Horaire (demi-journées)",
 		NoticeTopicSchedule:     "Horaire", NoticeTopicScheduleRequest: "Demande d'horaire",
 		NoticeScheduleRequested: "Nouveau : {student}, {before} → {after} demi-journées dès le {date}",
@@ -52,6 +62,8 @@ var scheduleCatalogs = map[Locale]map[Key]string{
 	ItCH: {
 		HalfDayMorning: "{day} mattina", HalfDayAfternoon: "{day} pomeriggio",
 		HalfDaysAdded: "in più {days}", HalfDaysRemoved: "in meno {days}",
+		HalfDaysModules: "Moduli", HalfDaysModulesInside: "Nessun modulo è fuori dalle mezze giornate.",
+		HalfDaysModuleOutside: "{modules} è poi fuori dalle mezze giornate.", HalfDaysModulesOutside: "{modules} sono poi fuori dalle mezze giornate.",
 		NoticeCategorySchedules: "Orario (mezze giornate)",
 		NoticeTopicSchedule:     "Orario", NoticeTopicScheduleRequest: "Richiesta di orario",
 		NoticeScheduleRequested: "Nuovo: {student}, {before} → {after} mezze giornate dal {date}",
@@ -61,6 +73,8 @@ var scheduleCatalogs = map[Locale]map[Key]string{
 	En: {
 		HalfDayMorning: "{day} morning", HalfDayAfternoon: "{day} afternoon",
 		HalfDaysAdded: "added {days}", HalfDaysRemoved: "removed {days}",
+		HalfDaysModules: "Modules", HalfDaysModulesInside: "No module lies outside the half-days.",
+		HalfDaysModuleOutside: "{modules} then lies outside the half-days.", HalfDaysModulesOutside: "{modules} then lie outside the half-days.",
 		NoticeCategorySchedules: "Timetable (half-days)",
 		NoticeTopicSchedule:     "Timetable", NoticeTopicScheduleRequest: "Timetable request",
 		NoticeScheduleRequested: "New: {student}, {before} → {after} half-days from {date}",
