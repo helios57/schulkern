@@ -747,7 +747,7 @@ type RestoredModule struct {
 	// Its place on the waitlist when it was removed; 0 when it had none.
 	OldPosition int32 `protobuf:"varint,7,opt,name=old_position,json=oldPosition,proto3" json:"old_position,omitempty"`
 	// The warnings it did not have, or had for another cause: CLASH, RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT. When it waits for a
-	// decision they are the reason; otherwise it is a trial, or an earlier acceptance covers them.
+	// decision they are the reason; otherwise it is a trial, an earlier acceptance covers them (accepted), or the other module waits.
 	NewWarnings []string `protobuf:"bytes,8,rep,name=new_warnings,json=newWarnings,proto3" json:"new_warnings,omitempty"`
 	// The alternative is left out: it is released no more, she picked it herself by now, or the enrolment waits for a decision and holds none.
 	AlternativeGone bool `protobuf:"varint,9,opt,name=alternative_gone,json=alternativeGone,proto3" json:"alternative_gone,omitempty"`
@@ -756,9 +756,13 @@ type RestoredModule struct {
 	// The offering moved to another room since.
 	RoomChanged bool `protobuf:"varint,11,opt,name=room_changed,json=roomChanged,proto3" json:"room_changed,omitempty"`
 	// It is a trial (*Schnuppern*), which takes effect whatever it meets.
-	Trial         bool `protobuf:"varint,12,opt,name=trial,proto3" json:"trial,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Trial bool `protobuf:"varint,12,opt,name=trial,proto3" json:"trial,omitempty"`
+	// An earlier acceptance covers new_warnings, so it holds and the enrolment is not asked about again.
+	Accepted bool `protobuf:"varint,13,opt,name=accepted,proto3" json:"accepted,omitempty"`
+	// She was promoted from the waitlist by the undo, and this is the title of the alternative whose place went back; empty otherwise.
+	AlternativeReturned string `protobuf:"bytes,14,opt,name=alternative_returned,json=alternativeReturned,proto3" json:"alternative_returned,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *RestoredModule) Reset() {
@@ -873,6 +877,20 @@ func (x *RestoredModule) GetTrial() bool {
 		return x.Trial
 	}
 	return false
+}
+
+func (x *RestoredModule) GetAccepted() bool {
+	if x != nil {
+		return x.Accepted
+	}
+	return false
+}
+
+func (x *RestoredModule) GetAlternativeReturned() string {
+	if x != nil {
+		return x.AlternativeReturned
+	}
+	return ""
 }
 
 // The plan with the enrolments back.
@@ -4767,7 +4785,7 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\n" +
 	"student_id\x18\x02 \x01(\tR\tstudentId\x12\x1d\n" +
 	"\n" +
-	"removal_id\x18\x03 \x01(\tR\tremovalId\"\xe6\x03\n" +
+	"removal_id\x18\x03 \x01(\tR\tremovalId\"\xb5\x04\n" +
 	"\x0eRestoredModule\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x12\n" +
 	"\x04back\x18\x02 \x01(\bR\x04back\x12>\n" +
@@ -4782,7 +4800,9 @@ const file_schulkern_epochs_v1_plans_proto_rawDesc = "" +
 	"\ftime_changed\x18\n" +
 	" \x01(\bR\vtimeChanged\x12!\n" +
 	"\froom_changed\x18\v \x01(\bR\vroomChanged\x12\x14\n" +
-	"\x05trial\x18\f \x01(\bR\x05trial\"\x89\x01\n" +
+	"\x05trial\x18\f \x01(\bR\x05trial\x12\x1a\n" +
+	"\baccepted\x18\r \x01(\bR\baccepted\x121\n" +
+	"\x14alternative_returned\x18\x0e \x01(\tR\x13alternativeReturned\"\x89\x01\n" +
 	"\x19RestoreEnrolmentsResponse\x12-\n" +
 	"\x04plan\x18\x01 \x01(\v2\x19.schulkern.epochs.v1.PlanR\x04plan\x12=\n" +
 	"\amodules\x18\x02 \x03(\v2#.schulkern.epochs.v1.RestoredModuleR\amodules\"Q\n" +

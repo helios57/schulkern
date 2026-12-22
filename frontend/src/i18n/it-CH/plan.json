@@ -116,6 +116,8 @@
   "undo.position": "{title}: posizione in lista d’attesa {old} → {n}.",
   "undo.trial": "{title}: la prova è ripristinata, {why}.",
   "undo.covered": "{title} è di nuovo nel piano e resta accettato: {why}.",
+  "undo.beside": "{title} è di nuovo nel piano, ma {why}.",
+  "undo.returned": "Il posto in {alternative} è stato restituito.",
   "undo.time": "{title} ora si tiene in un altro giorno o a un’altra ora.",
   "undo.room": "{title} ora si tiene in un’altra aula.",
   "undo.alternative": "{title}: l’alternativa non è più registrata.",

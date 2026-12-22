@@ -59,9 +59,9 @@ func newMemory(ctx context.Context, tx pgx.Tx, now time.Time, student, planID st
 			if err != nil {
 				return nil, err
 			}
-			// Only an exception of her own puts her over the maximum; somebody else's gives her nothing.
+			// Only an exception of her own for the maximum puts her over it: somebody else's gives her nothing, nor does one for a clash.
 			var hers bool
-			if err := tx.QueryRow(ctx, `SELECT override_reason IS NOT NULL FROM enrolments WHERE enrolment_id = $1::uuid`, m.id).Scan(&hers); err != nil {
+			if err := tx.QueryRow(ctx, `SELECT override_reason IS NOT NULL AND $2 = ANY(warnings) FROM enrolments WHERE enrolment_id = $1::uuid`, m.id, WarnCapacity).Scan(&hers); err != nil {
 				return nil, err
 			}
 			if hers && over > 0 {
@@ -344,6 +344,8 @@ type gone struct {
 	reasons causes
 	slot    string
 	missing epochsv1.RestoreObstacle
+	// through: the draw gave her the alternative for this enrolment, and she still has it.
+	through bool
 }
 
 // bringBack restores the modules of a removal by the rule of RestoreEnrolments and lists each in the answer.
@@ -377,7 +379,7 @@ func (s *Service) bringBack(ctx context.Context, tx pgx.Tx, now time.Time, p ses
 			return err
 		}
 		fresh := today.beyond(g.reasons)
-		free, err := s.placeFree(ctx, tx, now, student, g)
+		free, err := placeFree(ctx, tx, now, g)
 		if err != nil {
 			return err
 		}
@@ -471,9 +473,9 @@ func goneOf(ctx context.Context, tx pgx.Tx, now time.Time, by, student, planID, 
 
 // placeFree tells whether a removed enrolment can have its old place: a confirmed one while the maximum is not passed further than was allowed
 // then, a request while the draw is still to come, a position on the waitlist while nobody took it (a place that
-// is free by now comes to her with the next promotion). A trial and a
-// pending enrolment hold no place.
-func (s *Service) placeFree(ctx context.Context, tx pgx.Tx, now time.Time, student string, g *gone) (bool, error) {
+// is free by now comes to her with the next promotion) and the places are settled: before the draw she asks for a place, so that the draw takes
+// her. A trial and a pending enrolment hold no place.
+func placeFree(ctx context.Context, tx pgx.Tx, now time.Time, g *gone) (bool, error) {
 	if g.trial || g.was == Pending {
 		return true, nil
 	}
@@ -484,14 +486,17 @@ func (s *Service) placeFree(ctx context.Context, tx pgx.Tx, now time.Time, stude
 	if err != nil {
 		return false, err
 	}
+	settled, err := decided(ctx, tx, g.offeringID, now)
+	if err != nil {
+		return false, err
+	}
 	switch g.was {
 	case Confirmed:
 		return over <= g.reasons[causeCapacity], nil
 	case Waitlisted:
-		return !taken, nil
+		return settled && !taken, nil
 	}
-	state, _, err := afterDraw(ctx, tx, g.offeringID, student, 1, now)
-	return state == Requested, err
+	return !settled, nil
 }
 
 // differences names what is not as it was although the module comes back: its day or time, its room, its old position, and an alternative that is
@@ -510,11 +515,10 @@ func differences(ctx context.Context, tx pgx.Tx, now time.Time, planID, student 
 	}
 	// The place in the alternative that the draw gave her for this very enrolment is no other choice: the link stays, so that a promotion takes
 	// it back.
-	var through bool
 	if err := tx.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM enrolments x JOIN draw_runs d ON d.draw_run_id = x.draw_run_id
 		               WHERE x.plan_id = $1::uuid AND x.offering_id = $2::uuid AND x.status = 'CONFIRMED' AND d.offering_id = $3::uuid)`,
-		planID, g.alternative, g.offeringID).Scan(&through); err != nil || through {
+		planID, g.alternative, g.offeringID).Scan(&g.through); err != nil || g.through {
 		return err
 	}
 	switch err := checkAlternative(ctx, tx, catalog.Day(now), student, g.offeringID, g.alternative); {
@@ -555,16 +559,33 @@ func (s *Service) asItWas(ctx context.Context, tx pgx.Tx, now time.Time, p sessi
 // warning she has not seen: with a new cause it waits for a decision, also when staff undo; a cause that was allowed before is none.
 func (s *Service) pickAgain(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, student string, g *gone) error {
 	req := &epochsv1.EnrolRequest{StudentId: student, OfferingId: g.offeringID, StudentNote: g.note, AlternativeOfferingId: g.alternative}
-	return s.enrolOne(ctx, tx, now, p, req, &epochsv1.EnrolResponse{}, nil, g.reasons)
+	allowed := g.reasons
+	if g.was == Pending {
+		allowed = causes{} // it waited: nobody has allowed anything yet
+	}
+	return s.enrolOne(ctx, tx, now, p, req, &epochsv1.EnrolResponse{}, nil, allowed)
 }
 
 // nowIs reads how the module stands at the end of the undo: its state, its place on the waitlist, and why it waits.
 func nowIs(ctx context.Context, tx pgx.Tx, g *gone, m *epochsv1.RestoredModule) error {
 	var state, alternative string
 	var warnings []string
-	if err := tx.QueryRow(ctx, `SELECT en.status, `+rankSQL+`, en.warnings, coalesce(en.alternative_offering_id::text, '') FROM enrolments en WHERE en.enrolment_id = $1::uuid`,
-		g.id).Scan(&state, &m.Position, &warnings, &alternative); err != nil {
+	var accepted bool
+	if err := tx.QueryRow(ctx, `SELECT en.status, `+rankSQL+`, en.warnings, coalesce(en.alternative_offering_id::text, ''), en.decided_by IS NOT NULL FROM enrolments en
+		WHERE en.enrolment_id = $1::uuid`, g.id).Scan(&state, &m.Position, &warnings, &alternative, &accepted); err != nil {
 		return err
+	}
+	// The decision stays on the row only while it covers everything against it.
+	m.Accepted = accepted && !g.trial && len(m.NewWarnings) > 0
+	if g.through && state == Confirmed {
+		// Promoted: the place in the alternative went back, unless she has one there by other means.
+		err := tx.QueryRow(ctx, `
+			SELECT m.title || coalesce(' · ' || o.group_label, '') FROM enrolments x JOIN enrolments en ON en.plan_id = x.plan_id AND en.enrolment_id = $1::uuid
+			JOIN module_offerings o ON o.offering_id = x.offering_id JOIN modules m ON m.module_id = o.module_id
+			WHERE x.offering_id = $2::uuid AND x.status = 'CANCELLED' AND x.cancel_reason = 'PROMOTED'`, g.id, g.alternative).Scan(&m.AlternativeReturned)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
 	}
 	m.Status = enrolmentStatuses[state]
 	if state == Pending {

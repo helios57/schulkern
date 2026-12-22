@@ -119,7 +119,7 @@ func TestUndo_alternativeOfTheDraw(t *testing.T) {
 	w.remove(w.waiting[1])
 	w.remove(w.waiting[2])
 	w.remove(w.winner)
-	if m := w.back(who, hers); m.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED || holds(w.limited) != "CONFIRMED" || holds(w.other) != "none" {
+	if m := w.back(who, hers); m.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED || m.AlternativeReturned != "Theater" || holds(w.limited) != "CONFIRMED" || holds(w.other) != "none" {
 		t.Errorf("promoted: %v, %s and %s", m, holds(w.limited), holds(w.other))
 	}
 
@@ -156,5 +156,106 @@ func TestUndo_overOnceActiveAgain(t *testing.T) {
 	}
 	if _, err := s.undo(s.as(user), "", got.RemovalId); msg(err) != "removal" {
 		t.Errorf("the undo of the old removal: %v", err)
+	}
+}
+
+// UJ-15.E64 (Go side; REQ-CUST-ACAD-008): what counts as allowed. A module that waited was never allowed; an exception for something else is none
+// for the maximum; and a waitlist before the draw is the draw's.
+func TestUndo_whatWasAllowed(t *testing.T) {
+	t.Parallel()
+	s := newSite(t)
+	people := s.students(3)
+	user := people[0]
+	nora, student := s.as(user), s.studentOf(user)
+	first, second := s.offer("Zeichnen", 1, 4, 4, 0, true), s.offer("Geschichte: Entdeckungen", 1, 5, 5, 0, true)
+	long, limited := s.offer("Theater", 1, 4, 5, 0, true), s.offer("Töpfern", 2, 4, 4, 1, true)
+	must := func(_ any, err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	line := func(offering string) string {
+		return s.id(`SELECT concat_ws(' ', en.status, en.warnings) FROM enrolments en JOIN epoch_plans pl USING (plan_id) WHERE pl.student_id = $1::uuid AND en.offering_id = $2::uuid`, student, offering)
+	}
+	remove := func(offerings ...string) string {
+		t.Helper()
+		got, err := s.removeSet(nora, "", s.enrolmentsOf(student, offerings...)...)
+		must(got, err)
+		return got.RemovalId
+	}
+	undo := func(removal string) map[string]*epochsv1.RestoredModule {
+		t.Helper()
+		got, err := s.undo(nora, "", removal)
+		must(got, err)
+		out := map[string]*epochsv1.RestoredModule{}
+		for _, m := range got.Modules {
+			out[m.Title] = m
+		}
+		return out
+	}
+
+	// Two modules wait for a decision; a pick over both windows takes them out, and a teacher moves one onto the other. Nobody ever accepted them.
+	s.mustExec(`INSERT INTO module_rules (module_id, kind) SELECT module_id, 'AGREEMENT' FROM modules WHERE title IN ('Zeichnen', 'Geschichte: Entdeckungen')`)
+	must(s.enrol(nora, first, ""))
+	must(s.enrol(nora, second, ""))
+	swap, err := s.enrol(nora, long, s.enrolmentsOf(student, first)[0])
+	must(swap, err)
+	s.mustExec(`UPDATE module_offerings SET first_window = 4, last_window = 4 WHERE offering_id = $1::uuid`, second)
+	undo(swap.RemovalId)
+	if a, b := line(first), line(second); a[:len("PENDING")] != "PENDING" || b[:len("PENDING")] != "PENDING" {
+		t.Errorf("two that waited: %s and %s", a, b)
+	}
+
+	// Two that were in the plan, one moved onto the other since: one of them waits, the other names the clash, and nobody accepted anything.
+	s.mustExec(`DELETE FROM enrolments`)
+	s.mustExec(`DELETE FROM module_rules`)
+	s.mustExec(`UPDATE module_offerings SET first_window = 5, last_window = 5 WHERE offering_id = $1::uuid`, second)
+	must(s.enrol(nora, first, ""))
+	must(s.enrol(nora, second, ""))
+	removal := remove(first, second)
+	s.mustExec(`UPDATE module_offerings SET first_window = 4, last_window = 4 WHERE offering_id = $1::uuid`, second)
+	for title, m := range undo(removal) {
+		if m.Accepted || len(m.NewWarnings) != 1 || m.NewWarnings[0] != plans.WarnClash {
+			t.Errorf("one moved onto the other, %s: %v", title, m)
+		}
+	}
+	if a, b := line(first), line(second); (a == "CONFIRMED {}") == (b == "CONFIRMED {}") {
+		t.Errorf("one moved onto the other: %s and %s", a, b)
+	}
+
+	// Over the maximum: with an exception for the maximum she has her place again, with one for a clash she asks for it.
+	for _, c := range []struct{ warnings, more, want string }{
+		{"{CAPACITY}", "", "CONFIRMED {CAPACITY}"},
+		{"{CLASH}", "", "REQUESTED {}"},
+		{"{WINDOW_CLOSED}", "", "REQUESTED {}"},
+		// One more got in since: the exception covered one place too many, not two, and nothing of it is left on the request.
+		{"{CAPACITY}", people[2], "REQUESTED {}"},
+	} {
+		s.mustExec(`DELETE FROM enrolments`)
+		must(s.enrol(s.as(people[1]), limited, ""))
+		must(s.enrol(nora, limited, ""))
+		s.mustExec(`UPDATE enrolments SET status = 'CONFIRMED' WHERE offering_id = $1::uuid`, limited)
+		s.mustExec(`UPDATE enrolments SET override_reason = 'Ausnahme', warnings = $2::text[] WHERE enrolment_id = $1::uuid`, s.enrolmentsOf(student, limited)[0], c.warnings)
+		removal := remove(limited)
+		if c.more != "" {
+			must(s.enrol(s.as(c.more), limited, ""))
+			s.mustExec(`UPDATE enrolments SET status = 'CONFIRMED' WHERE offering_id = $1::uuid AND status = 'REQUESTED'`, limited)
+		}
+		undo(removal)
+		if got := line(limited); got != c.want {
+			t.Errorf("an exception for %s (one more: %v): %s, want %s", c.warnings, c.more != "", got, c.want)
+		}
+	}
+
+	// The office put her on the waitlist and the draw is still to come: it draws the requests, so she is one.
+	s.mustExec(`DELETE FROM enrolments`)
+	must(s.enrol(s.as(people[1]), limited, ""))
+	must(s.enrol(nora, limited, ""))
+	s.mustExec(`UPDATE enrolments SET status = 'CONFIRMED' WHERE offering_id = $1::uuid`, limited)
+	s.mustExec(`UPDATE enrolments SET status = 'WAITLISTED', draw_position = 1 WHERE enrolment_id = $1::uuid`, s.enrolmentsOf(student, limited)[0])
+	undo(remove(limited))
+	if got := line(limited); got != "REQUESTED {}" {
+		t.Errorf("a waitlist before the draw: %s", got)
 	}
 }

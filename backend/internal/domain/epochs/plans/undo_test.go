@@ -93,6 +93,8 @@ func TestUndo_bringsThePlanBackAsItWas(t *testing.T) {
 	// Mon W4, W5 and W4–W5, and an extra window with two that follow each other and one over both.
 	w4, w4b, w4c := s.offer("Mathematik: Prozentrechnen", 1, 4, 4, 0, true), s.offer("Zeichnen", 1, 4, 4, 0, true), s.offer("Töpfern", 1, 4, 4, 0, true)
 	limited, full := s.offer("Töpfern", 1, 4, 4, 6, true), s.offer("Töpfern", 1, 4, 4, 1, true)
+	// Its places are drawn.
+	s.mustExec(`INSERT INTO draw_runs (epoch_id, offering_id, run_at, requests, places, result_sha256) SELECT epoch_id, offering_id, $2, 2, 1, repeat('0', 64) FROM module_offerings WHERE offering_id = $1::uuid`, full, s.clock.Now())
 	w5, long := s.offer("Geschichte: Entdeckungen", 1, 5, 5, 0, true), s.offer("Theater", 1, 4, 5, 0, true)
 	early, late, evening := s.offerOwn("Zeichnen", 1, "17:00", "17:45"), s.offerOwn("Theater", 1, "17:45", "18:30"), s.offerOwn("Töpfern", 1, "17:00", "18:30")
 
@@ -101,7 +103,7 @@ func TestUndo_bringsThePlanBackAsItWas(t *testing.T) {
 		"pending":    `SET status = 'PENDING', warnings = '{RULE_AGREEMENT}', student_note = 'Ich habe gefragt.'`,
 		"accepted":   `SET status = 'CONFIRMED', warnings = '{RULE_AGREEMENT}', decided_by = $2::uuid, decided_at = $3, decision_comment = 'In Ordnung'`,
 		"waitlisted": `SET status = 'WAITLISTED', draw_position = 3 FROM epoch_plans pl WHERE pl.plan_id = enrolments.plan_id AND pl.student_id = '` + student + `'::uuid`,
-		"over":       `SET status = 'CONFIRMED', override_reason = 'Ausnahme', override_by = $2::uuid, override_at = $3`,
+		"over":       `SET status = 'CONFIRMED', warnings = '{CAPACITY}', override_reason = 'Ausnahme', override_by = $2::uuid, override_at = $3`,
 	}
 	type hold struct{ offering, as string }
 	for _, c := range []struct {

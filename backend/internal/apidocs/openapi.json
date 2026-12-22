@@ -12550,9 +12550,17 @@
       "schulkern.epochs.v1.RestoredModule": {
         "description": "A module of an undone removal, how it came back and everything that is not as it was. It is as before when status is old_status, position is old_position, new_warnings is empty and none of the flags is set.",
         "properties": {
+          "accepted": {
+            "description": "An earlier acceptance covers new_warnings, so it holds and the enrolment is not asked about again.",
+            "type": "boolean"
+          },
           "alternativeGone": {
             "description": "The alternative is left out: it is released no more, she picked it herself by now, or the enrolment waits for a decision and holds none.",
             "type": "boolean"
+          },
+          "alternativeReturned": {
+            "description": "She was promoted from the waitlist by the undo, and this is the title of the alternative whose place went back; empty otherwise.",
+            "type": "string"
           },
           "back": {
             "description": "It is in the plan again; false when it could not come back (missing says why).",
@@ -12569,7 +12577,7 @@
             "type": "string"
           },
           "newWarnings": {
-            "description": "The warnings it did not have, or had for another cause: CLASH, RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT. When it waits for a decision they are the reason; otherwise it is a trial, or an earlier acceptance covers them.",
+            "description": "The warnings it did not have, or had for another cause: CLASH, RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT. When it waits for a decision they are the reason; otherwise it is a trial, an earlier acceptance covers them (accepted), or the other module waits.",
             "items": {
               "type": "string"
             },

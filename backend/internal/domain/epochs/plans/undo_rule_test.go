@@ -20,7 +20,8 @@ import (
 //	new one: waiting < trial < asked for < confirmed) and the places over the maximum. When today, in the plan as it will be after the undo, it
 //	is the same or less than when it was removed, and the place is free, the module is as it was. Otherwise it is a new pick: it waits for a
 //	decision unless everything against it was allowed or accepted before; else it is confirmed, asked for before the draw, and after it
-//	confirmed on a free place or last on the waitlist. Over the maximum it comes back only with an exception of its own. A free place goes to
+//	confirmed on a free place or last on the waitlist. What a waiting module had against it was never allowed. Over the maximum it comes back
+//	only with an exception of its own for the maximum. On a waitlist before the draw it is asked for again. A free place goes to
 //	the waitlist in its order. An alternative stays while it could be chosen, or while the draw gave it for this very module.
 
 // against is what stands against a module, by cause.
@@ -307,8 +308,10 @@ func TestUndo_ruleOnRandomPlans(t *testing.T) {
 			switch {
 			case limited && r.IntN(4) == 0:
 				w.give(w.user, m)
-				if left, _ := w.room(m); left < 0 {
-					s.mustExec(`UPDATE enrolments SET override_reason = 'Ausnahme' WHERE enrolment_id = $1::uuid`, s.enrolmentsOf(w.student, m)[0])
+				if left, _ := w.room(m); left < 0 || r.IntN(4) == 0 {
+					// The office gave its reason, for the maximum or for something else.
+					kind := []string{"CAPACITY", "CAPACITY", "CLASH", "WINDOW_CLOSED"}[r.IntN(4)]
+					s.mustExec(`UPDATE enrolments SET override_reason = 'Ausnahme', warnings = ARRAY[$2::text] WHERE enrolment_id = $1::uuid`, s.enrolmentsOf(w.student, m)[0], kind)
 				}
 			case r.IntN(8) == 0:
 				if _, err := s.trial(s.as(w.user), m, ""); err != nil {
@@ -354,7 +357,7 @@ func TestUndo_ruleOnRandomPlans(t *testing.T) {
 			left, _ := w.room(m)
 			_, position := s.status(w.user, m)
 			was := memory{planned: all[i], line: w.line(m), slot: slot(m), stood: w.stands(m, all), position: position, rank: w.rank(m), alt: w.alternative(m)}
-			if strings.Contains(was.line, "over=") {
+			if strings.Contains(was.line, "over=") && strings.Contains(was.line, "CAPACITY") {
 				was.over = max(0, -left)
 			}
 			then[m] = was
@@ -479,7 +482,7 @@ func TestUndo_ruleOnRandomPlans(t *testing.T) {
 			case p.state == "REQUESTED":
 				free = !w.drawn(m) && limited
 			case p.state == "WAITLISTED":
-				free = s.count(`SELECT count(*)::integer FROM enrolments WHERE offering_id = $1::uuid AND status = 'WAITLISTED' AND draw_position = $2`, m, was.position) == 0
+				free = w.drawn(m) && s.count(`SELECT count(*)::integer FROM enrolments WHERE offering_id = $1::uuid AND status = 'WAITLISTED' AND draw_position = $2`, m, was.position) == 0
 			}
 			if p.trial || (free && today.coveredBy(was.stood)) {
 				exactly[m] = true
@@ -490,7 +493,11 @@ func TestUndo_ruleOnRandomPlans(t *testing.T) {
 		}
 		for _, p := range anew {
 			siblings := slices.DeleteFunc(slices.Clone(anew), func(x planned) bool { return x == p })
-			want[p.offering] = w.picked(p.offering, slices.Concat(now, asWere), siblings, accepted[p.offering], then[p.offering].stood)
+			allowed := []against{accepted[p.offering]}
+			if p.state != "PENDING" {
+				allowed = append(allowed, then[p.offering].stood)
+			}
+			want[p.offering] = w.picked(p.offering, slices.Concat(now, asWere), siblings, allowed...)
 		}
 		// A module back on the waitlist takes a place that is free by now, when nobody waits before her; the alternative of the draw goes back.
 		promoted, returned := map[string]bool{}, map[string]bool{}
@@ -568,7 +575,7 @@ func TestUndo_ruleOnRandomPlans(t *testing.T) {
 				if !slices.Contains(want[m], state) {
 					t.Errorf("round %d %v: %s was %q and is %q, want %v", round, story, title, was.line, line, want[m])
 				}
-				if strings.Contains(line, "over=") {
+				if strings.Contains(line, "over=") || strings.Contains(line, "CAPACITY") {
 					t.Errorf("round %d %v: %s keeps an old exception: %q", round, story, title, line)
 				}
 				seen["new "+state]++
@@ -591,6 +598,11 @@ func TestUndo_ruleOnRandomPlans(t *testing.T) {
 				if len(reasons) == 0 {
 					t.Errorf("round %d %v: nobody says why %s waits", round, story, title)
 				}
+			}
+			// "Bleibt angenommen" only where somebody accepted what is new, and the alternative that went back is named.
+			covers := !was.trial && len(reasons) > 0 && strings.Contains(line, "dec=")
+			if a.Accepted != covers || (covers && !w.stands(m, w.plan()).coveredBy(accepted[m])) || (a.AlternativeReturned != "") != (promoted[m] && returned[was.alt]) {
+				t.Errorf("round %d %v: the answer about %s is %v; it is %q, accepted was %v", round, story, title, a, line, accepted[m])
 			}
 			moved := strings.Join(strings.Fields(slot(m))[:3], " ") != strings.Join(strings.Fields(was.slot)[:3], " ")
 			if a.Status.String() != "ENROLMENT_STATUS_"+state || a.OldStatus.String() != "ENROLMENT_STATUS_"+was.state || int(a.Position) != w.rank(m) || int(a.OldPosition) != was.rank ||
@@ -615,7 +627,7 @@ func TestUndo_ruleOnRandomPlans(t *testing.T) {
 		}
 	}
 	// The rounds reach every branch of the rule.
-	for _, branch := range []string{"as it was", "gone", "new PENDING", "new REQUESTED", "new WAITLISTED", "promoted", "alternative gone", "alternative of the draw"} {
+	for _, branch := range []string{"as it was", "gone", "new PENDING", "new REQUESTED", "new CONFIRMED", "new WAITLISTED", "promoted", "alternative gone", "alternative of the draw"} {
 		if seen[branch] == 0 {
 			t.Errorf("no round ended with %q: %v", branch, seen)
 		}

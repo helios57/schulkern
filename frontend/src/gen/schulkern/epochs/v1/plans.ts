@@ -346,7 +346,7 @@ export interface RestoredModule {
   oldPosition: number;
   /**
    * The warnings it did not have, or had for another cause: CLASH, RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT. When it waits for a
-   * decision they are the reason; otherwise it is a trial, or an earlier acceptance covers them.
+   * decision they are the reason; otherwise it is a trial, an earlier acceptance covers them (accepted), or the other module waits.
    */
   newWarnings: string[];
   /** The alternative is left out: it is released no more, she picked it herself by now, or the enrolment waits for a decision and holds none. */
@@ -357,6 +357,10 @@ export interface RestoredModule {
   roomChanged: boolean;
   /** It is a trial (*Schnuppern*), which takes effect whatever it meets. */
   trial: boolean;
+  /** An earlier acceptance covers new_warnings, so it holds and the enrolment is not asked about again. */
+  accepted: boolean;
+  /** She was promoted from the waitlist by the undo, and this is the title of the alternative whose place went back; empty otherwise. */
+  alternativeReturned: string;
 }
 
 /** The plan with the enrolments back. */
@@ -2099,6 +2103,8 @@ function createBaseRestoredModule(): RestoredModule {
     timeChanged: false,
     roomChanged: false,
     trial: false,
+    accepted: false,
+    alternativeReturned: "",
   };
 }
 
@@ -2139,6 +2145,12 @@ export const RestoredModule: MessageFns<RestoredModule> = {
     }
     if (message.trial !== false) {
       writer.uint32(96).bool(message.trial);
+    }
+    if (message.accepted !== false) {
+      writer.uint32(104).bool(message.accepted);
+    }
+    if (message.alternativeReturned !== "") {
+      writer.uint32(114).string(message.alternativeReturned);
     }
     return writer;
   },
@@ -2252,6 +2264,22 @@ export const RestoredModule: MessageFns<RestoredModule> = {
             message.trial = reader.bool();
             continue;
           }
+          case 13: {
+            if (tag !== 104) {
+              break;
+            }
+
+            message.accepted = reader.bool();
+            continue;
+          }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.alternativeReturned = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2302,6 +2330,12 @@ export const RestoredModule: MessageFns<RestoredModule> = {
         ? globalThis.Boolean(object.room_changed)
         : false,
       trial: isSet(object.trial) ? globalThis.Boolean(object.trial) : false,
+      accepted: isSet(object.accepted) ? globalThis.Boolean(object.accepted) : false,
+      alternativeReturned: isSet(object.alternativeReturned)
+        ? globalThis.String(object.alternativeReturned)
+        : isSet(object.alternative_returned)
+        ? globalThis.String(object.alternative_returned)
+        : "",
     };
   },
 
@@ -2343,6 +2377,12 @@ export const RestoredModule: MessageFns<RestoredModule> = {
     if (message.trial !== false) {
       obj.trial = message.trial;
     }
+    if (message.accepted !== false) {
+      obj.accepted = message.accepted;
+    }
+    if (message.alternativeReturned !== "") {
+      obj.alternativeReturned = message.alternativeReturned;
+    }
     return obj;
   },
 
@@ -2363,6 +2403,8 @@ export const RestoredModule: MessageFns<RestoredModule> = {
     message.timeChanged = object.timeChanged ?? false;
     message.roomChanged = object.roomChanged ?? false;
     message.trial = object.trial ?? false;
+    message.accepted = object.accepted ?? false;
+    message.alternativeReturned = object.alternativeReturned ?? "";
     return message;
   },
 };

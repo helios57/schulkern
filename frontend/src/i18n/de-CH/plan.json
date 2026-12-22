@@ -116,6 +116,8 @@
   "undo.position": "{title}: Position auf der Warteliste {old} → {n}.",
   "undo.trial": "{title}: Schnuppern ist wieder eingetragen, {why}.",
   "undo.covered": "{title} ist wieder im Plan und bleibt angenommen: {why}.",
+  "undo.beside": "{title} ist wieder im Plan, aber {why}.",
+  "undo.returned": "Der Platz in {alternative} ist zurückgegeben.",
   "undo.time": "{title} findet neu an einem anderen Tag oder zu einer anderen Zeit statt.",
   "undo.room": "{title} ist neu in einem anderen Raum.",
   "undo.alternative": "{title}: Die Alternative ist nicht mehr hinterlegt.",

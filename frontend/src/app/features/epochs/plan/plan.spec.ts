@@ -354,9 +354,14 @@ describe('Rückgängig of a removal', () => {
       [{ status: WAITLISTED, oldStatus: WAITLISTED, position: 5, oldPosition: 3 }, ['position(X 3 5)']],
       [{ status: WAITLISTED, oldStatus: WAITLISTED, position: 3, oldPosition: 3 }, []],
       [{ status: CONFIRMED, trial: true, newWarnings: ['CLASH'] }, ['trial(X plan.undo.why.clash())']],
-      [{ status: CONFIRMED, newWarnings: ['CLASH'] }, ['covered(X plan.undo.why.clash())']],
+      [{ status: CONFIRMED, accepted: true, newWarnings: ['CLASH'] }, ['covered(X plan.undo.why.clash())']],
+      [{ status: CONFIRMED, newWarnings: ['CLASH'] }, ['beside(X plan.undo.why.clash())']],
       [
-        { status: WAITLISTED, position: 2, newWarnings: ['RULE_GRADE'] },
+        { status: CONFIRMED, oldStatus: WAITLISTED, alternativeReturned: 'Theater' },
+        ['confirmed(X)', 'returned(X Theater)'],
+      ],
+      [
+        { status: WAITLISTED, position: 2, accepted: true, newWarnings: ['RULE_GRADE'] },
         ['waitlisted(X 2)', 'covered(X plan.undo.why.rule())'],
       ],
       [

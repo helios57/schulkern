@@ -1087,7 +1087,9 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	// What stood against it when it was removed was allowed then and is no question of an undo: it asks only for a place again.
 	allowed := again != nil && len(standing.beyond(again)) == 0
 	if allowed && !keep {
-		warnings = before
+		// Of its old warnings only those that still have a cause: no exception for the maximum on a row that asks for a place.
+		kinds := standing.beyond(nil)
+		warnings = slices.DeleteFunc(before, func(w string) bool { return !slices.Contains(kinds, w) })
 	}
 	if keep || allowed {
 		state = Confirmed

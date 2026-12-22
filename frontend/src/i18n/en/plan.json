@@ -116,6 +116,8 @@
   "undo.position": "{title}: position on the waitlist {old} → {n}.",
   "undo.trial": "{title}: the trial is back, {why}.",
   "undo.covered": "{title} is in the plan again and stays accepted: {why}.",
+  "undo.beside": "{title} is in the plan again, but {why}.",
+  "undo.returned": "The place in {alternative} has been given back.",
   "undo.time": "{title} now takes place on another day or at another time.",
   "undo.room": "{title} is now in another room.",
   "undo.alternative": "{title}: the alternative is no longer noted.",

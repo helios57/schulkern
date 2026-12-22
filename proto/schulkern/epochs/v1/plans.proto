@@ -361,7 +361,7 @@ message RestoredModule {
   // Its place on the waitlist when it was removed; 0 when it had none.
   int32 old_position = 7;
   // The warnings it did not have, or had for another cause: CLASH, RULE_GRADE, RULE_PREREQUISITE, RULE_AGREEMENT. When it waits for a
-  // decision they are the reason; otherwise it is a trial, or an earlier acceptance covers them.
+  // decision they are the reason; otherwise it is a trial, an earlier acceptance covers them (accepted), or the other module waits.
   repeated string new_warnings = 8;
   // The alternative is left out: it is released no more, she picked it herself by now, or the enrolment waits for a decision and holds none.
   bool alternative_gone = 9;
@@ -371,6 +371,10 @@ message RestoredModule {
   bool room_changed = 11;
   // It is a trial (*Schnuppern*), which takes effect whatever it meets.
   bool trial = 12;
+  // An earlier acceptance covers new_warnings, so it holds and the enrolment is not asked about again.
+  bool accepted = 13;
+  // She was promoted from the waitlist by the undo, and this is the title of the alternative whose place went back; empty otherwise.
+  string alternative_returned = 14;
 }
 
 // The plan with the enrolments back.
