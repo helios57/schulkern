@@ -22,8 +22,9 @@ type DemoType struct {
 	Colour int
 }
 
-// DemoTypes are the *Arten* of every grid of the demo school, the default grid too: one per kind.
-var DemoTypes = []DemoType{{guided, 5}, {guidedTasks, 8}, {tasks, 3}, {selfStudy, 10}, {studyTime, 12}}
+// DemoTypes are the *Arten* of every grid of the demo school, the default grid too: one per *Modulform*; OffersGrid has those of
+// DemoOfferTypes besides.
+var DemoTypes = []DemoType{{guided, 5}, {guidedTasks, 8}, {tasks, 3}, {selfStudy, 10}, {studyTime, 12}, {offer, 1}}
 
 // UpperCoachingWindow is the window of UpperGrid in which coaching may lie (*Coaching wählbar*), on each of UpperCoachingDays; on the
 // grids of BlockGrids no window is marked, so the coach chooses a time for each child.
@@ -98,6 +99,11 @@ func (y *year) types(grids map[string]string) error {
 		req := &epochsv1.SaveOfferingTypesRequest{IdempotencyKey: y.key(), GridId: grids[name]}
 		for _, t := range DemoTypes {
 			req.Types = append(req.Types, &epochsv1.OfferingType{Kind: t.Kind, Colour: int32(t.Colour)})
+		}
+		if name == OffersGrid {
+			for _, t := range DemoOfferTypes {
+				req.Types = append(req.Types, &epochsv1.OfferingType{Kind: offer, Label: t.Label, Colour: int32(t.Colour)})
+			}
 		}
 		if _, err := svc.SaveOfferingTypes(y.as(y.admin), req); err != nil {
 			return fmt.Errorf("the Arten of %s: %w", name, err)

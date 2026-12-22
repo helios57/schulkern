@@ -192,7 +192,7 @@ func TestReset_afterSelfModulesAndEnrolmentsOnEveryGrid(t *testing.T) {
 		seed.DefaultGridName); n != len(seed.DemoTypes) {
 		t.Errorf("%d Arten of the default grid after the reset, want %d", n, len(seed.DemoTypes))
 	}
-	if n := scalar[int](t, pool, `SELECT count(*) FROM offering_types WHERE label IS NOT NULL`) +
+	if n := scalar[int](t, pool, `SELECT count(*) FROM offering_types t JOIN time_grids g ON g.time_grid_id = t.grid_id WHERE t.label IS NOT NULL AND g.name <> $1`, seed.OffersGrid) +
 		scalar[int](t, pool, `SELECT count(*) FROM coaching_grid_settings s JOIN time_grids g ON g.time_grid_id = s.grid_id WHERE g.is_default`); n != 0 {
 		t.Errorf("%d settings of a visitor on the default grid survived the reset", n)
 	}

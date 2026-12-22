@@ -2448,6 +2448,10 @@
       {
         "kind": "MODULE_KIND_STUDY_TIME",
         "colour": 12
+      },
+      {
+        "kind": "MODULE_KIND_OFFER",
+        "colour": 1
       }
     ],
     "demoCoaching": [

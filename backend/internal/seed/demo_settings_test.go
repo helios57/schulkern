@@ -52,6 +52,25 @@ func checkDemoSettings(t *testing.T, pool *pgxpool.Pool) {
 		FROM offering_types t WHERE t.grid_id = g.time_grid_id AND t.label IS NULL)`, strings.TrimSpace(types)); n != 0 {
 		t.Errorf("%d grids without the coloured Arten%s", n, types)
 	}
+	// The Angebote: OffersGrid has the Arten of its own, and every epoch holds one released offering of each module, with a fixed time and
+	// the Art of its module.
+	own := ""
+	for _, x := range seed.DemoOfferTypes {
+		own += fmt.Sprintf(" %s:%d", x.Label, x.Colour)
+	}
+	if got := scalar[string](t, pool, `SELECT string_agg(g.name || ' ' || t.label || ':' || t.colour, ', ' ORDER BY t.position) FROM offering_types t
+		JOIN time_grids g ON g.time_grid_id = t.grid_id WHERE t.label IS NOT NULL AND t.kind = 'OFFER'`); got != seed.OffersGrid+" "+strings.ReplaceAll(strings.TrimSpace(own), " ", ", "+seed.OffersGrid+" ") {
+		t.Errorf("Arten with a label %q, want%s on %s", got, own, seed.OffersGrid)
+	}
+	for _, o := range seed.DemoOffers {
+		if n := scalar[int](t, pool, `SELECT count(*) FROM epochs e WHERE 1 <> (SELECT count(*) FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
+			JOIN time_grids g ON g.time_grid_id = o.grid_id
+			WHERE o.epoch_id = e.epoch_id AND o.status = 'RELEASED' AND o.weekday IS NOT NULL AND m.kind = 'OFFER' AND m.workload_ws IS NULL AND m.title = $1 AND g.name = $2
+			  AND (o.starts_at IS NOT NULL) = ($3 <> '') AND EXISTS (SELECT 1 FROM offering_types t WHERE t.grid_id = o.grid_id AND t.kind = m.kind
+			       AND (m.type_builtin AND t.label IS NULL OR t.label = m.type_label)))`, o.Title, seed.OffersGrid, o.Start); n != 0 {
+			t.Errorf("%d epochs without a released Angebot %q", n, o.Title)
+		}
+	}
 	// Coaching: two windows and a maximum on the grid of the Oberstufe, any time on those of the Basisstufe and the Mittelstufe.
 	got := scalar[string](t, pool, `
 		SELECT string_agg(g.name || ' ' || coalesce(s.max_per_week, 0) || ' ' || (SELECT coalesce(string_agg(w.weekday || '/' || w.position, ' ' ORDER BY w.weekday), 'any')

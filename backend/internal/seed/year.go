@@ -150,6 +150,9 @@ func writeDemoYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[s
 	if err := y.types(gridIDs); err != nil {
 		return err
 	}
+	if err := y.offerModules(); err != nil {
+		return err
+	}
 	if err := y.alsoVisible(y.upper); err != nil {
 		return err
 	}
@@ -186,6 +189,9 @@ func writeDemoYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[s
 			if _, err := y.townOfferingsOf(e, all[i], g.id, windows, block, busy); err != nil {
 				return fmt.Errorf("epoch %d: %w", e.Number, err)
 			}
+		}
+		if err := y.offers(e, gridIDs[OffersGrid], busy); err != nil {
+			return fmt.Errorf("epoch %d: %w", e.Number, err)
 		}
 	}
 	if err := y.plans(eps, all, accounts[Nora.Persona]); err != nil {

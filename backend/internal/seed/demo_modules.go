@@ -19,6 +19,7 @@ import (
 const (
 	selfStudy = epochsv1.ModuleKind_MODULE_KIND_SELF
 	studyTime = epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME
+	offer     = epochsv1.ModuleKind_MODULE_KIND_OFFER
 )
 
 // StudyTimeTitle is the module of the study-time offerings: one per module window of every epoch.
