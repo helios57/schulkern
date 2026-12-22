@@ -41,7 +41,7 @@
   "change.removed": "in meno: {days}",
   "change.none": "nessuna modifica",
   "reason": "Motivo",
-  "reason.help": "La direzione lo legge al momento della decisione. Per favore nessuna informazione sulla salute.",
+  "reason.help": "La direzione e tutte le persone con l'autorità parentale leggono il motivo. Per favore nessuna informazione sulla salute.",
   "reason.missing": "Indica un motivo.",
   "sent": "Inviata",
   "pick": "Nuove mezze giornate per {name}",
@@ -56,7 +56,7 @@
   "date.office": "Per il prossimo anno scolastico la segreteria prolunga prima l'iscrizione. Poi puoi fare la richiesta.",
   "preview": "Che cosa cambia",
   "preview.halfDays": "Mezze giornate {before} → {after}",
-  "told": "La direzione viene informata. Fino alla decisione vale l'orario attuale.",
+  "told": "La direzione viene informata e tutte le persone con l'autorità parentale vedono la richiesta. Fino alla decisione vale l'orario attuale.",
   "cancel": "Annulla",
   "send": "Invia la richiesta",
   "sendAnyway": "Invia comunque",
@@ -136,5 +136,9 @@
   "decide.reject.help": "I genitori lo leggono.",
   "decide.reject.back": "Indietro",
   "decide.reject.send": "Respingi la richiesta",
-  "decide.rejected": "Respinta. L'orario di {name} resta uguale."
+  "decide.rejected": "Respinta. L'orario di {name} resta uguale.",
+  "noChild": "Al momento non vedi l'orario di nessun figlio.",
+  "decide.past": "Il {date} è passato. Se approvi, cambiano anche le settimane trascorse da allora.",
+  "decide.settled.approved": "{name} ha approvato la richiesta per {child} alle {time}. Non c'è più nulla da decidere.",
+  "decide.settled.rejected": "{name} ha respinto la richiesta per {child} alle {time}. Non c'è più nulla da decidere."
 }

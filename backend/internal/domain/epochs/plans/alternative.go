@@ -175,7 +175,7 @@ func (s *Service) SetAlternative(ctx context.Context, req *epochsv1.SetAlternati
 		if err := s.changed(ctx, tx, p, now, planID, student); err != nil {
 			return err
 		}
-		out.Plan, err = planOf(ctx, tx, now, student, epochID)
+		out.Plan, err = s.answer(ctx, tx, now, p.UserID, student, epochID)
 		return err
 	})
 	if err != nil {

@@ -296,7 +296,7 @@ func TestSetGuardianFlags(t *testing.T) {
 		t.Fatal(err)
 	}
 	children, err := s.svc.Family().ListMyChildren(s.asUser(stefanUser), &corev1.ListMyChildrenRequest{})
-	if err != nil || len(children.GetChildren()) != 1 || !children.GetChildren()[0].GetInfoOnly() || children.GetChildren()[0].GetFirstName() != "Elin" ||
+	if err != nil || len(children.GetChildren()) != 1 || !children.GetChildren()[0].GetInfoOnly() || !children.GetChildren()[0].GetSeesTimetable() || children.GetChildren()[0].GetFirstName() != "Elin" ||
 		children.GetChildren()[0].GetClassName() != "OS 7/8" || children.GetChildren()[0].GetCoachName() != "Lukas Meier" ||
 		children.GetChildren()[0].GetClassTeacherName() != "Petra Lang" {
 		t.Fatalf("Stefan's children: %v, %v", children, err)
@@ -326,6 +326,15 @@ func TestSetGuardianFlags(t *testing.T) {
 	}
 	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(4), StudentId: "x", GuardianId: stefan, Flags: info}); code(err) != codes.NotFound {
 		t.Fatalf("a bad ID: %v", err)
+	}
+	// A link for bills and pickup alone does not show the timetable (PROFILES §3).
+	if _, err := s.svc.SetGuardianFlags(ctx, &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(41), StudentId: elin, GuardianId: stefan,
+		Flags: &corev1.GuardianFlags{Billing: true, Pickup: true}}); err != nil {
+		t.Fatal(err)
+	}
+	if children, err = s.svc.Family().ListMyChildren(s.asUser(stefanUser), &corev1.ListMyChildrenRequest{}); err != nil || len(children.GetChildren()) != 1 ||
+		children.GetChildren()[0].GetSeesTimetable() {
+		t.Fatalf("a link for bills: %v, %v", children, err)
 	}
 	// Only the school admin.
 	if _, err := s.svc.SetGuardianFlags(s.as("UP-12"), &corev1.SetGuardianFlagsRequest{IdempotencyKey: key(5), StudentId: elin, GuardianId: stefan}); code(err) != codes.PermissionDenied {

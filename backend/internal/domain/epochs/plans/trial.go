@@ -267,7 +267,7 @@ func (s *Service) ConvertTrial(ctx context.Context, req *epochsv1.ConvertTrialRe
 		} else if err := s.changed(ctx, tx, p, now, planID, student, ref.offering); err != nil {
 			return err
 		}
-		if out.Plan, err = planOf(ctx, tx, now, student, epochID); err != nil {
+		if out.Plan, err = s.answer(ctx, tx, now, p.UserID, student, epochID); err != nil {
 			return err
 		}
 		for _, en := range out.Plan.Enrolments {

@@ -835,8 +835,10 @@ type GetScheduleResponse struct {
 	CanRequest bool `protobuf:"varint,9,opt,name=can_request,json=canRequest,proto3" json:"can_request,omitempty"`
 	// The last day of the student's enrollment.
 	EnrolledThrough *v1.LocalDate `protobuf:"bytes,10,opt,name=enrolled_through,json=enrolledThrough,proto3" json:"enrolled_through,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// True when the caller may see the requests; false for anyone else, so an empty list then says nothing about them.
+	SeesRequests  bool `protobuf:"varint,11,opt,name=sees_requests,json=seesRequests,proto3" json:"sees_requests,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetScheduleResponse) Reset() {
@@ -937,6 +939,13 @@ func (x *GetScheduleResponse) GetEnrolledThrough() *v1.LocalDate {
 		return x.EnrolledThrough
 	}
 	return nil
+}
+
+func (x *GetScheduleResponse) GetSeesRequests() bool {
+	if x != nil {
+		return x.SeesRequests
+	}
+	return false
 }
 
 // Asks what a wished week would change.
@@ -2136,7 +2145,7 @@ const file_schulkern_schedules_v1_schedules_proto_rawDesc = "" +
 	"staffNames\"3\n" +
 	"\x12GetScheduleRequest\x12\x1d\n" +
 	"\n" +
-	"student_id\x18\x01 \x01(\tR\tstudentId\"\xda\x03\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\"\xff\x03\n" +
 	"\x13GetScheduleResponse\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
@@ -2152,7 +2161,8 @@ const file_schulkern_schedules_v1_schedules_proto_rawDesc = "" +
 	"\vcan_request\x18\t \x01(\bR\n" +
 	"canRequest\x12I\n" +
 	"\x10enrolled_through\x18\n" +
-	" \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x0fenrolledThrough\"\xa1\x01\n" +
+	" \x01(\v2\x1e.schulkern.common.v1.LocalDateR\x0fenrolledThrough\x12#\n" +
+	"\rsees_requests\x18\v \x01(\bR\fseesRequests\"\xa1\x01\n" +
 	"\x1cPreviewScheduleChangeRequest\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1b\n" +

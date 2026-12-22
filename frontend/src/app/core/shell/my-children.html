@@ -27,7 +27,7 @@
             <dt>{{ i18n.t('shell.start.coach') }}</dt>
             <dd>{{ c.coachName || i18n.t('shell.start.nobody') }}</dd>
           </dl>
-          @if (halfDays()) {
+          @if (halfDays() && c.seesTimetable) {
             <a
               class="sk-row"
               routerLink="/half-days"

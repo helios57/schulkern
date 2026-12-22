@@ -44,6 +44,11 @@ export interface MyChild {
   infoOnly: boolean;
   /** The child has an account of her own: the guardian then reads only (PROFILES §3, "Epoch plan"). */
   hasLogin: boolean;
+  /**
+   * The caller may read the child's timetable (custody, academic view or information only); false for a link that is for bills or
+   * pickup alone: the page then offers no way to it.
+   */
+  seesTimetable: boolean;
 }
 
 /**
@@ -184,6 +189,7 @@ function createBaseMyChild(): MyChild {
     coachName: "",
     infoOnly: false,
     hasLogin: false,
+    seesTimetable: false,
   };
 }
 
@@ -212,6 +218,9 @@ export const MyChild: MessageFns<MyChild> = {
     }
     if (message.hasLogin !== false) {
       writer.uint32(64).bool(message.hasLogin);
+    }
+    if (message.seesTimetable !== false) {
+      writer.uint32(72).bool(message.seesTimetable);
     }
     return writer;
   },
@@ -293,6 +302,14 @@ export const MyChild: MessageFns<MyChild> = {
             message.hasLogin = reader.bool();
             continue;
           }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.seesTimetable = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -347,6 +364,11 @@ export const MyChild: MessageFns<MyChild> = {
         : isSet(object.has_login)
         ? globalThis.Boolean(object.has_login)
         : false,
+      seesTimetable: isSet(object.seesTimetable)
+        ? globalThis.Boolean(object.seesTimetable)
+        : isSet(object.sees_timetable)
+        ? globalThis.Boolean(object.sees_timetable)
+        : false,
     };
   },
 
@@ -376,6 +398,9 @@ export const MyChild: MessageFns<MyChild> = {
     if (message.hasLogin !== false) {
       obj.hasLogin = message.hasLogin;
     }
+    if (message.seesTimetable !== false) {
+      obj.seesTimetable = message.seesTimetable;
+    }
     return obj;
   },
 
@@ -392,6 +417,7 @@ export const MyChild: MessageFns<MyChild> = {
     message.coachName = object.coachName ?? "";
     message.infoOnly = object.infoOnly ?? false;
     message.hasLogin = object.hasLogin ?? false;
+    message.seesTimetable = object.seesTimetable ?? false;
     return message;
   },
 };

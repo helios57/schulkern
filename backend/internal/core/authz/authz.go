@@ -130,6 +130,10 @@ type GuardianRights struct {
 	InfoOnly     bool
 }
 
+// SeesTimetable reports whether the link lets the guardian read the child's timetable (PROFILES §3, "View child schedule &
+// calendar"): custody, academic view or information only; a link for bills or pickup alone does not.
+func (g GuardianRights) SeesTimetable() bool { return g.Custody || g.AcademicView || g.InfoOnly }
+
 // GuardianOf reports whether the person is a guardian of the student, with any rights.
 func (r Relations) GuardianOf(studentID string) bool {
 	_, ok := r.Guardian[studentID]

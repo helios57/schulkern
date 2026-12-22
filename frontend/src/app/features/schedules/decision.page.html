@@ -26,11 +26,6 @@
       <sk-icon name="check" /><span class="sk-grow">{{ text }}</span>
     </div>
   }
-  @if (pulled(); as text) {
-    <div class="sk-row sk-row--info" data-e2e="decide.pulled">
-      <sk-icon name="back" /><span class="sk-grow">{{ text }}</span>
-    </div>
-  }
 </div>
 
 @if (loaded() && open().length === 0) {
@@ -39,34 +34,42 @@
 
 @if (current(); as r) {
   <div class="sk-split sk-hd-split">
-    <ul class="sk-list" [attr.aria-label]="i18n.t('schedules.decide.open')">
-      @for (x of open(); track x.id) {
-        <li>
-          <button
-            type="button"
-            class="sk-hd-pickrow"
-            [attr.aria-current]="x.id === r.id"
-            (click)="pick(x)"
-            data-e2e="decide.row"
-          >
-            <span class="sk-list-main">
-              <span class="sk-list-title" data-e2e="decide.row.name">{{ x.studentName }}</span>
-              <span class="sk-list-meta sk-num">{{ meta(x) }}</span>
-            </span>
-            @if (x.preview?.warnings?.length) {
-              <span skChip tone="warn" data-e2e="decide.row.warning"
-                ><sk-icon name="alert" />{{ i18n.t('schedules.decide.flag') }}</span
-              >
-            }
-          </button>
-        </li>
-      }
-    </ul>
+    @if (open().length > 0) {
+      <ul class="sk-list" [attr.aria-label]="i18n.t('schedules.decide.open')">
+        @for (x of open(); track x.id) {
+          <li>
+            <button
+              type="button"
+              class="sk-hd-pickrow"
+              [attr.aria-current]="x.id === r.id"
+              (click)="pick(x)"
+              data-e2e="decide.row"
+            >
+              <span class="sk-list-main">
+                <span class="sk-list-title" data-e2e="decide.row.name">{{ x.studentName }}</span>
+                <span class="sk-list-meta sk-num">{{ meta(x) }}</span>
+              </span>
+              @if (x.preview?.warnings?.length) {
+                <span skChip tone="warn" data-e2e="decide.row.warning"
+                  ><sk-icon name="alert" />{{ i18n.t('schedules.decide.flag') }}</span
+                >
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    }
     <section class="sk-sheet sk-vstack sk-min0" aria-labelledby="sx-t" data-e2e="decide.detail">
       <div>
         <div class="sk-over sk-num" data-e2e="decide.by">{{ over(r) }}</div>
         <h2 class="sk-h2 sk-m0" id="sx-t" data-e2e="decide.name">{{ title(r) }}</h2>
       </div>
+      @if (settled(); as text) {
+        <div class="sk-banner" role="alert" data-e2e="decide.settled">
+          <sk-icon name="info" />
+          <div class="sk-grow sk-min0">{{ text }}</div>
+        </div>
+      }
       @if (stale(); as text) {
         <div class="sk-banner" role="alert" data-e2e="decide.stale">
           <sk-icon name="alert" />
@@ -93,6 +96,14 @@
           </dl>
         </section>
       }
+      @if (past()) {
+        <div class="sk-banner" role="status" data-e2e="decide.past">
+          <sk-icon name="alert" />
+          <div class="sk-grow sk-min0">
+            {{ i18n.t('schedules.decide.past', { date: numericDate(r.effectiveFrom) }) }}
+          </div>
+        </div>
+      }
       @if (gone()) {
         <div class="sk-banner" role="status" data-e2e="decide.gone">
           <sk-icon name="alert" />
@@ -105,7 +116,7 @@
             }}
           </div>
         </div>
-      } @else if (warnings().length > 0 && !rejecting()) {
+      } @else if (warnings().length > 0 && !form().rejecting) {
         <div class="sk-banner" data-e2e="decide.warning">
           <sk-icon name="alert" />
           <div class="sk-vstack sk-vstack--tight sk-grow sk-min0">
@@ -124,13 +135,13 @@
                 autocomplete="off"
                 maxlength="500"
                 aria-describedby="sx-over-h"
-                [attr.aria-invalid]="reasonMissing() ? 'true' : null"
-                [value]="reason()"
-                (input)="typed($event)"
+                [attr.aria-invalid]="form().missing ? 'true' : null"
+                [value]="form().reason"
+                (input)="typed(r, $event)"
                 data-e2e="decide.override"
               />
               <div id="sx-over-h">
-                @if (reasonMissing()) {
+                @if (form().missing) {
                   <div class="sk-error" role="alert" data-e2e="decide.override.missing">
                     <sk-icon name="alert" />{{ i18n.t('schedules.decide.override.missing') }}
                   </div>
@@ -141,7 +152,7 @@
           </div>
         </div>
       }
-      @if (rejecting()) {
+      @if (form().rejecting) {
         <div class="sk-field">
           <label class="sk-label" for="sx-no">{{ i18n.t('schedules.decide.reject.reason') }}</label>
           <textarea
@@ -150,13 +161,13 @@
             rows="2"
             maxlength="500"
             aria-describedby="sx-no-h"
-            [attr.aria-invalid]="reasonMissing() ? 'true' : null"
-            [value]="reason()"
-            (input)="typed($event)"
+            [attr.aria-invalid]="form().missing ? 'true' : null"
+            [value]="form().reason"
+            (input)="typed(r, $event)"
             data-e2e="decide.reject.reason"
           ></textarea>
           <div id="sx-no-h">
-            @if (reasonMissing()) {
+            @if (form().missing) {
               <div class="sk-error" role="alert" data-e2e="decide.reject.missing">
                 <sk-icon name="alert" />{{ i18n.t('schedules.reason.missing') }}
               </div>
@@ -175,25 +186,27 @@
           <sk-icon name="alert" />{{ i18n.t('schedules.decide.failed') }}
         </p>
       }
-      <div class="sk-actions sk-hd-actions">
-        @if (rejecting()) {
-          <button skButton (click)="askReject(false)" data-e2e="decide.reject.back">
-            {{ i18n.t('schedules.decide.reject.back') }}
-          </button>
-          <button skButton variant="danger" [disabled]="busy()" (click)="reject(r)" data-e2e="decide.reject.send">
-            {{ i18n.t('schedules.decide.reject.send') }}
-          </button>
-        } @else {
-          <button skButton (click)="askReject(true)" data-e2e="decide.reject">
-            {{ i18n.t('schedules.decide.reject') }}
-          </button>
-        }
-        @if (!gone() && !rejecting()) {
-          <button skButton variant="primary" [disabled]="busy()" (click)="approve(r)" data-e2e="decide.approve">
-            {{ i18n.t(warnings().length > 0 ? 'schedules.decide.approveAnyway' : 'schedules.decide.approve') }}
-          </button>
-        }
-      </div>
+      @if (!settled()) {
+        <div class="sk-actions sk-hd-actions">
+          @if (form().rejecting) {
+            <button skButton (click)="askReject(r, false)" data-e2e="decide.reject.back">
+              {{ i18n.t('schedules.decide.reject.back') }}
+            </button>
+            <button skButton variant="danger" [disabled]="busy()" (click)="reject(r)" data-e2e="decide.reject.send">
+              {{ i18n.t('schedules.decide.reject.send') }}
+            </button>
+          } @else {
+            <button skButton (click)="askReject(r, true)" data-e2e="decide.reject">
+              {{ i18n.t('schedules.decide.reject') }}
+            </button>
+          }
+          @if (!gone() && !form().rejecting) {
+            <button skButton variant="primary" [disabled]="busy()" (click)="approve(r)" data-e2e="decide.approve">
+              {{ i18n.t(warnings().length > 0 ? 'schedules.decide.approveAnyway' : 'schedules.decide.approve') }}
+            </button>
+          }
+        </div>
+      }
     </section>
   </div>
 }

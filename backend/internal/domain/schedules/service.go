@@ -175,7 +175,7 @@ func studentFor(ctx context.Context, db Querier, today time.Time, p session.Prin
 	case p.Roles&authz.Office != 0,
 		p.Roles.Has(authz.RoleTeacher) && enrolled,
 		p.Roles.Has(authz.RoleStudentOS) && account == p.UserID,
-		p.Roles.Has(authz.RoleGuardian) && (g.Custody || g.AcademicView || g.InfoOnly):
+		p.Roles.Has(authz.RoleGuardian) && g.SeesTimetable():
 		return st, nil
 	}
 	return student{}, errStudent
@@ -220,7 +220,7 @@ func (s *Service) GetSchedule(ctx context.Context, req *schedulesv1.GetScheduleR
 				}
 			}
 		}
-		if !st.guardian && !p.Roles.Has(authz.RoleSchoolAdmin) {
+		if out.SeesRequests = st.guardian || p.Roles.Has(authz.RoleSchoolAdmin); !out.SeesRequests {
 			return nil
 		}
 		list, err := loadRequests(ctx, tx, p, `r.student_id = $1::uuid ORDER BY r.requested_at DESC, r.request_id DESC LIMIT 20`, st.id)

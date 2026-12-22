@@ -36,6 +36,10 @@
   </p>
 }
 
+@if (none()) {
+  <div class="sk-card sk-empty" data-e2e="schedule.noChild">{{ i18n.t('schedules.noChild') }}</div>
+}
+
 @if (data(); as d) {
   @if (!editing()) {
     <div class="sk-cols">
@@ -127,7 +131,9 @@
             }
           </section>
         } @empty {
-          <div class="sk-card sk-empty" data-e2e="schedule.noRequest">{{ i18n.t('schedules.noRequest') }}</div>
+          @if (d.seesRequests) {
+            <div class="sk-card sk-empty" data-e2e="schedule.noRequest">{{ i18n.t('schedules.noRequest') }}</div>
+          }
         }
       </div>
     </div>

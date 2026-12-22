@@ -60,7 +60,7 @@
     </div>
   }
 
-  @if (halfDays() && api.child()) {
+  @if (halfDays()) {
     <a class="sk-row" routerLink="/half-days" [queryParams]="{ student: api.child() }" data-e2e="week.halfDays"
       ><span class="sk-grow sk-strong">{{ i18n.t('plan.week.halfDays') }}</span
       ><sk-icon name="chevron"

@@ -42,7 +42,6 @@ a{color:inherit}
 
     <sc-if value="{{okMsg}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Bewilligt. Der neue Stundenplan von Leo gilt ab 19.10.2026, der bisherige endet am 18.10.2026. Informiert: Mirjam Keller, Lukas Meier.</span></div></sc-if>
     <sc-if value="{{noMsg}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Abgelehnt. Der Stundenplan von Leo bleibt. Informiert: Mirjam Keller, Lukas Meier.</span></div></sc-if>
-    <sc-if value="{{pulled}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span style="flex: 1; min-width: 0">Mirjam Keller hat das Gesuch für Leo Keller soeben zurückgezogen. Es ist nichts zu entscheiden.</span></div></sc-if>
 
     <sc-if value="{{none}}" hint-placeholder-val="{{ false }}"><div class="sk-card sk-empty"><span>Keine offenen Gesuche.</span></div></sc-if>
 
@@ -58,6 +57,7 @@ a{color:inherit}
         </ul>
         <section class="sk-sheet" aria-labelledby="sx-t" style="display: flex; flex-direction: column; gap: 16px; padding: clamp(12px, 4cqw, 20px); min-width: 0">
           <div><div class="sk-over sk-num">Gesuch von {{by}} · {{at}}</div><h2 class="sk-h2" id="sx-t">{{kid}}</h2></div>
+          <sc-if value="{{settled}}" hint-placeholder-val="{{ false }}"><div class="sk-banner" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 7.5v.5"/></svg><div style="flex: 1; min-width: 0">{{settledText}}</div></div></sc-if>
           <sc-if value="{{stale}}" hint-placeholder-val="{{ false }}">
             <div class="sk-banner" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><span class="sk-strong">Die Halbtage von Mael haben sich inzwischen geändert.</span> Karin Tobler hat um 14:05 das Gesuch von Reto Wyss bewilligt. Dein Entscheid wurde nicht gespeichert. Die Vorschau ist neu berechnet: bitte prüfen und nochmals entscheiden.</div></div>
           </sc-if>
@@ -68,10 +68,11 @@ a{color:inherit}
           </ul></sc-for>
         </div>
           <dl class="sk-kv"><dt>Änderung</dt><dd class="sk-strong">{{change}}</dd><dt>Gültig ab</dt><dd class="sk-num">19.10.2026</dd><dt>Grund</dt><dd>{{why}}</dd></dl>
-          <section aria-labelledby="sx-t-prev" class="sk-vstack" style="gap: 6px">
+          <sc-if value="{{effects}}" hint-placeholder-val="{{ false }}"><section aria-labelledby="sx-t-prev" class="sk-vstack" style="gap: 6px">
             <h3 class="sk-h3" id="sx-t-prev">Auswirkungen</h3>
             <dl class="sk-kv"><sc-for list="{{preview}}" as="p" hint-placeholder-count="4"><dt>{{p.k}}</dt><dd class="sk-num">{{p.v}}</dd></sc-for></dl>
-          </section>
+          </section></sc-if>
+          <sc-if value="{{past}}" hint-placeholder-val="{{ false }}"><div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0">Der 19.10.2026 ist vorbei. Eine Bewilligung ändert auch die Wochen, die seither vergangen sind.</div></div></sc-if>
 
           <sc-if value="{{low}}" hint-placeholder-val="{{ false }}">
             <div class="sk-banner"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -83,7 +84,7 @@ a{color:inherit}
           <sc-if value="{{reject}}" hint-placeholder-val="{{ false }}">
             <div class="sk-field"><label class="sk-label" for="sx-no">Grund der Ablehnung</label><textarea class="sk-input" id="sx-no" style="min-height: 64px" value="{{noValue}}" aria-invalid="{{rejectErr}}" aria-describedby="sx-no-h"></textarea><div id="sx-no-h"><sc-if value="{{rejectErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Bitte einen Grund angeben.</span></div></sc-if><div class="sk-help">Die Eltern lesen ihn.</div></div></div>
           </sc-if>
-          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{tell}} werden informiert.</span></div>
+          <sc-if value="{{effects}}" hint-placeholder-val="{{ false }}"><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{tell}} werden informiert.</span></div></sc-if>
           <sc-if value="{{plain}}" hint-placeholder-val="{{ false }}"><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{toReject}}">Ablehnen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{approve}}">Bewilligen</button></div></sc-if>
           <sc-if value="{{low}}" hint-placeholder-val="{{ false }}"><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{toReject}}">Ablehnen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{approveLow}}">Trotzdem bewilligen</button></div></sc-if>
           <sc-if value="{{reject}}" hint-placeholder-val="{{ false }}"><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{backToOpen}}">Zurück</button><button type="button" class="sk-btn sk-btn--danger" onClick="{{doReject}}">Gesuch ablehnen</button></div></sc-if>
@@ -107,7 +108,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Offen","options":["Offen","Unter dem Minimum","Pflicht-Halbtag fehlt","Begründung fehlt","Ablehnen","Grund fehlt","Bewilligt","Abgelehnt","Vom Elternteil zurückgezogen","Inzwischen geändert","Keine Gesuche"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1380}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Offen","options":["Offen","Unter dem Minimum","Pflicht-Halbtag fehlt","Begründung fehlt","Ablehnen","Grund fehlt","Bewilligt","Abgelehnt","Vom Elternteil zurückgezogen","Von jemand anderem entschieden","Nach dem ersten Tag","Inzwischen geändert","Keine Gesuche"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1380}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -144,6 +145,8 @@ class Component extends DCLogic {
     const lowK = is('Unter dem Minimum', 'Begründung fehlt') || must;
     const rej = is('Ablehnen', 'Grund fehlt');
     const stale = is('Inzwischen geändert');
+    // withdrawn or decided by somebody else: the request stays, without its form
+    const settled = is('Vom Elternteil zurückgezogen', 'Von jemand anderem entschieden');
     const b = stale ? '1111101110' : '1111001010';
     const a = stale ? '1111101100' : (must ? '1111101000' : lowK ? '1111000000' : (rej ? '1111001000' : '1111101010'));
     const row = (kid, from, what, day, res, by, at, why, exc) => ({ kid: kid, from: from, what: what, day: day, ok: res === 'ok', no: res === 'no', back: res === 'back', by: by, at: at, why: why || '–', exc: !!exc });
@@ -156,17 +159,18 @@ class Component extends DCLogic {
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1380px',
       who: me.who, ini: me.ini, roleName: me.roleName, menu: me.menu.map((x) => Object.assign({ cur: x.href === (me.menu[0].href) ? 'page' : 'false' }, x)),
       warnText: must ? 'Ein Pflicht-Halbtag der Stufe Primarschule fehlt: Do Nachmittag.' : '4 Halbtage liegen unter dem Minimum von 5 Halbtagen.',
-      detail: is('Offen', 'Unter dem Minimum', 'Pflicht-Halbtag fehlt', 'Begründung fehlt', 'Ablehnen', 'Grund fehlt', 'Inzwischen geändert'),
+      detail: is('Offen', 'Unter dem Minimum', 'Pflicht-Halbtag fehlt', 'Begründung fehlt', 'Ablehnen', 'Grund fehlt', 'Vom Elternteil zurückgezogen', 'Von jemand anderem entschieden', 'Nach dem ersten Tag', 'Inzwischen geändert'),
+      settled: settled, effects: !settled, past: is('Nach dem ersten Tag'),
+      settledText: is('Vom Elternteil zurückgezogen') ? 'Mirjam Keller hat das Gesuch für Leo Keller soeben zurückgezogen. Es ist nichts zu entscheiden.' : 'Petra Lang hat das Gesuch für Leo Keller um 14:05 abgelehnt. Es ist nichts mehr zu entscheiden.',
       low: lowK,
       lowErr: is('Begründung fehlt'),
       reject: is('Ablehnen', 'Grund fehlt'),
       rejectErr: is('Grund fehlt'),
       stale: is('Inzwischen geändert'),
-      plain: is('Offen', 'Inzwischen geändert'),
-      pulled: is('Vom Elternteil zurückgezogen'),
+      plain: is('Offen', 'Nach dem ersten Tag', 'Inzwischen geändert'),
       okMsg: is('Bewilligt'),
       noMsg: is('Abgelehnt'),
-      none: is('Bewilligt', 'Abgelehnt', 'Vom Elternteil zurückgezogen', 'Keine Gesuche'),
+      none: is('Bewilligt', 'Abgelehnt', 'Keine Gesuche'),
       rowNew: is('Bewilligt'),
       rowNo: is('Abgelehnt'),
       kid: stale ? 'Mael Wyss, 4. Klasse' : 'Leo Keller, 3. Klasse', by: stale ? 'Sandra Wyss' : 'Mirjam Keller', at: stale ? '05.10.2026, 20:30' : '05.10.2026, 19:40',
@@ -175,9 +179,9 @@ class Component extends DCLogic {
       preview: [{ k: 'Schulgeld', v: chf(count(b) * 175) + ' → ' + chf(count(a) * 175) + ' pro Monat' }, { k: 'Bus', v: count(a) > count(b) ? 'Fahrt am Fr Vormittag fehlt, buchen die Eltern' : 'Fahrten an den wegfallenden Halbtagen enden' }, { k: 'Mittagstisch', v: count(a) > count(b) ? 'keine Änderung' : 'Essen an den wegfallenden Nachmittagen enden' }, { k: 'Module', v: rej || lowK ? 'Werken (Do 13:30–14:30) liegt danach ausserhalb der Halbtage.' : 'kein Modul ausserhalb der Halbtage' }],
       tell: stale ? 'Sandra Wyss, Reto Wyss und Lukas Meier (Klassenlehrperson und Coach)' : 'Mirjam Keller und Lukas Meier (Klassenlehrperson und Coach)',
       overValue: must ? 'Musikschule, bis zum Sommer' : is('Unter dem Minimum') ? 'reduziertes Pensum bis Ostern' : '', noValue: is('Ablehnen') ? 'Pflicht-Halbtag für die 3. Klasse' : '',
-      open: (stale ? [] : [{ name: 'Leo Keller', meta: 'ab 19.10.2026 · Mirjam Keller', low: lowK, cur: 'true' }]).concat([{ name: 'Mael Wyss', meta: 'ab 19.10.2026 · ' + (stale ? 'Sandra Wyss' : 'Reto Wyss'), low: false, cur: stale ? 'true' : 'false' }]),
+      open: (stale || settled ? [] : [{ name: 'Leo Keller', meta: 'ab 19.10.2026 · Mirjam Keller', low: lowK, cur: 'true' }]).concat([{ name: 'Mael Wyss', meta: 'ab 19.10.2026 · ' + (stale ? 'Sandra Wyss' : 'Reto Wyss'), low: false, cur: stale ? 'true' : 'false' }]),
       approve: go('Bewilligt'), approveLow: go('Bewilligt'), toReject: go('Ablehnen'), backToOpen: go('Offen'), doReject: go('Abgelehnt'),
-      decided: (is('Bewilligt') ? [row('Leo Keller', 'Mirjam Keller', '6 → 7: dazu Fr Vormittag', '19.10.2026', 'ok', 'Karin Tobler', '06.10.2026, 14:05', '')] : is('Abgelehnt') ? [row('Leo Keller', 'Mirjam Keller', '6 → 5: weg Do Nachmittag', '19.10.2026', 'no', 'Karin Tobler', '06.10.2026, 09:20', 'Pflicht-Halbtag für die 3. Klasse')] : is('Vom Elternteil zurückgezogen') ? [row('Leo Keller', 'Mirjam Keller', '6 → 7: dazu Mi Nachmittag', '19.10.2026', 'back', 'Mirjam Keller', '06.10.2026, 08:10', '')] : stale ? [row('Mael Wyss', 'Reto Wyss', '7 → 8: dazu Mi Nachmittag', '19.10.2026', 'ok', 'Karin Tobler', '06.10.2026, 14:05', '')] : []).concat(done)
+      decided: (is('Bewilligt') ? [row('Leo Keller', 'Mirjam Keller', '6 → 7: dazu Fr Vormittag', '19.10.2026', 'ok', 'Karin Tobler', '06.10.2026, 14:05', '')] : is('Abgelehnt') ? [row('Leo Keller', 'Mirjam Keller', '6 → 5: weg Do Nachmittag', '19.10.2026', 'no', 'Karin Tobler', '06.10.2026, 09:20', 'Pflicht-Halbtag für die 3. Klasse')] : is('Vom Elternteil zurückgezogen') ? [row('Leo Keller', 'Mirjam Keller', '6 → 7: dazu Mi Nachmittag', '19.10.2026', 'back', 'Mirjam Keller', '06.10.2026, 08:10', '')] : settled ? [row('Leo Keller', 'Mirjam Keller', '6 → 7: dazu Fr Vormittag', '19.10.2026', 'no', 'Petra Lang', '06.10.2026, 14:05', 'Bitte zuerst mit Lukas Meier besprechen')] : stale ? [row('Mael Wyss', 'Reto Wyss', '7 → 8: dazu Mi Nachmittag', '19.10.2026', 'ok', 'Karin Tobler', '06.10.2026, 14:05', '')] : []).concat(done)
     };
   }
 }

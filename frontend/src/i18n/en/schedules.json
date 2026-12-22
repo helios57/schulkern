@@ -41,7 +41,7 @@
   "change.removed": "removed: {days}",
   "change.none": "no change",
   "reason": "Reason",
-  "reason.help": "The school head reads it when deciding. Please no health details.",
+  "reason.help": "The school head and every guardian with custody read the reason. Please no health details.",
   "reason.missing": "Please give a reason.",
   "sent": "Sent",
   "pick": "New half-days for {name}",
@@ -56,7 +56,7 @@
   "date.office": "For the next school year the school office extends the enrolment first. After that you can make the request.",
   "preview": "What this changes",
   "preview.halfDays": "Half-days {before} → {after}",
-  "told": "The school head is told. Until the decision the current timetable holds.",
+  "told": "The school head is told, and every guardian with custody sees the request. Until the decision the current timetable holds.",
   "cancel": "Cancel",
   "send": "Send the request",
   "sendAnyway": "Send anyway",
@@ -136,5 +136,9 @@
   "decide.reject.help": "The parents read it.",
   "decide.reject.back": "Back",
   "decide.reject.send": "Reject the request",
-  "decide.rejected": "Rejected. The timetable of {name} stays."
+  "decide.rejected": "Rejected. The timetable of {name} stays.",
+  "noChild": "You see the timetable of no child at the moment.",
+  "decide.past": "The {date} is over. An approval also changes the weeks that have passed since then.",
+  "decide.settled.approved": "{name} approved the request for {child} at {time}. There is nothing left to decide.",
+  "decide.settled.rejected": "{name} rejected the request for {child} at {time}. There is nothing left to decide."
 }

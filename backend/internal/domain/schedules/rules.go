@@ -135,8 +135,11 @@ func (s *Service) effects(ctx context.Context, db Querier, now time.Time, userID
 	if err != nil {
 		return err
 	}
-	lines, err := s.hooks.HalfDayEffects(ctx, db, now, halfdays.Change{StudentID: student, From: pieces[0].from, To: pieces[len(pieces)-1].to,
-		Before: pieces[0].mask, After: pieces[0].after, Locale: l})
+	c := halfdays.Change{StudentID: student, Locale: l}
+	for _, p := range pieces {
+		c.Weeks = append(c.Weeks, halfdays.Week{From: p.from, To: p.to, Before: p.mask, After: p.after})
+	}
+	lines, err := s.hooks.HalfDayEffects(ctx, db, now, c)
 	if err != nil {
 		return err
 	}

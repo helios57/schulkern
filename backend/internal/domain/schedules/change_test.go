@@ -310,7 +310,7 @@ func TestRights(t *testing.T) {
 	s.mustAsk(s.as("Mirjam Keller"), leo, leoPlus, date(2026, 10, 19))
 	for _, who := range []string{"Karin Tobler", "Andrea Brunner", "Lukas Meier"} {
 		got := s.get(s.as(who), leo)
-		if got.CanRequest || (len(got.Requests) > 0) != (who == "Karin Tobler") {
+		if got.CanRequest || (len(got.Requests) > 0) != (who == "Karin Tobler") || got.SeesRequests != (who == "Karin Tobler") {
 			t.Errorf("%s: %d requests, can request %t", who, len(got.Requests), got.CanRequest)
 		}
 	}
@@ -318,8 +318,11 @@ func TestRights(t *testing.T) {
 		_, err := s.svc.GetSchedule(s.as(who), &schedulesv1.GetScheduleRequest{StudentId: leo})
 		want(t, err, codes.NotFound, "student")
 	}
-	if got := s.get(s.as("Nora Keller"), ""); got.Current.HalfDays != "1111111010" || got.CanRequest || len(got.Requests) != 0 {
+	if got := s.get(s.as("Nora Keller"), ""); got.Current.HalfDays != "1111111010" || got.CanRequest || len(got.Requests) != 0 || got.SeesRequests {
 		t.Errorf("Nora's own timetable: %+v", got)
+	}
+	if got := s.get(s.as("Mirjam Keller"), s.student("Norah", "Keller")); !got.SeesRequests || len(got.Requests) != 0 {
+		t.Errorf("a mother sees that there is no request: %+v", got)
 	}
 	_, err := s.svc.GetSchedule(s.as("Mirjam Keller"), &schedulesv1.GetScheduleRequest{})
 	want(t, err, codes.NotFound, "student")
@@ -340,7 +343,7 @@ func TestRights(t *testing.T) {
 		s.exec(`UPDATE student_guardians SET `+c.flags+` WHERE student_id = $1::uuid AND guardian_id = (SELECT guardian_id FROM guardians WHERE user_id = $2::uuid)`,
 			mael, s.user("Sandra Wyss"))
 		got, err := s.svc.GetSchedule(sandra, &schedulesv1.GetScheduleRequest{StudentId: mael})
-		if c.reads != (err == nil) || got.GetCanRequest() {
+		if c.reads != (err == nil) || got.GetCanRequest() || got.GetSeesRequests() {
 			t.Errorf("%s: %+v, %v", c.flags, got, err)
 		}
 		_, err = s.ask(sandra, mael, "1111101110", date(2026, 10, 19))

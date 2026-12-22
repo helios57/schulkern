@@ -147,14 +147,26 @@ type Presence interface {
 	Attended(ctx context.Context, db Querier, students []string, from, to time.Time) (map[string][]Period, error)
 }
 
+// Week is a stretch of days [From, To) under a change, with the half-days without and with it.
+type Week struct {
+	From, To      time.Time
+	Before, After Mask
+}
+
 // Change is a wished change of a student's half-days, for the preview.
 type Change struct {
 	StudentID string
-	// From is the first day of the change, To the day after the last one.
-	From, To      time.Time
-	Before, After Mask
-	Locale        i18n.Locale
+	// Weeks are the stretches from the first day of the change to the end of the enrolment, in order and without a gap, at least one:
+	// a timetable that is approved for later days is a stretch of its own, so what a feature says holds for all of them.
+	Weeks  []Week
+	Locale i18n.Locale
 }
+
+// From is the first day of the change.
+func (c Change) From() time.Time { return c.Weeks[0].From }
+
+// To is the day after the last one.
+func (c Change) To() time.Time { return c.Weeks[len(c.Weeks)-1].To }
 
 // The kinds of effects: the page picks the icon by it.
 const (

@@ -20,7 +20,7 @@ import { Field, Input } from '../../ui/field';
 import { Icon, IconName } from '../../ui/icon';
 import { HalfPick } from './half-pick';
 import { HalfWeek } from './half-week';
-import { NONE, changeText, count, countText, dayOf, isoDay, nextMonday, warningText } from './half-days';
+import { NONE, changeText, count, countText, dayOf, isoDay, moved, nextMonday, warningText, weekOn } from './half-days';
 import { SchedulesApi } from './schedules.api';
 
 /** The longest reason of a request. */
@@ -56,10 +56,14 @@ export class SchedulePage {
   protected readonly studentId = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('student') ?? '');
   protected readonly data = signal<GetScheduleResponse | undefined>(undefined);
   protected readonly failed = signal(false);
+  /** The guardian has no child whose timetable she may read. */
+  protected readonly none = signal(false);
 
   /** The form: open, the wished week, the first day as its field holds it, the reason. */
   protected readonly editing = signal(false);
   protected readonly week = signal(NONE);
+  /** The week without the change on the first day: the form starts from it. */
+  private base = NONE;
   protected readonly from = signal('');
   protected readonly reason = signal('');
   protected readonly tried = signal(false);
@@ -152,8 +156,11 @@ export class SchedulePage {
     if (this.session.view() === Role.ROLE_GUARDIAN) {
       this.api.children().then(
         (list) => {
-          this.children.set(list);
-          if (!list.some((c) => c.studentId === this.studentId())) this.studentId.set(list[0]?.studentId ?? '');
+          // A link for bills or pickup alone shows no timetable (PROFILES §3).
+          const mine = list.filter((c) => c.seesTimetable);
+          this.children.set(mine);
+          this.none.set(mine.length === 0);
+          if (!mine.some((c) => c.studentId === this.studentId())) this.studentId.set(mine[0]?.studentId ?? '');
         },
         (error: unknown) => {
           console.warn('the children did not load', error);
@@ -182,6 +189,16 @@ export class SchedulePage {
           },
         ),
       );
+    });
+    // The switches show the week that holds on the first day, with what she changed: another day, or a timetable approved meanwhile
+    // (live), may have another week.
+    effect(() => {
+      const [open, d, day] = [this.editing(), this.data(), this.from()];
+      const next = open && d ? weekOn(d, day) : undefined;
+      if (!next || next === this.base) return;
+      const before = this.base;
+      this.base = next;
+      this.week.update((w) => moved(before, w, next));
     });
     // The preview follows the form, and a change of the rules or of the timetable (live).
     let asked = 0;
@@ -242,8 +259,10 @@ export class SchedulePage {
   protected ask(): void {
     this.late.set('');
     const today = this.session.me()?.today;
-    this.week.set(this.data()?.upcoming.at(-1)?.halfDays ?? this.data()?.current?.halfDays ?? NONE);
-    this.from.set(today ? isoDay(nextMonday(today)) : '');
+    const [d, first] = [this.data(), today ? isoDay(nextMonday(today)) : ''];
+    this.base = (d && weekOn(d, first)) ?? d?.current?.halfDays ?? NONE;
+    this.week.set(this.base);
+    this.from.set(first);
     this.reason.set('');
     this.preview.set(undefined);
     this.tried.set(false);

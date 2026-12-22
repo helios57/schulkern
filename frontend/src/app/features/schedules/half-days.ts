@@ -1,5 +1,5 @@
 import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
-import { ScheduleRule, ScheduleWarning } from '../../../gen/schulkern/schedules/v1/schedules';
+import { SchedulePeriod, ScheduleRule, ScheduleWarning } from '../../../gen/schulkern/schedules/v1/schedules';
 import type { I18n, I18nKey } from '../../core/i18n/i18n';
 import { numericDate } from '../../core/people/labels';
 
@@ -42,6 +42,20 @@ export function count(week: string): number {
 /** A week with one half-day switched. */
 export function toggled(week: string, index: number): string {
   return week.slice(0, index) + (week[index] === '1' ? '0' : '1') + week.slice(index + 1);
+}
+
+/** The week that holds on a day ("2026-10-19"): the one of today or an approved later one; undefined for a day in none of them. */
+export function weekOn(
+  schedule: { current?: SchedulePeriod | undefined; upcoming: readonly SchedulePeriod[] },
+  day: string,
+): string | undefined {
+  return [schedule.current, ...schedule.upcoming].find((p) => p && isoDay(p.from) <= day && day <= isoDay(p.through))
+    ?.halfDays;
+}
+
+/** What was changed from one week to the wished one, laid over another week. */
+export function moved(from: string, wished: string, to: string): string {
+  return [...to].map((c, i) => (from[i] === wished[i] ? c : wished[i])).join('');
 }
 
 /** The week as two rows of five, mornings then afternoons, each cell with what the change does to it. */

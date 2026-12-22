@@ -85,6 +85,21 @@ func TestHalfDays_hint(t *testing.T) {
 			t.Errorf("the hint of the %s: %q", name, got)
 		}
 	}
+	// The answer of a change is what the planner shows next: it has the hint as well.
+	afternoon := s.offer("Mathematik: Prozentrechnen", 4, 4, 4, 0, true)
+	thursday := "Mathematik: Prozentrechnen (Do 13:30–14:30)"
+	enrolled, err := s.svc.Enrol(lukas, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: leo, OfferingId: afternoon})
+	if err != nil || !strings.Contains(outside(enrolled.Plan), "Mo Nachmittag: "+title+"; Do Nachmittag: "+thursday) {
+		t.Fatalf("the answer of an enrolment: %q, %v", outside(enrolled.GetPlan()), err)
+	}
+	gone, err := s.svc.Withdraw(lukas, &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: leo, EnrolmentId: enrolled.Enrolment.Id})
+	if err != nil || outside(gone.Plan) != "Mo Nachmittag: "+title {
+		t.Fatalf("the answer of a removal: %q, %v", outside(gone.GetPlan()), err)
+	}
+	sent, err := s.svc.SubmitPlan(lukas, &epochsv1.SubmitPlanRequest{IdempotencyKey: key(), StudentId: leo, EpochId: gone.Plan.EpochId})
+	if err != nil || outside(sent.Plan) != "Mo Nachmittag: "+title {
+		t.Fatalf("the answer of the submission: %q, %v", outside(sent.GetPlan()), err)
+	}
 	view, err := coach.GetCoacheePlan(lukas, &epochsv1.GetCoacheePlanRequest{StudentId: leo})
 	if err != nil || outside(view.Plan) != "Mo Nachmittag: "+title {
 		t.Errorf("the coach's plan: %q, %v", outside(view.GetPlan()), err)
@@ -124,7 +139,11 @@ func TestHalfDays_effects(t *testing.T) {
 	ctx := context.Background()
 	leo := s.id(`SELECT student_id::text FROM students WHERE first_name = 'Leo'`)
 	lukas := s.as(s.id(`SELECT user_id::text FROM users WHERE last_name = 'Meier' AND first_name = 'Lukas'`))
-	change := halfdays.Change{StudentID: leo, From: day(2026, time.October, 26), To: day(2027, time.July, 3), Before: halfdays.All, After: half(t, "1111100000"), Locale: i18n.DeCH}
+	to := func(from time.Time, week halfdays.Mask, l i18n.Locale) halfdays.Change {
+		return halfdays.Change{StudentID: leo, Weeks: []halfdays.Week{{From: from, To: day(2027, time.July, 3), Before: halfdays.All, After: week}}, Locale: l}
+	}
+	epochStart, mornings := day(2026, time.October, 26), half(t, "1111100000")
+	change := to(epochStart, mornings, i18n.DeCH)
 	if got, err := (plans.HalfDays{}).HalfDayEffects(ctx, s.pool, time.Time{}, change); err != nil || got != nil {
 		t.Fatalf("Leo has no module: %+v, %v", got, err)
 	}
@@ -147,24 +166,24 @@ func TestHalfDays_effects(t *testing.T) {
 	if got := line(change); got != "Module: Mathematik: Prozentrechnen (Mo 13:30–15:45) liegt danach ausserhalb der Halbtage." {
 		t.Errorf("one outside: %s", got)
 	}
-	none := change
-	none.After, none.Locale = half(t, "0000000001"), i18n.En
-	if got := line(none); got != "Modules: Mathematik: Prozentrechnen (Mon 13:30–15:45), Mathematik: Prozentrechnen (Tue 08:30–09:30) then lie outside the half-days." {
+	if got := line(to(epochStart, half(t, "0000000001"), i18n.En)); got != "Modules: Mathematik: Prozentrechnen (Mon 13:30–15:45), Mathematik: Prozentrechnen (Tue 08:30–09:30) then lie outside the half-days." {
 		t.Errorf("both outside: %s", got)
 	}
-	all := change
-	all.After = halfdays.All
-	if got := line(all); got != "Module: Kein Modul liegt ausserhalb der Halbtage." {
+	if got := line(to(epochStart, halfdays.All, i18n.DeCH)); got != "Module: Kein Modul liegt ausserhalb der Halbtage." {
 		t.Errorf("none outside: %s", got)
 	}
+	// Only a later week of the change leaves the afternoon out: the module is named all the same.
+	later := to(epochStart, halfdays.All, i18n.DeCH)
+	later.Weeks[0].To = day(2026, time.November, 9)
+	later.Weeks = append(later.Weeks, halfdays.Week{From: day(2026, time.November, 9), To: day(2027, time.July, 3), Before: halfdays.All, After: mornings})
+	if got := line(later); got != "Module: Mathematik: Prozentrechnen (Mo 13:30–15:45) liegt danach ausserhalb der Halbtage." {
+		t.Errorf("outside from November on: %s", got)
+	}
 	// The last Monday of the epoch is the 14th of December: a change from the day after it on touches nothing of it.
-	late := change
-	late.From = day(2026, time.December, 15)
-	if got := line(late); got != "Module: Kein Modul liegt ausserhalb der Halbtage." {
+	if got := line(to(day(2026, time.December, 15), mornings, i18n.DeCH)); got != "Module: Kein Modul liegt ausserhalb der Halbtage." {
 		t.Errorf("after the last Monday: %s", got)
 	}
-	late.From = day(2026, time.December, 19)
-	if got := line(late); got != "" {
+	if got := line(to(day(2026, time.December, 19), mornings, i18n.DeCH)); got != "" {
 		t.Errorf("after the epoch: %s", got)
 	}
 
@@ -178,7 +197,7 @@ func TestHalfDays_effects(t *testing.T) {
 	if _, err := s.pool.Exec(ctx, `ALTER TABLE epochs RENAME TO gone`); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := (plans.HalfDays{}).NextEpochStart(ctx, s.pool, change.From); err == nil {
+	if _, _, err := (plans.HalfDays{}).NextEpochStart(ctx, s.pool, change.From()); err == nil {
 		t.Error("the epochs cannot be read, and nobody says so")
 	}
 	if _, err := (plans.HalfDays{}).HalfDayEffects(ctx, s.pool, time.Time{}, change); err == nil {

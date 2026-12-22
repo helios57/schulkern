@@ -18869,6 +18869,12 @@
       "json": "enrolledThrough",
       "type": "LocalDate",
       "description": "The last day of the student's enrollment."
+     },
+     {
+      "name": "sees_requests",
+      "json": "seesRequests",
+      "type": "bool",
+      "description": "True when the caller may see the requests; false for anyone else, so an empty list then says nothing about them."
      }
     ]
    },

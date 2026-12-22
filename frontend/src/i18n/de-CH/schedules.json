@@ -41,7 +41,7 @@
   "change.removed": "weg: {days}",
   "change.none": "keine Änderung",
   "reason": "Grund",
-  "reason.help": "Die Schulleitung liest ihn beim Entscheid. Bitte keine Gesundheitsangaben.",
+  "reason.help": "Die Schulleitung und alle Sorgeberechtigten lesen den Grund. Bitte keine Gesundheitsangaben.",
   "reason.missing": "Bitte einen Grund angeben.",
   "sent": "Eingereicht",
   "pick": "Neue Halbtage für {name}",
@@ -56,7 +56,7 @@
   "date.office": "Für das nächste Schuljahr verlängert zuerst das Schulbüro die Einschreibung. Danach kannst du das Gesuch stellen.",
   "preview": "Was sich dadurch ändert",
   "preview.halfDays": "Halbtage {before} → {after}",
-  "told": "Die Schulleitung wird informiert. Bis zum Entscheid gilt der bisherige Stundenplan.",
+  "told": "Die Schulleitung wird informiert, und alle Sorgeberechtigten sehen das Gesuch. Bis zum Entscheid gilt der bisherige Stundenplan.",
   "cancel": "Abbrechen",
   "send": "Gesuch einreichen",
   "sendAnyway": "Trotzdem einreichen",
@@ -136,5 +136,9 @@
   "decide.reject.help": "Die Eltern lesen ihn.",
   "decide.reject.back": "Zurück",
   "decide.reject.send": "Gesuch ablehnen",
-  "decide.rejected": "Abgelehnt. Der Stundenplan von {name} bleibt."
+  "decide.rejected": "Abgelehnt. Der Stundenplan von {name} bleibt.",
+  "noChild": "Du siehst im Moment von keinem Kind den Stundenplan.",
+  "decide.past": "Der {date} ist vorbei. Eine Bewilligung ändert auch die Wochen, die seither vergangen sind.",
+  "decide.settled.approved": "{name} hat das Gesuch für {child} um {time} bewilligt. Es ist nichts mehr zu entscheiden.",
+  "decide.settled.rejected": "{name} hat das Gesuch für {child} um {time} abgelehnt. Es ist nichts mehr zu entscheiden."
 }

@@ -97,7 +97,7 @@ a{color:inherit}
           <div id="sd-from-h"><sc-if value="{{badDate}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Die Einschreibung von Leo endet am 30.07.2027. Danach ist kein Stundenplan möglich.</span></div>
             <div class="sk-help">Für das nächste Schuljahr verlängert zuerst das Schulbüro die Einschreibung. Danach kannst du das Gesuch stellen.</div></sc-if>
             <sc-if value="{{okDate}}" hint-placeholder-val="{{ false }}"><div class="sk-help">Gilt bis zum Ende der Einschreibung am 30.07.2027.</div></sc-if></div></div>
-        <div class="sk-field"><label class="sk-label" for="sd-why">Grund</label><textarea class="sk-input" id="sd-why" style="min-height: 64px" value="{{why}}"></textarea><div class="sk-help">Die Schulleitung liest ihn beim Entscheid. Bitte keine Gesundheitsangaben.</div></div>
+        <div class="sk-field"><label class="sk-label" for="sd-why">Grund</label><textarea class="sk-input" id="sd-why" style="min-height: 64px" value="{{why}}"></textarea><div class="sk-help">Die Schulleitung und alle Sorgeberechtigten lesen den Grund. Bitte keine Gesundheitsangaben.</div></div>
 
         <section class="sk-card sk-vstack" aria-labelledby="sd-t-prev">
           <h2 class="sk-h3" id="sd-t-prev">Was sich dadurch ändert</h2>
@@ -105,7 +105,7 @@ a{color:inherit}
             <sc-for list="{{preview}}" as="p" hint-placeholder-count="4"><li class="sk-sm" style="display: flex; align-items: flex-start; gap: 10px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="{{p.icon}}"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong">{{p.t}}</span><br><span class="sk-num">{{p.v}}</span></span></li></sc-for>
           </ul>
         </section>
-        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Schulleitung wird informiert. Bis zum Entscheid gilt der bisherige Stundenplan.</span></div>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Schulleitung wird informiert, und alle Sorgeberechtigten sehen das Gesuch. Bis zum Entscheid gilt der bisherige Stundenplan.</span></div>
         <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{submit}}">{{submitLabel}}</button></div>
       </form>
     </sc-if>

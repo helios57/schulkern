@@ -68,7 +68,9 @@ export class MyWeekPage {
   protected readonly makeWeekPlan = () => this.api.weekPlanPdf(this.epoch()?.id ?? '');
   private readonly session = inject(SessionStore);
   /** The child's half-days have their own page while the feature schedules is on (milestone 5B; UJ-02.S38). */
-  protected readonly halfDays = computed(() => this.session.features().includes('schedules'));
+  protected readonly halfDays = computed(
+    () => this.session.features().includes('schedules') && !!this.child()?.seesTimetable,
+  );
   /** The coaching appointments of the child on the screen, or of the student herself (slice 2F.9d; UJ-15.S49). */
   private readonly coachingApi = inject(CoachingAppointmentsApi);
   private readonly coaching = coachingFeed(this.coachingApi, () => {

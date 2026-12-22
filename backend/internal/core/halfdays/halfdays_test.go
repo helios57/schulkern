@@ -69,7 +69,7 @@ func (o owner) Attended(context.Context, halfdays.Querier, []string, time.Time, 
 }
 
 func (o owner) HalfDayEffects(_ context.Context, _ halfdays.Querier, _ time.Time, c halfdays.Change) ([]halfdays.Effect, error) {
-	return []halfdays.Effect{{Kind: halfdays.EffectModules, Title: "Module", Text: c.After.String()}}, o.err
+	return []halfdays.Effect{{Kind: halfdays.EffectModules, Title: "Module", Text: c.Weeks[0].After.String()}}, o.err
 }
 
 func (o owner) NextEpochStart(context.Context, halfdays.Querier, time.Time) (time.Time, bool, error) {
@@ -105,14 +105,14 @@ func TestHooks_registered(t *testing.T) {
 	if got, err := h.Attended(ctx, nil, nil, day, day); err != nil || got != nil {
 		t.Errorf("nobody asked for: %v, %v", got, err)
 	}
-	if got, err := h.HalfDayEffects(ctx, nil, day, halfdays.Change{After: halfdays.All}); err != nil || len(got) != 2 || got[1].Text != "1111111111" {
+	if got, err := h.HalfDayEffects(ctx, nil, day, halfdays.Change{Weeks: []halfdays.Week{{After: halfdays.All}}}); err != nil || len(got) != 2 || got[1].Text != "1111111111" {
 		t.Errorf("effects: %v, %v", got, err)
 	}
 	if got, ok, err := h.NextEpochStart(ctx, nil, day); err != nil || !ok || !got.Equal(day) || !h.HasTerms() {
 		t.Errorf("the epoch: %v %v %v", got, ok, err)
 	}
 	h.AddEffects(owner{err: errors.New("broken")})
-	if _, err := h.HalfDayEffects(ctx, nil, day, halfdays.Change{}); err == nil {
+	if _, err := h.HalfDayEffects(ctx, nil, day, halfdays.Change{Weeks: make([]halfdays.Week, 1)}); err == nil {
 		t.Error("an effect's error is swallowed")
 	}
 }

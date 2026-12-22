@@ -120,14 +120,26 @@ func TestEffects(t *testing.T) {
 	mirjam, leo := s.as("Mirjam Keller"), s.student("Leo", "Keller")
 	s.exec(`UPDATE users SET preferred_locale = 'fr-CH' WHERE user_id = $1::uuid`, s.user("Mirjam Keller"))
 	p := s.preview(mirjam, leo, leoPlus, date(2026, 10, 19))
-	if len(p.Effects) != 1 || p.Effects[0].Text != "+CHF 175.00" || got.Locale != i18n.FrCH || got.Before.String() != leoWeek || got.After.String() != leoPlus ||
-		got.From.Format(time.DateOnly) != "2026-10-19" || got.To.Format(time.DateOnly) != "2027-07-03" {
+	if len(p.Effects) != 1 || p.Effects[0].Text != "+CHF 175.00" || got.Locale != i18n.FrCH || len(got.Weeks) != 1 ||
+		got.Weeks[0].Before.String() != leoWeek || got.Weeks[0].After.String() != leoPlus ||
+		got.From().Format(time.DateOnly) != "2026-10-19" || got.To().Format(time.DateOnly) != "2027-07-03" {
 		t.Errorf("the effects: %+v of %+v", p.Effects, got)
 	}
 	req := s.mustAsk(mirjam, leo, leoPlus, date(2026, 10, 19))
 	if o := s.open(req.Id); len(o.Preview.Effects) != 1 || got.Locale != i18n.DeCH {
 		t.Errorf("the school admin's preview: %+v (%s)", o.Preview, got.Locale)
 	}
+	// A timetable that is approved for later days is a week of its own: the other features see both.
+	s.mustApprove(req.Id, "")
+	s.preview(mirjam, leo, "1111001000", date(2026, 10, 12))
+	var weeks []string
+	for _, w := range got.Weeks {
+		weeks = append(weeks, w.From.Format(time.DateOnly)+" "+w.Before.String()+" "+w.After.String())
+	}
+	if strings.Join(weeks, ", ") != "2026-10-12 1111001010 1111001000, 2026-10-19 1111101010 1111101000" {
+		t.Errorf("the weeks of the change: %v", weeks)
+	}
+	s.mustAsk(mirjam, leo, "1111001000", date(2026, 10, 12))
 	s.hooks.AddEffects(effects{got: &got, err: context.Canceled})
 	if _, err := s.svc.ListScheduleRequests(s.as("Karin Tobler"), nil); status.Code(err) != codes.Internal {
 		t.Errorf("another feature cannot say: %v", err)

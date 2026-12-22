@@ -125,7 +125,10 @@ type MyChild struct {
 	// The caller's link is information only (PROFILES §3, "Info-only guardian").
 	InfoOnly bool `protobuf:"varint,7,opt,name=info_only,json=infoOnly,proto3" json:"info_only,omitempty"`
 	// The child has an account of her own: the guardian then reads only (PROFILES §3, "Epoch plan").
-	HasLogin      bool `protobuf:"varint,8,opt,name=has_login,json=hasLogin,proto3" json:"has_login,omitempty"`
+	HasLogin bool `protobuf:"varint,8,opt,name=has_login,json=hasLogin,proto3" json:"has_login,omitempty"`
+	// The caller may read the child's timetable (custody, academic view or information only); false for a link that is for bills or
+	// pickup alone: the page then offers no way to it.
+	SeesTimetable bool `protobuf:"varint,9,opt,name=sees_timetable,json=seesTimetable,proto3" json:"sees_timetable,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -216,6 +219,13 @@ func (x *MyChild) GetHasLogin() bool {
 	return false
 }
 
+func (x *MyChild) GetSeesTimetable() bool {
+	if x != nil {
+		return x.SeesTimetable
+	}
+	return false
+}
+
 // The live event of a change to a guardian's children (scope "user:<the guardian's account>"): a
 // link, its rights or a child's master data changed. It carries nothing; the start page loads again.
 type ChildrenChanged struct {
@@ -261,7 +271,7 @@ const file_schulkern_core_v1_family_proto_rawDesc = "" +
 	"\x1eschulkern/core/v1/family.proto\x12\x11schulkern.core.v1\"\x17\n" +
 	"\x15ListMyChildrenRequest\"P\n" +
 	"\x16ListMyChildrenResponse\x126\n" +
-	"\bchildren\x18\x01 \x03(\v2\x1a.schulkern.core.v1.MyChildR\bchildren\"\x8a\x02\n" +
+	"\bchildren\x18\x01 \x03(\v2\x1a.schulkern.core.v1.MyChildR\bchildren\"\xb1\x02\n" +
 	"\aMyChild\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x1d\n" +
@@ -274,7 +284,8 @@ const file_schulkern_core_v1_family_proto_rawDesc = "" +
 	"\n" +
 	"coach_name\x18\x06 \x01(\tR\tcoachName\x12\x1b\n" +
 	"\tinfo_only\x18\a \x01(\bR\binfoOnly\x12\x1b\n" +
-	"\thas_login\x18\b \x01(\bR\bhasLogin\"\x11\n" +
+	"\thas_login\x18\b \x01(\bR\bhasLogin\x12%\n" +
+	"\x0esees_timetable\x18\t \x01(\bR\rseesTimetable\"\x11\n" +
 	"\x0fChildrenChanged2v\n" +
 	"\rFamilyService\x12e\n" +
 	"\x0eListMyChildren\x12(.schulkern.core.v1.ListMyChildrenRequest\x1a).schulkern.core.v1.ListMyChildrenResponseBMZKgithub.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1;corev1b\x06proto3"

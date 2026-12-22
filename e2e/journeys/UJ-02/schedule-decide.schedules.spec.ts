@@ -1,4 +1,6 @@
 import { firstValueFrom } from 'rxjs';
+import { MasterDataServiceDefinition, PersonKind } from '../../../frontend/src/gen/schulkern/core/v1/people';
+import { Role } from '../../../frontend/src/gen/schulkern/core/v1/session';
 import { ScheduleServiceDefinition } from '../../../frontend/src/gen/schulkern/schedules/v1/schedules';
 import { expect, test } from '../../fixtures';
 import {
@@ -12,14 +14,14 @@ import {
   weekOf,
 } from '../../fixtures/half-days';
 
-import { signIn, useSession } from '../../fixtures/login';
+import { renewFactor, signIn, useSession } from '../../fixtures/login';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 import { slowAnswers } from '../../fixtures/slow-answers';
 import { guardianAccepts } from '../../fixtures/week';
 
-// UJ-02.S4, S14, E14, E32: a request rejected with a reason, withdrawn, decided meanwhile, and a second decision on a changed
-// timetable (slice 5B.2, feature schedules, boards Requests, ScheduleDecision, Schedule, Notifications). The day is the journey's,
+// UJ-02.S4, S14, E14, E32, E38, E39: a request rejected with a reason, withdrawn, decided meanwhile, a second decision on a changed
+// timetable, two school admins at once and an approval after the first day (slice 5B.2, feature schedules, boards Requests, ScheduleDecision, Schedule, Notifications). The day is the journey's,
 // Monday 2026-10-05.
 
 const service = ScheduleServiceDefinition;
@@ -109,9 +111,11 @@ test.describe('UJ-02 the decision on a request', () => {
     expect(await shownWeek(page, 'schedule.current')).toBe(weekOf('Leo Keller'));
     await shot('UJ-02.S14', 'Schedule');
 
-    await expect(karin.getByTestId('decide.pulled')).toHaveText(
+    await expect(karin.getByTestId('decide.settled')).toHaveText(
       'Mirjam Keller hat das Gesuch für Leo Keller soeben zurückgezogen. Es ist nichts zu entscheiden.',
     );
+    await expect(karin.getByTestId('decide.name')).toContainText('Leo Keller');
+    await expect(karin.getByTestId('decide.approve')).toHaveCount(0);
     await expect(karin.getByTestId('decide.empty')).toBeVisible();
     await expect(karin.getByTestId('decide.decided.state')).toHaveText('Zurückgezogen');
     await shot('UJ-02.S14', 'ScheduleDecision', karin);
@@ -222,5 +226,113 @@ test.describe('UJ-02 the decision on a request', () => {
       admin.close();
     }
     await expect(reto.getByTestId('schedule.since')).toContainText('danach der bewilligte Stundenplan');
+  });
+
+  test('two school admins: the request Petra rejects stays on Karin’s page without its form, and what she typed is not sent for Mael @UJ-02.E38', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    await journeyEvening(server);
+    const parents = seed.roster.guardians;
+    const petraEmail = 'petra.lang@example.ch';
+    await useSession(page, 'karin');
+    await renewFactor(page, server, 'karin', seed.people.karin.email);
+    const admin = await rawRpc(page.request, server.url);
+    const people = MasterDataServiceDefinition;
+    try {
+      const { rows } = await firstValueFrom(
+        admin.transport.request(
+          people,
+          people.methods.listPeople,
+          people.methods.listPeople.requestType.fromPartial({
+            kind: PersonKind.PERSON_KIND_STAFF,
+            query: 'Petra Lang',
+            limit: 5,
+          }),
+        ),
+      );
+      await firstValueFrom(
+        admin.transport.request(people, people.methods.setRoles, {
+          idempotencyKey: crypto.randomUUID(),
+          id: rows[0]!.id,
+          roles: [Role.ROLE_SCHOOL_ADMIN],
+        }),
+      );
+    } finally {
+      admin.close();
+    }
+    await server.quiesce();
+
+    // Mirjam asks for Leo, Sandra for Mael.
+    const [mirjam, sandra] = await Promise.all([newPage(), newPage()]);
+    await signIn(mirjam, server, mail, seed.people.mirjam.email);
+    await openSchedule(mirjam, 'Leo');
+    await fillChange(mirjam, { flip: [HALF.thuAfternoon], from: '2026-10-19', reason: 'Leo hat Fussballtraining.' });
+    await mirjam.getByTestId('schedule.form.send').click();
+    await expect(mirjam.getByTestId('schedule.request.state')).toHaveText('Wartet auf Entscheid');
+    await signIn(sandra, server, mail, parents.find((g) => g.name === 'Sandra Wyss')!.email);
+    await openSchedule(sandra, 'Mael');
+    await fillChange(sandra, { flip: [HALF.thuAfternoon], from: '2026-10-19', reason: 'Mael hat Musikschule.' });
+    await sandra.getByTestId('schedule.form.send').click();
+    await expect(sandra.getByTestId('schedule.request.state')).toHaveText('Wartet auf Entscheid');
+
+    await page.goto('/half-days/requests');
+    await page.getByTestId('decide.row').filter({ hasText: 'Leo Keller' }).click();
+    await page.getByTestId('decide.reject').click();
+    await page.getByTestId('decide.reject.reason').fill('Leo braucht den Donnerstag für den Förderunterricht.');
+
+    // The emails about the requests are out before Petra asks for her sign-in link.
+    await server.quiesce();
+    const petra = await newPage();
+    await signIn(petra, server, mail, petraEmail);
+    await petra.goto('/half-days/requests');
+    await petra.getByTestId('decide.row').filter({ hasText: 'Leo Keller' }).click();
+    await petra.getByTestId('decide.reject').click();
+    await petra.getByTestId('decide.reject.reason').fill('Bitte zuerst mit Lukas Meier besprechen.');
+    await petra.getByTestId('decide.reject.send').click();
+    await expect(petra.getByTestId('decide.done')).toContainText('Abgelehnt.');
+
+    await expect(page.getByTestId('decide.settled')).toHaveText(
+      'Petra Lang hat das Gesuch für Leo Keller um 19:40 abgelehnt. Es ist nichts mehr zu entscheiden.',
+    );
+    await expect(page.getByTestId('decide.name')).toContainText('Leo Keller');
+    await expect(page.getByTestId('decide.reject.reason')).toHaveCount(0);
+    await expect(page.getByTestId('decide.reject.send')).toHaveCount(0);
+    await expect(page.getByTestId('decide.approve')).toHaveCount(0);
+    await shot('UJ-02.E38', 'ScheduleDecision');
+    await page.getByTestId('decide.row').filter({ hasText: 'Mael Wyss' }).click();
+    await page.getByTestId('decide.reject').click();
+    await expect(page.getByTestId('decide.reject.reason')).toHaveValue('');
+    await page.getByTestId('decide.reject.send').click();
+    await expect(page.getByTestId('decide.reject.missing')).toBeVisible();
+    await expect(sandra.getByTestId('schedule.request.state')).toHaveText('Wartet auf Entscheid');
+  });
+
+  test('an approval after the first day says that it changes weeks that have passed, and holds from the day asked for @UJ-02.E39', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    await journeyEvening(server);
+    await signIn(page, server, mail, seed.people.mirjam.email);
+    await openSchedule(page, 'Leo');
+    await fillChange(page, { flip: [HALF.friMorning], from: '2026-10-19', reason: 'Ich arbeite neu am Freitag.' });
+    await page.getByTestId('schedule.form.send').click();
+    await expect(page.getByTestId('schedule.request.state')).toHaveText('Wartet auf Entscheid');
+    await server.clock.set('2026-10-26T09:00:00+01:00');
+    const karin = await newPage();
+    await useSession(karin, 'karin');
+    await karin.goto('/half-days/requests');
+    await expect(karin.getByTestId('decide.past')).toHaveText(
+      'Der 19.10.2026 ist vorbei. Eine Bewilligung ändert auch die Wochen, die seither vergangen sind.',
+    );
+    await shot('UJ-02.E39', 'ScheduleDecision', karin);
+    await karin.getByTestId('decide.approve').click();
+    await expect(karin.getByTestId('decide.done')).toContainText('gilt ab 19.10.2026');
   });
 });

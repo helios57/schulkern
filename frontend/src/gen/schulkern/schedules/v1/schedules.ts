@@ -324,7 +324,11 @@ export interface GetScheduleResponse {
   /** True when the caller may ask for a change now: custody of the student and no open request of her own. */
   canRequest: boolean;
   /** The last day of the student's enrollment. */
-  enrolledThrough: LocalDate | undefined;
+  enrolledThrough:
+    | LocalDate
+    | undefined;
+  /** True when the caller may see the requests; false for anyone else, so an empty list then says nothing about them. */
+  seesRequests: boolean;
 }
 
 /** Asks what a wished week would change. */
@@ -1652,6 +1656,7 @@ function createBaseGetScheduleResponse(): GetScheduleResponse {
     requests: [],
     canRequest: false,
     enrolledThrough: undefined,
+    seesRequests: false,
   };
 }
 
@@ -1686,6 +1691,9 @@ export const GetScheduleResponse: MessageFns<GetScheduleResponse> = {
     }
     if (message.enrolledThrough !== undefined) {
       LocalDate.encode(message.enrolledThrough, writer.uint32(82).fork()).join();
+    }
+    if (message.seesRequests !== false) {
+      writer.uint32(88).bool(message.seesRequests);
     }
     return writer;
   },
@@ -1783,6 +1791,14 @@ export const GetScheduleResponse: MessageFns<GetScheduleResponse> = {
             message.enrolledThrough = LocalDate.decode(reader, reader.uint32());
             continue;
           }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.seesRequests = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1835,6 +1851,11 @@ export const GetScheduleResponse: MessageFns<GetScheduleResponse> = {
         : isSet(object.enrolled_through)
         ? LocalDate.fromJSON(object.enrolled_through)
         : undefined,
+      seesRequests: isSet(object.seesRequests)
+        ? globalThis.Boolean(object.seesRequests)
+        : isSet(object.sees_requests)
+        ? globalThis.Boolean(object.sees_requests)
+        : false,
     };
   },
 
@@ -1870,6 +1891,9 @@ export const GetScheduleResponse: MessageFns<GetScheduleResponse> = {
     if (message.enrolledThrough !== undefined) {
       obj.enrolledThrough = LocalDate.toJSON(message.enrolledThrough);
     }
+    if (message.seesRequests !== false) {
+      obj.seesRequests = message.seesRequests;
+    }
     return obj;
   },
 
@@ -1892,6 +1916,7 @@ export const GetScheduleResponse: MessageFns<GetScheduleResponse> = {
     message.enrolledThrough = (object.enrolledThrough !== undefined && object.enrolledThrough !== null)
       ? LocalDate.fromPartial(object.enrolledThrough)
       : undefined;
+    message.seesRequests = object.seesRequests ?? false;
     return message;
   },
 };

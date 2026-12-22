@@ -40,6 +40,9 @@ message MyChild {
   bool info_only = 7;
   // The child has an account of her own: the guardian then reads only (PROFILES §3, "Epoch plan").
   bool has_login = 8;
+  // The caller may read the child's timetable (custody, academic view or information only); false for a link that is for bills or
+  // pickup alone: the page then offers no way to it.
+  bool sees_timetable = 9;
 }
 
 // The live event of a change to a guardian's children (scope "user:<the guardian's account>"): a

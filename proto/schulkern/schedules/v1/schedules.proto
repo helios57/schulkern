@@ -225,6 +225,8 @@ message GetScheduleResponse {
   bool can_request = 9;
   // The last day of the student's enrollment.
   schulkern.common.v1.LocalDate enrolled_through = 10;
+  // True when the caller may see the requests; false for anyone else, so an empty list then says nothing about them.
+  bool sees_requests = 11;
 }
 
 // Asks what a wished week would change.

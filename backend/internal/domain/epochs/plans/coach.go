@@ -516,7 +516,7 @@ func (c *CoachService) ConfirmPlan(ctx context.Context, req *epochsv1.ConfirmPla
 		if err := c.tell(ctx, tx, p, now, req.GetStudentId(), notify.Notice{Kind: KindPlanConfirmed, Params: notify.Params{Before: strconv.Itoa(e.Number), Message: note}}); err != nil {
 			return err
 		}
-		out.Plan, err = planOf(ctx, tx, now, req.GetStudentId(), e.ID)
+		out.Plan, err = c.s.answer(ctx, tx, now, p.UserID, req.GetStudentId(), e.ID)
 		return err
 	})
 	if err != nil {
@@ -562,7 +562,7 @@ func (c *CoachService) ReturnPlan(ctx context.Context, req *epochsv1.ReturnPlanR
 			Params: notify.Params{Before: strconv.Itoa(e.Number), Message: note}}); err != nil {
 			return err
 		}
-		out.Plan, err = planOf(ctx, tx, now, req.GetStudentId(), e.ID)
+		out.Plan, err = c.s.answer(ctx, tx, now, p.UserID, req.GetStudentId(), e.ID)
 		return err
 	})
 	if err != nil {
@@ -638,7 +638,7 @@ func (c *CoachService) SetTargetBand(ctx context.Context, req *epochsv1.SetTarge
 				return err
 			}
 		}
-		out.Plan, err = planOf(ctx, tx, now, req.GetStudentId(), e.ID)
+		out.Plan, err = c.s.answer(ctx, tx, now, p.UserID, req.GetStudentId(), e.ID)
 		return err
 	})
 	if err != nil {

@@ -944,7 +944,7 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 			revived = true
 		case m.offeringID == req.GetOfferingId():
 			// Picked already: the same answer again.
-			if out.Plan, err = planOf(ctx, tx, now, student, epochID); err != nil {
+			if out.Plan, err = s.answer(ctx, tx, now, p.UserID, student, epochID); err != nil {
 				return err
 			}
 			for _, en := range out.Plan.Enrolments {
@@ -1172,7 +1172,7 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 			return err
 		}
 	}
-	if out.Plan, err = planOf(ctx, tx, now, student, epochID); err != nil {
+	if out.Plan, err = s.answer(ctx, tx, now, p.UserID, student, epochID); err != nil {
 		return err
 	}
 	for _, en := range out.Plan.Enrolments {
@@ -1399,7 +1399,7 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 			}
 			if !overridden {
 				// An answer, not a removal: the plan as it is; a warning is held back, a request is kept.
-				if out.Plan, err = planOf(ctx, tx, now, student, epochID); err != nil {
+				if out.Plan, err = s.answer(ctx, tx, now, p.UserID, student, epochID); err != nil {
 					return err
 				}
 				return answer
@@ -1463,7 +1463,7 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 			return err
 		}
 	}
-	out.Plan, err = planOf(ctx, tx, now, student, epochID)
+	out.Plan, err = s.answer(ctx, tx, now, p.UserID, student, epochID)
 	return err
 }
 

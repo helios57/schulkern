@@ -121,22 +121,38 @@ func (s *Service) hintHalfDays(ctx context.Context, db halfdays.Querier, now tim
 	return nil
 }
 
+// answer is the plan as an RPC that changed it answers: the page shows this plan at once, so it has the same hint as a plan that is read.
+func (s *Service) answer(ctx context.Context, tx pgx.Tx, now time.Time, userID, student, epochID string) (*epochsv1.Plan, error) {
+	plan, err := planOf(ctx, tx, now, student, epochID)
+	if err != nil {
+		return nil, err
+	}
+	e, err := catalog.Find(ctx, tx, epochID)
+	if err != nil {
+		return nil, err
+	}
+	return plan, s.hintHalfDays(ctx, tx, now, userID, plan, e)
+}
+
 // HalfDays is what the feature tells about a change of the half-days (halfdays.Effects) and about the epochs (halfdays.Terms).
 type HalfDays struct{}
 
 // HalfDayEffects names the modules that lie outside the new half-days from the first day of the change on; one line for a student
 // who has modules with a time, none for anyone else.
 func (HalfDays) HalfDayEffects(ctx context.Context, db halfdays.Querier, _ time.Time, c halfdays.Change) ([]halfdays.Effect, error) {
-	blocks, err := blocksOf(ctx, db, c.StudentID, c.From, c.To)
+	blocks, err := blocksOf(ctx, db, c.StudentID, c.From(), c.To())
 	if err != nil || len(blocks) == 0 {
 		return nil, err
 	}
 	var outside []string
-	after := []halfdays.Period{{From: c.From, To: c.To, Attends: c.After}}
+	after := make([]halfdays.Period, len(c.Weeks))
+	for i, w := range c.Weeks {
+		after[i] = halfdays.Period{From: w.From, To: w.To, Attends: w.After}
+	}
 	for _, b := range blocks {
 		from := b.from
-		if from.Before(c.From) {
-			from = c.From
+		if from.Before(c.From()) {
+			from = c.From()
 		}
 		if name := b.text(c.Locale); missed(b, from, b.to, after) != 0 && !slices.Contains(outside, name) {
 			outside = append(outside, name)

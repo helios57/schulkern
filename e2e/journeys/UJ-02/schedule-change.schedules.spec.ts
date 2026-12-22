@@ -57,6 +57,9 @@ test.describe('UJ-02 a change of the half-days', () => {
     await expect(page.getByTestId('schedule.form')).toContainText(
       `Gilt bis zum Ende der Einschreibung am ${LAST_DAY}.`,
     );
+    await expect(page.getByTestId('schedule.form')).toContainText(
+      'Die Schulleitung und alle Sorgeberechtigten lesen den Grund. Bitte keine Gesundheitsangaben.',
+    );
     await expect(page.getByTestId('schedule.form.warning')).toHaveCount(0);
     await expect(page.getByTestId('schedule.form.send')).toHaveText('Gesuch einreichen');
     await shot('UJ-02.S1', 'Schedule');
