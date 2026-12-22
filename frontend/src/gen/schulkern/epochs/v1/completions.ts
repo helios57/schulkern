@@ -8,6 +8,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate } from "../../common/v1/types";
 import { Epoch } from "./catalog";
+import { ModuleKind, moduleKindFromJSON, moduleKindToJSON } from "./modules";
 import {
   ModuleSatisfaction,
   QuestionAnswer,
@@ -512,7 +513,7 @@ export interface MyCompletion {
   title: string;
   /** The teachers, joined; for a self module the coach who approved it. */
   teachers: string;
-  /** The weekly hours in tenths of a WS; 0 for a module without WS (*Lernzeit*). */
+  /** The weekly hours in tenths of a WS; 0 for a module without WS (*Lernzeit*, *Modulform Angebot*). */
   workloadTenths: number;
   /** The status of the sheet; UNSPECIFIED while nothing is recorded and for *Bitte abmelden* (*offen*; the family does not see it). */
   status: CompletionStatus;
@@ -547,6 +548,8 @@ export interface MyCompletion {
     | undefined;
   /** The upgrades of the sheet in their order (slice 2F.9); none for a self module. */
   upgrades: Upgrade[];
+  /** The kind of the module (SELF for a self module): STUDY_TIME counts as no module, OFFER counts as one without WS. */
+  moduleKind: ModuleKind;
 }
 
 /** One epoch with its modules and tiles. */
@@ -3603,6 +3606,7 @@ function createBaseMyCompletion(): MyCompletion {
     recordedByName: "",
     recordedOn: undefined,
     upgrades: [],
+    moduleKind: 0,
   };
 }
 
@@ -3652,6 +3656,9 @@ export const MyCompletion: MessageFns<MyCompletion> = {
     }
     for (const v of message.upgrades) {
       Upgrade.encode(v!, writer.uint32(138).fork()).join();
+    }
+    if (message.moduleKind !== 0) {
+      writer.uint32(200).int32(message.moduleKind);
     }
     return writer;
   },
@@ -3789,6 +3796,14 @@ export const MyCompletion: MessageFns<MyCompletion> = {
             message.upgrades.push(Upgrade.decode(reader, reader.uint32()));
             continue;
           }
+          case 25: {
+            if (tag !== 200) {
+              break;
+            }
+
+            message.moduleKind = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3858,6 +3873,11 @@ export const MyCompletion: MessageFns<MyCompletion> = {
       upgrades: globalThis.Array.isArray(object?.upgrades)
         ? object.upgrades.map((e: any) => Upgrade.fromJSON(e))
         : [],
+      moduleKind: isSet(object.moduleKind)
+        ? moduleKindFromJSON(object.moduleKind)
+        : isSet(object.module_kind)
+        ? moduleKindFromJSON(object.module_kind)
+        : 0,
     };
   },
 
@@ -3908,6 +3928,9 @@ export const MyCompletion: MessageFns<MyCompletion> = {
     if (message.upgrades?.length) {
       obj.upgrades = message.upgrades.map((e) => Upgrade.toJSON(e));
     }
+    if (message.moduleKind !== 0) {
+      obj.moduleKind = moduleKindToJSON(message.moduleKind);
+    }
     return obj;
   },
 
@@ -3935,6 +3958,7 @@ export const MyCompletion: MessageFns<MyCompletion> = {
       ? LocalDate.fromPartial(object.recordedOn)
       : undefined;
     message.upgrades = object.upgrades?.map((e) => Upgrade.fromPartial(e)) || [];
+    message.moduleKind = object.moduleKind ?? 0;
     return message;
   },
 };
