@@ -101,7 +101,7 @@ func summaryOf(ctx context.Context, db catalog.DB, p session.Principal, now time
 // one who left before that of her last level in the year.
 func yearMode(ctx context.Context, db catalog.DB, now time.Time, y catalog.Year, from time.Time, student string) (string, error) {
 	today := catalog.Day(now)
-	modes, err := modesOn(ctx, db, y.First, within(today, from, y.Last), today, student)
+	modes, err := modesOn(ctx, db, y.First, from, within(today, from, y.Last), today, student)
 	return modes.Of(student), err
 }
 

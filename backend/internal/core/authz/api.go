@@ -126,13 +126,13 @@ var reads = map[string]bool{
 	"/schulkern.epochs.v1.ReflectionCatalogService/GetReflectionCatalog": true,
 	"/schulkern.epochs.v1.CompletionService/GetMyGoal":                   true,
 	"/schulkern.epochs.v1.CompletionService/GetTimeLog":                  true,
-	"/schulkern.epochs.v1.EvaluationService/GetCompletionReminders":    true,
-	"/schulkern.epochs.v1.EvaluationService/GetCompletionProgress":     true,
-	"/schulkern.epochs.v1.EvaluationService/ListLevelEvaluations":      true,
-	"/schulkern.epochs.v1.EvaluationService/GetMyEvaluation":           true,
-	"/schulkern.epochs.v1.EvaluationService/GetOfferingFeedback":       true,
-	"/schulkern.epochs.v1.EvaluationService/GetStudentFeedback":        true,
-	"/schulkern.epochs.v1.EvaluationService/GetYearSummary":            true,
+	"/schulkern.epochs.v1.EvaluationService/GetCompletionReminders":      true,
+	"/schulkern.epochs.v1.EvaluationService/GetCompletionProgress":       true,
+	"/schulkern.epochs.v1.EvaluationService/ListLevelEvaluations":        true,
+	"/schulkern.epochs.v1.EvaluationService/GetMyEvaluation":             true,
+	"/schulkern.epochs.v1.EvaluationService/GetOfferingFeedback":         true,
+	"/schulkern.epochs.v1.EvaluationService/GetStudentFeedback":          true,
+	"/schulkern.epochs.v1.EvaluationService/GetYearSummary":              true,
 }
 
 // ReadOnlyRPC reports whether the RPC only reads.

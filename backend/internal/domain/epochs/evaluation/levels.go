@@ -228,7 +228,7 @@ func HasCompletions(ctx context.Context, db catalog.DB, now time.Time, student s
 	if err != nil {
 		return false, err
 	}
-	m, err := modesOn(ctx, db, day, day, today, student)
+	m, err := modesOn(ctx, db, day, day, day, today, student)
 	if err != nil || !m.Feedback(student) {
 		return err == nil, err
 	}

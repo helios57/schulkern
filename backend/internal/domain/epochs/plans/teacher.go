@@ -185,7 +185,7 @@ func completionsToRecord(ctx context.Context, db catalog.DB, teacher string, now
 		JOIN enrolments en ON en.offering_id = o.offering_id AND en.status = 'CONFIRMED' AND NOT en.trial
 		JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
-		WHERE o.status = 'RELEASED' AND m.kind <> 'STUDY_TIME' AND lower(e.closing_week) <= $2::date AND mc.enrolment_id IS NULL
+		WHERE o.status = 'RELEASED' AND `+modules.LivedKind+` <> 'STUDY_TIME' AND lower(e.closing_week) <= $2::date AND mc.enrolment_id IS NULL
 		  AND e.academic_year_id = $3::uuid
 		ORDER BY e.number, m.title, coalesce(o.group_label, ''), o.offering_id`, teacher, catalog.Day(now).Format(time.DateOnly), year.ID)
 	if err != nil {

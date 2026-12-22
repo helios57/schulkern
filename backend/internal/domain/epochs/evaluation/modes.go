@@ -31,10 +31,10 @@ func (m Modes) Of(student string) string {
 // Feedback tells whether the student gets an offering feedback instead of a completion sheet.
 func (m Modes) Feedback(student string) bool { return m.Of(student) != ModeSheet }
 
-// ModesIn reads the evaluation of students in an epoch: that of the level each has in the epoch, on today while the epoch runs, else on
-// its nearest day. The setting is read when it is used, so a change holds for every epoch at once.
+// ModesIn reads the evaluation of students in an epoch: that of the level each has in the epoch (student_level_in_epoch), on today while
+// the epoch runs, else on its nearest day. The setting is read when it is used, so a change holds for every epoch at once.
 func ModesIn(ctx context.Context, db catalog.DB, now time.Time, e catalog.Epoch, students ...string) (Modes, error) {
-	return modesOn(ctx, db, e.First, DayIn(e, now), catalog.Day(now), students...)
+	return modesOn(ctx, db, e.First, e.First, DayIn(e, now), catalog.Day(now), students...)
 }
 
 // DayIn is the day of an epoch whose classes and levels its lists show: today while it runs, else its nearest day.
@@ -54,19 +54,20 @@ func within(day, first, last time.Time) time.Time {
 }
 
 // modesOn reads the evaluation of students on a day, in one query. A student who is not enrolled that day has that of her last level in the
-// stretch from first to the day (she left before its end), else that of her level of today. Her level is the one of the enrolment's
-// school year: set by hand, else that of her grade (as people.ReadStudentLevel says for one student).
-func modesOn(ctx context.Context, db catalog.DB, first, day, today time.Time, students ...string) (Modes, error) {
+// stretch from first to the day (she left before its end), else that of her level of today. Her level is the one the school settings
+// and its change by hand give (student_level_id): one by hand counts when it held on the day since, so an epoch keeps the level it began with.
+func modesOn(ctx context.Context, db catalog.DB, first, since, day, today time.Time, students ...string) (Modes, error) {
 	rows, err := db.Query(ctx, `
 		SELECT x.id::text, ev.mode
 		FROM (SELECT DISTINCT unnest($1::uuid[]) AS id) x
 		CROSS JOIN LATERAL (
-		    SELECT se.grade, c.academic_year_id FROM student_enrollments se JOIN classes c ON c.class_id = se.class_id
-		    WHERE se.student_id = x.id AND (se.active_period && daterange($2::date, $3::date, '[]') OR se.active_period @> $4::date)
-		    ORDER BY se.active_period && daterange($2::date, $3::date, '[]') DESC, lower(se.active_period) DESC LIMIT 1) en
-		LEFT JOIN student_levels sl ON sl.student_id = x.id AND sl.academic_year_id = en.academic_year_id
-		JOIN level_evaluations ev ON ev.level_id = coalesce(sl.level_id, (SELECT lv.level_id FROM school_levels lv WHERE en.grade BETWEEN lv.grade_from AND lv.grade_to))`,
-		students, dayText(first), dayText(day), dayText(today))
+		    SELECT CASE WHEN r.inside THEN least($4::date, upper(se.active_period) - 1) ELSE $5::date END AS day,
+		           CASE WHEN r.inside THEN $3::date ELSE $5::date END AS since
+		    FROM student_enrollments se CROSS JOIN LATERAL (SELECT se.active_period && daterange($2::date, $4::date, '[]') AS inside) r
+		    WHERE se.student_id = x.id AND (r.inside OR se.active_period @> $5::date)
+		    ORDER BY r.inside DESC, lower(se.active_period) DESC LIMIT 1) en
+		JOIN level_evaluations ev ON ev.level_id = student_level_id(x.id, en.day, en.since)`,
+		students, dayText(first), dayText(since), dayText(day), dayText(today))
 	if err != nil {
 		return nil, err
 	}

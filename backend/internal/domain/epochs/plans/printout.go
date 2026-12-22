@@ -17,6 +17,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/printouts"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
@@ -110,7 +111,7 @@ func completionStates(ctx context.Context, db catalog.DB, now time.Time, e catal
 		return nil, err
 	}
 	rows, err := db.Query(ctx, `SELECT en.enrolment_id::text, pl.student_id::text,
-		       CASE WHEN m.kind = 'STUDY_TIME' THEN $2 WHEN mc.status = 'COMPLETED' AND mc.upgrades IS NULL AND mc.retake_on IS NOT NULL
+		       CASE WHEN `+modules.LivedKind+` = 'STUDY_TIME' THEN $2 WHEN mc.status = 'COMPLETED' AND mc.upgrades IS NULL AND mc.retake_on IS NOT NULL
 		            THEN 'COMPLETED_UPGRADE' ELSE coalesce(mc.status, '') END
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id

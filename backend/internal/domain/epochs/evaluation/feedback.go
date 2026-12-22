@@ -16,6 +16,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -70,7 +71,7 @@ func childrenOf(ctx context.Context, db catalog.DB, now time.Time, f offeringFac
 		       coalesce(u.first_name || ' ' || u.last_name, ''), coalesce(fe.row_version, 0)
 		FROM enrolments en
 		JOIN module_offerings o ON o.offering_id = en.offering_id
-		JOIN modules m ON m.module_id = o.module_id AND m.kind <> 'STUDY_TIME'
+		JOIN modules m ON m.module_id = o.module_id AND `+modules.LivedKind+` <> 'STUDY_TIME'
 		JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		JOIN students st ON st.student_id = pl.student_id
 		LEFT JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date
@@ -320,7 +321,7 @@ func studentFeedback(ctx context.Context, db catalog.DB, student, epoch string) 
 		       coalesce(f.general_text, ''), coalesce(fe.text, '')
 		FROM epoch_plans pl JOIN enrolments en ON en.plan_id = pl.plan_id AND en.status = 'CONFIRMED' AND NOT en.trial
 		JOIN module_offerings o ON o.offering_id = en.offering_id
-		JOIN modules m ON m.module_id = o.module_id AND m.kind <> 'STUDY_TIME'
+		JOIN modules m ON m.module_id = o.module_id AND `+modules.LivedKind+` <> 'STUDY_TIME'
 		LEFT JOIN offering_feedback f ON f.offering_id = o.offering_id
 		LEFT JOIN offering_feedback_entries fe ON fe.enrolment_id = en.enrolment_id
 		WHERE pl.student_id = $1::uuid AND pl.epoch_id = $2::uuid

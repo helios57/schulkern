@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
 )
 
 // module is one module of a student's epoch that is evaluated: a confirmed enrolment (a trial and study time, which has no sheet, are
@@ -40,7 +41,7 @@ func evaluatedModules(ctx context.Context, db catalog.DB, now time.Time, e catal
 		FROM epoch_plans pl
 		JOIN enrolments en ON en.plan_id = pl.plan_id AND en.status = 'CONFIRMED' AND NOT en.trial
 		JOIN module_offerings o ON o.offering_id = en.offering_id
-		JOIN modules m ON m.module_id = o.module_id AND m.kind <> 'STUDY_TIME'
+		JOIN modules m ON m.module_id = o.module_id AND `+modules.LivedKind+` <> 'STUDY_TIME'
 		LEFT JOIN module_completions mc ON mc.enrolment_id = en.enrolment_id
 		LEFT JOIN offering_feedback_entries fe ON fe.enrolment_id = en.enrolment_id
 		WHERE pl.epoch_id = $1::uuid AND ($2 = '' OR pl.student_id = NULLIF($2, '')::uuid)
