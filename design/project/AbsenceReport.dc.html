@@ -74,18 +74,23 @@ a{color:inherit}
  <div class="sk-field"><span class="sk-label" id="ab-cat">Warum?</span><div class="sk-seg" role="group" aria-labelledby="ab-cat" style="display: flex; flex-wrap: wrap"><sc-for list="{{cats}}" as="o" hint-placeholder-count="3">
 <button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.name}}</button>
 </sc-for></div></div>
- <div class="sk-field"><label class="sk-label" for="ab-note">Notiz für die Lehrpersonen (freiwillig)</label><textarea class="sk-input" id="ab-note" style="min-height: 64px">{{note}}</textarea><div class="sk-help">Grund und Notiz lesen nur die Lehrpersonen, das Sekretariat und die Schulleitung. Küche, Bus und Hort sehen nur, dass {{kidName}} fehlt.</div></div>
+ <div class="sk-field"><label class="sk-label" for="ab-note">Notiz für die Lehrpersonen (freiwillig)</label><textarea class="sk-input" id="ab-note" style="min-height: 64px">{{note}}</textarea><div class="sk-help">Grund und Notiz lesen nur die Lehrpersonen, das Sekretariat und die Schulleitung.{{noteMore}}</div></div>
  <sc-if value="{{onNachAnnahmeschluss}}" hint-placeholder-val="{{ true }}">
 <div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Der Annahmeschluss des Mittagstischs (08:00) ist vorbei.</span> Leo isst heute nicht mit, die Mahlzeit bleibt aber verrechnet. Die Finanzstelle kann sie aus Kulanz gutschreiben.</div></div></div>
 </sc-if>
  <sc-if value="{{onMehrereTage}}" hint-placeholder-val="{{ true }}">
 <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Sandra Wyss wird informiert, ohne Grund und ohne Notiz.</span></div>
 </sc-if>
+<sc-if value="{{onPruf}}" hint-placeholder-val="{{ true }}">
+<div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Schule prüft deine Meldung und ruft dich an. Bis dahin ändert sich nichts.</span></div>
+</sc-if>
  <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{submit}}">{{submitLabel}}</button>
  </form>
+<sc-if value="{{showFx}}" hint-placeholder-val="{{ true }}">
  <aside style="flex: 1 1 280px; min-width: 0" class="sk-vstack"><section class="sk-card sk-vstack" aria-labelledby="ab-t-eff"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="ab-t-eff" style="flex: 1 1 180px">{{effTitle}}</h2></div><ul class="sk-list" aria-label="Was danach gilt"><sc-for list="{{effects}}" as="e" hint-placeholder-count="4">
 <li><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-ok)"><path d="M5 12l5 5 9-10"/></svg><span class="sk-list-main"><span class="sk-list-title">{{e.what}}</span><span class="sk-list-meta">{{e.then}}</span></span></li>
-</sc-for></ul><p class="sk-xs sk-muted" style="margin: 0">Du musst sonst niemanden informieren.</p></section></aside></div>
+</sc-for></ul><p class="sk-xs sk-muted" style="margin: 0">Du musst sonst niemanden informieren.</p></section></aside>
+</sc-if></div>
 </sc-if><sc-if value="{{onAbgemeldetOrGekurztOrEntschieden}}" hint-placeholder-val="{{ true }}">
 <div class="sk-cols"><div style="flex: 2 1 340px; min-width: 0" class="sk-vstack">
  <sc-if value="{{onAbgemeldetOrGekurzt}}" hint-placeholder-val="{{ true }}">
@@ -109,6 +114,8 @@ a{color:inherit}
  <aside style="flex: 1 1 280px; min-width: 0"><section class="sk-card sk-vstack" aria-labelledby="ab-t-list"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="ab-t-list" style="flex: 1 1 180px">Gemeldete Absenzen</h2></div><ul class="sk-list"><sc-for list="{{reported}}" as="r" hint-placeholder-count="2">
 <li><span class="sk-list-main"><span class="sk-list-title">{{r.what}}</span><span class="sk-list-meta">{{r.meta}}</span></span></li>
 </sc-for></ul><button type="button" class="sk-btn sk-btn--block" onClick="{{goMelden}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neue Absenz melden</button><a class="sk-btn sk-btn--block" href="LeaveRequest.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Urlaub beantragen</a></section></aside></div>
+</sc-if><sc-if value="{{onBei}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="ab-t-rec" style="max-width: 680px"><div class="sk-cluster"><h2 class="sk-h2 sk-grow" id="ab-t-rec">Mael · Dienstag, 17.11.2026</h2><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Bei der Schule</span></div><p style="margin: 0"><span class="sk-strong">Ganzer Tag</span> · Krankheit</p><p style="margin: 0">Deine Meldung ist bei der Schule. Sie ruft dich an.</p><a class="sk-btn" href="tel:0440003355" aria-label="Sekretariat anrufen, 044 000 33 55" style="min-height: 56px; font-size: var(--sk-fs-md); gap: 10px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><span>Sekretariat <span class="sk-num" style="white-space: nowrap">044 000 33 55</span></span></a></section>
 </sc-if><sc-if value="{{onKurzen}}" hint-placeholder-val="{{ true }}">
 <section class="sk-card sk-vstack" aria-labelledby="ab-t-cut" style="max-width: 680px"><h2 class="sk-h2" id="ab-t-cut">Leo · Dienstag, 17.11.2026</h2><p style="margin: 0">Gemeldet: ganzer Tag, Krankheit. Jetzt ist es 10:30.</p>
  <div role="radiogroup" aria-label="Was gilt neu?" class="sk-vstack" style="gap: 8px"><sc-for list="{{cuts}}" as="c" hint-placeholder-count="2">
@@ -124,7 +131,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Melden","options":["Melden","Nach Annahmeschluss","Mehrere Tage","Vergangenes Datum","Abgemeldet","Kürzen","Gekürzt","Entschieden"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1180}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Melden","options":["Melden","Nach Annahmeschluss","Mehrere Tage","Vergangenes Datum","Abgemeldet","Kürzen","Gekürzt","Entschieden","Prüfung durch die Schule","Bei der Schule"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1180}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { view: '' }; }
   renderVals() {
@@ -136,10 +143,10 @@ class Component extends DCLogic {
     const V = st.view;
     const is = (...v) => v.includes(V);
     const go = (v) => () => this.setState({ view: v });
-    const role = ({"Melden":"parent","Nach Annahmeschluss":"parent","Mehrere Tage":"reto","Vergangenes Datum":"parent","Abgemeldet":"parent","Kürzen":"parent","Gekürzt":"parent","Entschieden":"parent"})[V];
+    const role = ({"Melden":"parent","Nach Annahmeschluss":"parent","Mehrere Tage":"reto","Vergangenes Datum":"parent","Abgemeldet":"parent","Kürzen":"parent","Gekürzt":"parent","Entschieden":"parent","Prüfung durch die Schule":"reto","Bei der Schule":"reto"})[V];
     const sw = (k, list) => list.map((x) => ({ name: x[1], on: st[k] === x[0], pick: () => this.setState({ [k]: x[0] }) }));
     const fx = (rows) => rows.map((r) => ({ what: r[0], then: r[1] }));
-    const range = V === 'Mehrere Tage';
+    const range = V === 'Mehrere Tage', chk = V === 'Prüfung durch die Schule';
     const all = { am: 'Vormittag', pm: 'Nachmittag', day: 'Ganzer Tag' };
     const am = st.dur === 'am', pm = st.dur === 'pm';
     const report = range
@@ -154,7 +161,7 @@ class Component extends DCLogic {
       onVergangenesDatum: is("Vergangenes Datum"),
       onNachAnnahmeschluss: is("Nach Annahmeschluss"),
       onMehrereTage: is("Mehrere Tage"),
-      onMeldenOrNachAnnahmeschlussOrMehrereTageOrVergangenesDatum: is("Melden", "Nach Annahmeschluss", "Mehrere Tage", "Vergangenes Datum"),
+      onMeldenOrNachAnnahmeschlussOrMehrereTageOrVergangenesDatum: chk || is("Melden", "Nach Annahmeschluss", "Mehrere Tage", "Vergangenes Datum"), onPruf: chk, showFx: !chk, onBei: is("Bei der Schule"), noteMore: chk ? "" : " Küche, Bus und Hort sehen nur, dass " + (range ? "Mael" : st.kid) + " fehlt.",
       goKurzen: go("Kürzen"),
       onAbgemeldet: is("Abgemeldet"),
       onGekurzt: is("Gekürzt"),
@@ -167,17 +174,17 @@ class Component extends DCLogic {
       onKurzen: is("Kürzen"),
       asParent: role === 'parent',
       asReto: role === 'reto',
-      title: is('Kürzen') ? 'Absenz ändern' : is('Melden', 'Nach Annahmeschluss', 'Mehrere Tage', 'Vergangenes Datum') ? 'Absenz melden' : 'Absenzen',
+      title: is('Kürzen') ? 'Absenz ändern' : chk || is('Melden', 'Nach Annahmeschluss', 'Mehrere Tage', 'Vergangenes Datum') ? 'Absenz melden' : 'Absenzen',
       today: { 'Melden': 'Dienstag, 17.11.2026, 07:15', 'Nach Annahmeschluss': 'Donnerstag, 19.11.2026, 08:30', 'Mehrere Tage': 'Donnerstag, 13.05.2027' }[V] || 'Dienstag, 17.11.2026',
-      hasKids: !range, kidName: range ? 'Mael' : st.kid, kids: ['Leo', 'Nora'].map((k) => ({ name: k, on: st.kid === k, pick: () => this.setState({ kid: k }) })),
-      durs: [['am', 'Vormittag'], ['pm', 'Nachmittag'], ['day', 'Ganzer Tag'], ['range', 'Mehrere Tage']].map((x) => ({ name: x[1], on: range ? x[0] === 'range' : st.dur === x[0], pick: () => this.setState(x[0] === 'range' ? { view: 'Mehrere Tage' } : { dur: x[0], view: range ? 'Melden' : V }) })),
+      hasKids: !range && !chk, kids: ['Leo', 'Nora'].map((k) => ({ name: k, on: st.kid === k, pick: () => this.setState({ kid: k }) })),
+      durs: [['am', 'Vormittag'], ['pm', 'Nachmittag'], ['day', 'Ganzer Tag'], ['range', 'Mehrere Tage']].map((x) => ({ name: x[1], on: range ? x[0] === 'range' : st.dur === x[0], pick: () => this.setState(chk ? { dur: x[0] } : x[0] === 'range' ? { view: 'Mehrere Tage' } : { dur: x[0], view: range ? 'Melden' : V }) })),
       range: range, single: !range,
       day: V === 'Vergangenes Datum' ? '16.11.2026' : V === 'Nach Annahmeschluss' ? '19.11.2026' : '17.11.2026',
       dayHelp: V === 'Vergangenes Datum' ? 'Montag · gestern' : 'Heute',
       cats: sw('cat', [['Krankheit', 'Krankheit'], ['Termin', 'Termin'], ['Familie', 'Familie']]),
       note: V === 'Melden' ? '38.8 °C Fieber' : '',
-      submitLabel: V === 'Vergangenes Datum' ? 'Trotzdem melden' : range ? 'Mael abmelden' : st.kid + ' abmelden',
-      submit: go('Abgemeldet'),
+      submitLabel: V === 'Vergangenes Datum' ? 'Trotzdem melden' : chk ? 'Meldung senden' : range ? 'Mael abmelden' : st.kid + ' abmelden',
+      submit: go(chk ? 'Bei der Schule' : 'Abgemeldet'),
       when: V === 'Gekürzt' ? 'Vormittag' : 'Ganzer Tag',
       cuts: [['Nur Vormittag', 'Für den Nachmittag gesund', true], ['Ganz zurückziehen', 'Leo war oder ist da', false]].map((c) => ({ name: c[0], text: c[1], on: c[2], pick: () => this.setState({}) })),
       effTitle: V === 'Vergangenes Datum' ? 'Das folgt, wenn das Sekretariat bestätigt' : 'Das folgt von selbst',

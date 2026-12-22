@@ -256,29 +256,32 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"aufgaben":{"editor":"enum","default":"Einschreibung","options":["Einschreibung","Halbtage, Wiederherstellung, Gesundheit","Familienänderungen","Nach der Wiedereinschreibung","Nach dem Schuljahreswechsel","Speicher fast voll"],"section":"Board state"},"alltag":{"editor":"enum","default":"aus","options":["aus","Präsenzkontrolle fehlt","Kind vermisst","Abholung bewilligen","Niemand erreicht","Kind nicht im Bus","Kind noch im Bus","Kind im Hort nicht abgeholt","Kein Eintrag nach der Übernahme","Fahrt nicht beendet","Fahrt nicht gestartet","Niemand war beim Bus","Panne oder Unfall","Fremde Person im Haus","Gabe nicht geklärt","Notfallkarte geöffnet","Name fehlt im Zugriffsprotokoll","Kein Gerät mit Push"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1240}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"aufgaben":{"editor":"enum","default":"Einschreibung","options":["Einschreibung","Halbtage, Wiederherstellung, Gesundheit","Familienänderungen","Nach der Wiedereinschreibung","Nach dem Schuljahreswechsel","Speicher fast voll"],"section":"Board state"},"alltag":{"editor":"enum","default":"aus","options":["aus","Präsenzkontrolle fehlt","Kind vermisst","Abholung bewilligen","Meldung mit Abholverbot","Niemand erreicht","Kind nicht im Bus","Kind noch im Bus","Kind im Hort nicht abgeholt","Kein Eintrag nach der Übernahme","Fahrt nicht beendet","Fahrt nicht gestartet","Niemand war beim Bus","Panne oder Unfall","Fremde Person im Haus","Kind draussen","Alarm ersetzt","Gabe nicht geklärt","Notfallkarte geöffnet","Name fehlt im Zugriffsprotokoll","Kein Gerät mit Push"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1240}}'>
 class Component extends DCLogic {
   renderVals() {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const URGENT = {
       'Präsenzkontrolle fehlt': ['Präsenzkontrolle fehlt: 3./4. Klasse', 'Fällig war 08:30. Lukas Meier ist erinnert, Eltern sind noch nicht informiert.', 'MissingCase.dc.html'],
-      'Kind vermisst': ['Leo Keller fehlt: bitte jetzt anrufen', 'Seit 08:10 ohne Abmeldung, die Eltern haben nicht geantwortet.', 'MissingCase.dc.html'],
-      'Niemand erreicht': ['Leo Keller fehlt: niemand ist erreichbar', 'Andrea Brunner ruft die Polizei. Seit 08:10 ohne Abmeldung.', 'MissingCase.dc.html'],
-      'Abholung bewilligen': ['Hort: Darf Peter Wenger Leo Keller abholen?', 'Er steht nicht auf der Abholliste. Claudia Schmid wartet.', 'PickupRelease.dc.html']
+      'Kind vermisst': ['Leo Keller, 3. Klasse, fehlt: bitte jetzt anrufen', 'Seit 08:10 ohne Abmeldung, die Eltern haben nicht geantwortet.', 'MissingCase.dc.html'],
+      'Niemand erreicht': ['Leo Keller, 3. Klasse, fehlt: niemand ist erreichbar', 'Andrea Brunner ruft die Polizei. Seit 08:10 ohne Abmeldung.', 'MissingCase.dc.html'],
+      'Abholung bewilligen': ['Hort: Darf Peter Wenger Leo Keller, 3. Klasse, abholen?', 'Er steht nicht auf der Abholliste. Claudia Schmid wartet.', 'PickupRelease.dc.html'],
+      'Meldung mit Abholverbot': ['Mael Wyss, 4. Klasse: Absenz prüfen', 'Von Reto Wyss gemeldet, Abholverbot. Zuerst Sandra Wyss anrufen, bis dahin wird Mael erwartet.', 'Absences.dc.html']
     };
     const CALLS = {
-      'Kind nicht im Bus': ['Mael Wyss ist nicht in den Bus gestiegen', 'Route Nord, Rückfahrt, 15:48. Reto und Sandra Wyss sind informiert.', [['Reto Wyss', '079 000 41 42'], ['Sandra Wyss', '079 000 43 44']]],
-      'Kein Eintrag nach der Übernahme': ['Leo Keller fehlt: wieder offen', 'Andrea Brunner hat um 08:26 übernommen, seither kein Eintrag.', [['Mirjam Keller', '079 000 11 22'], ['Ruth Keller', '044 000 33 44']]],
-      'Fahrt nicht beendet': ['Route Nord: Fahrt nicht beendet, Bus kontrollieren', 'Letzter Halt 16:10, jetzt 16:25. Ruf den Fahrer an: Ist der Bus leer?', [['Beat Zimmermann', '079 000 45 46']], 'Bus ist leer: nachtragen'],
+      'Kind nicht im Bus': ['Mael Wyss, 4. Klasse, ist nicht in den Bus gestiegen', 'Route Nord, Rückfahrt, 15:48. Reto und Sandra Wyss sind informiert.', [['Reto Wyss', '079 000 41 42'], ['Sandra Wyss', '079 000 43 44']]],
+      'Kein Eintrag nach der Übernahme': ['Leo Keller, 3. Klasse, fehlt: wieder offen', 'Andrea Brunner hat um 08:26 übernommen, seither kein Eintrag.', [['Mirjam Keller', '079 000 11 22'], ['Ruth Keller', '044 000 33 44']]],
+      'Fahrt nicht beendet': ['Route Nord: Fahrt nicht beendet, Bus kontrollieren', 'Letzter Halt 16:10, jetzt 16:25. Nicht als ausgestiegen markiert: Mael Wyss, 4. Klasse. Ruf den Fahrer an: Ist der Bus leer?', [['Beat Zimmermann', '079 000 45 46']], 'Bus ist leer: nachtragen'],
       'Fahrt nicht gestartet': ['Route Nord: Rückfahrt nicht gestartet', 'Abfahrt war um 15:50. Die Kinder warten vor der Schule. Ruf den Fahrer an.', [['Beat Zimmermann', '079 000 45 46']]],
       'Niemand war beim Bus': ['Route Nord: Jemand muss zum Bus gehen', 'Seit 16:30 ist der Fahrer nicht erreichbar. Der Bus steht nach der Fahrt beim Parkplatz Spielhausen. Wer geht, übernimmt.', [['Beat Zimmermann', '079 000 45 46'], ['Polizei', '117']], 'Ich gehe zum Bus'],
       'Panne oder Unfall': ['Schulbus Route Nord: Panne, alle wohlauf', '16:00, zwischen Dorfplatz und Kirchweg, 4 Kinder im Bus. Die Familien sind informiert.', [['Beat Zimmermann', '079 000 45 46']]],
       'Fremde Person im Haus': ['Fremde Person im Haus: alle bleiben im Zimmer', 'Gemeldet um 10:32 von Lukas Meier. Bleib im Zimmer und ruf 117 an.', [['Polizei', '117']]],
+      'Kind draussen': ['Samuel Rüegg, 4. Klasse, ist draussen', 'Fremde Person im Haus, gemeldet um 10:34. Seine Eltern wissen es noch nicht: Wer herkommt, ist in Gefahr. Nach der Entwarnung geht der Alarm von selbst hinaus.', [['Polizei', '117']], 'Eltern jetzt informieren'],
+      'Alarm ersetzt': ['Ernstfall: Evakuation läuft', 'Um 10:10 von Claudia Schmid gestartet. «Im Zimmer bleiben» gilt nicht mehr.', [['Feuerwehr', '118']], 'Zur Zählung'],
       'Gabe nicht geklärt': ['Hort: eine Gabe ist nicht geklärt', 'Seit 16:15 erinnert, um 16:20 noch keine Antwort. Die Eltern sind gebeten, den Hort anzurufen.', [['Hort', '044 000 33 88']]],
-      'Notfallkarte geöffnet': ['Im Hort ist ein Notfall', 'Um 16:03 wurde auf dem Horttablet eine Notfallkarte geöffnet. Frag nach, ob es Hilfe braucht.', [['Hort', '044 000 33 88']]],
-      'Kind noch im Bus': ['Mael Wyss ist noch im Bus', 'An der Hofmatt Abzweigung war um 16:10 niemand. Beat Zimmermann fährt zur Schule zurück.', [['Reto Wyss', '079 000 41 42'], ['Sandra Wyss', '079 000 43 44']]],
-      'Kind im Hort nicht abgeholt': ['Leo Keller ist noch im Hort', 'Der Hort endete um 17:30. Claudia Schmid erreicht die Familie nicht.', [['Mirjam Keller', '079 000 11 22'], ['Ruth Keller', '044 000 33 44']]]
+      'Notfallkarte geöffnet': ['Im Hort ist ein Notfall', 'Um 16:03 wurde auf dem Horttablet eine Notfallkarte geöffnet. Die Eltern des Kindes sind informiert. Frag nach, ob es Hilfe braucht.', [['Hort', '044 000 33 88']]],
+      'Kind noch im Bus': ['Mael Wyss, 4. Klasse, ist noch im Bus', 'An der Hofmatt Abzweigung war um 16:10 niemand. Beat Zimmermann fährt zur Schule zurück.', [['Reto Wyss', '079 000 41 42'], ['Sandra Wyss', '079 000 43 44']]],
+      'Kind im Hort nicht abgeholt': ['Leo Keller, 3. Klasse, ist noch im Hort', 'Der Hort endete um 17:30. Claudia Schmid erreicht die Familie nicht.', [['Mirjam Keller', '079 000 11 22'], ['Ruth Keller', '044 000 33 44']]]
     };
     const SOFT = {
       'Name fehlt im Zugriffsprotokoll': ['Wer hat gestern die Notfallkarte geöffnet?', 'Horttablet, 17.11.2026, 16:03. Frag nach und trag den Namen ein.', 'CareRoster.dc.html'],

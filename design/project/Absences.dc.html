@@ -63,8 +63,10 @@ a{color:inherit}
 </sc-for></tbody></table><p class="sk-xs sk-muted" style="margin: 0">Absenzen ändern oder zurückziehen können die Familie und das Sekretariat.</p>
 </sc-if><sc-if value="{{asSec}}" hint-placeholder-val="{{ true }}">
 <nav class="sk-chiprow" aria-label="Bereich"><a class="sk-btn sk-btn--soft" href="#absences" aria-current="page">Absenzen</a><a class="sk-btn sk-btn--ghost" href="DaySheet.dc.html">Blockzeiten</a><a class="sk-btn sk-btn--ghost" href="Substitutions.dc.html">Vertretungen</a><a class="sk-btn sk-btn--ghost" href="Printouts.dc.html">Ausdrucke</a><a class="sk-btn sk-btn--ghost" href="MissingCase.dc.html">Vermisst</a><a class="sk-btn sk-btn--ghost" href="BroadcastStatus.dc.html">Rundmeldung</a></nav><sc-if value="{{onSekretariatOrErfasst}}" hint-placeholder-val="{{ true }}">
-<div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{goAmTelefonErfassen}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg>Absenz am Telefon erfassen</button></div><sc-if value="{{onErfasst}}" hint-placeholder-val="{{ true }}">
-<div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Mael Wyss ist abgemeldet. Mittagstisch, Bus und Hort sind nachgeführt. Reto und Sandra Wyss sind informiert.</span></div>
+<div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{goAmTelefonErfassen}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg>Absenz am Telefon erfassen</button></div><sc-if value="{{onPruf}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card" role="alert" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="color: var(--sk-danger); overflow-wrap: anywhere">Mael Wyss, 4. Klasse: von Reto Wyss gemeldet</h2><p style="margin: 4px 0 0">Heute, ganzer Tag, Krankheit, gemeldet um 07:10. Abholverbot für Reto Wyss: zuerst Sandra Wyss anrufen. Bis du bestätigst, wird Mael erwartet, und wenn er fehlt, kommt der Alarm.</p></div></div><a class="sk-btn sk-btn--primary" href="tel:0790004344" aria-label="Sandra Wyss, Mutter anrufen, 079 000 43 44" style="min-height: 64px; font-size: var(--sk-fs-md); gap: 10px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><span>Sandra Wyss, Mutter <span class="sk-num" style="white-space: nowrap">079 000 43 44</span></span></a><div class="sk-field"><label class="sk-label" for="as-sp2">Gesprochen mit</label><select class="sk-input" id="as-sp2"><option selected>Bitte wählen</option><option>Sandra Wyss, Mutter</option></select></div><div class="sk-actions sk-actions--fill"><button type="button" class="sk-btn" onClick="{{goSekretariat}}" style="min-height: 56px">Ablehnen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goErfasst}}" style="min-height: 56px">Absenz bestätigen</button></div><p class="sk-sm" style="margin: 0">Reto Wyss liest keinen Entscheid.</p></section>
+</sc-if><sc-if value="{{onErfasst}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Mael Wyss, 4. Klasse, ist abgemeldet. Mittagstisch, Bus und Hort sind nachgeführt. Reto und Sandra Wyss sind informiert.</span></div>
 </sc-if><div class="sk-cols" style="align-items: flex-end"><div class="sk-actions" role="group" aria-label="Tag wählen"><button type="button" class="sk-btn sk-btn--icon" aria-label="Tag davor"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="sk-btn">Heute</button><button type="button" class="sk-btn sk-btn--icon" aria-label="Tag danach"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span></div><div style="flex: 1 1 200px; max-width: 320px"><div class="sk-field"><label class="sk-label" for="as-clso">Klasse</label><select class="sk-input" id="as-clso"><option selected>Alle Klassen</option><option>Basisstufe</option><option>3./4. Klasse</option><option>5./6. Klasse</option><option>OS 7/8</option><option>OS 8/9</option></select></div></div></div>
  <table class="sk-table sk-table--cards"><thead><tr><th scope="col">Kind</th><th scope="col">Wann</th><th scope="col">Grund</th><th scope="col">Notiz</th><th scope="col">Gemeldet</th><th scope="col"><span class="sk-vh">Aktion</span></th></tr></thead><tbody><sc-for list="{{rows}}" as="a" hint-placeholder-count="4">
 <tr><td data-label="Kind"><span>{{a.name}}<br><span class="sk-xs sk-muted" style="font-weight: 400">{{a.cls}}</span></span></td><td data-label="Wann">{{a.when}}</td><td data-label="Grund"><span class="sk-strong">Abwesend ({{a.cat}})</span></td><td data-label="Notiz"><span style="overflow-wrap: anywhere">{{a.note}}</span></td><td data-label="Gemeldet"><span class="sk-xs sk-muted">{{a.by}}</span></td><td><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Ändern</button></td></tr>
@@ -79,15 +81,24 @@ a{color:inherit}
 <button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.name}}</button>
 </sc-for></div></div>
  <div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="as-caller">Wer ruft an?</label><select class="sk-input" id="as-caller"><option selected>Reto Wyss</option><option>Sandra Wyss</option><option>Andere Person</option></select></div><div class="sk-field"><label class="sk-label" for="as-rel">Beziehung</label><input class="sk-input" id="as-rel" type="text" autocomplete="off" value="Vater"></div></div>
+<sc-if value="{{onBan}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card" role="alert" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="color: var(--sk-danger); overflow-wrap: anywhere">Abholverbot: keine Auskunft</h2><p style="margin: 4px 0 0">Reto Wyss darf Mael nicht abholen. Sag ihm nicht, wo Mael ist und was heute gilt, nur: «Wir rufen zurück.» Die Absenz gilt erst, wenn du mit Sandra Wyss gesprochen hast.</p></div></div><a class="sk-btn sk-btn--primary" href="tel:0790004344" aria-label="Sandra Wyss, Mutter anrufen, 079 000 43 44" style="min-height: 64px; font-size: var(--sk-fs-md); gap: 10px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><span>Sandra Wyss, Mutter <span class="sk-num" style="white-space: nowrap">079 000 43 44</span></span></a><div class="sk-field"><label class="sk-label" for="as-sp">Gesprochen mit</label><select class="sk-input" id="as-sp"><option selected>Bitte wählen</option><option>Sandra Wyss, Mutter</option></select></div></section>
+</sc-if>
  <div class="sk-field"><label class="sk-label" for="as-note">Notiz für die Lehrpersonen (freiwillig)</label><textarea class="sk-input" id="as-note" style="min-height: 64px"></textarea></div>
+<sc-if value="{{noBan}}" hint-placeholder-val="{{ true }}">
  <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Reto Wyss und Sandra Wyss werden informiert, ohne Grund: «Absenz vom Sekretariat in Ihrem Namen erfasst».</span></div>
- <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{goSekretariat}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goErfasst}}">Absenz speichern</button></div></form>
+</sc-if><sc-if value="{{onBan}}" hint-placeholder-val="{{ true }}">
+<div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Sandra Wyss wird informiert, wenn du speicherst. Reto Wyss liest keinen Entscheid.</span></div>
+</sc-if>
+ <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{goSekretariat}}">Abbrechen</button><sc-if value="{{onBan}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="sk-btn" onClick="{{goPruf}}">Nicht erreicht: offen lassen</button>
+</sc-if><button type="button" class="sk-btn sk-btn--primary" onClick="{{goErfasst}}">Absenz speichern</button></div></form>
 </sc-if>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Lehrperson","options":["Lehrperson","Sekretariat","Am Telefon erfassen","Erfasst"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Lehrperson","options":["Lehrperson","Sekretariat","Am Telefon erfassen","Erfasst","Anruf mit Abholverbot","Meldung prüfen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1160}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { view: '' }; }
   renderVals() {
@@ -99,7 +110,7 @@ class Component extends DCLogic {
     const V = st.view;
     const is = (...v) => v.includes(V);
     const go = (v) => () => this.setState({ view: v });
-    const role = ({"Lehrperson":"simon","Sekretariat":"sec","Am Telefon erfassen":"sec","Erfasst":"sec"})[V];
+    const role = ({"Lehrperson":"simon","Sekretariat":"sec","Am Telefon erfassen":"sec","Erfasst":"sec","Anruf mit Abholverbot":"sec","Meldung prüfen":"sec"})[V];
     const A = (name, cls, when, cat, note, by) => ({ name: name, cls: cls, when: when, cat: cat, note: note || 'keine', by: by });
     const rows = [A('Leo Keller', '3./4. Klasse', 'Ganzer Tag', 'Krankheit', '38.8 °C Fieber', 'Mirjam Keller, 07:15'), A('Nina Schär', '3./4. Klasse', 'Vormittag', 'Termin', '', 'Yvonne Schär, 16.11., 18:02'), A('Jonas Flury', 'OS 8/9', 'Ganzer Tag', 'Familie', '', 'Andrea Brunner, 13.11., 10:20')];
     if (V === 'Erfasst') rows.push(A('Mael Wyss', '3./4. Klasse', 'Ganzer Tag', 'Krankheit', '', 'Andrea Brunner, 07:41 · Anruf von Reto Wyss, Vater'));
@@ -108,13 +119,14 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 900px',
-      onLehrpersonOrSekretariatOrErfasst: is("Lehrperson", "Sekretariat", "Erfasst"),
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1160px',
+      onBan: is("Anruf mit Abholverbot"), noBan: !is("Anruf mit Abholverbot"), onPruf: is("Meldung prüfen"), goPruf: go("Meldung prüfen"),
+      onLehrpersonOrSekretariatOrErfasst: is("Meldung prüfen", "Lehrperson", "Sekretariat", "Erfasst"),
       goSekretariat: go("Sekretariat"),
-      onAmTelefonErfassen: is("Am Telefon erfassen"),
+      onAmTelefonErfassen: is("Anruf mit Abholverbot", "Am Telefon erfassen"),
       goAmTelefonErfassen: go("Am Telefon erfassen"),
       onErfasst: is("Erfasst"),
-      onSekretariatOrErfasst: is("Sekretariat", "Erfasst"),
+      onSekretariatOrErfasst: is("Meldung prüfen", "Sekretariat", "Erfasst"),
       goErfasst: go("Erfasst"),
       asSimon: role === 'simon',
       asSec: role === 'sec',

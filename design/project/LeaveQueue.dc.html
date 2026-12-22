@@ -40,11 +40,13 @@ a{color:inherit}
 <li><button type="button" class="sk-row" aria-pressed="{{q.on}}" onClick="{{q.pick}}" style="min-height: 64px; padding: 10px 12px"><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">{{q.name}}</span><span class="sk-sm" style="display: block">{{q.what}}</span></span></button></li>
 </sc-for></ul></section>
  <sc-if value="{{detail}}" hint-placeholder-val="{{ true }}">
-<section class="sk-sheet sk-vstack" aria-labelledby="lq-t-det" style="flex: 2 1 340px; min-width: 0; gap: 16px"><h2 class="sk-h2" id="lq-t-det">{{title}}</h2><dl class="sk-kv"><dt>Gesuch von</dt><dd>Mirjam Keller, Mutter</dd><dt>Grund</dt><dd>{{why}}</dd><dt>Bisher bewilligt</dt><dd><span class="sk-strong">{{sofar}}</span></dd></dl><fieldset style="margin: 0; padding: 0; border: 0"><legend class="sk-label">Welche Tage bewilligen?</legend><ul class="sk-list"><sc-for list="{{days}}" as="d" hint-placeholder-count="3">
+<section class="sk-sheet sk-vstack" aria-labelledby="lq-t-det" style="flex: 2 1 340px; min-width: 0; gap: 16px"><h2 class="sk-h2" id="lq-t-det">{{title}}</h2><sc-if value="{{ban}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card" role="note" style="display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><h2 class="sk-h2" style="color: var(--sk-danger); overflow-wrap: anywhere">Abholverbot für Reto Wyss</h2><p style="margin: 4px 0 0">Ruf vor dem Entscheid Sandra Wyss an. Reto Wyss liest nur, dass sein Gesuch bei der Schule ist, nie den Entscheid.</p></div></div><a class="sk-btn sk-btn--primary" href="tel:0790004344" aria-label="Sandra Wyss, Mutter anrufen, 079 000 43 44" style="min-height: 64px; font-size: var(--sk-fs-md); gap: 10px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><span>Sandra Wyss, Mutter <span class="sk-num" style="white-space: nowrap">079 000 43 44</span></span></a><div class="sk-field"><label class="sk-label" for="lq-sp">Gesprochen mit</label><select class="sk-input" id="lq-sp"><option selected>Bitte wählen</option><option>Sandra Wyss, Mutter</option></select></div></section>
+</sc-if><dl class="sk-kv"><dt>Gesuch von</dt><dd>{{from}}</dd><dt>Grund</dt><dd>{{why}}</dd><dt>Bisher bewilligt</dt><dd><span class="sk-strong">{{sofar}}</span></dd></dl><fieldset style="margin: 0; padding: 0; border: 0"><legend class="sk-label">Welche Tage bewilligen?</legend><ul class="sk-list"><sc-for list="{{days}}" as="d" hint-placeholder-count="3">
 <li><label class="sk-check" style="flex: 1"><input type="checkbox" checked="{{d.on}}" onChange="{{d.flip}}"><span class="sk-strong sk-num">{{d.name}}</span></label><span class="sk-sm">{{d.state}}</span></li>
-</sc-for></ul></fieldset><div class="sk-field"><label class="sk-label" for="lq-text">Begründung</label><input class="sk-input" id="lq-text" type="text" autocomplete="off" value="{{text}}" aria-invalid="{{noText}}"><div class="sk-help">Nötig, wenn ein Tag nicht bewilligt wird. Die Familie liest sie.</div><sc-if value="{{noText}}" hint-placeholder-val="{{ true }}">
+</sc-for></ul></fieldset><div class="sk-field"><label class="sk-label" for="lq-text">Begründung</label><input class="sk-input" id="lq-text" type="text" autocomplete="off" value="{{text}}" aria-invalid="{{noText}}"><div class="sk-help">{{whyHelp}}</div><sc-if value="{{noText}}" hint-placeholder-val="{{ true }}">
 <div class="sk-error" id="lq-text-err"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Bitte eine Begründung angeben.</div>
-</sc-if></div><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Mirjam Keller wird über den Entscheid informiert.</span></div><div class="sk-actions" style="justify-content: flex-end"><sc-if value="{{some}}" hint-placeholder-val="{{ true }}">
+</sc-if></div><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{told}}</span></div><div class="sk-actions" style="justify-content: flex-end"><sc-if value="{{some}}" hint-placeholder-val="{{ true }}">
 <button type="button" class="sk-btn" onClick="{{goBegrundungFehlt}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Ganz ablehnen</button>
 </sc-if><button type="button" class="sk-btn sk-btn--primary" onClick="{{goEntschieden}}">{{save}}</button></div></section>
 </sc-if></div>
@@ -52,7 +54,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Offen","options":["Offen","Begründung fehlt","Entschieden","Schnupperlehre"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":960}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Offen","options":["Offen","Begründung fehlt","Entschieden","Schnupperlehre","Gesuch mit Abholverbot"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1080}}'>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { view: '' }; }
   renderVals() {
@@ -64,28 +66,29 @@ class Component extends DCLogic {
     const V = st.view;
     const is = (...v) => v.includes(V);
     const go = (v) => () => this.setState({ view: v });
-    const role = ({"Offen":"admin","Begründung fehlt":"admin","Entschieden":"admin","Schnupperlehre":"admin"})[V];
-    const nora = V === 'Schnupperlehre';
-    const D = nora ? ['Di, 16.03.2027', 'Mi, 17.03.2027', 'Do, 18.03.2027'] : ['Mi, 21.04.2027', 'Do, 22.04.2027', 'Fr, 23.04.2027'];
-    const ok = (i) => (i in st.yes ? st.yes[i] : nora || (V === 'Offen' && i === 2));
+    const role = ({"Offen":"admin","Begründung fehlt":"admin","Entschieden":"admin","Schnupperlehre":"admin","Gesuch mit Abholverbot":"admin"})[V];
+    const nora = V === 'Schnupperlehre', ban = V === 'Gesuch mit Abholverbot';
+    const D = ban ? ['Fr, 12.03.2027'] : nora ? ['Di, 16.03.2027', 'Mi, 17.03.2027', 'Do, 18.03.2027'] : ['Mi, 21.04.2027', 'Do, 22.04.2027', 'Fr, 23.04.2027'];
+    const ok = (i) => (i in st.yes ? st.yes[i] : nora || ban || (V === 'Offen' && i === 2));
     const n = D.filter((d, i) => ok(i)).length;
-    const Q = [['Leo Keller', 'Familienreise · 21.04. bis 23.04.2027 · 3 Tage', 'Offen'], ['Leo Keller', 'Urlaub · 12.03.2027 · 1 Tag', 'Offen'], ['Nora Keller', 'Schnupperlehre · 16.03. bis 18.03.2027 · 3 Tage', 'Schnupperlehre']].slice(V === 'Entschieden' ? 1 : 0);
+    const Q = [['Leo Keller', 'Familienreise · 21.04. bis 23.04.2027 · 3 Tage', 'Offen'], ['Leo Keller', 'Urlaub · 12.03.2027 · 1 Tag', 'Offen'], ['Nora Keller', 'Schnupperlehre · 16.03. bis 18.03.2027 · 3 Tage', 'Schnupperlehre']].concat(ban ? [['Mael Wyss', 'Urlaub · 12.03.2027 · 1 Tag', 'Gesuch mit Abholverbot']] : []).slice(V === 'Entschieden' ? 1 : 0);
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 960px',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1080px',
       onEntschieden: is("Entschieden"),
       goBegrundungFehlt: go("Begründung fehlt"),
       goEntschieden: go("Entschieden"),
       open: Q.length + ' offen', detail: V !== 'Entschieden',
-      queue: Q.map((q, i) => ({ name: q[0], what: q[1], on: V !== 'Entschieden' && i === (nora ? 2 : 0), pick: go(q[2]) })),
-      title: nora ? 'Nora Keller, OS 8: Schnupperlehre' : 'Leo Keller, 3. Klasse: Familienreise', why: nora ? 'Schnuppern als Informatikerin, Lehrbetrieb in Bern' : 'Besuch bei der Familie in Lissabon',
-      sofar: nora ? '0 Tage Urlaub, 0 Tage Schnupperlehre' : '1 Tag Urlaub (21.09.2026)',
+      queue: Q.map((q, i) => ({ name: q[0], what: q[1], on: V !== 'Entschieden' && i === (ban ? 3 : nora ? 2 : 0), pick: go(q[2]) })),
+      ban: ban, from: ban ? 'Reto Wyss, Vater' : 'Mirjam Keller, Mutter', told: ban ? 'Sandra Wyss wird informiert, wenn du bewilligst.' : 'Mirjam Keller wird über den Entscheid informiert.', whyHelp: ban ? 'Nötig, wenn ein Tag nicht bewilligt wird. Sie bleibt im Büro.' : 'Nötig, wenn ein Tag nicht bewilligt wird. Die Familie liest sie.',
+      title: ban ? 'Mael Wyss, 4. Klasse: Urlaub' : nora ? 'Nora Keller, OS 8: Schnupperlehre' : 'Leo Keller, 3. Klasse: Familienreise', why: ban ? 'Besuch beim Grossvater' : nora ? 'Schnuppern als Informatikerin, Lehrbetrieb in Bern' : 'Besuch bei der Familie in Lissabon',
+      sofar: ban ? '0 Tage' : nora ? '0 Tage Urlaub, 0 Tage Schnupperlehre' : '1 Tag Urlaub (21.09.2026)',
       days: D.map((d, i) => ({ name: d, on: ok(i), state: ok(i) ? 'bewilligt' : 'nicht bewilligt', flip: () => this.setState({ yes: { ...st.yes, [i]: !ok(i) } }) })),
       text: V === 'Offen' ? 'In dieser Woche ist die Projektwoche der Klasse.' : '', noText: V === 'Begründung fehlt',
       some: n > 0,
-      save: n === 3 ? 'Alle 3 Tage bewilligen' : n === 0 ? 'Gesuch ablehnen' : n + (n === 1 ? ' Tag' : ' Tage') + ' bewilligen'
+      save: ban && n ? 'Tag bewilligen' : n === 3 ? 'Alle 3 Tage bewilligen' : n === 0 ? 'Gesuch ablehnen' : n + (n === 1 ? ' Tag' : ' Tage') + ' bewilligen'
     };
   }
 }
