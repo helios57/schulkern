@@ -34,7 +34,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Ohne feste Zeit* | block of the week view | The block above the week grid of the planner, *My week* and the coach's plan with the modules of a plan that hold no time window; a view, no data of its own (`REQ-CUST-ACAD-053`). |
 | *Zählt nicht in der Auswertung* | `excluded_from_evaluation` | Mark of a module (e.g. *Klassenrat*): its offerings run as usual, but like *Lernzeit* it is left out of every sum of plans, reports and statistics, and the epoch and year reports do not list it unless the level's setting shows it (`REQ-CUST-ACAD-028`, `REQ-CUST-ACAD-051`). |
 | *Förderplan* | `support_plan` | Individual special-needs support plan (sensitive data). |
-| *Halbtag* | half-day | The unit of the `schedules` feature: 10 per week (Mon–Fri, morning and afternoon); minimum 5 per student. Modules use time windows instead. |
+| *Halbtag* | half-day | The unit of the `schedules` feature: 10 per week (Mon–Fri, morning and afternoon); the minimum per student is a school setting (default 5). Modules use time windows instead. |
 | *Hort* | after-school care | Supervised care before/after lessons and in holidays, booked and billed separately. |
 | *Jahresauswertung* | year report | Per student and school year: the epochs with WS enrolled and completed, totals for the school year, WS completed by subject and all modules with status; on screen and as A4 PDF. Not the *Lernbericht* of `learning`. |
 | *Kindergarten* (KG) | default level (`school_levels`) | Pre-primary stage, 2 years (HarmoS 1–2, ages 4–6). |
@@ -65,6 +65,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Treffpunkt mit Aufträgen* | kind `GUIDED_TASKS` | The teacher is present at a fixed time; students work on assignments. |
 | *Übertritt* | transition | Move from OS to upper secondary school or apprenticeship. |
 | *Unfallmeldung* | `incident_report` | Accident report for insurance. |
+| *Verantwortliche Person einer Klasse* | responsible adult of a class | Who gets the tasks and the overview of a class: its class teacher when one is set, else the coaches of its children, each for her own coachees; during a substitution or a deputy period also the substitute or the deputy (`REQ-CUST-SAFE-001`). |
 | *Wiedereinschreibung* | re-enrollment | Families confirm continuation for the next school year. |
 | *Wochenstunden* (WS) | `workload_ws` | Expected work per week for a module (meetings and assignments), e.g. 1, 1.5, 2 or 3. A plan's total is compared with the student's target: a band of her level (default bands 16–18, 22–24, 28) or an individual target (`REQ-CUST-ACAD-048`). |
 | *Zeitfenster* | `time_window` | A lesson window in the week grid (weekday, position, start, end), set by the school. An offering takes one window or two consecutive ones. |
@@ -100,10 +101,11 @@ English is the working language; Swiss terms stay where a translation would lose
 | :--- | :--- |
 | nDSG / revDSG | Revised Swiss Federal Act on Data Protection (in force since 1 Sep 2023). Applies directly to private schools. |
 | DSV | Data Protection Ordinance; Art. 4 (access logging) and Art. 15 (incident records), see ADR-08 and ADR-20. |
+| DSchG | Data protection act of the canton of Fribourg (SGF 17.1): applies to public bodies and to private institutions as far as they fulfil public tasks ([AUTH-AND-SECURITY §6](architecture/AUTH-AND-SECURITY.md)). |
 | Art. 5 lit. c nDSG | Defines sensitive personal data (health, among others). |
 | Art. 12 nDSG | Register of processing activities. |
 | Art. 24 nDSG | Data breach notification to the FDPIC (*EDÖB*). |
-| Art. 25 / 28 nDSG | Right of access (30 days) / right to data portability. |
+| Art. 25 / 28 nDSG | Right of access (30 days, Art. 18 DSV) / right to data portability. |
 | Art. 32 nDSG | Claims for rectification, deletion, restriction. |
 | Art. 16 ZGB | Capacity of judgement (*Urteilsfähigkeit*), which lets adolescents consent themselves. |
 | Art. 275a ZGB | Information right of a parent without parental custody, granted on request. |
