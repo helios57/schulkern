@@ -32,14 +32,19 @@ const MaxTypes = 60
 
 // Service implements the Arten RPCs of CatalogService (the school admin saves and removes, everyone reads).
 type Service struct {
-	pool  *pgxpool.Pool
+	pool  catalog.Conn
 	clock clock.Clock
 	log   *slog.Logger
 }
 
 // NewService returns the service.
 func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Service {
-	return &Service{pool: pool, clock: c, log: log}
+	return NewServiceOn(pool, c, log)
+}
+
+// NewServiceOn returns the service on a pool or a transaction (catalog.Conn).
+func NewServiceOn(db catalog.Conn, c clock.Clock, log *slog.Logger) *Service {
+	return &Service{pool: db, clock: c, log: log}
 }
 
 func (s *Service) internal(what string, err error) error {

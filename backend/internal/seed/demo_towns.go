@@ -1,12 +1,12 @@
 package seed
 
 // The two towns of the public demo (REQ-CUST-ACAD-049, REQ-TECH-QA-012): the school has two sites in two different towns. The first
-// (Lernwil) has the OS classes on the school's default grid and the *5./6. Klasse* on the grid of the Mittelstufe there; the second
+// (Lernwil) has the OS classes on the grid of the Oberstufe and the *5./6. Klasse* on the grid of the Mittelstufe there; the second
 // (Spielhausen) has its own classes, *Basisstufe* and *3./4. Klasse*, on the grids of the Basisstufe and the Mittelstufe there, with
 // other start times, and a grid of its own for the other levels there that no class reaches. Every grid that a student uses holds
-// released offerings in every epoch, so her grid offers enough to plan with (the default grid a full catalog, the others a few
-// windowed offerings and some without a fixed time); a grid nobody uses holds none. The offerings of the other grids are planned
-// around the teachers' bookings of the default grid, so no teacher is booked twice. Lukas Meier's class
+// released offerings in every epoch, so her grid offers enough to plan with (the grid of the OS classes a full catalog, the others a few
+// windowed offerings and some without a fixed time); a grid nobody uses, the default grid too, holds none. The offerings of the other
+// grids are planned around the teachers' bookings of the grid of the OS classes and their coaching, so no teacher is booked twice. Lukas Meier's class
 // sits in the second town, so the default of the level and site choice narrows to it and switching to the first shows the other
 // offerings. The names are invented. The e2e fixture seed has no site (UJ-17.S62 sets them up).
 
@@ -70,9 +70,7 @@ func (y *year) towns(ctx context.Context) (string, error) {
 	}
 	var windows []settings.TimeWindow
 	for day := 1; day <= settings.Weekdays; day++ {
-		for i, w := range townWindows(day) {
-			windows = append(windows, settings.TimeWindow{Weekday: day, Position: i + 1, Start: w.Start, End: w.End, Kind: settings.WindowModule})
-		}
+		windows = append(windows, moduleWindows(day, townWindows(day))...)
 	}
 	if _, _, err := settings.SaveWindows(ctx, y.tx, id, windows, settings.Uses{}); err != nil {
 		return "", fmt.Errorf("windows of %s: %w", TownGridName, err)
@@ -83,9 +81,9 @@ func (y *year) towns(ctx context.Context) (string, error) {
 	return id, nil
 }
 
-// blocks writes the demo's levels (DemoLevels) and the four grids of the *Basisstufe* and the *Mittelstufe* at both sites with their
-// Blockzeiten (BlockGrids; wish #166). The grid of the second town without a level stays for the *Oberstufe* there, the default grid
-// for the *Oberstufe* of the first town.
+// blocks writes the demo's levels (DemoLevels), the four grids of the *Basisstufe* and the *Mittelstufe* at both sites with their
+// Blockzeiten (BlockGrids; wish #166) and the grid of the *Oberstufe* at the first site, where the OS classes are (UpperGrid; wish
+// #217). The grid of the second town without a level stays for the *Oberstufe* there; no class reaches the default grid.
 func (y *year) blocks(ctx context.Context, siteIDs map[string]string) error {
 	have, err := settings.ReadLevels(ctx, y.tx)
 	if err != nil {
@@ -111,21 +109,29 @@ func (y *year) blocks(ctx context.Context, siteIDs map[string]string) error {
 	for _, l := range saved {
 		levelIDs[l.Name] = l.ID
 	}
-	for _, g := range BlockGrids {
+	save := func(g GridDef, day func(int) []GridWindow) (string, error) {
 		id, _, err := settings.SaveGrid(ctx, y.tx, settings.Grid{Name: g.Name, SiteID: siteIDs[g.Site], LevelID: levelIDs[g.Level]})
 		if err != nil {
-			return fmt.Errorf("grid %s: %w", g.Name, err)
+			return "", fmt.Errorf("grid %s: %w", g.Name, err)
 		}
 		var windows []settings.TimeWindow
-		for day := 1; day <= settings.Weekdays; day++ {
-			for i, w := range BlockWindows(g.Site, day) {
-				windows = append(windows, settings.TimeWindow{Weekday: day, Position: i + 1, Start: w.Start, End: w.End, Kind: settings.WindowModule})
-			}
+		for d := 1; d <= settings.Weekdays; d++ {
+			windows = append(windows, moduleWindows(d, day(d))...)
 		}
 		if _, _, err := settings.SaveWindows(ctx, y.tx, id, windows, settings.Uses{}); err != nil {
-			return fmt.Errorf("windows of %s: %w", g.Name, err)
+			return "", fmt.Errorf("windows of %s: %w", g.Name, err)
+		}
+		return id, nil
+	}
+	for _, g := range BlockGrids {
+		id, err := save(g, func(day int) []GridWindow { return BlockWindows(g.Site, day) })
+		if err != nil {
+			return err
 		}
 		y.blockGrids = append(y.blockGrids, blockGrid{id: id, site: g.Site})
+	}
+	if y.upper, err = save(UpperGrid, UpperWindows); err != nil {
+		return err
 	}
 	return nil
 }
@@ -182,8 +188,8 @@ func (y *year) ids(sql string) (map[string]string, error) {
 }
 
 // townOfferingsOf creates and releases the offerings of a grid of the demo in one epoch as the school admin: in every window up to
-// townsPerSlot offering of a module of the catalog, each with a teacher who is free at that real time (the bookings of the
-// default grid's specs and of the offerings made so far), in turn; a slot no teacher is free in stays empty. A grid of the Basisstufe or
+// townsPerSlot offering of a module of the catalog, each with a teacher who is free at that real time (the coaching, the bookings of
+// the specs of the grid of the OS classes and of the offerings made so far), in turn; a slot no teacher is free in stays empty. A grid of the Basisstufe or
 // the Mittelstufe (lenient) has no study time and is windowed on Monday and Thursday only.
 func (y *year) townOfferingsOf(e catalog.Epoch, specs []*spec, grid string, windows func(int) []GridWindow, lenient bool, busy agenda) (int, error) {
 	for _, sp := range specs {
@@ -204,7 +210,7 @@ func (y *year) townOfferingsOf(e catalog.Epoch, specs []*spec, grid string, wind
 	ctx := y.as(y.admin)
 	groups := map[string]int{}
 	made, k := 0, 0
-	// One study-time offering in every window of the grid, as the default grid has, each with a teacher who is free then (a grid of the
+	// One study-time offering in every window of the grid, as the grid of the OS classes has, each with a teacher who is free then (a grid of the
 	// Basisstufe or the Mittelstufe, which only has to give its students something to plan with, has none).
 	for day := 1; !lenient && day <= settings.Weekdays; day++ {
 		for i, w := range windows(day) {

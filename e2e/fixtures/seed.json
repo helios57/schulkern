@@ -2377,6 +2377,219 @@
           }
         ]
       }
+    ],
+    "demoUpper": {
+      "name": "Oberstufe Lernwil",
+      "site": "Lernwil",
+      "level": "Oberstufe",
+      "monday": [
+        {
+          "start": "08:30",
+          "end": "09:30"
+        },
+        {
+          "start": "09:45",
+          "end": "10:45"
+        },
+        {
+          "start": "11:00",
+          "end": "12:00"
+        },
+        {
+          "start": "13:35",
+          "end": "14:35"
+        },
+        {
+          "start": "14:45",
+          "end": "15:45"
+        }
+      ],
+      "wednesday": [
+        {
+          "start": "08:45",
+          "end": "09:45"
+        },
+        {
+          "start": "10:00",
+          "end": "11:00"
+        },
+        {
+          "start": "11:00",
+          "end": "12:00"
+        },
+        {
+          "start": "13:35",
+          "end": "14:35"
+        },
+        {
+          "start": "14:45",
+          "end": "15:45"
+        }
+      ]
+    },
+    "demoAlsoGrade": 8,
+    "demoTypes": [
+      {
+        "kind": "MODULE_KIND_GUIDED",
+        "colour": 5
+      },
+      {
+        "kind": "MODULE_KIND_GUIDED_TASKS",
+        "colour": 8
+      },
+      {
+        "kind": "MODULE_KIND_TASKS",
+        "colour": 3
+      },
+      {
+        "kind": "MODULE_KIND_SELF",
+        "colour": 10
+      },
+      {
+        "kind": "MODULE_KIND_STUDY_TIME",
+        "colour": 12
+      }
+    ],
+    "demoCoaching": [
+      {
+        "coach": "Meier",
+        "grid": "Oberstufe Lernwil",
+        "pupils": [
+          {
+            "name": "Norah Keller"
+          }
+        ],
+        "weekday": 2,
+        "start": "11:00",
+        "end": "12:00",
+        "note": "Zimmer 5"
+      },
+      {
+        "coach": "Meier",
+        "grid": "Oberstufe Lernwil",
+        "pupils": [
+          {
+            "name": "Elin Bucher"
+          },
+          {
+            "name": "Lara Wenger"
+          },
+          {
+            "name": "Tim Aebi"
+          }
+        ],
+        "weekday": 4,
+        "start": "11:00",
+        "end": "12:00",
+        "note": "Gruppencoaching, Lernraum"
+      },
+      {
+        "coach": "Lang",
+        "grid": "Oberstufe Lernwil",
+        "pupils": [
+          {
+            "name": "Noah Stucki"
+          }
+        ],
+        "weekday": 2,
+        "start": "11:00",
+        "end": "12:00",
+        "note": ""
+      },
+      {
+        "coach": "Lang",
+        "grid": "Oberstufe Lernwil",
+        "pupils": [
+          {
+            "name": "Ronja Zürcher"
+          }
+        ],
+        "weekday": 2,
+        "start": "11:00",
+        "end": "12:00",
+        "note": ""
+      },
+      {
+        "coach": "Hunziker",
+        "grid": "Oberstufe Lernwil",
+        "pupils": [
+          {
+            "name": "Sofia Berisha"
+          },
+          {
+            "name": "Jana Hofmann"
+          }
+        ],
+        "weekday": 4,
+        "start": "11:00",
+        "end": "12:00",
+        "note": "Labor"
+      },
+      {
+        "coach": "Meier",
+        "grid": "Mittelstufe Spielhausen",
+        "pupils": [
+          {
+            "name": "Leo Keller"
+          }
+        ],
+        "weekday": 3,
+        "start": "10:10",
+        "end": "10:55",
+        "note": ""
+      },
+      {
+        "coach": "Meier",
+        "grid": "Mittelstufe Spielhausen",
+        "pupils": [
+          {
+            "name": "Mael Wyss"
+          }
+        ],
+        "weekday": 3,
+        "start": "13:30",
+        "end": "14:00",
+        "note": "Zimmer 4"
+      },
+      {
+        "coach": "Ryser",
+        "grid": "Mittelstufe Lernwil",
+        "pupils": [
+          {
+            "name": "Levin Kaufmann"
+          }
+        ],
+        "weekday": 5,
+        "start": "11:10",
+        "end": "11:55",
+        "note": ""
+      },
+      {
+        "coach": "Ryser",
+        "grid": "Mittelstufe Lernwil",
+        "pupils": [
+          {
+            "name": "Julia Widmer"
+          }
+        ],
+        "weekday": 5,
+        "start": "13:15",
+        "end": "13:45",
+        "note": ""
+      },
+      {
+        "coach": "Hofer",
+        "grid": "Basisstufe Spielhausen",
+        "pupils": [
+          {
+            "name": "Ben Aeschlimann"
+          }
+        ],
+        "weekday": 3,
+        "start": "09:00",
+        "end": "09:45",
+        "note": ""
+      }
     ]
   }
 }

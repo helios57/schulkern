@@ -196,6 +196,28 @@ export interface Seed {
       monday: { start: string; end: string }[];
       wednesday: { start: string; end: string }[];
     }[];
+    /** The demo's grid of the Oberstufe at the first site, which the OS classes use (wish #217). */
+    demoUpper: {
+      name: string;
+      site: string;
+      level: string;
+      monday: { start: string; end: string }[];
+      wednesday: { start: string; end: string }[];
+    };
+    /** The grade that also sees the offerings of `demoUpper` (*Auch sichtbar für*). */
+    demoAlsoGrade: number;
+    /** The Arten of every grid of the demo: the kind (name of `ModuleKind`) and its colour. */
+    demoTypes: { kind: string; colour: number }[];
+    /** The demo's coaching appointments: the coach's last name, the grid, the coachees and the time. */
+    demoCoaching: {
+      coach: string;
+      grid: string;
+      pupils: { name: string }[];
+      weekday: number;
+      start: string;
+      end: string;
+      note: string;
+    }[];
   };
 }
 

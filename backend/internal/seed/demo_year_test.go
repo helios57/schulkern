@@ -77,13 +77,13 @@ func countsOf(t *testing.T, pool *pgxpool.Pool) yearCounts {
 	return c
 }
 
-// checkGrids asserts the size of the catalog per time grid and epoch (REQ-TECH-QA-011): 60 to 80 released offerings on the default
-// grid, each with one study-time offering in every module window; on a grid that a student uses besides it, some windowed offerings and
-// BlockUntimed without a fixed time; on a grid nobody uses, none.
+// checkGrids asserts the size of the catalog per time grid and epoch (REQ-TECH-QA-011): 60 to 80 released offerings on the grid
+// of the OS classes, each with one study-time offering in every module window; on a grid that a student uses besides it, some windowed
+// offerings and BlockUntimed without a fixed time; on a grid nobody uses (the default grid is one), none.
 func checkGrids(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
 	rows, err := pool.Query(context.Background(), `
-		SELECT g.is_default, e.number,
+		SELECT g.name = $1, e.number,
 		       count(o.offering_id) FILTER (WHERE o.status = 'RELEASED' AND o.weekday IS NOT NULL),
 		       count(o.offering_id) FILTER (WHERE o.status = 'RELEASED' AND o.weekday IS NULL),
 		       count(o.offering_id) FILTER (WHERE o.status = 'RELEASED' AND m.kind = 'STUDY_TIME'),
@@ -92,23 +92,23 @@ func checkGrids(t *testing.T, pool *pgxpool.Pool) {
 		FROM epochs e CROSS JOIN time_grids g
 		LEFT JOIN module_offerings o ON o.epoch_id = e.epoch_id AND o.grid_id = g.time_grid_id
 		LEFT JOIN modules m ON m.module_id = o.module_id
-		GROUP BY g.time_grid_id, g.is_default, e.number, e.active_period ORDER BY g.is_default DESC, e.number`)
+		GROUP BY g.time_grid_id, g.name, e.number, e.active_period ORDER BY g.name, e.number`, seed.UpperGrid.Name)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer rows.Close()
 	grids, unused := 0, 0
 	for rows.Next() {
-		var def, used bool
+		var upper, used bool
 		var epoch, windowed, untimed, study, windows int
-		if err := rows.Scan(&def, &epoch, &windowed, &untimed, &study, &windows, &used); err != nil {
+		if err := rows.Scan(&upper, &epoch, &windowed, &untimed, &study, &windows, &used); err != nil {
 			t.Fatal(err)
 		}
 		grids++
 		switch {
-		case def:
-			if all := windowed + untimed; all < 60 || all > 80 || windows != 19 || study != windows {
-				t.Errorf("epoch %d, default grid: %d released offerings (want 60 to 80), %d of study time for %d module windows", epoch, all, study, windows)
+		case upper:
+			if all := windowed + untimed; all < 60 || all > 80 || windows != 25 || study != windows {
+				t.Errorf("epoch %d, the grid of the OS classes: %d released offerings (want 60 to 80), %d of study time for %d module windows", epoch, all, study, windows)
 			}
 		case !used:
 			unused++
@@ -123,8 +123,8 @@ func checkGrids(t *testing.T, pool *pgxpool.Pool) {
 			}
 		}
 	}
-	if grids != 30 || unused != 10 {
-		t.Errorf("%d rows of grid and epoch, %d of them of grids nobody uses; want 6 grids in 5 epochs, two of the grids unused", grids, unused)
+	if grids != 35 || unused != 15 {
+		t.Errorf("%d rows of grid and epoch, %d of them of grids nobody uses; want 7 grids in 5 epochs, three of the grids unused", grids, unused)
 	}
 }
 
@@ -170,14 +170,14 @@ func TestReset_theDemoHoldsASchoolYear(t *testing.T) {
 			t.Logf("offerings per epoch %v, plans %d, enrolments %d", first.released, first.plans, first.enrolments)
 			// Study time in every module window, and several offerings in each.
 			if n := one[int](t, pool, `SELECT count(DISTINCT (o.weekday, o.first_window)) FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
-				JOIN epochs e ON e.epoch_id = o.epoch_id WHERE m.kind = 'STUDY_TIME' AND o.grid_id IN (SELECT time_grid_id FROM time_grids WHERE level_id IS NULL) AND e.number = 2`); n != 19 {
+				JOIN epochs e ON e.epoch_id = o.epoch_id WHERE m.kind = 'STUDY_TIME' AND e.number = 2`); n != 25 {
 				t.Errorf("study time in %d windows", n)
 			}
 			if n := one[int](t, pool, `SELECT min(c) FROM (SELECT count(*) c FROM time_windows w JOIN module_offerings o ON o.weekday = w.weekday
 				AND w.position BETWEEN o.first_window AND o.last_window AND o.grid_id = w.grid_id
-				JOIN time_grids g ON g.time_grid_id = w.grid_id AND g.level_id IS NULL AND g.is_default JOIN epochs e ON e.epoch_id = o.epoch_id AND e.number = 2
-				WHERE w.kind = 'MODULE' GROUP BY g.time_grid_id, w.weekday, w.position) x`); n < 3 {
-				t.Errorf("a module window of the default grid has %d offerings", n)
+				JOIN time_grids g ON g.time_grid_id = w.grid_id AND g.name = $1 JOIN epochs e ON e.epoch_id = o.epoch_id AND e.number = 2
+				WHERE w.kind = 'MODULE' GROUP BY g.time_grid_id, w.weekday, w.position) x`, seed.UpperGrid.Name); n < 3 {
+				t.Errorf("a module window of the grid of the OS classes has %d offerings", n)
 			}
 			// Variety: no fixed time, an own time, places, rules, topics.
 			for what, sql := range map[string]string{

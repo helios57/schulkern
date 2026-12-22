@@ -351,8 +351,8 @@ func coachingCards(ctx context.Context, db querier, e catalog.Epoch, students []
 		AND coalesce((SELECT g.enabled FROM coaching_grid_settings g WHERE g.grid_id = a.grid_id), false)
 		AND EXISTS (SELECT 1 FROM coaching_appointment_students s WHERE s.appointment_id = a.appointment_id AND s.student_id = ANY($3::uuid[]))`,
 		false, e.Last.Format(time.DateOnly), e.First.Format(time.DateOnly), students)
-	if err != nil {
-		return nil, err
+	if err != nil || len(list) == 0 {
+		return nil, err // most students have none, and an enrolment asks for every pick
 	}
 	off, err := holidays(ctx, db)
 	if err != nil {

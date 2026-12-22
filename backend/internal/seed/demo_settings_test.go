@@ -1,0 +1,100 @@
+package seed_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
+	"github.com/helios57/schulkern/backend/internal/seed"
+)
+
+// Wish #217 (run by TestReset_theDemoHasTwoTowns, on its reset, with a window open): the grid of the *Oberstufe* and its rule, the Arten
+// of every grid, the coaching settings and the appointments, which overlap nothing.
+func checkDemoSettings(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	for day := 1; day <= 5; day++ {
+		got := scalar[string](t, pool, `
+			SELECT string_agg(to_char(w.starts_at, 'HH24:MI') || '-' || to_char(w.ends_at, 'HH24:MI'), ' ' ORDER BY w.position)
+			FROM time_windows w JOIN time_grids g ON g.time_grid_id = w.grid_id WHERE g.name = $1 AND w.weekday = $2`, seed.UpperGrid.Name, day)
+		want := ""
+		for _, w := range seed.UpperWindows(day) {
+			want += " " + w.Start + "-" + w.End
+		}
+		if got != strings.TrimSpace(want) {
+			t.Errorf("%s, weekday %d: windows %q, want%s", seed.UpperGrid.Name, day, got, want)
+		}
+	}
+	// The OS classes use it, and nobody the default grid.
+	if n := scalar[int](t, pool, `SELECT count(*) FROM student_enrollments se JOIN time_grids g ON g.time_grid_id = student_grid_id(se.student_id, $1::date)
+		WHERE se.grade >= 9 AND g.name <> $2 OR g.is_default`, townsDay, seed.UpperGrid.Name); n != 0 {
+		t.Errorf("%d students use another grid than their own", n)
+	}
+	// Every student of the 6. Klasse in the first town sees its released offerings, and no other younger student does.
+	sees := scalar[string](t, pool, `SELECT string_agg(DISTINCT se.grade::text, ' ') FROM student_enrollments se
+		JOIN module_offerings o ON o.grid_id = (SELECT time_grid_id FROM time_grids WHERE name = $2) AND o.status = 'RELEASED'
+		WHERE se.grade < 9 AND student_sees_offering(se.student_id, o.offering_id, $1::date)`, townsDay, seed.UpperGrid.Name)
+	if want := fmt.Sprint(seed.UpperAlsoGrade); sees != want {
+		t.Errorf("the grades that also see %s: %q, want %q", seed.UpperGrid.Name, sees, want)
+	}
+	types := ""
+	for _, x := range seed.DemoTypes {
+		types += fmt.Sprintf(" %s:%d", modules.Kinds[x.Kind], x.Colour)
+	}
+	if n := scalar[int](t, pool, `SELECT count(*) FROM time_grids g WHERE $1 IS DISTINCT FROM (SELECT string_agg(kind || ':' || colour, ' ' ORDER BY position)
+		FROM offering_types t WHERE t.grid_id = g.time_grid_id AND t.label IS NULL)`, strings.TrimSpace(types)); n != 0 {
+		t.Errorf("%d grids without the coloured Arten%s", n, types)
+	}
+	// Coaching: two windows and a maximum on the grid of the Oberstufe, any time on those of the Basisstufe and the Mittelstufe.
+	got := scalar[string](t, pool, `
+		SELECT string_agg(g.name || ' ' || coalesce(s.max_per_week, 0) || ' ' || (SELECT coalesce(string_agg(w.weekday || '/' || w.position, ' ' ORDER BY w.weekday), 'any')
+		       FROM coaching_windows c JOIN time_windows w ON w.time_window_id = c.window_id WHERE w.grid_id = g.time_grid_id), ', ' ORDER BY g.name)
+		FROM coaching_grid_settings s JOIN time_grids g ON g.time_grid_id = s.grid_id WHERE s.enabled AND s.notify_guardians`)
+	want := ""
+	for _, g := range seed.BlockGrids {
+		want += g.Name + " 0 any, "
+	}
+	want += fmt.Sprintf("%s %d %d/%d %d/%d", seed.UpperGrid.Name, seed.UpperCoachingMax, seed.UpperCoachingDays[0], seed.UpperCoachingWindow,
+		seed.UpperCoachingDays[1], seed.UpperCoachingWindow)
+	if got != want {
+		t.Errorf("coaching settings %q, want %q", got, want)
+	}
+	pupils := 0
+	for _, a := range seed.DemoAppointments {
+		pupils += len(a.Pupils)
+	}
+	if n, m := scalar[int](t, pool, `SELECT count(*) FROM coaching_appointments WHERE override_reason IS NULL`),
+		scalar[int](t, pool, `SELECT count(*) FROM coaching_appointment_students`); n != len(seed.DemoAppointments) || m != pupils {
+		t.Errorf("%d appointments without a warning with %d students, want %d with %d", n, m, len(seed.DemoAppointments), pupils)
+	}
+	// Each appointment belongs to the coach of its students.
+	if n := scalar[int](t, pool, `SELECT count(*) FROM coaching_appointments a JOIN coaching_appointment_students s USING (appointment_id)
+		JOIN student_enrollments se ON se.student_id = s.student_id JOIN classes c ON c.class_id = se.class_id
+		WHERE a.coach_user_id <> coalesce(se.coach_user_id, c.class_teacher_user_id)`); n != 0 {
+		t.Errorf("%d students have coaching with someone who is not their coach", n)
+	}
+	const times = `
+		appts AS (SELECT a.appointment_id, a.coach_user_id, a.weekday, coalesce(a.starts_at, w.starts_at) AS s, coalesce(a.ends_at, w.ends_at) AS e
+		          FROM coaching_appointments a LEFT JOIN time_windows w ON w.time_window_id = a.window_id),
+		offers AS (SELECT o.offering_id, o.weekday, coalesce(o.starts_at, fw.starts_at) AS s, coalesce(o.ends_at, lw.ends_at) AS e FROM module_offerings o
+		          LEFT JOIN time_windows fw ON fw.grid_id = o.grid_id AND fw.weekday = o.weekday AND fw.position = o.first_window
+		          LEFT JOIN time_windows lw ON lw.grid_id = o.grid_id AND lw.weekday = o.weekday AND lw.position = o.last_window WHERE o.weekday IS NOT NULL)`
+	if n := scalar[int](t, pool, `WITH `+times+` SELECT count(*) FROM appts a JOIN module_offering_teachers mt ON mt.user_id = a.coach_user_id
+		JOIN offers o ON o.offering_id = mt.offering_id AND o.weekday = a.weekday AND o.s < a.e AND a.s < o.e`); n != 0 {
+		t.Errorf("%d offerings of a coach overlap an appointment of hers", n)
+	}
+	if n := scalar[int](t, pool, `WITH `+times+` SELECT count(*) FROM appts a JOIN coaching_appointment_students cs USING (appointment_id)
+		JOIN epoch_plans p ON p.student_id = cs.student_id JOIN enrolments en ON en.plan_id = p.plan_id
+		JOIN offers o ON o.offering_id = en.offering_id AND o.weekday = a.weekday AND o.s < a.e AND a.s < o.e`); n != 0 {
+		t.Errorf("%d enrolments overlap the coaching of their student", n)
+	}
+	if n := scalar[int](t, pool, `SELECT count(*) FROM enrolments en JOIN epoch_plans p USING (plan_id) JOIN coaching_appointment_students cs ON cs.student_id = p.student_id`); n == 0 {
+		t.Error("no student with coaching has a plan")
+	}
+	if n := scalar[int](t, pool, `SELECT (SELECT count(*) FROM notifications) + (SELECT count(*) FROM admin_audit_log) + (SELECT count(*) FROM domain_events WHERE type LIKE 'schulkern.epochs.%')
+		+ (SELECT count(*) FROM background_jobs WHERE kind = 'notify.notice_email')`); n != 0 {
+		t.Errorf("the reset left %d notices, audit rows, events or emails", n)
+	}
+}

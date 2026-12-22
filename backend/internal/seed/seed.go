@@ -285,6 +285,19 @@ func Export() []byte {
 		Monday    []gridWindow `json:"monday"`
 		Wednesday []gridWindow `json:"wednesday"`
 	}
+	type demoType struct {
+		Kind   string `json:"kind"`
+		Colour int    `json:"colour"`
+	}
+	type demoCoaching struct {
+		Coach   string  `json:"coach"`
+		Grid    string  `json:"grid"`
+		Pupils  []named `json:"pupils"`
+		Weekday int     `json:"weekday"`
+		Start   string  `json:"start"`
+		End     string  `json:"end"`
+		Note    string  `json:"note"`
+	}
 	type gridsExport struct {
 		DefaultName       string      `json:"defaultName"`
 		Sites             []named     `json:"sites"`
@@ -300,6 +313,11 @@ func Export() []byte {
 		// the Mittelstufe, with their windows on a Monday (six) and on a Wednesday (the first four).
 		DemoLevels []gridLevel `json:"demoLevels"`
 		DemoGrids  []demoGrid  `json:"demoGrids"`
+		// The grid of the OS classes, the Arten of every grid and the coaching appointments (demo_settings.go, wish #217).
+		DemoUpper     demoGrid       `json:"demoUpper"`
+		DemoAlsoGrade int            `json:"demoAlsoGrade"`
+		DemoTypes     []demoType     `json:"demoTypes"`
+		DemoCoaching  []demoCoaching `json:"demoCoaching"`
 	}
 	names := func(list []string) []named {
 		out := make([]named, 0, len(list))
@@ -327,15 +345,30 @@ func Export() []byte {
 	for _, l := range DemoLevels {
 		gx.DemoLevels = append(gx.DemoLevels, gridLevel{l.Name, l.From, l.To})
 	}
-	for _, g := range BlockGrids {
+	demo := func(g GridDef, day func(int) []GridWindow) demoGrid {
 		d := demoGrid{Name: g.Name, Site: g.Site, Level: g.Level}
-		for _, w := range BlockWindows(g.Site, 1) {
+		for _, w := range day(1) {
 			d.Monday = append(d.Monday, gridWindow{w.Start, w.End})
 		}
-		for _, w := range BlockWindows(g.Site, 3) {
+		for _, w := range day(3) {
 			d.Wednesday = append(d.Wednesday, gridWindow{w.Start, w.End})
 		}
-		gx.DemoGrids = append(gx.DemoGrids, d)
+		return d
+	}
+	for _, g := range BlockGrids {
+		gx.DemoGrids = append(gx.DemoGrids, demo(g, func(day int) []GridWindow { return BlockWindows(g.Site, day) }))
+	}
+	gx.DemoUpper, gx.DemoAlsoGrade = demo(UpperGrid, UpperWindows), UpperAlsoGrade
+	for _, t := range DemoTypes {
+		gx.DemoTypes = append(gx.DemoTypes, demoType{t.Kind.String(), t.Colour})
+	}
+	for _, a := range DemoAppointments {
+		at := a.at()
+		x := demoCoaching{Coach: a.Coach, Grid: a.Grid, Weekday: a.Day, Start: at.start, End: at.end, Note: a.Note}
+		for _, p := range a.Pupils {
+			x.Pupils = append(x.Pupils, named{p})
+		}
+		gx.DemoCoaching = append(gx.DemoCoaching, x)
 	}
 	out, err := json.MarshalIndent(struct {
 		School       school           `json:"school"`

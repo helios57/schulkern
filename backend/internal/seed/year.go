@@ -101,7 +101,9 @@ type year struct {
 	rooms      map[string]string // name → room ID
 	teachers   map[string]string // last name → user ID
 	entries    []*entry
-	windows    map[int][]settings.TimeWindow // weekday → module windows
+	upper      string                        // the grid of the OS classes (UpperGrid)
+	windows    map[int][]settings.TimeWindow // weekday → windows of the grid of the OS classes
+	coached    map[string][]slot             // student ID → when she has coaching (DemoAppointments)
 }
 
 func (y *year) key() string {
@@ -121,7 +123,7 @@ func (y *year) as(p session.Principal) context.Context { return session.WithPrin
 // their accounts.
 func writeDemoYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[string]string) error {
 	y := &year{ctx: ctx, tx: tx, now: now, log: slog.Default(), modules: map[string]string{}, rooms: map[string]string{},
-		teachers: map[string]string{}, windows: map[int][]settings.TimeWindow{},
+		teachers: map[string]string{}, windows: map[int][]settings.TimeWindow{}, coached: map[string][]slot{},
 		admin: session.Principal{UserID: accounts[Karin.Persona], SessionID: "demo-seed", Roles: authz.RoleSchoolAdmin}}
 	var err error
 	if y.modules, err = writeDemoModules(ctx, tx, now); err != nil {
@@ -140,6 +142,19 @@ func writeDemoYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[s
 	townGrid, err := y.towns(ctx)
 	if err != nil {
 		return fmt.Errorf("towns: %w", err)
+	}
+	gridIDs, err := y.ids(`SELECT name, time_grid_id::text FROM time_grids`)
+	if err != nil {
+		return err
+	}
+	if err := y.types(gridIDs); err != nil {
+		return err
+	}
+	if err := y.alsoVisible(y.upper); err != nil {
+		return err
+	}
+	if err := y.coaching(gridIDs); err != nil {
+		return err
 	}
 	// Only a grid that a student uses gets offerings (her planner needs them; the others would only cost time).
 	var grids []blockGrid
@@ -161,6 +176,7 @@ func writeDemoYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[s
 			return fmt.Errorf("epoch %d: %w", e.Number, err)
 		}
 		busy := agenda{}
+		y.bookCoaches(busy)
 		for _, g := range grids {
 			windows, block := townWindows, g.site != ""
 			if block {
@@ -182,7 +198,16 @@ func writeDemoYear(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[s
 	return y.tidy()
 }
 
-// load reads rooms, teachers and the module windows, and lists the catalog.
+// moduleWindows are the windows of a weekday of a grid as the settings take them, all for offerings.
+func moduleWindows(day int, windows []GridWindow) []settings.TimeWindow {
+	out := make([]settings.TimeWindow, 0, len(windows))
+	for i, w := range windows {
+		out = append(out, settings.TimeWindow{Weekday: day, Position: i + 1, Start: w.Start, End: w.End, Kind: settings.WindowModule})
+	}
+	return out
+}
+
+// load reads rooms and teachers, and lists the catalog.
 func (y *year) load() error {
 	rows, err := y.tx.Query(y.ctx, `SELECT name, room_id::text FROM rooms`)
 	if err != nil {
@@ -206,10 +231,14 @@ func (y *year) load() error {
 		}
 		y.teachers[t.LastName] = id
 	}
-	for _, w := range Windows() {
-		if w.Kind == settings.WindowModule {
-			y.windows[w.Weekday] = append(y.windows[w.Weekday], w)
-		}
+	y.catalog()
+	return nil
+}
+
+// catalog lists the windows of the grid of the OS classes and the modules the offerings are planned from.
+func (y *year) catalog() {
+	for day := 1; day <= settings.Weekdays; day++ {
+		y.windows[day] = moduleWindows(day, UpperWindows(day))
 	}
 	// The catalog: the modules of Modules (with the demo's rules, limits and topics), then the demo's.
 	for _, m := range Modules {
@@ -230,7 +259,6 @@ func (y *year) load() error {
 			y.entries = append(y.entries, &entry{demoModule: m, kind: m.Kind})
 		}
 	}
-	return nil
 }
 
 func dateOf(t time.Time) *commonv1.LocalDate {
@@ -285,8 +313,8 @@ func (y *year) openWindow() ([]catalog.Epoch, error) {
 	return catalog.List(y.ctx, y.tx, yearID)
 }
 
-// The own times (afternoons) of offerings that have one, in turn.
-var ownTimes = []slot{{3, "13:30", "15:00"}, {5, "13:30", "15:00"}, {1, "16:00", "17:30"}, {2, "16:00", "17:30"}, {4, "16:00", "17:30"}}
+// The own times (after the last window) of offerings that have one, in turn.
+var ownTimes = []slot{{3, "16:00", "17:30"}, {5, "16:00", "17:30"}, {1, "16:00", "17:30"}, {2, "16:00", "17:30"}, {4, "16:00", "17:30"}}
 
 // Rooms by subject, best first; every offering falls back to the classrooms.
 var roomsOf = map[string][]string{
@@ -296,11 +324,12 @@ var roomsOf = map[string][]string{
 
 var classrooms = []string{"Zimmer 2", "Zimmer 3", "Zimmer 4", "Zimmer 5", "Lernraum", "Aula"}
 
-// layout plans the offerings of epoch ei (0-based): one study-time offering per module window, and
+// layout plans the offerings of the grid of the OS classes in epoch ei (0-based): one study-time offering per module window, and
 // the modules of the catalog spread over the windows by load, with their own times and without a
 // fixed time as the module says; teachers and rooms never double-booked.
 func (y *year) layout(ei int) []*spec {
 	teachers, rooms := agenda{}, agenda{}
+	y.bookCoaches(teachers)
 	load := map[[2]int]int{}
 	tload := map[string]int{}
 	var out []*spec
@@ -344,7 +373,9 @@ func (y *year) layout(ei int) []*spec {
 	}
 	rng := rand.New(rand.NewPCG(uint64(ei+1), 2027))
 	for idx, e := range y.entries {
-		if (idx*7+ei*3)%10 >= 8 {
+		// Nine of ten modules with windows, so every window holds several offerings, and half of the others.
+		windowed := e.kind != tasks && e.kind != selfStudy && !e.Own
+		if turn := (idx*7 + ei*3) % 10; turn >= 9 || (turn >= 5 && !windowed) {
 			continue
 		}
 		copies := 1
@@ -440,7 +471,7 @@ func (y *year) offerings(ei int, e catalog.Epoch) ([]*spec, error) {
 	ctx := y.as(y.admin)
 	for _, sp := range specs {
 		f := &epochsv1.OfferingFields{EpochId: e.ID, NoFixedTime: sp.noTime, RoomId: sp.room, MaxParticipants: int32(sp.max), MinParticipants: int32(sp.min),
-			GroupLabel: sp.group, Topic: sp.topic, PassPercent: int32(sp.pass), SecondTeacherId: sp.second}
+			GridId: y.upper, GroupLabel: sp.group, Topic: sp.topic, PassPercent: int32(sp.pass), SecondTeacherId: sp.second}
 		switch {
 		case sp.noTime:
 		case sp.ownStart != "":
@@ -577,7 +608,7 @@ func (y *year) planEpoch(e catalog.Epoch, specs []*spec, pupils []pupil, at time
 		if p.nora && withMax {
 			few = 4
 		}
-		chosen, err := pick(rng, p.eligible(specs, withMax), taken, few)
+		chosen, err := pick(rng, y.besideCoaching(p.studentID, p.eligible(specs, withMax)), taken, few)
 		if err != nil {
 			return fmt.Errorf("%s: %w", p.name, err)
 		}

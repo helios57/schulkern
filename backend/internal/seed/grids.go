@@ -81,3 +81,20 @@ func BlockWindows(site string, day int) []GridWindow {
 	}
 	return all
 }
+
+// UpperGrid is the grid of the public demo school for the *Oberstufe* at the first site, where the OS classes are (wish #217), with
+// the windows of UpperWindows. The other grids of the *Oberstufe* and the default grid are reached by no class.
+var UpperGrid = GridDef{Name: "Oberstufe Lernwil", Site: "Lernwil", Level: "Oberstufe"}
+
+// UpperAlsoGrade is the grade that also sees the offerings of UpperGrid at its site (*Auch sichtbar für*, REQ-CUST-ACAD-043):
+// *6. Klasse*.
+const UpperAlsoGrade = 8
+
+// UpperWindows are the five windows of 60 minutes of UpperGrid on a weekday (1 Monday to 5 Friday); Wednesday and Friday start a
+// quarter of an hour later.
+func UpperWindows(day int) []GridWindow {
+	if day == 3 || day == 5 {
+		return []GridWindow{{"08:45", "09:45"}, {"10:00", "11:00"}, {"11:00", "12:00"}, {"13:35", "14:35"}, {"14:45", "15:45"}}
+	}
+	return []GridWindow{{"08:30", "09:30"}, {"09:45", "10:45"}, {"11:00", "12:00"}, {"13:35", "14:35"}, {"14:45", "15:45"}}
+}

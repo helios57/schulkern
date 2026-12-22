@@ -42,14 +42,14 @@ func Append(ctx context.Context, db DB, now time.Time, e New) error {
 	if payload == nil {
 		payload = []byte{}
 	}
+	// One round trip: the insert and the wake-up in one statement (an INSERT in WITH always runs).
 	if _, err := db.Exec(ctx, `
-		INSERT INTO domain_events (created_at, scopes, type, entity_id, row_version, payload)
-		VALUES ($1, $2, $3, $4::uuid, $5, $6)`,
-		now, e.Scopes, e.Type, e.EntityID, e.RowVersion, payload); err != nil {
+		WITH appended AS (
+		    INSERT INTO domain_events (created_at, scopes, type, entity_id, row_version, payload)
+		    VALUES ($1, $2, $3, $4::uuid, $5, $6))
+		SELECT pg_notify($7, '')`,
+		now, e.Scopes, e.Type, e.EntityID, e.RowVersion, payload, Channel); err != nil {
 		return fmt.Errorf("events: appending %s: %w", e.Type, err)
-	}
-	if _, err := db.Exec(ctx, `SELECT pg_notify($1, '')`, Channel); err != nil {
-		return fmt.Errorf("events: notifying the relay: %w", err)
 	}
 	return nil
 }

@@ -357,11 +357,11 @@ func Years(ctx context.Context, db DB) ([]Year, error) {
 const selectEpoch = `
 	SELECT epoch_id::text, academic_year_id::text, number, lower(active_period), upper(active_period) - 1,
 	       lower(enrolment_window), upper(enrolment_window), lower(closing_week), upper(closing_week) - 1,
-	       draw_seed, override_reason IS NOT NULL,
-	       (SELECT count(*) FROM module_offerings o WHERE o.epoch_id = epochs.epoch_id AND o.status <> 'CANCELLED')::integer,
-	       (SELECT count(*) FROM module_offerings o WHERE o.epoch_id = epochs.epoch_id AND o.status = 'RELEASED')::integer,
+	       draw_seed, override_reason IS NOT NULL, counted.offerings, counted.released,
 	       (SELECT y.year_planning_from FROM epoch_year_settings y WHERE y.academic_year_id = epochs.academic_year_id)
-	FROM epochs`
+	FROM epochs CROSS JOIN LATERAL (
+	    SELECT (count(*) FILTER (WHERE o.status <> 'CANCELLED'))::integer AS offerings, (count(*) FILTER (WHERE o.status = 'RELEASED'))::integer AS released
+	    FROM module_offerings o WHERE o.epoch_id = epochs.epoch_id) counted`
 
 func scanEpoch(row pgx.Row) (Epoch, error) {
 	var e Epoch
@@ -398,7 +398,7 @@ var ErrNotFound = errors.New("epochs: not found")
 
 // Get returns one epoch, locked for the rest of the transaction.
 func Get(ctx context.Context, tx DB, id string) (Epoch, error) {
-	e, err := scanEpoch(tx.QueryRow(ctx, selectEpoch+` WHERE epoch_id = $1::uuid FOR UPDATE`, id))
+	e, err := scanEpoch(tx.QueryRow(ctx, selectEpoch+` WHERE epoch_id = $1::uuid FOR UPDATE OF epochs`, id))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Epoch{}, ErrNotFound
 	}

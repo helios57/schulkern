@@ -23,8 +23,7 @@ func scalar[T any](t *testing.T, pool *pgxpool.Pool, sql string, args ...any) T 
 	return v
 }
 
-// REQ-CUST-ACAD-049, REQ-TECH-QA-012: the public demo school has two towns; the first keeps the default grid, the second has its own
-// classes and its own time grid with other start times, and the demo teacher's class sits in the second.
+// REQ-CUST-ACAD-049, REQ-TECH-QA-012: the public demo school has two towns; the second has its own classes and its own time grid with other start times, and the demo teacher's class sits in the second.
 func TestReset_theDemoHasTwoTowns(t *testing.T) {
 	t.Parallel()
 	pool := testfx.NewPool(t)
@@ -55,6 +54,7 @@ func TestReset_theDemoHasTwoTowns(t *testing.T) {
 		t.Errorf("Lukas Meier's class is in %s, want %s", town, seed.GridSites[1])
 	}
 	checkLevelsAndBlockGrids(t, pool)
+	checkDemoSettings(t, pool)
 }
 
 // REQ-CUST-ACAD-050: the demo has exactly one travel time, between its two towns.
@@ -134,7 +134,7 @@ func TestReset_afterSelfModulesAndEnrolmentsOnEveryGrid(t *testing.T) {
 	plan := scalar[string](t, pool, `
 		INSERT INTO epoch_plans (student_id, epoch_id, target_min_ws, target_max_ws, created_at, updated_at)
 		VALUES ($1::uuid, $2::uuid, 16, 18, now(), now()) RETURNING plan_id::text`, student, epoch)
-	for _, grid := range []string{`(SELECT time_grid_id FROM time_grids WHERE is_default)`, `(SELECT time_grid_id FROM time_grids WHERE name = 'Mittelstufe Spielhausen')`} {
+	for _, grid := range []string{`(SELECT time_grid_id FROM time_grids WHERE name = 'Oberstufe Lernwil')`, `(SELECT time_grid_id FROM time_grids WHERE name = 'Mittelstufe Spielhausen')`} {
 		if _, err := pool.Exec(ctx, `
 			INSERT INTO self_modules (student_id, epoch_id, title, workload_ws, state, submitted_at, created_at, updated_at, grid_id)
 			VALUES ($1::uuid, $2::uuid, 'Eigenes Projekt', 1.0, 'PROPOSED', now(), now(), now(), `+grid+`)`, student, epoch); err != nil {
@@ -152,6 +152,16 @@ func TestReset_afterSelfModulesAndEnrolmentsOnEveryGrid(t *testing.T) {
 		SELECT d.user_id, (SELECT level_id FROM school_levels LIMIT 1), now() FROM demo_personas d WHERE d.persona = $1`, seed.Lukas.Persona); err != nil {
 		t.Fatal(err)
 	}
+	// A visitor renames the default grid, adds an Art to it and switches its coaching appointments on.
+	for _, sql := range []string{
+		`UPDATE time_grids SET name = 'Raster der Besucher' WHERE is_default`,
+		`INSERT INTO offering_types (grid_id, label, kind, colour, position) SELECT time_grid_id, 'Eigene Art', 'GUIDED', 1, 9 FROM time_grids WHERE is_default`,
+		`INSERT INTO coaching_grid_settings (grid_id, enabled, updated_at) SELECT time_grid_id, true, now() FROM time_grids WHERE is_default`,
+	} {
+		if _, err := pool.Exec(ctx, sql); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if n := scalar[int](t, pool, `SELECT count(*) FROM catalog_scopes`); n != 1 {
 		t.Fatalf("%d saved choices before the reset", n)
 	}
@@ -165,8 +175,17 @@ func TestReset_afterSelfModulesAndEnrolmentsOnEveryGrid(t *testing.T) {
 	if n := scalar[int](t, pool, `SELECT count(*) FROM self_modules WHERE title = 'Eigenes Projekt'`); n != 0 {
 		t.Errorf("%d self modules survived the reset", n)
 	}
-	if n := scalar[int](t, pool, `SELECT count(*) FROM time_grids WHERE NOT is_default`); n != 1+len(seed.BlockGrids) {
-		t.Errorf("%d grids besides the default grid after the reset, want the second town's and %d of the Basisstufe and the Mittelstufe", n, len(seed.BlockGrids))
+	if n := scalar[int](t, pool, `SELECT count(*) FROM time_grids WHERE NOT is_default`); n != 2+len(seed.BlockGrids) {
+		t.Errorf("%d grids besides the default grid after the reset, want the second town's, the Oberstufe's and %d of the Basisstufe and the Mittelstufe", n, len(seed.BlockGrids))
+	}
+	// The default grid is the seed's again.
+	if n := scalar[int](t, pool, `SELECT count(*) FROM offering_types t JOIN time_grids g ON g.time_grid_id = t.grid_id WHERE g.is_default AND g.name = $1 AND t.label IS NULL`,
+		seed.DefaultGridName); n != len(seed.DemoTypes) {
+		t.Errorf("%d Arten of the default grid after the reset, want %d", n, len(seed.DemoTypes))
+	}
+	if n := scalar[int](t, pool, `SELECT count(*) FROM offering_types WHERE label IS NOT NULL`) +
+		scalar[int](t, pool, `SELECT count(*) FROM coaching_grid_settings s JOIN time_grids g ON g.time_grid_id = s.grid_id WHERE g.is_default`); n != 0 {
+		t.Errorf("%d settings of a visitor on the default grid survived the reset", n)
 	}
 }
 

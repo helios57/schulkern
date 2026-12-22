@@ -222,7 +222,8 @@ var selectOfferings = `
 	       o.personal_for_student_id IS NOT NULL AND (ps.user_id = $1::uuid
 	         OR EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
 	                    WHERE sg.student_id = ps.student_id AND g.user_id = $1::uuid AND upper_inf(sg.valid_period)
-	                      AND (sg.custody OR sg.academic_view) AND NOT sg.info_only))
+	                      AND (sg.custody OR sg.academic_view) AND NOT sg.info_only)),
+	       o.series_id IS NOT NULL
 	FROM module_offerings o
 	LEFT JOIN students ps ON ps.student_id = o.personal_for_student_id
 	JOIN modules m ON m.module_id = o.module_id
@@ -240,6 +241,8 @@ type row struct {
 	teaches  bool
 	// circle: the caller is the student of a personal offering or a guardian of hers.
 	circle bool
+	// inSeries: the offering belongs to a series, so the read of the series is needed.
+	inSeries bool
 }
 
 // visible: a draft only for its teachers and the office; a personal offering only for them, every teacher
@@ -252,12 +255,13 @@ func (r row) visible(p session.Principal) bool {
 	return r.status != Draft || r.teaches || office(p)
 }
 
-func list(ctx context.Context, db querier, p session.Principal, where string, args ...any) ([]row, error) {
+// read reads offerings as the caller sees them, without their series and without what they show for their Art.
+func read(ctx context.Context, db querier, p session.Principal, where string, args ...any) ([]row, error) {
 	rows, err := db.Query(ctx, selectOfferings+` `+where, append([]any{p.UserID}, args...)...)
 	if err != nil {
 		return nil, err
 	}
-	listed, err := pgx.CollectRows(rows, func(cr pgx.CollectableRow) (row, error) {
+	return pgx.CollectRows(rows, func(cr pgx.CollectableRow) (row, error) {
 		o := &epochsv1.Offering{Fields: &epochsv1.OfferingFields{}}
 		f := o.Fields
 		var r row
@@ -266,7 +270,7 @@ func list(ctx context.Context, db querier, p session.Principal, where string, ar
 			&f.Weekday, &f.FirstWindow, &f.LastWindow, &o.StartsAt, &o.EndsAt, &f.RoomId, &o.RoomName,
 			&f.MaxParticipants, &f.MinParticipants, &r.status, &o.WorkloadTenths, &o.RowVersion, &o.TeacherNames, &r.teaches,
 			&f.GroupLabel, &f.Topic, &f.PassPercent, &o.Overridden, &f.SecondTeacherId, &o.SubjectName, &kind, &f.OwnStart, &f.OwnEnd,
-			&o.PersonalStudentId, &o.PersonalStudentName, &f.GridId, &o.GridName, &r.circle); err != nil {
+			&o.PersonalStudentId, &o.PersonalStudentName, &f.GridId, &o.GridName, &r.circle, &r.inSeries); err != nil {
 			return r, err
 		}
 		o.ModuleKind = modules.KindOf(kind)
@@ -278,15 +282,24 @@ func list(ctx context.Context, db querier, p session.Principal, where string, ar
 		r.offering = o
 		return r, nil
 	})
+}
+
+// list reads offerings as read does, with their series and what each shows for its Art.
+func list(ctx context.Context, db querier, p session.Principal, where string, args ...any) ([]row, error) {
+	listed, err := read(ctx, db, p, where, args...)
 	if err != nil {
 		return nil, err
 	}
-	// What each offering shows for its Art, in one read (slice 2D.11).
+	// The series of those that belong to one, and what each offering shows for its Art, in one read each (slice 2D.11).
 	shown := make([]*epochsv1.Offering, len(listed))
+	var inSeries []*epochsv1.Offering
 	for i, r := range listed {
 		shown[i] = r.offering
+		if r.inSeries {
+			inSeries = append(inSeries, r.offering)
+		}
 	}
-	if err := series.Fill(ctx, db, series.Viewer{Count: p.Roles.Has(authz.RoleSchoolAdmin) || p.Roles.Has(authz.RoleTeacher)}, shown...); err != nil {
+	if err := series.Fill(ctx, db, series.Viewer{Count: p.Roles.Has(authz.RoleSchoolAdmin) || p.Roles.Has(authz.RoleTeacher)}, inSeries...); err != nil {
 		return nil, err
 	}
 	return listed, kinds.Fill(ctx, db, shown...)
@@ -294,10 +307,16 @@ func list(ctx context.Context, db querier, p session.Principal, where string, ar
 
 // one reads an offering as the caller sees it: NOT_FOUND for none and for a draft she may not see.
 func one(ctx context.Context, db querier, p session.Principal, id string) (row, error) {
+	return oneOf(ctx, db, p, id, list)
+}
+
+// oneOf is one with the read to use: list, or read where only the caller's right counts (no series, no Art).
+func oneOf(ctx context.Context, db querier, p session.Principal, id string,
+	from func(context.Context, querier, session.Principal, string, ...any) ([]row, error)) (row, error) {
 	if !isUUID(id) {
 		return row{}, status.Error(codes.InvalidArgument, "offering_id")
 	}
-	rows, err := list(ctx, db, p, `WHERE o.offering_id = $2::uuid`, id)
+	rows, err := from(ctx, db, p, `WHERE o.offering_id = $2::uuid`, id)
 	if err != nil {
 		return row{}, err
 	}
@@ -754,7 +773,7 @@ func lockFor(ctx context.Context, tx pgx.Tx, p session.Principal, id string) (ro
 		return row{}, status.Error(codes.InvalidArgument, "offering_id")
 	}
 	// The right comes first, from a plain read: someone who may not change the offering locks nothing (neither it nor its series).
-	r, err := one(ctx, tx, p, id)
+	r, err := oneOf(ctx, tx, p, id, read)
 	if err != nil {
 		return r, err
 	}
