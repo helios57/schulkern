@@ -74,6 +74,8 @@ func NewRegistry() *Registry {
 	r.Register(KindAPIAccessNarrowed, Renderer{Render: renderAPIAccess})
 	r.Register(KindCoachDeputy, Renderer{Render: renderDeputy})
 	r.Register(KindCoachDeputyFamily, Renderer{AboutStudent: true, Render: renderDeputy})
+	r.Register(KindLanguageOff, Renderer{Render: renderLanguageOff})
+	r.Register(KindProviderOff, Renderer{Render: renderProviderOff})
 	return r
 }
 

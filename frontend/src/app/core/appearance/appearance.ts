@@ -146,6 +146,24 @@ export class Appearance {
   }
 
   /**
+   * The language the pages start in (slice 5A.3; UJ-17.S21): what this device chose, while the school still offers it, else
+   * the school's default language. Nothing is remembered of it, so a visitor follows the default when it changes; whoever is
+   * signed in gets her own language with WhoAmI. Never rejects: without the texts the page stays as it is.
+   */
+  begin(offered: readonly Locale[], fallback: Locale): Promise<void> {
+    const chosen = readMirror(this.storage).locale;
+    const locale = chosen && offered.includes(chosen) ? chosen : fallback;
+    return this.serial(async () => {
+      try {
+        if (locale !== this.i18n.locale()) await this.i18n.use(locale);
+        this.state.update((prefs) => ({ ...prefs, locale }));
+      } catch (error) {
+        console.warn('The start language could not be loaded', error);
+      }
+    });
+  }
+
+  /**
    * Takes the person's stored choice (WhoAmI, a live change). A version that is not newer than the
    * one held is dropped, so an old event never undoes a newer choice. The version counts as held
    * only once its language has loaded, so the same version is taken again later (a WhoAmI after a

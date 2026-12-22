@@ -85,7 +85,7 @@
             }
             <sk-field [label]="i18n.t('people.field.language')" [help]="i18n.t('people.new.languageHelp')">
               <select skInput (change)="locale.set(value($event))" data-e2e="people.new.language">
-                @for (l of languages; track l.locale) {
+                @for (l of languages(); track l.locale) {
                   <option [value]="l.locale" [selected]="locale() === l.locale">{{ i18n.t(l.key) }}</option>
                 }
               </select>

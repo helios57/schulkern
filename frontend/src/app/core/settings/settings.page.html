@@ -334,6 +334,9 @@
     </div>
 
     <div class="sk-st-col">
+      <!-- Sprachen (slice 5A.3) -->
+      <sk-languages-card />
+
       <!-- Anmeldung -->
       <section class="sk-card sk-st-card" aria-labelledby="st-t-signin" data-e2e="settings.signin">
         <div class="sk-st-head">
@@ -391,6 +394,7 @@
                 }
               </select>
             </sk-field>
+            <sk-signin-effect [microsoft]="signIn().microsoft" [google]="signIn().google" />
             <div class="sk-actions">
               <button skButton (click)="cancel()" data-e2e="settings.signin.cancel">
                 {{ i18n.t('settings.cancel') }}

@@ -1,4 +1,5 @@
 import { DOCUMENT, Injectable, inject, signal } from '@angular/core';
+import { DEFAULT_LOCALE, LOCALES, Locale } from './i18n/i18n';
 
 /**
  * The school's own labels of the grades by grade (slice 1D.16; REQ-CUST-GOV-028): a grade without one shows
@@ -51,6 +52,9 @@ export class School {
   readonly providers = signal<readonly Provider[]>([]);
   /** The address of the logo, new with every change of the theme; empty while the school has none (slice 5A.1). */
   readonly logo = signal('');
+  /** The languages the school offers, and its default one (slice 5A.3); all of them until load() has answered. */
+  readonly locales = signal<readonly Locale[]>(LOCALES);
+  readonly defaultLocale = signal<Locale>(DEFAULT_LOCALE);
   /** The scheme a new account starts with (slice 5A.2). */
   readonly defaultScheme = signal<'device' | 'light' | 'dark'>('device');
   private readonly document = inject(DOCUMENT);
@@ -71,6 +75,8 @@ export class School {
         theme_version?: unknown;
         logo?: unknown;
         default_scheme?: unknown;
+        languages?: unknown;
+        default_language?: unknown;
       };
       if (typeof school.name === 'string') this.name.set(school.name);
       this.shortName.set(typeof school.short_name === 'string' ? school.short_name : this.name());
@@ -78,6 +84,7 @@ export class School {
       const providers = Array.isArray(school.providers) ? (school.providers as unknown[]) : [];
       this.providers.set((['MICROSOFT', 'GOOGLE'] as const).filter((p) => providers.includes(p)));
       if (typeof school.theme_version === 'number') this.applyTheme(school.theme_version, school.logo === true);
+      this.applyLanguages(school.languages, school.default_language);
       const scheme = (['light', 'dark'] as const).find((s) => s === school.default_scheme);
       this.defaultScheme.set(scheme ?? 'device');
       const testing = school.testing;
@@ -120,6 +127,14 @@ export class School {
     next.onerror = () => next.remove();
     const links = head.querySelectorAll('link[href^="theme.css"]');
     links[links.length - 1]?.after(next);
+  }
+
+  /** Takes the offered languages from /school.json or a live settings change; an answer without them changes nothing. */
+  applyLanguages(offered: unknown, fallback: unknown): void {
+    const locales = LOCALES.filter((l) => Array.isArray(offered) && (offered as unknown[]).includes(l));
+    if (locales.length === 0) return;
+    this.locales.set(locales);
+    this.defaultLocale.set(locales.find((l) => l === fallback) ?? locales[0]!);
   }
 
   /** Takes the school's names from a live settings change. */

@@ -59,10 +59,11 @@ func newSite(t *testing.T) *site {
 	s.handler = NewHandler(Options{
 		Web: build, Auth: sessions, Clock: s.clock, Log: log, RPC: s.rpc,
 		School: SchoolSource{
-			School:   func(ctx context.Context) (settings.School, error) { return settings.ReadSchool(ctx, s.pool) },
-			ThemeCSS: func(ctx context.Context) (string, error) { return settings.ThemeCSS(ctx, s.pool) },
-			Theme:    func(ctx context.Context) (*corev1.ThemeState, error) { return settings.ReadTheme(ctx, s.pool) },
-			Logo:     func(ctx context.Context) ([]byte, error) { return settings.ReadLogo(ctx, s.pool) },
+			School:    func(ctx context.Context) (settings.School, error) { return settings.ReadSchool(ctx, s.pool) },
+			ThemeCSS:  func(ctx context.Context) (string, error) { return settings.ThemeCSS(ctx, s.pool) },
+			Theme:     func(ctx context.Context) (*corev1.ThemeState, error) { return settings.ReadTheme(ctx, s.pool) },
+			Logo:      func(ctx context.Context) ([]byte, error) { return settings.ReadLogo(ctx, s.pool) },
+			Languages: func(ctx context.Context) (settings.Languages, error) { return settings.ReadLanguages(ctx, s.pool) },
 		},
 	})
 	return s
@@ -589,7 +590,7 @@ func TestSchool_themeAndNameArePublicAndRevalidated(t *testing.T) {
 	nameTag := res.Header.Get("ETag")
 	// No sign-in provider without a configured one (slice 1C.4): an empty list.
 	if got := decode[map[string]any](t, res); got["name"] != seed.SchoolName || got["short_name"] != seed.SchoolShortName ||
-		got["providers"] == nil || len(got["providers"].([]any)) != 0 || got["theme_version"] != 0.0 || got["logo"] != false || got["default_scheme"] != "device" || len(got) != 6 {
+		got["providers"] == nil || len(got["providers"].([]any)) != 0 || got["theme_version"] != 0.0 || got["logo"] != false || got["default_scheme"] != "device" || got["default_language"] != "de-CH" || len(got["languages"].([]any)) != 4 || len(got) != 8 {
 		t.Fatalf("school: %v", got)
 	}
 	// A renamed school shows at the next load: the ETag follows the content.

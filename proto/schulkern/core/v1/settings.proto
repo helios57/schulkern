@@ -36,6 +36,8 @@ service SettingsService {
   // "link_domain:<domain>" on the public demo for a privacy notice outside the demo's domain, and
   // "not initialised" while the installation has no school yet. PERMISSION_DENIED "browser_only" for the
   // sections sign_in and api_access in a call with an API key.
+  // Switching Google or Microsoft off (section sign_in, slice 5A.3; UJ-01.E11) tells everyone who connected such an account,
+  // with a notice and an email that the sign-in link works; the sign-in link itself has no switch, so nobody is locked out.
   // The workload bands (slice 2A.1) are one audit row; nobody gets a notice (PROFILES §3, the row of the
   // workload bands, "live only").
   // The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or
@@ -150,6 +152,32 @@ message SignInSettings {
   bool google = 2;
   // The HarmoS grade from which students get their own login, 1-12 (9 is OS 7).
   int32 login_grade = 3;
+}
+
+// The languages the school offers for the app, the emails and the printouts, and the default one (slice 5A.3).
+message LanguageSettings {
+  // At least one of de-CH, fr-CH, it-CH and en, in this order (all four by default).
+  repeated string offered = 1;
+  // The language of the login page and of new accounts; one of the offered ones (de-CH by default).
+  string default_language = 2;
+}
+
+// Whom a switch-off reaches (slice 5A.3): the form says it before saving. Counts active accounts.
+message SettingsReach {
+  // The people per language; a language nobody has is left out.
+  repeated LanguageReach languages = 1;
+  // The people who connected a Google account.
+  int32 google = 2;
+  // The people who connected a Microsoft account.
+  int32 microsoft = 3;
+}
+
+// The people who have a language.
+message LanguageReach {
+  // de-CH, fr-CH, it-CH or en.
+  string language = 1;
+  // The number of active accounts with it.
+  int32 people = 2;
 }
 
 // A site of the school (*Standort*). A school with fewer than two sites shows nothing about them.
@@ -332,6 +360,11 @@ message SchoolSettings {
   ApiAccess api_access = 15;
   // The travel times between sites that are above 0 (slice 2E.9); a pair that is missing is 0.
   repeated SiteTravel site_travel = 16;
+  // The offered languages and the default one (slice 5A.3).
+  LanguageSettings languages = 20;
+  // Whom switching a language or a sign-in method off reaches; for the school admin only, unset for everyone else and in the
+  // live event.
+  SettingsReach reach = 21;
 }
 
 // A band of weekly hours (WS) a coach sets as a student's target (DATA-MODEL §4, workload). The values
@@ -447,6 +480,10 @@ message SaveSchoolSettingsRequest {
     // after); switching it off or to the staff tells each person whose valid key stops working (notice and
     // neutral email), switching it on tells nobody. INVALID_ARGUMENT "api_access" for API_ACCESS_UNSPECIFIED.
     ApiAccess api_access = 11;
+    // The offered languages and the default one (slice 5A.3; REQ-CUST-GOV-024; UJ-17.S21, E9, E22): one audit row; a person
+    // whose language is no longer offered gets the default one, live and with a notice; nobody moves back when it is offered
+    // again. INVALID_ARGUMENT "languages" (none, or an unknown one) and "default_language" (not one of the offered ones).
+    LanguageSettings languages = 20;
   }
 }
 

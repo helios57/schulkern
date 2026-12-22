@@ -19,6 +19,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
@@ -201,9 +202,15 @@ func AddStudent(ctx context.Context, db DB, now time.Time, s NewStudent) (string
 		return "", invalid("grade")
 	case s.Enrolment.ClassID == "":
 		return "", invalid("class_id")
-	case i18n.Parse(string(s.Locale)) != s.Locale:
+	case s.Locale != "" && i18n.Parse(string(s.Locale)) != s.Locale:
 		return "", invalid("locale")
 	}
+	// A language the school does not offer, or none, is its default language (slice 5A.3).
+	languages, err := settings.ReadLanguages(ctx, db)
+	if err != nil {
+		return "", err
+	}
+	s.Locale = languages.Or(s.Locale)
 	email := ""
 	if strings.TrimSpace(s.Email) != "" {
 		normal, err := auth.NormalizeEmail(s.Email)
@@ -221,7 +228,7 @@ func AddStudent(ctx context.Context, db DB, now time.Time, s NewStudent) (string
 	}
 	source, extID, synced := externalArgs(s.External)
 	var id string
-	err := db.QueryRow(ctx, `
+	err = db.QueryRow(ctx, `
 		INSERT INTO students (first_name, last_name, birth_date, email, user_id, preferred_locale,
 		                      external_source, external_id, external_synced_at, created_by, created_at, updated_at)
 		VALUES ($1, $2, $3::date, $4, NULLIF($5, '')::uuid, $6, $7, $8, $9, NULLIF($10, '')::uuid, $11, $11)
@@ -273,12 +280,8 @@ func LinkGuardian(ctx context.Context, db DB, now time.Time, today time.Time, st
 			if status == "" {
 				status = auth.StatusNotInvited
 			}
-			locale := g.Locale
-			if locale == "" {
-				locale = i18n.DeCH
-			}
 			userID, err = auth.AddUser(ctx, db, now, auth.NewUser{
-				Email: email, FirstName: g.FirstName, LastName: g.LastName, Roles: authz.RoleGuardian, Status: status, Locale: locale,
+				Email: email, FirstName: g.FirstName, LastName: g.LastName, Roles: authz.RoleGuardian, Status: status, Locale: g.Locale,
 			})
 			if errors.Is(err, auth.ErrEmailTaken) {
 				// Another command created the account for this address a moment ago; the failed insert
@@ -349,7 +352,7 @@ func AddStaff(ctx context.Context, db DB, now time.Time, s NewStaff) (string, er
 	if _, err := auth.NormalizeEmail(s.Email); err != nil {
 		return "", invalid("email")
 	}
-	if i18n.Parse(string(s.Locale)) != s.Locale {
+	if s.Locale != "" && i18n.Parse(string(s.Locale)) != s.Locale {
 		return "", invalid("locale")
 	}
 	status := s.Status

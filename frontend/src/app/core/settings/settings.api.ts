@@ -44,7 +44,8 @@ export class SettingsApi {
       const held = this.settings();
       const counts =
         !!held && [...held.timeWindows, ...held.timeGrids, ...held.rooms, ...held.subjects].some((x) => x.uses > 0);
-      if (changed && counts) void this.load().catch(() => undefined);
+      // The event says nothing about whom a switch-off reaches either (slice 5A.3).
+      if (changed && (counts || held?.reach)) void this.load().catch(() => undefined);
       else if (changed) this.take(changed);
     });
     const snapshots = events.snapshots.subscribe(() => void this.load().catch(() => undefined));

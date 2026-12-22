@@ -1,18 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { Dictionary, I18n, I18nKey, LOCALES, Locale, pickLocale } from './i18n';
+import { Dictionary, I18n, I18nKey, LOCALES, Locale } from './i18n';
 import { shellDictionary } from '../shell/shell.i18n';
-
-describe('pickLocale', () => {
-  it('prefers an exact match, then the language, then de-CH', () => {
-    expect(pickLocale(['fr-CH', 'de-CH'])).toBe('fr-CH');
-    expect(pickLocale(['it'])).toBe('it-CH');
-    expect(pickLocale(['de-DE', 'en'])).toBe('de-CH');
-    expect(pickLocale(['en-GB'])).toBe('en');
-    expect(pickLocale(['pt-BR', 'FR-fr'])).toBe('fr-CH');
-    expect(pickLocale(['pt-BR'])).toBe('de-CH');
-    expect(pickLocale([])).toBe('de-CH');
-  });
-});
 
 describe('I18n', () => {
   const texts: Record<Locale, Dictionary> = {

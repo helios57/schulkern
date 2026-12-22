@@ -390,6 +390,7 @@
   "filter.site": "Site",
   "filter.allSites": "All sites",
   "audit.settings.theme": "Appearance",
+  "audit.settings.languages": "Languages",
   "audit.settings.time_windows": "Time windows",
   "audit.settings.workload_bands": "Weekly hours",
   "audit.settings.level_workload_bands": "Weekly hours per level",

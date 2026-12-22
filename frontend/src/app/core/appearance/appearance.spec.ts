@@ -107,6 +107,25 @@ describe('Appearance', () => {
     expect(mirroredLocale(window)).toBe('fr-CH');
   });
 
+  it('starts in the language of the device while the school offers it, else in the default one (UJ-17.S21)', async () => {
+    const appearance = TestBed.inject(Appearance);
+    const i18n = TestBed.inject(I18n);
+    // A visitor who never chose: the default language, and nothing is remembered of it.
+    await appearance.begin(['de-CH', 'fr-CH'], 'fr-CH');
+    expect(i18n.locale()).toBe('fr-CH');
+    expect(appearance.prefs().locale).toBe('fr-CH');
+    expect(readMirror(localStorage)).toEqual({});
+    // Her choice counts from then on, and survives another choice.
+    await appearance.choose({ locale: 'de-CH' });
+    await appearance.begin(['de-CH', 'fr-CH'], 'fr-CH');
+    expect(i18n.locale()).toBe('de-CH');
+    // Until the school no longer offers it.
+    await appearance.begin(['fr-CH', 'en'], 'en');
+    expect(i18n.locale()).toBe('en');
+    await appearance.choose({ scheme: 'dark' });
+    expect(readMirror(localStorage).locale).toBe('en');
+  });
+
   it('takes the stored choice only when its version is newer than the one held', async () => {
     const appearance = TestBed.inject(Appearance);
     const base = { scheme: 'device', contrast: 'normal', text: '100', locale: 'de-CH' } as const;

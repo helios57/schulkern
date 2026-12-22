@@ -2935,7 +2935,8 @@ export const AccountServiceDefinition = {
      * Stores the caller's appearance and language (users.appearance, users.preferred_locale) and tells
      * the caller's other open devices live (AppearanceChanged, scope user:<id>). A demo session keeps
      * its choice to itself (auth_sessions.demo_appearance), because the demo visitors share the
-     * persona's account. INVALID_ARGUMENT for an unknown scheme, contrast, text size or locale.
+     * persona's account. INVALID_ARGUMENT for an unknown scheme, contrast, text size or locale, and
+     * "locale" for a language the school does not offer (slice 5A.3).
      */
     setAppearance: {
       name: "SetAppearance",

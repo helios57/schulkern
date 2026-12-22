@@ -162,6 +162,10 @@ type All struct {
 	CanCreateNext bool
 	// APIAccess is who may use personal API keys (slice 1D.20; REQ-CUST-GOV-031): "off", "staff" or "all".
 	APIAccess string
+	// Languages are the offered languages and the default one (slice 5A.3).
+	Languages Languages
+	// Reach is whom a switch-off reaches; nil but for the school admin (ReadReach).
+	Reach *Reach
 }
 
 // ErrNotInitialised means the installation has no school yet (before `schulkern init`).
@@ -181,6 +185,9 @@ func Read(ctx context.Context, db Querier, today time.Time) (All, error) {
 	}
 	if err != nil {
 		return All{}, fmt.Errorf("settings: reading: %w", err)
+	}
+	if a.Languages, err = ReadLanguages(ctx, db); err != nil {
+		return All{}, err
 	}
 	if err := readLists(ctx, db, &a); err != nil {
 		return All{}, err

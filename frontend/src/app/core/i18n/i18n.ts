@@ -30,18 +30,6 @@ export function mirroredLocale(view: Window | null): Locale | undefined {
   }
 }
 
-/** Picks the first supported locale from the browser's list: exact match, then by language. */
-export function pickLocale(preferred: readonly string[]): Locale {
-  for (const tag of preferred) {
-    const exact = LOCALES.find((l) => l.toLowerCase() === tag.toLowerCase());
-    if (exact) return exact;
-    const language = tag.toLowerCase().split('-')[0];
-    const byLanguage = LOCALES.find((l) => l.toLowerCase().split('-')[0] === language);
-    if (byLanguage) return byLanguage;
-  }
-  return DEFAULT_LOCALE;
-}
-
 /**
  * The translation service: signal-based, with one dictionary per feature and locale that is loaded
  * with the feature (no @angular/localize; the locale can change at runtime). A key is
@@ -55,8 +43,8 @@ export class I18n {
   /** Counts the calls of use(); a call that is no longer the latest drops its result. */
   private generation = 0;
   private readonly state = signal<{ locale: Locale; features: Readonly<Record<string, Dictionary>> }>({
-    locale:
-      mirroredLocale(this.document.defaultView) ?? pickLocale(this.document.defaultView?.navigator.languages ?? []),
+    // The language this device showed last; the school's default language follows at the start (Appearance.begin).
+    locale: mirroredLocale(this.document.defaultView) ?? DEFAULT_LOCALE,
     features: {},
   });
 

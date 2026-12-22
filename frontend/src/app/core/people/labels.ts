@@ -110,6 +110,11 @@ export const LANGUAGES: readonly { locale: string; key: I18nKey }[] = [
   { locale: 'en', key: 'people.language.en' },
 ];
 
+/** The languages a person can get: those the school offers (slice 5A.3). */
+export function offeredLanguages(locales: readonly string[]): readonly { locale: string; key: I18nKey }[] {
+  return LANGUAGES.filter((l) => locales.includes(l.locale));
+}
+
 export function languageKey(locale: string): I18nKey {
   return LANGUAGES.find((l) => l.locale === locale)?.key ?? 'people.language.de-CH';
 }

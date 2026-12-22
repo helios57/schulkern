@@ -44,6 +44,7 @@ func newOAuthSite(t *testing.T, demo *Demo) (*site, *oidctest.IdP) {
 			ThemeCSS:  func(ctx context.Context) (string, error) { return settings.ThemeCSS(ctx, s.pool) },
 			Theme:     func(ctx context.Context) (*corev1.ThemeState, error) { return settings.ReadTheme(ctx, s.pool) },
 			Logo:      func(ctx context.Context) ([]byte, error) { return settings.ReadLogo(ctx, s.pool) },
+			Languages: func(ctx context.Context) (settings.Languages, error) { return settings.ReadLanguages(ctx, s.pool) },
 			Providers: sessions.ProvidersOn,
 		},
 	})

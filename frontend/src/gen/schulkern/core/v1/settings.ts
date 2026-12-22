@@ -172,6 +172,32 @@ export interface SignInSettings {
   loginGrade: number;
 }
 
+/** The languages the school offers for the app, the emails and the printouts, and the default one (slice 5A.3). */
+export interface LanguageSettings {
+  /** At least one of de-CH, fr-CH, it-CH and en, in this order (all four by default). */
+  offered: string[];
+  /** The language of the login page and of new accounts; one of the offered ones (de-CH by default). */
+  defaultLanguage: string;
+}
+
+/** Whom a switch-off reaches (slice 5A.3): the form says it before saving. Counts active accounts. */
+export interface SettingsReach {
+  /** The people per language; a language nobody has is left out. */
+  languages: LanguageReach[];
+  /** The people who connected a Google account. */
+  google: number;
+  /** The people who connected a Microsoft account. */
+  microsoft: number;
+}
+
+/** The people who have a language. */
+export interface LanguageReach {
+  /** de-CH, fr-CH, it-CH or en. */
+  language: string;
+  /** The number of active accounts with it. */
+  people: number;
+}
+
 /** A site of the school (*Standort*). A school with fewer than two sites shows nothing about them. */
 export interface Site {
   /** Empty for a new one. */
@@ -374,6 +400,15 @@ export interface SchoolSettings {
   apiAccess: ApiAccess;
   /** The travel times between sites that are above 0 (slice 2E.9); a pair that is missing is 0. */
   siteTravel: SiteTravel[];
+  /** The offered languages and the default one (slice 5A.3). */
+  languages:
+    | LanguageSettings
+    | undefined;
+  /**
+   * Whom switching a language or a sign-in method off reaches; for the school admin only, unset for everyone else and in the
+   * live event.
+   */
+  reach: SettingsReach | undefined;
 }
 
 /**
@@ -521,6 +556,13 @@ export interface SaveSchoolSettingsRequest {
      * neutral email), switching it on tells nobody. INVALID_ARGUMENT "api_access" for API_ACCESS_UNSPECIFIED.
      */
     { $case: "apiAccess"; apiAccess: ApiAccess }
+    | //
+    /**
+     * The offered languages and the default one (slice 5A.3; REQ-CUST-GOV-024; UJ-17.S21, E9, E22): one audit row; a person
+     * whose language is no longer offered gets the default one, live and with a notice; nobody moves back when it is offered
+     * again. INVALID_ARGUMENT "languages" (none, or an unknown one) and "default_language" (not one of the offered ones).
+     */
+    { $case: "languages"; languages: LanguageSettings }
     | undefined;
 }
 
@@ -1140,6 +1182,283 @@ export const SignInSettings: MessageFns<SignInSettings> = {
     message.microsoft = object.microsoft ?? false;
     message.google = object.google ?? false;
     message.loginGrade = object.loginGrade ?? 0;
+    return message;
+  },
+};
+
+function createBaseLanguageSettings(): LanguageSettings {
+  return { offered: [], defaultLanguage: "" };
+}
+
+export const LanguageSettings: MessageFns<LanguageSettings> = {
+  encode(message: LanguageSettings, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.offered) {
+      writer.uint32(10).string(v!);
+    }
+    if (message.defaultLanguage !== "") {
+      writer.uint32(18).string(message.defaultLanguage);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LanguageSettings {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLanguageSettings();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.offered.push(reader.string());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.defaultLanguage = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): LanguageSettings {
+    return {
+      offered: globalThis.Array.isArray(object?.offered) ? object.offered.map((e: any) => globalThis.String(e)) : [],
+      defaultLanguage: isSet(object.defaultLanguage)
+        ? globalThis.String(object.defaultLanguage)
+        : isSet(object.default_language)
+        ? globalThis.String(object.default_language)
+        : "",
+    };
+  },
+
+  toJSON(message: LanguageSettings): unknown {
+    const obj: any = {};
+    if (message.offered?.length) {
+      obj.offered = message.offered;
+    }
+    if (message.defaultLanguage !== "") {
+      obj.defaultLanguage = message.defaultLanguage;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<LanguageSettings>): LanguageSettings {
+    return LanguageSettings.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<LanguageSettings>): LanguageSettings {
+    const message = createBaseLanguageSettings();
+    message.offered = object.offered?.map((e) => e) || [];
+    message.defaultLanguage = object.defaultLanguage ?? "";
+    return message;
+  },
+};
+
+function createBaseSettingsReach(): SettingsReach {
+  return { languages: [], google: 0, microsoft: 0 };
+}
+
+export const SettingsReach: MessageFns<SettingsReach> = {
+  encode(message: SettingsReach, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.languages) {
+      LanguageReach.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.google !== 0) {
+      writer.uint32(16).int32(message.google);
+    }
+    if (message.microsoft !== 0) {
+      writer.uint32(24).int32(message.microsoft);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SettingsReach {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSettingsReach();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.languages.push(LanguageReach.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.google = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.microsoft = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SettingsReach {
+    return {
+      languages: globalThis.Array.isArray(object?.languages)
+        ? object.languages.map((e: any) => LanguageReach.fromJSON(e))
+        : [],
+      google: isSet(object.google) ? globalThis.Number(object.google) : 0,
+      microsoft: isSet(object.microsoft) ? globalThis.Number(object.microsoft) : 0,
+    };
+  },
+
+  toJSON(message: SettingsReach): unknown {
+    const obj: any = {};
+    if (message.languages?.length) {
+      obj.languages = message.languages.map((e) => LanguageReach.toJSON(e));
+    }
+    if (message.google !== 0) {
+      obj.google = Math.round(message.google);
+    }
+    if (message.microsoft !== 0) {
+      obj.microsoft = Math.round(message.microsoft);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SettingsReach>): SettingsReach {
+    return SettingsReach.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SettingsReach>): SettingsReach {
+    const message = createBaseSettingsReach();
+    message.languages = object.languages?.map((e) => LanguageReach.fromPartial(e)) || [];
+    message.google = object.google ?? 0;
+    message.microsoft = object.microsoft ?? 0;
+    return message;
+  },
+};
+
+function createBaseLanguageReach(): LanguageReach {
+  return { language: "", people: 0 };
+}
+
+export const LanguageReach: MessageFns<LanguageReach> = {
+  encode(message: LanguageReach, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.language !== "") {
+      writer.uint32(10).string(message.language);
+    }
+    if (message.people !== 0) {
+      writer.uint32(16).int32(message.people);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LanguageReach {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLanguageReach();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.language = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.people = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): LanguageReach {
+    return {
+      language: isSet(object.language) ? globalThis.String(object.language) : "",
+      people: isSet(object.people) ? globalThis.Number(object.people) : 0,
+    };
+  },
+
+  toJSON(message: LanguageReach): unknown {
+    const obj: any = {};
+    if (message.language !== "") {
+      obj.language = message.language;
+    }
+    if (message.people !== 0) {
+      obj.people = Math.round(message.people);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<LanguageReach>): LanguageReach {
+    return LanguageReach.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<LanguageReach>): LanguageReach {
+    const message = createBaseLanguageReach();
+    message.language = object.language ?? "";
+    message.people = object.people ?? 0;
     return message;
   },
 };
@@ -2422,6 +2741,8 @@ function createBaseSchoolSettings(): SchoolSettings {
     canCreateNextYear: false,
     apiAccess: 0,
     siteTravel: [],
+    languages: undefined,
+    reach: undefined,
   };
 }
 
@@ -2477,6 +2798,12 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     }
     for (const v of message.siteTravel) {
       SiteTravel.encode(v!, writer.uint32(130).fork()).join();
+    }
+    if (message.languages !== undefined) {
+      LanguageSettings.encode(message.languages, writer.uint32(162).fork()).join();
+    }
+    if (message.reach !== undefined) {
+      SettingsReach.encode(message.reach, writer.uint32(170).fork()).join();
     }
     return writer;
   },
@@ -2622,6 +2949,22 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
             message.siteTravel.push(SiteTravel.decode(reader, reader.uint32()));
             continue;
           }
+          case 20: {
+            if (tag !== 162) {
+              break;
+            }
+
+            message.languages = LanguageSettings.decode(reader, reader.uint32());
+            continue;
+          }
+          case 21: {
+            if (tag !== 170) {
+              break;
+            }
+
+            message.reach = SettingsReach.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2688,6 +3031,8 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
         : globalThis.Array.isArray(object?.site_travel)
         ? object.site_travel.map((e: any) => SiteTravel.fromJSON(e))
         : [],
+      languages: isSet(object.languages) ? LanguageSettings.fromJSON(object.languages) : undefined,
+      reach: isSet(object.reach) ? SettingsReach.fromJSON(object.reach) : undefined,
     };
   },
 
@@ -2741,6 +3086,12 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     if (message.siteTravel?.length) {
       obj.siteTravel = message.siteTravel.map((e) => SiteTravel.toJSON(e));
     }
+    if (message.languages !== undefined) {
+      obj.languages = LanguageSettings.toJSON(message.languages);
+    }
+    if (message.reach !== undefined) {
+      obj.reach = SettingsReach.toJSON(message.reach);
+    }
     return obj;
   },
 
@@ -2773,6 +3124,12 @@ export const SchoolSettings: MessageFns<SchoolSettings> = {
     message.canCreateNextYear = object.canCreateNextYear ?? false;
     message.apiAccess = object.apiAccess ?? 0;
     message.siteTravel = object.siteTravel?.map((e) => SiteTravel.fromPartial(e)) || [];
+    message.languages = (object.languages !== undefined && object.languages !== null)
+      ? LanguageSettings.fromPartial(object.languages)
+      : undefined;
+    message.reach = (object.reach !== undefined && object.reach !== null)
+      ? SettingsReach.fromPartial(object.reach)
+      : undefined;
     return message;
   },
 };
@@ -3576,6 +3933,9 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       case "apiAccess":
         writer.uint32(88).int32(message.section.apiAccess);
         break;
+      case "languages":
+        LanguageSettings.encode(message.section.languages, writer.uint32(162).fork()).join();
+        break;
     }
     return writer;
   },
@@ -3684,6 +4044,14 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
             message.section = { $case: "apiAccess", apiAccess: reader.int32() as any };
             continue;
           }
+          case 20: {
+            if (tag !== 162) {
+              break;
+            }
+
+            message.section = { $case: "languages", languages: LanguageSettings.decode(reader, reader.uint32()) };
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3732,6 +4100,8 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
         ? { $case: "apiAccess", apiAccess: apiAccessFromJSON(object.apiAccess) }
         : isSet(object.api_access)
         ? { $case: "apiAccess", apiAccess: apiAccessFromJSON(object.api_access) }
+        : isSet(object.languages)
+        ? { $case: "languages", languages: LanguageSettings.fromJSON(object.languages) }
         : undefined,
     };
   },
@@ -3762,6 +4132,8 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       obj.levels = LevelList.toJSON(message.section.levels);
     } else if (message.section?.$case === "apiAccess") {
       obj.apiAccess = apiAccessToJSON(message.section.apiAccess);
+    } else if (message.section?.$case === "languages") {
+      obj.languages = LanguageSettings.toJSON(message.section.languages);
     }
     return obj;
   },
@@ -3830,6 +4202,12 @@ export const SaveSchoolSettingsRequest: MessageFns<SaveSchoolSettingsRequest> = 
       case "apiAccess": {
         if (object.section?.apiAccess !== undefined && object.section?.apiAccess !== null) {
           message.section = { $case: "apiAccess", apiAccess: object.section.apiAccess };
+        }
+        break;
+      }
+      case "languages": {
+        if (object.section?.languages !== undefined && object.section?.languages !== null) {
+          message.section = { $case: "languages", languages: LanguageSettings.fromPartial(object.section.languages) };
         }
         break;
       }
@@ -5268,6 +5646,8 @@ export const SettingsServiceDefinition = {
      * "link_domain:<domain>" on the public demo for a privacy notice outside the demo's domain, and
      * "not initialised" while the installation has no school yet. PERMISSION_DENIED "browser_only" for the
      * sections sign_in and api_access in a call with an API key.
+     * Switching Google or Microsoft off (section sign_in, slice 5A.3; UJ-01.E11) tells everyone who connected such an account,
+     * with a notice and an email that the sign-in link works; the sign-in link itself has no switch, so nobody is locked out.
      * The workload bands (slice 2A.1) are one audit row; nobody gets a notice (PROFILES §3, the row of the
      * workload bands, "live only").
      * The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or

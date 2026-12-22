@@ -34,6 +34,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // EventType is the type of the live event of a change (payload SchoolSettingsChanged, scope school).
@@ -49,6 +50,8 @@ const (
 	SectionTimeWindows = "time_windows"
 	// SectionAPIAccess is the school's API access (slice 1D.20).
 	SectionAPIAccess = "api_access"
+	// SectionLanguages is the languages the school offers (slice 5A.3).
+	SectionLanguages = "languages"
 )
 
 // Service implements SettingsService.
@@ -103,7 +106,9 @@ func (s *Service) GetSchoolSettings(ctx context.Context, _ *corev1.GetSchoolSett
 		return nil, status.Error(codes.FailedPrecondition, "not initialised")
 	}
 	if err == nil && p.Roles.Has(authz.RoleSchoolAdmin) { // what uses an entry is for those who manage the lists
-		err = s.usages.Fill(ctx, s.pool, &a, s.clock.Now())
+		if err = s.usages.Fill(ctx, s.pool, &a, s.clock.Now()); err == nil {
+			a.Reach, err = settings.ReadReach(ctx, s.pool)
+		}
 	}
 	if err != nil {
 		return nil, s.internal("reading")
@@ -407,6 +412,9 @@ func (s *Service) commit(ctx context.Context, p session.Principal, key, method s
 		if err == nil {
 			err = s.usages.Fill(ctx, tx, &after, s.clock.Now())
 		}
+		if err == nil {
+			after.Reach, err = settings.ReadReach(ctx, tx)
+		}
 		if err != nil {
 			return err
 		}
@@ -425,6 +433,7 @@ func (s *Service) commit(ctx context.Context, p session.Principal, key, method s
 			// The event reaches the whole school: the usage counts are for the school admin only
 			// (GetSchoolSettings), so they leave it out.
 			shared := after
+			shared.Reach = nil
 			shared.Windows = append([]settings.TimeWindow(nil), after.Windows...)
 			for i := range shared.Windows {
 				w := &shared.Windows[i]
@@ -536,8 +545,16 @@ func (s *Service) section(req *corev1.SaveSchoolSettingsRequest, out *corev1.Sav
 		if in.LoginGrade < 1 || in.LoginGrade > 12 {
 			return nil, status.Error(codes.InvalidArgument, "login_grade")
 		}
-		return compared(SectionSignIn, func(ctx context.Context, tx pgx.Tx, now, _ time.Time) error {
-			return settings.SaveSignIn(ctx, tx, now, in)
+		return compared(SectionSignIn, func(ctx context.Context, tx pgx.Tx, now, today time.Time) error {
+			return saveSignIn(ctx, tx, now, today, in)
+		}), nil
+	case *corev1.SaveSchoolSettingsRequest_Languages:
+		languages, err := settings.CleanLanguages(sec.Languages.GetOffered(), sec.Languages.GetDefaultLanguage())
+		if err != nil {
+			return nil, invalidArgument(err)
+		}
+		return compared(SectionLanguages, func(ctx context.Context, tx pgx.Tx, now, _ time.Time) error {
+			return saveLanguages(ctx, tx, now, languages)
 		}), nil
 	case *corev1.SaveSchoolSettingsRequest_ApiAccess:
 		access := apiAccessOf(sec.ApiAccess)
@@ -785,8 +802,14 @@ func Proto(a settings.All) *corev1.SchoolSettings {
 		SignIn:   &corev1.SignInSettings{Microsoft: a.SignIn.Microsoft, Google: a.SignIn.Google, LoginGrade: int32(a.SignIn.LoginGrade)},
 		Version:  a.Version,
 
+		Languages: &corev1.LanguageSettings{DefaultLanguage: string(a.Languages.Default)},
+		Reach:     reachProto(a.Reach),
+
 		CanCreateNextYear: a.CanCreateNext,
 		ApiAccess:         apiAccessProto(a.APIAccess),
+	}
+	for _, l := range a.Languages.Offered {
+		out.Languages.Offered = append(out.Languages.Offered, string(l))
 	}
 	for _, h := range a.Calendar.Holidays {
 		out.Calendar.Holidays = append(out.Calendar.Holidays, &corev1.Holiday{Name: h.Name, FirstDay: dateProto(h.First), LastDay: dateProto(h.Last)})
@@ -846,6 +869,11 @@ func sectionJSON(a settings.All, section string) string {
 			ShortName  string `json:"short_name"`
 			PrivacyURL string `json:"privacy_url"`
 		}{a.School.Name, a.School.ShortName, a.School.PrivacyURL}
+	case SectionLanguages:
+		v = struct {
+			Offered []i18n.Locale `json:"offered"`
+			Default i18n.Locale   `json:"default"`
+		}{a.Languages.Offered, a.Languages.Default}
 	case SectionCalendar:
 		type holiday struct {
 			Name  string `json:"name"`

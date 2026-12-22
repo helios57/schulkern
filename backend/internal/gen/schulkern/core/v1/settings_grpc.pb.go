@@ -62,6 +62,8 @@ type SettingsServiceClient interface {
 	// "link_domain:<domain>" on the public demo for a privacy notice outside the demo's domain, and
 	// "not initialised" while the installation has no school yet. PERMISSION_DENIED "browser_only" for the
 	// sections sign_in and api_access in a call with an API key.
+	// Switching Google or Microsoft off (section sign_in, slice 5A.3; UJ-01.E11) tells everyone who connected such an account,
+	// with a notice and an email that the sign-in link works; the sign-in link itself has no switch, so nobody is locked out.
 	// The workload bands (slice 2A.1) are one audit row; nobody gets a notice (PROFILES §3, the row of the
 	// workload bands, "live only").
 	// The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or
@@ -236,6 +238,8 @@ type SettingsServiceServer interface {
 	// "link_domain:<domain>" on the public demo for a privacy notice outside the demo's domain, and
 	// "not initialised" while the installation has no school yet. PERMISSION_DENIED "browser_only" for the
 	// sections sign_in and api_access in a call with an API key.
+	// Switching Google or Microsoft off (section sign_in, slice 5A.3; UJ-01.E11) tells everyone who connected such an account,
+	// with a notice and an email that the sign-in link works; the sign-in link itself has no switch, so nobody is locked out.
 	// The workload bands (slice 2A.1) are one audit row; nobody gets a notice (PROFILES §3, the row of the
 	// workload bands, "live only").
 	// The lists (rooms, subjects, sites) are saved whole: one audit row per added, renamed, removed or

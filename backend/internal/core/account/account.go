@@ -23,6 +23,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -77,6 +78,9 @@ func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger) *Service {
 // errNoSession is the answer when the caller's session has ended since the socket opened.
 var errNoSession = status.Error(codes.Unauthenticated, "no session")
 
+// errNotOffered refuses a language the school does not offer (slice 5A.3).
+var errNotOffered = status.Error(codes.InvalidArgument, "locale")
+
 // SetAppearance stores the caller's appearance and language and tells her other open devices. A
 // demo session keeps its choice to itself: the demo visitors share the persona's account, so the
 // account, its emails and the other visitors stay as they are.
@@ -93,13 +97,21 @@ func (s *Service) SetAppearance(ctx context.Context, req *accountv1.SetAppearanc
 	now := s.clock.Now()
 	var saved *accountv1.AppearanceChanged
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		// The school's languages first (settings.HoldLanguages): a language that goes in this moment is not chosen again.
+		offered, err := settings.HoldLanguages(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if !offered.Offers(i18n.Locale(locale)) {
+			return errNotOffered
+		}
 		// The account's row first, then the session (the lock order of the auth tables, auth.lockAccount):
 		// the commands that end sessions or change roles take them in this order too.
 		if _, err := tx.Exec(ctx, `SELECT 1 FROM users WHERE user_id = $1::uuid FOR NO KEY UPDATE`, p.UserID); err != nil {
 			return err
 		}
 		var demo bool
-		err := tx.QueryRow(ctx, `
+		err = tx.QueryRow(ctx, `
 			SELECT method = 'DEMO' FROM auth_sessions
 			WHERE session_id = $1::uuid AND user_id = $2::uuid AND refresh_expires_at > $3
 			FOR NO KEY UPDATE`, p.SessionID, p.UserID, now).Scan(&demo)
@@ -146,6 +158,9 @@ func (s *Service) SetAppearance(ctx context.Context, req *accountv1.SetAppearanc
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, errNoSession
+	}
+	if errors.Is(err, errNotOffered) {
+		return nil, errNotOffered
 	}
 	if err != nil {
 		s.log.Error("account: saving the appearance failed", "class", "database")

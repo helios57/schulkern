@@ -362,6 +362,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 				ThemeCSS:  func(ctx context.Context) (string, error) { return settings.ThemeCSS(ctx, a.pool) },
 				Theme:     func(ctx context.Context) (*corev1.ThemeState, error) { return settings.ReadTheme(ctx, a.pool) },
 				Logo:      func(ctx context.Context) ([]byte, error) { return settings.ReadLogo(ctx, a.pool) },
+				Languages: func(ctx context.Context) (settings.Languages, error) { return settings.ReadLanguages(ctx, a.pool) },
 				Testing:   testBuild(cfg, build, demo),
 				Providers: sessions.ProvidersOn,
 			},

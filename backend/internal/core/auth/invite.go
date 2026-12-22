@@ -331,10 +331,16 @@ func (s *Service) AcceptInvitation(ctx context.Context, token string, locale i18
 	var tokens Tokens
 	now := s.clock.Now()
 	err := s.withTx(ctx, func(tx dbtx) error {
+		// The school's languages before any account (settings.HoldLanguages): one that is no longer offered becomes the default.
+		offered, err := settings.HoldLanguages(ctx, tx)
+		if err != nil {
+			return err
+		}
+		locale = offered.Or(locale)
 		// The account's row before the invitation's (lockAccount): its owner is read first, then the
 		// invitation is deleted; one used up meanwhile is none.
 		var userID string
-		err := tx.QueryRow(ctx, `SELECT user_id::text FROM invitations WHERE token_hash = $1 AND expires_at > $2`,
+		err = tx.QueryRow(ctx, `SELECT user_id::text FROM invitations WHERE token_hash = $1 AND expires_at > $2`,
 			hashToken(token), now).Scan(&userID)
 		if err != nil {
 			return err

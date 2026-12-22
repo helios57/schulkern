@@ -9,6 +9,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // SchoolSource is what the public school endpoints read (internal/core/settings on the pool).
@@ -18,6 +19,8 @@ type SchoolSource struct {
 	// Theme is the theme's version and whether the school has a logo; Logo is the logo as PNG, nil for none (slice 5A.1).
 	Theme func(ctx context.Context) (*corev1.ThemeState, error)
 	Logo  func(ctx context.Context) ([]byte, error)
+	// Languages are the languages the school offers and its default one (slice 5A.3).
+	Languages func(ctx context.Context) (settings.Languages, error)
 	// Testing is what the pages before sign-in show of a test build (the Testversion chip, the demo
 	// start page); nil in production, whose /school.json names neither.
 	Testing *Testing
@@ -72,6 +75,11 @@ func (s SchoolSource) register(mux *http.ServeMux) {
 			writeText(w, http.StatusServiceUnavailable, "not ready")
 			return
 		}
+		languages, err := s.Languages(r.Context())
+		if err != nil {
+			writeText(w, http.StatusServiceUnavailable, "not ready")
+			return
+		}
 		providers := []string{}
 		if s.Providers != nil {
 			on, err := s.Providers(r.Context())
@@ -94,7 +102,10 @@ func (s SchoolSource) register(mux *http.ServeMux) {
 			Logo         bool  `json:"logo"`
 			// The scheme a new account starts with (slice 5A.2): the invitation page shows it once she has accepted.
 			DefaultScheme string `json:"default_scheme"`
-		}{school.Name, school.ShortName, school.PrivacyURL, s.Testing, providers, theme.GetVersion(), theme.GetHasLogo(), schemes[theme.GetTheme().GetDefaultScheme()]})
+			// The languages the pages offer, and the one a visitor's first page has (slice 5A.3).
+			Languages       []i18n.Locale `json:"languages"`
+			DefaultLanguage i18n.Locale   `json:"default_language"`
+		}{school.Name, school.ShortName, school.PrivacyURL, s.Testing, providers, theme.GetVersion(), theme.GetHasLogo(), schemes[theme.GetTheme().GetDefaultScheme()], languages.Offered, languages.Default})
 		revalidated(w, r, "application/json; charset=utf-8", append(body, '\n'))
 	})
 }

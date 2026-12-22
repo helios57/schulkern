@@ -19,7 +19,6 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
-	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // KindRoster is the import kind of the roster files.
@@ -750,7 +749,7 @@ func (r *rosterRun) newStudent(in studentIn) error {
 		}
 		st.id, err = people.AddStudent(r.ctx, r.tx, r.now, people.NewStudent{
 			FirstName: in.values["first_name"], LastName: in.values["last_name"], BirthDate: birth, Email: in.values["email"],
-			Locale: i18n.DeCH, External: &people.External{Source: people.SourceRoster, ID: in.externalID, SyncedAt: r.now},
+			External:  &people.External{Source: people.SourceRoster, ID: in.externalID, SyncedAt: r.now},
 			Enrolment: people.Enrolment{From: r.enrolmentFrom(), To: r.snap.yearTo, Grade: in.grade, ClassID: classID},
 		})
 		if err != nil {
@@ -889,7 +888,7 @@ func (r *rosterRun) guardians(in studentIn, st *student, listLinks bool) error {
 		}
 		if r.write {
 			if _, _, _, err := people.LinkGuardian(r.ctx, r.tx, r.now, r.snap.today, st.id, people.NewGuardian{
-				UserID: a.id, FirstName: g.first, LastName: g.last, Email: g.email, Locale: i18n.DeCH, Flags: people.DefaultFlags,
+				UserID: a.id, FirstName: g.first, LastName: g.last, Email: g.email, Flags: people.DefaultFlags,
 				External: &people.External{Source: people.SourceRoster, ID: g.email, SyncedAt: r.now}, CreatedBy: r.actor.UserID,
 			}); err != nil {
 				return err
@@ -1108,7 +1107,7 @@ func (r *rosterRun) staffRows(t table) error {
 			r.snap.accounts[email] = &account{name: name, roles: roles, planned: true}
 			if r.write {
 				var err error
-				id, err = people.AddStaff(r.ctx, r.tx, r.now, people.NewStaff{FirstName: first, LastName: last, Email: email, Locale: i18n.DeCH,
+				id, err = people.AddStaff(r.ctx, r.tx, r.now, people.NewStaff{FirstName: first, LastName: last, Email: email,
 					Roles: roles, External: &people.External{Source: people.SourceRoster, ID: ext, SyncedAt: r.now}, CreatedBy: r.actor.UserID})
 				if err != nil {
 					return err

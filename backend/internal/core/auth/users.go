@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
@@ -39,7 +40,8 @@ type NewUser struct {
 	LastName  string
 	Roles     authz.Role
 	Status    Status
-	Locale    i18n.Locale
+	// Locale is the person's language; "" for the school's default one.
+	Locale i18n.Locale
 }
 
 // ErrEmailTaken means another account has the address.
@@ -61,9 +63,15 @@ func AddUser(ctx context.Context, db dbtx, now time.Time, u NewUser) (string, er
 		return "", errors.New("auth: an account needs at least one role, and only known ones")
 	case u.Status != StatusNotInvited && u.Status != StatusInvited && u.Status != StatusActive && u.Status != StatusLocked:
 		return "", errors.New("auth: unknown account status")
-	case i18n.Parse(string(u.Locale)) != u.Locale:
+	case u.Locale != "" && i18n.Parse(string(u.Locale)) != u.Locale:
 		return "", errors.New("auth: unknown locale")
 	}
+	// A language the school does not offer, or none, is its default language (slice 5A.3).
+	languages, err := settings.ReadLanguages(ctx, db)
+	if err != nil {
+		return "", err
+	}
+	u.Locale = languages.Or(u.Locale)
 	var id string
 	err = db.QueryRow(ctx, `
 		INSERT INTO users (email, first_name, last_name, roles, status, preferred_locale, created_at, updated_at)

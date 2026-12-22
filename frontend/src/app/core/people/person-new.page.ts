@@ -7,10 +7,11 @@ import { Button } from '../../ui/button';
 import { DateDots } from '../../ui/date-input';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
-import { I18n, I18nKey, LOCALES } from '../i18n/i18n';
+import { School } from '../school';
+import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { ROLE_KEYS } from '../shell/shell';
-import { GRADES, LANGUAGES, STAFF_ROLES, checked, gradePick, parseDate, plausibleEmail, value } from './labels';
+import { GRADES, offeredLanguages, STAFF_ROLES, checked, gradePick, parseDate, plausibleEmail, value } from './labels';
 import { StepUpCancelled } from '../auth/step-up';
 import { PeopleApi } from './people.api';
 
@@ -53,7 +54,9 @@ export class PersonNewPage {
   private readonly session = inject(SessionStore);
 
   protected readonly grades = GRADES;
-  protected readonly languages = LANGUAGES;
+  private readonly school = inject(School);
+  /** The languages the school offers (slice 5A.3); a new person starts with the default one. */
+  protected readonly languages = computed(() => offeredLanguages(this.school.locales()));
   protected readonly staffRoles = STAFF_ROLES;
   protected readonly value = value;
   protected readonly checked = checked;
@@ -67,7 +70,7 @@ export class PersonNewPage {
   protected readonly firstName = signal('');
   protected readonly lastName = signal('');
   protected readonly birth = signal('');
-  protected readonly locale = signal<string>(LOCALES.includes(this.i18n.locale()) ? this.i18n.locale() : 'de-CH');
+  protected readonly locale = signal<string>(this.school.defaultLocale());
   protected readonly email = signal('');
   protected readonly grade = signal('');
   protected readonly classId = signal('');

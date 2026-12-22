@@ -1,0 +1,85 @@
+<section class="sk-card sk-st-card" aria-labelledby="st-t-langs" data-e2e="settings.languages">
+  <div class="sk-st-head">
+    <h2 class="sk-h3" id="st-t-langs">{{ i18n.t('settings.languages.title') }}</h2>
+    @if (!draft()) {
+      <button
+        skButton
+        variant="ghost"
+        class="sk-st-edit"
+        [attr.aria-label]="i18n.t('settings.languages.edit')"
+        (click)="open()"
+        data-e2e="settings.languages.edit"
+      >
+        {{ i18n.t('settings.edit') }}
+      </button>
+    }
+  </div>
+  @if (draft(); as d) {
+    <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()">
+      <fieldset class="sk-st-set">
+        <legend class="sk-label">{{ i18n.t('settings.languages.offered') }}</legend>
+        @for (l of locales; track l) {
+          <label class="sk-check">
+            <input
+              type="checkbox"
+              [checked]="d.offered.includes(l)"
+              (change)="toggle(l, $event)"
+              [attr.data-e2e]="`settings.languages.check.${l}`"
+            />
+            <span class="sk-grow" [attr.lang]="l">{{ i18n.t(names[l]) }}</span>
+            @if (d.def === l) {
+              <span skChip tone="primary">{{ i18n.t('settings.languages.default.chip') }}</span>
+            }
+          </label>
+        }
+        @if (refused(); as key) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="settings.languages.refused">{{ i18n.t(key) }}</p>
+        }
+      </fieldset>
+      <sk-field [label]="i18n.t('settings.languages.default')" [help]="i18n.t('settings.languages.default.help')">
+        <select skInput (change)="setDefault($event)" data-e2e="settings.languages.default">
+          @for (l of locales; track l) {
+            <option [value]="l" [selected]="d.def === l">{{ i18n.t(names[l]) }}</option>
+          }
+        </select>
+      </sk-field>
+      @if (effect(); as text) {
+        <sk-effect-line data-e2e="settings.languages.effect">{{ text }}</sk-effect-line>
+      }
+      @if (problem(); as key) {
+        <p class="sk-error sk-m0" role="alert" data-e2e="settings.languages.failed">{{ i18n.t(key) }}</p>
+      }
+      <div class="sk-actions">
+        <button skButton (click)="close()" data-e2e="settings.languages.cancel">{{ i18n.t('settings.cancel') }}</button>
+        <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.languages.save">
+          {{ i18n.t('settings.save') }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    <ul class="sk-st-list" [attr.aria-label]="i18n.t('settings.languages.offered')">
+      @for (l of locales; track l) {
+        <li class="sk-sm sk-st-method" [attr.data-e2e]="`settings.languages.row.${l}`">
+          <span class="sk-grow sk-strong" [attr.lang]="l">{{ i18n.t(names[l]) }}</span>
+          @if (shown().def === l) {
+            <span skChip tone="primary">{{ i18n.t('settings.languages.default.chip') }}</span>
+          }
+          @if (shown().offered.includes(l)) {
+            <span skChip tone="ok"><sk-icon name="check" />{{ i18n.t('settings.signin.on') }}</span>
+          } @else {
+            <span skChip><sk-icon name="minus" />{{ i18n.t('settings.signin.off') }}</span>
+          }
+        </li>
+      }
+    </ul>
+    <p class="sk-help sk-m0">{{ i18n.t('settings.languages.help') }}</p>
+    @if (problem(); as key) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="settings.languages.failed">{{ i18n.t(key) }}</p>
+    }
+  }
+  <div class="sk-xs sk-muted" role="status" data-e2e="settings.languages.saved">
+    @if (savedAt(); as time) {
+      {{ i18n.t('settings.saved', { time }) }}
+    }
+  </div>
+</section>

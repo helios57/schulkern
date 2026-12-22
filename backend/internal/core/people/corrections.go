@@ -12,6 +12,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
@@ -94,10 +95,18 @@ func UpdateStudent(ctx context.Context, db TxDB, now time.Time, actor Actor, id 
 		want["email"] = email
 	}
 
+	languages, err := settings.ReadLanguages(ctx, db)
+	if err != nil {
+		return false, err
+	}
+	if !languages.Offers(c.Locale) {
+		return false, invalid("locale")
+	}
+
 	have := map[string]string{}
 	var first, last, birth, email, locale string
 	var imported bool
-	err := db.QueryRow(ctx, `
+	err = db.QueryRow(ctx, `
 		SELECT first_name, last_name, coalesce(birth_date::text, ''), coalesce(email::text, ''), preferred_locale, external_id IS NOT NULL
 		FROM students WHERE student_id = $1::uuid FOR NO KEY UPDATE`, id).Scan(&first, &last, &birth, &email, &locale, &imported)
 	if errors.Is(err, pgx.ErrNoRows) {

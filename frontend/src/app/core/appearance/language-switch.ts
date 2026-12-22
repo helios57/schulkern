@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { I18n, I18nKey, Locale } from '../i18n/i18n';
+import { School } from '../school';
 
 /** Each locale's short label and its name in its own language (the same in every dictionary). */
 const OPTIONS: readonly { locale: Locale; short: I18nKey; name: I18nKey }[] = [
@@ -10,7 +11,7 @@ const OPTIONS: readonly { locale: Locale; short: I18nKey; name: I18nKey }[] = [
 ];
 
 /**
- * The language switch of the Login and Appearance boards: four segments DE · FR · IT · EN, each
+ * The language switch of the Login and Appearance boards: a segment for each language the school offers (DE · FR · IT · EN), each
  * announced with its name in its own language (lang on the button; the visible code stays part of
  * the accessible name, WCAG 2.5.3). It only reports the pick; the page
  * decides whether the choice is local (login) or the person's (appearance).
@@ -22,7 +23,9 @@ const OPTIONS: readonly { locale: Locale; short: I18nKey; name: I18nKey }[] = [
 })
 export class LanguageSwitch {
   protected readonly i18n = inject(I18n);
-  protected readonly options = OPTIONS;
+  private readonly school = inject(School);
+  /** The languages the school offers (slice 5A.3), live while signed in. */
+  protected readonly options = computed(() => OPTIONS.filter((o) => this.school.locales().includes(o.locale)));
 
   /** The locale shown as chosen. */
   readonly current = input.required<Locale>();

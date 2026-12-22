@@ -79,6 +79,7 @@ export class SessionStore {
     const school = stream?.of(SETTINGS_CHANGED).subscribe((event) => {
       const settings = SchoolSettingsChanged.decode(event.payload).settings;
       if (settings?.school) this.school.apply(settings.school);
+      this.school.applyLanguages(settings?.languages?.offered, settings?.languages?.defaultLanguage);
       // The own grade labels follow live (UJ-17.S74).
       if (settings) setOwnGradeLabels(settings.gradeLabels);
     });

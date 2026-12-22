@@ -7,6 +7,7 @@ import { EffectLine } from '../../ui/effect-line';
 import { DateDots } from '../../ui/date-input';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
+import { School } from '../school';
 import { I18n, I18nKey } from '../i18n/i18n';
 import {
   AddressForm,
@@ -23,7 +24,7 @@ import {
   normalizePhone,
   phonesOf,
 } from './contact';
-import { FIELD_KEYS, LANGUAGES, gradeText, numericDate, parseDate, plausibleEmail, value } from './labels';
+import { FIELD_KEYS, offeredLanguages, gradeText, numericDate, parseDate, plausibleEmail, value } from './labels';
 import { PeopleApi } from './people.api';
 import { SessionStore } from '../rpc/session.store';
 import { Role } from '../../../gen/schulkern/core/v1/session';
@@ -89,7 +90,9 @@ export class PersonEditPage {
     void this.router.navigate(['/people', this.id], { state: { levelStayed } });
   }
 
-  protected readonly languages = LANGUAGES;
+  private readonly school = inject(School);
+  /** The languages the school offers (slice 5A.3). */
+  protected readonly languages = computed(() => offeredLanguages(this.school.locales()));
   protected readonly value = value;
 
   protected readonly person = signal<Person | null>(null);

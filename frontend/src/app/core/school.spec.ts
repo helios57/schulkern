@@ -59,4 +59,16 @@ describe('School', () => {
       for (const link of links()) link.remove();
     }
   });
+
+  it('takes the offered languages in the fixed order and ignores an answer without them', () => {
+    const school = TestBed.inject(School);
+    expect(school.locales()).toHaveLength(4);
+    school.applyLanguages(['en', 'fr-CH', 'rm'], 'fr-CH');
+    expect(school.locales()).toEqual(['fr-CH', 'en']);
+    expect(school.defaultLocale()).toBe('fr-CH');
+    school.applyLanguages(undefined, undefined);
+    expect(school.locales()).toEqual(['fr-CH', 'en']);
+    school.applyLanguages(['en'], 'de-CH');
+    expect(school.defaultLocale()).toBe('en');
+  });
 });

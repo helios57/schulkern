@@ -21,6 +21,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/crypto"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
@@ -179,6 +180,10 @@ func (s *Service) ApplyRoster(ctx context.Context, req *corev1.ApplyRosterReques
 	now, today := s.clock.Now(), s.today()
 	var facts []string
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		// The new accounts get the school's default language: held until the commit (settings.HoldLanguages).
+		if _, err := settings.HoldLanguages(ctx, tx); err != nil {
+			return err
+		}
 		var err error
 		facts, err = applyRun(ctx, tx, req.GetRunId(), Actor{UserID: p.UserID, Roles: p.Roles}, s.domain, s.keys, s.hooks, now, today)
 		if err != nil {

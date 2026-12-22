@@ -356,6 +356,10 @@ func (s *Service) CreateStudent(ctx context.Context, req *corev1.CreateStudentRe
 	}
 	out := &corev1.CreateStudentResponse{}
 	var linkedUsers []string
+	// The office names a language; only the roster leaves it to the school's default one.
+	if req.GetLocale() == "" {
+		return nil, s.commandError(invalid("locale"), "adding a student")
+	}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "CreateStudent", out, func(tx pgx.Tx, now time.Time) error {
 		class, err := s.classOfThisYear(ctx, tx, req.GetClassId())
 		if err != nil {
@@ -457,6 +461,9 @@ func (s *Service) CreateStaff(ctx context.Context, req *corev1.CreateStaffReques
 		}
 	}
 	out := &corev1.CreateStaffResponse{}
+	if req.GetLocale() == "" {
+		return nil, s.commandError(invalid("locale"), "adding a staff member")
+	}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "CreateStaff", out, func(tx pgx.Tx, now time.Time) error {
 		id, err := AddStaff(ctx, tx, now, NewStaff{
 			FirstName: req.GetFirstName(), LastName: req.GetLastName(), Email: req.GetEmail(), Locale: i18n.Locale(req.GetLocale()),
@@ -543,6 +550,10 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 			return proto.Unmarshal(stored, out)
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		// Whoever gets a language here gets one the school still offers when this commits (slice 5A.3).
+		if _, err := settings.HoldLanguages(ctx, tx); err != nil {
 			return err
 		}
 		if err := do(tx, now); err != nil {

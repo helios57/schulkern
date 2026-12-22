@@ -42,7 +42,9 @@ import { DAY_SHORT, gridSummary } from './time-windows';
 import { PALETTE, PALETTE_NAMES } from './palette';
 import { ApiAccessCard } from './api-access-card';
 import { ClassesCard } from './classes-card';
+import { LanguagesCard } from './languages-card';
 import { LevelsCard } from './levels-card';
+import { SigninEffect } from './signin-effect';
 
 type Section = 'school' | 'calendar' | 'signIn' | 'rooms' | 'subjects' | 'sites';
 
@@ -94,8 +96,8 @@ interface ServerError {
  * from which students get their own login. Each card is read first and edited after *Bearbeiten*; one
  * card is edited at a time, *Abbrechen* drops the edit, *Speichern* saves that section and says when.
  * Slice 1B.2 adds the rooms, the subjects with their code prefix, the sites with the classes and rooms
- * on each (UJ-17.S50, S51, S62) and the link to the time windows. Slice 2A.1 adds the workload bands while the epochs feature is on (UJ-17.E26). The languages and the
- * links to the theme and the audit trail join with their slices.
+ * on each (UJ-17.S50, S51, S62) and the link to the time windows. Slice 2A.1 adds the workload bands while the epochs feature is on (UJ-17.E26). The languages are a card of their own
+ * (languages-card.ts, slice 5A.3).
  */
 @Component({
   selector: 'sk-settings-page',
@@ -110,8 +112,10 @@ interface ServerError {
     Field,
     Icon,
     Input,
+    LanguagesCard,
     LevelsCard,
     SaveNote,
+    SigninEffect,
   ],
   templateUrl: './settings.page.html',
   host: { class: 'sk-page' },

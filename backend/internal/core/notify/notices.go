@@ -63,6 +63,12 @@ const (
 	// Params.Before the old ones after a change (empty when appointed).
 	KindCoachDeputy       = "core.coach_deputy"
 	KindCoachDeputyFamily = "core.coach_deputy_family"
+	// KindLanguageOff: the school no longer offers the reader's language, so she has its default one now (slice 5A.3; the
+	// reader's own account; Before and After are the locales).
+	KindLanguageOff = "core.language_off"
+	// KindProviderOff: the school switched off the sign-in with a provider account the reader connected (slice 5A.3; the
+	// reader's own account; Params.Subject the provider's name). Its email is its own (auth.JobProviderOff).
+	KindProviderOff = "core.provider_off"
 )
 
 // CategoryPeople is the topic of the core's notices about people (the choice per topic, slice 2E.3).
@@ -329,6 +335,7 @@ var topics = map[string]i18n.Key{
 	KindAPIAccessNarrowed:   i18n.NoticeTopicAPI,
 	KindCoachDeputy:         i18n.NoticeTopicDeputy,
 	KindCoachDeputyFamily:   i18n.NoticeTopicDeputy,
+	KindLanguageOff:         i18n.NoticeTopicLanguage,
 }
 
 // Sender mails the neutral emails of notices (JobNoticeEmail).

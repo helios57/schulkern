@@ -20,9 +20,10 @@ export const appConfig: ApplicationConfig = {
     // The shell's texts and the school's name are loaded before the first render, so no key and no
     // empty heading is ever shown. The appearance follows the system's scheme from the start.
     provideAppInitializer(() => {
-      inject(Appearance);
-      return Promise.all([inject(I18n).register('shell', shellDictionary), inject(School).load()]).then(
-        () => undefined,
+      const appearance = inject(Appearance);
+      const school = inject(School);
+      return Promise.all([inject(I18n).register('shell', shellDictionary), school.load()]).then(() =>
+        appearance.begin(school.locales(), school.defaultLocale()),
       );
     }),
   ],
