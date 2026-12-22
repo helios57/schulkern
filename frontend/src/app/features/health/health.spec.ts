@@ -85,6 +85,7 @@ async function render<T>(
   await settle();
   return {
     at,
+    el,
     health,
     contacts,
     connected,
@@ -359,6 +360,29 @@ describe('Gesundheit und Notfall', () => {
     const page = await render(HealthProfilePage, api());
     expect(page.text('health.consent.decides')).toContain('Bitte wende dich an das Sekretariat.');
     expect(page.at('health.consent.ask')).toBeNull();
+  });
+
+  it('asks which allergy is life-threatening instead of dropping the row and saying that it is saved', async () => {
+    const saves: number[][] = [];
+    const page = await render(HealthProfilePage, {
+      ...api(),
+      save: (r: { allergies: { allergen: number }[] }) => {
+        saves.push(r.allergies.map((x) => x.allergen));
+        return Promise.resolve({ rowVersion: 4n, savedAt: new Date('2027-01-11T07:00:00Z') });
+      },
+    });
+    const last = (id: string) => [...page.el.querySelectorAll<HTMLElement>(`[data-e2e="${id}"]`)].at(-1)!;
+    await page.click('health.data.edit');
+    await page.click('health.form.add');
+    last('health.form.life').click();
+    await page.click('health.form.save');
+    expect(page.text('health.form.which')).toContain('Wähl aus, welche Allergie lebensbedrohlich ist.');
+    expect(saves).toEqual([]);
+    last('health.form.removeRow').click();
+    await page.settle();
+    expect(page.at('health.form.which')).toBeNull();
+    await page.click('health.form.save');
+    expect(saves).toHaveLength(1);
   });
 
   it('goes on after an answer only for the child it was about', async () => {
@@ -827,6 +851,65 @@ describe('Notfall ohne Verbindung', () => {
     answers[1](answer('neu'));
     await page.settle();
     expect(page.text('card.hint.text')).toBe('neu');
+  });
+
+  it('names the child she went on from: whose card was opened and who knows, or that nobody can tell', async () => {
+    const NORA = { ...LEO, id: 'nora', firstName: 'Nora' };
+    const calls: { key: string; id: string; done: (a: OpenEmergencyCardInEmergencyResponse) => void }[] = [];
+    const page = await render(
+      EmergencyPage,
+      {
+        atSchool: () => Promise.resolve([LEO, NORA]),
+        reconnect: () => undefined,
+        emergency: (key: string, id: string, stop: Observable<unknown>) =>
+          new Promise((done, reject) => {
+            calls.push({ key, id, done });
+            stop.subscribe(() => reject(new Error('taken back')));
+          }),
+      },
+      Role.ROLE_TEACHER,
+    );
+    const opened = (student: typeof LEO) =>
+      OpenEmergencyCardInEmergencyResponse.fromPartial({
+        card: { student },
+        schoolAdminsTold: true,
+        toldNames: ['Mirjam Keller'],
+      });
+    await page.type('emergency.search', 'keller');
+    const [leo, nora] = [0, 1].map((n) => () => {
+      (page.el.querySelectorAll('[data-e2e="emergency.student"]')[n] as HTMLElement).click();
+      return page.settle();
+    });
+    await leo();
+    await nora();
+    calls[0].done(opened(LEO));
+    await page.settle();
+    expect(page.text('emergency.also')).toBe(
+      'Auch die Karte von Leo Keller wurde geöffnet. Alle Schulleitungen und Mirjam Keller sind informiert, ohne Angabe zur Gesundheit.',
+    );
+    expect(page.at('emergency.also.open')).toBeNull();
+    calls[1].done(opened(NORA));
+    await page.settle();
+    expect(page.text('emergency.also')).toContain('Leo Keller');
+
+    // The connection breaks before the answer: nobody can tell, nothing is asked again by itself, and her tap is the same opening.
+    await page.click('emergency.another');
+    await page.type('emergency.search', 'keller');
+    await nora();
+    await leo();
+    page.connected.set(false);
+    await page.settle();
+    expect(page.all('emergency.also').at(-1)).toBe(
+      'Unklar, ob die Karte von Nora Keller geöffnet wurde. Die Eltern sind vielleicht informiert.',
+    );
+    page.connected.set(true);
+    await page.settle();
+    expect(calls.map((c) => c.id)).toEqual(['leo', 'nora', 'nora', 'leo']);
+    calls[3].done(opened(LEO));
+    await page.settle();
+    expect(calls).toHaveLength(4);
+    await page.click('emergency.also.open');
+    expect([calls[4].id, calls[4].key]).toEqual(['nora', calls[2].key]);
   });
 
   it('takes everything back when she leaves, also the child she tapped second', async () => {

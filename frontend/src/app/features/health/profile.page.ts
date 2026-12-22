@@ -94,6 +94,8 @@ export class HealthProfilePage {
   protected readonly stale = signal(false);
   /** Two rows name the same group: the server would refuse it. */
   protected readonly twice = signal(false);
+  /** A row says that an allergy is life-threatening, and not which one. */
+  protected readonly which = signal(false);
   protected readonly actionFailed = signal(false);
   /** The student was just asked for her consent. */
   protected readonly asked = signal(false);
@@ -296,6 +298,7 @@ export class HealthProfilePage {
     this.unsaved.set('');
     this.stale.set(false);
     this.twice.set(false);
+    this.which.set(false);
     this.actionFailed.set(false);
     this.asked.set(false);
   }
@@ -394,6 +397,7 @@ export class HealthProfilePage {
 
   protected set(change: Partial<Draft>): void {
     this.twice.set(false);
+    this.which.set(false);
     this.typed.set(true);
     // The same content sent again keeps its key; other content is another command.
     this.key = crypto.randomUUID();
@@ -435,6 +439,10 @@ export class HealthProfilePage {
     const d = this.draft();
     if (!d || this.busy()) return;
     this.clearNotes();
+    if (d.rows.some((r) => r.lifeThreatening && !r.allergen)) {
+      this.which.set(true);
+      return;
+    }
     const allergies = d.rows.filter((r) => r.allergen > 0);
     if (new Set(allergies.map((a) => a.allergen)).size !== allergies.length) {
       this.twice.set(true);

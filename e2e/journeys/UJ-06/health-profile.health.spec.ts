@@ -89,6 +89,14 @@ test.describe('UJ-06 health data', () => {
     await shot('UJ-06.E64', 'HealthProfile');
     await page.getByTestId('health.leave.stay').click();
     await expect(page.getByTestId('health.form.note')).toHaveValue('Neue Notiz');
+    // Life-threatening, and not which allergy: the form asks, and nothing is saved.
+    await page.getByTestId('health.form.add').click();
+    await page.getByTestId('health.form.life').last().check();
+    await page.getByTestId('health.form.save').click();
+    await expect(page.getByTestId('health.form.which')).toContainText(
+      'Wähl aus, welche Allergie lebensbedrohlich ist.',
+    );
+    await expect(page.getByTestId('health.saved')).toHaveText('');
     await page.getByTestId('health.back').click();
     await page.getByTestId('health.leave.drop').click();
     await expect(page.getByTestId('shell.start.title')).toBeVisible();

@@ -9,7 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { NavigationStart, Router, RouterLink } from '@angular/router';
-import { GrpcStatus } from 'nggorpc';
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Subject } from 'rxjs';
 import type {
   EmergencyCard,
@@ -79,10 +79,31 @@ export class EmergencyPage {
   protected readonly logged = computed(() => {
     const a = this.answer();
     const time = a?.card?.readAt ? zurichTime(a.card.readAt.toISOString()) : '';
-    const name = this.session.name();
-    const [told, call] = [a?.toldNames.join(', ') ?? '', a?.callNames.join(', ') ?? ''];
-    // The page never says that somebody was told who cannot read it, and names whom to call instead.
-    const informed = a?.schoolAdminsTold
+    const logged = this.i18n.t('health.emergency.logged', { name: this.session.name(), time });
+    return a ? `${logged} ${this.told(a)}` : logged;
+  });
+  /**
+   * The children she had tapped before she went on to another one: their families know about it, so she must too. Without an answer the
+   * connection broke first, and nobody here can tell whether the card was opened. The page never asks again by itself: if the first call was
+   * lost, that would open the card and tell the family now.
+   */
+  private readonly passed = signal<readonly { id: string; answer?: OpenEmergencyCardInEmergencyResponse }[]>([]);
+  protected readonly others = computed(() =>
+    this.passed()
+      .filter((p) => p.id !== this.shown())
+      .map(({ id, answer }) => {
+        const name = studentName(this.students()?.find((x) => x.id === id));
+        const text = answer
+          ? `${this.i18n.t('health.emergency.also', { name })} ${this.told(answer)}`
+          : this.i18n.t('health.emergency.unclear', { name });
+        return { id, text, unclear: !answer };
+      }),
+  );
+
+  /** Who was told of an opened card, and whom to call instead: the page never says that somebody was told who cannot read it. */
+  private told(a: OpenEmergencyCardInEmergencyResponse): string {
+    const [told, call] = [a.toldNames.join(', '), a.callNames.join(', ')];
+    const informed = a.schoolAdminsTold
       ? told
         ? this.i18n.t('health.emergency.told', { told })
         : this.i18n.t('health.emergency.toldAdmins')
@@ -90,14 +111,13 @@ export class EmergencyPage {
         ? this.i18n.t('health.emergency.toldFamily', { told })
         : this.i18n.t('health.emergency.toldNobody');
     return [
-      this.i18n.t('health.emergency.logged', { name, time }),
       informed,
       call ? this.i18n.t('health.emergency.callThem', { names: call }) : '',
       !call && !told ? this.i18n.t('health.emergency.callParents') : '',
     ]
       .filter(Boolean)
       .join(' ');
-  });
+  }
 
   constructor() {
     effect(() => {
@@ -218,9 +238,13 @@ export class EmergencyPage {
     try {
       const answer = await this.api.emergency(key, id, this.stop);
       // She went on to another child meanwhile: a late answer never brings this one back.
-      if (this.shown() === id) this.answer.set(answer);
+      const here = this.shown() === id;
+      if (here) this.answer.set(answer);
+      this.pass(id, here ? null : { id, answer });
     } catch (error) {
       if (this.shown() === id) this.fail(error);
+      // The server refused or failed: nothing was opened. Anything else may have reached it.
+      else if (!(error instanceof GrpcError) || error.code === GrpcStatus.UNAVAILABLE) this.pass(id, { id });
     } finally {
       this.busy.set(false);
     }
@@ -228,6 +252,11 @@ export class EmergencyPage {
     this.waiting = '';
     if (next) await this.choose(next);
     else if (this.again && this.shown() === id && this.answer()) await this.open(id, key);
+  }
+
+  /** Keeps what became of a child she went on from, or forgets it. */
+  private pass(id: string, what: { id: string; answer?: OpenEmergencyCardInEmergencyResponse } | null): void {
+    this.passed.update((list) => [...list.filter((p) => p.id !== id), ...(what ? [what] : [])]);
   }
 
   /** Only a refusal takes a card away that is open: what she reads stays when a refresh fails. */

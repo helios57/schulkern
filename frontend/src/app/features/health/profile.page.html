@@ -182,6 +182,9 @@
                 >
               </div>
             }
+            @if (which()) {
+              <p class="sk-error sk-m0" role="alert" data-e2e="health.form.which">{{ i18n.t('health.form.which') }}</p>
+            }
             @if (twice()) {
               <p class="sk-error sk-m0" role="alert" data-e2e="health.form.twice">{{ i18n.t('health.form.twice') }}</p>
             }

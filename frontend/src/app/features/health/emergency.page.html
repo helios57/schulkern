@@ -32,6 +32,18 @@
     <div class="sk-row sk-row--info sk-hp-info" role="status">
       <sk-icon name="check" /><span class="sk-grow sk-min0" data-e2e="emergency.logged">{{ logged() }}</span>
     </div>
+    <div role="status">
+      @for (o of others(); track o.id) {
+        <div class="sk-row sk-row--info sk-hp-info">
+          <span class="sk-grow sk-min0" data-e2e="emergency.also">{{ o.text }}</span>
+          @if (o.unclear) {
+            <button skButton (click)="tap(o.id)" data-e2e="emergency.also.open">
+              {{ i18n.t('health.card.open') }}
+            </button>
+          }
+        </div>
+      }
+    </div>
   </div>
 } @else {
   <header class="sk-pagehead">
@@ -52,6 +64,18 @@
     <a skButton variant="danger" class="sk-hp-big" [href]="`tel:${ambulance}`" data-e2e="emergency.ambulance"
       ><sk-icon name="phone" />{{ i18n.t('health.emergency.call', { number: ambulance }) }}</a
     >
+    <div role="status">
+      @for (o of others(); track o.id) {
+        <div class="sk-row sk-row--info sk-hp-info">
+          <span class="sk-grow sk-min0" data-e2e="emergency.also">{{ o.text }}</span>
+          @if (o.unclear) {
+            <button skButton (click)="tap(o.id)" data-e2e="emergency.also.open">
+              {{ i18n.t('health.card.open') }}
+            </button>
+          }
+        </div>
+      }
+    </div>
     @if (off()) {
       <p class="sk-card sk-empty" role="alert" data-e2e="emergency.off">{{ i18n.t('health.emergency.off') }}</p>
     } @else {

@@ -19,12 +19,12 @@ import (
 const RetentionYears = 1
 
 // Retention deletes the health data of the students whose last enrolment ended more than a year ago: the sealed fields, the allergies, the safety
-// flags and the consents. It is the feature's maintenance hook and runs every night, whether the feature is on or off. One student is one transaction, so
+// flags and the consents. An enrolment without an end counts as going on. It is the feature's maintenance hook and runs every night, whether the feature is on or off. One student is one transaction, so
 // a run that is interrupted goes on the next night.
 func Retention(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 	rows, err := pool.Query(ctx, `
 		SELECT s.student_id::text FROM students s
-		WHERE (SELECT max(upper(e.active_period)) FROM student_enrollments e WHERE e.student_id = s.student_id) <= $1::date
+		WHERE (SELECT max(coalesce(upper(e.active_period), 'infinity')) FROM student_enrollments e WHERE e.student_id = s.student_id) <= $1::date
 		  AND (EXISTS (SELECT 1 FROM student_health_profiles h WHERE h.student_id = s.student_id) OR EXISTS (SELECT 1 FROM student_diet_tags d WHERE d.student_id = s.student_id)
 		       OR EXISTS (SELECT 1 FROM vital_interest_flags f WHERE f.student_id = s.student_id) OR EXISTS (SELECT 1 FROM consents k WHERE k.student_id = s.student_id AND k.purpose = 'HEALTH'))
 		ORDER BY s.student_id`, duty.DayOf(now).AddDate(-RetentionYears, 0, 0).Format(time.DateOnly))

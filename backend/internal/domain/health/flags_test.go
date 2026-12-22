@@ -134,9 +134,11 @@ func TestRetention(t *testing.T) {
 		return s.text(`SELECT concat_ws(' ', (SELECT count(*) FROM student_health_profiles WHERE student_id = $1::uuid), (SELECT count(*) FROM student_diet_tags WHERE student_id = $1::uuid),
 			(SELECT count(*) FROM vital_interest_flags WHERE student_id = $1::uuid), (SELECT count(*) FROM consents WHERE student_id = $1::uuid))`, id)
 	}
-	// Leo leaves with the end of 2026-12-31; Nora stays.
+	// Leo leaves with the end of 2026-12-31. Nora left once and is back without an end: that enrolment counts, not the one that ended.
 	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2027-01-01') WHERE student_id = $1::uuid`, s.leo)
-	s.exec(`UPDATE student_enrollments SET active_period = daterange(lower(active_period), '2029-07-01') WHERE student_id = $1::uuid`, s.nora)
+	s.exec(`DELETE FROM student_enrollments WHERE student_id = $1::uuid AND NOT active_period @> DATE '2027-01-11'`, s.nora)
+	s.exec(`UPDATE student_enrollments SET active_period = daterange('2025-08-01', '2026-07-01') WHERE student_id = $1::uuid`, s.nora)
+	s.exec(`INSERT INTO student_enrollments (student_id, class_id, grade, active_period) SELECT student_id, class_id, grade, daterange('2026-08-01', NULL) FROM student_enrollments WHERE student_id = $1::uuid`, s.nora)
 	run := func(at time.Time) {
 		t.Helper()
 		if err := health.Feature().Maintain(ctx, s.pool, at); err != nil {
