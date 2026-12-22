@@ -843,7 +843,6 @@ UJ-03.S7	6	6C	6C.8	playwright
 UJ-03.E10	6	6C	6C.8	playwright
 UJ-03.S45	6	6C	6C.8	playwright
 UJ-03.S48	6	6C	6C.8	playwright
-UJ-06.S29	6	6C	6C.8	playwright
 UJ-07.S2	6	6C	6C.9	playwright
 UJ-07.E2	6	6C	6C.9	playwright
 UJ-07.E4	6	6C	6C.9	playwright
@@ -900,6 +899,7 @@ UJ-09.S12	7	7A	7A.10	playwright
 UJ-09.S33	7	7A	7A.10	playwright
 UJ-09.S44	7	7A	7A.10	playwright
 UJ-06.S28	7	7A	7A.10	playwright
+UJ-06.S29	7	7A	7A.10	playwright
 UJ-06.E31	7	7A	7A.10	playwright
 UJ-09.S41	7	7A	7A.11	playwright
 UJ-09.S47	7	7A	7A.11	playwright

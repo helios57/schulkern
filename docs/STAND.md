@@ -46,6 +46,13 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 - **Ein bestätigter Plan ist verbindlich:** Die Schüler:in kann ihn nicht mehr selbst ändern. Wer etwas ändern möchte, spricht mit dem Coach. Der Coach kann den Plan zurückschicken oder für die Schüler:in ändern.
 - Nach Anmeldeschluss wird das Entfernen eines Moduls zur Anfrage an den Coach, solange der Plan nicht bestätigt ist. Sagt eine Lehrperson ein Angebot mit Eingeschriebenen ab, entscheidet die Schulleitung unter *Anfragen*.
 
+### Epochen: Abschlüsse, Rückmeldungen und Reflexion
+
+- **Abschlussblatt:** Lehrpersonen tragen für alle Teilnehmenden den Abschluss und die Bewertung der Lernziele ein, auch mit eigenen Lernzielen für ein Kind. Wer noch etwas offen hat, wird erinnert; ist alles eingetragen, bekommen Kind und Coach eine Mitteilung, und der Coach informiert die Eltern.
+- **Rückmeldung statt Abschlussblatt:** Die Schule stellt das pro Stufe ein. Die Rückmeldung hat einen allgemeinen Teil und persönliche Sätze; der Coach und die Lehrpersonen lesen sie, die Familie nicht.
+- **Jahreszusammenfassung:** Am Ende des Jahres fasst die Lehrperson ihre Rückmeldungen pro Angebot zusammen, und der Coach kann den Text anpassen.
+- **Selbstreflexion** pro Woche und pro Epoche mit den Fragen der Schule, Zeiterfassung für eigene Module und persönliche Ziele.
+
 ### Epochen: Listen, Kalender und Ausdrucke
 
 - Teilnehmerlisten, Einschreibungen und Pläne als Datei (CSV) herunterladen; die Teilnehmerliste auch als PDF.
@@ -67,11 +74,10 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 
 In dieser Reihenfolge:
 
-1. **Abschlüsse und Reflexion:** Abschlussblätter mit zweitem Versuch, Bewertung der Lernziele, Selbstreflexion, Wochenrückblick, Zeiterfassung und persönliche Ziele.
-2. **Berichte und Statistiken:** Epochenbericht, Jahresbericht, Statistiken für Coaches und Schulleitung, Gruppenübersicht zum Drucken.
-3. **Umfragen:** Umfragen erstellen, anonym beantworten, Ergebnisse nach Abschluss ansehen. Sie brauchen die Serienbriefe; beide sind nicht dringend und folgen später.
+1. **Berichte und Statistiken:** Epochenbericht, Jahresbericht, Statistiken für Coaches und Schulleitung, Gruppenübersicht zum Drucken.
+2. **Umfragen:** Umfragen erstellen, anonym beantworten, Ergebnisse nach Abschluss ansehen. Sie brauchen die Serienbriefe; beide sind nicht dringend und folgen später.
 
-Mit den Schritten 1 und 2 ist die erste Testversion mit den Epochen vollständig; danach kommen Schulgeld und Mittagessen.
+Mit Schritt 1 ist die erste Testversion mit den Epochen vollständig; danach kommen Schulgeld und Mittagessen.
 
 ### Weitere Funktionen der Grundlagen
 

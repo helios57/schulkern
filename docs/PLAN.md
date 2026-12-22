@@ -6,7 +6,7 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 
 | | |
 | :--- | :--- |
-| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; in milestone 1D the slices under *Finished slices* are built, and the other slices of 1D wait until the owner releases them (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»; 2026-12-12, question 5: neither is a priority, so Phase 3 follows 2G); milestones 2A to 2E are built (2D: [#3](https://github.com/helios57/schulkern/issues/3), 2E: [#82](https://github.com/helios57/schulkern/issues/82)), one slice at a time ([§1a](#1a-lanes-and-merges)); 2F and 2G follow in the order of the board; 2H needs slice 1D.4 (its notices go out as letters) and waits with the rest of milestone 1D. Phase 0 is accepted and released as `v0.1.9`. |
+| **Phase** | 1 and 2, in progress: milestones 1A, 1B and 1C are built and on `main`; in milestone 1D the slices under *Finished slices* are built, and the other slices of 1D wait until the owner releases them (owner, 2026-12-09: «lass 1D bis auf weiteres bleiben (niedere prio)»; 2026-12-12, question 5: neither is a priority, so Phase 3 follows 2G); milestones 2A to 2F and 5A are built (2D: [#3](https://github.com/helios57/schulkern/issues/3), 2E: [#82](https://github.com/helios57/schulkern/issues/82), 2F: [#146](https://github.com/helios57/schulkern/issues/146)), one slice at a time ([§1a](#1a-lanes-and-merges)); 2G follows in the order of the board; 2H needs slice 1D.4 (its notices go out as letters) and waits with the rest of milestone 1D. Phase 0 is accepted and released as `v0.1.9`. |
 | **Milestone** | 1D, 2F |
 | **Accepted build** | `v0.1.9` (`914af62`, milestone 0) |
 | **Finished slices** | K1–K10, 1A.1–1A.10, 1B.1–1B.3, 1C.1–1C.4, 1D.1, 1D.15, 1D.16, 1D.17, 1D.18, 1D.19, 1D.20, 1D.21, 1D.22, 1D.23, 1D.24, 1D.25, 2A.1, 2A.2, 2A.3, 2A.4, 2A.5, 2A.6, 2A.7, 2A.8, 2A.9, 2A.10, 2A.11, 2A.12, 2B.1, 2B.2, 2B.3, 2B.4, 2B.5, 2B.6, 2B.7, 2B.8, 2B.9, 2C.1, 2C.2, 2C.3, 2C.4, 2C.5, 2C.9, 2C.10, 2D.1, 2D.2, 2D.3, 2D.4, 2D.5, 2D.6, 2D.7, 2D.8, 2D.9, 2D.10, 2D.11, 2D.12, 2D.13, 2D.15, 2D.16, 2D.17, 2D.18, 2D.19, 2D.20, 2D.21, 2D.22, 2D.23, 2D.24, 2D.25, 2D.26, 2E.1, 2E.2, 2E.3, 2E.4, 2E.5, 2E.5a, 2E.6, 2E.7, 2E.8, 2E.9, 2E.10, 2F.1, 2F.2, 2F.3, 2F.4, 2F.5, 2F.6, 2F.7, 2F.8, 2F.9, 2F.9a, 2F.9b, 2F.9c, 2F.9d, 2F.9e, 2F.9f, 2F.9g, 2F.9h, 2F.9i, 2F.10, 2F.11, 2F.12, 2F.13, 2F.14, 2F.15, 2F.16, 2F.17, 2F.18, 2F.19, 2F.20, 2F.21, 5A.1, 5A.2, 5A.3, 5A.4 |
@@ -39,8 +39,8 @@ Update this section in every push ([AGENTS §9](../AGENTS.md) *Docs first*, [CLA
 | 3 | `finance` and `meals`: tuition with split debtors, QR-bills, camt reconciliation, Banana CSV, dunning, credit notes, the childcare cost certificate; meal subscriptions billed in advance per weekday and period, single-day changes, cutoff, credits only as *Kulanz*, menu, staff and guest meals at their own price, kitchen view on a paired tablet; billable meals through core `billable_lines` to `finance` or the `BillingSink` CSV | UJ-05 (all except S10, E9, E13); UJ-03.S5, S9, S11–S16, S40, E11–E14, E16, E17, E40; UJ-11.S6, E6, E26, E27 | `FIN-*`; `OPS-003`–`005`, `-013`, `-014`, `-018`; `GOV-020`; `SYS-005`, `-006` |
 | 4 | `payroll` ([ADR-28](DECISIONS.md)): rates per year, pay profiles, monthly run with approval, payslip PDFs, salary payments as `pain.001`, correction runs, withholding tax list, salary certificates, AHV annual list | UJ-18 (all) | `PAY-*`; `SEC-005` (IBAN, AHV number); `SYS-009` |
 | 5 | School theme studio; `schedules`; passkeys, account self-service; scheduled roster fetch | UJ-01.E11; UJ-02.S1, S4, S13, S14, S30, E1, E2, E5, E14, E19, E30–E32; UJ-11.S3–S5, S7, S15, S18, S40, S41, E1, E2, E4, E5, E7, E8, E16, E17, E40, E41; UJ-17.S21, S44, E9, E22 | `ACAD-002`–`005`, `-013`; `GOV-012` (recovery), `-013`, `-022` |
-| 6 | `health`, `learning`, `absences`, `bus`, `care` (the absence cascade reaches `meals` from Phase 3) | UJ-06.S1, S20, S21, S26, S27, S29, S30, E1, E2, E5, E7, E20, E21, E26, E28, E30; UJ-04.E6; UJ-02.S6, S17, S18, S31, S32, E8, E16–E18, E33, E34; UJ-17.E35; UJ-03 (all except S5, S9, S11–S16, S40, E11–E14, E16, E17, E40, E45, E46); UJ-07.S2, E2, E4; UJ-12.S5, E4 | `GOV-003`, `-004`; `ACAD-014`–`016`; `CUST-OPS-*` (the meal rows from Phase 3; paid care joins the childcare certificate `FIN-016`); `SEC-005`–`007`, `-013`; `TECH-OPS-007` |
-| 7 | `safety` | UJ-09 (all); UJ-19.E21; UJ-03.E45, E46; UJ-06.S28, E31, E32 | `SAFE-*`, `RPC-010` |
+| 6 | `health`, `learning`, `absences`, `bus`, `care` (the absence cascade reaches `meals` from Phase 3) | UJ-06.S1, S20, S21, S26, S27, S30, E1, E2, E5, E7, E20, E21, E26, E28, E30; UJ-04.E6; UJ-02.S6, S17, S18, S31, S32, E8, E16–E18, E33, E34; UJ-17.E35; UJ-03 (all except S5, S9, S11–S16, S40, E11–E14, E16, E17, E40, E45, E46); UJ-07.S2, E2, E4; UJ-12.S5, E4 | `GOV-003`, `-004`; `ACAD-014`–`016`; `CUST-OPS-*` (the meal rows from Phase 3; paid care joins the childcare certificate `FIN-016`); `SEC-005`–`007`, `-013`; `TECH-OPS-007` |
+| 7 | `safety` | UJ-09 (all); UJ-19.E21; UJ-03.E45, E46; UJ-06.S28, S29, E31, E32 | `SAFE-*`, `RPC-010` |
 | 8 | `comm` | UJ-04 (all except E6, E7) | `COMM-*`, `RPC-009` |
 | 9 | `admissions`, family changes, withdrawal | UJ-08 (all); UJ-10.S1–S4, S30, E1–E3, E5, E7, E8; UJ-05.E13; UJ-19.E22 | `ADM-001`–`010`; `GOV-010`, `-011` |
 | 10 | Privacy rights, retention, `m365` | UJ-06.S2–S5, S40–S42, E4, E6, E8, E9, E27; UJ-10.S5, E4 | `GOV-002`, `-005`–`-008`, `-014`, `-016`–`-019`; `DB-008` |
@@ -585,7 +585,7 @@ Milestone issue: [#222](https://github.com/helios57/schulkern/issues/222) (its s
 
 ## 6b. Phases 4–11 (307 Steps)
 
-The slices of the later phases, in the owner's order. What a phase delivers and its exit are in [§9](#9-later-phases); its features run alone (`alone-<feature>`) and together (`all`). The boards are drawn ([design/README §6](../design/README.md)). None of these milestones is being built: the step gate reads their rows and asks for no test until a milestone stands under *Milestone* in Status or a slice under *Finished slices*.
+The slices of the later phases, in the owner's order. What a phase delivers and its exit are in [§9](#9-later-phases); its features run alone (`alone-<feature>`) and together (`all`). The boards are drawn ([design/README §6](../design/README.md)). 5A is built; none of the others is being built: the step gate reads their rows and asks for no test until a milestone stands under *Milestone* in Status or a slice under *Finished slices*.
 
 ### Milestone 4A: Payroll: Rates, Profiles, Monthly Run, Payslips, Payment (23 Steps)
 
@@ -668,7 +668,7 @@ Milestone issue: [#229](https://github.com/helios57/schulkern/issues/229) (its s
 | **6B.2** Year report with the teachers' comments | Story, acceptance criteria, tests and definition of done: [#256](https://github.com/helios57/schulkern/issues/256) | `UJ-02.S17`, `E17`, `E18` | — | — | — | 6B.1, 2C.1, 2C.4 |
 | **6B.3** Year report with year summaries; `learning` alone | Story, acceptance criteria, tests and definition of done: [#260](https://github.com/helios57/schulkern/issues/260) | `UJ-02.S18`, `E16` | — | — | — | 6B.2, 2F.12, 2F.13 |
 
-### Milestone 6C: Absences, Bus, Care, Substitutes (49 Steps)
+### Milestone 6C: Absences, Bus, Care, Substitutes (48 Steps)
 
 Milestone issue: [#230](https://github.com/helios57/schulkern/issues/230) (its slices as sub-issues in the order of the board).
 
@@ -682,13 +682,13 @@ Milestone issue: [#230](https://github.com/helios57/schulkern/issues/230) (its s
 | **6C.5** Care: booking, waitlist, moving up, holiday care, settings | Story, acceptance criteria, tests and definition of done: [#279](https://github.com/helios57/schulkern/issues/279) | `UJ-03.S8`, `S10`, `E9`, `S32`, `E30` | — | — | — | 6C.0, 6C.1 |
 | **6C.6** Care: check-out with the pickup list | Story, acceptance criteria, tests and definition of done: [#282](https://github.com/helios57/schulkern/issues/282) | `UJ-03.S4`, `E3`, `S30`, `E38`, `E39`, `S47` | — | — | — | 6C.5, 6C.11 |
 | **6C.7** Absence with its cascade to every feature | Story, acceptance criteria, tests and definition of done: [#286](https://github.com/helios57/schulkern/issues/286) | `UJ-03.S1`, `E2`, `E1` | — | — | — | 6C.4, 6C.6, 6C.2 |
-| **6C.8** Printouts for an emergency | Story, acceptance criteria, tests and definition of done: [#289](https://github.com/helios57/schulkern/issues/289) | `UJ-03.S7`, `E10`, `S45`, `S48`, `UJ-06.S29` | — | — | — | 6C.7, 6A.1, 6C.12, 6C.13 |
+| **6C.8** Printouts for an emergency | Story, acceptance criteria, tests and definition of done: [#289](https://github.com/helios57/schulkern/issues/289) | `UJ-03.S7`, `E10`, `S45`, `S48` | — | — | — | 6C.7, 6A.1, 6C.12, 6C.13 |
 | **6C.9** Substitute during illness, ends by itself | Story, acceptance criteria, tests and definition of done: [#293](https://github.com/helios57/schulkern/issues/293) | `UJ-07.S2`, `E2`, `E4` | — | — | — | 6C.3, 6A.1, 3B.1 |
 | **6C.11** Web Push for urgent alerts | Story issue follows with the release of the slice; until then this row and its journeys | `UJ-03.S46`, `UJ-04.E6` (`go`) | — | — | — | 6C.12, 1A.3, 1A.9 |
 | **6C.12** The trip home goes wrong | Story issue follows with the release of the slice; until then this row and its journeys | `UJ-03.S37`, `S38`, `E36`, `E37`, `E47`, `E48` | — | — | — | 6C.4 |
 | **6C.13** Allergy and *Notfall* in care, at school and at lunch | Story issue follows with the release of the slice; until then this row and its journeys | `UJ-06.S26`, `S30`, `E26`, `E28`, `E30` | — | — | — | 6A.1, 6C.6 |
 
-### Milestone 7A: Safety: Roll Call, Missing Children, Pickup, Emergencies (64 Steps)
+### Milestone 7A: Safety: Roll Call, Missing Children, Pickup, Emergencies (65 Steps)
 
 Milestone issue: [#231](https://github.com/helios57/schulkern/issues/231) (its slices as sub-issues in the order of the board). 7A.5 waits for milestone 1D (its step `UJ-19.E21` needs the serial letters).
 
@@ -703,10 +703,10 @@ Milestone issue: [#231](https://github.com/helios57/schulkern/issues/231) (its s
 | **7A.7** Evacuation drill, counting offline | Story, acceptance criteria, tests and definition of done: [#313](https://github.com/helios57/schulkern/issues/313) | `UJ-09.S6`, `S42`, `S51`, `E43`, `E49`, `E53` | — | — | — | 7A.1, 6C.3, 6C.5, 7A.11 |
 | **7A.8** Accident report | Story, acceptance criteria, tests and definition of done: [#315](https://github.com/helios57/schulkern/issues/315) | `UJ-09.S7`, `E6` | — | — | — | 7A.1, 6C.9 |
 | **7A.9** Excursion mode with an offline list | Story, acceptance criteria, tests and definition of done: [#317](https://github.com/helios57/schulkern/issues/317) | `UJ-09.S9`, `E46`, `S55` | — | — | — | 7A.7, 6A.1 |
-| **7A.10** Medication | Story, acceptance criteria, tests and definition of done: [#318](https://github.com/helios57/schulkern/issues/318) | `UJ-09.S12`, `S33`, `S44`, `UJ-06.S28`, `E31` | — | — | — | 7A.1, 6A.1, 6C.13 |
+| **7A.10** Medication | Story, acceptance criteria, tests and definition of done: [#318](https://github.com/helios57/schulkern/issues/318) | `UJ-09.S12`, `S33`, `S44`, `UJ-06.S28`, `S29`, `E31` | — | — | — | 7A.1, 3A.5, 6A.1, 6C.13 |
 | **7A.11** Nobody reached, nobody takes the case | Story issue follows with the release of the slice; until then this row and its journeys | `UJ-09.S41`, `S47`, `S52`, `S54`, `E41`, `E45` | — | — | — | 7A.1 |
 | **7A.12** The pickup restriction everywhere | Story issue follows with the release of the slice; until then this row and its journeys | `UJ-03.E45`, `E46`, `UJ-09.E47`, `E51`, `E56`, `UJ-06.E32` | — | — | — | 7A.4, 7A.5, 6C.2, 6C.8, 6C.12, 6A.1 |
-| **7A.13** The parents call, a child not collected at noon, a stranger | Story issue follows with the release of the slice; until then this row and its journeys | `UJ-09.S45`, `S46`, `E48`, `E52`, `E54`, `E55` | — | — | — | 7A.1, 7A.2, 7A.7 |
+| **7A.13** The parents call, a child not collected at noon, a stranger | Story issue follows with the release of the slice; until then this row and its journeys | `UJ-09.S45`, `S46`, `E48`, `E52`, `E54`, `E55` | — | — | — | 6C.12, 7A.1, 7A.2, 7A.7 |
 | **7A.14** The overdue dose | Story issue follows with the release of the slice; until then this row and its journeys | `UJ-09.S43`, `S48`, `S53`, `E44`, `E50` | — | — | — | 7A.10 |
 
 ### Milestone 8A: Communication: Announcements, Messages, Conferences, Calendar, Consents (25 Steps)
@@ -999,7 +999,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E2`, 
 | 6C.5 | UJ-03.S8, UJ-03.S10, UJ-03.E9, UJ-03.S32, UJ-03.E30 |
 | 6C.6 | UJ-03.S4, UJ-03.E3, UJ-03.S30, UJ-03.E38, UJ-03.E39, UJ-03.S47 |
 | 6C.7 | UJ-03.S1, UJ-03.E2, UJ-03.E1 |
-| 6C.8 | UJ-03.S7, UJ-03.E10, UJ-03.S45, UJ-03.S48, UJ-06.S29 |
+| 6C.8 | UJ-03.S7, UJ-03.E10, UJ-03.S45, UJ-03.S48 |
 | 6C.9 | UJ-07.S2, UJ-07.E2, UJ-07.E4 |
 | 6C.11 | UJ-03.S46, UJ-04.E6 |
 | 6C.12 | UJ-03.S37, UJ-03.S38, UJ-03.E36, UJ-03.E37, UJ-03.E47, UJ-03.E48 |
@@ -1013,7 +1013,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E2`, 
 | 7A.7 | UJ-09.S6, UJ-09.S42, UJ-09.S51, UJ-09.E43, UJ-09.E49, UJ-09.E53 |
 | 7A.8 | UJ-09.S7, UJ-09.E6 |
 | 7A.9 | UJ-09.S9, UJ-09.E46, UJ-09.S55 |
-| 7A.10 | UJ-09.S12, UJ-09.S33, UJ-09.S44, UJ-06.S28, UJ-06.E31 |
+| 7A.10 | UJ-09.S12, UJ-09.S33, UJ-09.S44, UJ-06.S28, UJ-06.S29, UJ-06.E31 |
 | 7A.11 | UJ-09.S41, UJ-09.S47, UJ-09.S52, UJ-09.S54, UJ-09.E41, UJ-09.E45 |
 | 7A.12 | UJ-03.E45, UJ-03.E46, UJ-09.E47, UJ-09.E51, UJ-09.E56, UJ-06.E32 |
 | 7A.13 | UJ-09.S45, UJ-09.S46, UJ-09.E48, UJ-09.E52, UJ-09.E54, UJ-09.E55 |
