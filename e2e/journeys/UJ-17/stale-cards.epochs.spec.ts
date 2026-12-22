@@ -107,6 +107,7 @@ test.describe('UJ-17 two admins on one card of the epochs settings', () => {
     await expect(failed).toHaveCount(0);
     await expect(from).toHaveCount(1);
     await expect(from).toHaveValue('20');
+    await expect(from).toBeFocused();
     await from.fill('19');
     await card.getByTestId('settings.bands.save').click();
     await expect(card.getByTestId('settings.bands.saved')).toHaveText('Gespeichert um 08:00');

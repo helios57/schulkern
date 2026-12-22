@@ -633,7 +633,7 @@ func TestSaveClass_waitsForAMoveOfItsStudents(t *testing.T) {
 			return
 		}
 		defer func() { _ = tx.Rollback(bg) }()
-		saved, err := people.SaveClass(bg, tx, now, day, actor, people.ClassSave{ID: class, Name: name, TeacherID: other}, notify.NewBatch(karin, now))
+		saved, err := people.SaveClass(bg, tx, now, day, actor, people.ClassSave{ID: class, ClassFields: people.ClassFields{Name: name, TeacherID: other}}, notify.NewBatch(karin, now))
 		if err == nil {
 			err = tx.Commit(bg)
 		}
@@ -671,7 +671,7 @@ func TestLockCoachOf_waitsForAChangeOfTheClassTeacher(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = first.Rollback(bg) }()
-	if _, err := people.SaveClass(bg, first, now, day, actor, people.ClassSave{ID: class, Name: name, TeacherID: other}, notify.NewBatch(karin, now)); err != nil {
+	if _, err := people.SaveClass(bg, first, now, day, actor, people.ClassSave{ID: class, ClassFields: people.ClassFields{Name: name, TeacherID: other}}, notify.NewBatch(karin, now)); err != nil {
 		t.Fatal(err)
 	}
 	type result struct {

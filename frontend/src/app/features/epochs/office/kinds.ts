@@ -183,6 +183,23 @@ export function toSave(
   return out;
 }
 
+/**
+ * What a save says it was opened with: the changed Arten as they were, and for a kind that had none its built-in row (no ID),
+ * so two admins who name or colour the same one collide too (issue 364).
+ */
+export function openedOf(
+  send: readonly Pick<OfferingType, 'id' | 'kind'>[],
+  saved: readonly OfferingType[],
+  gridId: string,
+): OfferingType[] {
+  const had = new Set(saved.map((t) => t.kind));
+  const builtin = new Set(send.filter((t) => t.id === '' && !had.has(t.kind)).map((t) => t.kind));
+  return [
+    ...saved.filter((t) => send.some((s) => s.id === t.id)),
+    ...[...builtin].map((kind) => ({ id: '', gridId, label: '', kind, colour: 0, uses: 0 })),
+  ];
+}
+
 /** True when the draft differs from the saved list. */
 export function isDirty(
   rows: readonly KindRow[],

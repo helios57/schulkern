@@ -65,6 +65,8 @@ describe('a card of the settings that somebody else saved meanwhile', () => {
       text: (id: string) => at(id)?.textContent?.trim() ?? '',
       typed: (id: string) => (at(id) as HTMLInputElement | null)?.value,
       click: async (id: string) => {
+        // As a real click: the focus goes to the button first.
+        at(id)!.focus();
         at(id)!.click();
         await settle();
       },
@@ -93,9 +95,21 @@ describe('a card of the settings that somebody else saved meanwhile', () => {
     await page.click('kinds.error.reload');
     expect(page.at('kinds.error')).toBeNull();
     expect(page.typed('kinds.row.label')).toBe('Auftakt');
+    // The button is gone: the focus is in the first field of the new state.
+    expect(document.activeElement).toBe(page.at('kinds.row.label'));
     await page.type('kinds.row.label', 'Impuls');
     await page.click('kinds.save');
     expect((page.sent[2] as SaveOfferingTypesRequest).opened.map((o) => o.label)).toEqual(['Auftakt']);
+  });
+
+  it('sends a built-in row as the kind that had no Art', async () => {
+    const state = { now: { types: [] } as unknown, stale: true };
+    const page = await render(KindsPanel, 'ListOfferingTypes', 'SaveOfferingTypes', state);
+    await page.type('kinds.row.label', 'Input');
+    await page.click('kinds.save');
+    expect(page.text('kinds.error')).toContain('Die Eingaben stehen noch da.');
+    const { opened } = page.sent[0] as SaveOfferingTypesRequest;
+    expect(opened.map((o) => [o.id, o.kind])).toEqual([['', ModuleKind.MODULE_KIND_GUIDED]]);
   });
 
   it('keeps the typed grades that also see a grid', async () => {
@@ -158,6 +172,7 @@ describe('a card of the settings that somebody else saved meanwhile', () => {
     await page.click('settings.bands.failed.reload');
     expect(page.at('settings.bands.failed')).toBeNull();
     expect(page.typed('settings.bands.from')).toBe('20');
+    expect(document.activeElement).toBe(page.at('settings.bands.from'));
     await page.type('settings.bands.from', '18');
     await page.click('settings.bands.save');
     expect(from(page.sent[2])).toBe(200);

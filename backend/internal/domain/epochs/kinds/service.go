@@ -144,9 +144,22 @@ func told(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, gr
 	})
 }
 
-// sameArt reports whether two Arten show the same: label and colour, all a save can change of a stored one.
+// sameArt reports whether two Arten show the same: label and colour, all a save can change of a stored one. What a save
+// changes and what a form was opened with are both judged here.
 func sameArt(a, b *epochsv1.OfferingType) bool {
 	return a.GetLabel() == strings.TrimSpace(b.GetLabel()) && a.GetColour() == b.GetColour()
+}
+
+// movedOn reports whether somebody else changed an Art since the form was opened with it: it is gone, or shows something else
+// than then and than this save wants. One without an id is the built-in row of a kind: the kind had no Art of its own.
+func movedOn(opened *epochsv1.OfferingType, before, items []*epochsv1.OfferingType) bool {
+	if opened.GetId() == "" {
+		return slices.ContainsFunc(before, func(t *epochsv1.OfferingType) bool { return t.Kind == opened.GetKind() })
+	}
+	return !slices.ContainsFunc(before, func(t *epochsv1.OfferingType) bool {
+		return t.Id == opened.GetId() && (sameArt(t, opened) ||
+			slices.ContainsFunc(items, func(i *epochsv1.OfferingType) bool { return i.GetId() == t.Id && sameArt(t, i) }))
+	})
 }
 
 // SaveOfferingTypes adds the Arten without an id after the others of the grid and changes label and colour of those
@@ -220,8 +233,7 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 			}
 		}
 		for _, o := range req.GetOpened() {
-			now := byID[o.GetId()]
-			if now == nil || !sameArt(now, o) && !slices.ContainsFunc(items, func(t *epochsv1.OfferingType) bool { return t.GetId() == now.Id && sameArt(now, t) }) {
+			if movedOn(o, before, items) {
 				return catalog.ErrStale
 			}
 		}
@@ -257,7 +269,7 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 			if label != "" {
 				final[low] = old.Id
 			}
-			if old.Label == label && old.Colour == t.GetColour() {
+			if sameArt(old, t) {
 				continue
 			}
 			writes = append(writes, write{id: old.Id, label: label, was: old.Label, colour: t.GetColour(), kind: modules.Kinds[old.Kind]})

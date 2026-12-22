@@ -53,19 +53,31 @@ func (e *NoCoachError) Error() string { return "people: students would have no c
 // ClassSave is what the school admin enters for a class.
 type ClassSave struct {
 	// ID is the class; "" creates one.
-	ID   string
+	ID string
+	ClassFields
+	// ConfirmNoCoach accepts that students are left without a coach.
+	ConfirmNoCoach bool
+	// Opened is the class as the form was opened with it; nil is not compared.
+	Opened *ClassFields
+}
+
+// ClassFields is all a form can change of a class. A save, the stored row and the state a form was opened with share it, so a
+// field added here is compared with the opened state without another line.
+type ClassFields struct {
 	Name string
 	// SiteID "" leaves the site as it is (a new class is at the first site).
 	SiteID    string
 	TeacherID string
-	// ConfirmNoCoach accepts that students are left without a coach.
-	ConfirmNoCoach bool
-	// Opened is the class as the form was opened with it; nil is not compared.
-	Opened *ClassOpened
 }
 
-// ClassOpened is what a form can change of a class, as it was when the form was opened.
-type ClassOpened struct{ Name, SiteID, TeacherID string }
+// classFields reads the fields of a request or of the class it was opened with.
+func classFields(m interface {
+	GetName() string
+	GetSiteId() string
+	GetClassTeacherId() string
+}) ClassFields {
+	return ClassFields{Name: m.GetName(), SiteID: m.GetSiteId(), TeacherID: m.GetClassTeacherId()}
+}
 
 // ClassSaved is what a save changed, for the live pages and the follow-up of the service.
 type ClassSaved struct {
@@ -80,10 +92,10 @@ type ClassSaved struct {
 }
 
 type classRow struct {
-	name, teacher, teacherName string
-	site                       string // the effective site ("" without one)
-	fromImport                 bool
-	archived                   bool
+	ClassFields // the effective site ("" without one)
+	teacherName string
+	fromImport  bool
+	archived    bool
 }
 
 // SaveClass creates or changes a class of the school year: one audit row per changed field, the notices of
@@ -130,7 +142,7 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 		       coalesce(t.first_name || ' ' || t.last_name, ''), coalesce(coalesce(c.site_id, `+firstSite+`)::text, ''),
 		       c.from_import, c.archived_at IS NOT NULL
 		FROM classes c LEFT JOIN users t ON t.user_id = c.class_teacher_user_id
-		WHERE c.class_id = $1::uuid FOR UPDATE OF c`, in.ID).Scan(&yearID, &was.name, &was.teacher, &was.teacherName, &was.site, &was.fromImport, &was.archived)
+		WHERE c.class_id = $1::uuid FOR UPDATE OF c`, in.ID).Scan(&yearID, &was.Name, &was.TeacherID, &was.teacherName, &was.SiteID, &was.fromImport, &was.archived)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ClassSaved{}, invalid("class_id")
 	}
@@ -149,11 +161,11 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 		return ClassSaved{}, ErrClassYearOver
 	}
 	// The row is locked: what somebody else saved since the form was opened is never overwritten.
-	if in.Opened != nil && *in.Opened != (ClassOpened{Name: was.name, SiteID: was.site, TeacherID: was.teacher}) {
+	if in.Opened != nil && *in.Opened != was.ClassFields {
 		return ClassSaved{}, settings.ErrStale
 	}
 	// The class teacher is checked only when she changes: a class whose teacher was locked meanwhile can still be renamed or moved.
-	if in.TeacherID == was.teacher {
+	if in.TeacherID == was.TeacherID {
 		teacherName = was.teacherName
 	} else if teacherName, err = classTeacherName(ctx, db, in.TeacherID); err != nil {
 		return ClassSaved{}, err
@@ -162,14 +174,14 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 	if err != nil {
 		return ClassSaved{}, err
 	}
-	if name != was.name {
+	if name != was.Name {
 		if err := checkClassName(ctx, db, yearID, in.ID, name); err != nil {
 			return ClassSaved{}, err
 		}
 	}
 	var out ClassSaved
 	out.ID = in.ID
-	teacherChanged := in.TeacherID != was.teacher
+	teacherChanged := in.TeacherID != was.TeacherID
 	var orphans []coachee
 	if teacherChanged {
 		if orphans, err = coacheesOfClass(ctx, db, in.ID, today); err != nil {
@@ -188,7 +200,7 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 			SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID, Field: field, Before: before, After: after})
 	}
 
-	if name != was.name {
+	if name != was.Name {
 		if _, err := db.Exec(ctx, `UPDATE classes SET name = $2 WHERE class_id = $1::uuid`, in.ID, name); err != nil {
 			if isUnique(err) {
 				return ClassSaved{}, invalid("class_name_taken")
@@ -203,20 +215,20 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 			case !kept:
 				_, err = db.Exec(ctx, `
 					INSERT INTO field_overrides (entity, entity_id, field, source_value, reason, created_by, created_at)
-					VALUES ('CLASS', $1::uuid, 'name', $2, $3, $4::uuid, $5)`, in.ID, was.name, reasonClassRenamed, actor.UserID, now)
+					VALUES ('CLASS', $1::uuid, 'name', $2, $3, $4::uuid, $5)`, in.ID, was.Name, reasonClassRenamed, actor.UserID, now)
 			}
 			if err != nil {
 				return ClassSaved{}, fmt.Errorf("people: keeping the class name: %w", err)
 			}
 		}
-		if err := entry("class", was.name, name); err != nil {
+		if err := entry("class", was.Name, name); err != nil {
 			return ClassSaved{}, err
 		}
 	}
-	if in.SiteID != "" && in.SiteID != was.site {
+	if in.SiteID != "" && in.SiteID != was.SiteID {
 		var from, to string
 		if err := db.QueryRow(ctx, `SELECT coalesce((SELECT name FROM sites WHERE site_id = NULLIF($1, '')::uuid), ''), name FROM sites WHERE site_id = $2::uuid`,
-			was.site, in.SiteID).Scan(&from, &to); err != nil {
+			was.SiteID, in.SiteID).Scan(&from, &to); err != nil {
 			return ClassSaved{}, fmt.Errorf("people: reading the sites: %w", err)
 		}
 		if _, err := db.Exec(ctx, `UPDATE classes SET site_id = $2::uuid WHERE class_id = $1::uuid`, in.ID, in.SiteID); err != nil {
@@ -243,7 +255,7 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 				_, err = db.Exec(ctx, `
 					INSERT INTO field_overrides (entity, entity_id, field, source_value, reason, created_by, created_at)
 					VALUES ('CLASS', $1::uuid, 'class_teacher', NULLIF($2, '')::text, $3, $4::uuid, $5)`,
-					in.ID, was.teacher, reasonClassTeacher, actor.UserID, now)
+					in.ID, was.TeacherID, reasonClassTeacher, actor.UserID, now)
 			}
 			if err != nil {
 				return ClassSaved{}, fmt.Errorf("people: keeping the class teacher: %w", err)
@@ -252,10 +264,10 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 		if err := entry("class_teacher", teacherJSON(name, was.teacherName), teacherJSON(name, teacherName)); err != nil {
 			return ClassSaved{}, err
 		}
-		if err := tellClassTeacher(ctx, db, batch, name, was.teacher, was.teacherName, in.TeacherID, teacherName); err != nil {
+		if err := tellClassTeacher(ctx, db, batch, name, was.TeacherID, was.teacherName, in.TeacherID, teacherName); err != nil {
 			return ClassSaved{}, err
 		}
-		out.Coaches = nonEmpty(was.teacher, in.TeacherID)
+		out.Coaches = nonEmpty(was.TeacherID, in.TeacherID)
 		out.Facts = nonEmpty(append(out.Facts, out.Coaches...)...)
 		if err := tellCoachChange(ctx, db, now, today, actor, batch, orphans, was.teacher, was.teacherName, teacherName, &out); err != nil {
 			return ClassSaved{}, err

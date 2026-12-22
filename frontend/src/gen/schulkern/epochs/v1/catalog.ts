@@ -112,8 +112,9 @@ export interface SaveOfferingTypesRequest {
   /** The Arten to save: with an id it changes label and colour, without one it is added. */
   types: OfferingType[];
   /**
-   * The Arten with an id in types as the form was opened with them (label and colour). When one of them has another label or
-   * colour by now, or is gone, nothing is saved: ABORTED "stale". An Art that is not listed here is not compared.
+   * The Arten in types as the form was opened with them. With an id: its label and colour; when one of them has another label
+   * or colour by now, or is gone, nothing is saved: ABORTED "stale". Without an id: the built-in row of a kind that had no Art;
+   * when the kind has one by now, the same. An Art or a kind that is not listed here is not compared.
    */
   opened: OfferingType[];
 }

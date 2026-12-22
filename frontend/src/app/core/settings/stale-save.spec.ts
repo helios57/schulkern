@@ -57,6 +57,8 @@ describe('a save of the settings that is refused', () => {
       },
       text: (id: string) => at(id)?.textContent?.trim() ?? '',
       click: async (id: string) => {
+        // As a real click: the focus goes to the button first.
+        at(id)!.focus();
         at(id)!.click();
         await fixture.whenStable();
       },
@@ -84,6 +86,7 @@ describe('a save of the settings that is refused', () => {
 
     await page.click('settings.levels.failed.reload');
     expect(page.text('settings.levels.failed')).toContain('Der neue Stand konnte nicht geladen werden.');
+    expect(document.activeElement).toBe(page.at('settings.levels.failed.reload'));
     expect(page.typed('settings.level.name')).toBe('Unterstufe');
 
     online = true;
@@ -183,6 +186,7 @@ describe('a save of the settings that is refused', () => {
     await page.click('settings.class.failed.reload');
     expect(page.at('settings.class.failed')).toBeNull();
     expect(page.typed('settings.class.name')).toBe('Oberstufe Lernwil');
+    expect(document.activeElement).toBe(page.at('settings.class.name'));
     await page.type('settings.class.name', 'Oberstufe 1');
     await page.click('settings.class.save');
     expect(opened[2]).toBe('Oberstufe Lernwil');
@@ -225,5 +229,17 @@ describe('a save of the settings that is refused', () => {
     await page.click('tw.discard');
     expect(page.typed('tw.row.end')).toBe('09:00');
     expect(page.text('tw.row.use')).toBe('2 Angebote');
+  });
+
+  it('has the focus in the windows of the day after the new state was loaded', async () => {
+    const window = { id: 'w', weekday: 1, position: 1, startsAt: '08:00', endsAt: '09:00', gridId: 'g', kind: 1 };
+    const settings = signal(SchoolSettings.fromPartial({ ...school, timeWindows: [window] }));
+    const page = await render(TimeWindowsPage, { settings, saveTimeWindows: stale });
+    await page.type('tw.row.end', '09:15');
+    await page.click('tw.save');
+    await page.click('tw.error.reload');
+    await page.settle();
+    expect(page.typed('tw.row.end')).toBe('09:00');
+    expect(document.activeElement).toBe(page.at('tw.row.start'));
   });
 });

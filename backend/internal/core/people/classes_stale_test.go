@@ -57,5 +57,30 @@ func TestSaveClass_twoAdmins(t *testing.T) {
 	if err := attempt(1-won, 5, moved, nil); err != nil {
 		t.Fatalf("other students are no collision: %v", err)
 	}
-	class(names[1-won])
+
+	// One collision per field: the first admin changes only that one, the second renames the class on the old state.
+	site := s.id(`INSERT INTO sites (name) VALUES ('Lernwil') RETURNING site_id::text`)
+	other := s.id(`INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id::text`)
+	teacher, name := s.user("Ruth", "Ammann"), names[1-won]
+	for i, c := range []struct {
+		field  string
+		change func(*corev1.SaveClassRequest)
+	}{
+		{"class teacher", func(r *corev1.SaveClassRequest) { r.ClassTeacherId = teacher }},
+		{"site", func(r *corev1.SaveClassRequest) { r.SiteId = other }},
+	} {
+		opened := class(name)
+		if opened.GetSiteId() != site || opened.GetClassTeacherId() == teacher && c.field == "class teacher" {
+			t.Fatalf("%s: the class starts at %v", c.field, opened)
+		}
+		if err := attempt(0, 10+2*i, opened, func(r *corev1.SaveClassRequest) { r.Name = name; c.change(r) }); err != nil {
+			t.Fatalf("%s: %v", c.field, err)
+		}
+		if err := attempt(1, 11+2*i, opened, func(r *corev1.SaveClassRequest) { r.Name = "Oberstufe 2" }); !testfx.Stale(err) {
+			t.Fatalf("the %s changed meanwhile: %v", c.field, err)
+		}
+		if now := class(name); now.GetSiteId() == opened.GetSiteId() && now.GetClassTeacherId() == opened.GetClassTeacherId() {
+			t.Fatalf("the %s of the first admin is lost: %v", c.field, now)
+		}
+	}
 }

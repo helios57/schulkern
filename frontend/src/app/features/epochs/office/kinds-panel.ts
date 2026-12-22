@@ -38,6 +38,7 @@ import {
   kindRefusal,
   mergeRows,
   openedAfter,
+  openedOf,
   rowsOf,
   toSave,
   withAdded,
@@ -240,7 +241,7 @@ export class KindsPanel {
     this.saving.set(true);
     this.note.set('');
     this.stale.clear();
-    const opened = this.saved().filter((t) => send.some((s) => s.id === t.id));
+    const opened = openedOf(send, this.saved(), this.gridId());
     try {
       const { types, savedAt } = await this.api.save(this.key, this.gridId(), send, opened);
       this.take(types);

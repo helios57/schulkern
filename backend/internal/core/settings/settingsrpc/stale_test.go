@@ -49,4 +49,11 @@ func TestSaveSites_aClassMovedMeanwhile(t *testing.T) {
 	if err := move(first, second); err != nil || read() != second {
 		t.Fatalf("with the new state: %v", err)
 	}
+	// Archived in the class card meanwhile: the class is not in the form any more, and it stays where it was.
+	if _, err := s.pool.Exec(context.Background(), `UPDATE classes SET archived_at = $2 WHERE class_id = $1::uuid`, class, s.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := move(second, first); !testfx.Stale(err) || read() != second {
+		t.Fatalf("a class archived meanwhile: %v", err)
+	}
 }

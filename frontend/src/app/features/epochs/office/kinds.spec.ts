@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { OfferingType } from '../../../../gen/schulkern/epochs/v1/offerings';
-import { GridDrafts, canEdit, isDirty, kindRefusal, mergeRows, openedAfter, rowsOf, toSave, withAdded } from './kinds';
+import {
+  GridDrafts,
+  canEdit,
+  isDirty,
+  kindRefusal,
+  mergeRows,
+  openedAfter,
+  openedOf,
+  rowsOf,
+  toSave,
+  withAdded,
+} from './kinds';
 
 const builtin = (k: ModuleKind) => `built-in ${k}`;
 const stored = (id: string, label: string, kind: ModuleKind, colour = 0, uses = 0) =>
@@ -156,5 +167,18 @@ describe('when the rows may be changed', () => {
     expect(opened.map((t) => t.label)).toEqual(['Input', 'Atelier']);
     expect(merged.slice(0, 2).map((r) => r.label)).toEqual(['Impuls', 'Atelier']);
     expect(toSave(merged, opened, builtin).map((t) => t.label)).toEqual(['Impuls']);
+  });
+
+  it('are sent with the state they were opened with, a built-in row as the kind without an Art', () => {
+    const saved = [stored('a', 'Input', guided)];
+    const tasks = ModuleKind.MODULE_KIND_TASKS;
+    const rows = rowsOf(saved, builtin).map((r) => (r.kind === tasks ? { ...r, colour: 3 } : r));
+    const opened = (list: typeof rows) => openedOf(toSave(list, saved, builtin), saved, 'g').map((t) => [t.id, t.kind]);
+    expect(opened(rows)).toEqual([['', tasks]]);
+    // A new Art of a kind that has one leaves the others alone; the first of its kind brings the built-in one along.
+    const added = (kind: ModuleKind) =>
+      withAdded(rowsOf(saved, builtin), kind).map((r) => (r.added ? { ...r, label: 'Neu' } : r));
+    expect(opened(added(guided))).toEqual([]);
+    expect(opened(added(tasks))).toEqual([['', tasks]]);
   });
 });

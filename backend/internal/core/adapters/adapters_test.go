@@ -1008,7 +1008,7 @@ func TestRoster_keepsTheRenamedClassAndItsTeacher(t *testing.T) {
 	students, staff := seed.RosterFiles()
 	os89 := s.str(`SELECT class_id::text FROM classes WHERE name = 'OS 8/9'`)
 	simon := s.str(`SELECT user_id::text FROM users WHERE first_name = 'Simon' AND last_name = 'Hunziker'`)
-	s.saveClass(people.ClassSave{ID: os89, Name: "Oberstufe 2", TeacherID: simon})
+	s.saveClass(people.ClassSave{ID: os89, ClassFields: people.ClassFields{Name: "Oberstufe 2", TeacherID: simon}})
 	classes := s.num(`SELECT count(*) FROM classes`)
 	notices := s.num(`SELECT count(*) FROM notifications`)
 
@@ -1047,7 +1047,7 @@ func TestRoster_keepsTheRenamedClassAndItsTeacher(t *testing.T) {
 
 	// The class teacher the school set stands: the file still names Simon Hunziker.
 	petra := s.str(`SELECT user_id::text FROM users WHERE first_name = 'Petra' AND last_name = 'Lang'`)
-	s.saveClass(people.ClassSave{ID: os89, Name: "Oberstufe 2", TeacherID: petra})
+	s.saveClass(people.ClassSave{ID: os89, ClassFields: people.ClassFields{Name: "Oberstufe 2", TeacherID: petra}})
 	notices = s.num(`SELECT count(*) FROM notifications`)
 	dry = s.dryRun(ctx, students, staff)
 	teacher := change(dry, "Oberstufe 2", "class_teacher")
@@ -1063,7 +1063,7 @@ func TestRoster_keepsTheRenamedClassAndItsTeacher(t *testing.T) {
 		t.Fatal("the sync told somebody")
 	}
 	// A class the school created by hand is the import's once the files name it.
-	s.saveClass(people.ClassSave{Name: "Werkgruppe"})
+	s.saveClass(people.ClassSave{ClassFields: people.ClassFields{Name: "Werkgruppe"}})
 	if s.num(`SELECT count(*) FROM classes WHERE name = 'Werkgruppe' AND NOT from_import`) != 1 {
 		t.Fatal("a class by hand is the import's before any file names it")
 	}
@@ -1078,8 +1078,8 @@ func TestRoster_keptClassTeacherLearnsANewPerson(t *testing.T) {
 	os89 := s.str(`SELECT class_id::text FROM classes WHERE name = 'OS 8/9'`)
 	simon := s.str(`SELECT user_id::text FROM users WHERE first_name = 'Simon' AND last_name = 'Hunziker'`)
 	petra := s.str(`SELECT user_id::text FROM users WHERE first_name = 'Petra' AND last_name = 'Lang'`)
-	s.saveClass(people.ClassSave{ID: os89, Name: "OS 8/9", TeacherID: simon})
-	s.saveClass(people.ClassSave{ID: os89, Name: "OS 8/9", TeacherID: petra})
+	s.saveClass(people.ClassSave{ID: os89, ClassFields: people.ClassFields{Name: "OS 8/9", TeacherID: simon}})
+	s.saveClass(people.ClassSave{ID: os89, ClassFields: people.ClassFields{Name: "OS 8/9", TeacherID: petra}})
 	lines := strings.Split(strings.TrimRight(string(staff), "\n"), "\n")
 	for i, l := range lines {
 		if strings.Contains(l, ";Hunziker;") {
@@ -1110,7 +1110,7 @@ func TestRoster_newClassUnderALocalNameIsAnIssue(t *testing.T) {
 	students, staff := seed.RosterFiles()
 	os89 := s.str(`SELECT class_id::text FROM classes WHERE name = 'OS 8/9'`)
 	simon := s.str(`SELECT user_id::text FROM users WHERE first_name = 'Simon' AND last_name = 'Hunziker'`)
-	s.saveClass(people.ClassSave{ID: os89, Name: "Oberstufe 2", TeacherID: simon})
+	s.saveClass(people.ClassSave{ID: os89, ClassFields: people.ClassFields{Name: "Oberstufe 2", TeacherID: simon}})
 	lines := strings.Split(strings.TrimRight(string(students), "\n"), "\n")
 	lines = append(lines, "S-3001;Lou;Sommer;2016-01-01;5;Oberstufe 2;;;;;;;")
 	dry := s.dryRun(ctx, []byte(strings.Join(lines, "\n")+"\n"), staff)
@@ -1133,7 +1133,7 @@ func TestRoster_archivedClassComesBackOnlyThroughStudents(t *testing.T) {
 	s := newSite(t)
 	ctx := s.as("UP-09")
 	students, staff := seed.RosterFiles()
-	s.saveClass(people.ClassSave{Name: "Werkgruppe"})
+	s.saveClass(people.ClassSave{ClassFields: people.ClassFields{Name: "Werkgruppe"}})
 	if _, err := s.pool.Exec(context.Background(), `UPDATE classes SET archived_at = $1 WHERE name = 'Werkgruppe'`, s.clock.Now()); err != nil {
 		t.Fatal(err)
 	}

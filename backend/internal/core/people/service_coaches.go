@@ -118,17 +118,18 @@ func (s *Service) SaveClass(ctx context.Context, req *corev1.SaveClassRequest) (
 	if err != nil {
 		return nil, err
 	}
-	var opened *ClassOpened
+	var opened *ClassFields
 	if o := req.GetOpened(); o != nil {
-		opened = &ClassOpened{Name: o.GetName(), SiteID: o.GetSiteId(), TeacherID: o.GetClassTeacherId()}
+		f := classFields(o)
+		opened = &f
 	}
 	var saved ClassSaved
 	out := &corev1.SaveClassResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SaveClass", out, func(tx pgx.Tx, now time.Time) error {
 		out.SavedAt = timestamppb.New(now)
 		batch := notify.NewBatch(p.UserID, now)
-		r, err := SaveClass(ctx, tx, now, s.today(), actorOf(p), ClassSave{ID: req.GetClassId(), Name: req.GetName(), SiteID: req.GetSiteId(),
-			TeacherID: req.GetClassTeacherId(), ConfirmNoCoach: req.GetConfirmNoCoach(), Opened: opened}, batch)
+		r, err := SaveClass(ctx, tx, now, s.today(), actorOf(p), ClassSave{ID: req.GetClassId(), ClassFields: classFields(req),
+			ConfirmNoCoach: req.GetConfirmNoCoach(), Opened: opened}, batch)
 		if err != nil {
 			return err
 		}

@@ -491,9 +491,9 @@ func SaveSites(ctx context.Context, tx Querier, sites []Site, classes, rooms []A
 		}
 	}
 	for _, m := range []struct {
-		field, table, key string
-		list              []Assignment
-	}{{"class_site", "classes", "class_id", classes}, {"room_site", "rooms", "room_id", rooms}} {
+		field, table, key, live string
+		list                    []Assignment
+	}{{"class_site", "classes", "class_id", " AND x.archived_at IS NULL", classes}, {"room_site", "rooms", "room_id", "", rooms}} {
 		for _, a := range m.list {
 			to, ok := names[a.SiteID]
 			if !ok {
@@ -502,9 +502,9 @@ func SaveSites(ctx context.Context, tx Querier, sites []Site, classes, rooms []A
 			var name, from, fromID string
 			err := tx.QueryRow(ctx, `
 				SELECT x.name, coalesce(s.name, ''), coalesce(x.site_id::text, '') FROM `+m.table+` x LEFT JOIN sites s ON s.site_id = x.site_id
-				WHERE x.`+m.key+` = $1::uuid FOR UPDATE OF x`, a.ID).Scan(&name, &from, &fromID)
+				WHERE x.`+m.key+` = $1::uuid`+m.live+` FOR UPDATE OF x`, a.ID).Scan(&name, &from, &fromID)
 			if errors.Is(err, pgx.ErrNoRows) {
-				return nil, ErrStale
+				return nil, ErrStale // removed, or a class archived, since the form was opened
 			}
 			if err != nil {
 				return nil, fmt.Errorf("settings: reading a site's %s: %w", m.table, err)

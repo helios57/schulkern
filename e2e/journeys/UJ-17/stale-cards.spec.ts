@@ -58,6 +58,7 @@ test.describe('UJ-17 two admins on one class', () => {
     await card.getByTestId('settings.class.failed.reload').click();
     await expect(failed).toHaveCount(0);
     await expect(name).toHaveValue('Oberstufe Lernwil');
+    await expect(name).toBeFocused();
     await name.fill('Oberstufe 1');
     const second = seed.grids.sites[1]!.name;
     await card.getByTestId('settings.class.site').selectOption({ label: second });
