@@ -105,7 +105,7 @@ A step without `(screens: …)` is a Go integration test on the real binary.
 2. **Expected:** Two certificates for Mael, each for its own debtor: Reto's in French over 3 × `CHF 100.00` = `CHF 300.00`, Sandra's in German over 5 × `CHF 100.00` = `CHF 500.00`. Each names only its own payer; neither says what the other parent pays or has paid.
 
 ### `UJ-05.S40` — A Carry-Over Is Never Revenue
-1. **Action:** After S16 `UP-08` exports the bookings of August 2027 opens *Geplantes Jahresschulgeld* of 2027/28 and the year-end report for the cut-off date `2027-08-31` (screens: `FinanceExport`, `FinanceOverviews`, `YearEnd`).
+1. **Action:** After S16 `UP-08` exports the bookings of August 2027, opens *Geplantes Jahresschulgeld* of 2027/28 and the year-end report for the cut-off date `2027-08-31` (screens: `FinanceExport`, `FinanceOverviews`, `YearEnd`).
 2. **Expected:** 10 bookings, debit and credit `CHF 7'915.00` each. Only the tuition of August is revenue: `CHF 6'725.00`. Reto's two carried items (`CHF 1'150.00`) are bookings from receivable to receivable, and Anna Graf's `CHF 40.00` one from the credit account to the receivable. The overview counts `CHF 6'725.00` as billed in 2027/28; Reto's October and November stay billed in 2026/27, and the year-end report lists each of them once as open, under its own service month.
 
 ### `UJ-05.S41` — Guest Meal, *Kulanz* and Opening Balances in the Export

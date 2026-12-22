@@ -622,6 +622,8 @@ UJ-03.S15	3	3A	3A.3	playwright
 UJ-03.S5	3	3A	3A.4	playwright
 UJ-03.S9	3	3A	3A.4	playwright
 UJ-03.E17	3	3A	3A.4	playwright
+UJ-03.S40	3	3A	3A.4	playwright
+UJ-03.E40	3	3A	3A.4	go
 UJ-11.S6	3	3A	3A.5	playwright
 UJ-11.E6	3	3A	3A.5	go
 UJ-11.E26	3	3A	3A.5	playwright
@@ -652,6 +654,7 @@ UJ-05.S17	3	3B	3B.8	playwright
 UJ-05.E15	3	3B	3B.8	playwright
 UJ-05.S8	3	3B	3B.9	playwright
 UJ-05.E7	3	3B	3B.9	playwright
+UJ-05.E43	3	3B	3B.9	go
 UJ-05.S11	3	3B	3B.10	playwright
 UJ-05.S6	3	3B	3B.11	playwright
 UJ-05.S14	3	3B	3B.12	playwright
@@ -668,12 +671,18 @@ UJ-05.S18	3	3C	3C.3	playwright
 UJ-05.E16	3	3C	3C.3	playwright
 UJ-05.E24	3	3C	3C.3	go
 UJ-05.E25	3	3C	3C.3	playwright
+UJ-05.S41	3	3C	3C.3	playwright
 UJ-05.S16	3	3C	3C.4	playwright
 UJ-05.E18	3	3C	3C.4	playwright
+UJ-05.S40	3	3C	3C.4	playwright
 UJ-05.S5	3	3C	3C.5	playwright
 UJ-05.E22	3	3C	3C.5	go
 UJ-05.S7	3	3C	3C.6	playwright
 UJ-05.E23	3	3C	3C.6	go
+UJ-05.S39	3	3C	3C.6	playwright
+UJ-05.E41	3	3C	3C.6	playwright
+UJ-05.E42	3	3C	3C.6	go
+UJ-05.E44	3	3C	3C.6	go
 UJ-18.S1	4	4A	4A.1	playwright
 UJ-18.S2	4	4A	4A.1	playwright
 UJ-18.E7	4	4A	4A.1	playwright

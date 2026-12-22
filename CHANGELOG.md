@@ -44,9 +44,11 @@ Only a held place ends as *withdrawn* while its epoch runs; an entry that still 
 
 **3C, reports, year end, opening items and certificates** (issue 222): boards for the overviews, the year-end report, the import of the open items, the income declaration, the finance settings and the childcare certificate. The billing account gets an external number for the import; the end of the fiscal year is a finance setting; only the declaring guardian and finance see an income declaration.
 
+**After the review of 3A to 3C:** the childcare certificate leaves the meals out and is made per debtor; a credit is offset with the next invoice, also across the change of the school year; a carry-over never counts as revenue; staff meals are open to every staff member. New steps `UJ-03.S40`, `E40`, `UJ-05.S39` to `S41`, `E41` to `E44`.
+
 **5A** (issue 225): the missing states of the theme studio, the login, the languages, the sign-in methods and the calendar links.
 
-A role with more than five menu entries keeps four and *Mehr* in the phone's bottom bar. PLAN lists the 26 slices of Phase 3 (63 steps), and `e2e/steps.tsv` holds their steps.
+A role with more than five menu entries keeps four and *Mehr* in the phone's bottom bar. PLAN lists the 26 slices of Phase 3 (72 steps), and `e2e/steps.tsv` holds their steps.
 
 ## 2026-12-21: slice 2F.9e, group appointments, changes from a day on and coachees without coaching (issue 350, wish 176)
 

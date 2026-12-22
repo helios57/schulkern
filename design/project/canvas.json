@@ -2258,7 +2258,7 @@
       "x": 5594,
       "y": 81287,
       "w": 1280,
-      "h": 900,
+      "h": 1100,
       "title": "Staff and guest meals",
       "expand": "fill",
       "is_interactive": true
@@ -2410,7 +2410,7 @@
       "x": 1950,
       "y": 86527,
       "w": 1280,
-      "h": 1690,
+      "h": 1980,
       "title": "Accounting export",
       "expand": "fill",
       "is_interactive": true
@@ -2450,7 +2450,7 @@
     },
     "CreditNotePdf.dc.html": {
       "x": 0,
-      "y": 88377,
+      "y": 88667,
       "w": 794,
       "h": 1123,
       "title": "PDF: credit note, storno, payout (A4)",
@@ -2458,7 +2458,7 @@
     },
     "StatementPdf.dc.html": {
       "x": 1074,
-      "y": 88377,
+      "y": 88667,
       "w": 794,
       "h": 1123,
       "title": "PDF: statement and dunning letter (A4)",
