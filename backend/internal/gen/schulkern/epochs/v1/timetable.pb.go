@@ -104,7 +104,8 @@ type TimetableSlot struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 1 Monday to 5 Friday.
 	Weekday int32 `protobuf:"varint,1,opt,name=weekday,proto3" json:"weekday,omitempty"`
-	// The position of the window on its day, from 1.
+	// The position of the window on its day, from 1; 0 for an extra window, which is not of the grid (its time holds an offering that lies
+	// outside the windows).
 	Position int32 `protobuf:"varint,2,opt,name=position,proto3" json:"position,omitempty"`
 	// The start, "HH:MM".
 	StartsAt string `protobuf:"bytes,3,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
@@ -113,7 +114,9 @@ type TimetableSlot struct {
 	// The label of a fixed block, for example "Coaching"; empty for a window that takes offerings.
 	FixedLabel string `protobuf:"bytes,5,opt,name=fixed_label,json=fixedLabel,proto3" json:"fixed_label,omitempty"`
 	// The offerings of the window, by title and group: those that take it, and those with an own time that overlaps it.
-	OfferingIds   []string `protobuf:"bytes,6,rep,name=offering_ids,json=offeringIds,proto3" json:"offering_ids,omitempty"`
+	OfferingIds []string `protobuf:"bytes,6,rep,name=offering_ids,json=offeringIds,proto3" json:"offering_ids,omitempty"`
+	// The line of the drawn week, from 1: the windows of one position share it on every weekday, an extra window has one between them.
+	Row           int32 `protobuf:"varint,7,opt,name=row,proto3" json:"row,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -190,6 +193,13 @@ func (x *TimetableSlot) GetOfferingIds() []string {
 	return nil
 }
 
+func (x *TimetableSlot) GetRow() int32 {
+	if x != nil {
+		return x.Row
+	}
+	return 0
+}
+
 // The timetable of one epoch and one grid.
 type GetTimetableResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -201,11 +211,12 @@ type GetTimetableResponse struct {
 	Grids []*GridOption `protobuf:"bytes,3,rep,name=grids,proto3" json:"grids,omitempty"`
 	// The grid shown (UUID).
 	GridId string `protobuf:"bytes,4,opt,name=grid_id,json=gridId,proto3" json:"grid_id,omitempty"`
-	// The windows of the grid by weekday and position.
+	// The windows of the grid and the extra ones by weekday and time.
 	Slots []*TimetableSlot `protobuf:"bytes,5,rep,name=slots,proto3" json:"slots,omitempty"`
-	// The released offerings of the epoch on the grid, by weekday and window. For a family enrolled and requested are always 0.
+	// The released offerings of the epoch on the grid, by weekday and window; for a family on the student's own grid also those of other
+	// grids she sees, with their real times as own times (other_grid). For a family enrolled and requested are always 0.
 	Offerings []*Offering `protobuf:"bytes,6,rep,name=offerings,proto3" json:"offerings,omitempty"`
-	// The offerings that stand in no window: without a fixed time, or with an own time outside every window.
+	// The offerings without a fixed time, which stand in no window.
 	UnplacedOfferingIds []string `protobuf:"bytes,7,rep,name=unplaced_offering_ids,json=unplacedOfferingIds,proto3" json:"unplaced_offering_ids,omitempty"`
 	// The staff view: enrolled and requested are filled and the names can be read.
 	Participants  bool `protobuf:"varint,8,opt,name=participants,proto3" json:"participants,omitempty"`
@@ -815,7 +826,7 @@ const file_schulkern_epochs_v1_timetable_proto_rawDesc = "" +
 	"\n" +
 	"student_id\x18\x03 \x01(\tR\tstudentId\x120\n" +
 	"\x04view\x18\x05 \x01(\x0e2\x17.schulkern.core.v1.RoleH\x00R\x04view\x88\x01\x01B\a\n" +
-	"\x05_view\"\xbf\x01\n" +
+	"\x05_view\"\xd1\x01\n" +
 	"\rTimetableSlot\x12\x18\n" +
 	"\aweekday\x18\x01 \x01(\x05R\aweekday\x12\x1a\n" +
 	"\bposition\x18\x02 \x01(\x05R\bposition\x12\x1b\n" +
@@ -823,7 +834,8 @@ const file_schulkern_epochs_v1_timetable_proto_rawDesc = "" +
 	"\aends_at\x18\x04 \x01(\tR\x06endsAt\x12\x1f\n" +
 	"\vfixed_label\x18\x05 \x01(\tR\n" +
 	"fixedLabel\x12!\n" +
-	"\foffering_ids\x18\x06 \x03(\tR\vofferingIds\"\x9b\x03\n" +
+	"\foffering_ids\x18\x06 \x03(\tR\vofferingIds\x12\x10\n" +
+	"\x03row\x18\a \x01(\x05R\x03row\"\x9b\x03\n" +
 	"\x14GetTimetableResponse\x120\n" +
 	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x122\n" +
 	"\x06epochs\x18\x02 \x03(\v2\x1a.schulkern.epochs.v1.EpochR\x06epochs\x125\n" +

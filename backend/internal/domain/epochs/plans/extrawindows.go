@@ -1,12 +1,14 @@
 package plans
 
 // The extra windows of a week grid (#215; REQ-CUST-ACAD-064; ADR-27, DATA-MODEL §4 *Placement on a grid*): what overlaps no window of the
-// drawn grid stands in a window of its own with its real time. The windows are derived with every read and stored nowhere; the time
+// drawn grid, or begins well before the first one it reaches, stands in a window of its own. The windows are derived with every read and stored nowhere; the time
 // grid of the settings stays as it is.
 
 import (
 	"context"
 	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"google.golang.org/grpc/codes"
@@ -45,15 +47,47 @@ func timesOf(list []*epochsv1.Offering, selfs []*epochsv1.SelfModule, coaching [
 	return out
 }
 
-// extraWindows returns one window for each time that overlaps no window of the grid (touching ends do not overlap); times that overlap
-// each other share one, from the first start to the last end. It also numbers the lines of the grid: the windows of one position share
-// a line on every weekday, and an extra window has a line between the window that began before it and the next one.
-func extraWindows(windows []*epochsv1.GridWindow, wanted []gridTime) []*epochsv1.GridWindow {
-	wanted = slices.DeleteFunc(slices.Clone(wanted), func(s gridTime) bool {
-		return slices.ContainsFunc(windows, func(w *epochsv1.GridWindow) bool {
-			return w.Weekday == s.weekday && (!w.Fixed || s.block) && timesOverlap(s.start, s.end, w.StartsAt, w.EndsAt)
-		})
-	})
+// extraLead is how long before the first window it reaches a time has to begin to get an extra window for the time before: a few minutes
+// between two grids are no gap, a lunch lesson that ends in the afternoon window is.
+const extraLead = 30
+
+// minutes are the minutes of "HH:MM" since midnight.
+func minutes(s string) int {
+	h, m, _ := strings.Cut(s, ":")
+	hours, _ := strconv.Atoi(h)
+	mins, _ := strconv.Atoi(m)
+	return hours*60 + mins
+}
+
+// outside is the part of a time that wants an extra window: all of it when it overlaps no window of the grid (touching ends do not
+// overlap), the part before the first window it reaches when it begins well before it, else none.
+func outside(windows []*epochsv1.GridWindow, s gridTime) (gridTime, bool) {
+	first := ""
+	for _, w := range windows {
+		if w.Weekday == s.weekday && (!w.Fixed || s.block) && timesOverlap(s.start, s.end, w.StartsAt, w.EndsAt) && (first == "" || w.StartsAt < first) {
+			first = w.StartsAt
+		}
+	}
+	if first == "" {
+		return s, true
+	}
+	if minutes(first)-minutes(s.start) < extraLead {
+		return s, false
+	}
+	s.end = first
+	return s, true
+}
+
+// extraWindows returns one window for each time, or part of one, that lies outside the windows of the grid (see outside); those that
+// overlap each other share one, from the first start to the last end. It also numbers the lines of the grid: the windows of one position
+// share a line on every weekday, and an extra window has a line between the window that began before it and the next one.
+func extraWindows(windows []*epochsv1.GridWindow, times []gridTime) []*epochsv1.GridWindow {
+	var wanted []gridTime
+	for _, s := range times {
+		if part, ok := outside(windows, s); ok {
+			wanted = append(wanted, part)
+		}
+	}
 	slices.SortFunc(wanted, func(a, b gridTime) int {
 		if a.weekday != b.weekday {
 			return int(a.weekday - b.weekday)

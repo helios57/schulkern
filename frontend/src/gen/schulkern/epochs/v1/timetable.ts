@@ -38,7 +38,10 @@ export interface GetTimetableRequest {
 export interface TimetableSlot {
   /** 1 Monday to 5 Friday. */
   weekday: number;
-  /** The position of the window on its day, from 1. */
+  /**
+   * The position of the window on its day, from 1; 0 for an extra window, which is not of the grid (its time holds an offering that lies
+   * outside the windows).
+   */
   position: number;
   /** The start, "HH:MM". */
   startsAt: string;
@@ -48,6 +51,8 @@ export interface TimetableSlot {
   fixedLabel: string;
   /** The offerings of the window, by title and group: those that take it, and those with an own time that overlaps it. */
   offeringIds: string[];
+  /** The line of the drawn week, from 1: the windows of one position share it on every weekday, an extra window has one between them. */
+  row: number;
 }
 
 /** The timetable of one epoch and one grid. */
@@ -62,11 +67,14 @@ export interface GetTimetableResponse {
   grids: GridOption[];
   /** The grid shown (UUID). */
   gridId: string;
-  /** The windows of the grid by weekday and position. */
+  /** The windows of the grid and the extra ones by weekday and time. */
   slots: TimetableSlot[];
-  /** The released offerings of the epoch on the grid, by weekday and window. For a family enrolled and requested are always 0. */
+  /**
+   * The released offerings of the epoch on the grid, by weekday and window; for a family on the student's own grid also those of other
+   * grids she sees, with their real times as own times (other_grid). For a family enrolled and requested are always 0.
+   */
   offerings: Offering[];
-  /** The offerings that stand in no window: without a fixed time, or with an own time outside every window. */
+  /** The offerings without a fixed time, which stand in no window. */
   unplacedOfferingIds: string[];
   /** The staff view: enrolled and requested are filled and the names can be read. */
   participants: boolean;
@@ -272,7 +280,7 @@ export const GetTimetableRequest: MessageFns<GetTimetableRequest> = {
 };
 
 function createBaseTimetableSlot(): TimetableSlot {
-  return { weekday: 0, position: 0, startsAt: "", endsAt: "", fixedLabel: "", offeringIds: [] };
+  return { weekday: 0, position: 0, startsAt: "", endsAt: "", fixedLabel: "", offeringIds: [], row: 0 };
 }
 
 export const TimetableSlot: MessageFns<TimetableSlot> = {
@@ -294,6 +302,9 @@ export const TimetableSlot: MessageFns<TimetableSlot> = {
     }
     for (const v of message.offeringIds) {
       writer.uint32(50).string(v!);
+    }
+    if (message.row !== 0) {
+      writer.uint32(56).int32(message.row);
     }
     return writer;
   },
@@ -359,6 +370,14 @@ export const TimetableSlot: MessageFns<TimetableSlot> = {
             message.offeringIds.push(reader.string());
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.row = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -395,6 +414,7 @@ export const TimetableSlot: MessageFns<TimetableSlot> = {
         : globalThis.Array.isArray(object?.offering_ids)
         ? object.offering_ids.map((e: any) => globalThis.String(e))
         : [],
+      row: isSet(object.row) ? globalThis.Number(object.row) : 0,
     };
   },
 
@@ -418,6 +438,9 @@ export const TimetableSlot: MessageFns<TimetableSlot> = {
     if (message.offeringIds?.length) {
       obj.offeringIds = message.offeringIds;
     }
+    if (message.row !== 0) {
+      obj.row = Math.round(message.row);
+    }
     return obj;
   },
 
@@ -432,6 +455,7 @@ export const TimetableSlot: MessageFns<TimetableSlot> = {
     message.endsAt = object.endsAt ?? "";
     message.fixedLabel = object.fixedLabel ?? "";
     message.offeringIds = object.offeringIds?.map((e) => e) || [];
+    message.row = object.row ?? 0;
     return message;
   },
 };

@@ -46,7 +46,7 @@ func TestTimetable(t *testing.T) {
 	s.offer("Zeichnen", 2, 4, 4, 0, true)
 	s.offer("Geometrie: Dreiecke", 2, 4, 4, 0, false) // a draft
 	s.offerOwn("Holzwerkstatt III", 2, "14:00", "15:00")
-	s.offerOwn("Theater", 4, "18:00", "19:00") // outside every window
+	s.offerOwn("Theater", 4, "18:00", "19:00") // outside every window: an extra one
 	for _, st := range []string{nora, other} {
 		if _, err := s.svc.Enrol(admin, &epochsv1.EnrolRequest{IdempotencyKey: key(), StudentId: st, OfferingId: clay}); err != nil {
 			t.Fatal(err)
@@ -103,7 +103,7 @@ func TestTimetable(t *testing.T) {
 		if a, b := slotTitles(v, 2, 4), slotTitles(v, 2, 5); a != "Holzwerkstatt III, Töpfern, Zeichnen" && a != "Töpfern, Zeichnen, Holzwerkstatt III" || !strings.Contains(b, "Töpfern") || strings.Contains(b, "Zeichnen") {
 			t.Errorf("%s: Tue W4 %q, W5 %q", name, a, b)
 		}
-		if len(v.Offerings) != 4 || len(v.UnplacedOfferingIds) != 1 {
+		if len(v.Offerings) != 4 || len(v.UnplacedOfferingIds) != 0 || slotTitles(v, 4, 0) != "Theater" {
 			t.Errorf("%s: %d offerings, %d unplaced", name, len(v.Offerings), len(v.UnplacedOfferingIds))
 		}
 		if c := clayOf(v); c.Enrolled != 1 || c.Requested != 1 {

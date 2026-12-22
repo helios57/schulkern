@@ -23,6 +23,7 @@ type ttCard struct {
 	fill   pdf.RGB
 	tinted bool
 	fixed  bool
+	other  bool // an offering of another grid: the frame
 }
 
 func (k ttCard) height() float64 { return float64(len(k.lines))*planLead + 2*planPad }
@@ -61,7 +62,7 @@ func (t *timetableSheet) days() {
 // card is what an offering shows in the timetable: the title, its own time, the room, the teachers, WS and Art. Participants are
 // never printed.
 func (c Context) card(o *epochsv1.Offering, width float64) ttCard {
-	k := ttCard{}
+	k := ttCard{other: o.GetOtherGrid()}
 	k.fill, k.tinted = colourOf(o)
 	add := func(bold bool, text string, limit int) {
 		if text == "" {
@@ -78,6 +79,9 @@ func (c Context) card(o *epochsv1.Offering, width float64) ttCard {
 	add(false, o.GetRoomName(), 2)
 	add(false, strings.Join(o.GetTeacherNames(), ", "), 3)
 	add(false, c.kindLine(o), 2)
+	if k.other {
+		add(false, o.GetGridName(), 2)
+	}
 	return k
 }
 
@@ -90,7 +94,8 @@ func (c Context) kindLine(o *epochsv1.Offering) string {
 }
 
 // Timetable is the timetable of all offerings of an epoch on one grid (*Stundenplan aller Angebote*): the weekdays side by side,
-// one row per window with every offering in it, on as many A4 pages as it needs, and below it the offerings without a window.
+// one row per window with every offering in it, also the extra windows, on as many A4 pages as it needs, and below it the offerings
+// without a fixed time.
 func Timetable(c Context, e catalog.Epoch, v *epochsv1.GetTimetableResponse) []byte {
 	grid := ""
 	for _, g := range v.GetGrids() {
@@ -118,16 +123,20 @@ func Timetable(c Context, e catalog.Epoch, v *epochsv1.GetTimetableResponse) []b
 	last := int32(0)
 	slots := map[[2]int32]*epochsv1.TimetableSlot{}
 	for _, s := range v.GetSlots() {
-		slots[[2]int32{s.GetWeekday(), s.GetPosition()}] = s
-		last = max(last, s.GetPosition())
+		slots[[2]int32{s.GetWeekday(), s.GetRow()}] = s
+		last = max(last, s.GetRow())
 	}
-	for pos := int32(1); pos <= last; pos++ {
+	for line := int32(1); line <= last; line++ {
+		label := "" // an extra window has none
 		var cards [5][]ttCard
 		var times [5]string
 		for wd := int32(1); wd <= 5; wd++ {
-			s := slots[[2]int32{wd, pos}]
+			s := slots[[2]int32{wd, line}]
 			if s == nil {
 				continue
+			}
+			if s.GetPosition() > 0 {
+				label = "W" + strconv.Itoa(int(s.GetPosition()))
 			}
 			times[wd-1] = s.GetStartsAt() + "–" + s.GetEndsAt()
 			if s.GetFixedLabel() != "" {
@@ -143,7 +152,7 @@ func Timetable(c Context, e catalog.Epoch, v *epochsv1.GetTimetableResponse) []b
 				}
 			}
 		}
-		t.row(int(pos), times, cards)
+		t.row(label, times, cards)
 	}
 	t.outside(v, byID)
 	return compose(t.pages, lh)
@@ -158,9 +167,9 @@ func stack(cards []ttCard) float64 {
 	return h
 }
 
-// row writes the windows of one position. A row that does not fit the rest of the page starts on the next one; a row taller than a
+// row writes the windows of one line. A row that does not fit the rest of the page starts on the next one; a row taller than a
 // page goes on there, card by card.
-func (t *timetableSheet) row(pos int, times [5]string, cards [5][]ttCard) {
+func (t *timetableSheet) row(label string, times [5]string, cards [5][]ttCard) {
 	fresh := pdf.PageHeight - pdf.Margin - 20 - planHeadRow - timetableBottom
 	for part := 0; ; part++ {
 		need := planMinRow
@@ -173,7 +182,7 @@ func (t *timetableSheet) row(pos int, times [5]string, cards [5][]ttCard) {
 		room := t.y - timetableBottom - timetableTime - planPad
 		height := min(need, t.y-timetableBottom)
 		top, bottom := t.y, t.y-height
-		t.p.Text(true, planBodySize, t.left+2, top-planPad-planBodySize, "W"+strconv.Itoa(pos))
+		t.p.Text(true, planBodySize, t.left+2, top-planPad-planBodySize, label)
 		left := false
 		for wd := range cards {
 			x := t.left + planTimeWidth + float64(wd)*t.colW
@@ -221,6 +230,9 @@ func (t *timetableSheet) draw(k ttCard, x, y float64) {
 		t.p.Fill(k.fill, x, y-h, w, h)
 	}
 	t.p.Box(x, y-h, w, h, 0.5)
+	if k.other {
+		t.p.Frame(OtherGrid(t.c.ThemeCSS), x+planFrame/2+0.25, y-h+planFrame/2+0.25, w-planFrame-0.5, h-planFrame-0.5, planFrame)
+	}
 	ty := y - planPad - planBodySize
 	for _, l := range k.lines {
 		t.p.TextIn(l.bold, planBodySize, x+planPad, ty, w-2*planPad, l.text)
@@ -228,7 +240,7 @@ func (t *timetableSheet) draw(k ttCard, x, y float64) {
 	}
 }
 
-// outside lists the offerings that stand in no window: without a fixed time, or with an own time outside every window.
+// outside lists the offerings that stand in no window: those without a fixed time.
 func (t *timetableSheet) outside(v *epochsv1.GetTimetableResponse, byID map[string]*epochsv1.Offering) {
 	if len(v.GetUnplacedOfferingIds()) == 0 {
 		return

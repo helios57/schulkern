@@ -172,9 +172,9 @@ export class TimetableView {
     return parts.join(' · ');
   }
 
-  /** "Do 18:00–19:00 · Aula · Daniel Ryser · 1 WS · Input" of an offering without a window. */
+  /** "Aula · Daniel Ryser · 1 WS · Input" of an offering without a fixed time. */
   protected unplacedLine(o: Offering): string {
-    return [o.fields?.noFixedTime ? '' : this.slotText(o), this.where(o), this.kind(o)].filter((t) => t).join(' · ');
+    return [this.where(o), this.kind(o)].filter((t) => t).join(' · ');
   }
 
   protected toggle(key: string): void {

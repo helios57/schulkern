@@ -16,7 +16,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
 endobj
 6 0 obj
-<< /Length 3718 >>
+<< /Length 4630 >>
 stream
 0.13 0.4 0.64 rg 40 771.89 30 30 re f 1 g
 BT /F2 12 Tf 47 782.89 Td (SS) Tj ET
@@ -98,9 +98,31 @@ BT /F1 7 Tf 263.11 583.09 Td (Coaching) Tj ET
 0.25 w 40 605.09 m 40 519.69 l S
 0.25 w 40 605.09 m 555.28 605.09 l S
 0.25 w 40 519.69 m 555.28 519.69 l S
-BT /F2 9 Tf 40 496.69 Td (Ohne Zeitfenster) Tj ET
-BT /F1 8 Tf 40 483.69 Td (• Theater · Do 18:00–19:00 · 2 WS · Treffpunkt) Tj ET
-BT /F1 8 Tf 40 473.19 Td (• Lesenacht · 2 WS · Treffpunkt) Tj ET
+0.950 0.950 0.950 rg 60 466.89 99.06 52.8 re f 0 g
+0.950 0.950 0.950 rg 159.06 466.89 99.06 52.8 re f 0 g
+0.950 0.950 0.950 rg 258.11 466.89 99.06 52.8 re f 0 g
+0.450 g 0.450 G
+BT /F1 6 Tf 360.17 510.69 Td (18:00–19:00) Tj ET
+0.000 g 0.000 G
+1.000 0.829 0.805 rg 359.17 468.89 95.06 38.8 re f 0 g
+0.5 w 359.17 468.89 95.06 38.8 re S
+0.399 0.240 0.000 RG 1.5 w 360.17 469.89 93.06 36.8 re S 0 G
+BT /F2 7 Tf 362.17 497.69 Td (Theater) Tj ET
+BT /F1 7 Tf 362.17 489.49 Td (18:00–19:00) Tj ET
+BT /F1 7 Tf 362.17 481.29 Td (2 WS · Treffpunkt) Tj ET
+BT /F1 7 Tf 362.17 473.09 Td (Mittelstufe) Tj ET
+0.950 0.950 0.950 rg 456.22 466.89 99.06 52.8 re f 0 g
+0.25 w 60 519.69 m 60 466.89 l S
+0.25 w 159.06 519.69 m 159.06 466.89 l S
+0.25 w 258.11 519.69 m 258.11 466.89 l S
+0.25 w 357.17 519.69 m 357.17 466.89 l S
+0.25 w 456.22 519.69 m 456.22 466.89 l S
+0.25 w 555.28 519.69 m 555.28 466.89 l S
+0.25 w 40 519.69 m 40 466.89 l S
+0.25 w 40 519.69 m 555.28 519.69 l S
+0.25 w 40 466.89 m 555.28 466.89 l S
+BT /F2 9 Tf 40 443.89 Td (Ohne Zeitfenster) Tj ET
+BT /F1 8 Tf 40 430.89 Td (• Lesenacht · 2 WS · Treffpunkt) Tj ET
 0.4 g
 BT /F1 8 Tf 40 24 Td (Gedruckt am 26.10.2026 um 08:00) Tj ET
 BT /F1 8 Tf 508.58 24 Td (Seite 1 von 1) Tj ET
@@ -119,5 +141,5 @@ xref
 trailer
 << /Size 7 /Root 1 0 R >>
 startxref
-4231
+5143
 %%EOF

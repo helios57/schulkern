@@ -5,6 +5,7 @@ package plans
 // without any participant, while the school shows it to families. Personal offerings are never in it: it hangs on the wall.
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"strconv"
@@ -111,6 +112,11 @@ func (t *TimetableService) timetable(ctx context.Context, p session.Principal, r
 	if err != nil {
 		return nil, e, err
 	}
+	if !staff {
+		if err := addOtherGrids(ctx, s.pool, now, out, student, e); err != nil {
+			return nil, e, err
+		}
+	}
 	placeTimetable(out, windows)
 	return out, e, nil
 }
@@ -143,12 +149,38 @@ func gridsSeenBy(ctx context.Context, db catalog.DB, student string, e catalog.E
 	return grids, own, nil
 }
 
+// addOtherGrids adds to the timetable of a student's own grid what she sees of other grids with a time, by its real times and marked, as
+// her week planner shows it (REQ-CUST-ACAD-059, REQ-CUST-ACAD-065); the timetable of another grid stays that grid's alone.
+func addOtherGrids(ctx context.Context, db catalog.DB, now time.Time, out *epochsv1.GetTimetableResponse, student string, e catalog.Epoch) error {
+	own, _, err := studentGrid(ctx, db, student, e, now)
+	if err != nil || own != out.GridId {
+		return err
+	}
+	seen, err := listReleased(ctx, db, e.ID, `o.personal_for_student_id IS NULL AND o.weekday IS NOT NULL AND o.grid_id <> $4::uuid
+		AND `+sees("$2::uuid", "$3::date"), student, catalog.Day(now).Format(time.DateOnly), own)
+	if err != nil {
+		return err
+	}
+	markOtherGrid(seen, own)
+	placeByGrid(seen, own)
+	for _, o := range seen {
+		o.Enrolled, o.Requested = 0, 0
+	}
+	out.Offerings = append(out.Offerings, seen...)
+	return nil
+}
+
 // placeTimetable puts each offering into every window it takes: by the windows it names, or, with an own time, by every window of
-// its weekday that it overlaps (touching ends do not); an offering in no window is unplaced (DATA-MODEL §4, *Placement on a grid*).
+// its weekday that it overlaps (touching ends do not), also an extra one (REQ-CUST-ACAD-064); an offering without a fixed time is
+// unplaced (DATA-MODEL §4, *Placement on a grid*).
 func placeTimetable(out *epochsv1.GetTimetableResponse, windows []*epochsv1.GridWindow) {
 	placed := map[string]bool{}
+	windows = append(windows, extraWindows(windows, timesOf(out.Offerings, nil, nil))...)
+	slices.SortStableFunc(windows, func(a, b *epochsv1.GridWindow) int {
+		return cmp.Or(cmp.Compare(a.Weekday, b.Weekday), cmp.Compare(a.Row, b.Row))
+	})
 	for _, w := range windows {
-		slot := &epochsv1.TimetableSlot{Weekday: w.Weekday, Position: w.Position, StartsAt: w.StartsAt, EndsAt: w.EndsAt}
+		slot := &epochsv1.TimetableSlot{Weekday: w.Weekday, Position: w.Position, Row: w.Row, StartsAt: w.StartsAt, EndsAt: w.EndsAt}
 		out.Slots = append(out.Slots, slot)
 		if w.Fixed {
 			slot.FixedLabel = w.Label
@@ -156,7 +188,7 @@ func placeTimetable(out *epochsv1.GetTimetableResponse, windows []*epochsv1.Grid
 		}
 		for _, o := range out.Offerings {
 			f := o.Fields
-			in := f.FirstWindow <= w.Position && w.Position <= f.LastWindow
+			in := w.Position > 0 && f.FirstWindow <= w.Position && w.Position <= f.LastWindow
 			if f.OwnStart != "" {
 				in = o.StartsAt < w.EndsAt && w.StartsAt < o.EndsAt
 			}

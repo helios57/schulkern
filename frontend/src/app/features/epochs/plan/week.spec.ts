@@ -81,6 +81,21 @@ describe('my week', () => {
     expect(dayModules(m, 2).map((o) => o.id)).toEqual(['math', 'holz']);
   });
 
+  it('shows both modules of a window that two hold, each with the name of the other', () => {
+    const m = model([
+      enrolment('e1', 'holz', EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED),
+      enrolment('e2', 'math', EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED),
+    ]);
+    const holz = m.grid.offerings.find((o) => o.id === 'holz')!;
+    m.grid.offerings.find((o) => o.id === 'math')!.fields = holz.fields;
+    const [shared] = weekCells(m, 2).filter((c) => c.slots.length > 1);
+    expect(shared.slots.map((s) => [s.offering.id, s.doubled !== ''])).toEqual([
+      ['holz', true],
+      ['math', true],
+    ]);
+    expect(dayModules(m, 2).map((o) => o.id)).toEqual(['holz', 'math']);
+  });
+
   it('lists what is not settled, a confirmed trial excluded', () => {
     const m = model([
       enrolment('e1', 'math', EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED),

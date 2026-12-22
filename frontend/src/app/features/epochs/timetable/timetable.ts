@@ -9,7 +9,7 @@ export interface TimetableCell {
   offerings: readonly Offering[];
 }
 
-/** The windows of a weekday (1 Monday … 5 Friday) by position. */
+/** The windows of a weekday (1 Monday … 5 Friday) in the order of the day, the extra ones (position 0) among them. */
 export function cellsOf(t: GetTimetableResponse, weekday: number): TimetableCell[] {
   const byId = new Map(t.offerings.map((o) => [o.id, o]));
   return t.slots
@@ -17,7 +17,7 @@ export function cellsOf(t: GetTimetableResponse, weekday: number): TimetableCell
     .map((slot) => ({ slot, offerings: slot.offeringIds.map((id) => byId.get(id)).filter((o): o is Offering => !!o) }));
 }
 
-/** The offerings that stand in no window. */
+/** The offerings that stand in no window: those without a fixed time. */
 export function unplacedOf(t: GetTimetableResponse): Offering[] {
   const ids = new Set(t.unplacedOfferingIds);
   return t.offerings.filter((o) => ids.has(o.id));

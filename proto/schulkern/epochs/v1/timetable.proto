@@ -55,7 +55,8 @@ message GetTimetableRequest {
 message TimetableSlot {
   // 1 Monday to 5 Friday.
   int32 weekday = 1;
-  // The position of the window on its day, from 1.
+  // The position of the window on its day, from 1; 0 for an extra window, which is not of the grid (its time holds an offering that lies
+  // outside the windows).
   int32 position = 2;
   // The start, "HH:MM".
   string starts_at = 3;
@@ -65,6 +66,8 @@ message TimetableSlot {
   string fixed_label = 5;
   // The offerings of the window, by title and group: those that take it, and those with an own time that overlaps it.
   repeated string offering_ids = 6;
+  // The line of the drawn week, from 1: the windows of one position share it on every weekday, an extra window has one between them.
+  int32 row = 7;
 }
 
 // The timetable of one epoch and one grid.
@@ -77,11 +80,12 @@ message GetTimetableResponse {
   repeated GridOption grids = 3;
   // The grid shown (UUID).
   string grid_id = 4;
-  // The windows of the grid by weekday and position.
+  // The windows of the grid and the extra ones by weekday and time.
   repeated TimetableSlot slots = 5;
-  // The released offerings of the epoch on the grid, by weekday and window. For a family enrolled and requested are always 0.
+  // The released offerings of the epoch on the grid, by weekday and window; for a family on the student's own grid also those of other
+  // grids she sees, with their real times as own times (other_grid). For a family enrolled and requested are always 0.
   repeated Offering offerings = 6;
-  // The offerings that stand in no window: without a fixed time, or with an own time outside every window.
+  // The offerings without a fixed time, which stand in no window.
   repeated string unplaced_offering_ids = 7;
   // The staff view: enrolled and requested are filled and the names can be read.
   bool participants = 8;

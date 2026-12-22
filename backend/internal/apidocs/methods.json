@@ -28242,19 +28242,19 @@
       "name": "slots",
       "json": "slots",
       "type": "TimetableSlot[]",
-      "description": "The windows of the grid by weekday and position."
+      "description": "The windows of the grid and the extra ones by weekday and time."
      },
      {
       "name": "offerings",
       "json": "offerings",
       "type": "Offering[]",
-      "description": "The released offerings of the epoch on the grid, by weekday and window. For a family enrolled and requested are always 0."
+      "description": "The released offerings of the epoch on the grid, by weekday and window; for a family on the student's own grid also those of other grids she sees, with their real times as own times (other_grid). For a family enrolled and requested are always 0."
      },
      {
       "name": "unplaced_offering_ids",
       "json": "unplacedOfferingIds",
       "type": "string[]",
-      "description": "The offerings that stand in no window: without a fixed time, or with an own time outside every window."
+      "description": "The offerings without a fixed time, which stand in no window."
      },
      {
       "name": "participants",

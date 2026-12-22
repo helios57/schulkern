@@ -20,30 +20,31 @@ func TestTimetable(t *testing.T) {
 	dance := offer("3", "Tanzen", "", 0, 2, "13:30", "14:30")
 	dance.ModuleKind, dance.WorkloadTenths, dance.TypeLabel, dance.TypeColour = epochsv1.ModuleKind_MODULE_KIND_OFFER, 0, "draussen", 5
 	late := offer("4", "Theater", "Musik", 1, 4, "18:00", "19:00")
-	late.Fields.OwnStart, late.Fields.OwnEnd = "18:00", "19:00"
+	late.Fields.OwnStart, late.Fields.OwnEnd, late.OtherGrid, late.GridName = "18:00", "19:00", true, "Mittelstufe"
 	read := offer("5", "Lesenacht", "", 0, 0, "", "")
 	read.Fields.NoFixedTime = true
 	v := &epochsv1.GetTimetableResponse{GridId: "a", Grids: []*epochsv1.GridOption{{Id: "a", Name: "Oberstufe"}, {Id: "b", Name: "Mittelstufe"}},
 		Offerings: []*epochsv1.Offering{clay, own, dance, late, read},
 		Slots: []*epochsv1.TimetableSlot{
-			{Weekday: 2, Position: 1, StartsAt: "13:30", EndsAt: "14:30", OfferingIds: []string{clay.Id, own.Id, dance.Id}},
-			{Weekday: 2, Position: 2, StartsAt: "14:45", EndsAt: "15:45", OfferingIds: []string{clay.Id, own.Id}},
-			{Weekday: 3, Position: 2, StartsAt: "10:00", EndsAt: "11:00", FixedLabel: "Coaching"},
+			{Weekday: 2, Position: 1, Row: 1, StartsAt: "13:30", EndsAt: "14:30", OfferingIds: []string{clay.Id, own.Id, dance.Id}},
+			{Weekday: 2, Position: 2, Row: 2, StartsAt: "14:45", EndsAt: "15:45", OfferingIds: []string{clay.Id, own.Id}},
+			{Weekday: 3, Position: 2, Row: 2, StartsAt: "10:00", EndsAt: "11:00", FixedLabel: "Coaching"},
+			{Weekday: 4, Row: 3, StartsAt: "18:00", EndsAt: "19:00", OfferingIds: []string{late.Id}},
 		},
-		UnplacedOfferingIds: []string{late.Id, read.Id}}
+		UnplacedOfferingIds: []string{read.Id}}
 	got := printouts.Timetable(newContext(i18n.DeCH), e, v)
 	golden(t, "timetable", got)
 	all := lines(got)
 	noCut(t, all)
 	has(t, all, "Stundenplan aller Angebote", "Epoche 2 · 26.10.–18.12.2026", "Zeitraster", "Oberstufe", "Mo", "Fr", "W1", "W2", "13:30–14:30",
 		"Töpfern", "Atelier", "Ruth Ammann", "2 WS · Treffpunkt", "14:00–15:00", "draussen", "Coaching", "Ohne Zeitfenster",
-		"• Theater · Do 18:00–19:00 · 2 WS · Treffpunkt")
+		"18:00–19:00", "Theater", "Mittelstufe", "• Lesenacht · 2 WS · Treffpunkt")
 	if pageCount(got) != 1 {
 		t.Errorf("%d pages, want 1", pageCount(got))
 	}
 
 	// Sixty offerings in one window: more than a page holds.
-	v.Offerings, v.Slots, v.UnplacedOfferingIds = nil, []*epochsv1.TimetableSlot{{Weekday: 1, Position: 1, StartsAt: "08:30", EndsAt: "09:30"}}, nil
+	v.Offerings, v.Slots, v.UnplacedOfferingIds = nil, []*epochsv1.TimetableSlot{{Weekday: 1, Position: 1, Row: 1, StartsAt: "08:30", EndsAt: "09:30"}}, nil
 	for i := range 60 {
 		o := offer("x"+strconv.Itoa(i), "Kurs "+strconv.Itoa(i+1), "Sport", 1, 1, "08:30", "09:30")
 		o.RoomName = "Zimmer " + strconv.Itoa(i)

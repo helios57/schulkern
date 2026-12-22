@@ -138,9 +138,10 @@ test.describe('UJ-17 several students at once', () => {
     ).toHaveCount(3);
 
     // Ben's week follows live: his guardian sees Klassenrat beside Schach in Fri W2.
-    await expect(weekCell(nicole, 5, 2).getByTestId('week.cell.doubled')).toHaveText(
-      /^Zeitfenster doppelt belegt: (Klassenrat|Schach)$/,
-    );
+    await expect(weekCell(nicole, 5, 2).getByTestId('week.cell.doubled')).toHaveText([
+      'Zeitfenster doppelt belegt: Klassenrat',
+      'Zeitfenster doppelt belegt: Schach',
+    ]);
     await shot('UJ-17.S57', 'MyWeek', nicole);
     // The family has the notice of an enrolment by staff, Ben's also the overlap; Lukas Meier one notice naming the three.
     await server.quiesce();

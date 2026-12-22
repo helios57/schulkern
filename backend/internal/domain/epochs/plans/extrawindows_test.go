@@ -149,6 +149,18 @@ func TestExtraWindows_anotherGrid(t *testing.T) {
 	for _, o := range week.Offerings {
 		other("the grid", o)
 	}
+	// UJ-02.S100: her own Stundenplan holds it too, marked, in the extra window; the one of the other grid only its own offering.
+	table, err := plans.NewTimetableService(c.site.svc).GetTimetable(c.noraCtx, &epochsv1.GetTimetableRequest{})
+	if err != nil || len(table.Offerings) != 2 || slotTitles(table, 2, 0) != "Zeichnen" || len(table.UnplacedOfferingIds) != 1 {
+		t.Fatalf("her timetable: %d offerings, %q, %v", len(table.GetOfferings()), slotTitles(table, 2, 0), err)
+	}
+	for _, o := range table.Offerings {
+		other("the timetable", o)
+	}
+	theirs, err := plans.NewTimetableService(c.site.svc).GetTimetable(c.noraCtx, &epochsv1.GetTimetableRequest{GridId: grid})
+	if err != nil || len(theirs.Offerings) != 1 || theirs.Offerings[0].OtherGrid || slotTitles(theirs, 2, 1) != "Zeichnen" {
+		t.Errorf("the timetable of the other grid: %v %v", theirs.GetOfferings(), err)
+	}
 	found, err := c.site.svc.SearchOfferings(c.noraCtx, &epochsv1.SearchOfferingsRequest{})
 	if err != nil || len(found.Hits) != 2 {
 		t.Fatalf("the search: %d hits, %v", len(found.GetHits()), err)

@@ -87,8 +87,8 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-052` | MUST | Year summary of an offering (*Jahreszusammenfassung*) | `UP-04`, `UP-01` | `UJ-16.S54`, `UJ-16.E44`, `UJ-02.S18`, `UJ-02.S85` |
 | `REQ-CUST-ACAD-053` | MUST | The block *Ohne feste Zeit* above the week grid | `UP-03`, `UP-01`, `UP-04` | `UJ-15.S48`, `UJ-15.E35`, `UJ-16.S72`, `UJ-16.E72` |
 | `REQ-CUST-ACAD-054` | MUST | Coaching appointments set by the coach (*Coaching-Termine*) | `UP-09`, `UP-04`, `UP-03`, `UP-01`, `UP-02` | `UJ-17.S90`, `UJ-17.E74`, `UJ-16.S56`, `UJ-16.S57`, `UJ-16.S58`, `UJ-16.S59`, `UJ-16.E46`, `UJ-16.E47`, `UJ-16.E48`, `UJ-15.S49`, `UJ-15.E36`, `UJ-13.S18`, `UJ-13.S20`, `UJ-17.E117` |
-| `REQ-CUST-ACAD-064` | MUST | An extra window for what lies outside the student's grid | `UP-01`, `UP-04`, `UP-14` | `UJ-15.S61`, `UJ-15.S63`, `UJ-15.E61`, `UJ-15.E63`, `UJ-16.S70`, `UJ-15.E22`, `UJ-16.S72` |
-| `REQ-CUST-ACAD-059` | MUST | Timetable of all offerings of an epoch | `UP-04`, `UP-03`, `UP-01`, `UP-09`, `UP-12` | `UJ-16.S67`, `UJ-15.S58`, `UJ-15.E57`, `UJ-17.S98`, `UJ-17.E96` |
+| `REQ-CUST-ACAD-064` | MUST | An extra window for what lies outside the student's grid | `UP-01`, `UP-04`, `UP-14` | `UJ-15.S61`, `UJ-15.S63`, `UJ-15.E61`, `UJ-15.E63`, `UJ-16.S70`, `UJ-15.E22`, `UJ-16.S72`, `UJ-02.S100` |
+| `REQ-CUST-ACAD-059` | MUST | Timetable of all offerings of an epoch | `UP-04`, `UP-03`, `UP-01`, `UP-09`, `UP-12` | `UJ-16.S67`, `UJ-15.S58`, `UJ-15.E57`, `UJ-17.S98`, `UJ-17.E96`, `UJ-02.S100` |
 | `REQ-CUST-ACAD-057` | MUST | The questions of the reflection as a setting | `UP-09`, `UP-03`, `UP-12`, `UP-04` | `UJ-17.S94`, `UJ-17.E94`, `UJ-17.E95`, `UJ-15.S32`, `UJ-15.S47` |
 | `REQ-CUST-OPS-001` | MUST | One-tap absence | `UP-01`, `UP-04` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E8`, `UJ-03.E15`, `UJ-03.S32`, `UJ-09.E56` |
 | `REQ-CUST-OPS-002` | MUST | Cascade | `UP-01`, `UP-04`..`UP-07` | `UJ-03.S1`, `UJ-03.E2`, `UJ-03.E4`, `UJ-03.E6`, `UJ-17.E35` |

@@ -50,13 +50,16 @@ test.describe('UJ-15 a module withdrawn while the epoch runs', () => {
         await nora.goto('/');
         const slot = weekCell(nora, 4, 1);
         const both = slot.getByTestId('week.cell.doubled');
-        await expect(slot.getByTestId('week.cell.title')).toHaveText(['Naturlehre: Wasser · G1']);
-        await expect(both).toHaveText('Zeitfenster doppelt belegt: Schulband');
+        await expect(slot.getByTestId('week.cell.title')).toHaveText(['Naturlehre: Wasser · G1', 'Schulband']);
+        await expect(both).toHaveText([
+          'Zeitfenster doppelt belegt: Schulband',
+          'Zeitfenster doppelt belegt: Naturlehre: Wasser · G1',
+        ]);
 
         // Her request removes nothing.
         const enrolment = await enrolmentIn(nora, server, '', schulband, w.world.epoch);
         await askToRemove(nora, server, '', enrolment!.id, 'Die Proben passen nicht.');
-        await expect(both).toBeVisible();
+        await expect(both).toHaveCount(2);
 
         const lukas = await newPage();
         await useSession(lukas, 'lukas');

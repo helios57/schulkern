@@ -45,6 +45,13 @@
       "items": ["talk coaching 3 11:15 11:30", "club offering 3 11:10 11:40"],
       "extra": ["3 11:10 11:40 @3"],
       "rows": { "talk": [2, 3], "club": [3] }
+    },
+    {
+      "name": "a time that begins half an hour or more before the first window it reaches stands in both, one that begins shortly before only there",
+      "windows": ["2 1 11:00 12:00", "2 2 13:35 14:35", "4 1 11:00 12:00", "4 2 13:35 14:35"],
+      "items": ["cooking offering 2 12:15 14:15", "soon offering 4 13:10 14:15"],
+      "extra": ["2 12:15 13:35 @2"],
+      "rows": { "cooking": [2, 3], "soon": [3] }
     }
   ]
 }

@@ -69,7 +69,7 @@ export interface WeekCell {
   cell: Cell;
   /** How many windows of the day the module spans (1 or 2). */
   span: number;
-  /** The module of the window; an extra window shows every one it holds, because their times may follow each other. */
+  /** Every module the window holds: two of them are a double booking, in an extra window their times may follow each other. */
   slots: WeekSlot[];
 }
 
@@ -88,7 +88,7 @@ export function weekCells(
     .map((cell) => ({
       cell,
       span: cell.chosen?.fields ? Math.max(1, cell.chosen.fields.lastWindow - cell.chosen.fields.firstWindow + 1) : 1,
-      slots: (cell.extra ? cell.held : cell.held.slice(0, 1)).map(({ offering, enrolment }) => ({
+      slots: cell.held.map(({ offering, enrolment }) => ({
         offering,
         state: weekState(enrolment),
         when: ownTimes(offering, cell.window),
@@ -126,7 +126,7 @@ export function weekLayout(model: PlanModel, also: (w: GridWindow) => boolean): 
 /** The confirmed modules of a weekday in the order of their start, each once: *Als Nächstes*. */
 export function dayModules(model: PlanModel, weekday: number): Offering[] {
   const list = weekCells(model, weekday)
-    .flatMap((c) => (c.cell.extra ? c.cell.held : c.cell.held.slice(0, 1)))
+    .flatMap((c) => c.cell.held)
     .filter((h) => h.enrolment.status === EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED)
     .map((h) => h.offering);
   return [...new Set(list)];

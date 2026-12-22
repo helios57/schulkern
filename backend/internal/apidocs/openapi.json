@@ -15771,7 +15771,7 @@
             "type": "array"
           },
           "offerings": {
-            "description": "The released offerings of the epoch on the grid, by weekday and window. For a family enrolled and requested are always 0.",
+            "description": "The released offerings of the epoch on the grid, by weekday and window; for a family on the student's own grid also those of other grids she sees, with their real times as own times (other_grid). For a family enrolled and requested are always 0.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.Offering"
             },
@@ -15782,14 +15782,14 @@
             "type": "boolean"
           },
           "slots": {
-            "description": "The windows of the grid by weekday and position.",
+            "description": "The windows of the grid and the extra ones by weekday and time.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.TimetableSlot"
             },
             "type": "array"
           },
           "unplacedOfferingIds": {
-            "description": "The offerings that stand in no window: without a fixed time, or with an own time outside every window.",
+            "description": "The offerings without a fixed time, which stand in no window.",
             "items": {
               "type": "string"
             },
@@ -22529,7 +22529,12 @@
             "type": "array"
           },
           "position": {
-            "description": "The position of the window on its day, from 1.",
+            "description": "The position of the window on its day, from 1; 0 for an extra window, which is not of the grid (its time holds an offering that lies outside the windows).",
+            "format": "int32",
+            "type": "integer"
+          },
+          "row": {
+            "description": "The line of the drawn week, from 1: the windows of one position share it on every weekday, an extra window has one between them.",
             "format": "int32",
             "type": "integer"
           },

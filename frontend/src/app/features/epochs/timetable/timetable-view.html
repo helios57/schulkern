@@ -44,32 +44,36 @@
     <section class="sk-pl-grid" [attr.aria-label]="i18n.t('plan.timetable.title')" data-e2e="timetable.week">
       @for (d of weekdays; track d) {
         <h2 class="sk-only-wide sk-pl-cell sk-pl-head sk-m0" [style.--c]="d" [style.--r]="1">{{ dayName(d) }}</h2>
-        @for (cell of cells(d); track cell.slot.position) {
+        @for (cell of cells(d); track cell.slot.row) {
           <div
             class="sk-pl-cell"
             [class.sk-only-wide]="day() !== d"
             [style.--c]="d"
-            [style.--r]="cell.slot.position + 1"
+            [style.--r]="cell.slot.row + 1"
             data-e2e="timetable.cell"
             [attr.data-day]="d"
-            [attr.data-window]="cell.slot.position"
+            [attr.data-window]="cell.slot.position || 'extra'"
           >
             <div class="sk-xs sk-muted sk-num sk-pl-time">{{ cell.slot.startsAt }}–{{ cell.slot.endsAt }}</div>
             @if (cell.slot.fixedLabel) {
               <div class="sk-slot sk-slot--study sk-pl-slot" data-e2e="timetable.fixed">{{ cell.slot.fixedLabel }}</div>
             }
             @for (o of cell.offerings; track o.id) {
-              @let key = `${d}.${cell.slot.position}.${o.id}`;
+              @let key = `${d}.${cell.slot.row}.${o.id}`;
               <div class="sk-tt-item" data-e2e="timetable.item">
                 <button
                   type="button"
                   class="sk-slot sk-pl-slot sk-tt-slot"
+                  [class.sk-pl-other]="o.otherGrid"
                   [attr.data-colour]="colourOf(o) || null"
                   [attr.aria-expanded]="open() === key"
                   (click)="toggle(key)"
                   data-e2e="timetable.slot"
                 >
                   <span class="sk-strong" lang="de" data-e2e="timetable.slot.title">{{ title(o) }}</span>
+                  @if (o.otherGrid) {
+                    <span class="sk-xs sk-strong" data-e2e="timetable.slot.grid">{{ o.gridName }}</span>
+                  }
                   @if (o.fields?.ownStart) {
                     <span class="sk-xs sk-num" data-e2e="timetable.slot.own">{{ o.startsAt }}–{{ o.endsAt }}</span>
                   }
