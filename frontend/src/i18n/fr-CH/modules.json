@@ -94,6 +94,8 @@
   "day.3": "Me",
   "day.4": "Je",
   "day.5": "Ve",
+  "day.6": "Sa",
+  "day.7": "Di",
   "offer.forEpoch": "Proposer pour l’époque {n}",
   "offer.forEpochLabel": "Proposer {title} pour l’époque {n}",
   "offer.epochName": "Époque {n}",

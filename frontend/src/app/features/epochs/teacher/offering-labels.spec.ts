@@ -1,7 +1,7 @@
 import type { I18n } from '../../../core/i18n/i18n';
 import { OfferingEffect } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
-import { artLabel, colourOf, droppedWeeks, effectText, summaryText, weekDates } from './offering-labels';
+import { artLabel, colourOf, dayOfDate, droppedWeeks, effectText, summaryText, weekDates } from './offering-labels';
 
 const i18n = {
   t: (key: string, params?: Readonly<Record<string, string | number>>) =>
@@ -9,6 +9,12 @@ const i18n = {
 } as unknown as I18n;
 
 describe('the week programme labels', () => {
+  it('names the weekday of every date, also of a weekend on which an enrolment window ends', () => {
+    // Monday 18.01.2027 to Sunday 24.01.2027.
+    const week = [18, 19, 20, 21, 22, 23, 24].map((day) => dayOfDate({ year: 2027, month: 1, day }));
+    expect(week).toEqual([1, 2, 3, 4, 5, 6, 7].map((n) => `modules.day.${n}`));
+  });
+
   it('writes the dates of a school week, with the month once when it does not change', () => {
     expect(weekDates('2026-10-26', '2026-10-30')).toBe('26.–30.10.');
     expect(weekDates('2026-12-28', '2027-01-01')).toBe('28.12.–01.01.');

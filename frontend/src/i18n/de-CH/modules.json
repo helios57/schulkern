@@ -94,6 +94,8 @@
   "day.3": "Mi",
   "day.4": "Do",
   "day.5": "Fr",
+  "day.6": "Sa",
+  "day.7": "So",
   "offer.forEpoch": "Für Epoche {n} anbieten",
   "offer.forEpochLabel": "{title} für Epoche {n} anbieten",
   "offer.epochName": "Epoche {n}",

@@ -12,6 +12,12 @@ export const DAYS: readonly I18nKey[] = [
   'modules.day.5',
 ];
 
+/** The short name of the weekday of a date, also of a weekend: an enrolment window may end on a Sunday. */
+export function dayOfDate(d: LocalDate): I18nKey {
+  const all: readonly I18nKey[] = ['modules.day.7', ...DAYS, 'modules.day.6'];
+  return all[new Date(Date.UTC(d.year, d.month - 1, d.day)).getUTCDay()]!;
+}
+
 /** "26.10." or "26.10.2026". */
 export function date(d: LocalDate | undefined, withYear: boolean): string {
   if (!d) return '';

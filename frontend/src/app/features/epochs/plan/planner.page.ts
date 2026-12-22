@@ -21,7 +21,7 @@ import { SessionStore } from '../../../core/rpc/session.store';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { kindName } from '../teacher/labels';
-import { DAYS, artLabel, colourOf, date, slotText } from '../teacher/offering-labels';
+import { DAYS, artLabel, colourOf, date, dayOfDate, slotText } from '../teacher/offering-labels';
 import { EnrolSheet } from './enrol-sheet';
 import { GridUnlockPanel } from './grid-unlock';
 import { goesLine, warningLines, withoutReplaced } from './warnings';
@@ -349,8 +349,7 @@ export class PlannerPage {
     time: string,
     withYear: boolean,
   ): Record<string, string> {
-    const wd = d ? weekdayOf(d.year, d.month, d.day) : 0;
-    return { day: wd ? this.i18n.t(DAYS[wd - 1]) : '', date: date(d, withYear), time };
+    return { day: d ? this.i18n.t(dayOfDate(d)) : '', date: date(d, withYear), time };
   }
 
   /** The epoch choice (slice 2D.21): the plan and the grid of another epoch of the school year. */
