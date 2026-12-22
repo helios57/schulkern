@@ -19,7 +19,12 @@ export function linkIn(message: Message): string {
  * drawing the pages. For a journey that needs many sessions and does not test the login screens.
  * For staff the session waits for their second factor then (signIn). Returns the page such a session belongs on.
  */
-export async function signInByLink(page: Page, server: Server, mail: Mail, email: string): Promise<string> {
+export async function signInByLink(
+  page: Pick<Page, 'request'>,
+  server: Server,
+  mail: Mail,
+  email: string,
+): Promise<string> {
   const before = (await mail.to(email)).length;
   const asked = await page.request.post('/auth/magic-link', { data: { email } });
   expect(asked.ok(), `the link for ${email} is sent`).toBe(true);

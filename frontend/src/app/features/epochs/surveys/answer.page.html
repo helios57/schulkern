@@ -1,0 +1,99 @@
+<header class="sk-pagehead">
+  <div>
+    <div class="sk-over" data-e2e="survey.over">{{ over() }}</div>
+    <h1 class="sk-h1" data-e2e="survey.title">{{ title() }}</h1>
+  </div>
+</header>
+
+@if (refused(); as key) {
+  <p class="sk-error" role="alert" data-e2e="survey.refused"><sk-icon name="alert" />{{ i18n.t(key) }}</p>
+  <a skButton class="sk-self-start" routerLink="/surveys">{{ i18n.t('survey.answer.back') }}</a>
+} @else if (sent()) {
+  <section class="sk-card sk-vstack" tabindex="-1" data-e2e="survey.sent">
+    <p class="sk-save-ok sk-m0" role="status"><sk-icon name="check" />{{ i18n.t('survey.answer.sent') }}</p>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('survey.answer.stored') }}</p>
+    <a skButton class="sk-self-start" routerLink="/surveys" data-e2e="survey.back">{{
+      i18n.t('survey.answer.back')
+    }}</a>
+  </section>
+} @else if (form(); as f) {
+  <div class="sk-notice-line" role="note" data-e2e="survey.anonymous">
+    <sk-icon name="shield" /><span>{{ i18n.t('survey.answer.anonymous') }} {{ i18n.t('survey.answer.stored') }}</span>
+  </div>
+  <form class="sk-vstack sk-sv-form" novalidate (submit)="$event.preventDefault(); send()" data-e2e="survey.form">
+    @if (f.offerings.length > 0) {
+      <div class="sk-vstack sk-vstack--tight">
+        <h2 class="sk-h3 sk-m0" data-e2e="survey.question">{{ questions().offering }}</h2>
+        <p class="sk-sm sk-m0 sk-num" data-e2e="survey.scale">{{ questions().scale }}</p>
+        <p class="sk-xs sk-muted sk-m0">{{ i18n.t('survey.answer.open') }}</p>
+      </div>
+    }
+    @for (o of f.offerings; track o.offeringId) {
+      @let d = draft(o.offeringId);
+      <section class="sk-card sk-vstack" [attr.aria-label]="o.title" data-e2e="survey.offering">
+        <div>
+          <h3 class="sk-strong sk-m0 sk-wrap-anywhere" lang="de" data-e2e="survey.offering.title">{{ o.title }}</h3>
+          <div class="sk-sm sk-muted">{{ o.teacherNames.join(', ') }}</div>
+        </div>
+        @if (small(o); as text) {
+          <p class="sk-xs sk-m0 sk-sv-small" data-e2e="survey.offering.small">
+            <sk-icon name="info" /><span>{{ text }}</span>
+          </p>
+        }
+        <div
+          class="sk-seg sk-sv-stars"
+          role="group"
+          [attr.aria-label]="i18n.t('survey.answer.rating', { title: o.title })"
+          data-e2e="survey.rating"
+        >
+          @for (r of ratings; track r) {
+            <button
+              type="button"
+              class="sk-num"
+              [attr.aria-pressed]="d.rating === r"
+              [attr.aria-label]="i18n.t('survey.answer.value', { n: r })"
+              (click)="rate(o.offeringId, r)"
+            >
+              {{ r }}
+            </button>
+          }
+        </div>
+        @if (d.rating > 0 || d.comment) {
+          <sk-field [label]="i18n.t('survey.answer.comment')" [error]="error(o.offeringId)">
+            <textarea
+              skInput
+              rows="2"
+              autocomplete="off"
+              [value]="d.comment"
+              (input)="comment(o.offeringId, value($event))"
+              data-e2e="survey.comment"
+            ></textarea>
+          </sk-field>
+        }
+      </section>
+    }
+    @if (questions().surroundings) {
+      <section class="sk-card" [attr.aria-label]="i18n.t('survey.answer.surroundings')" data-e2e="survey.surroundings">
+        <sk-field [label]="questions().surroundings">
+          <textarea
+            skInput
+            rows="3"
+            autocomplete="off"
+            [value]="surroundings()"
+            (input)="surroundings.set(value($event))"
+            data-e2e="survey.surroundings.text"
+          ></textarea>
+        </sk-field>
+      </section>
+    }
+    <section class="sk-card sk-vstack">
+      <p class="sk-sm sk-m0 sk-num" role="status" data-e2e="survey.count">{{ count() }}</p>
+      <div class="sk-actions">
+        <button skButton variant="primary" type="submit" [disabled]="sending()" data-e2e="survey.send">
+          <sk-icon name="send" />{{ i18n.t('survey.answer.send') }}
+        </button>
+      </div>
+      <sk-save-note okId="survey.saved" badId="survey.failed" [failed]="note()" [jump]="tried() && wrongEntry()" />
+    </section>
+  </form>
+}

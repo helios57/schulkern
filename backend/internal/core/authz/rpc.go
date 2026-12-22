@@ -278,6 +278,18 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.CompletionService/GetSelfModuleCompletion":    ActionStudentPlansRead,
 	"/schulkern.epochs.v1.CompletionService/RecordSelfModuleCompletion": ActionCoachPlans,
 	// The student's completions and her self-reflection (slice 2F.3): the roles of the plan builders pass, the service decides.
+	// The anonymous surveys (slice 2H.1): the school admin keeps them, the family answers, teachers read their own results.
+	"/schulkern.epochs.v1.SurveyService/ListSurveys":         ActionSurveys,
+	"/schulkern.epochs.v1.SurveyService/SaveSurvey":          ActionSurveys,
+	"/schulkern.epochs.v1.SurveyService/SendSurveyReminder":  ActionSurveys,
+	"/schulkern.epochs.v1.SurveyService/GetSurveySettings":   ActionSurveys,
+	"/schulkern.epochs.v1.SurveyService/SaveSurveySettings":  ActionSurveys,
+	"/schulkern.epochs.v1.SurveyService/ListMySurveys":       ActionSurveyAnswer,
+	"/schulkern.epochs.v1.SurveyService/GetSurveyForm":       ActionSurveyAnswer,
+	"/schulkern.epochs.v1.SurveyService/AnswerSurvey":        ActionSurveyAnswer,
+	"/schulkern.epochs.v1.SurveyService/ListSurveyResults":   ActionSurveyResults,
+	"/schulkern.epochs.v1.SurveyService/GetSurveyResults":    ActionSurveyResults,
+	"/schulkern.epochs.v1.SurveyService/ExportSurveyResults": ActionSurveys,
 	// GetMyCompletions reads only for the student and her guardians (teachers and the school admin are denied); GetSelfReflection
 	// also for every teacher and the school admin; SaveSelfReflection fills in only for the student and a guardian of a child without
 	// a login (PROFILES §3, "Module completion" and "Self-reflection").

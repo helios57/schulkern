@@ -1,0 +1,98 @@
+<header class="sk-pagehead">
+  <div>
+    <div class="sk-over" data-e2e="survey.results.over">{{ over() }}</div>
+    <h1 class="sk-h1" data-e2e="survey.results.title">{{ title() }}</h1>
+    @if (data() && admin()) {
+      <p class="sk-sm sk-m0 sk-num" data-e2e="survey.results.answered">{{ answered() }}</p>
+    }
+  </div>
+  <div class="sk-actions">
+    <a skButton variant="ghost" routerLink="/surveys/results" data-e2e="survey.results.back"
+      ><sk-icon name="back" />{{ i18n.t('survey.results.back') }}</a
+    >
+    @if (data() && admin()) {
+      <button
+        skButton
+        [disabled]="busy()"
+        (click)="download(formats.SURVEY_FILE_FORMAT_CSV)"
+        data-e2e="survey.results.csv"
+      >
+        <sk-icon name="download" />{{ i18n.t('survey.results.csv') }}
+      </button>
+      <button
+        skButton
+        [disabled]="busy()"
+        (click)="download(formats.SURVEY_FILE_FORMAT_PDF)"
+        data-e2e="survey.results.pdf"
+      >
+        <sk-icon name="download" />{{ i18n.t('survey.results.pdf') }}
+      </button>
+    }
+  </div>
+</header>
+
+@if (early()) {
+  <p class="sk-empty sk-m0" role="status" data-e2e="survey.results.early">{{ i18n.t('survey.results.early') }}</p>
+}
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="survey.results.failed">
+    <sk-icon name="alert" />{{ i18n.t('survey.failed') }}
+  </p>
+}
+@if (fileFailed()) {
+  <p class="sk-error" role="alert" data-e2e="survey.results.file.failed">
+    <sk-icon name="alert" />{{ i18n.t('survey.results.file.failed') }}
+  </p>
+}
+
+@if (data(); as d) {
+  <p class="sk-notice-line sk-m0" role="note">
+    <sk-icon name="shield" /><span>{{ i18n.t('survey.results.few') }}</span>
+  </p>
+  @if (d.offerings.length > 0) {
+    <div>
+      <p class="sk-m0">{{ questions().offering }}</p>
+      <p class="sk-sm sk-muted sk-m0 sk-num" data-e2e="survey.results.scale">{{ questions().scale }}</p>
+    </div>
+  } @else {
+    <div class="sk-empty" data-e2e="survey.results.nobody">
+      <strong>{{ i18n.t('survey.results.answers.none') }}</strong>
+      <span>{{ i18n.t('survey.results.answers.none.text') }}</span>
+    </div>
+  }
+  @for (o of d.offerings; track o.offeringId) {
+    <section class="sk-card sk-vstack" [attr.aria-label]="o.title" data-e2e="survey.results.offering">
+      <div>
+        <h2 class="sk-h3 sk-m0 sk-wrap-anywhere" lang="de" data-e2e="survey.results.offering.title">{{ o.title }}</h2>
+        <div class="sk-sm sk-muted">{{ o.teacherNames.join(', ') }}</div>
+      </div>
+      <sk-survey-score [score]="o.score" [title]="o.title" />
+      @if (o.comments.length > 0) {
+        <div class="sk-vstack sk-vstack--tight">
+          <h3 class="sk-label sk-m0">{{ i18n.t('survey.results.comments') }}</h3>
+          <ul class="sk-sv-comments">
+            @for (c of o.comments; track $index) {
+              <li class="sk-sm sk-wrap-anywhere" data-e2e="survey.results.comment">{{ c }}</li>
+            }
+          </ul>
+          <p class="sk-xs sk-muted sk-m0">{{ i18n.t('survey.results.comments.order') }}</p>
+        </div>
+      }
+    </section>
+  }
+  @if (admin() && questions().surroundings) {
+    <section class="sk-card sk-vstack" aria-labelledby="sv-surroundings" data-e2e="survey.results.surroundings">
+      <div>
+        <h2 class="sk-h3 sk-m0" id="sv-surroundings">{{ i18n.t('survey.results.surroundings') }}</h2>
+        <div class="sk-sm sk-muted">{{ questions().surroundings }}</div>
+      </div>
+      <ul class="sk-sv-comments">
+        @for (c of d.surroundings; track $index) {
+          <li class="sk-sm sk-wrap-anywhere" data-e2e="survey.results.surroundings.comment">{{ c }}</li>
+        } @empty {
+          <li class="sk-sm sk-muted">{{ i18n.t('survey.results.surroundings.none') }}</li>
+        }
+      </ul>
+    </section>
+  }
+}

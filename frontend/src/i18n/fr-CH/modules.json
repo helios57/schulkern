@@ -4,6 +4,7 @@
   "allShort": "Tous les modules",
   "allSuffix": "de l’école",
   "views": "Vue",
+  "surveys": "Résultats des enquêtes",
   "create": "Créer un module",
   "loadFailed": "Les modules n’ont pas pu être chargés. Veuillez recharger la page.",
   "mine.empty": "Pas encore de module à vous. « Créer un module » ajoute le premier.",

@@ -347,11 +347,29 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.schedules.v1.ScheduleService/WithdrawScheduleChange": guardians,
 	"/schulkern.schedules.v1.ScheduleService/GetScheduleSettings":    schoolAdmin,
 	"/schulkern.schedules.v1.ScheduleService/SaveScheduleSettings":   schoolAdmin,
+	// The surveys (slice 2H.1): kept by the school admin, answered by the families, read by teachers (own) and the school admin.
+	"/schulkern.epochs.v1.SurveyService/ListSurveys":         schoolAdmin,
+	"/schulkern.epochs.v1.SurveyService/SaveSurvey":          schoolAdmin,
+	"/schulkern.epochs.v1.SurveyService/SendSurveyReminder":  schoolAdmin,
+	"/schulkern.epochs.v1.SurveyService/GetSurveySettings":   schoolAdmin,
+	"/schulkern.epochs.v1.SurveyService/SaveSurveySettings":  schoolAdmin,
+	"/schulkern.epochs.v1.SurveyService/ListMySurveys":       surveyAnswerers,
+	"/schulkern.epochs.v1.SurveyService/GetSurveyForm":       surveyAnswerers,
+	"/schulkern.epochs.v1.SurveyService/AnswerSurvey":        surveyAnswerers,
+	"/schulkern.epochs.v1.SurveyService/ListSurveyResults":   moduleWriters,
+	"/schulkern.epochs.v1.SurveyService/GetSurveyResults":    moduleWriters,
+	"/schulkern.epochs.v1.SurveyService/ExportSurveyResults": schoolAdmin,
 }
 
 // guardians is the row of what only a guardian does (the service checks custody of the child).
 var guardians = map[string]bool{
 	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
+}
+
+// surveyAnswerers is the row of answering a survey: UP-01 (guardian) and UP-03 (student); the staff never answers.
+var surveyAnswerers = map[string]bool{
+	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": false, "UP-05": false, "UP-06": false,
 	"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
 }
 

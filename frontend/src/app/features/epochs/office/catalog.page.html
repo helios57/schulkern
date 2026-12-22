@@ -12,6 +12,7 @@
       >{{ i18n.t('epochs.catalog.modules') }}</a
     >
     @if (admin()) {
+      <a skButton routerLink="/surveys" data-e2e="catalog.surveys">{{ i18n.t('epochs.catalog.surveys') }}</a>
       <a skButton routerLink="/modules/import" data-e2e="catalog.import"
         ><sk-icon name="file" />{{ i18n.t('epochs.catalog.import') }}</a
       >

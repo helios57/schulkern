@@ -699,6 +699,7 @@
   "coach.hint.in.own": "{ws} Wochenstunden: im Ziel {band} (eigene Vorgabe).",
   "coach.band.read.own": "Ziel {band} WS (eigene Vorgabe)",
   "coach.row.ws.own": "{ws} WS · Ziel {band} (eigene Vorgabe)",
+  "catalog.surveys": "Befragungen",
   "catalog.import": "Module importieren",
   "import.title": "Module importieren",
   "import.back": "Angebote",

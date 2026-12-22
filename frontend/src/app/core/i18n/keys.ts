@@ -14,6 +14,7 @@ import type requests from '../../../i18n/de-CH/requests.json';
 import type schedules from '../../../i18n/de-CH/schedules.json';
 import type settings from '../../../i18n/de-CH/settings.json';
 import type shell from '../../../i18n/de-CH/shell.json';
+import type survey from '../../../i18n/de-CH/survey.json';
 
 interface Dictionaries {
   account: typeof account;
@@ -29,6 +30,7 @@ interface Dictionaries {
   schedules: typeof schedules;
   settings: typeof settings;
   shell: typeof shell;
+  survey: typeof survey;
 }
 
 /** "<feature>.<key>" for every key of every de-CH dictionary, e.g. "shell.start.title". */

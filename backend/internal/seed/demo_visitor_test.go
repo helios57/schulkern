@@ -37,6 +37,8 @@ var visitorSettings = [][2]string{
 	{"level_evaluations", `UPDATE level_evaluations SET mode = 'COMPLETION_SHEET'`},
 	{"coach_deputies", `INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_at) SELECT min(user_id::text)::uuid, max(user_id::text)::uuid, '[2026-10-01,2026-11-01)', now()
 		FROM demo_personas`},
+	{"survey_settings", `INSERT INTO survey_settings (payload, row_version, updated_at) VALUES ('\x00', 1, now())`},
+	{"surveys", `INSERT INTO surveys (kind, epoch_id, opens_on, closes_on, created_at) SELECT 'OFFERING', epoch_id, '2026-12-14', '2026-12-18', now() FROM epochs WHERE number = 2`},
 	{"catalog_scopes", `INSERT INTO catalog_scopes (user_id, updated_at) SELECT user_id, now() FROM demo_personas LIMIT 1`},
 	{"schedule_settings", `UPDATE schedule_settings SET min_halfdays = 3, notice_days = 28, epoch_start_only = true, row_version = row_version + 1`},
 	{"schedule_level_halfdays", `INSERT INTO schedule_level_halfdays (level_id, mandatory_mask) SELECT level_id, B'1000000000' FROM school_levels LIMIT 1`},

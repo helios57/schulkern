@@ -14,7 +14,11 @@ import { type RawRpc, rawRpc } from './rpc';
 const catalog = CatalogServiceDefinition;
 
 /** Runs fn with a raw client of the page's person and closes it. */
-export async function withRpc<T>(page: Page, server: Server, fn: (rpc: RawRpc) => Promise<T>): Promise<T> {
+export async function withRpc<T>(
+  page: Pick<Page, 'request'>,
+  server: Server,
+  fn: (rpc: RawRpc) => Promise<T>,
+): Promise<T> {
   const rpc = await rawRpc(page.request, server.url);
   try {
     return await fn(rpc);

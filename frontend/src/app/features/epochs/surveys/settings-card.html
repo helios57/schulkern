@@ -1,0 +1,140 @@
+<section class="sk-card sk-vstack" aria-labelledby="sv-set" data-e2e="survey.settings">
+  <div class="sk-cluster">
+    <h2 class="sk-h3 sk-m0 sk-grow" id="sv-set">{{ i18n.t('survey.set.title') }}</h2>
+    @if (saved() && !editing()) {
+      <button skButton variant="ghost" (click)="open()" data-e2e="survey.settings.edit">
+        {{ i18n.t('survey.set.edit') }}
+      </button>
+    }
+  </div>
+  <p class="sk-sm sk-muted sk-m0">{{ i18n.t('survey.set.lead') }}</p>
+  @if (failed()) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="survey.settings.loadFailed">
+      <sk-icon name="alert" />{{ i18n.t('survey.set.failed') }}
+    </p>
+  }
+  @if (editing()) {
+    <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()" data-e2e="survey.settings.form">
+      <div class="sk-vstack sk-vstack--tight">
+        <div
+          class="sk-seg sk-sv-langs"
+          role="group"
+          [attr.aria-label]="i18n.t('survey.set.language')"
+          data-e2e="survey.settings.languages"
+        >
+          @for (l of languages; track l) {
+            <button type="button" [attr.aria-pressed]="l === language()" (click)="language.set(l)">
+              {{ i18n.t(languageKey[l]) }}
+            </button>
+          }
+        </div>
+        <p class="sk-help sk-m0">{{ i18n.t('survey.set.language.help') }}</p>
+        @if (missing()) {
+          <p class="sk-notice-line sk-m0" role="note" data-e2e="survey.settings.missing">
+            <sk-icon name="info" /><span>{{ i18n.t('survey.set.missing', { languages: missing() }) }}</span>
+          </p>
+        }
+      </div>
+      @for (f of texts; track f.name) {
+        <sk-field
+          [label]="i18n.t(f.label)"
+          [help]="f.name === 'surroundings' ? i18n.t('survey.set.surroundings.help') : undefined"
+          [error]="error(f)"
+        >
+          <input
+            skInput
+            type="text"
+            autocomplete="off"
+            [attr.lang]="language()"
+            [value]="text(f)"
+            (input)="write(f, value($event))"
+            [attr.data-e2e]="`survey.settings.${f.name}`"
+          />
+        </sk-field>
+      }
+      <fieldset class="sk-sv-set sk-vstack sk-vstack--tight">
+        <legend class="sk-label">{{ i18n.t('survey.set.audience') }}</legend>
+        <label class="sk-check">
+          <input
+            type="checkbox"
+            [checked]="draft().students"
+            (change)="change({ students: checked($event) })"
+            data-e2e="survey.settings.students"
+          />
+          <span>{{ i18n.t('survey.set.students') }}</span>
+        </label>
+        <label class="sk-check">
+          <input
+            type="checkbox"
+            [checked]="draft().guardians"
+            (change)="change({ guardians: checked($event) })"
+            data-e2e="survey.settings.guardians"
+          />
+          <span>{{ i18n.t(draft().students ? 'survey.set.guardians' : 'survey.set.guardians.all') }}</span>
+        </label>
+        <p class="sk-help sk-m0">{{ i18n.t('survey.set.audience.help') }}</p>
+        @if (tried() && noAudience()) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="survey.settings.audience.error">
+            <sk-icon name="alert" />{{ i18n.t('survey.set.e.audience') }}
+          </p>
+        }
+      </fieldset>
+      <div class="sk-fieldrow">
+        <sk-field [label]="i18n.t('survey.set.weeks')">
+          <select skInput (change)="change({ weeks: number($event) })" data-e2e="survey.settings.weeks">
+            @for (n of weeks; track n) {
+              <option [value]="n" [selected]="n === draft().weeks">{{ weeksText(n) }}</option>
+            }
+          </select>
+        </sk-field>
+        <sk-field [label]="i18n.t('survey.set.reminder')">
+          <select skInput (change)="change({ reminderDays: number($event) })" data-e2e="survey.settings.reminder">
+            @for (n of reminders; track n) {
+              <option [value]="n" [selected]="n === draft().reminderDays">{{ reminderText(n) }}</option>
+            }
+          </select>
+        </sk-field>
+      </div>
+      <button
+        skButton
+        variant="ghost"
+        type="button"
+        class="sk-self-start"
+        (click)="restore()"
+        data-e2e="survey.settings.restore"
+      >
+        {{ i18n.t('survey.set.restore') }}
+      </button>
+      <div class="sk-actions">
+        <button skButton type="button" (click)="editing.set(false)" data-e2e="survey.settings.cancel">
+          {{ i18n.t('survey.cancel') }}
+        </button>
+        <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="survey.settings.save">
+          {{ i18n.t('survey.save') }}
+        </button>
+      </div>
+    </form>
+  } @else if (saved(); as s) {
+    <dl class="sk-kv">
+      @for (f of texts; track f.name) {
+        <dt>{{ i18n.t(f.label) }}</dt>
+        <dd [attr.data-e2e]="`survey.settings.shown.${f.name}`">{{ shown(f) }}</dd>
+      }
+      <dt>{{ i18n.t('survey.set.audience') }}</dt>
+      <dd data-e2e="survey.settings.shown.audience">{{ audience(s) }}</dd>
+      <dt>{{ i18n.t('survey.set.weeks') }}</dt>
+      <dd data-e2e="survey.settings.shown.weeks">{{ weeksText(s.weeks) }}</dd>
+      <dt>{{ i18n.t('survey.set.reminder') }}</dt>
+      <dd data-e2e="survey.settings.shown.reminder">{{ reminderText(s.reminderDays) }}</dd>
+    </dl>
+  }
+  <sk-save-note
+    okId="survey.settings.saved"
+    badId="survey.settings.failed"
+    [saved]="ok() ? i18n.t('survey.set.saved') : ''"
+    [failed]="unsaved()"
+    [jump]="refused()"
+    [stale]="problem() === 'stale'"
+    (reload)="reload()"
+  />
+</section>

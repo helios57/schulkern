@@ -15,7 +15,7 @@ Idempotency-Key: <uuid>                         (commands; fills idempotency_key
 
 - `internal/httpapi/api.go` registers every service next to `wsgrpc` (one `grpc.ServiceRegistrar` for both) and calls the generated unary handler of the method: the body is decoded with `protojson` (field names in `lowerCamelCase` or as in the `.proto`, unknown fields refused), the response encoded with `protojson` (unset fields left out). There is no handler of its own per RPC.
 - The chain is the one of `NewRPCServer`: a method of a disabled feature answers `UNIMPLEMENTED`; then `authz.AllowRPC` with the key's principal (deny by default); then the service, with its own idempotency (`processed_commands`), warnings, audit rows and notices. The principal of a call carries the key (`session.Principal.APIKeyID`, no session ID), so a service that needs a session (the step-up) answers as for a key (§4).
-- A streaming method (`EventService/Subscribe`) is not in the API: `PERMISSION_DENIED` `browser_only`.
+- A streaming method (`EventService/Subscribe`) is not in the API: `PERMISSION_DENIED` `browser_only`. Neither is `SurveyService/AnswerSurvey`: a command with a key is written to the audit trail with the person and the time, and an answer is anonymous (`REQ-CUST-ACAD-032`).
 - Only `POST`; a path that names no registered method is `404` `NOT_FOUND`. `GET /api/v1/invoices/{id}/qr.pdf` (feature `finance`) and later download routes take the key through the same middleware.
 - The API is not a public endpoint (`REQ-TECH-SEC-012`): without a valid key every call is `401`. It needs no `http.CrossOriginProtection`: it takes no cookie, only the `Authorization` header, which a browser never sends across sites by itself.
 

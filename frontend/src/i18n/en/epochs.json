@@ -699,6 +699,7 @@
   "coach.hint.in.own": "{ws} weekly hours: within the target {band} (individual target).",
   "coach.band.read.own": "Target {band} WS (individual target)",
   "coach.row.ws.own": "{ws} WS · target {band} (individual target)",
+  "catalog.surveys": "Surveys",
   "catalog.import": "Import modules",
   "import.title": "Import modules",
   "import.back": "Offerings",

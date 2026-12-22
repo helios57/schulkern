@@ -168,6 +168,17 @@ describe('the texts of the audit trail', () => {
     );
   });
 
+  it('names who answers the surveys, the numbers and the new texts (UJ-19.S40)', () => {
+    const e = entry({
+      action: 'SETTINGS_CHANGED',
+      field: 'surveys',
+      before: '{"students":true,"guardians":true,"weeks":1,"reminder_days":0,"texts":["Wie war es?","gut"]}',
+      after: '{"students":false,"guardians":true,"weeks":2,"reminder_days":3,"texts":["Was war gut?","gut"]}',
+    });
+    expect(text.change(e)).toContain('people.audit.surveys{');
+    expect(text.change(e)).toMatch(/people\.audit\.reflection\.new\{"texts":"«Was war gut\?»"\}$/);
+  });
+
   it('names a subject colour change by the palette, 0 being none and a broken value too (UJ-17.S63)', () => {
     const e = entry({
       action: 'SETTINGS_CHANGED',

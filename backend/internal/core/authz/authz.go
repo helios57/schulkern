@@ -355,6 +355,20 @@ const ActionScheduleRequest Action = "schedules.request"
 // ActionScheduleDecide is listing and deciding the requests (slices 5B.1, 5B.2): the same row, the school admin alone.
 const ActionScheduleDecide Action = "schedules.decide"
 
+// ActionSurveys is planning, opening, moving and reminding the anonymous surveys of an epoch, their questions and the files of their
+// results (SurveyService, slice 2H.1): the PROFILES §3 row "Surveys: open, remind, set the questions, read how many have answered", the
+// school admin alone.
+const ActionSurveys Action = "epochs.surveys"
+
+// ActionSurveyAnswer is answering a survey (SurveyService ListMySurveys, GetSurveyForm and AnswerSurvey, slice 2H.1): the PROFILES §3 row
+// "Surveys: answer an offering or coach survey", ◐ the student herself, ◐ a guardian for a child without a login; the service decides whose.
+// Staff never answer.
+const ActionSurveyAnswer Action = "epochs.surveys.answer"
+
+// ActionSurveyResults is reading the results of a closed survey (SurveyService ListSurveyResults and GetSurveyResults, slice 2H.1): the
+// PROFILES §3 row "Survey results after closing", ◐ own for a teacher (the service decides), ✓ school admin.
+const ActionSurveyResults Action = "epochs.surveys.results"
+
 // NotThereFacts are the relationship facts that decide whether a teacher marks one student: she teaches an offering the student
 // is confirmed in during the epoch of the date, or she is the student's coach (also as her deputy) on the date.
 type NotThereFacts struct {
@@ -383,7 +397,7 @@ func Allow(s Subject, action Action) bool {
 		return true // every signed-in person, whatever the role; the data is the caller's own
 	case ActionPeople, ActionRosterSync, ActionOthersCalendars:
 		return s.Roles&Office != 0
-	case ActionStaffAndLinks, ActionSettings, ActionCatalogImport:
+	case ActionStaffAndLinks, ActionSettings, ActionCatalogImport, ActionSurveys:
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionChoresRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleCareStaff|Office) != 0
@@ -400,6 +414,10 @@ func Allow(s Subject, action Action) bool {
 	case ActionCatalogScope:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionCompletionRecord, ActionCoachPlans, ActionDecideEnrolment, ActionStudentPlansRead, ActionStudentLevel, ActionOverrideRequests:
+		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
+	case ActionSurveyAnswer:
+		return s.Roles&(RoleGuardian|RoleStudentOS) != 0
+	case ActionSurveyResults:
 		return s.Roles&(RoleTeacher|RoleSchoolAdmin) != 0
 	case ActionGridUnlock:
 		return s.Roles&(RoleTeacher|Office) != 0

@@ -22,6 +22,7 @@ import { PlanModel, WEEKDAYS, WindowCard, inOrder, offeringTitle, tenths, weekda
 import { SchoolGrids } from './school-grids';
 import { MyGoalField } from './my-goal';
 import { EvaluationApi } from '../evaluation/evaluation.api';
+import { SurveyTodo } from '../surveys/survey-todo';
 import { NoFixedBlock, noFixedTenths } from './nofixed-block';
 import { PlanApi } from './plan.api';
 import { stateKey } from './self-module';
@@ -49,7 +50,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  */
 @Component({
   selector: 'sk-my-week-page',
-  imports: [Button, CalendarExport, Chip, CoachingCard, Icon, MyGoalField, NoFixedBlock, PrintButton, RouterLink],
+  imports: [Button, CalendarExport, Chip, CoachingCard, Icon, MyGoalField, NoFixedBlock, PrintButton, RouterLink, SurveyTodo],
   templateUrl: './week.page.html',
   host: { class: 'sk-page' },
   providers: [EvaluationApi],

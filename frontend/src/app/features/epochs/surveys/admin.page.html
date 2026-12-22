@@ -1,0 +1,243 @@
+<header class="sk-pagehead">
+  <div class="sk-vstack sk-vstack--tight">
+    <h1 class="sk-h1 sk-m0" data-e2e="survey.admin.title">{{ i18n.t('survey.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('survey.admin.lead') }}</p>
+  </div>
+  <div class="sk-actions">
+    <a skButton variant="ghost" routerLink="/modules/catalog"
+      ><sk-icon name="back" />{{ i18n.t('survey.toModules') }}</a
+    >
+    <a skButton routerLink="/surveys/results" data-e2e="survey.admin.results">{{ i18n.t('survey.admin.results') }}</a>
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="survey.admin.failed">
+    <sk-icon name="alert" />{{ i18n.t('survey.failed') }}
+  </p>
+}
+
+@if (data()) {
+  <section class="sk-card sk-vstack" aria-labelledby="sv-new" data-e2e="survey.new">
+    <h2 class="sk-h3 sk-m0" id="sv-new">{{ i18n.t('survey.admin.new') }}</h2>
+    @if (epochs().length === 0) {
+      <p class="sk-sm sk-muted sk-m0" data-e2e="survey.new.noEpoch">{{ i18n.t('survey.admin.noEpoch') }}</p>
+    } @else {
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('survey.admin.new.text') }}</p>
+      <form class="sk-form" novalidate (submit)="$event.preventDefault(); create()">
+        @if (kinds.length > 1) {
+          <div class="sk-seg" role="group" [attr.aria-label]="i18n.t('survey.admin.kind')" data-e2e="survey.new.kind">
+            @for (k of kinds; track k) {
+              <button type="button" [attr.aria-pressed]="k === kind()" (click)="kind.set(k)">
+                {{ i18n.t(kindKey[k]) }}
+              </button>
+            }
+          </div>
+        }
+        <sk-field [label]="i18n.t('survey.admin.epoch')">
+          <select skInput (change)="pickEpoch(value($event))" data-e2e="survey.new.epoch">
+            @for (e of epochs(); track e.epoch?.id) {
+              <option [value]="e.epoch?.id" [selected]="e.epoch?.id === epochId()">
+                {{
+                  i18n.t('survey.admin.epoch.option', {
+                    n: e.epoch?.number ?? 0,
+                    from: date(e.epoch?.dates?.firstDay),
+                    to: date(e.epoch?.dates?.lastDay),
+                  })
+                }}
+              </option>
+            }
+          </select>
+        </sk-field>
+        @if (exists()) {
+          <p class="sk-notice-line sk-m0" role="status" data-e2e="survey.new.exists">
+            <sk-icon name="info" /><span>{{ i18n.t('survey.admin.exists') }}</span>
+          </p>
+        } @else {
+          <div class="sk-fieldrow">
+            <sk-field
+              [label]="i18n.t('survey.admin.opens')"
+              [error]="errors().at === 'new' ? errors().opens : undefined"
+            >
+              <input
+                skInput
+                skDate
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [value]="days().opens"
+                (input)="type('opens', value($event))"
+                data-e2e="survey.new.opens"
+              />
+            </sk-field>
+            <sk-field
+              [label]="i18n.t('survey.admin.closes')"
+              [error]="errors().at === 'new' ? errors().closes : undefined"
+            >
+              <input
+                skInput
+                skDate
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                [value]="days().closes"
+                (input)="type('closes', value($event))"
+                data-e2e="survey.new.closes"
+              />
+            </sk-field>
+          </div>
+          <div class="sk-actions">
+            <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="survey.new.save">
+              {{ i18n.t(opensToday() ? 'survey.admin.open' : 'survey.admin.plan') }}
+            </button>
+          </div>
+        }
+      </form>
+    }
+    <sk-save-note
+      okId="survey.new.saved"
+      badId="survey.new.failed"
+      [saved]="note().at === 'new' ? note().ok : ''"
+      [failed]="note().at === 'new' ? note().bad : ''"
+      [jump]="!!note().jump"
+    />
+  </section>
+
+  <section class="sk-vstack" aria-labelledby="sv-all">
+    <h2 class="sk-h3 sk-m0" id="sv-all">{{ i18n.t('survey.admin.list') }}</h2>
+    @for (s of surveys(); track s.id) {
+      <article class="sk-card sk-vstack" [attr.aria-label]="name(s)" data-e2e="survey.item">
+        <div class="sk-cluster">
+          <h3 class="sk-strong sk-m0 sk-grow" data-e2e="survey.item.name">{{ name(s) }}</h3>
+          <span
+            skChip
+            [tone]="
+              s.state === states.SURVEY_STATE_OPEN
+                ? 'primary'
+                : s.state === states.SURVEY_STATE_CLOSED
+                  ? 'ok'
+                  : 'neutral'
+            "
+            data-e2e="survey.item.state"
+            ><sk-icon [name]="s.state === states.SURVEY_STATE_CLOSED ? 'check' : 'clock'" />{{
+              i18n.t(stateKey[s.state])
+            }}</span
+          >
+        </div>
+        <p class="sk-sm sk-muted sk-m0 sk-num" data-e2e="survey.item.days">
+          {{ s.yearName }} · {{ i18n.t('survey.period', { from: date(s.opensOn), to: date(s.closesOn) }) }}
+        </p>
+        <div>
+          <p class="sk-m0 sk-strong sk-num" role="status" data-e2e="survey.item.count">{{ count(s) }}</p>
+          <p class="sk-xs sk-muted sk-m0">{{ i18n.t('survey.admin.counts') }}</p>
+        </div>
+        @if (s.remindedOn && s.state === states.SURVEY_STATE_OPEN) {
+          <p class="sk-xs sk-muted sk-m0 sk-num" data-e2e="survey.item.reminded">
+            {{ i18n.t('survey.admin.reminded', { date: date(s.remindedOn) }) }}
+          </p>
+        }
+        @if (editing()?.id === s.id) {
+          <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()" data-e2e="survey.days">
+            <div class="sk-fieldrow">
+              <sk-field
+                [label]="i18n.t('survey.admin.opens')"
+                [error]="errors().at === s.id ? errors().opens : undefined"
+              >
+                <input
+                  skInput
+                  skDate
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  [readonly]="editing()?.state !== states.SURVEY_STATE_PLANNED"
+                  [value]="edited().opens"
+                  (input)="edit('opens', value($event))"
+                  data-e2e="survey.days.opens"
+                />
+              </sk-field>
+              <sk-field
+                [label]="i18n.t('survey.admin.closes')"
+                [error]="errors().at === s.id ? errors().closes : undefined"
+              >
+                <input
+                  skInput
+                  skDate
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  [value]="edited().closes"
+                  (input)="edit('closes', value($event))"
+                  data-e2e="survey.days.closes"
+                />
+              </sk-field>
+            </div>
+            @if (s.state === states.SURVEY_STATE_OPEN) {
+              <p class="sk-notice-line sk-m0" role="note">
+                <sk-icon name="info" /><span>{{ i18n.t('survey.admin.days.moved') }}</span>
+              </p>
+            }
+            <div class="sk-actions">
+              <button skButton type="button" (click)="editing.set(undefined)" data-e2e="survey.days.cancel">
+                {{ i18n.t('survey.cancel') }}
+              </button>
+              <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="survey.days.save">
+                {{ i18n.t('survey.save') }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          @switch (s.state) {
+            @case (states.SURVEY_STATE_CLOSED) {
+              <p class="sk-xs sk-muted sk-m0" data-e2e="survey.item.closed">
+                {{ i18n.t('survey.admin.days.closed') }}
+              </p>
+              <div class="sk-actions">
+                <a
+                  skButton
+                  variant="primary"
+                  [routerLink]="['/surveys/results', s.id]"
+                  [attr.aria-label]="resultsLabel(s)"
+                  data-e2e="survey.item.results"
+                  >{{ i18n.t('survey.admin.results') }}</a
+                >
+              </div>
+            }
+            @default {
+              @if (s.state === states.SURVEY_STATE_OPEN) {
+                <p class="sk-xs sk-muted sk-m0">{{ i18n.t('survey.admin.remind.text') }}</p>
+              }
+              <div class="sk-actions">
+                @if (s.state === states.SURVEY_STATE_OPEN) {
+                  <button
+                    skButton
+                    [disabled]="busy() || remindedToday(s) || s.answered >= s.asked"
+                    (click)="remind(s)"
+                    data-e2e="survey.item.remind"
+                  >
+                    <sk-icon name="mail" />{{ i18n.t('survey.admin.remind') }}
+                  </button>
+                }
+                <button skButton (click)="change(s)" data-e2e="survey.item.change">
+                  <sk-icon name="calendar" />{{ i18n.t('survey.admin.days') }}
+                </button>
+              </div>
+            }
+          }
+        }
+        <sk-save-note
+          okId="survey.item.saved"
+          badId="survey.item.failed"
+          [saved]="note().at === s.id ? note().ok : ''"
+          [failed]="note().at === s.id ? note().bad : ''"
+          [jump]="!!note().jump"
+          [stale]="!!note().stale"
+          (reload)="reload()"
+        />
+      </article>
+    } @empty {
+      <p class="sk-sm sk-muted sk-m0" data-e2e="survey.admin.none">{{ i18n.t('survey.admin.none') }}</p>
+    }
+  </section>
+}
+
+<sk-survey-settings-card />

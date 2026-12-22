@@ -77,8 +77,8 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Plan of any student, read-only, in any epoch (*Wochenplan ansehen*: the coach's plan view without its actions, personal offerings included; `REQ-CUST-ACAD-041`) | – | – | – | R any student | – | – | – | – | – | – | ✓ | – | – | – |
 | Epoch and year reports (view, PDF) | R own children (`custody` or `academic_view`) | – | R own | ◐ own coachees and, as deputy, the coach's (remark, group PDFs); R every student | – | – | – | – | – | – | ✓ | – | – | – |
 | School statistics (whole school, per subject, grade filter); a teacher's students of the year | – | – | – | R | – | – | – | – | – | – | ✓ | – | – | – |
-| Surveys (`epochs`): answer an offering or coach survey (one answer per student) | ◐ children without login | – | ◐ own | – | – | – | – | – | – | – | – | – | – | – |
-| Surveys (`epochs`): open, remind, read who has answered (names) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| Surveys: answer an offering or coach survey (one answer per student; a guardian for a child without a login, or for every child when the school sets it so, `REQ-CUST-ACAD-068`) | ◐ children without login | – | ◐ own | – | – | – | – | – | – | – | – | – | – | – |
+| Surveys: open, remind, set the questions, read how many have answered (never who; `REQ-CUST-ACAD-032`, `REQ-CUST-ACAD-068`) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Survey results after closing, whatever the number of answers (never who answered); the coach survey result only the coach and the school admin, for now; the *Umgebung* comments go only to the school admin, in random order, also in the CSV and PDF | – | – | – | ◐ own offerings and own coach result | – | – | – | – | – | – | ✓ | – | – | – |
 | Own staff meal and the meal of a guest: sign up, cancel (`REQ-CUST-OPS-014`; signed in personally, never on a paired device) | – | – | – | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – | – |
 | Meal / bus / care bookings | ◐ (bus and care never while a pickup restriction names her: neither live nor planned) | – | – | – | ◐ manifest in window | ✓ | R count; ✓ menu | ◐ manifest: aboard, off, handed over | ◐ care | ✓ meals; R bus and care billable | ✓ | – | – | – |
@@ -271,7 +271,7 @@ Every change, decision, cancellation or override that affects other people write
 | Self-reflection, weekly or epoch reflection, or a self-module time entry saved | Live only (the coach sees them; the offering's teachers see the module self-reflection) |
 | A coaching appointment entered, changed (time, repetition, days, students) or removed (`REQ-CUST-ACAD-054`; a change of the note alone tells nobody) | Each student it adds, removes or moves (old → new, the coach's name); her guardians with academic view where the grid's *Eltern benachrichtigen* is on, (where it is off, only the student, also one without a login) |
 | The coaching settings of a time grid changed (`REQ-CUST-ACAD-054`) | Live only (existing appointments stay; a new or changed one follows the new settings) |
-| Survey opened; the admin's reminder | Students with a login and guardians of children without one (reminder: those who have not answered) |
+| Survey opened; its last day moved while it is open; the reminder (the admin's or the automatic one) | Those who answer: students with a login and guardians of children without one, one notice per account (last day moved and reminder: only those who have not answered); no staff member learns who they are |
 | Survey results available after closing | The offering's teachers or the coach; nobody else, and never a name |
 | **Later features** | |
 | Schedule change requested | School admins: to-do list live and a notice; withdrawn: live only, also for the other guardians with `custody` |

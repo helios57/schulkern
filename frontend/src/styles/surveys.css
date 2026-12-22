@@ -1,0 +1,64 @@
+/* The anonymous surveys (slice 2H.1, feature epochs): boards SurveyAdmin, SurveyAnswer, SurveyResults. */
+.sk-sv-answer {
+  max-width: 720px;
+}
+/* five ratings side by side, each a full target also at 320 px */
+.sk-sv-stars {
+  display: flex;
+}
+.sk-sv-stars button {
+  flex: 1 1 0;
+  min-width: 44px;
+}
+/* the four languages: side by side, two by two where their names do not fit */
+.sk-sv-langs {
+  display: flex;
+  flex-wrap: wrap;
+}
+.sk-sv-langs button {
+  flex: 1 1 auto;
+  min-width: max-content;
+}
+.sk-sv-small {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.sk-sv-small .sk-i {
+  flex: none;
+}
+.sk-sv-dist {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 420px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sk-sv-dist > li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.sk-sv-comments {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sk-sv-comments > li {
+  padding: 8px 12px;
+  border-left: 3px solid var(--sk-border-strong);
+  background: var(--sk-sunken);
+  white-space: pre-line;
+}
+.sk-sv-set {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

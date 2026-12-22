@@ -304,6 +304,20 @@
 - /api/v1/schulkern.epochs.v1.SelfModuleService/ProposeSelfModule  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Proposes a self module for the epoch (empty epoch_id: the epoch being planned) in state PROPOSED.
 - /api/v1/schulkern.epochs.v1.SelfModuleService/ResubmitSelfModule  [roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Changes a REVISION_REQUESTED self module and resubmits it (PROPOSED); the decision is cleared and the coach is told again (the student's circle too when the school admin acts).
 
+### SurveyService
+
+- /api/v1/schulkern.epochs.v1.SurveyService/AnswerSurvey  [browser only]: Stores the answers of one student, once and for good.
+- /api/v1/schulkern.epochs.v1.SurveyService/ExportSurveyResults  [read only; roles SCHOOL_ADMIN]: The results as a file, with the same content as the screen of the school admin.
+- /api/v1/schulkern.epochs.v1.SurveyService/GetSurveyForm  [read only; roles GUARDIAN,STUDENT_OS]: The form of an open survey for one student.
+- /api/v1/schulkern.epochs.v1.SurveyService/GetSurveyResults  [read only; roles TEACHER,SCHOOL_ADMIN]: The results of a closed survey, whatever the number of answers: for a teacher her own offerings that have answers, for the school admin every offering and the comments on the surroundings.
+- /api/v1/schulkern.epochs.v1.SurveyService/GetSurveySettings  [read only; roles SCHOOL_ADMIN]: The questions, who answers and the proposals of the school.
+- /api/v1/schulkern.epochs.v1.SurveyService/ListMySurveys  [read only; roles GUARDIAN,STUDENT_OS]: The open surveys the caller may answer: one entry for herself or per child she answers for.
+- /api/v1/schulkern.epochs.v1.SurveyService/ListSurveyResults  [read only; roles TEACHER,SCHOOL_ADMIN]: The surveys with results for the caller, newest first; one that is open says so and has none yet.
+- /api/v1/schulkern.epochs.v1.SurveyService/ListSurveys  [read only; roles SCHOOL_ADMIN]: The surveys of the school with how many have answered, never who, and the epochs a new one can be about.
+- /api/v1/schulkern.epochs.v1.SurveyService/SaveSurvey  [roles SCHOOL_ADMIN]: Creates a survey of an epoch or changes the days of one that has not closed (once per idempotency key).
+- /api/v1/schulkern.epochs.v1.SurveyService/SaveSurveySettings  [roles SCHOOL_ADMIN]: Saves the settings (once per idempotency key).
+- /api/v1/schulkern.epochs.v1.SurveyService/SendSurveyReminder  [roles SCHOOL_ADMIN]: Sends the reminder of an open survey to everybody who has not answered, once a day.
+
 ### TeacherService
 
 - /api/v1/schulkern.epochs.v1.TeacherService/FindStudents  [read only; roles TEACHER,SCHOOL_ADMIN]: A name search over the students enrolled today: name and class only, at most 20 hits, by last and first name (*Wochenplan ansehen*).

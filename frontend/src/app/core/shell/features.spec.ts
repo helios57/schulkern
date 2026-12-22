@@ -63,12 +63,12 @@ describe('feature routes', () => {
     return { harness, store, loads: () => loads, asked: () => asked };
   }
 
-  it('knows the epochs feature under /modules, /plan and /coachees, the half-days under /half-days', () => {
-    expect(Object.keys(featureCatalog)).toEqual(['modules', 'plan', 'coachees', 'half-days', 'exports']);
+  it('knows the epochs feature under /modules, /plan, /coachees and /surveys, the half-days under /half-days', () => {
+    expect(Object.keys(featureCatalog)).toEqual(['modules', 'plan', 'coachees', 'half-days', 'surveys', 'exports']);
     expect(featureCatalog['half-days']?.feature).toBe('schedules');
     expect(featureCatalog['plan']?.feature).toBe('epochs');
     expect(featureCatalog['modules']?.feature).toBe('epochs');
-    expect(featureRoutes().map((r) => r.path)).toEqual(['modules', 'plan', 'coachees', 'half-days', 'exports']);
+    expect(featureRoutes().map((r) => r.path)).toEqual(['modules', 'plan', 'coachees', 'half-days', 'surveys', 'exports']);
   });
 
   it('loads an enabled feature lazily, asking WhoAmI first on a deep link', async () => {

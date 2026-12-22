@@ -699,6 +699,7 @@
   "coach.hint.in.own": "{ws} heures hebdomadaires : dans l'objectif {band} (objectif individuel).",
   "coach.band.read.own": "Objectif {band} HS (objectif individuel)",
   "coach.row.ws.own": "{ws} HS · objectif {band} (objectif individuel)",
+  "catalog.surveys": "Enquêtes",
   "catalog.import": "Importer des modules",
   "import.title": "Importer des modules",
   "import.back": "Offres",
