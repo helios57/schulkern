@@ -15,6 +15,18 @@ import (
 // classes she teaches as class teacher. The
 // rules of internal/core/authz decide with them; the RPCs of later slices load them per call.
 func Relations(ctx context.Context, db Querier, today time.Time, userID string) (authz.Relations, error) {
+	r, err := GuardianRelations(ctx, db, today, userID)
+	if err != nil {
+		return authz.Relations{}, err
+	}
+	if err := coachFacts(ctx, db, today, userID, nil, &r); err != nil {
+		return authz.Relations{}, err
+	}
+	return r, nil
+}
+
+// GuardianRelations reads only the guardian facts of Relations, for a check that asks nothing else (GuardianOf, ActsFor).
+func GuardianRelations(ctx context.Context, db Querier, today time.Time, userID string) (authz.Relations, error) {
 	r := authz.Relations{
 		Guardian:     map[string]authz.GuardianRights{},
 		Coachees:     map[string]bool{},
@@ -34,9 +46,6 @@ func Relations(ctx context.Context, db Querier, today time.Time, userID string) 
 		return nil
 	}); err != nil {
 		return authz.Relations{}, fmt.Errorf("people: reading relations: %w", err)
-	}
-	if err := coachFacts(ctx, db, today, userID, nil, &r); err != nil {
-		return authz.Relations{}, err
 	}
 	return r, nil
 }

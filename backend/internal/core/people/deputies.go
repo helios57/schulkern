@@ -267,6 +267,20 @@ func RemoveCoachDeputy(ctx context.Context, db TxDB, now, today time.Time, actor
 	return DeputyChange{Deputy: d, Users: []string{d.UserID, d.CoachUserID}}, nil
 }
 
+// deputyToday is the account of the deputy of a coach today, "" without one (a coach has at most one on a day).
+func deputyToday(ctx context.Context, db Querier, today time.Time, coach string) (string, error) {
+	var id string
+	err := db.QueryRow(ctx, `SELECT deputy_user_id::text FROM coach_deputies WHERE coach_user_id = NULLIF($1, '')::uuid AND period @> $2::date`,
+		coach, today.Format(time.DateOnly)).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("people: reading the coach's deputy: %w", err)
+	}
+	return id, nil
+}
+
 // lockDeputy reads and locks a deputy whose period has not ended.
 func lockDeputy(ctx context.Context, db TxDB, today time.Time, id string) (Deputy, error) {
 	var d Deputy

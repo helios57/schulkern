@@ -247,7 +247,7 @@ func SaveClass(ctx context.Context, db TxDB, now, today time.Time, actor Actor, 
 		}
 		out.Coaches = nonEmpty(was.teacher, in.TeacherID)
 		out.Facts = nonEmpty(append(out.Facts, out.Coaches...)...)
-		if err := tellCoachChange(ctx, db, now, today, actor, batch, orphans, was.teacherName, teacherName, &out); err != nil {
+		if err := tellCoachChange(ctx, db, now, today, actor, batch, orphans, was.teacher, was.teacherName, teacherName, &out); err != nil {
 			return ClassSaved{}, err
 		}
 	}
@@ -407,9 +407,14 @@ func tellClassTeacher(ctx context.Context, db TxDB, batch *notify.Batch, class, 
 }
 
 // tellCoachChange audits and tells the coach change of the students without an own assignment, as MoveCoachees
-// does: the student with a login, the family, the old and the new coach.
+// does: the student with a login, the family, the old and the new coach (none when the class has no class teacher any more)
+// and the old coach's deputy of today.
 func tellCoachChange(ctx context.Context, db TxDB, now, today time.Time, actor Actor, batch *notify.Batch, students []coachee,
-	oldName, newName string, out *ClassSaved) error {
+	oldID, oldName, newName string, out *ClassSaved) error {
+	deputy, err := deputyToday(ctx, db, today, oldID)
+	if err != nil {
+		return err
+	}
 	for _, s := range students {
 		if err := audit.Append(ctx, db, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.CoachChanged,
 			SubjectKind: audit.KindStudent, SubjectID: s.id, Field: "coach", Before: oldName, After: newName}); err != nil {
@@ -419,7 +424,7 @@ func tellCoachChange(ctx context.Context, db TxDB, now, today time.Time, actor A
 		if err != nil {
 			return err
 		}
-		recipients := append([]string{s.userID}, out.Coaches...)
+		recipients := append([]string{s.userID, deputy}, out.Coaches...)
 		recipients = append(recipients, family...)
 		if _, err := batch.Add(ctx, db, notify.Notice{Kind: notify.KindCoachChanged, SubjectKind: notify.SubjectStudent, SubjectID: s.id,
 			Params: notify.Params{Before: oldName, After: newName}}, recipients...); err != nil {

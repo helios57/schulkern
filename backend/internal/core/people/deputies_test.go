@@ -480,3 +480,71 @@ func TestCoachRelations_denies(t *testing.T) {
 		t.Fatal("after the last day: only the coach")
 	}
 }
+
+// ids reads the text column of a query.
+func (s *site) ids(sql string, args ...any) []string {
+	s.t.Helper()
+	rows, err := s.pool.Query(context.Background(), sql, args...)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return out
+}
+
+// UJ-17.E106: a coach change during the deputy's period tells the old coach's deputy as it tells the old coach, one notice per
+// student, also when the class is left without a class teacher (no coach any more); before and after her period she hears nothing.
+func TestCoachChange_tellsTheOldCoachsDeputy(t *testing.T) {
+	s := newSite(t)
+	ctx := s.as("UP-12")
+	lukas, petra, simon := s.user("Lukas", "Meier"), s.user("Petra", "Lang"), s.user("Simon", "Hunziker")
+	told := func() int {
+		return s.count(`SELECT count(*) FROM notifications WHERE kind = $1 AND user_id = $2::uuid`, notify.KindCoachChanged, petra)
+	}
+	coachees := s.ids(`SELECT e.student_id::text FROM student_enrollments e JOIN classes c ON c.class_id = e.class_id
+		WHERE e.active_period @> '2026-11-02'::date AND coalesce(e.coach_user_id, c.class_teacher_user_id) = $1::uuid ORDER BY 1`, lukas)
+	if len(coachees) < 4 {
+		t.Fatalf("Lukas Meier has %d coachees", len(coachees))
+	}
+	s.clock.Set(time.Date(2026, 10, 30, 9, 0, 0, 0, clock.Zurich))
+	if _, err := s.setDeputy(ctx, 1, &corev1.SetCoachDeputyRequest{CoachUserId: lukas, DeputyUserId: petra, FirstDay: day(2026, 11, 2), LastDay: day(2026, 11, 13)}); err != nil {
+		t.Fatal(err)
+	}
+	move := func(n int, students ...string) {
+		t.Helper()
+		if _, err := s.svc.MoveCoachees(ctx, &corev1.MoveCoacheesRequest{IdempotencyKey: key(n), StudentIds: students, CoachUserId: simon}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	move(2, coachees[0])
+	if n := told(); n != 0 {
+		t.Fatalf("before her period: %d notices", n)
+	}
+	s.clock.Set(time.Date(2026, 11, 5, 9, 0, 0, 0, clock.Zurich))
+	move(3, coachees[1], coachees[2])
+	if n := told(); n != 2 {
+		t.Fatalf("during her period: %d notices, want one per student", n)
+	}
+	s.clock.Set(time.Date(2026, 11, 14, 9, 0, 0, 0, clock.Zurich))
+	move(4, coachees[3])
+	if n := told(); n != 2 {
+		t.Fatalf("after her period: %d notices", n)
+	}
+
+	// The class teacher of a class is taken away: its students without an own coach have none any more.
+	os89 := s.class("OS 8/9")
+	follow := s.count(`SELECT count(*) FROM student_enrollments WHERE class_id = $1::uuid AND coach_user_id IS NULL`, os89)
+	if follow == 0 {
+		t.Fatal("the seed has no student that follows the class teacher")
+	}
+	if _, err := s.setDeputy(ctx, 5, &corev1.SetCoachDeputyRequest{CoachUserId: simon, DeputyUserId: petra, FirstDay: day(2026, 11, 14), LastDay: day(2026, 11, 20)}); err != nil {
+		t.Fatal(err)
+	}
+	s.mustSaveClass(s.as("UP-09"), 6, &corev1.SaveClassRequest{ClassId: os89, Name: "OS 8/9", ConfirmNoCoach: true})
+	if n := told(); n != 2+follow {
+		t.Fatalf("no coach any more: %d notices, want %d", n-2, follow)
+	}
+}

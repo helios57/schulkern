@@ -287,7 +287,12 @@ func MoveCoachees(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 		if err != nil {
 			return Move{}, err
 		}
-		recipients := append([]string{m.userID, m.coachID, target}, family...)
+		// The deputy of the coach before loses the student today, so she is told too (owner, 2026-12-18; PROFILES §3).
+		deputy, err := deputyToday(ctx, db, today, m.coachID)
+		if err != nil {
+			return Move{}, err
+		}
+		recipients := append([]string{m.userID, m.coachID, deputy, target}, family...)
 		if _, err := batch.Add(ctx, db, notify.Notice{Kind: notify.KindCoachChanged, SubjectKind: notify.SubjectStudent, SubjectID: m.studentID,
 			Params: notify.Params{Before: m.coachName, After: targetName, Message: message}}, recipients...); err != nil {
 			return Move{}, err
