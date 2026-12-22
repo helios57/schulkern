@@ -9,6 +9,7 @@ import { bytesOf, downloadOf, pdfLines } from '../../fixtures/exports';
 import { setUpLevels } from '../../fixtures/grids';
 import { useSession } from '../../fixtures/login';
 import { enrolMael, excludeModule, noraNow, recordMael, reportWorld, tileOf } from '../../fixtures/reports';
+import { gradeLabel } from '../../fixtures/roster';
 import { seed } from '../../fixtures/seed';
 import { enrolFor } from '../../fixtures/week';
 
@@ -125,6 +126,8 @@ test.describe('UJ-17 the statistics of the school', () => {
     await expect(row.getByTestId('cr.fb.written')).toHaveText('1 von 4 geschrieben');
     await expect(karin.getByTestId('cr.school.count')).toContainText('mit Rückmeldung');
     await expect(person(karin, 'Julia Widmer')).toHaveCount(0);
+    // Opened directly: the names of the grades come with the page.
+    await expect(karin.getByTestId(`cr.grade.${JULIA.grade!}`)).toHaveText(gradeLabel(JULIA.grade!));
     await karin.getByTestId(`cr.grade.${JULIA.grade!}`).click();
     await expect(karin.getByTestId('cr.school.empty')).toContainText('Keine Auswertung für diese Klassenstufen.');
     await expect(row).toHaveCount(1);

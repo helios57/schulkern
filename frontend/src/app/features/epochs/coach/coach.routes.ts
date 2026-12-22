@@ -51,6 +51,8 @@ export const coachRoutes: Routes = [
       // The choice between two texts (sk-draft-conflict).
       epochs: () => inject(I18n).register('epochs', epochsDictionary),
       reports: () => inject(I18n).register('reports', reportsDictionary),
+      // The names of the grades (*Ganze Schule*).
+      people: () => inject(I18n).register('people', peopleDictionary),
       modules: () => inject(I18n).register('modules', modulesDictionary),
       styles: () => loadStyles(planCss, reportsCss),
     },
