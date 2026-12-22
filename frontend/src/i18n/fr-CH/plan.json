@@ -558,6 +558,8 @@
   "coaching.form.from": "Dès le",
   "coaching.form.from.help": "Les semaines précédentes restent comme elles étaient.",
   "coaching.error.from": "Veuillez indiquer une date.",
+  "coaching.error.fromDay": "La date ne peut pas précéder le lundi de cette semaine ni suivre le dernier rendez-vous.",
+  "coaching.error.firstDay": "Le rendez-vous doit tomber sur le jour de la semaine choisi et ne peut pas précéder la date sous « Dès le ».",
   "coaching.form.many": "{n} coachés",
   "coaching.delete.from": "Supprimer dès le",
   "coaching.delete.group": "Ce rendez-vous vaut aussi pour d’autres coachés.",

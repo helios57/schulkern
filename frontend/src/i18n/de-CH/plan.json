@@ -558,6 +558,8 @@
   "coaching.form.from": "Ab",
   "coaching.form.from.help": "Die Wochen davor bleiben, wie sie waren.",
   "coaching.error.from": "Bitte ein Datum angeben.",
+  "coaching.error.fromDay": "Das Datum darf nicht vor dem Montag dieser Woche und nicht nach dem letzten Termin liegen.",
+  "coaching.error.firstDay": "Der Termin muss auf den gewählten Wochentag fallen und darf nicht vor dem Tag unter «Ab» liegen.",
   "coaching.form.many": "{n} Coachees",
   "coaching.delete.from": "Entfernen ab",
   "coaching.delete.group": "Dieser Termin gilt auch für andere Coachees.",

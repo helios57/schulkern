@@ -162,7 +162,7 @@ export class CoachPage {
   protected readonly state = PlanState;
   protected readonly en = EnrolmentStatus;
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
-  private readonly all = computed(() => this.list()?.coachees ?? []);
+  protected readonly all = computed(() => this.list()?.coachees ?? []);
   /** *ohne Coaching*: only the coachees whose grid takes coaching appointments and who have none yet (slice 2F.9e). */
   protected readonly withoutCoaching = signal(false);
   protected readonly missing = computed(() => this.all().filter((c) => c.coachingMissing).length);
@@ -182,16 +182,16 @@ export class CoachPage {
   protected readonly selecting = signal(false);
   protected readonly picked = signal<ReadonlySet<string>>(new Set());
   protected readonly unlocking = signal(false);
-  /** The coachees ticked, in the order of the list. */
+  /** The coachees ticked, in the order of the list; the filter *ohne Coaching* hides a ticked one but never drops her. */
   protected readonly pickedStudents = computed<UnlockStudent[]>(() =>
-    this.coachees()
+    this.all()
       .filter((c) => this.picked().has(c.studentId))
       .map((c) => ({ id: c.studentId, name: c.name, className: c.className })),
   );
   /** Unlocking is for the current school year only. */
   protected readonly canSelect = computed(() => {
     const id = this.list()?.epoch?.id;
-    return this.coachees().length > 0 && !!this.epochs().find((c) => c.epoch?.id === id)?.currentYear;
+    return this.all().length > 0 && !!this.epochs().find((c) => c.epoch?.id === id)?.currentYear;
   });
   protected readonly over = computed(() => {
     const e = this.list()?.epoch;
@@ -506,7 +506,7 @@ export class CoachPage {
   /** The one grid of the ticked coachees; empty for none or for several (no *Coaching eintragen*, `coaching_mixed_grids`). */
   protected readonly pickedGrid = computed(() => {
     const grids = new Set(
-      this.coachees()
+      this.all()
         .filter((c) => this.picked().has(c.studentId))
         .map((c) => c.gridId),
     );

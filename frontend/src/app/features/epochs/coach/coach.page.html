@@ -49,7 +49,7 @@
   <div class="sk-split">
     <div [class.sk-from-desk]="selected()" class="sk-co-list">
       <section [attr.aria-label]="i18n.t('epochs.coach.list')">
-        @if (coachees().length === 0) {
+        @if (all().length === 0) {
           <p class="sk-sm sk-muted" data-e2e="coach.empty">{{ i18n.t('epochs.coach.empty.list') }}</p>
         }
         @if (withoutCoaching() || missing() > 0) {

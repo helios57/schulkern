@@ -10,6 +10,7 @@ import {
   CoachingDraft,
   DRAFT_ERROR_KEY,
   DraftError,
+  FIELD_REFUSALS,
   NOTE_MAX,
   REASON_MAX,
   appointmentOf,
@@ -23,9 +24,12 @@ import {
 } from './coaching';
 import { CoachingAppointmentsApi } from './coaching.api';
 
-/** The refusals the form shows as its own text; any other answer is the general failure. */
 const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
 
+/**
+ * The refusals the form shows as its own text at its foot; those that name a field stand next to it (FIELD_REFUSALS), any other
+ * answer is the general failure.
+ */
 const REFUSALS: Readonly<Record<string, I18nKey>> = {
   coaching_off: 'plan.coaching.error.off',
   coaching_mixed_grids: 'plan.coaching.error.grids',
@@ -295,6 +299,8 @@ export class CoachingForm implements OnInit {
 
   protected readonly draft = signal<CoachingDraft>(emptyDraft());
   protected readonly error = signal<DraftError | undefined>(undefined);
+  /** The text of a field the server refused, in place of the form's own. */
+  private readonly refused = signal<I18nKey | undefined>(undefined);
   protected readonly warnings = signal<readonly CoachingWarning[] | undefined>(undefined);
   protected readonly reason = signal('');
   protected readonly reasonMissing = signal(false);
@@ -325,7 +331,7 @@ export class CoachingForm implements OnInit {
     const e = this.error();
     if (!e) return '';
     const first = parseIso(this.draft().first);
-    return this.i18n.t(DRAFT_ERROR_KEY[e], {
+    return this.i18n.t(this.refused() ?? DRAFT_ERROR_KEY[e], {
       day: this.i18n.t(this.dayKey(this.draft().weekday || (first ? weekdayOfDate(first) : 1))),
     });
   });
@@ -368,6 +374,7 @@ export class CoachingForm implements OnInit {
   protected patch(p: Partial<CoachingDraft>): void {
     this.draft.update((d) => ({ ...d, ...p }));
     this.error.set(undefined);
+    this.refused.set(undefined);
   }
 
   protected setWeekday(text: string): void {
@@ -394,6 +401,7 @@ export class CoachingForm implements OnInit {
     if (this.busy()) return;
     const bad = checkDraft(this.draft());
     this.error.set(bad);
+    this.refused.set(undefined);
     if (bad) return;
     this.busy.set(true);
     this.failed.set(undefined);
@@ -438,7 +446,16 @@ export class CoachingForm implements OnInit {
 
   private fail(error: unknown): void {
     console.warn('the coaching appointment was not saved', error);
-    if (error instanceof GrpcError && error.code === GrpcStatus.PERMISSION_DENIED) {
+    const field =
+      error instanceof GrpcError && error.code === GrpcStatus.INVALID_ARGUMENT
+        ? FIELD_REFUSALS[error.message]
+        : undefined;
+    if (field) {
+      // Next to the field, also after *Trotzdem speichern*: back from the sheet to the form.
+      this.warnings.set(undefined);
+      this.error.set(field.field);
+      this.refused.set(field.key);
+    } else if (error instanceof GrpcError && error.code === GrpcStatus.PERMISSION_DENIED) {
       this.failed.set('plan.coaching.error.denied');
     } else if (error instanceof GrpcError && REFUSALS[error.message]) {
       this.failed.set(REFUSALS[error.message]);
