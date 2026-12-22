@@ -249,13 +249,16 @@ export class TimeWindowsPage {
     const s = this.settings();
     if (!s) return;
     if (!s.timeGrids.some((g) => g.id === this.gridId())) this.gridId.set(defaultGridId(s.timeGrids));
-    const grid = draftOf(windowsOfGrid(s, this.gridId()));
+    const grid = draftOf(windowsOfGrid(s, this.gridId()), this.draft());
     this.base.set(grid);
     this.draft.set(grid);
     this.openedVersion = s.version;
     this.key = crypto.randomUUID();
     this.reason.set('');
     this.reasonMissing.set(false);
+    // The live change of a save can come after a click on a bin: its message stays while the window is in use.
+    const blocked = (grid[this.day()] ?? []).find((w) => w.key === this.blocked());
+    if (!blocked?.inUse) this.blocked.set(null);
   }
 
   private summary(day: number): string {

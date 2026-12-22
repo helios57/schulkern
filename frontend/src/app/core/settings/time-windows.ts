@@ -54,13 +54,22 @@ export function newKey(): number {
   return nextKey++;
 }
 
-/** The saved windows as a draft, each day by position. */
-export function draftOf(windows: readonly TimeWindow[]): GridDraft {
+/**
+ * The saved windows as a draft, each day by position. A window that `shown` holds keeps its key, so its row stays the
+ * same row (with the focus and the message at it) when a live change brings the grid again.
+ */
+export function draftOf(windows: readonly TimeWindow[], shown: GridDraft = {}): GridDraft {
+  const keys = new Map(
+    Object.values(shown)
+      .flat()
+      .map((w) => [w.id, w.key]),
+  );
+  keys.delete(''); // new rows are not saved windows
   const grid: Record<number, WindowDraft[]> = {};
   for (const day of WEEKDAYS) grid[day] = [];
   for (const w of [...windows].sort((a, b) => a.weekday - b.weekday || a.position - b.position)) {
     grid[w.weekday]?.push({
-      key: newKey(),
+      key: keys.get(w.id) ?? newKey(),
       id: w.id,
       start: w.startsAt,
       end: w.endsAt,
