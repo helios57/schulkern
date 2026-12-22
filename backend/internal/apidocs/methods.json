@@ -13665,7 +13665,7 @@
    "path": "/api/v1/schulkern.epochs.v1.EvaluationService/SaveLevelEvaluation",
    "feature": "epochs",
    "summary": "Saves the evaluation of one or several levels in one step (the school admin; once per idempotency key).",
-   "description": "Saves the evaluation of one or several levels in one step (the school admin; once per idempotency key). It is read when it is used, so it holds for every epoch at once; saved sheets and feedback are kept. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\", \"level_id\" (none, malformed or twice) or \"mode\" (unset or unknown); NOT_FOUND \"level\"; PERMISSION_DENIED \"permission denied\".",
+   "description": "Saves the evaluation of one or several levels in one step (the school admin; once per idempotency key). It is read when it is used, so it holds for every epoch at once; saved sheets and feedback are kept. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\", \"level_id\" (none, malformed or twice) or \"mode\" (unset or unknown); NOT_FOUND \"level\"; ABORTED \"stale\" when a level has another evaluation by now than the one in opened and the wanted one (nothing is saved); PERMISSION_DENIED \"permission denied\".",
    "command": true,
    "template": true,
    "notes": [],
@@ -13684,13 +13684,15 @@
    "codes": [
     "INVALID_ARGUMENT",
     "NOT_FOUND",
+    "ABORTED",
     "PERMISSION_DENIED"
    ],
    "reasons": [
     "idempotency_key",
     "level_id",
     "mode",
-    "level"
+    "level",
+    "stale"
    ],
    "warningCodes": [],
    "request": {
@@ -13709,6 +13711,12 @@
       "json": "levels",
       "type": "LevelEvaluation[]",
       "description": "The levels to change, each once; the others stay as they are."
+     },
+     {
+      "name": "opened",
+      "json": "opened",
+      "type": "LevelEvaluation[]",
+      "description": "The levels of `levels` as they were when each was chosen. When one of them has another evaluation by now, nothing is saved: ABORTED \"stale\". A level that is missing here is not compared."
      }
     ]
    },
@@ -13739,9 +13747,16 @@
       "name": "\u003cname\u003e",
       "mode": "\u003cone of: LEVEL_EVALUATION_MODE_COMPLETION_SHEET, LEVEL_EVALUATION_MODE_FEEDBACK, LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\u003e"
      }
+    ],
+    "opened": [
+     {
+      "levelId": "\u003cid from a List... answer\u003e",
+      "name": "\u003cname\u003e",
+      "mode": "\u003cone of: LEVEL_EVALUATION_MODE_COMPLETION_SHEET, LEVEL_EVALUATION_MODE_FEEDBACK, LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\u003e"
+     }
     ]
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"levels\":[{\"levelId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"mode\":\"\u003cone of: LEVEL_EVALUATION_MODE_COMPLETION_SHEET, LEVEL_EVALUATION_MODE_FEEDBACK, LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/SaveLevelEvaluation"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"levels\":[{\"levelId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"mode\":\"\u003cone of: LEVEL_EVALUATION_MODE_COMPLETION_SHEET, LEVEL_EVALUATION_MODE_FEEDBACK, LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\u003e\"}],\"opened\":[{\"levelId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"mode\":\"\u003cone of: LEVEL_EVALUATION_MODE_COMPLETION_SHEET, LEVEL_EVALUATION_MODE_FEEDBACK, LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.EvaluationService/SaveLevelEvaluation"
   },
   {
    "service": "EvaluationService",

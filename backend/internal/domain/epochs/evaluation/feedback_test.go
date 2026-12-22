@@ -222,6 +222,25 @@ func TestLevelEvaluation(t *testing.T) {
 	if got := list(); got[old] != feedback {
 		t.Error("a refused save changed a level")
 	}
+	// Two admins on one card (issue 364): what the second chose on another state than the stored one is refused, with every level of
+	// her save; a level somebody else changed to the same is none, and neither is a change of another level.
+	opened := func(levels []*epochsv1.LevelEvaluation, seen ...*epochsv1.LevelEvaluation) error {
+		_, err := w.svc.SaveLevelEvaluation(w.admin, &epochsv1.SaveLevelEvaluationRequest{IdempotencyKey: key(), Levels: levels, Opened: seen})
+		return err
+	}
+	both := []*epochsv1.LevelEvaluation{{LevelId: young, Mode: feedback}, {LevelId: old, Mode: yearReport}}
+	if err := opened(both, &epochsv1.LevelEvaluation{LevelId: young, Mode: yearReport}, one); code(err) != codes.Aborted || says(err) != "stale" {
+		t.Errorf("a stale save: %v", err)
+	}
+	if got := list(); got[young] != yearReport || got[old] != feedback {
+		t.Errorf("a stale save changed a level: %v", got)
+	}
+	if err := opened([]*epochsv1.LevelEvaluation{{LevelId: old, Mode: feedback}}, one); err != nil {
+		t.Errorf("what she wants is stored already: %v", err)
+	}
+	if err := opened(both[:1], &epochsv1.LevelEvaluation{LevelId: young, Mode: yearReport}); err != nil || list()[young] != feedback {
+		t.Errorf("a save on the stored state: %v", err)
+	}
 	if _, err := w.svc.SaveLevelEvaluation(context.Background(), nil); code(err) != codes.Unauthenticated {
 		t.Errorf("no session: %v", err)
 	}

@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { GrpcError, GrpcStatus } from 'nggorpc';
 import { describe, expect, it } from 'vitest';
 import { LevelEvaluation, LevelEvaluationMode } from '../../../../gen/schulkern/epochs/v1/evaluation';
 import { I18n } from '../../../core/i18n/i18n';
@@ -11,16 +12,20 @@ import { LevelEvaluationPanel } from './level-evaluation';
 
 const SHEET = LevelEvaluationMode.LEVEL_EVALUATION_MODE_COMPLETION_SHEET;
 const FEEDBACK = LevelEvaluationMode.LEVEL_EVALUATION_MODE_FEEDBACK;
+const YEAR = LevelEvaluationMode.LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT;
 const levels: LevelEvaluation[] = [
   { levelId: 'a', name: 'Mittelstufe', mode: SHEET },
   { levelId: 'b', name: 'Oberstufe', mode: SHEET },
 ];
 
-async function panel(save: (l: LevelEvaluation[]) => Promise<{ levels: LevelEvaluation[]; savedAt: Date }>) {
+async function panel(
+  save: (l: LevelEvaluation[], opened: LevelEvaluation[]) => Promise<{ levels: LevelEvaluation[]; savedAt: Date }>,
+  stored = () => levels,
+) {
   const api = {
     changes: signal(0),
-    levels: () => Promise.resolve(levels),
-    saveLevels: (_: string, l: LevelEvaluation[]) => save(l),
+    levels: () => Promise.resolve(stored()),
+    saveLevels: (_: string, l: LevelEvaluation[], opened: LevelEvaluation[]) => save(l, opened),
   };
   TestBed.overrideComponent(LevelEvaluationPanel, { set: { providers: [{ provide: EvaluationApi, useValue: api }] } });
   const i18n = TestBed.inject(I18n);
@@ -44,7 +49,13 @@ async function panel(save: (l: LevelEvaluation[]) => Promise<{ levels: LevelEval
     select.dispatchEvent(new Event('change'));
     await settle();
   };
-  return { at, choose, settle };
+  const changed = async () => {
+    api.changes.update((n) => n + 1);
+    await settle();
+  };
+  const modes = () =>
+    [...el.querySelectorAll<HTMLSelectElement>('[data-e2e="settings.evaluation.mode"]')].map((s) => Number(s.value));
+  return { at, choose, settle, changed, modes };
 }
 
 describe('the evaluation of the levels', () => {
@@ -75,5 +86,39 @@ describe('the evaluation of the levels', () => {
     p.at('cancel')!.click();
     await p.settle();
     expect(p.at('save')).toBeNull();
+  });
+
+  // Issue 364, UJ-17.E118: two admins on one card.
+  it('sends what each level was when it was chosen, keeps a refused choice and drops it only with the new state', async () => {
+    let now = levels;
+    const opened: LevelEvaluation[][] = [];
+    const p = await panel(
+      (_, seen) => {
+        opened.push(seen);
+        return Promise.reject(new GrpcError(GrpcStatus.ABORTED, 'stale'));
+      },
+      () => now,
+    );
+    await p.choose(0, FEEDBACK);
+    now = [{ ...levels[0]!, mode: YEAR }, levels[1]!];
+    await p.changed();
+    expect(p.modes()).toEqual([FEEDBACK, SHEET]);
+    for (let save = 0; save < 2; save++) {
+      p.at('save')!.click();
+      await p.settle();
+      expect(p.at('failed')!.textContent).toContain('settings.error.stale');
+    }
+    expect(opened).toEqual([[levels[0]], [levels[0]]]);
+    expect(p.modes()).toEqual([FEEDBACK, SHEET]);
+    p.at('failed.reload')!.click();
+    await p.settle();
+    expect(p.at('failed')).toBeNull();
+    expect(p.at('save')).toBeNull();
+    expect(p.modes()).toEqual([YEAR, SHEET]);
+    // Chosen on the new state, a level compares with that one.
+    await p.choose(0, SHEET);
+    p.at('save')!.click();
+    await p.settle();
+    expect(opened.at(-1)).toEqual([now[0]]);
   });
 });

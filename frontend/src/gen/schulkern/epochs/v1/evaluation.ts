@@ -218,6 +218,11 @@ export interface SaveLevelEvaluationRequest {
   idempotencyKey: string;
   /** The levels to change, each once; the others stay as they are. */
   levels: LevelEvaluation[];
+  /**
+   * The levels of `levels` as they were when each was chosen. When one of them has another evaluation by now, nothing is saved:
+   * ABORTED "stale". A level that is missing here is not compared.
+   */
+  opened: LevelEvaluation[];
 }
 
 /** The levels after the call. */
@@ -1937,7 +1942,7 @@ export const ListLevelEvaluationsResponse: MessageFns<ListLevelEvaluationsRespon
 };
 
 function createBaseSaveLevelEvaluationRequest(): SaveLevelEvaluationRequest {
-  return { idempotencyKey: "", levels: [] };
+  return { idempotencyKey: "", levels: [], opened: [] };
 }
 
 export const SaveLevelEvaluationRequest: MessageFns<SaveLevelEvaluationRequest> = {
@@ -1947,6 +1952,9 @@ export const SaveLevelEvaluationRequest: MessageFns<SaveLevelEvaluationRequest> 
     }
     for (const v of message.levels) {
       LevelEvaluation.encode(v!, writer.uint32(18).fork()).join();
+    }
+    for (const v of message.opened) {
+      LevelEvaluation.encode(v!, writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -1980,6 +1988,14 @@ export const SaveLevelEvaluationRequest: MessageFns<SaveLevelEvaluationRequest> 
             message.levels.push(LevelEvaluation.decode(reader, reader.uint32()));
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.opened.push(LevelEvaluation.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2002,6 +2018,9 @@ export const SaveLevelEvaluationRequest: MessageFns<SaveLevelEvaluationRequest> 
       levels: globalThis.Array.isArray(object?.levels)
         ? object.levels.map((e: any) => LevelEvaluation.fromJSON(e))
         : [],
+      opened: globalThis.Array.isArray(object?.opened)
+        ? object.opened.map((e: any) => LevelEvaluation.fromJSON(e))
+        : [],
     };
   },
 
@@ -2013,6 +2032,9 @@ export const SaveLevelEvaluationRequest: MessageFns<SaveLevelEvaluationRequest> 
     if (message.levels?.length) {
       obj.levels = message.levels.map((e) => LevelEvaluation.toJSON(e));
     }
+    if (message.opened?.length) {
+      obj.opened = message.opened.map((e) => LevelEvaluation.toJSON(e));
+    }
     return obj;
   },
 
@@ -2023,6 +2045,7 @@ export const SaveLevelEvaluationRequest: MessageFns<SaveLevelEvaluationRequest> 
     const message = createBaseSaveLevelEvaluationRequest();
     message.idempotencyKey = object.idempotencyKey ?? "";
     message.levels = object.levels?.map((e) => LevelEvaluation.fromPartial(e)) || [];
+    message.opened = object.opened?.map((e) => LevelEvaluation.fromPartial(e)) || [];
     return message;
   },
 };
@@ -4715,7 +4738,8 @@ export const EvaluationServiceDefinition = {
      * Saves the evaluation of one or several levels in one step (the school admin; once per idempotency key). It is read when it is used,
      * so it holds for every epoch at once; saved sheets and feedback are kept. A change is one audit row and a live event; nobody is
      * told. Errors: INVALID_ARGUMENT "idempotency_key", "level_id" (none, malformed or twice) or "mode" (unset or unknown); NOT_FOUND
-     * "level"; PERMISSION_DENIED "permission denied".
+     * "level"; ABORTED "stale" when a level has another evaluation by now than the one in opened and the wanted one (nothing is saved);
+     * PERMISSION_DENIED "permission denied".
      */
     saveLevelEvaluation: {
       name: "SaveLevelEvaluation",

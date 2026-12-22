@@ -72,7 +72,8 @@ type EvaluationServiceClient interface {
 	// Saves the evaluation of one or several levels in one step (the school admin; once per idempotency key). It is read when it is used,
 	// so it holds for every epoch at once; saved sheets and feedback are kept. A change is one audit row and a live event; nobody is
 	// told. Errors: INVALID_ARGUMENT "idempotency_key", "level_id" (none, malformed or twice) or "mode" (unset or unknown); NOT_FOUND
-	// "level"; PERMISSION_DENIED "permission denied".
+	// "level"; ABORTED "stale" when a level has another evaluation by now than the one in opened and the wanted one (nothing is saved);
+	// PERMISSION_DENIED "permission denied".
 	SaveLevelEvaluation(ctx context.Context, in *SaveLevelEvaluationRequest, opts ...grpc.CallOption) (*SaveLevelEvaluationResponse, error)
 	// Whether a student has completions (*Meine Abschlüsse*): false on a feedback level. For the student (student_id empty), her guardians
 	// with custody or academic view and her coach. Errors: INVALID_ARGUMENT "student_id"; PERMISSION_DENIED "student" for anyone else.
@@ -268,7 +269,8 @@ type EvaluationServiceServer interface {
 	// Saves the evaluation of one or several levels in one step (the school admin; once per idempotency key). It is read when it is used,
 	// so it holds for every epoch at once; saved sheets and feedback are kept. A change is one audit row and a live event; nobody is
 	// told. Errors: INVALID_ARGUMENT "idempotency_key", "level_id" (none, malformed or twice) or "mode" (unset or unknown); NOT_FOUND
-	// "level"; PERMISSION_DENIED "permission denied".
+	// "level"; ABORTED "stale" when a level has another evaluation by now than the one in opened and the wanted one (nothing is saved);
+	// PERMISSION_DENIED "permission denied".
 	SaveLevelEvaluation(context.Context, *SaveLevelEvaluationRequest) (*SaveLevelEvaluationResponse, error)
 	// Whether a student has completions (*Meine Abschlüsse*): false on a feedback level. For the student (student_id empty), her guardians
 	// with custody or academic view and her coach. Errors: INVALID_ARGUMENT "student_id"; PERMISSION_DENIED "student" for anyone else.

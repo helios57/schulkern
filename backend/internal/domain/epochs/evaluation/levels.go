@@ -110,6 +110,10 @@ func (s *Service) SaveLevelEvaluation(ctx context.Context, req *epochsv1.SaveLev
 	if len(want) == 0 {
 		return nil, status.Error(codes.InvalidArgument, "level_id")
 	}
+	opened := map[string]string{}
+	for _, e := range req.GetOpened() {
+		opened[e.GetLevelId()] = modeNames[e.GetMode()]
+	}
 	out := &epochsv1.SaveLevelEvaluationResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "SaveLevelEvaluation", out, func(tx pgx.Tx, now time.Time) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('level_evaluations'))`); err != nil {
@@ -128,6 +132,9 @@ func (s *Service) SaveLevelEvaluation(ctx context.Context, req *epochsv1.SaveLev
 			}
 			known++
 			if was := modeNames[l.Mode]; was != mode {
+				if seen, ok := opened[l.LevelId]; ok && seen != was {
+					return catalog.ErrStale
+				}
 				before, after = append(before, auditedLevel{l.Name, was}), append(after, auditedLevel{l.Name, mode})
 				if err := SetLevel(ctx, tx, now, p.UserID, l.LevelId, mode); err != nil {
 					return err

@@ -1,8 +1,10 @@
 import { firstValueFrom } from 'rxjs';
 import { CatalogServiceDefinition } from '../../../frontend/src/gen/schulkern/epochs/v1/catalog';
+import { LevelEvaluationMode } from '../../../frontend/src/gen/schulkern/epochs/v1/evaluation';
 import { expect, test } from '../../fixtures';
 import { withRpc } from '../../fixtures/catalog';
 import { saveCoaching } from '../../fixtures/coaching';
+import { setEvaluations } from '../../fixtures/evaluation';
 import { setUpGrids } from '../../fixtures/grids';
 import { ARTEN, saveArten } from '../../fixtures/kinds';
 import { saveBands } from '../../fixtures/level-bands';
@@ -11,7 +13,7 @@ import { ruleRefusal } from '../../fixtures/rules';
 import { seed } from '../../fixtures/seed';
 
 // UJ-17.E117, E118: two admins on one card of the epochs settings (issue 364; REQ-CUST-GOV-024, REQ-CUST-ACAD-039, -043, -048,
-// -054; boards TimeWindows and SettingsSchool). The second is told and keeps what she typed; only *Neuen Stand laden* drops it.
+// -051, -054; boards TimeWindows and SettingsSchool). The second is told and keeps what she typed; only *Neuen Stand laden* drops it.
 
 const catalog = CatalogServiceDefinition;
 const OTHER = 'Inzwischen hat jemand anderes hier gespeichert';
@@ -77,7 +79,7 @@ test.describe('UJ-17 two admins on one card of the epochs settings', () => {
     await expect(page.getByTestId('kinds.note')).toHaveText('Gespeichert um 08:00');
   });
 
-  test('ranges of a level somebody else saved meanwhile are not overwritten @UJ-17.E118 @phone', async ({
+  test('ranges and the evaluation of a level somebody else saved meanwhile are not overwritten @UJ-17.E118 @phone', async ({
     page,
     server,
     shot,
@@ -112,5 +114,28 @@ test.describe('UJ-17 two admins on one card of the epochs settings', () => {
     await card.getByTestId('settings.bands.save').click();
     await expect(card.getByTestId('settings.bands.saved')).toHaveText('Gespeichert um 08:00');
     await expect(level.getByTestId('settings.bands.range')).toHaveText('19–22');
+
+    // Auswertung of the same level, the same way.
+    const evaluation = page.getByTestId('settings.evaluation');
+    const mode = evaluation
+      .getByTestId('settings.evaluation.level')
+      .filter({ hasText: 'Primarschule' })
+      .getByTestId('settings.evaluation.mode');
+    const refused = evaluation.getByTestId('settings.evaluation.failed');
+    const chosen = mode.locator('option:checked');
+    await expect(chosen).toHaveText('Abschlussblatt');
+    await mode.selectOption('Rückmeldung');
+    await withRpc(page, server, (rpc) =>
+      setEvaluations(rpc, { Primarschule: LevelEvaluationMode.LEVEL_EVALUATION_MODE_FEEDBACK_YEAR_REPORT }),
+    );
+    for (let save = 0; save < 2; save++) {
+      await evaluation.getByTestId('settings.evaluation.save').click();
+      await expect(refused).toContainText(OTHER);
+      await expect(chosen).toHaveText('Rückmeldung');
+    }
+    await evaluation.getByTestId('settings.evaluation.failed.reload').click();
+    await expect(refused).toHaveCount(0);
+    await expect(chosen).toHaveText('Rückmeldung, im Jahresbericht');
+    await expect(evaluation.getByTestId('settings.evaluation.save')).toHaveCount(0);
   });
 });

@@ -42,7 +42,8 @@ service EvaluationService {
   // Saves the evaluation of one or several levels in one step (the school admin; once per idempotency key). It is read when it is used,
   // so it holds for every epoch at once; saved sheets and feedback are kept. A change is one audit row and a live event; nobody is
   // told. Errors: INVALID_ARGUMENT "idempotency_key", "level_id" (none, malformed or twice) or "mode" (unset or unknown); NOT_FOUND
-  // "level"; PERMISSION_DENIED "permission denied".
+  // "level"; ABORTED "stale" when a level has another evaluation by now than the one in opened and the wanted one (nothing is saved);
+  // PERMISSION_DENIED "permission denied".
   rpc SaveLevelEvaluation(SaveLevelEvaluationRequest) returns (SaveLevelEvaluationResponse);
   // Whether a student has completions (*Meine Abschlüsse*): false on a feedback level. For the student (student_id empty), her guardians
   // with custody or academic view and her coach. Errors: INVALID_ARGUMENT "student_id"; PERMISSION_DENIED "student" for anyone else.
@@ -224,6 +225,9 @@ message SaveLevelEvaluationRequest {
   string idempotency_key = 1;
   // The levels to change, each once; the others stay as they are.
   repeated LevelEvaluation levels = 2;
+  // The levels of `levels` as they were when each was chosen. When one of them has another evaluation by now, nothing is saved:
+  // ABORTED "stale". A level that is missing here is not compared.
+  repeated LevelEvaluation opened = 3;
 }
 
 // The levels after the call.

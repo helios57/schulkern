@@ -964,7 +964,10 @@ type SaveLevelEvaluationRequest struct {
 	// UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.
 	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
 	// The levels to change, each once; the others stay as they are.
-	Levels        []*LevelEvaluation `protobuf:"bytes,2,rep,name=levels,proto3" json:"levels,omitempty"`
+	Levels []*LevelEvaluation `protobuf:"bytes,2,rep,name=levels,proto3" json:"levels,omitempty"`
+	// The levels of `levels` as they were when each was chosen. When one of them has another evaluation by now, nothing is saved:
+	// ABORTED "stale". A level that is missing here is not compared.
+	Opened        []*LevelEvaluation `protobuf:"bytes,3,rep,name=opened,proto3" json:"opened,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1009,6 +1012,13 @@ func (x *SaveLevelEvaluationRequest) GetIdempotencyKey() string {
 func (x *SaveLevelEvaluationRequest) GetLevels() []*LevelEvaluation {
 	if x != nil {
 		return x.Levels
+	}
+	return nil
+}
+
+func (x *SaveLevelEvaluationRequest) GetOpened() []*LevelEvaluation {
+	if x != nil {
+		return x.Opened
 	}
 	return nil
 }
@@ -2556,10 +2566,11 @@ const file_schulkern_epochs_v1_evaluation_proto_rawDesc = "" +
 	"\x04mode\x18\x03 \x01(\x0e2(.schulkern.epochs.v1.LevelEvaluationModeR\x04mode\"\x1d\n" +
 	"\x1bListLevelEvaluationsRequest\"\\\n" +
 	"\x1cListLevelEvaluationsResponse\x12<\n" +
-	"\x06levels\x18\x01 \x03(\v2$.schulkern.epochs.v1.LevelEvaluationR\x06levels\"\x83\x01\n" +
+	"\x06levels\x18\x01 \x03(\v2$.schulkern.epochs.v1.LevelEvaluationR\x06levels\"\xc1\x01\n" +
 	"\x1aSaveLevelEvaluationRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12<\n" +
-	"\x06levels\x18\x02 \x03(\v2$.schulkern.epochs.v1.LevelEvaluationR\x06levels\"\x92\x01\n" +
+	"\x06levels\x18\x02 \x03(\v2$.schulkern.epochs.v1.LevelEvaluationR\x06levels\x12<\n" +
+	"\x06opened\x18\x03 \x03(\v2$.schulkern.epochs.v1.LevelEvaluationR\x06opened\"\x92\x01\n" +
 	"\x1bSaveLevelEvaluationResponse\x12<\n" +
 	"\x06levels\x18\x01 \x03(\v2$.schulkern.epochs.v1.LevelEvaluationR\x06levels\x125\n" +
 	"\bsaved_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\asavedAt\"\x19\n" +
@@ -2770,51 +2781,52 @@ var file_schulkern_epochs_v1_evaluation_proto_depIdxs = []int32{
 	0,  // 8: schulkern.epochs.v1.LevelEvaluation.mode:type_name -> schulkern.epochs.v1.LevelEvaluationMode
 	13, // 9: schulkern.epochs.v1.ListLevelEvaluationsResponse.levels:type_name -> schulkern.epochs.v1.LevelEvaluation
 	13, // 10: schulkern.epochs.v1.SaveLevelEvaluationRequest.levels:type_name -> schulkern.epochs.v1.LevelEvaluation
-	13, // 11: schulkern.epochs.v1.SaveLevelEvaluationResponse.levels:type_name -> schulkern.epochs.v1.LevelEvaluation
-	39, // 12: schulkern.epochs.v1.SaveLevelEvaluationResponse.saved_at:type_name -> google.protobuf.Timestamp
-	0,  // 13: schulkern.epochs.v1.FeedbackRow.mode:type_name -> schulkern.epochs.v1.LevelEvaluationMode
-	41, // 14: schulkern.epochs.v1.OfferingFeedback.epoch:type_name -> schulkern.epochs.v1.Epoch
-	21, // 15: schulkern.epochs.v1.OfferingFeedback.rows:type_name -> schulkern.epochs.v1.FeedbackRow
-	22, // 16: schulkern.epochs.v1.GetOfferingFeedbackResponse.feedback:type_name -> schulkern.epochs.v1.OfferingFeedback
-	25, // 17: schulkern.epochs.v1.SaveOfferingFeedbackRequest.entries:type_name -> schulkern.epochs.v1.FeedbackEntry
-	22, // 18: schulkern.epochs.v1.SaveOfferingFeedbackResponse.feedback:type_name -> schulkern.epochs.v1.OfferingFeedback
-	0,  // 19: schulkern.epochs.v1.GetStudentFeedbackResponse.mode:type_name -> schulkern.epochs.v1.LevelEvaluationMode
-	30, // 20: schulkern.epochs.v1.GetStudentFeedbackResponse.offerings:type_name -> schulkern.epochs.v1.StudentFeedback
-	33, // 21: schulkern.epochs.v1.GetStudentFeedbackResponse.summaries:type_name -> schulkern.epochs.v1.YearSummary
-	40, // 22: schulkern.epochs.v1.YearSummary.first_day:type_name -> schulkern.common.v1.LocalDate
-	40, // 23: schulkern.epochs.v1.YearSummary.last_day:type_name -> schulkern.common.v1.LocalDate
-	32, // 24: schulkern.epochs.v1.YearSummary.epochs:type_name -> schulkern.epochs.v1.EpochFeedback
-	33, // 25: schulkern.epochs.v1.GetYearSummaryResponse.summary:type_name -> schulkern.epochs.v1.YearSummary
-	33, // 26: schulkern.epochs.v1.SaveYearSummaryResponse.summary:type_name -> schulkern.epochs.v1.YearSummary
-	2,  // 27: schulkern.epochs.v1.EvaluationService.GetCompletionReminders:input_type -> schulkern.epochs.v1.GetCompletionRemindersRequest
-	4,  // 28: schulkern.epochs.v1.EvaluationService.SaveCompletionReminders:input_type -> schulkern.epochs.v1.SaveCompletionRemindersRequest
-	8,  // 29: schulkern.epochs.v1.EvaluationService.GetCompletionProgress:input_type -> schulkern.epochs.v1.GetCompletionProgressRequest
-	10, // 30: schulkern.epochs.v1.EvaluationService.NotifyParents:input_type -> schulkern.epochs.v1.NotifyParentsRequest
-	14, // 31: schulkern.epochs.v1.EvaluationService.ListLevelEvaluations:input_type -> schulkern.epochs.v1.ListLevelEvaluationsRequest
-	16, // 32: schulkern.epochs.v1.EvaluationService.SaveLevelEvaluation:input_type -> schulkern.epochs.v1.SaveLevelEvaluationRequest
-	19, // 33: schulkern.epochs.v1.EvaluationService.GetMyEvaluation:input_type -> schulkern.epochs.v1.GetMyEvaluationRequest
-	23, // 34: schulkern.epochs.v1.EvaluationService.GetOfferingFeedback:input_type -> schulkern.epochs.v1.GetOfferingFeedbackRequest
-	26, // 35: schulkern.epochs.v1.EvaluationService.SaveOfferingFeedback:input_type -> schulkern.epochs.v1.SaveOfferingFeedbackRequest
-	29, // 36: schulkern.epochs.v1.EvaluationService.GetStudentFeedback:input_type -> schulkern.epochs.v1.GetStudentFeedbackRequest
-	34, // 37: schulkern.epochs.v1.EvaluationService.GetYearSummary:input_type -> schulkern.epochs.v1.GetYearSummaryRequest
-	36, // 38: schulkern.epochs.v1.EvaluationService.SaveYearSummary:input_type -> schulkern.epochs.v1.SaveYearSummaryRequest
-	3,  // 39: schulkern.epochs.v1.EvaluationService.GetCompletionReminders:output_type -> schulkern.epochs.v1.GetCompletionRemindersResponse
-	5,  // 40: schulkern.epochs.v1.EvaluationService.SaveCompletionReminders:output_type -> schulkern.epochs.v1.SaveCompletionRemindersResponse
-	9,  // 41: schulkern.epochs.v1.EvaluationService.GetCompletionProgress:output_type -> schulkern.epochs.v1.GetCompletionProgressResponse
-	11, // 42: schulkern.epochs.v1.EvaluationService.NotifyParents:output_type -> schulkern.epochs.v1.NotifyParentsResponse
-	15, // 43: schulkern.epochs.v1.EvaluationService.ListLevelEvaluations:output_type -> schulkern.epochs.v1.ListLevelEvaluationsResponse
-	17, // 44: schulkern.epochs.v1.EvaluationService.SaveLevelEvaluation:output_type -> schulkern.epochs.v1.SaveLevelEvaluationResponse
-	20, // 45: schulkern.epochs.v1.EvaluationService.GetMyEvaluation:output_type -> schulkern.epochs.v1.GetMyEvaluationResponse
-	24, // 46: schulkern.epochs.v1.EvaluationService.GetOfferingFeedback:output_type -> schulkern.epochs.v1.GetOfferingFeedbackResponse
-	27, // 47: schulkern.epochs.v1.EvaluationService.SaveOfferingFeedback:output_type -> schulkern.epochs.v1.SaveOfferingFeedbackResponse
-	31, // 48: schulkern.epochs.v1.EvaluationService.GetStudentFeedback:output_type -> schulkern.epochs.v1.GetStudentFeedbackResponse
-	35, // 49: schulkern.epochs.v1.EvaluationService.GetYearSummary:output_type -> schulkern.epochs.v1.GetYearSummaryResponse
-	37, // 50: schulkern.epochs.v1.EvaluationService.SaveYearSummary:output_type -> schulkern.epochs.v1.SaveYearSummaryResponse
-	39, // [39:51] is the sub-list for method output_type
-	27, // [27:39] is the sub-list for method input_type
-	27, // [27:27] is the sub-list for extension type_name
-	27, // [27:27] is the sub-list for extension extendee
-	0,  // [0:27] is the sub-list for field type_name
+	13, // 11: schulkern.epochs.v1.SaveLevelEvaluationRequest.opened:type_name -> schulkern.epochs.v1.LevelEvaluation
+	13, // 12: schulkern.epochs.v1.SaveLevelEvaluationResponse.levels:type_name -> schulkern.epochs.v1.LevelEvaluation
+	39, // 13: schulkern.epochs.v1.SaveLevelEvaluationResponse.saved_at:type_name -> google.protobuf.Timestamp
+	0,  // 14: schulkern.epochs.v1.FeedbackRow.mode:type_name -> schulkern.epochs.v1.LevelEvaluationMode
+	41, // 15: schulkern.epochs.v1.OfferingFeedback.epoch:type_name -> schulkern.epochs.v1.Epoch
+	21, // 16: schulkern.epochs.v1.OfferingFeedback.rows:type_name -> schulkern.epochs.v1.FeedbackRow
+	22, // 17: schulkern.epochs.v1.GetOfferingFeedbackResponse.feedback:type_name -> schulkern.epochs.v1.OfferingFeedback
+	25, // 18: schulkern.epochs.v1.SaveOfferingFeedbackRequest.entries:type_name -> schulkern.epochs.v1.FeedbackEntry
+	22, // 19: schulkern.epochs.v1.SaveOfferingFeedbackResponse.feedback:type_name -> schulkern.epochs.v1.OfferingFeedback
+	0,  // 20: schulkern.epochs.v1.GetStudentFeedbackResponse.mode:type_name -> schulkern.epochs.v1.LevelEvaluationMode
+	30, // 21: schulkern.epochs.v1.GetStudentFeedbackResponse.offerings:type_name -> schulkern.epochs.v1.StudentFeedback
+	33, // 22: schulkern.epochs.v1.GetStudentFeedbackResponse.summaries:type_name -> schulkern.epochs.v1.YearSummary
+	40, // 23: schulkern.epochs.v1.YearSummary.first_day:type_name -> schulkern.common.v1.LocalDate
+	40, // 24: schulkern.epochs.v1.YearSummary.last_day:type_name -> schulkern.common.v1.LocalDate
+	32, // 25: schulkern.epochs.v1.YearSummary.epochs:type_name -> schulkern.epochs.v1.EpochFeedback
+	33, // 26: schulkern.epochs.v1.GetYearSummaryResponse.summary:type_name -> schulkern.epochs.v1.YearSummary
+	33, // 27: schulkern.epochs.v1.SaveYearSummaryResponse.summary:type_name -> schulkern.epochs.v1.YearSummary
+	2,  // 28: schulkern.epochs.v1.EvaluationService.GetCompletionReminders:input_type -> schulkern.epochs.v1.GetCompletionRemindersRequest
+	4,  // 29: schulkern.epochs.v1.EvaluationService.SaveCompletionReminders:input_type -> schulkern.epochs.v1.SaveCompletionRemindersRequest
+	8,  // 30: schulkern.epochs.v1.EvaluationService.GetCompletionProgress:input_type -> schulkern.epochs.v1.GetCompletionProgressRequest
+	10, // 31: schulkern.epochs.v1.EvaluationService.NotifyParents:input_type -> schulkern.epochs.v1.NotifyParentsRequest
+	14, // 32: schulkern.epochs.v1.EvaluationService.ListLevelEvaluations:input_type -> schulkern.epochs.v1.ListLevelEvaluationsRequest
+	16, // 33: schulkern.epochs.v1.EvaluationService.SaveLevelEvaluation:input_type -> schulkern.epochs.v1.SaveLevelEvaluationRequest
+	19, // 34: schulkern.epochs.v1.EvaluationService.GetMyEvaluation:input_type -> schulkern.epochs.v1.GetMyEvaluationRequest
+	23, // 35: schulkern.epochs.v1.EvaluationService.GetOfferingFeedback:input_type -> schulkern.epochs.v1.GetOfferingFeedbackRequest
+	26, // 36: schulkern.epochs.v1.EvaluationService.SaveOfferingFeedback:input_type -> schulkern.epochs.v1.SaveOfferingFeedbackRequest
+	29, // 37: schulkern.epochs.v1.EvaluationService.GetStudentFeedback:input_type -> schulkern.epochs.v1.GetStudentFeedbackRequest
+	34, // 38: schulkern.epochs.v1.EvaluationService.GetYearSummary:input_type -> schulkern.epochs.v1.GetYearSummaryRequest
+	36, // 39: schulkern.epochs.v1.EvaluationService.SaveYearSummary:input_type -> schulkern.epochs.v1.SaveYearSummaryRequest
+	3,  // 40: schulkern.epochs.v1.EvaluationService.GetCompletionReminders:output_type -> schulkern.epochs.v1.GetCompletionRemindersResponse
+	5,  // 41: schulkern.epochs.v1.EvaluationService.SaveCompletionReminders:output_type -> schulkern.epochs.v1.SaveCompletionRemindersResponse
+	9,  // 42: schulkern.epochs.v1.EvaluationService.GetCompletionProgress:output_type -> schulkern.epochs.v1.GetCompletionProgressResponse
+	11, // 43: schulkern.epochs.v1.EvaluationService.NotifyParents:output_type -> schulkern.epochs.v1.NotifyParentsResponse
+	15, // 44: schulkern.epochs.v1.EvaluationService.ListLevelEvaluations:output_type -> schulkern.epochs.v1.ListLevelEvaluationsResponse
+	17, // 45: schulkern.epochs.v1.EvaluationService.SaveLevelEvaluation:output_type -> schulkern.epochs.v1.SaveLevelEvaluationResponse
+	20, // 46: schulkern.epochs.v1.EvaluationService.GetMyEvaluation:output_type -> schulkern.epochs.v1.GetMyEvaluationResponse
+	24, // 47: schulkern.epochs.v1.EvaluationService.GetOfferingFeedback:output_type -> schulkern.epochs.v1.GetOfferingFeedbackResponse
+	27, // 48: schulkern.epochs.v1.EvaluationService.SaveOfferingFeedback:output_type -> schulkern.epochs.v1.SaveOfferingFeedbackResponse
+	31, // 49: schulkern.epochs.v1.EvaluationService.GetStudentFeedback:output_type -> schulkern.epochs.v1.GetStudentFeedbackResponse
+	35, // 50: schulkern.epochs.v1.EvaluationService.GetYearSummary:output_type -> schulkern.epochs.v1.GetYearSummaryResponse
+	37, // 51: schulkern.epochs.v1.EvaluationService.SaveYearSummary:output_type -> schulkern.epochs.v1.SaveYearSummaryResponse
+	40, // [40:52] is the sub-list for method output_type
+	28, // [28:40] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_evaluation_proto_init() }

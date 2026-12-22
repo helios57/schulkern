@@ -148,6 +148,7 @@ export async function setEvaluations(rpc: RawRpc, modes: Record<string, LevelEva
     rpc.transport.request(evaluation, evaluation.methods.saveLevelEvaluation, {
       idempotencyKey: crypto.randomUUID(),
       levels: all.levels.filter((l) => l.name in modes).map((l) => ({ ...l, mode: modes[l.name]! })),
+      opened: [],
     }),
   );
 }
@@ -159,6 +160,7 @@ export const saveLevel = (page: Page, server: Server, levelId: string, mode: Lev
       rpc.transport.request(evaluation, evaluation.methods.saveLevelEvaluation, {
         idempotencyKey: crypto.randomUUID(),
         levels: [{ levelId, name: '', mode }],
+        opened: [],
       }),
     ),
   );

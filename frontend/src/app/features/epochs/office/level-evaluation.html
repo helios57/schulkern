@@ -18,9 +18,9 @@
       </sk-field>
     </div>
   }
-  @if (failed(); as what) {
-    <p class="sk-error sk-m0" role="alert" data-e2e="settings.evaluation.failed">
-      {{ i18n.t(what === 'load' ? 'epochs.ev.failed.load' : 'epochs.ev.failed.save') }}
+  @if (loadFailed()) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="settings.evaluation.loadFailed">
+      {{ i18n.t('epochs.ev.failed.load') }}
     </p>
   }
   @if (changed().length > 0) {
@@ -33,9 +33,12 @@
       </button>
     </div>
   }
-  <div class="sk-xs sk-muted" role="status" data-e2e="settings.evaluation.saved">
-    @if (savedAt()) {
-      {{ i18n.t('settings.saved', { time: savedAt() }) }}
-    }
-  </div>
+  <sk-save-note
+    okId="settings.evaluation.saved"
+    badId="settings.evaluation.failed"
+    [saved]="savedAt() ? i18n.t('settings.saved', { time: savedAt() }) : ''"
+    [failed]="unsaved()"
+    [stale]="stale.is()"
+    (reload)="reload()"
+  />
 </form>

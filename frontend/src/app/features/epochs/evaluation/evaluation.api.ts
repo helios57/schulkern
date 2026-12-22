@@ -14,6 +14,7 @@ import {
 import { SavedText } from '../teacher/draft-field';
 import { injectConnects } from '../../../core/rpc/connects';
 import { EventStream } from '../../../core/rpc/events';
+import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
 
 /** The live event of a feedback saved (entity: the offering) and of a year summary saved (entity: the student). */
 const FEEDBACK = 'schulkern.epochs.v1.OfferingFeedbackChanged';
@@ -25,13 +26,15 @@ export interface Shown {
   student?(studentId: string): boolean;
 }
 
-/** The live events that move what EvaluationService answers: an entry, a change of a plan, the notices of an epoch, the settings. */
+/** The live events that move what EvaluationService answers: an entry, a change of a plan, the notices of an epoch, the settings
+ * (the school's levels among them). */
 const EVENTS = [
   'schulkern.epochs.v1.CompletionsChanged',
   'schulkern.epochs.v1.PlanChanged',
   'schulkern.epochs.v1.CompletionProgressChanged',
   'schulkern.epochs.v1.CompletionRemindersChanged',
   'schulkern.epochs.v1.LevelEvaluationsChanged',
+  SETTINGS_CHANGED,
 ];
 
 /**
@@ -106,13 +109,18 @@ export class EvaluationApi {
     );
   }
 
-  /** Saves the evaluation of some levels in one step; every level after the save and when the server saved it. */
+  /** Saves the evaluation of some levels in one step (`opened` are the same levels as they were when chosen); every level after the save and when the server saved it. */
   saveLevels(
     idempotencyKey: string,
     levels: LevelEvaluation[],
+    opened: LevelEvaluation[],
   ): Promise<{ levels: LevelEvaluation[]; savedAt: Date | undefined }> {
     return firstValueFrom(
-      this.transport.request(this.service, this.service.methods.saveLevelEvaluation, { idempotencyKey, levels }),
+      this.transport.request(this.service, this.service.methods.saveLevelEvaluation, {
+        idempotencyKey,
+        levels,
+        opened,
+      }),
     ).then((r) => ({ levels: r.levels, savedAt: r.savedAt }));
   }
 
