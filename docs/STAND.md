@@ -102,7 +102,7 @@ Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet.
 
 ## Was als Nächstes kommt
 
-Die erste Testversion mit den Epochen ist damit fast vollständig; es fehlt noch eine Demo in der Grösse einer echten Schule. Danach kommen Schulgeld und Mittagessen.
+Die erste Testversion mit den Epochen ist damit vollständig, und die Demo hat die Grösse einer echten Schule: Vergangene Epochen haben bestätigte Pläne, Abschlüsse und Rückmeldungen. Als Nächstes kommen das Schulgeld und der Rest des Mittagstischs.
 
 ### Weitere Funktionen der Grundlagen
 

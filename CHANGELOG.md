@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: the demo has the size of a real school (issue 192)
+
+Every past epoch of the demo school has confirmed plans, completions and feedbacks, so *Abschlüsse*, *Auswertung*, *Auswertungen* and *Rückmeldungen* can be tried with believable figures. Milestone 2G is complete.
+
 ## 2026-12-22: lunch, the larger part of milestone 3A (issues 319, 320, 321, 323, 324, 325 and 220)
 
 The feature `meals`, off by default: guardians subscribe their children to lunch per weekday, cancel or add a single day, and see what it costs; the office waives, reduces and changes with a reason; the kitchen reads its list on a paired tablet; the lines for the accounting leave as a CSV, each once; the subscriptions of before are imported once. The menu plan follows complete in a later pull request. On the phone, more than five entries of the navigation stand behind *Mehr* (migrations 0170 to 0179 and 0270 to 0272).
