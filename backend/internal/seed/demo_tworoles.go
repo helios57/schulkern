@@ -6,6 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -16,6 +17,14 @@ const (
 	TwoRoles     = "UP-04"
 	TwoRolesName = "Mia"
 )
+
+// DemoRoles are the roles a persona has on the demo: those of the seed, and for TwoRoles the one as a guardian.
+func DemoRoles(p Person) authz.Role {
+	if p.Persona == TwoRoles {
+		return p.Roles | authz.RoleGuardian
+	}
+	return p.Roles
+}
 
 // writeTwoRoles enters the daughter with him as her guardian.
 func writeTwoRoles(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[string]string) error {

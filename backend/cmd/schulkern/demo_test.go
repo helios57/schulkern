@@ -208,7 +208,7 @@ func TestDemoReset_restoresTheSeedAndKeepsFeedbackAndTesters(t *testing.T) {
 		if p.Persona == seed.Karin.Persona {
 			email = tester
 		}
-		want = append(want, email+" "+p.FirstName+" "+p.LastName+" "+itoa(int(p.Roles))+" ACTIVE")
+		want = append(want, email+" "+p.FirstName+" "+p.LastName+" "+itoa(int(seed.DemoRoles(p)))+" ACTIVE")
 	}
 	slices.Sort(want)
 	if after != strings.Join(want, "; ") {
@@ -216,11 +216,11 @@ func TestDemoReset_restoresTheSeedAndKeepsFeedbackAndTesters(t *testing.T) {
 	}
 	// The roster of seed v2 around the personas: 55 students, 85 guardians, 13 staff, and no account
 	// but the personas' and the roster's.
-	if n := count(t, pool, `SELECT count(*) FROM students`); n != 55 {
-		t.Fatalf("%d students after the reset, want 55", n)
+	if n := count(t, pool, `SELECT count(*) FROM students`); n != 55+1 { // and the daughter of UP-04 (seed.TwoRoles)
+		t.Fatalf("%d students after the reset, want 56", n)
 	}
-	if n := count(t, pool, `SELECT count(*) FROM guardians`); n != 85 {
-		t.Fatalf("%d guardians after the reset, want 85", n)
+	if n := count(t, pool, `SELECT count(*) FROM guardians`); n != 85+1 {
+		t.Fatalf("%d guardians after the reset, want 86", n)
 	}
 	if n := count(t, pool, `SELECT count(*) FROM users WHERE roles & ~3 <> 0`); n != 13 {
 		t.Fatalf("%d staff after the reset, want 13", n)
@@ -461,7 +461,7 @@ func TestDemo_signInGivesOnlyAPersonaAndExactlyItsRoles(t *testing.T) {
 	}
 	for _, p := range seed.DemoPeople() {
 		if p.Persona != seed.Karin.Persona {
-			want = append(want, p.Persona+" "+p.Name()+" "+p.Roles.String())
+			want = append(want, p.Persona+" "+p.Name()+" "+seed.DemoRoles(p).String())
 		}
 	}
 	if !slices.Equal(got, want) {
@@ -587,8 +587,9 @@ func TestDemo_roleAddressesOnTheDemoDomainAndNoTesterAddress(t *testing.T) {
 			ids = append(ids, r.GetId())
 		}
 	}
-	if len(ids) != 55+85+13 {
-		t.Fatalf("%d people listed, want %d", len(ids), 55+85+13)
+	// The roster, and UP-04 as a guardian with his daughter.
+	if len(ids) != 55+85+13+2 {
+		t.Fatalf("%d people listed, want %d", len(ids), 55+85+13+2)
 	}
 	for _, id := range ids {
 		var page corev1.GetPersonResponse
