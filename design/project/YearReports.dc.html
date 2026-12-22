@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Alle Berichte</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+<sc-if value="{{asAdmin}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></span></div>
+</sc-if>
+<sc-if value="{{asRyser}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Daniel Ryser"><span class="sk-avatar" aria-hidden="true">DR</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Daniel Ryser</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="CoachPlans.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Coachees</a>
+    <a href="Modules.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">DR</span><span><strong>Daniel Ryser</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></span></div>
+</sc-if>
+<sc-if value="{{asSec}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Andrea Brunner"><span class="sk-avatar" aria-hidden="true">AB</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Andrea Brunner</strong><span class="sk-xs sk-muted">Sekretariat</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">AB</span><span><strong>Andrea Brunner</strong><span class="sk-xs sk-muted">Sekretariat</span></span></div>
+</sc-if>
+  <main class="sk-main">
+<sc-if value="{{staff}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><div class="sk-over">Übersicht</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Jahresberichte</h1><p class="sk-sm sk-muted" style="margin: 0">Schuljahr 2026/27</p></div><div class="sk-actions"><sc-if value="{{isAdmin}}" hint-placeholder-val="{{ true }}">
+<a class="sk-btn" href="YearReportTemplate.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Vorlagen</a>
+</sc-if></div></header>
+</sc-if><sc-if value="{{asRyser}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Berichte</h1><p class="sk-sm sk-muted" style="margin: 0">Schuljahr 2026/27</p></div></header><nav class="sk-tabs" aria-label="Berichte"><a class="sk-btn sk-btn--ghost" href="YearReportTodo.dc.html">Noch offen</a><a class="sk-btn sk-btn--soft" href="#berichte" aria-current="page">Alle Berichte</a></nav>
+</sc-if><sc-if value="{{onNochKeineVorlage}}" hint-placeholder-val="{{ true }}">
+<div class="sk-card sk-empty" style="max-width: 720px"><span class="sk-strong">Noch keine Vorlage für 2026/27.</span><span>Ohne Vorlage gibt es keinen Jahresbericht.</span><a class="sk-btn sk-btn--primary" href="YearReportTemplate.dc.html">Vorlage anlegen</a></div>
+</sc-if><sc-if value="{{has}}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; max-width: 860px"><div class="sk-field"><label class="sk-label" for="yv-s">Standort</label><select class="sk-input" id="yv-s"><option>Alle Standorte</option><option selected>Lernwil</option><option>Spielhausen</option></select></div><div class="sk-field"><label class="sk-label" for="yv-t">Vorlage</label><select class="sk-input" id="yv-t"><option selected>Mittelstufe · Lernwil</option><option>Oberstufe · Lernwil</option><option>Alle Vorlagen</option></select></div><div class="sk-field"><label class="sk-label" for="yv-c">Klasse</label><select class="sk-input" id="yv-c"><option selected>Alle Klassen</option><option>5./6. Klasse</option></select></div></div>
+  <section aria-label="Berichte nach Etappe" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px"><sc-for list="{{stats}}" as="s" hint-placeholder-count="4">
+<button type="button" class="sk-card sk-stat" aria-pressed="{{s.on}}" onClick="{{s.pick}}" style="text-align: left; font: inherit; color: inherit; cursor: pointer; border-color: {{s.bc}}"><span class="sk-over">{{s.t}}</span><span class="sk-stat-value sk-num">{{s.n}}</span><span class="sk-xs sk-muted">bis {{s.d}}</span></button>
+</sc-for></section>
+  <sc-if value="{{onOhneCoachAusgetreten}}" hint-placeholder-val="{{ true }}">
+<div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Ohne Coach: Laura Dubach.</span> Ihre Teile des Coachs sind bei dir offen.</div><div><a class="sk-btn" href="PersonDetail.dc.html">Personenseite</a></div></div></div>
+</sc-if>
+  <sc-if value="{{onSchulleitung}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="note" style="flex-wrap: wrap; padding: 6px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1 1 220px; min-width: 0">Bei 1 Kind fehlt das Geschlecht, bei 1 der Eintritt.</span><a class="sk-btn" href="PersonEdit.dc.html">Simon Eggenberger</a><a class="sk-btn" href="PersonEdit.dc.html">Dario Zaugg</a></div>
+</sc-if>
+  <sc-if value="{{prints}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="yv-t-pr"><h2 class="sk-h3" id="yv-t-pr">Drucken</h2><p class="sk-sm" style="margin: 0">3 fertige Berichte. Noch nicht fertig: Marco Bieri, Laura Dubach und 4 weitere.</p>
+   <sc-if value="{{onSekretariat}}" hint-placeholder-val="{{ true }}">
+<div><button type="button" class="sk-btn sk-btn--primary" onClick="{{goDruckWirdErstellt}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z"/></svg>Alle fertigen drucken</button></div><p class="sk-xs sk-muted" style="margin: 0">Ein PDF für beidseitigen Druck: Jeder Bericht beginnt auf einem neuen Blatt.</p>
+</sc-if>
+   <sc-if value="{{onDruckWirdErstellt}}" hint-placeholder-val="{{ true }}">
+<div role="status" class="sk-row sk-row--info"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span>Das PDF wird erstellt. Du kannst weiterarbeiten.</span></div>
+</sc-if>
+   <sc-if value="{{onDruckBereit}}" hint-placeholder-val="{{ true }}">
+<div role="status" class="sk-row sk-row--info" style="flex-wrap: wrap; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1 1 180px">Bereit: 3 Berichte. Das PDF wird morgen gelöscht.</span><a class="sk-btn sk-btn--primary" href="YearReportPdf.dc.html">PDF öffnen</a></div>
+</sc-if>
+   <sc-if value="{{onDruckFehlgeschlagen}}" hint-placeholder-val="{{ true }}">
+<div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Das PDF konnte nicht erstellt werden.</span></div><div><button type="button" class="sk-btn sk-btn--primary" onClick="{{goDruckWirdErstellt}}">Nochmals versuchen</button></div></div></div>
+</sc-if></section>
+</sc-if>
+  <section aria-labelledby="yv-t-list" class="sk-vstack" style="gap: 8px"><div class="sk-cluster"><h2 class="sk-h2 sk-grow" id="yv-t-list">{{ltitle}}</h2><span class="sk-chip"><span class="sk-live" aria-hidden="true"></span>Live</span></div>
+  <table class="sk-table sk-table--cards"><thead><tr><th scope="col">Kind</th><th scope="col">Coach</th><th scope="col">Liest gegen</th><th scope="col">Etappe</th><th scope="col">Es fehlt</th><th scope="col"><span class="sk-vh">Öffnen</span></th></tr></thead><tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<tr><td><span><strong>{{r.n}}</strong><br><span class="sk-xs sk-muted" style="font-weight: 400">{{r.k}}</span></span></td><td data-label="Coach">{{r.c}}</td><td data-label="Liest gegen">{{r.g}}</td><td data-label="Etappe"><span style="display: inline-flex; flex-wrap: wrap; gap: 4px"><span class="sk-chip">{{r.e}}</span><sc-if value="{{r.late}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Überfällig</span>
+</sc-if><sc-if value="{{r.ex}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Ausnahme</span>
+</sc-if></span></td><td data-label="Es fehlt">{{r.m}}</td><td><sc-if value="{{r.can}}" hint-placeholder-val="{{ true }}">
+<a class="sk-btn" href="YearReport.dc.html" aria-label="{{r.l}}">Öffnen</a>
+</sc-if><sc-if value="{{r.cant}}" hint-placeholder-val="{{ true }}">
+<span class="sk-xs sk-muted">Entwurf</span>
+</sc-if></td></tr>
+</sc-for></tbody></table></section>
+  <sc-if value="{{onOhneCoachAusgetreten}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="yv-t-left"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yv-t-left" style="flex: 1 1 180px">Ausgetreten</h2></div><ul style="list-style: none; margin: 0; padding: 0"><li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="flex: 1 1 180px"><strong>Marco Bieri</strong><br><span class="sk-xs sk-muted">bis 14.05.2027 · Coach Daniel Ryser · niemand muss etwas schreiben</span></span><a class="sk-btn" href="YearReport.dc.html">Bericht trotzdem schreiben</a></li></ul></section>
+</sc-if>
+</sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Schulleitung","options":["Schulleitung","Etappe Verfassen","Ohne Coach, ausgetreten","Noch keine Vorlage","Team","Sekretariat","Druck wird erstellt","Druck bereit","Druck fehlgeschlagen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1280}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const wanted = this.props.ansicht ?? "Schulleitung";
+    if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted, e: wanted === 'Etappe Verfassen' ? 1 : -1 }); }
+    const V = st.view;
+    const is = (...v) => v.includes(V);
+    const go = (v) => () => this.setState({ view: v });
+    const role = ({"Schulleitung":"admin","Etappe Verfassen":"admin","Ohne Coach, ausgetreten":"admin","Noch keine Vorlage":"admin","Team":"ryser","Sekretariat":"sec","Druck wird erstellt":"sec","Druck bereit":"sec","Druck fehlgeschlagen":"sec"})[V];
+    const fin = role === 'sec', out = V === 'Ohne Coach, ausgetreten';
+    const E = ['Rückmeldungen', 'Verfassen', 'Gegenlesen', 'Fertig'];
+    let rows = [['Marco Bieri', '5. Klasse', 'Daniel Ryser', 'Petra Lang', 1, 'Schluss', true], ['Laura Dubach', '6. Klasse', out ? '–' : 'Daniel Ryser', out ? '–' : 'Petra Lang', 0, 'Theater Mittelstufe (Ruth Ammann)', true], ['Simon Eggenberger', '5. Klasse', 'Daniel Ryser', 'Petra Lang', 1, 'Ziele, Planen', true], ['Chloé Favre', '5. Klasse', 'Daniel Ryser', 'Petra Lang', 1, 'nichts', true], ['Ben Kaufmann', '6. Klasse', 'Daniel Ryser', 'Petra Lang', 0, 'Mathematik (Simon Hunziker)', true], ['Levin Kaufmann', '5. Klasse', 'Daniel Ryser', 'Petra Lang', fin ? 3 : 1, 'Planen', true, fin], ['Emma Vogel', '6. Klasse', 'Petra Lang', 'Daniel Ryser', fin ? 3 : 1, 'Interesse', true], ['Julia Widmer', '6. Klasse', 'Daniel Ryser', 'Petra Lang', fin ? 3 : 2, 'nichts', false], ['Dario Zaugg', '5. Klasse', 'Daniel Ryser', 'Petra Lang', 1, 'Verstehen', true]];
+    if (out) rows = rows.filter((r) => r[0] !== 'Marco Bieri');
+    const N = E.map((x, i) => rows.filter((r) => r[4] === i).length);
+    const shown = rows.filter((r) => st.e < 0 || r[4] === st.e);
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1280px',
+      onNochKeineVorlage: is("Noch keine Vorlage"),
+      onOhneCoachAusgetreten: is("Ohne Coach, ausgetreten"),
+      onSchulleitung: is("Schulleitung"),
+      goDruckWirdErstellt: go("Druck wird erstellt"),
+      onSekretariat: is("Sekretariat"),
+      onDruckWirdErstellt: is("Druck wird erstellt"),
+      onDruckBereit: is("Druck bereit"),
+      onDruckFehlgeschlagen: is("Druck fehlgeschlagen"),
+      asAdmin: role === 'admin',
+      asRyser: role === 'ryser',
+      asSec: role === 'sec',
+      staff: role !== 'ryser', isAdmin: role === 'admin', has: V !== 'Noch keine Vorlage', prints: fin,
+      stats: E.map((t, i) => ({ t: t, n: N[i], d: ['31.05.', '14.06.', '21.06.', '28.06.'][i], on: st.e === i ? 'true' : 'false', bc: st.e === i ? 'var(--sk-primary)' : 'var(--sk-border)', pick: () => this.setState({ e: st.e === i ? -1 : i }) })),
+      ltitle: st.e < 0 ? 'Alle ' + rows.length + ' Berichte' : E[st.e] + ': ' + shown.length,
+      rows: shown.map((r) => { const f = r[4] === 3; return { n: r[0], k: r[1] + ' · 5./6. Klasse', c: r[2], g: r[3], e: E[r[4]], m: f ? '–' : r[5], late: !f && r[6], ex: !!r[7], can: !fin || f, cant: fin && !f, l: 'Bericht von ' + r[0] + ' öffnen' }; })
+    };
+  }
+}
+</script>
+</body>
+</html>

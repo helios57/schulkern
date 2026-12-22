@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Jahresbericht des Coachs (PDF, A4)</title>
+<title>Jahresbericht (PDF, A4)</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="./sk.css">
 </head>
@@ -14,51 +14,45 @@ body{margin:0}
 a{color:inherit}
 </style>
 </helmet>
-<div class="sk" lang="de-CH" data-scheme="light" style="--sk-h: {{hue}}; width: 794px; height: 1123px; overflow: hidden; display: flex; flex-direction: column; padding: 48px 52px 40px; background: #fff; color: #000; font-family: Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.35">
-
-  <header style="display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--sk-primary)">
-    <div class="sk-logo" role="img" aria-label="Logo der Spiel-Schule" style="width: 30px; height: 30px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
-    <div style="flex: 1; font-size: 12pt; font-weight: 700">Spiel-Schule</div>
-    <div style="font-size: 9pt">Schuljahr 2026/27</div>
-  </header>
-
-  <h1 style="margin: 18px 0 0; font-size: 18pt; font-weight: 700; line-height: 1.15">Jahresbericht</h1>
-  <dl style="display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 0 16px; margin: 12px 0 0; padding: 8px 0; border-top: 1px solid #000; border-bottom: 1px solid #000">
-    <div><dt style="font-size: 9pt">Kind</dt><dd style="margin: 0; font-weight: 700">{{kid}}</dd></div>
-    <div><dt style="font-size: 9pt">Klasse</dt><dd style="margin: 0; font-weight: 700">{{cls}}</dd></div>
-    <div><dt style="font-size: 9pt">Coach</dt><dd style="margin: 0; font-weight: 700">{{coach}}</dd></div>
-  </dl>
-  <sc-for list="{{sections}}" as="s" hint-placeholder-count="4"><section style="margin-top: 18px"><h2 style="margin: 0 0 4px; font-size: 12pt; font-weight: 700">{{s.t}}</h2><p style="margin: 0">{{s.v}}</p></section></sc-for>
-  <sc-if value="{{gen}}" hint-placeholder-val="{{ false }}">
-    <section style="margin-top: 24px; padding-top: 12px; border-top: 1px solid #000"><h2 style="margin: 0 0 8px; font-size: 12pt; font-weight: 700">Rückmeldungen aus den Angeboten</h2>
-      <sc-for list="{{comments}}" as="c" hint-placeholder-count="2"><div style="margin-bottom: 10px"><div style="font-weight: 700">{{c.t}}</div><div>«{{c.v}}» <span style="font-size: 9pt">({{c.by}})</span></div></div></sc-for></section>
+<div class="sk" lang="de-CH" data-scheme="light" style="--sk-h: {{hue}}; position: relative; width: 794px; height: 1123px; overflow: hidden; display: flex; flex-direction: column; padding: 48px 60px 40px; background: #fff; color: #000; font-family: Helvetica, Arial, sans-serif; font-size: 10.5pt; line-height: 1.45">
+  <sc-if value="{{draft}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none"><span style="font-size: 96pt; font-weight: 700; transform: rotate(-35deg); opacity: .12">Entwurf</span></div></sc-if>
+  <sc-if value="{{first}}" hint-placeholder-val="{{ true }}">
+    <header style="display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 2px solid var(--sk-primary)">
+      <div class="sk-logo" role="img" aria-label="Logo der Spiel-Schule" style="width: 34px; height: 34px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+      <div style="flex: 1; font-size: 12pt; font-weight: 700">Spiel-Schule</div>
+    </header>
+    <h1 style="margin: 22px 0 2px; font-size: 19pt; font-weight: 700; line-height: 1.2">{{title}}</h1>
+    <div style="font-size: 11pt">Schuljahr 2026/27</div>
   </sc-if>
-  <footer style="display: flex; justify-content: space-between; margin-top: auto; padding-top: 8px; border-top: 1px solid #000; font-size: 8.5pt"><span>Version 1 · freigegeben am 02.07.2027 von {{coach}}</span><span>Seite 1 von 1</span></footer>
+  <sc-if value="{{later}}" hint-placeholder-val="{{ false }}"><header style="display: flex; justify-content: space-between; padding-bottom: 6px; border-bottom: 1px solid #000; font-size: 9pt"><span>Spiel-Schule</span><span>{{title}} · Schuljahr 2026/27</span></header></sc-if>
+  <sc-for list="{{secs}}" as="s" hint-placeholder-count="4"><section style="margin-top: 18px"><sc-if value="{{s.has}}" hint-placeholder-val="{{ true }}"><h2 style="margin: 0 0 4px; font-size: 12.5pt; font-weight: 700">{{s.t}}</h2></sc-if>
+    <sc-for list="{{s.ps}}" as="p" hint-placeholder-count="2"><sc-if value="{{p.sub}}" hint-placeholder-val="{{ false }}"><h3 style="margin: 8px 0 1px; font-size: 10.5pt; font-weight: 700">{{p.h}}</h3></sc-if><p style="margin: 0 0 7px">{{p.t}}</p></sc-for></section></sc-for>
+  <sc-if value="{{table}}" hint-placeholder-val="{{ false }}">
+    <h2 style="margin: 24px 0 10px; font-size: 14pt; font-weight: 700">Modulübersicht 2026/27</h2>
+    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9.5pt"><thead><tr><th scope="col" style="width: 34%; padding: 3px 6px 3px 0; border-bottom: 1px solid #000; text-align: left; vertical-align: bottom">Modul</th><th scope="col" style="width: 18%; padding: 3px 6px 3px 0; border-bottom: 1px solid #000; text-align: left; vertical-align: bottom">Fach</th><th scope="col" style="width: 12%; padding: 3px 0; border-bottom: 1px solid #000; text-align: right; vertical-align: bottom">abge-<br>schlossen</th><th scope="col" style="width: 12%; padding: 3px 0; border-bottom: 1px solid #000; text-align: right; vertical-align: bottom">mit<br>Upgrade</th><th scope="col" style="width: 11%; padding: 3px 0; border-bottom: 1px solid #000; text-align: right; vertical-align: bottom">besucht</th><th scope="col" style="width: 13%; padding: 3px 0; border-bottom: 1px solid #000; text-align: right; vertical-align: bottom">nicht abge-<br>schlossen</th></tr></thead>
+    <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="6"><tr style="font-weight: {{r.w}}"><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{r.a}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{r.b}}</td><td style="padding: 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right">{{r.c}}</td><td style="padding: 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right">{{r.d}}</td><td style="padding: 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right">{{r.e}}</td><td style="padding: 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right">{{r.f}}</td></tr></sc-for></tbody></table>
+    <p style="margin: 12px 0 0; font-size: 9.5pt">Zahlen in Wochenstunden (WS). Module, die nicht zählen, sind nicht aufgeführt.</p>
+  </sc-if>
+  <footer style="display: flex; justify-content: space-between; gap: 16px; margin-top: auto; padding-top: 8px; border-top: 1px solid #000; font-size: 8.5pt"><span>{{foot}}</span><span style="white-space: nowrap">{{page}}</span></footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"stand":{"editor":"enum","default":"Leo: Abschlussblätter","options":["Leo: Abschlussblätter","Lea: Jahreszusammenfassungen","Ben: nur Rückmeldung","Leo: ohne Module","Leo: umbenannter Abschnitt"],"section":"Board state"},"$preview":{"width":794,"height":1123}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"stand":{"editor":"enum","default":"Sätze, Seite 1","options":["Sätze, Seite 1","Sätze, Seite 2","Vorschau als Entwurf","Version 2","Nach Fächern","Beilage: Modulübersicht","Fliesstext"],"section":"Board state"},"$preview":{"width":794,"height":1123}}'>
 class Component extends DCLogic {
-  constructor(props) {
-    super(props);
-    this.state = Object.assign({ stand: 'Leo: Abschlussblätter' }, {});
-  }
   renderVals() {
-    const st = this.state;
-    const stand = this.props.stand ?? 'Leo: Abschlussblätter';
-    // the board state is a tweak; the buttons of the board move on from it
-    if (this._p !== stand) { this._p = stand; Object.assign(st, { stand: stand }, {}); }
-    const is = (...a) => a.indexOf(st.stand) >= 0;
-    const go = (s, more) => () => this.setState(Object.assign({ stand: s }, more || {}));
-
-    const lea = is('Lea: Jahreszusammenfassungen'), ben = is('Ben: nur Rückmeldung');
-    const texts = lea ? ['Lea plant ihre Arbeit gut und bleibt daran.', 'Lea hört zu und bringt eigene Ideen ein.', 'Lea traut sich mehr zu als vor einem Jahr.', 'Lea nimmt sich vor, regelmässig zu lesen.'] : ben ? ['Ben probiert gern aus und fragt viel.', 'Ben spielt mit vielen Kindern und teilt.', 'Ben zieht sich selbständig an und findet seine Sachen.', 'Ben freut sich auf die 1. Klasse.']
-      : ['Leo arbeitet im Werkraum konzentriert.', 'Leo hilft anderen gern und wartet, bis er an der Reihe ist.', 'Leo ist sicherer geworden, wenn er vor der Klasse spricht.', 'Leo möchte im nächsten Jahr mehr lesen und im Chor mitsingen.'];
+    const V = this.props.stand ?? 'Sätze, Seite 1';
+    const os = V === 'Nach Fächern', table = V === 'Beilage: Modulübersicht', run = V === 'Fliesstext', two = V === 'Sätze, Seite 2', draft = V === 'Vorschau als Entwurf', v2 = V === 'Version 2';
+    const S = (t, ps) => ({ t: t, has: !!t, ps: ps.map((p) => (typeof p === 'string' ? { sub: false, h: '', t: p } : { sub: true, h: p[0], t: p[1] })) });
+    const secs = table ? [] : run ? [S('', ['Ben probierte dieses Jahr gerne aus und fragte viel. Im Wald baute er mit zwei anderen eine Brücke über den Bach und erzählte am Mittag davon.', 'Im Juni verbrachte Ben eine Woche am und im Wasser. Er baute ein Floss, das wirklich schwamm. Im Singkreis kannte er bald alle Strophen und sang sie auch beim Aufräumen.', 'Zu Beginn des Jahres spielte Ben oft allein. Im Frühling suchte er die anderen Kinder und erfand mit ihnen lange Geschichten.'])]
+      : os ? [S('', ['Frau Nora Keller wurde am 3. Mai 2012 geboren und ist seit August 2024 an unserer Schule.']), S('Das Schuljahr im Überblick', ['Nora arbeitete während des Schuljahrs selbständig und half in der Werkstatt oft den Jüngeren. Sie plante ihre Wochen mit dem Coach und hielt sich meistens daran.']), S('Rückmeldungen aus den Fächern', [['Deutsch', 'Nora war während zwei Epochen im Modul «Deutsch: Rechtschreibung». Sie schrieb längere Texte und überarbeitete sie gründlich.'], ['Englisch', 'Nora war in der 2. Epoche im Modul «Englisch A2». Sie sprach frei und verstand Gespräche gut.'], ['Mathematik', 'Nora war in diesen Modulen: «Mathematik: Prozentrechnen» in der 2. Epoche und «Bruchrechnen» in der 3. Epoche. Sie rechnete sicher mit Prozenten und erklärte anderen das Kürzen von Brüchen.'], ['Werkstatt Velo', 'Nora flickte Schläuche und stellte Bremsen ein.']]), S('Selbstmodule und Projekte', ['Nora arbeitete an eigenen Modulen: «Solar-Wetterstation» in der 2. Epoche. Die Station misst bis heute Wind und Regen auf dem Schuldach.'])]
+      : two ? [S('Angebote', ['Diese Angebote hat Julia im Schuljahr 2026/27 gewählt:', ['Kochen', 'Julia machte in der 3. Epoche beim Angebot «Kochen» mit. Wir haben einfache Menüs für viele gekocht. Sie las die Rezepte genau und half anderen beim Rüsten.'], ['Theater Mittelstufe', 'Julia machte während zwei Epochen beim Angebot «Theater Mittelstufe» mit. Wir haben zwei Stücke geprobt und vor der Schule gespielt. Julia hat im Theater grossen Mut gezeigt und ihre Rollen sicher gespielt.']]), S('Entwicklung im Schulalltag', ['Auch neben den Modulen lernte Julia viel: beim Spielen, beim Werken, draussen und im Zusammensein mit anderen Kindern.', 'Julia baute im Garten eine Hütte und lud alle ein.']), S('Schlusswort', ['Wir haben Julia gerne durch dieses Schuljahr begleitet. Wir wünschen ihr einen guten Start in der Oberstufe.'])]
+      : [S('', ['Julia Widmer kam am 15. August 2022 an unsere Schule (Spiel-Schule).']), S('Lernen und Arbeiten', ['Julia war an vielen Themen interessiert und arbeitete gerne mit. Sie setzte sich gemeinsam mit uns Ziele und arbeitete selbständig daran. Besonders wichtig war ihr das Lesen. Julia verstand Neues gut, wenn genug Zeit zum Üben blieb. Julia besuchte auch Module einer anderen Stufe.']), S('Rückmeldungen aus den Modulen', [['Mathematik', 'Julia war in diesen Modulen: «Bruchrechnen» in der 1. und 2. Epoche und «Mathematik: Prozentrechnen» in der 3. Epoche. Julia rechnete genau und erklärte ihren Weg. Bei den Prozenten half ihr das Zeichnen.'], ['Deutsch', 'Julia war während des ganzen Schuljahrs im Modul «Deutsch: Erzählen». Ihre Geschichten waren lebendig, und sie las sie gerne vor.'], ['Gruppencoaching', 'Julia hörte zu und brachte eigene Ideen ein.']]), S('Besondere Wochen und Anlässe', ['Im Juni verbrachte Julia mit der ganzen Schule eine Projektwoche zum Thema Wasser.'])];
+    const R = (a, b, c, d, e, f, w) => ({ a: a, b: b, c: c, d: d, e: e, f: f, w: w ? 700 : 400 });
+    const coach = run ? 'Miriam Hofer' : os || table ? 'Lukas Meier' : 'Daniel Ryser';
     return {
-      hue: this.props.hue ?? 220,
-      gen: is('Leo: Abschlussblätter', 'Lea: Jahreszusammenfassungen', 'Leo: umbenannter Abschnitt'),
-      kid: lea ? 'Lea Studer' : (ben ? 'Ben Aeschlimann' : 'Leo Keller'), cls: lea ? '5./6. Klasse' : (ben ? 'Basisstufe' : '3. Klasse'), coach: lea || ben ? 'Miriam Hofer' : 'Lukas Meier',
-      sections: ['Lernen und Arbeiten', 'Zusammenarbeit', 'Persönliche Entwicklung', is('Leo: umbenannter Abschnitt') ? 'Ausblick und Ziele' : 'Ausblick'].map((t, i) => ({ t: t, v: texts[i] })),
-      comments: lea ? [{ t: 'Theater Mittelstufe', v: 'Lea hat im Theater grossen Mut gezeigt und ihre Rollen sicher gespielt.', by: 'Ruth Ammann' }] : [{ t: 'Epoche 2 · Werken', v: 'Sauber gearbeitet.', by: 'Lukas Meier' }, { t: 'Epoche 3 · Singen', v: 'Singt mit Freude.', by: 'Miriam Hofer' }]
+      hue: this.props.hue ?? 220, secs: secs, table: table, draft: draft, first: !two && !table, later: two || table,
+      title: run ? 'Jahresbericht Ben Aeschlimann' : os || table ? 'Ausbildungsbericht Nora Keller' : 'Jahresbericht Julia Widmer',
+      rows: [R('Epoche 1', '100 %', '', '', '', '', 1), R('Holzwerkstatt I', 'Werken', '2', '', '', ''), R('Deutsch: Rechtschreibung', 'Deutsch', '1,5', '', '', ''), R('Epoche 2', '70 %', '', '', '', '', 1), R('Deutsch: Rechtschreibung', 'Deutsch', '1,5', '', '', ''), R('Englisch A2', 'Englisch', '', '', '', '1,5'), R('Mathematik: Prozentrechnen', 'Mathematik', '1,5', '', '', ''), R('Chor', 'Musik', '', '', '0,5', ''), R('Epoche 3', '100 %', '', '', '', '', 1), R('Bruchrechnen', 'Mathematik', '', '1,5', '', ''), R('Schuljahr', '85 %', '6,5', '1,5', '0,5', '1,5', 1)],
+      foot: draft ? 'Entwurf vom 25.06.2027' : (v2 ? 'Version 2 vom 01.07.2027, ersetzt Version 1 vom 25.06.2027' : 'Version 1 vom 25.06.2027') + ' · Coach: ' + coach, page: run ? 'Seite 1 von 1' : two || table ? 'Seite 2 von 2' : 'Seite 1 von 2'
     };
   }
 }

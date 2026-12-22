@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Jahresbericht für die Familie</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+<sc-if value="{{asWidmer}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Katrin Widmer"><span class="sk-avatar" aria-hidden="true">KW</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Katrin Widmer</strong><span class="sk-xs sk-muted">Elternteil</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="MyWeek.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">KW</span><span><strong>Katrin Widmer</strong><span class="sk-xs sk-muted">Elternteil</span></span></div>
+</sc-if>
+<sc-if value="{{asKeller}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Mirjam Keller"><span class="sk-avatar" aria-hidden="true">MK</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Elternteil</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="MyWeek.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">MK</span><span><strong>Mirjam Keller</strong><span class="sk-xs sk-muted">Elternteil</span></span></div>
+</sc-if>
+<sc-if value="{{asGraf}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Daniel Graf"><span class="sk-avatar" aria-hidden="true">DG</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Daniel Graf</strong><span class="sk-xs sk-muted">Elternteil, nur Information</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="MyWeek.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">DG</span><span><strong>Daniel Graf</strong><span class="sk-xs sk-muted">Elternteil, nur Information</span></span></div>
+</sc-if>
+  <main class="sk-main">
+<header class="sk-pagehead"><div><a class="sk-btn sk-btn--ghost sk-btn--flush" href="Documents.dc.html" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Dokumente</a><div class="sk-over">{{year}}</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">{{title}}</h1><p class="sk-sm sk-muted" style="margin: 0">Spiel-Schule</p><div class="sk-cluster"><sc-if value="{{onZweiteVersion}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Version 2, berichtigt am 01.07.2027</span>
+</sc-if></div></div><div class="sk-actions"><a class="sk-btn sk-btn--primary" href="YearReportPdf.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF</a></div></header><sc-if value="{{onFruhererBericht}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Das ist ein Bericht aus einem früheren Schuljahr.</span></div>
+</sc-if><div class="sk-cols"><article lang="de" class="sk-card" style="flex: 3 1 460px; min-width: 0; max-width: 760px; padding: 20px; line-height: 1.6"><div style="display: flex; align-items: center; gap: 10px; padding-bottom: 14px"><div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div><div><div class="sk-strong">{{title}}</div><div class="sk-xs sk-muted">{{year}}</div></div></div>
+ <sc-for list="{{secs}}" as="s" hint-placeholder-count="4">
+<sc-if value="{{s.has}}" hint-placeholder-val="{{ true }}">
+<h2 class="sk-h3" style="margin: 22px 0 6px">{{s.t}}</h2>
+</sc-if><sc-for list="{{s.ps}}" as="p" hint-placeholder-count="2">
+<sc-if value="{{p.sub}}" hint-placeholder-val="{{ true }}">
+<h3 class="sk-sm sk-strong" style="margin: 12px 0 2px">{{p.h}}</h3>
+</sc-if><p style="margin: 0 0 8px">{{p.t}}</p>
+</sc-for>
+</sc-for>
+ <sc-if value="{{onMitModulubersicht}}" hint-placeholder-val="{{ true }}">
+<h2 class="sk-h3" style="margin: 26px 0 6px">Modulübersicht 2026/27</h2><sc-for list="{{eps}}" as="e" hint-placeholder-count="3">
+<section style="margin-top: 14px"><div style="display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline"><h3 class="sk-sm sk-strong" style="margin: 0; flex: 1 1 100px">{{e.t}}</h3><span class="sk-sm sk-num">{{e.p}} der WS abgeschlossen</span></div><table class="sk-table sk-table--cards" style="table-layout: fixed"><thead><tr><th scope="col" style="width: 40%">Modul</th><th scope="col">Abge-<br>schlossen</th><th scope="col">Mit Upgrade</th><th scope="col">Besucht</th><th scope="col">Nicht abge-<br>schlossen</th></tr></thead><tbody><sc-for list="{{e.rows}}" as="m" hint-placeholder-count="3">
+<tr><td><span>{{m.t}}<br><span class="sk-xs sk-muted" style="font-weight: 400">{{m.f}}</span></span></td><td data-label="Abgeschlossen" class="sk-num">{{m.a}}</td><td data-label="Mit Upgrade" class="sk-num">{{m.b}}</td><td data-label="Besucht" class="sk-num">{{m.c}}</td><td data-label="Nicht abgeschlossen" class="sk-num">{{m.d}}</td></tr>
+</sc-for></tbody></table></section>
+</sc-for><p style="margin: 14px 0 0"><strong>Schuljahr: 85 % der Wochenstunden (WS) abgeschlossen.</strong></p><p class="sk-xs sk-muted" style="margin: 4px 0 0">Zahlen in WS. Module, die nicht zählen, sind nicht aufgeführt.</p>
+</sc-if></article>
+ <aside class="sk-vstack" style="flex: 1 1 240px; min-width: 0" aria-label="Weitere Berichte">
+ <sc-if value="{{onZweiteVersion}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="yf-t-v"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yf-t-v" style="flex: 1 1 180px">Frühere Version</h2></div><p class="sk-sm" style="margin: 0">Version 1 vom 25.06.2027 bleibt lesbar.</p><div><button type="button" class="sk-btn">Version 1 öffnen</button></div></section>
+</sc-if>
+ <sc-if value="{{older}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="yf-t-old"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yf-t-old" style="flex: 1 1 180px">Frühere Berichte</h2></div><ul style="list-style: none; margin: 0; padding: 0"><li style="display: flex; align-items: center; gap: 8px; min-height: 48px"><span style="flex: 1">Jahresbericht 2025/26</span><button type="button" class="sk-btn" aria-label="Jahresbericht 2025/26 lesen" onClick="{{goFruhererBericht}}">Lesen</button></li></ul></section>
+</sc-if>
+ <sc-if value="{{onNurInformation}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Du bist für Lina als «nur Information» eingetragen. Du liest fertige Berichte. Rückfragen beantwortet das Schulbüro: buero@example.ch.</span></div>
+</sc-if>
+ <p class="sk-xs sk-muted" style="margin: 0">Fragen zum Bericht? Sprich mit dem Coach deines Kindes.</p></aside></div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Jahresbericht","options":["Jahresbericht","Mit Modulübersicht","Zweite Version","Früherer Bericht","Nur Information"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1620}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const wanted = this.props.ansicht ?? "Jahresbericht";
+    if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted }); }
+    const V = st.view;
+    const is = (...v) => v.includes(V);
+    const go = (v) => () => this.setState({ view: v });
+    const role = ({"Jahresbericht":"widmer","Mit Modulübersicht":"keller","Zweite Version":"widmer","Früherer Bericht":"widmer","Nur Information":"graf"})[V];
+    const g = V === 'Nur Information', early = V === 'Früherer Bericht', os = V === 'Mit Modulübersicht';
+    const S = (t, ps) => ({ t: t, has: !!t, ps: ps.map((p) => (typeof p === 'string' ? { sub: false, h: '', t: p } : { sub: true, h: p[0], t: p[1] })) });
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1620px',
+      onZweiteVersion: is("Zweite Version"),
+      onFruhererBericht: is("Früherer Bericht"),
+      onMitModulubersicht: is("Mit Modulübersicht"),
+      goFruhererBericht: go("Früherer Bericht"),
+      onNurInformation: is("Nur Information"),
+      asWidmer: role === 'widmer',
+      asKeller: role === 'keller',
+      asGraf: role === 'graf',
+      title: os ? 'Ausbildungsbericht Nora Keller' : g ? 'Jahresbericht Lina Graf' : 'Jahresbericht Julia Widmer', year: early ? 'Schuljahr 2025/26' : 'Schuljahr 2026/27', older: is('Jahresbericht', 'Zweite Version'),
+      secs: g ? [S('', ['Lina kam dieses Jahr neu in den Kindergarten und fand bald ihren Platz in der Gruppe. Am liebsten baute sie Türme und erzählte dazu.', 'Im Juni verbrachte Lina eine Woche am und im Wasser. Im Wald sammelte sie Moos für ein Zwergenhaus.'])]
+        : os ? [S('', ['Frau Nora Keller wurde am 3. Mai 2012 geboren und ist seit August 2024 an unserer Schule.']), S('Das Schuljahr im Überblick', ['Nora arbeitete während des Schuljahrs selbständig und half in der Werkstatt oft den Jüngeren.']), S('Rückmeldungen aus den Fächern', [['Deutsch', 'Nora war während zwei Epochen im Modul «Deutsch: Rechtschreibung». Sie schrieb längere Texte und überarbeitete sie gründlich.'], ['Mathematik', 'Nora war in diesen Modulen: «Mathematik: Prozentrechnen» in der 2. Epoche und «Bruchrechnen» in der 3. Epoche. Sie rechnete sicher mit Prozenten.']])]
+        : early ? [S('', ['Julia besuchte im Schuljahr 2025/26 die 5. Klasse.']), S('Lernen und Arbeiten', ['Julia war an vielen Themen interessiert und arbeitete gerne mit.'])]
+        : [S('', ['Julia Widmer kam am 15. August 2022 an unsere Schule (Spiel-Schule).']), S('Lernen und Arbeiten', ['Julia war an vielen Themen interessiert und arbeitete gerne mit. Sie setzte sich gemeinsam mit uns Ziele und arbeitete selbständig daran. Besonders wichtig war ihr das Lesen. Julia verstand Neues gut, wenn genug Zeit zum Üben blieb.']), S('Rückmeldungen aus den Modulen', [['Mathematik', 'Julia war in diesen Modulen: «Bruchrechnen» in der 1. und 2. Epoche und «Mathematik: Prozentrechnen» in der 3. Epoche. Julia rechnete genau und erklärte ihren Weg.'], ['Deutsch', 'Julia war während des ganzen Schuljahrs im Modul «Deutsch: Erzählen». Ihre Geschichten waren lebendig, und sie las sie gerne vor.']]), S('Angebote', [['Theater Mittelstufe', 'Julia machte während zwei Epochen beim Angebot «Theater Mittelstufe» mit. Wir haben zwei Stücke geprobt und vor der Schule gespielt. Julia hat im Theater grossen Mut gezeigt und ihre Rollen sicher gespielt.']]), S('Schlusswort', ['Wir haben Julia gerne durch dieses Schuljahr begleitet. Wir wünschen ihr einen guten Start in der Oberstufe.'])],
+      eps: [['Epoche 1', '100 %', [['Holzwerkstatt I', 'Werken', 0, '2'], ['Deutsch: Rechtschreibung', 'Deutsch', 0, '1,5']]], ['Epoche 2', '70 %', [['Deutsch: Rechtschreibung', 'Deutsch', 0, '1,5'], ['Englisch A2', 'Englisch', 3, '1,5'], ['Mathematik: Prozentrechnen', 'Mathematik', 0, '1,5'], ['Chor', 'Musik', 2, '0,5']]], ['Epoche 3', '100 %', [['Bruchrechnen', 'Mathematik', 1, '1,5']]]].map((x) => ({ t: x[0], p: x[1], rows: x[2].map((m) => { const w = (k) => (m[2] === k ? m[3] : '–'); return { t: m[0], f: m[1], a: w(0), b: w(1), c: w(2), d: w(3) }; }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

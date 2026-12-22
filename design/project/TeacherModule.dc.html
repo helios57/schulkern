@@ -373,10 +373,11 @@ a{color:inherit}
                     </sc-for>
                   </div>
                   <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
-                    <label class="sk-label" for="tm-year">Jahreszusammenfassung für {{f.first}}</label>
+                    <sc-if value="{{f.yearThere}}" hint-placeholder-val="{{ false }}"><h3 class="sk-over" style="margin: 0">Im Jahresbericht</h3><p style="margin: 0">{{f.yearText}}</p><span class="sk-help">Dieser Text gehört zum Bericht von {{f.first}}. Du schreibst ihn dort.</span><a class="sk-btn" href="YearReportTodo.dc.html" style="align-self: flex-start">Im Bericht schreiben</a></sc-if>
+                    <sc-if value="{{f.yearHere}}" hint-placeholder-val="{{ true }}"><label class="sk-label" for="tm-year">Jahreszusammenfassung für {{f.first}}</label>
                     <textarea class="sk-input" id="tm-year" rows="4" onChange="{{f.setYear}}">{{f.yearText}}</textarea>
                     <span class="sk-help">Höchstens 1000 Zeichen. Der Text steht im Jahresbericht unter den Anmerkungen des Coaches. Der Coach kann ihn anpassen.</span>
-                    <span class="sk-xs sk-muted" role="status">{{f.yearState}}</span>
+                    <span class="sk-xs sk-muted" role="status">{{f.yearState}}</span></sc-if>
                   </div>
                 </div>
               </sc-if>
@@ -390,7 +391,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Anfrage über dem Maximum","Nach der Abschlusswoche","Abschluss zu zweit","Rückmeldung","Rückmeldung zu zweit","Jahreszusammenfassung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2400}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Anfrage über dem Maximum","Nach der Abschlusswoche","Abschluss zu zweit","Rückmeldung","Rückmeldung zu zweit","Jahreszusammenfassung","Jahreszusammenfassung im Bericht"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2400}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -423,7 +424,7 @@ class Component extends DCLogic {
     // Tweak «stand» *Rückmeldung* (15.12.2026) and *Jahreszusammenfassung* (28.06.2027): an offering whose children are on a feedback
     // level (REQ-CUST-ACAD-051, -052): the tab *Rückmeldung* replaces *Abschluss*; an offering with children of both kinds shows both
     const stand = this.props.stand ?? 'Normal';
-    const yearCase = stand === 'Jahreszusammenfassung';
+    const yearCase = stand === 'Jahreszusammenfassung' || stand === 'Jahreszusammenfassung im Bericht', yearLink = stand === 'Jahreszusammenfassung im Bericht';
     const twoCase = stand === 'Rückmeldung zu zweit';
     const fbCase = stand === 'Rückmeldung' || twoCase || yearCase;
     const fbView = fbCase && st.view === 'done';
@@ -524,6 +525,7 @@ class Component extends DCLogic {
         id: 'tm-fb-' + k[0], name: k[1], first: k[1].split(' ')[0], cls: k[2], group: 'Rückmeldung für ' + k[1], text: fbTexts[k[0]],
         bad: fbTexts[k[0]].length > 400, saved: st.fbSaved === k[0] && fbTexts[k[0]].length <= 400,
         set: (e) => this.setState({ fb: Object.assign({}, st.fb, { [k[0]]: e.target.value }), fbSaved: k[0] }),
+        yearHere: !yearLink, yearThere: yearLink,
         year: yearCase, open: yearCase && (st.yearOpen ?? 'julia') === k[0],
         toggle: () => this.setState({ yearOpen: (st.yearOpen ?? 'julia') === k[0] ? '' : k[0] }),
         epochs: k[0] === 'julia' ? [

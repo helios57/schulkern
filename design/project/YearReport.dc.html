@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Jahresbericht</title>
+<title>Jahresbericht eines Kindes</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="./sk.css">
 </head>
@@ -15,132 +15,358 @@ body{margin:0}
 a{color:inherit}
 </style>
 </helmet>
-<div class="sk sk-frame" lang="de-CH" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
 <div class="sk-app">
-
+<sc-if value="{{asRyser}}" hint-placeholder-val="{{ true }}">
   <header class="sk-brand">
     <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
     <span style="flex: 1">Spiel-Schule</span>
     <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
-    <details class="sk-acct"><summary aria-label="Konto von {{who}}"><span class="sk-avatar" aria-hidden="true">{{ini}}</span></summary><div class="sk-account"><div class="sk-account-head"><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <details class="sk-acct"><summary aria-label="Konto von Daniel Ryser"><span class="sk-avatar" aria-hidden="true">DR</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Daniel Ryser</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
     <div class="sk-vh" role="status" aria-live="polite"></div>
   </header>
   <nav class="sk-menu" aria-label="Hauptnavigation">
-    <sc-for list="{{menu}}" as="x" hint-placeholder-count="4"><a href="{{x.href}}" aria-current="{{x.cur}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{x.icon}}"/></svg><span class="sk-only-desk">{{x.label}}</span><span class="sk-only-phone">{{x.short}}</span></a></sc-for>
+    <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="CoachPlans.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Coachees</a>
+    <a href="Modules.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
   </nav>
-  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">{{ini}}</span><span><strong>{{who}}</strong><span class="sk-xs sk-muted">{{roleName}}</span></span></div>
-
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">DR</span><span><strong>Daniel Ryser</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></span></div>
+</sc-if>
+<sc-if value="{{asLukas}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Lukas Meier"><span class="sk-avatar" aria-hidden="true">LM</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="CoachPlans.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Coachees</a>
+    <a href="Modules.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">LM</span><span><strong>Lukas Meier</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></span></div>
+</sc-if>
+<sc-if value="{{asMiriam}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Miriam Hofer"><span class="sk-avatar" aria-hidden="true">MH</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Miriam Hofer</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="CoachPlans.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Coachees</a>
+    <a href="Modules.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">MH</span><span><strong>Miriam Hofer</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></span></div>
+</sc-if>
+<sc-if value="{{asLang}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Petra Lang"><span class="sk-avatar" aria-hidden="true">PL</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Petra Lang</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="TeacherWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="CoachPlans.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Coachees</a>
+    <a href="Modules.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">PL</span><span><strong>Petra Lang</strong><span class="sk-xs sk-muted">Lehrperson und Coach</span></span></div>
+</sc-if>
+<sc-if value="{{asAdmin}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></span></div>
+</sc-if>
   <main class="sk-main">
-    <header class="sk-pagehead"><div><a href="LearningReport.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>{{tBack}}</a>
-      <h1 class="sk-h1">{{tTitle}}</h1>
-      <div class="sk-cluster"><span class="sk-sm sk-muted">{{sub}}</span><sc-if value="{{notReleased}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>{{tDraft}}</span></sc-if><sc-if value="{{released}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Freigegeben</span></sc-if></div></div></header>
-
-    <sc-if value="{{released}}" hint-placeholder-val="{{ false }}"><div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Freigegeben am 02.07.2027 um 11:20 von Lukas Meier. Der Bericht liegt als PDF in den Dokumenten von Mirjam Keller. Ändern geht nur als neue Version.</span></div></sc-if>
-
-    <div class="sk-cols">
-      <div class="sk-vstack" style="flex: 3 1 440px; gap: 14px">
-        <sc-if value="{{write}}" hint-placeholder-val="{{ false }}">
-          <sc-for list="{{sections}}" as="s" hint-placeholder-count="4"><section class="sk-card sk-vstack" style="gap: 6px">
-            <label class="sk-h3" for="{{s.id}}">{{s.t}}</label><p class="sk-help" style="margin: 0">{{s.g}}</p>
-            <textarea class="sk-input" id="{{s.id}}" style="min-height: 110px" value="{{s.v}}" onChange="{{s.set}}" aria-invalid="{{s.bad}}" aria-describedby="{{s.cid}}"></textarea>
-            <div id="{{s.cid}}" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px"><span><sc-if value="{{s.bad}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>{{tMax}}</span></div></sc-if></span><span class="sk-xs sk-muted sk-num" style="margin-left: auto">{{s.n}}</span></div>
-          </section></sc-for>
-          <div class="sk-xs sk-muted" role="status">{{tSaved}}</div>
-        </sc-if>
-        <sc-if value="{{read}}" hint-placeholder-val="{{ false }}"><sc-for list="{{sections}}" as="s" hint-placeholder-count="4"><section class="sk-card sk-vstack" style="gap: 6px"><h2 class="sk-h3">{{s.t}}</h2><p style="margin: 0">{{s.v}}</p></section></sc-for></sc-if>
-
-        <sc-if value="{{generated}}" hint-placeholder-val="{{ false }}">
-          <section class="sk-card sk-vstack" aria-labelledby="yr-t-gen" style="background: var(--sk-sunken)">
-            <div class="sk-cluster"><h2 class="sk-h3 sk-grow" id="yr-t-gen" style="flex-basis: 200px">{{tGen}}</h2><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>{{tAuto}}</span></div>
-            <p class="sk-help" style="margin: 0">{{genHelp}}</p>
-            <sc-for list="{{comments}}" as="c" hint-placeholder-count="2"><div style="padding-top: 8px; border-top: 1px solid var(--sk-border)"><div class="sk-sm sk-strong">{{c.t}}</div><div class="sk-sm">«{{c.v}}» <span class="sk-xs sk-muted">{{c.by}}</span></div></div></sc-for>
-          </section>
-        </sc-if>
-        <sc-if value="{{feedbackOnly}}" hint-placeholder-val="{{ false }}">
-          <section class="sk-card sk-vstack" aria-labelledby="yr-t-fb">
-            <div class="sk-cluster"><h2 class="sk-h3 sk-grow" id="yr-t-fb" style="flex-basis: 200px">Rückmeldungen der Lehrpersonen</h2><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Nicht im Bericht</span></div>
-            <p class="sk-sm" style="margin: 0">Auf Bens Stufe (Unterstufe) schreiben die Lehrpersonen Rückmeldungen. Sie helfen dir beim Schreiben; der Bericht enthält nur deine vier Abschnitte.</p>
-            <div style="padding-top: 8px; border-top: 1px solid var(--sk-border)"><div class="sk-sm sk-strong">Epoche 2 · Waldmorgen</div><div class="sk-sm">«Ben entdeckt im Wald jedes Mal etwas Neues.» <span class="sk-xs sk-muted">Ruth Ammann</span></div></div>
-          </section>
-        </sc-if>
-      </div>
-
-      <aside class="sk-vstack" style="flex: 2 1 300px; gap: 14px" aria-label="{{tRel}}">
-        <sc-if value="{{write}}" hint-placeholder-val="{{ false }}">
-          <section class="sk-card sk-vstack" aria-labelledby="yr-t-rel">
-            <h2 class="sk-h3" id="yr-t-rel">{{tRel}}</h2><p class="sk-sm" style="margin: 0">{{tRelText}}</p>
-            <div class="sk-actions"><a class="sk-btn" href="YearReportPdf.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/></svg>{{tPrev}}</a><button type="button" class="sk-btn sk-btn--primary" onClick="{{toConfirm}}">{{tRel}}</button></div>
-          </section>
-        </sc-if>
-        <sc-if value="{{confirm}}" hint-placeholder-val="{{ false }}">
-          <section class="sk-sheet" role="dialog" aria-labelledby="yr-t-conf" style="display: flex; flex-direction: column; gap: 12px; border-color: var(--sk-primary)">
-            <h2 class="sk-h3" id="yr-t-conf">Jahresbericht freigeben?</h2><p class="sk-sm" style="margin: 0">Das PDF erhalten:</p><ul class="sk-sm" style="margin: 0; padding-left: 20px"><li>Mirjam Keller</li></ul>
-            <p class="sk-xs sk-muted" style="margin: 0">Der Abschnitt «Rückmeldungen aus den Angeboten» wird jetzt festgehalten. Spätere Änderungen an Abschlussblättern ändern den Bericht nicht mehr.</p>
-            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Mirjam Keller wird informiert, ohne Inhalt des Berichts.</span></div>
-            <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{back}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{release}}">Endgültig freigeben</button></div>
-          </section>
-        </sc-if>
-        <sc-if value="{{released}}" hint-placeholder-val="{{ false }}">
-          <section class="sk-card sk-vstack" aria-labelledby="yr-t-doc"><h2 class="sk-h3" id="yr-t-doc">Dokument</h2><dl class="sk-kv"><dt>Version</dt><dd class="sk-num">1</dd><dt>Prüfsumme (SHA-256)</dt><dd class="sk-num" style="overflow-wrap: anywhere">3b70 c1ee … 5d92 0f4a</dd></dl>
-            <div class="sk-actions"><a class="sk-btn sk-btn--primary" href="YearReportPdf.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF öffnen</a><button type="button" class="sk-btn" onClick="{{back}}">Korrektur als neue Version</button></div></section>
-        </sc-if>
-      </aside>
-    </div>
+<header class="sk-pagehead"><div><a class="sk-btn sk-btn--ghost sk-btn--flush" href="YearReports.dc.html" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Berichte</a><div class="sk-over">{{rt}} · Schuljahr 2026/27</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">{{kid}}</h1><p class="sk-sm sk-muted" style="margin: 0">{{meta}}</p><div class="sk-cluster"><sc-if value="{{drafting}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>{{stage}}</span><span class="sk-chip sk-num">{{done}}</span>
+</sc-if><sc-if value="{{done1}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Fertig</span>
+</sc-if><sc-if value="{{reading}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Beim Gegenlesen: Petra Lang</span>
+</sc-if></div></div><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{goWegleitung}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg>Wegleitung</button></div></header><sc-if value="{{noteName}}" hint-placeholder-val="{{ true }}">
+<div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Name oder Form hat geändert.</span> 1 Text wurde von Hand bearbeitet, bitte prüfen.</div><div><button type="button" class="sk-btn">Zum Text «Verstehen»</button></div></div></div>
+</sc-if><sc-if value="{{onAndereStufe}}" hint-placeholder-val="{{ true }}">
+<div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Julia ist seit 10.05.2027 auf der Oberstufe.</span> Dieser Bericht folgt der Vorlage Mittelstufe · Lernwil.</div><div><button type="button" class="sk-btn">Vorlage wechseln</button></div></div></div>
+</sc-if><sc-if value="{{onKorrektur}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong">Korrektur, Version 2.</span> Die Familie liest Version 1, bis du diese fertigstellst.</span></div>
+</sc-if><sc-if value="{{onOhneModule}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Module sind ausgeschaltet: Der Bericht hat keine Felder zu Modulen und Angeboten.</span></div>
+</sc-if><sc-if value="{{onFertig}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Fertig · Version 1 · 25.06.2027 · Daniel Ryser. Der Bericht ändert sich nicht mehr.</span></div>
+</sc-if><div class="sk-cols"><div class="sk-vstack" style="flex: 3 1 460px; min-width: 0; gap: 14px">
+ <sc-for list="{{secs}}" as="s" hint-placeholder-count="4">
+<details class="sk-card" open="{{s.isOpen}}" style="padding: 0 16px"><summary style="display: flex; align-items: center; gap: 8px; min-height: 52px; cursor: pointer"><h2 class="sk-h3" style="flex: 1; min-width: 0">{{s.t}}</h2><sc-if value="{{s.hasOpen}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--warn sk-num">{{s.open}}</span>
+</sc-if><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="transform: rotate(90deg); color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></summary><sc-for list="{{s.fields}}" as="f" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-top: 1px solid var(--sk-border)" id="{{f.id}}">
+ <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px"><h3 class="sk-sm sk-strong" style="flex: 1 1 150px; margin: 0">{{f.t}}</h3><sc-if value="{{f.open}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Offen</span>
+</sc-if><sc-if value="{{f.draft}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Entwurf prüfen</span>
+</sc-if><sc-if value="{{f.adapted}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Angepasst</span>
+</sc-if><sc-if value="{{f.auto}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg>Automatisch</span>
+</sc-if><sc-if value="{{f.out}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Weggelassen</span>
+</sc-if></div>
+ <sc-if value="{{f.hasLead}}" hint-placeholder-val="{{ true }}">
+<p class="sk-sm" style="margin: 0; padding: 8px 10px; background: var(--sk-sunken); border-radius: var(--sk-r)">{{f.lead}}</p>
+</sc-if>
+ <sc-if value="{{f.hasNew}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" style="align-items: flex-start; flex-wrap: wrap; padding: 10px 12px"><span style="flex: 1 1 200px; min-width: 0"><span class="sk-strong" style="display: block">Neuer Vorschlag aus den Belegungen</span>{{f.fresh}}</span><button type="button" class="sk-btn">Übernehmen</button></div>
+</sc-if>
+ <sc-if value="{{f.hasText}}" hint-placeholder-val="{{ true }}">
+<p style="margin: 0; overflow-wrap: anywhere"><sc-for list="{{f.parts}}" as="p" hint-placeholder-count="3"><sc-if value="{{p.fill}}" hint-placeholder-val="{{ true }}"><span style="background: var(--sk-primary-soft); border-radius: 4px; padding: 0 2px">{{p.t}}</span></sc-if><sc-if value="{{p.plain}}" hint-placeholder-val="{{ true }}"><span>{{p.t}}</span></sc-if></sc-for></p>
+</sc-if>
+ <sc-if value="{{f.sug}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" style="align-items: flex-start; flex-wrap: wrap; padding: 10px 12px"><span style="flex: 1 1 200px; min-width: 0"><span class="sk-strong" style="display: block">Vorschlag</span>Julia besuchte auch Module einer anderen Stufe.<span class="sk-xs" style="display: block">weil sie «Fotografie» besucht hat</span></span><button type="button" class="sk-btn sk-btn--primary" onClick="{{goSchreiben}}">Übernehmen</button></div>
+</sc-if>
+ <sc-if value="{{f.choose}}" hint-placeholder-val="{{ true }}">
+<div role="radiogroup" aria-label="{{f.t}}" class="sk-vstack" style="gap: 6px"><sc-for list="{{f.opts}}" as="o" hint-placeholder-count="3">
+<button type="button" class="sk-row" role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="text-align: left; padding: 10px 12px"><span>{{o.t}}</span></button>
+</sc-for></div>
+</sc-if>
+ <sc-if value="{{f.edit}}" hint-placeholder-val="{{ true }}">
+<div class="sk-field"><label class="sk-vh" for="{{f.fid}}">{{f.t}}</label><textarea class="sk-input" id="{{f.fid}}" style="min-height: 96px" value="{{f.v}}" aria-invalid="{{f.bad}}" aria-describedby="{{f.hid}}"></textarea><div id="{{f.hid}}" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px"><sc-if value="{{f.isBad}}" hint-placeholder-val="{{ true }}">
+<span class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Höchstens 1500 Zeichen.</span></span>
+</sc-if><span class="sk-xs sk-muted sk-num" style="margin-left: auto">{{f.n}}</span></div></div>
+</sc-if>
+ <sc-if value="{{f.stale}}" hint-placeholder-val="{{ true }}">
+<div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Nicht gespeichert:</span> Inzwischen hat Petra Lang diesen Text geändert. Dein Text steht noch hier.</div><div class="sk-row" style="background: var(--sk-surface); align-items: flex-start"><span><span class="sk-xs sk-muted" style="display: block">Gespeichert, Petra Lang</span>Wir wünschen Julia einen guten Start.</span></div><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{goSchreiben}}">Gespeicherten Text übernehmen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goSchreiben}}">Meinen Text speichern</button></div></div></div>
+</sc-if>
+ <sc-if value="{{f.hasNote}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row" style="align-items: flex-start; flex-wrap: wrap; padding: 10px 12px; background: var(--sk-sunken)"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1 1 180px; min-width: 0"><span class="sk-strong" style="display: block">Bemerkung von Petra Lang</span>Hier fehlt mir ein Beispiel.</span><sc-if value="{{writes}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="sk-btn" onClick="{{goSchreiben}}">Erledigt</button>
+</sc-if></div>
+</sc-if>
+ <sc-if value="{{f.fact}}" hint-placeholder-val="{{ true }}">
+<div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Geburtsdatum fehlt. Der Satz steht erst im Bericht, wenn es eingetragen ist.</span></div><div><a class="sk-btn" href="PersonEdit.dc.html">Personenseite von Finn</a></div>
+</sc-if>
+ <sc-if value="{{f.entry}}" hint-placeholder-val="{{ true }}">
+<div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Eintritt prüfen: Levin war schon da, als die Schule mit Schulkern begann. Der Satz steht erst im Bericht, wenn das Datum eingetragen ist.</span></div><div><a class="sk-btn" href="PersonEdit.dc.html">Personenseite von Levin</a></div>
+</sc-if>
+ <sc-if value="{{f.long}}" hint-placeholder-val="{{ true }}">
+<div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Zu lang: 4100 von 4000 Zeichen. Bitte kürzen, dann «Passt so». Es ist nichts abgeschnitten.</span></div>
+</sc-if>
+ <sc-if value="{{f.sugSelf}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" style="align-items: flex-start; flex-wrap: wrap; padding: 10px 12px"><span style="flex: 1 1 200px; min-width: 0"><span class="sk-strong" style="display: block">Vorschlag</span>Nora arbeitete an eigenen Modulen: «Solar-Wetterstation» in der 2. Epoche.</span><button type="button" class="sk-btn sk-btn--primary">Übernehmen</button></div>
+</sc-if>
+ <sc-if value="{{f.hasActs}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px"><sc-for list="{{f.acts}}" as="a" hint-placeholder-count="2">
+<button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{a.go}}" aria-label="{{a.l}}">{{a.t}}</button>
+</sc-for><span class="sk-xs sk-muted" style="margin-left: auto">{{f.by}}</span></div>
+</sc-if>
+</div>
+</sc-for><sc-if value="{{s.canAdd}}" hint-placeholder-val="{{ true }}">
+<div style="padding: 4px 0 10px; border-top: 1px solid var(--sk-border)"><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{goFeldHinzufugen}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Feld hinzufügen</button></div>
+</sc-if></details>
+</sc-for>
+ <sc-if value="{{onAndereStufe}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="yr-t-not"><h2 class="sk-h3" id="yr-t-not">Nicht im Bericht</h2><p class="sk-sm" style="margin: 0">Texte, für die eine andere Vorlage kein Feld hat, stehen nach dem Wechsel hier. Sie gehen nicht verloren.</p></section>
+</sc-if>
+ <sc-if value="{{onFliesstextOrFliesstextRuckmeldungGeandertOrFliesstextVorschl}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-label="Bericht"><div class="sk-only-phone"><div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" class="sk-btn" onClick="{{goFliesstextVorschlage}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5"/></svg>Vorschläge</button><button type="button" class="sk-btn" onClick="{{goFliesstextRuckmeldungen}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Rückmeldungen 1/2</button></div></div><div class="sk-field"><label class="sk-label" for="yr-run">Bericht</label><textarea class="sk-input" id="yr-run" style="min-height: 420px" value="{{run}}"></textarea><div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px"><span class="sk-xs sk-muted" role="status">Gespeichert um 10:20</span><span class="sk-xs sk-muted sk-num">{{runN}}</span></div></div></section>
+</sc-if>
+ <sc-if value="{{table}}" hint-placeholder-val="{{ true }}">
+<details class="sk-card" style="padding: 0 16px"><summary style="display: flex; align-items: center; gap: 8px; min-height: 52px; cursor: pointer"><h2 class="sk-h3" style="flex: 1; min-width: 0">Beilage: Modulübersicht 2026/27</h2><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="transform: rotate(90deg); color: var(--sk-muted)"><path d="M9 5l7 7-7 7"/></svg></summary><p class="sk-sm" style="margin: 0; padding: 12px 0; border-top: 1px solid var(--sk-border)">Die Tabelle aus der Auswertung kommt als letzte Seite dazu.</p><div style="padding-bottom: 12px"><a class="sk-btn" href="YearReportPdf.dc.html">Tabelle ansehen</a></div></details>
+</sc-if>
+ </div>
+ <aside class="sk-vstack" style="flex: 2 1 300px; min-width: 0" aria-label="Stand und Fertigstellen">
+ <sc-if value="{{onWegleitung}}" hint-placeholder-val="{{ true }}">
+<section class="sk-sheet sk-vstack" aria-labelledby="yr-t-guide"><div class="sk-cluster"><h2 class="sk-h2 sk-grow" id="yr-t-guide">Wegleitung</h2><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Wegleitung schliessen" onClick="{{goSchreiben}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><p style="margin: 0">Schreibe in der Vergangenheit, in ganzen Sätzen und so, dass das Kind den Bericht selbst lesen kann. Beschreibe, was du gesehen hast, statt zu werten.</p><p style="margin: 0">Keine Gesundheitsangaben und keine Namen anderer Kinder.</p></section>
+</sc-if>
+ <sc-if value="{{drafting}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="yr-t-state"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yr-t-state" style="flex: 1 1 180px">Stand</h2></div><p style="margin: 0"><span class="sk-xs sk-muted" style="display: block">Etappe {{stageN}} von 4</span><strong>{{stage}}</strong></p><p class="sk-sm" style="margin: 0">{{due}}</p><sc-if value="{{missing}}" hint-placeholder-val="{{ true }}">
+<ul class="sk-sm" style="margin: 0; padding-left: 20px"><li>Kochen: Ruth Ammann</li><li>Planen: du</li></ul>
+</sc-if></section>
+</sc-if>
+ <sc-if value="{{factsCard}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="yr-t-facts"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yr-t-facts" style="flex: 1 1 180px">Angaben zu {{kidFirst}}</h2></div><label class="sk-check"><input type="checkbox" checked="{{nameOn}}"><span>Im Bericht Vorname statt sie/er</span></label><p class="sk-help" style="margin: 0">Das sehen nur du und das Büro.</p></section>
+</sc-if>
+ <sc-if value="{{sideTips}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="yr-t-tips"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yr-t-tips" style="flex: 1 1 180px">Textvorschläge</h2></div><p class="sk-xs sk-muted" style="margin: 0">Von der Schulleitung, für Spielhausen, 2026/27</p><ul style="list-style: none; margin: 0; padding: 0"><sc-for list="{{tips}}" as="t" hint-placeholder-count="2">
+<li style="padding: 10px 0; border-top: 1px solid var(--sk-border)"><div class="sk-sm sk-strong">{{t.t}}</div><div class="sk-sm">{{t.x}}</div><button type="button" class="sk-btn" style="margin-top: 8px" aria-label="{{t.l}}" onClick="{{t.put}}">Einfügen</button></li>
+</sc-for></ul></section>
+</sc-if>
+ <sc-if value="{{sideFeed}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="yr-t-feed"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yr-t-feed" style="flex: 1 1 180px">Rückmeldungen</h2></div><p class="sk-sm" style="margin: 0" role="status">{{count}}</p><ul style="list-style: none; margin: 0; padding: 0"><sc-for list="{{feed}}" as="f" hint-placeholder-count="2">
+<li style="padding: 10px 0; border-top: 1px solid var(--sk-border)"><div style="display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center"><span class="sk-sm sk-strong" style="flex: 1 1 130px">{{f.t}}</span><span class="sk-xs sk-muted">{{f.by}}</span></div><p class="sk-sm" style="margin: 4px 0">{{f.x}}</p><sc-if value="{{f.changed}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Seither geändert</span>
+</sc-if><div style="display: flex; flex-wrap: wrap; gap: 0 16px"><label class="sk-check"><input type="checkbox" checked="{{f.in}}" onChange="{{f.flip}}"><span>Eingebaut<span class="sk-vh">: {{f.t}}</span></span></label><label class="sk-check"><input type="checkbox" checked="{{f.no}}" onChange="{{f.skip}}"><span>Nicht verwendet<span class="sk-vh">: {{f.t}}</span></span></label></div></li>
+</sc-for></ul></section>
+</sc-if>
+ <sc-if value="{{onFeldHinzufugen}}" hint-placeholder-val="{{ true }}">
+<section class="sk-sheet sk-form" aria-labelledby="yr-t-add"><h2 class="sk-h2" id="yr-t-add">Feld für Nora hinzufügen</h2><p class="sk-sm" style="margin: 0">Es steht nur in diesem Bericht.</p><div class="sk-field"><label class="sk-label" for="yr-xt">Titel</label><input class="sk-input" id="yr-xt" type="text" autocomplete="off" value="Werkstatt Velo"></div><div class="sk-field"><label class="sk-label" for="yr-xw">Wer schreibt es?</label><select class="sk-input" id="yr-xw"><option>Ich</option><option selected>Petra Lang</option><option>Simon Hunziker</option></select></div><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Petra Lang findet das Feld unter «Noch offen».</span></div><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{goNachFachern}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goNachFachern}}">Hinzufügen</button></div></section>
+</sc-if>
+ <sc-if value="{{canHand}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="yr-t-hand"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yr-t-hand" style="flex: 1 1 180px">Gegenlesen</h2></div><p class="sk-sm" style="margin: 0">Petra Lang liest deine Berichte, bis 21.06.</p><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Petra Lang wird informiert.</span></div><button type="button" class="sk-btn" onClick="{{goZumGegenlesenGegeben}}">Zum Gegenlesen geben</button></section>
+</sc-if>
+ <sc-if value="{{onBemerkungErhalten}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="yr-t-read"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yr-t-read" style="flex: 1 1 180px">Gegengelesen</h2></div><p class="sk-sm" style="margin: 0">Petra Lang, 15.06.2027: 1 Text korrigiert, 1 Bemerkung.</p></section>
+</sc-if>
+ <sc-if value="{{onZumGegenlesenGegeben}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="yr-t-wait"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yr-t-wait" style="flex: 1 1 180px">Gegenlesen</h2></div><p class="sk-sm" style="margin: 0">Seit 14.06.2027 bei Petra Lang, bis 21.06. Schreiben geht weiter.</p></section>
+</sc-if>
+ <sc-if value="{{onGegenlesen}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="yr-t-you"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yr-t-you" style="flex: 1 1 180px">Du liest gegen</h2></div><p class="sk-sm" style="margin: 0">Kleine Fehler korrigierst du direkt im Text. Für grössere Punkte schreibst du eine Bemerkung; Daniel Ryser entscheidet, was er übernimmt.</p><div class="sk-field"><label class="sk-label" for="yr-note">Bemerkung zu «Entwicklung im Schulalltag»</label><textarea class="sk-input" id="yr-note" style="min-height: 64px">Hier fehlt mir ein Beispiel.</textarea></div><div><button type="button" class="sk-btn">Bemerkung speichern</button></div><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Daniel Ryser wird informiert: 1 Bemerkung.</span></div><button type="button" class="sk-btn sk-btn--primary">Gegengelesen</button></section>
+</sc-if>
+ <sc-if value="{{canFinish}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="yr-t-done"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yr-t-done" style="flex: 1 1 180px">Fertigstellen</h2></div><p class="sk-sm" style="margin: 0">Lies zuerst die Vorschau. Danach ändert sich der Bericht nicht mehr, nur als neue Version.</p><div class="sk-actions"><a class="sk-btn" href="YearReportPdf.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>Vorschau</a><button type="button" class="sk-btn sk-btn--primary" onClick="{{goFertigstellen}}">Fertigstellen</button></div></section>
+</sc-if>
+ <sc-if value="{{onFertigstellen}}" hint-placeholder-val="{{ true }}">
+<section class="sk-sheet sk-vstack" role="dialog" aria-labelledby="yr-t-fin1" style="gap: 14px; border-color: var(--sk-primary)"><h2 class="sk-h2" id="yr-t-fin1">Bericht fertigstellen?</h2><p style="margin: 0">Alle Felder sind geschrieben, Petra Lang hat gegengelesen.</p><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Katrin Widmer liest ihn ab 30.06.2027 und wird dann informiert.</span></div><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{goSchreiben}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goFertig}}">Jetzt fertigstellen</button></div></section>
+</sc-if>
+ <sc-if value="{{onMitBegrundung}}" hint-placeholder-val="{{ true }}">
+<section class="sk-sheet sk-vstack" role="dialog" aria-labelledby="yr-t-fin2" style="gap: 14px; border-color: var(--sk-primary)"><h2 class="sk-h2" id="yr-t-fin2">Bericht fertigstellen?</h2><div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Noch nicht alles da.</span></div><ul class="sk-sm" style="margin: 0; padding-left: 20px"><li>Leer: Kochen (Ruth Ammann), Planen</li><li>Entwurf, nicht bestätigt: Deutsch (Petra Lang)</li><li>Nicht gegengelesen</li></ul></div></div><p class="sk-sm" style="margin: 0">Leere Felder stehen nicht im Bericht, Entwürfe schon.</p><div class="sk-field"><label class="sk-label" for="yr-why">Begründung</label><textarea class="sk-input" id="yr-why" style="min-height: 64px"></textarea></div><div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Katrin Widmer liest ihn ab 30.06.2027 und wird dann informiert.</span></div><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{goSchreiben}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goFertig}}">Trotzdem fertigstellen</button></div></section>
+</sc-if>
+ <sc-if value="{{onInzwischenGeandert}}" hint-placeholder-val="{{ true }}">
+<section class="sk-sheet sk-vstack" role="dialog" aria-labelledby="yr-t-fin3" style="gap: 14px; border-color: var(--sk-primary)"><h2 class="sk-h2" id="yr-t-fin3">Bericht fertigstellen?</h2><div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Nicht fertiggestellt.</span> Ruth Ammann hat «Theater Mittelstufe» um 14:06 geändert. Bitte die Vorschau noch einmal ansehen.</div></div></div><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{goSchreiben}}">Abbrechen</button><a class="sk-btn sk-btn--primary" href="YearReportPdf.dc.html">Vorschau ansehen</a></div></section>
+</sc-if>
+ <sc-if value="{{onFertig}}" hint-placeholder-val="{{ true }}">
+<section class="sk-card sk-vstack" aria-labelledby="yr-t-doc"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yr-t-doc" style="flex: 1 1 180px">Dokument</h2></div><dl class="sk-kv"><dt>Version</dt><dd class="sk-num">1</dd><dt>Für die Familie</dt><dd class="sk-num">ab 30.06.2027</dd><dt>Prüfsumme (SHA-256)</dt><dd class="sk-num" style="overflow-wrap: anywhere">3b70 c1ee … 5d92 0f4a</dd></dl><div class="sk-actions"><a class="sk-btn sk-btn--primary" href="YearReportPdf.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z"/></svg>PDF drucken</a><button type="button" class="sk-btn" onClick="{{goKorrektur}}">Korrektur als neue Version</button></div></section>
+</sc-if>
+ </aside></div>
   </main>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Schreiben","options":["Schreiben","Zu lang","Freigeben","Freigegeben","Mit Jahreszusammenfassungen","Nur Rückmeldung","Ohne Module","Umbenannter Abschnitt","Umbenannter Abschnitt, Englisch"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1860}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Schreiben","options":["Schreiben","Satz wählen","Vorschlag","Zu lang","Gleichzeitig","Wegleitung","Andere Stufe","Name geändert","Bemerkung erhalten","Fertigstellen","Mit Begründung","Inzwischen geändert","Korrektur","Ohne Module","Auf Französisch","Neuer Vorschlag","Eintritt prüfen","Entwurf zu lang","Nach Fächern","Feld hinzufügen","Geburtsdatum fehlt","Fliesstext","Fliesstext: Rückmeldung geändert","Fliesstext: Vorschläge","Fliesstext: Rückmeldungen","Zum Gegenlesen gegeben","Gegenlesen","Fertig","Schulleitung liest"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":3800}}'>
 class Component extends DCLogic {
-  constructor(props) {
-    super(props);
-    this.state = Object.assign({ stand: 'Schreiben' }, {});
-  }
+  constructor(props) { super(props); this.state = { view: '' }; }
   renderVals() {
-    const st = this.state;
-    const stand = this.props.stand ?? 'Schreiben';
-    // the board state is a tweak; the buttons of the board move on from it
-    if (this._p !== stand) { this._p = stand; Object.assign(st, { stand: stand }, {}); }
-    const is = (...a) => a.indexOf(st.stand) >= 0;
-    const go = (s, more) => () => this.setState(Object.assign({ stand: s }, more || {}));
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
-    const PEOPLE = {
-      lm: { who: "Lukas Meier", ini: "LM", roleName: "Lehrperson und Coach", menu: [{"href": "TeacherWeek.dc.html", "icon": "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "label": "Start", "short": "Start"}, {"href": "CoachPlans.dc.html", "icon": "M9 4.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5", "label": "Coachees", "short": "Coachees"}, {"href": "Modules.dc.html", "icon": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "label": "Module", "short": "Module"}, {"href": "Account.dc.html", "icon": "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1.500-4 4.500-6 8-6s6.500 2 8 6", "label": "Konto", "short": "Konto"}] },
-      mh: { who: "Miriam Hofer", ini: "MH", roleName: "Lehrperson und Coach", menu: [{"href": "TeacherWeek.dc.html", "icon": "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "label": "Start", "short": "Start"}, {"href": "CoachPlans.dc.html", "icon": "M9 4.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5", "label": "Coachees", "short": "Coachees"}, {"href": "Modules.dc.html", "icon": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "label": "Module", "short": "Module"}, {"href": "Account.dc.html", "icon": "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1.500-4 4.500-6 8-6s6.500 2 8 6", "label": "Konto", "short": "Konto"}] },
-      lmr: { who: "Lukas Meier", ini: "LM", roleName: "Lehrperson und Coach", menu: [{"href": "Home.dc.html", "icon": "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "label": "Start", "short": "Start"}, {"href": "LearningReport.dc.html", "icon": "M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7", "label": "Berichte", "short": "Berichte"}, {"href": "Account.dc.html", "icon": "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1.500-4 4.500-6 8-6s6.500 2 8 6", "label": "Konto", "short": "Konto"}] }
-    };
-
-    const isLea = is('Mit Jahreszusammenfassungen'), isBen = is('Nur Rückmeldung'), noEpochs = is('Ohne Module'), en = is('Umbenannter Abschnitt, Englisch'), renamed = en || is('Umbenannter Abschnitt');
-    const T = en
-      ? { tBack: 'Reports', tDraft: 'Draft', tMax: 'At most 1500 characters.', tSaved: 'Saved at 14:02', tGen: 'Feedback from the modules', tAuto: 'Added automatically', tRel: 'Release', tRelText: 'The draft becomes a PDF. After that the report can only be corrected as a new version.', tPrev: 'Preview as PDF', of: ' of 1500 characters' }
-      : { tBack: 'Berichte', tDraft: 'Entwurf', tMax: 'Höchstens 1500 Zeichen.', tSaved: is('Zu lang') ? 'Nicht gespeichert. Der letzte Stand von 14:02 bleibt.' : 'Gespeichert um 14:02', tGen: 'Rückmeldungen aus den Angeboten', tAuto: 'Kommt automatisch dazu', tRel: 'Freigeben', tRelText: 'Aus dem Entwurf wird ein PDF. Danach lässt sich der Bericht nur als neue Version korrigieren.', tPrev: 'Vorschau als PDF', of: ' von 1500 Zeichen' };
-    const kid = isLea ? 'Lea Studer' : (isBen ? 'Ben Aeschlimann' : 'Leo Keller');
-    const first = kid.split(' ')[0];
-    const long = 'Leo arbeitet im Werkraum konzentriert. '.repeat(40).slice(0, 1501);
-    const texts = isLea ? ['Lea plant ihre Arbeit gut und bleibt daran.', 'Lea hört zu und bringt eigene Ideen ein.', 'Lea traut sich mehr zu als vor einem Jahr.', 'Lea nimmt sich vor, regelmässig zu lesen.'] : isBen ? ['Ben probiert gern aus und fragt viel.', 'Ben spielt mit vielen Kindern und teilt.', 'Ben zieht sich selbständig an und findet seine Sachen.', 'Ben freut sich auf die 1. Klasse.']
-      : [is('Zu lang') ? long : 'Leo arbeitet im Werkraum konzentriert.', 'Leo hilft anderen gern und wartet, bis er an der Reihe ist.', 'Leo ist sicherer geworden, wenn er vor der Klasse spricht.', 'Leo möchte im nächsten Jahr mehr lesen und im Chor mitsingen.'];
-    const TIT = en ? ['Learning and working', 'Collaboration', 'Personal development', 'Outlook and goals'] : ['Lernen und Arbeiten', 'Zusammenarbeit', 'Persönliche Entwicklung', renamed ? 'Ausblick und Ziele' : 'Ausblick'];
-    const GUI = en ? ['How does the child learn? What succeeds?', 'How does the child work with others?', 'How has the child changed this year?', 'Which goals do the child, the parents and the school set together?'] : ['Wie lernt das Kind? Was gelingt ihm?', 'Wie arbeitet das Kind mit anderen?', 'Wie hat sich das Kind in diesem Jahr verändert?', renamed ? 'Welche Ziele setzen sich Kind, Eltern und Schule gemeinsam?' : 'Was nimmt sich das Kind für das nächste Jahr vor?'];
-    const E = en ? 'Epoch ' : 'Epoche ';
-    const me = PEOPLE[isLea || isBen ? 'mh' : (noEpochs ? 'lmr' : 'lm')];
+    const st = this.state;
+    const wanted = this.props.ansicht ?? "Schreiben";
+    if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted, pick: -1, feed: null }); }
+    const V = st.view;
+    const is = (...v) => v.includes(V);
+    const go = (v) => () => this.setState({ view: v });
+    const role = ({"Schreiben":"ryser","Satz wählen":"ryser","Vorschlag":"ryser","Zu lang":"ryser","Gleichzeitig":"ryser","Wegleitung":"ryser","Andere Stufe":"ryser","Name geändert":"ryser","Bemerkung erhalten":"ryser","Fertigstellen":"ryser","Mit Begründung":"ryser","Inzwischen geändert":"ryser","Korrektur":"ryser","Ohne Module":"ryser","Auf Französisch":"lukas","Neuer Vorschlag":"ryser","Eintritt prüfen":"ryser","Entwurf zu lang":"ryser","Nach Fächern":"lukas","Feld hinzufügen":"lukas","Geburtsdatum fehlt":"lukas","Fliesstext":"miriam","Fliesstext: Rückmeldung geändert":"miriam","Fliesstext: Vorschläge":"miriam","Fliesstext: Rückmeldungen":"miriam","Zum Gegenlesen gegeben":"ryser","Gegenlesen":"lang","Fertig":"ryser","Schulleitung liest":"admin"})[V];
+    const ph = (s) => s.split(/(\[[^\]]*\])/).filter((x) => x).map((x) => ({ t: x.replace(/^\[|\]$/g, ''), fill: x[0] === '[', plain: x[0] !== '[' }));
+    let id = 0;
+    const F = (t, o) => { o = o || {}; const k = id++, v = o.v || ''; const f = Object.assign({ t: t, id: 'yr-f' + k, fid: 'yr-i' + k, hid: 'yr-h' + k, open: false, draft: false, adapted: false, auto: false, out: false, sug: false, choose: false, opts: [], edit: false, v: v, n: v.length + ' von ' + (o.max || 1500) + ' Zeichen', bad: 'false', isBad: false, stale: false, hasNote: false, by: '', hasNew: false, fresh: '', fact: false, entry: false, long: false, sugSelf: false, acts: [] }, o);
+      f.hasLead = !!f.lead; f.lead = f.lead || ''; f.parts = ph(f.text || ''); f.hasText = !!f.text;
+      f.acts = f.acts.map((a) => ({ t: a[0], l: a[0] + ': ' + t, go: a[1] ? () => this.setState({ view: a[1] }) : () => this.setState({}) })); f.hasActs = f.acts.length > 0 || !!f.by; return f; };
+    const ro = is('Fertig', 'Schulleitung liest');
+    const A = (l) => (ro ? [] : l);
+    const edit = ['Bearbeiten'], out = ['Weglassen'], back = ['Zurück zum Standardtext'], other = ['Anderer Satz', 'Satz wählen'];
+    const fr = V === 'Auf Französisch', os = is('Nach Fächern', 'Feld hinzufügen', 'Geburtsdatum fehlt'), finn = V === 'Geburtsdatum fehlt', ben = V.indexOf('Fliesstext') === 0, bare = V === 'Ohne Module', kor = V === 'Korrektur', ein = V === 'Eintritt prüfen', name = V === 'Name geändert' || ein, lang = V === 'Entwurf zu lang';
+    const doneAll = ro || is('Fertigstellen', 'Bemerkung erhalten', 'Gegenlesen', 'Zum Gegenlesen gegeben', 'Inzwischen geändert') || kor;
+    const long = 'Wir wünschen Julia alles Gute und freuen uns auf das nächste Jahr. '.repeat(24).slice(0, 1501);
+    const GO = ['war an fast allen Themen sehr interessiert und arbeitete aus eigenem Antrieb.', 'war an vielen Themen interessiert und arbeitete gerne mit.', 'war an einzelnen Themen interessiert und arbeitete mit, wenn wir sie dazu ermunterten.'];
+    const first = name ? 'Levin' : 'Julia';
+    let secs;
+    if (fr) secs = [
+      { t: 'Ouverture', fields: [F('Phrase d’ouverture', { auto: true, text: '[Leo] [Keller] fréquente notre école ([Spiel-Schule]) depuis le [19 août 2024].', acts: [edit, out] })] },
+      { t: 'Apprendre et travailler', fields: [F('Intérêt', { text: '[Leo] a montré de l’intérêt pour certains thèmes et a participé après avoir été [encouragé].', acts: [other, edit, out], by: 'Lukas Meier' }), F('Objectifs', { text: '[Il] a choisi ses propres objectifs et les a atteints le plus souvent sans aide.', acts: [other, edit, out], by: 'Lukas Meier' }), F('Comprendre', { open: true, choose: true, opts: ['a vite compris les nouveautés et a su les expliquer aux autres.', 'a bien compris les nouveautés quand il restait assez de temps pour pratiquer.', 'a mieux compris les nouveautés quand nous les avons regardées ensemble, pas à pas.'].map((t, i) => ({ t: 'Leo ' + t, on: st.pick === i ? 'true' : 'false', pick: () => this.setState({ pick: i }) })), acts: [out] })] },
+      { t: 'Pour conclure', fields: [F('Phrase de conclusion', { auto: true, text: 'Nous avons eu plaisir à accompagner [Leo] durant cette année scolaire.', acts: [edit, out] })] }
+    ];
+    else if (ben) secs = [];
+    else if (os) secs = [
+      { t: 'Einleitung', fields: [F('Einleitung', finn ? { open: true, fact: true, acts: [edit, out] } : { auto: true, text: '[Frau] [Nora] [Keller] wurde am [3. Mai 2012] geboren und ist seit [August 2024] an unserer Schule.', acts: [edit, out] })] },
+      { t: 'Das Schuljahr im Überblick', fields: [F('Das Schuljahr im Überblick', { edit: true, v: finn ? '' : 'Nora arbeitete während des Schuljahrs selbständig und half in der Werkstatt oft den Jüngeren.', open: finn, by: finn ? '' : 'zuletzt von Petra Lang' })] },
+      { t: 'Rückmeldungen aus den Fächern', add: true, fields: finn ? [F('Deutsch', { draft: true, lead: 'Finn war in der 2. Epoche im Modul «Deutsch: Rechtschreibung».', text: 'Sorgfältige Hefte.', acts: [['Passt so'], edit, out], by: 'Petra Lang, aus den Abschlussblättern' })] : [
+        F('Deutsch', { lead: 'Nora war während zwei Epochen im Modul «Deutsch: Rechtschreibung».', text: 'Sie schrieb längere Texte und überarbeitete sie gründlich.', acts: [edit, out], by: 'Petra Lang' }),
+        F('Englisch', { draft: true, lead: 'Nora war in der 2. Epoche im Modul «Englisch A2».', text: 'Spricht frei und versteht Gespräche gut.', acts: [['Passt so'], edit, out], by: 'Daniel Ryser, aus den Abschlussblättern' }),
+        F('Mathematik', { lead: 'Nora war in diesen Modulen: «Mathematik: Prozentrechnen» in der 2. Epoche und «Bruchrechnen» in der 3. Epoche.', text: 'Nora rechnete sicher mit Prozenten. In der 3. Epoche erklärte sie anderen das Kürzen von Brüchen.', acts: [edit, out], by: 'Lukas Meier und Simon Hunziker' })] },
+      { t: 'Selbstmodule und Projekte', fields: finn ? [F('Selbstmodule und Projekte', { edit: true, by: 'freiwillig' })] : [F('Selbstmodule und Projekte', { sugSelf: true, edit: true, by: 'freiwillig' })] }
+    ];
+    else {
+      const choosing = V === 'Satz wählen';
+      secs = [
+        { t: 'Einstieg', fields: [ein ? F('Einstiegssatz', { open: true, entry: true, acts: [edit, out] }) : F('Einstiegssatz', { auto: true, text: name ? '[Levin] [Kaufmann] kam am [16. August 2023] an unsere Schule ([Spiel-Schule]).' : '[Julia] [Widmer] kam am [15. August 2022] an unsere Schule ([Spiel-Schule]).', acts: A([edit, out]) })] },
+        { t: 'Lernen und Arbeiten', fields: [
+          choosing ? F('Interesse', { choose: true, opts: GO.map((t, i) => ({ t: 'Julia ' + t, on: (st.pick < 0 ? 1 : st.pick) === i ? 'true' : 'false', pick: () => this.setState({ pick: i }) })), acts: [out], by: 'Gespeichert um 14:02' }) : F('Interesse', { text: '[' + first + '] war an vielen Themen interessiert und arbeitete gerne mit.', acts: A([other, edit, out]), by: ro ? '' : 'Daniel Ryser' }),
+          F('Ziele', name ? { text: '[Levin] setzte sich gemeinsam mit uns Ziele und arbeitete selbständig daran.', acts: [other, edit, out], by: 'Daniel Ryser' } : { adapted: !ro, text: 'Sie setzte sich gemeinsam mit uns Ziele und arbeitete selbständig daran. Besonders wichtig war ihr das Lesen.', acts: A([other, edit, out]), by: V === 'Bemerkung erhalten' ? 'geändert von Petra Lang' : ro ? '' : 'Daniel Ryser' }),
+          F('Verstehen', name ? { adapted: true, text: 'Er verstand Neues schnell.', acts: [other, edit, out], by: 'Daniel Ryser' } : { text: '[Julia] verstand Neues gut, wenn genug Zeit zum Üben blieb.', acts: A([other, edit, out]), by: ro ? '' : 'Daniel Ryser' })]
+          .concat(ro ? [] : [F('Üben', { out: true, acts: [['Wieder aufnehmen']] })])
+          .concat([F('Planen', doneAll ? { text: '[Julia] besuchte auch Module einer anderen Stufe.', acts: A([other, edit, out]), by: ro ? '' : 'Daniel Ryser' } : { open: true, sug: !bare && !name, choose: bare || name, opts: ['plante die Woche selbst und hielt sich an den Plan.', 'plante die Woche mit uns und passte den Plan unterwegs an.'].map((t, i) => ({ t: first + ' ' + t, on: 'false', pick: () => this.setState({}) })), acts: bare || name ? [out] : [other, out] })]) },
+        { t: 'Rückmeldungen aus den Modulen', fields: (bare ? [] : [
+          F('Mathematik', { lead: V === 'Neuer Vorschlag' ? 'Julia rechnete dieses Jahr in zwei Modulen, «Bruchrechnen» und «Prozentrechnen».' : 'Julia war in diesen Modulen: «Bruchrechnen» in der 1. und 2. Epoche und «Mathematik: Prozentrechnen» in der 3. Epoche.', hasNew: V === 'Neuer Vorschlag', fresh: 'Julia war in diesen Modulen: «Bruchrechnen» in der 1. und 2. Epoche, «Mathematik: Prozentrechnen» in der 3. Epoche und «Geometrie: Dreiecke» in der 5. Epoche.', adapted: V === 'Neuer Vorschlag', text: 'Julia rechnete genau und erklärte ihren Weg. Bei den Prozenten half ihr das Zeichnen.', acts: A([edit, out]), by: ro ? '' : 'zuletzt von Lukas Meier' }),
+          lang ? F('Deutsch', { draft: true, long: true, lead: 'Julia war während des ganzen Schuljahrs im Modul «Deutsch: Erzählen».', text: 'Julia erzählt lebendig. Sie liest gerne vor und findet für jede Figur eine eigene Stimme. '.repeat(6) + '…', acts: [edit, out], by: 'Petra Lang, aus den Epochen' }) : F('Deutsch', doneAll ? { lead: 'Julia war während des ganzen Schuljahrs im Modul «Deutsch: Erzählen».', text: 'Ihre Geschichten waren lebendig, und sie las sie gerne vor.', acts: A([edit, out]), by: ro ? '' : 'Petra Lang' } : { draft: true, lead: 'Julia war während des ganzen Schuljahrs im Modul «Deutsch: Erzählen».', text: 'Julia erzählt lebendig. Sie liest gerne vor.', acts: [['Passt so'], edit, out], by: 'Petra Lang, aus den Epochen' })])
+          .concat([F('Gruppencoaching', { text: 'Julia hörte zu und brachte eigene Ideen ein.', acts: A([edit, out]), by: ro ? '' : 'Daniel Ryser' })]) },
+        { t: 'Besondere Wochen und Anlässe', fields: [F('Text der Schule', { auto: true, text: 'Im Juni verbrachte [' + first + '] mit der ganzen Schule eine Projektwoche zum Thema Wasser.', acts: A([edit, out]) })] }]
+        .concat(bare ? [] : [{ t: 'Angebote', fields: [
+          F('Theater Mittelstufe', { adapted: V === 'Schreiben', lead: 'Julia machte während zwei Epochen beim Angebot «Theater Mittelstufe» mit. Wir haben zwei Stücke geprobt und vor der Schule gespielt.', text: 'Julia hat im Theater grossen Mut gezeigt und ihre Rollen sicher gespielt.', acts: A([edit, ['Beschreibung für Julia ändern'], out]), by: ro ? '' : 'Ruth Ammann' }),
+          F('Kochen', doneAll ? { lead: 'Julia machte in der 3. Epoche beim Angebot «Kochen» mit. Wir haben einfache Menüs für viele gekocht.', text: 'Sie las die Rezepte genau und half anderen beim Rüsten.', acts: A([edit, out]), by: ro ? '' : 'Ruth Ammann' } : { open: true, lead: 'Julia machte in der 3. Epoche beim Angebot «Kochen» mit.', edit: true, max: 4000, by: 'Zuständig: Ruth Ammann' })] }])
+        .concat([
+        { t: 'Entwicklung im Schulalltag', fields: [F('Text der Schule', { auto: true, text: 'Auch neben den Modulen lernte [' + first + '] viel: beim Spielen, beim Werken, draussen und im Zusammensein mit anderen Kindern.', acts: A([edit, out]) }), F('Beobachtungen aus dem Schulalltag', { text: 'Julia baute im Garten eine Hütte und lud alle ein.', hasNote: V === 'Bemerkung erhalten' || V === 'Gegenlesen', acts: A([edit, out]), by: ro ? '' : 'Claudia Schmid' })] },
+        { t: 'Schlusswort', fields: [F('Schlusssatz', { auto: true, text: 'Wir haben [' + first + '] gerne durch dieses Schuljahr begleitet.', acts: A([edit, out]) }), F('Persönlicher Schlusssatz', V === 'Zu lang' ? { edit: true, v: long, bad: 'true', isBad: true, n: '1501 von 1500 Zeichen', by: 'Nicht gespeichert' } : V === 'Gleichzeitig' ? { edit: true, v: 'Julia war uns eine Freude.', stale: true } : ro ? { text: 'Wir wünschen Julia einen guten Start in der Oberstufe.' } : { edit: true, v: doneAll ? 'Wir wünschen Julia einen guten Start in der Oberstufe.' : '', by: doneAll ? 'Gespeichert um 14:02' : 'freiwillig' })] }
+      ]);
+    }
+    const focus = { 'Vorschlag': 1, 'Satz wählen': 1, 'Zu lang': 6, 'Gleichzeitig': 6, 'Neuer Vorschlag': 2, 'Bemerkung erhalten': 5, 'Gegenlesen': 5, 'Name geändert': 1, 'Entwurf zu lang': 2, 'Eintritt prüfen': 0 }[V];
+    secs.forEach((s, i) => { s.canAdd = !!s.add; const n = s.fields.filter((f) => f.open || f.draft).length; s.open = n + ' offen'; s.hasOpen = n > 0; s.isOpen = phone ? (focus === undefined ? i < 2 : i === focus) : true; });
+    const all = secs.reduce((a, s) => a.concat(s.fields), []), left = all.filter((f) => f.open || f.draft).length;
+    const stage = is('Zum Gegenlesen gegeben', 'Gegenlesen') ? 2 : doneAll ? 1 : fr || ben || bare ? 1 : 0;
+    const feedSt = st.feed || { a: true, b: false, c: false };
     return {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1860px',
-      who: me.who, ini: me.ini, roleName: me.roleName, menu: me.menu.map((x) => Object.assign({ cur: x.href === (noEpochs ? 'LearningReport.dc.html' : 'CoachPlans.dc.html') ? 'page' : 'false' }, x)),
-      write: is('Schreiben', 'Zu lang', 'Mit Jahreszusammenfassungen', 'Nur Rückmeldung', 'Ohne Module', 'Umbenannter Abschnitt', 'Umbenannter Abschnitt, Englisch'),
-      read: is('Freigeben', 'Freigegeben'),
-      confirm: is('Freigeben'),
-      released: is('Freigegeben'),
-      generated: is('Schreiben', 'Zu lang', 'Freigeben', 'Freigegeben', 'Mit Jahreszusammenfassungen', 'Umbenannter Abschnitt', 'Umbenannter Abschnitt, Englisch'),
-      feedbackOnly: is('Nur Rückmeldung'),
-      ...T, tTitle: en ? 'Year report of ' + kid : 'Jahresbericht von ' + kid, sub: (isLea ? '5./6. Klasse' : (isBen ? 'Kindergarten' : (en ? '3rd grade' : '3. Klasse'))) + (en ? ' · School year 2026/27' : ' · Schuljahr 2026/27'), notReleased: !is('Freigegeben'),
-      sections: TIT.map((t, i) => { const v = st['t' + i] ?? texts[i]; return { id: 'yr-s' + i, cid: 'yr-c' + i, t: t, g: GUI[i], v: v, n: v.length + T.of, bad: v.length > 1500, set: (e) => this.setState({ ['t' + i]: e.target.value }) }; }),
-      genHelp: en ? 'Teachers’ comments from the completion sheets. Empty comments are left out.' : (isLea ? 'Die Jahreszusammenfassungen von ' + first + 's Angeboten. Ändern kannst du sie in ' + first + 's Plan.' : 'Kommentare der Lehrpersonen aus den Abschlussblättern. Leere Kommentare fehlen. Ändern kann sie nur die Lehrperson.'),
-      comments: isLea ? [{ t: 'Theater Mittelstufe', v: 'Lea hat im Theater grossen Mut gezeigt und ihre Rollen sicher gespielt.', by: 'Ruth Ammann, geändert von Miriam Hofer' }] : [{ t: E + '2 · Werken', v: 'Sauber gearbeitet.', by: 'Lukas Meier' }, { t: E + '3 · Singen', v: 'Singt mit Freude.', by: 'Miriam Hofer' }],
-      toConfirm: go('Freigeben'), back: go('Schreiben'), release: go('Freigegeben')
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 3800px',
+      goWegleitung: go("Wegleitung"),
+      onAndereStufe: is("Andere Stufe"),
+      onKorrektur: is("Korrektur"),
+      onOhneModule: is("Ohne Module"),
+      onFertig: is("Fertig"),
+      goSchreiben: go("Schreiben"),
+      goFeldHinzufugen: go("Feld hinzufügen"),
+      goFliesstextVorschlage: go("Fliesstext: Vorschläge"),
+      goFliesstextRuckmeldungen: go("Fliesstext: Rückmeldungen"),
+      onFliesstextOrFliesstextRuckmeldungGeandertOrFliesstextVorschl: is("Fliesstext", "Fliesstext: Rückmeldung geändert", "Fliesstext: Vorschläge", "Fliesstext: Rückmeldungen"),
+      onWegleitung: is("Wegleitung"),
+      goNachFachern: go("Nach Fächern"),
+      onFeldHinzufugen: is("Feld hinzufügen"),
+      goZumGegenlesenGegeben: go("Zum Gegenlesen gegeben"),
+      onBemerkungErhalten: is("Bemerkung erhalten"),
+      onZumGegenlesenGegeben: is("Zum Gegenlesen gegeben"),
+      onGegenlesen: is("Gegenlesen"),
+      goFertigstellen: go("Fertigstellen"),
+      goFertig: go("Fertig"),
+      onFertigstellen: is("Fertigstellen"),
+      onMitBegrundung: is("Mit Begründung"),
+      onInzwischenGeandert: is("Inzwischen geändert"),
+      goKorrektur: go("Korrektur"),
+      asRyser: role === 'ryser',
+      asLukas: role === 'lukas',
+      asMiriam: role === 'miriam',
+      asLang: role === 'lang',
+      asAdmin: role === 'admin',
+      kid: fr ? 'Leo Keller' : os ? (finn ? 'Finn Gerber' : 'Nora Keller') : ben ? 'Ben Aeschlimann' : name ? 'Levin Kaufmann' : 'Julia Widmer', rt: os ? 'Ausbildungsbericht' : 'Jahresbericht', table: os,
+      noteName: V === 'Name geändert', factsCard: role === 'ryser' && !ro, nameOn: V === 'Name geändert', kidFirst: name ? 'Levin' : 'Julia', sideTips: ben && (!phone || V === 'Fliesstext: Vorschläge'), sideFeed: ben && (!phone || V === 'Fliesstext: Rückmeldungen'),
+      run: ['Ben probierte dieses Jahr gerne aus und fragte viel. Im Wald baute er mit zwei anderen eine Brücke über den Bach und erzählte am Mittag davon.', '', 'Im Juni verbrachte Ben eine Woche am und im Wasser. Er baute ein Floss, das wirklich schwamm.'].join(String.fromCharCode(10)), runN: '246 von 6000 Zeichen',
+      tips: [['Unser Garten', 'Im Garten pflanzte Ben Kräuter und goss sie jeden Tag.'], ['Projektwoche Wasser', 'Im Juni verbrachte Ben eine Woche am und im Wasser.']].map((x) => ({ t: x[0], x: x[1], l: x[0] + ' einfügen', put: () => this.setState({ view: 'Fliesstext' }) })),
+      feed: [{ t: 'Waldmorgen', by: 'Ruth Ammann', x: V === 'Fliesstext: Rückmeldung geändert' ? 'Wir waren jede Woche im Wald. Ben baute mit anderen eine Brücke und dachte sich dazu Geschichten aus.' : 'Wir waren jede Woche im Wald. Ben baute mit anderen eine Brücke.', changed: V === 'Fliesstext: Rückmeldung geändert', in: feedSt.a, no: false, flip: () => this.setState({ feed: Object.assign({}, feedSt, { a: !feedSt.a }) }), skip: () => this.setState({}) }, { t: 'Singkreis', by: 'Miriam Hofer', x: 'Wir sangen Lieder in vier Sprachen. Ben kannte bald alle Strophen.', changed: false, in: feedSt.b, no: feedSt.c, flip: () => this.setState({ feed: Object.assign({}, feedSt, { b: !feedSt.b, c: false }) }), skip: () => this.setState({ feed: Object.assign({}, feedSt, { c: !feedSt.c, b: false }) }) }], count: ((feedSt.a ? 1 : 0) + (feedSt.b ? 1 : 0)) + ' von 2 eingebaut' + (feedSt.c ? ', 1 nicht verwendet' : ''),
+      meta: fr ? '3. Klasse · Coach Lukas Meier' : os ? 'OS 8 · Coach Lukas Meier' : ben ? 'Kindergarten · Coach Miriam Hofer' : name ? '5. Klasse · Coach Daniel Ryser' : '6. Klasse · Coach Daniel Ryser',
+      secs: secs, done: ben ? ((feedSt.a ? 1 : 0) + (feedSt.b ? 1 : 0)) + ' von 2 eingebaut' : (all.length - left) + ' von ' + all.length + ' geschrieben', stage: ['Rückmeldungen', 'Verfassen', 'Gegenlesen', 'Fertig'][stage],
+      drafting: !ro, done1: ro, reading: is('Zum Gegenlesen gegeben', 'Gegenlesen'), writes: role === 'ryser',
+      stageN: stage + 1,
+      due: [name || os ? 'Rückmeldungen bis 31.05.2027.' : 'Rückmeldungen bis 31.05.2027. Es fehlen:', 'Verfassen bis 14.06.2027.', 'Gegenlesen bis 21.06.2027.'][stage], missing: stage === 0 && !name && !os,
+      canHand: is('Schreiben', 'Satz wählen', 'Vorschlag', 'Name geändert', 'Neuer Vorschlag', 'Ohne Module'), canFinish: is('Schreiben', 'Bemerkung erhalten', 'Korrektur', 'Nach Fächern', 'Fliesstext', 'Ohne Module', 'Auf Französisch')
     };
   }
 }

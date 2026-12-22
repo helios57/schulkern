@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vorlage des Jahresberichts</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+<header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 1 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">1</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></span></div>
+  <main class="sk-main">
+<sc-if value="{{onKeineVorlageOrVorlagenOrNeueVorlage}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><a class="sk-btn sk-btn--ghost sk-btn--flush" href="SettingsSchool.dc.html" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Einstellungen</a><div class="sk-over">Einstellungen</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">Jahresbericht</h1><p class="sk-sm sk-muted" style="margin: 0">Die Schule stellt ihre Berichte selbst zusammen: Abschnitte, Sätze, Texte und wer was schreibt.</p></div></header>
+</sc-if><sc-if value="{{onKeineVorlage}}" hint-placeholder-val="{{ true }}">
+<div class="sk-card sk-empty" style="max-width: 720px"><span class="sk-strong">Noch keine Vorlage für 2026/27.</span><span>Ohne Vorlage gibt es keinen Jahresbericht.</span><button type="button" class="sk-btn sk-btn--primary" onClick="{{goNeueVorlage}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neue Vorlage</button></div>
+</sc-if><sc-if value="{{onVorlagen}}" hint-placeholder-val="{{ true }}">
+<section aria-labelledby="yt-t-list" class="sk-vstack" style="max-width: 760px"><div class="sk-cluster"><h2 class="sk-h2 sk-grow" id="yt-t-list">Vorlagen 2026/27</h2><button type="button" class="sk-btn sk-btn--primary" onClick="{{goNeueVorlage}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neue Vorlage</button></div>
+  <ul class="sk-list"><sc-for list="{{templates}}" as="t" hint-placeholder-count="2">
+<li style="flex-wrap: wrap; align-items: center; padding: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span class="sk-list-main" style="flex-basis: 200px"><span class="sk-list-title">{{t.t}}</span><span class="sk-list-meta">{{t.m}}</span></span><button type="button" class="sk-btn" onClick="{{t.open}}" aria-label="{{t.label}}">Öffnen</button></li>
+</sc-for></ul>
+  <p class="sk-help" style="margin: 0">Für jedes Kind gilt die genaueste Vorlage: Stufe und Standort, dann Stufe, dann Standort, dann alle.</p>
+  <h2 class="sk-h3">Frühere Schuljahre</h2><ul class="sk-list"><li style="align-items: center; padding: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span class="sk-list-main"><span class="sk-list-title">Mittelstufe · Lernwil</span><span class="sk-list-meta">2025/26 · nur lesen</span></span></li></ul></section>
+</sc-if><sc-if value="{{onNeueVorlage}}" hint-placeholder-val="{{ true }}">
+<form class="sk-card sk-form" style="max-width: 720px" aria-labelledby="yt-t-new"><h2 class="sk-h2" id="yt-t-new">Neue Vorlage für 2026/27</h2><div class="sk-fieldrow"><div class="sk-field"><label class="sk-label" for="yt-lev">Stufe</label><select class="sk-input" id="yt-lev"><option>Alle Stufen</option><option>Basisstufe</option><option selected>Mittelstufe</option><option>Oberstufe</option></select></div><div class="sk-field"><label class="sk-label" for="yt-site">Standort</label><select class="sk-input" id="yt-site"><option>Alle Standorte</option><option selected>Lernwil</option><option>Spielhausen</option></select></div></div>
+  <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0"><legend class="sk-label" style="padding: 0">Beginnen mit</legend><div role="radiogroup" class="sk-vstack" style="gap: 8px"><sc-for list="{{starts}}" as="o" hint-placeholder-count="3">
+<button type="button" class="sk-row" role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="text-align: left; padding: 10px 12px"><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">{{o.t}}</span><span class="sk-sm sk-muted">{{o.s}}</span></span></button>
+</sc-for></div></fieldset>
+  <div class="sk-field"><label class="sk-label" for="yt-lang">Sprache der Berichte</label><select class="sk-input" id="yt-lang"><option selected>Deutsch</option><option>Français</option><option>Italiano</option><option>English</option></select><div class="sk-help">Der ganze Bericht steht in dieser Sprache.</div></div><div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn" onClick="{{goVorlagen}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goAufbau}}">Vorlage anlegen</button></div></form>
+</sc-if><sc-if value="{{page}}" hint-placeholder-val="{{ true }}">
+<header class="sk-pagehead"><div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{goVorlagen}}" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Vorlagen</button><div class="sk-over">Jahresbericht 2026/27 · {{lang}}</div><h1 class="sk-h1" style="overflow-wrap: anywhere; hyphens: manual">{{title}}</h1></div><div class="sk-actions"><a class="sk-btn" href="YearReportPdf.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>So sieht der Bericht aus</a></div></header><nav class="sk-tabs" aria-label="Teile der Vorlage"><sc-if value="{{struct}}" hint-placeholder-val="{{ true }}">
+<a class="sk-btn sk-btn--soft" href="#vorlage" aria-current="page">Aufbau</a>
+</sc-if><sc-if value="{{noAufbau}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="sk-btn sk-btn--ghost" onClick="{{goAufbau}}">Aufbau</button>
+</sc-if><sc-if value="{{onPersonenOrGegenlesen}}" hint-placeholder-val="{{ true }}">
+<a class="sk-btn sk-btn--soft" href="#vorlage" aria-current="page">Personen</a>
+</sc-if><sc-if value="{{noPersonen}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="sk-btn sk-btn--ghost" onClick="{{goPersonen}}">Personen</button>
+</sc-if><sc-if value="{{onFahrplanOrFalscheFrist}}" hint-placeholder-val="{{ true }}">
+<a class="sk-btn sk-btn--soft" href="#vorlage" aria-current="page">Fahrplan</a>
+</sc-if><sc-if value="{{noFahrplan}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="sk-btn sk-btn--ghost" onClick="{{goFahrplan}}">Fahrplan</button>
+</sc-if><sc-if value="{{onWegleitung}}" hint-placeholder-val="{{ true }}">
+<a class="sk-btn sk-btn--soft" href="#vorlage" aria-current="page">Wegleitung</a>
+</sc-if><sc-if value="{{noWegleitung}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="sk-btn sk-btn--ghost" onClick="{{goWegleitung}}">Wegleitung</button>
+</sc-if></nav>
+</sc-if><sc-if value="{{onVomLetztenJahr}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Übernommen aus <span class="sk-strong">Mittelstufe · Lernwil, 2025/26</span>. Die Fristen sind leer. 3 Standardtexte stehen erst in Berichten, wenn du sie geprüft hast. 1 Person ist nicht mehr an der Schule.</span></div>
+</sc-if><sc-if value="{{onOhneModule}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">Module sind ausgeschaltet. Zwei Bausteine ruhen, ihre Einstellungen bleiben.</span></div>
+</sc-if><sc-if value="{{onEntfernt}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a5 5 0 0 1 5 5"/></svg><span style="flex: 1; min-width: 0">«Üben» ist aus der Vorlage und aus 2 Berichten entfernt. Die Texte sind noch da.</span></div><div><button type="button" class="sk-btn" onClick="{{goAufbau}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a5 5 0 0 1 5 5"/></svg>Wiederherstellen</button></div>
+</sc-if><sc-if value="{{struct}}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{phoneEdit}}" hint-placeholder-val="{{ true }}">
+<div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{goAufbau}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Zum Aufbau</button></div>
+</sc-if><div class="sk-cols"><sc-if value="{{showList}}" hint-placeholder-val="{{ true }}">
+<div class="sk-vstack" style="flex: 3 1 440px; min-width: 0; gap: 14px">
+  <section class="sk-card sk-form" aria-label="Titel und Beilage"><div class="sk-field"><label class="sk-label" for="yt-title">Titel des Berichts</label><input class="sk-input" id="yt-title" type="text" autocomplete="off" value="{{rtitle}}"><div class="sk-help">Oben im Bericht: Logo der Schule, «{{rtitle}} Mia Muster», Schuljahr 2026/27.</div></div><sc-if value="{{overview}}" hint-placeholder-val="{{ true }}">
+<label class="sk-check"><input type="checkbox" checked="{{encl}}"><span>Modulübersicht des Schuljahrs beilegen</span></label>
+</sc-if><sc-if value="{{noOverview}}" hint-placeholder-val="{{ true }}">
+<p class="sk-sm sk-muted" style="margin: 0">Eine Modulübersicht gibt es nur auf Stufen mit Abschlussblättern.</p>
+</sc-if></section>
+  <sc-for list="{{secs}}" as="s" hint-placeholder-count="4">
+<section class="sk-card sk-vstack" aria-labelledby="{{s.id}}" style="gap: 4px"><div style="display: flex; align-items: center; gap: 4px"><h2 class="sk-h3" id="{{s.id}}" style="flex: 1; min-width: 0">{{s.t}}</h2><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{s.upL}}" onClick="{{s.up}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="transform: rotate(90deg)"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{s.downL}}" onClick="{{s.down}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="transform: rotate(90deg)"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{s.edL}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button></div>
+   <sc-for list="{{s.blocks}}" as="b" hint-placeholder-count="3">
+<button type="button" class="sk-row" aria-pressed="{{b.on}}" onClick="{{b.open}}" style="align-items: flex-start; padding: 10px 12px; text-align: left; flex-wrap: wrap"><span style="flex: 1 1 200px; min-width: 0"><span class="sk-strong" style="display: block">{{b.t}}</span><span class="sk-sm sk-muted">{{b.m}}</span></span><sc-if value="{{b.empty}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Noch leer</span>
+</sc-if><sc-if value="{{b.check}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--warn" style="white-space: normal; text-align: left"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Bitte prüfen, noch nicht in Berichten</span>
+</sc-if><sc-if value="{{b.rest}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Ruht</span>
+</sc-if></button>
+</sc-for>
+   <div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Baustein hinzufügen</button></div></section>
+</sc-for>
+  <div><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Abschnitt hinzufügen</button></div><div class="sk-xs sk-muted" role="status">Gespeichert um 09:12</div></div>
+</sc-if>
+ <aside style="flex: 2 1 340px; min-width: 0" class="sk-vstack" aria-label="Baustein">
+ <sc-if value="{{onAufbauOrVomLetztenJahrOrEntfernt}}" hint-placeholder-val="{{ true }}">
+<div class="sk-card sk-empty"><span class="sk-strong">Baustein wählen</span><span>Tippe links auf einen Baustein, um ihn zu ändern.</span></div>
+</sc-if>
+ <sc-if value="{{onSatzlisteOrGleichzeitigGeandertOrAufFranzosisch}}" hint-placeholder-val="{{ true }}">
+<section class="sk-sheet sk-vstack" aria-labelledby="yt-t-list2" style="gap: 14px"><div><div class="sk-xs sk-muted">Satz aus einer Liste</div><h2 class="sk-h2" id="yt-t-list2">{{bname}}</h2></div><div class="sk-field"><span class="sk-label" id="yt-beg">Beginnt mit</span><div class="sk-seg" role="group" aria-labelledby="yt-beg" style="display: flex; flex-wrap: wrap"><sc-for list="{{begs}}" as="o" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.t}}</button>
+</sc-for></div></div>
+   <sc-if value="{{onGleichzeitigGeandert}}" hint-placeholder-val="{{ true }}">
+<div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Nicht gespeichert.</span> Inzwischen hat Petra Lang diesen Satz geändert. Dein Text steht noch hier.</div><div class="sk-row" style="background: var(--sk-surface); align-items: flex-start"><span><span class="sk-xs sk-muted" style="display: block">Gespeichert, Petra Lang</span>setzte sich mit uns zusammen Ziele und arbeitete daran.</span></div><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{goSatzliste}}">Gespeicherten Text übernehmen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goSatzliste}}">Meinen Text speichern</button></div></div></div><div class="sk-field"><label class="sk-label" for="yt-mine">Satz 2</label><textarea class="sk-input" id="yt-mine" style="min-height: 64px">setzte sich gemeinsam mit uns Ziele und verfolgte sie selbständig.</textarea></div>
+</sc-if>
+   <ul style="list-style: none; margin: 0; padding: 0"><sc-for list="{{sents}}" as="s" hint-placeholder-count="3">
+<li style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; padding: 10px 0; border-top: 1px solid var(--sk-border)"><div style="flex: 1 1 240px; min-width: 0"><div>{{s.t}}</div><div class="sk-xs sk-muted">{{s.ex}}</div><sc-if value="{{s.sug}}" hint-placeholder-val="{{ true }}">
+<div style="margin-top: 6px"><span class="sk-chip sk-chip--primary" style="white-space: normal; text-align: left"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg>Vorschlag: andere Stufe oder ab 8 · 6. Klasse</span></div>
+</sc-if></div><div style="display: flex"><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{s.up}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="transform: rotate(90deg)"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{s.ed}}" onClick="{{s.open}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{s.rm}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></li>
+</sc-for></ul><div class="sk-actions"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Satz hinzufügen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goMehrereEinfugen}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5"/></svg>Mehrere einfügen</button></div>
+   <div class="sk-field"><label class="sk-label" for="yt-who">Zuständig</label><select class="sk-input" id="yt-who"><option selected>Coach</option><option>Klassenlehrperson</option><option>Bestimmte Personen</option></select></div><div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{goBausteinEntfernen}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Baustein entfernen</button></div><div class="sk-xs sk-muted" role="status">Gespeichert um 09:12</div></section>
+</sc-if>
+ <sc-if value="{{onSatzBearbeiten}}" hint-placeholder-val="{{ true }}">
+<section class="sk-sheet sk-vstack" aria-labelledby="yt-t-sen" style="gap: 14px"><div><div class="sk-xs sk-muted">Ziele</div><h2 class="sk-h2" id="yt-t-sen">Satz bearbeiten</h2></div><div class="sk-field"><label class="sk-label" for="yt-sen">Satz</label><textarea class="sk-input" id="yt-sen" style="min-height: 64px">verfolgte auch Ziele aus Modulen einer anderen Stufe.</textarea></div><fieldset style="border: 0; margin: 0; padding: 0; min-width: 0"><legend class="sk-label" style="padding: 0">Vorschlagen, wenn das Kind das besucht hat</legend><label class="sk-check"><input type="checkbox" checked="true"><span>Ein Modul einer anderen Stufe</span></label><label class="sk-check"><input type="checkbox" checked="true"><span>Ein Modul ab einer Klassenstufe</span></label><div class="sk-field"><label class="sk-label" for="yt-from">Ab Klassenstufe</label><select class="sk-input" id="yt-from"><option>7 · 5. Klasse</option><option selected>8 · 6. Klasse</option><option>9 · OS 7</option></select></div><div class="sk-help">Eins davon genügt. Der Coach entscheidet, ob er den Vorschlag nimmt.</div></fieldset><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{goSatzliste}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goSatzliste}}">Speichern</button></div></section>
+</sc-if>
+ <sc-if value="{{onMehrereEinfugenOrZeilenMitFehlern}}" hint-placeholder-val="{{ true }}">
+<section class="sk-sheet sk-vstack" aria-labelledby="yt-t-paste" style="gap: 14px"><div><div class="sk-xs sk-muted">Ziele</div><h2 class="sk-h2" id="yt-t-paste">Mehrere Sätze einfügen</h2></div><div class="sk-field"><label class="sk-label" for="yt-paste">Eine Zeile pro Satz</label><textarea class="sk-input" id="yt-paste" style="min-height: 190px" value="{{paste}}" aria-describedby="yt-paste-h"></textarea><div class="sk-help" id="yt-paste-h">Ohne «Sie» oder «Er» am Anfang. Leere Zeilen und Striche fallen weg.</div></div><div class="sk-field"><span class="sk-label" id="yt-ph0">Platzhalter einsetzen</span><div role="group" aria-labelledby="yt-ph0" style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{phs}}" as="h" hint-placeholder-count="6">
+<button type="button" class="sk-btn" style="font-weight: 500">{{h.t}}</button>
+</sc-for></div><div class="sk-help">Drei Formen für andere Wörter: {{three}}. Die dritte gilt, wenn der Vorname steht.</div></div>
+   <section aria-labelledby="yt-t-prev"><h3 class="sk-sm sk-strong" id="yt-t-prev">Das passiert</h3><ul style="list-style: none; margin: 0; padding: 0"><sc-for list="{{lines}}" as="l" hint-placeholder-count="4">
+<li style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; padding: 10px 0; border-top: 1px solid var(--sk-border)"><span style="flex: 1 1 200px; min-width: 0">{{l.t}}</span><sc-if value="{{l.neu}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neu</span>
+</sc-if><sc-if value="{{l.dup}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Steht schon in der Liste</span>
+</sc-if><sc-if value="{{l.bad}}" hint-placeholder-val="{{ true }}">
+<div class="sk-error" style="flex-basis: 100%"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>{{l.err}}</span></div>
+</sc-if></li>
+</sc-for></ul></section>
+   <sc-if value="{{onZeilenMitFehlern}}" hint-placeholder-val="{{ true }}">
+<p class="sk-sm" role="status" style="margin: 0">Noch 1 Zeile mit einem Fehler. Es ist nichts gespeichert.</p><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{goSatzliste}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goMehrereEinfugen}}">Nochmals prüfen</button></div>
+</sc-if>
+   <sc-if value="{{onMehrereEinfugen}}" hint-placeholder-val="{{ true }}">
+<div class="sk-actions"><button type="button" class="sk-btn" onClick="{{goSatzliste}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goSatzliste}}">3 Sätze einfügen</button></div>
+</sc-if></section>
+</sc-if>
+ <sc-if value="{{onStandardtext}}" hint-placeholder-val="{{ true }}">
+<section class="sk-sheet sk-vstack" aria-labelledby="yt-t-std" style="gap: 14px"><div><div class="sk-xs sk-muted">Standardtext</div><h2 class="sk-h2" id="yt-t-std">Besondere Wochen und Anlässe</h2></div><div class="sk-field"><label class="sk-label" for="yt-text">Text für alle Kinder</label><textarea class="sk-input" id="yt-text" style="min-height: 130px" value="{{std}}"></textarea><div class="sk-help">Der Coach kann ihn für ein Kind ändern.</div></div><div class="sk-field"><span class="sk-label" id="yt-ph1">Platzhalter einsetzen</span><div role="group" aria-labelledby="yt-ph1" style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{phs}}" as="h" hint-placeholder-count="6">
+<button type="button" class="sk-btn" style="font-weight: 500">{{h.t}}</button>
+</sc-for></div><div class="sk-help">Drei Formen für andere Wörter: {{three}}. Die dritte gilt, wenn der Vorname steht.</div></div>
+   <div class="sk-row" style="align-items: flex-start; background: var(--sk-sunken)"><span><span class="sk-xs sk-muted" style="display: block">Beispiel</span>Im Juni verbrachte Mia mit der ganzen Schule eine Projektwoche zum Thema Wasser.</span></div><div class="sk-field"><label class="sk-label" for="yt-head">Titel im Bericht (freiwillig)</label><input class="sk-input" id="yt-head" type="text" autocomplete="off" value=""></div><div class="sk-xs sk-muted" role="status">Gespeichert um 09:12</div></section>
+</sc-if>
+ <sc-if value="{{onModuleEinesFachs}}" hint-placeholder-val="{{ true }}">
+<section class="sk-sheet sk-vstack" aria-labelledby="yt-t-mod" style="gap: 14px"><div><div class="sk-xs sk-muted">Rückmeldungen der Module</div><h2 class="sk-h2" id="yt-t-mod">Mathematik</h2></div><div class="sk-field"><label class="sk-label" for="yt-sub">Welche Module</label><select class="sk-input" id="yt-sub"><option selected>Fach: Mathematik</option><option>Fach: Deutsch</option><option>Module einer anderen Stufe</option></select></div><p class="sk-sm" style="margin: 0">Alle Lehrpersonen dieser Module schreiben im gleichen Feld. Der Entwurf kommt aus ihren Rückmeldungen der Epochen.</p><div class="sk-field"><label class="sk-label" for="yt-one">Einstiegssatz bei einem Modul</label><textarea class="sk-input" id="yt-one" style="min-height: 64px">{{one}}</textarea></div><div class="sk-field"><label class="sk-label" for="yt-many">Einstiegssatz bei mehreren Modulen</label><textarea class="sk-input" id="yt-many" style="min-height: 64px">{{many}}</textarea></div><div class="sk-row" style="align-items: flex-start; background: var(--sk-sunken)"><span><span class="sk-xs sk-muted" style="display: block">Beispiel</span>Mia war in diesen Modulen: «Bruchrechnen» in der 1. und 2. Epoche und «Geometrie» in der 3. Epoche.</span></div><div class="sk-xs sk-muted" role="status">Gespeichert um 09:12</div></section>
+</sc-if>
+ <sc-if value="{{onAlleAngebote}}" hint-placeholder-val="{{ true }}">
+<section class="sk-sheet sk-vstack" aria-labelledby="yt-t-off" style="gap: 14px"><div><div class="sk-xs sk-muted">Alle Angebote</div><h2 class="sk-h2" id="yt-t-off">Rückmeldungen aller Angebote</h2></div><p class="sk-sm" style="margin: 0">Für jedes Angebot, das ein Kind besucht hat, entsteht ein Feld: Einstiegssatz, allgemeine Beschreibung und persönliche Sätze. Zuständig sind die Lehrpersonen des Angebots.</p><div class="sk-field"><label class="sk-label" for="yt-oo">Einstiegssatz</label><textarea class="sk-input" id="yt-oo" style="min-height: 64px">{{offer}}</textarea></div><div class="sk-xs sk-muted" role="status">Gespeichert um 09:12</div></section>
+</sc-if>
+ <sc-if value="{{onNachFachern}}" hint-placeholder-val="{{ true }}">
+<section class="sk-sheet sk-vstack" aria-labelledby="yt-t-each" style="gap: 14px"><div><div class="sk-xs sk-muted">Rückmeldungen der Module</div><h2 class="sk-h2" id="yt-t-each">Jedes Fach mit Modulen</h2></div><p class="sk-sm" style="margin: 0">Für jedes Fach, in dem ein Kind Module besucht hat, entsteht ein Feld. Alle Lehrpersonen des Fachs schreiben darin. Module, die nicht zählen, haben kein Feld.</p><div class="sk-field"><label class="sk-label" for="yt-e1">Einstiegssatz bei einem Modul</label><textarea class="sk-input" id="yt-e1" style="min-height: 64px">{{one}}</textarea></div><div class="sk-field"><label class="sk-label" for="yt-e2">Einstiegssatz bei mehreren Modulen</label><textarea class="sk-input" id="yt-e2" style="min-height: 64px">{{many}}</textarea></div><div class="sk-xs sk-muted" role="status">Gespeichert um 09:12</div></section>
+</sc-if>
+ <sc-if value="{{onFliesstext}}" hint-placeholder-val="{{ true }}">
+<section class="sk-sheet sk-vstack" aria-labelledby="yt-t-run" style="gap: 14px"><div><div class="sk-xs sk-muted">Ein Text ohne feste Teile</div><h2 class="sk-h2" id="yt-t-run">Fliesstext</h2></div><p class="sk-sm" style="margin: 0">Der Coach schreibt einen einzigen Text. Daneben stehen diese Vorschläge und die Rückmeldungen der Angebote.</p><label class="sk-check"><input type="checkbox" checked="true"><span>Rückmeldungen der Angebote daneben zeigen</span></label><h3 class="sk-h3">Textvorschläge 2026/27</h3><ul class="sk-list"><sc-for list="{{tips}}" as="t" hint-placeholder-count="3">
+<li style="flex-wrap: wrap; align-items: flex-start; padding: 12px"><span class="sk-list-main" style="flex-basis: 180px"><span class="sk-list-title">{{t.t}}</span><span class="sk-list-meta">{{t.s}}</span><span class="sk-sm" style="display: block; margin-top: 4px">{{t.x}}</span></span><sc-if value="{{t.draft}}" hint-placeholder-val="{{ true }}">
+<span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Entwurf aus 2025/26</span>
+</sc-if><button type="button" class="sk-btn" aria-label="{{t.l}}" onClick="{{t.open}}">Ändern</button></li>
+</sc-for></ul><div><button type="button" class="sk-btn" onClick="{{goTextvorschlag}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Vorschlag hinzufügen</button></div><div class="sk-xs sk-muted" role="status">Gespeichert um 09:12</div></section>
+</sc-if>
+ <sc-if value="{{onTextvorschlag}}" hint-placeholder-val="{{ true }}">
+<section class="sk-sheet sk-vstack" aria-labelledby="yt-t-tip" style="gap: 14px"><div><div class="sk-xs sk-muted">Textvorschlag</div><h2 class="sk-h2" id="yt-t-tip">Projektwoche Wasser</h2></div><div class="sk-field"><label class="sk-label" for="yt-tt">Titel</label><input class="sk-input" id="yt-tt" type="text" autocomplete="off" value="Projektwoche Wasser"></div><div class="sk-field"><label class="sk-label" for="yt-ts">Standort</label><select class="sk-input" id="yt-ts"><option>Alle Standorte</option><option>Lernwil</option><option selected>Spielhausen</option></select></div><div class="sk-field"><label class="sk-label" for="yt-tx">Text</label><textarea class="sk-input" id="yt-tx" style="min-height: 130px" value="{{tip}}"></textarea><div class="sk-help">Der Coach fügt ihn mit einem Klick ein und passt ihn an.</div></div><div class="sk-field"><span class="sk-label" id="yt-ph2">Platzhalter einsetzen</span><div role="group" aria-labelledby="yt-ph2" style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{phs}}" as="h" hint-placeholder-count="6">
+<button type="button" class="sk-btn" style="font-weight: 500">{{h.t}}</button>
+</sc-for></div><div class="sk-help">Drei Formen für andere Wörter: {{three}}. Die dritte gilt, wenn der Vorname steht.</div></div><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span style="flex: 1; min-width: 0">Entwurf aus 2025/26. Coaches sehen ihn erst, wenn du ihn freigibst.</span></div><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{goFliesstext}}">Entfernen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{goFliesstext}}">Speichern und freigeben</button></div></section>
+</sc-if>
+ <sc-if value="{{onOhneModule}}" hint-placeholder-val="{{ true }}">
+<section class="sk-sheet sk-vstack" aria-labelledby="yt-t-rest" style="gap: 14px"><div><div class="sk-xs sk-muted">Alle Angebote</div><h2 class="sk-h2" id="yt-t-rest">Rückmeldungen aller Angebote</h2></div><div><span class="sk-chip" style="white-space: normal"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg>Ruht, solange «Module» ausgeschaltet ist</span></div><p class="sk-sm" style="margin: 0">Dieser Baustein steht in keinem Bericht und ist für niemanden offen. Sind die Module wieder an, ist er mit seinen Einstellungen zurück.</p></section>
+</sc-if>
+ <sc-if value="{{onBausteinEntfernen}}" hint-placeholder-val="{{ true }}">
+<section class="sk-sheet sk-vstack" role="dialog" aria-labelledby="yt-t-rm" style="gap: 14px; border-color: var(--sk-primary)"><h2 class="sk-h2" id="yt-t-rm">«Üben» entfernen?</h2><p style="margin: 0">In 2 Berichten steht hier schon Text. Er verschwindet aus den Berichten und kommt mit «Wiederherstellen» zurück.</p><p class="sk-sm sk-muted" style="margin: 0">Fertige Berichte ändern sich nicht.</p><div class="sk-actions"><button type="button" class="sk-btn" onClick="{{goSatzliste}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--danger" onClick="{{goEntfernt}}">Entfernen</button></div></section>
+</sc-if>
+ </aside></div>
+</sc-if><sc-if value="{{onPersonenOrGegenlesen}}" hint-placeholder-val="{{ true }}">
+<div class="sk-cols"><div class="sk-vstack" style="flex: 1 1 400px; min-width: 0; gap: 16px"><section class="sk-card sk-vstack" aria-labelledby="yt-t-team"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yt-t-team" style="flex: 1 1 180px">Wer in allen Berichten schreiben darf</h2></div><fieldset style="border: 0; margin: 0; padding: 0; min-width: 0"><legend class="sk-label" style="padding: 0">Zum Team gehören</legend><label class="sk-check"><input type="checkbox" checked="true"><span>Lehrpersonen</span></label><label class="sk-check"><input type="checkbox" checked="{{careOn}}" onChange="{{careFlip}}"><span>Betreuungspersonen</span></label><div class="sk-help">Ohne Häkchen schreiben nur die Zuständigen und der Coach.</div></fieldset><ul style="list-style: none; margin: 0; padding: 0"><sc-for list="{{team}}" as="p" hint-placeholder-count="3">
+<li style="display: flex; align-items: center; gap: 8px; min-height: 48px; border-top: 1px solid var(--sk-border)"><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">{{p.n}}</span><span class="sk-xs sk-muted">{{p.r}}</span></span><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{p.rm}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>
+</sc-for></ul><div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg><span style="flex: 1; min-width: 0">Simon Hunziker und Lukas Meier unterrichten Kinder dieser Stufe. Sie schreiben ihre eigenen Felder und lesen den Rest nicht.</span></div><div class="sk-actions"><button type="button" class="sk-btn">Vorschlag übernehmen</button><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Person hinzufügen</button></div></section>
+  <section class="sk-card sk-vstack" aria-labelledby="yt-t-named"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yt-t-named" style="flex: 1 1 180px">Zuständig für einzelne Felder</h2></div><div class="sk-field"><span class="sk-label">Gruppencoaching</span><ul style="list-style: none; margin: 0; padding: 0"><li style="display: flex; align-items: center; min-height: 44px"><span style="flex: 1">Daniel Ryser</span><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Zuständig für Gruppencoaching ändern"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button></li></ul></div><div class="sk-field"><span class="sk-label">Beobachtungen aus dem Schulalltag</span><ul style="list-style: none; margin: 0; padding: 0"><li style="display: flex; align-items: center; min-height: 44px"><span style="flex: 1">Claudia Schmid</span><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Zuständig für Beobachtungen ändern"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button></li></ul></div></section></div>
+  <div class="sk-vstack" style="flex: 1 1 340px; min-width: 0"><section class="sk-card sk-vstack" aria-labelledby="yt-t-pairs"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yt-t-pairs" style="flex: 1 1 180px">Gegenlesen</h2></div><p class="sk-sm" style="margin: 0">Wer liest die Berichte dieses Coachs?</p><sc-for list="{{pairs}}" as="p" hint-placeholder-count="2">
+<div class="sk-field"><label class="sk-label" for="{{p.id}}">Berichte von {{p.c}}</label><select class="sk-input" id="{{p.id}}" value="{{p.r}}" onChange="{{p.set}}"><option value="">Noch niemand</option><option value="Petra Lang">Petra Lang</option><option value="Daniel Ryser">Daniel Ryser</option><option value="Ruth Ammann">Ruth Ammann</option></select></div>
+</sc-for><sc-if value="{{onGegenlesen}}" hint-placeholder-val="{{ true }}">
+<div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Petra Lang liest für Daniel Ryser und er für sie.</span></div>
+</sc-if><sc-if value="{{onPersonen}}" hint-placeholder-val="{{ true }}">
+<div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div><span class="sk-strong">Ohne Gegenlesen:</span> Daniel Ryser und Petra Lang</div></div></div>
+</sc-if><div class="sk-xs sk-muted" role="status">Gespeichert um 09:12</div></section></div></div>
+</sc-if><sc-if value="{{onFahrplanOrFalscheFrist}}" hint-placeholder-val="{{ true }}">
+<div style="max-width: 760px" class="sk-vstack"><section class="sk-card sk-vstack" aria-labelledby="yt-t-plan"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yt-t-plan" style="flex: 1 1 180px">Fahrplan 2026/27</h2></div><div class="sk-field"><label class="sk-label" for="yt-open">Offen ab</label><input class="sk-input sk-num" id="yt-open" type="text" inputmode="numeric" autocomplete="off" value="03.05.2027"><div class="sk-help">Ab diesem Tag sehen alle ihre Felder und bekommen eine Mitteilung.</div></div>
+  <ol style="list-style: none; margin: 0; padding: 0"><sc-for list="{{stages}}" as="s" hint-placeholder-count="4">
+<li style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; padding: 12px 0; border-top: 1px solid var(--sk-border)"><div class="sk-field" style="flex: 2 1 200px; min-width: 0"><label class="sk-label" for="{{s.nid}}">Etappe {{s.n}}</label><input class="sk-input" id="{{s.nid}}" type="text" autocomplete="off" value="{{s.t}}"></div><div class="sk-field" style="flex: 1 1 130px; min-width: 0"><label class="sk-label" for="{{s.did}}">Bis</label><input class="sk-input sk-num" id="{{s.did}}" type="text" inputmode="numeric" autocomplete="off" value="{{s.d}}" aria-invalid="{{s.bad}}"></div><sc-if value="{{s.off}}" hint-placeholder-val="{{ true }}">
+<label class="sk-check" style="flex-basis: 100%"><input type="checkbox" checked="true">Diese Etappe brauchen wir</label>
+</sc-if><sc-if value="{{s.isBad}}" hint-placeholder-val="{{ true }}">
+<div class="sk-error" style="flex-basis: 100%"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Verfassen endet nach den Rückmeldungen.</div>
+</sc-if></li>
+</sc-for></ol>
+  <div class="sk-field"><label class="sk-label" for="yt-rem">Erinnerung: Tage vor jeder Frist</label><input class="sk-input sk-num" id="yt-rem" type="text" inputmode="numeric" autocomplete="off" value="7"><div class="sk-help">0 = keine. Nur wer noch etwas offen hat, wird einmal erinnert.</div></div><div class="sk-field"><label class="sk-label" for="yt-vis">Sichtbar für Familien ab</label><input class="sk-input sk-num" id="yt-vis" type="text" inputmode="numeric" autocomplete="off" value="30.06.2027"><div class="sk-help">An diesem Tag bekommen die Eltern die fertigen Berichte und eine Mitteilung. Später fertige sofort.</div></div>
+  <sc-if value="{{onFalscheFrist}}" hint-placeholder-val="{{ true }}">
+<div class="sk-xs" role="status">Nicht gespeichert.</div>
+</sc-if><sc-if value="{{onFahrplan}}" hint-placeholder-val="{{ true }}">
+<div class="sk-xs sk-muted" role="status">Gespeichert um 09:12</div>
+</sc-if></section></div>
+</sc-if><sc-if value="{{onWegleitung}}" hint-placeholder-val="{{ true }}">
+<div style="max-width: 760px"><section class="sk-card sk-vstack" aria-labelledby="yt-t-guide"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="yt-t-guide" style="flex: 1 1 180px">Wegleitung fürs Schreiben</h2></div><p class="sk-sm" style="margin: 0">Wer an einem Bericht schreibt, öffnet sie mit einem Klick neben dem Text.</p><div class="sk-field"><label class="sk-label" for="yt-guide">Text</label><textarea class="sk-input" id="yt-guide" style="min-height: 220px" value="{{guide}}"></textarea><div class="sk-help sk-num">{{guideN}}</div></div><div class="sk-xs sk-muted" role="status">Gespeichert um 09:12</div></section></div>
+</sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Aufbau","options":["Aufbau","Keine Vorlage","Vorlagen","Neue Vorlage","Satzliste","Mehrere einfügen","Zeilen mit Fehlern","Standardtext","Module eines Fachs","Alle Angebote","Baustein entfernen","Entfernt","Vom letzten Jahr","Ohne Module","Gleichzeitig geändert","Satz bearbeiten","Fliesstext","Textvorschlag","Nach Fächern","Auf Französisch","Personen","Fahrplan","Falsche Frist","Gegenlesen","Wegleitung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":2460}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: '' }; }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const wanted = this.props.ansicht ?? "Aufbau";
+    if (this._view !== wanted) { this._view = wanted; Object.assign(st, { view: wanted, beg: 1, order: null, start: 0, pair: {}, care: false }); }
+    const V = st.view;
+    const is = (...v) => v.includes(V);
+    const go = (v) => () => this.setState({ view: v });
+    const role = ({"Aufbau":"admin","Keine Vorlage":"admin","Vorlagen":"admin","Neue Vorlage":"admin","Satzliste":"admin","Mehrere einfügen":"admin","Zeilen mit Fehlern":"admin","Standardtext":"admin","Module eines Fachs":"admin","Alle Angebote":"admin","Baustein entfernen":"admin","Entfernt":"admin","Vom letzten Jahr":"admin","Ohne Module":"admin","Gleichzeitig geändert":"admin","Satz bearbeiten":"admin","Fliesstext":"admin","Textvorschlag":"admin","Nach Fächern":"admin","Auf Französisch":"admin","Personen":"admin","Fahrplan":"admin","Falsche Frist":"admin","Gegenlesen":"admin","Wegleitung":"admin"})[V];
+    const fr = V === 'Auf Französisch', kg = is('Fliesstext', 'Textvorschlag'), os = V === 'Nach Fächern', old = V === 'Vom letzten Jahr', rest = V === 'Ohne Module';
+    const struct = ['Aufbau', 'Satzliste', 'Mehrere einfügen', 'Zeilen mit Fehlern', 'Standardtext', 'Module eines Fachs', 'Alle Angebote', 'Baustein entfernen', 'Entfernt', 'Vom letzten Jahr', 'Ohne Module', 'Gleichzeitig geändert', 'Satz bearbeiten', 'Fliesstext', 'Textvorschlag', 'Nach Fächern', 'Auf Französisch'].indexOf(V) >= 0;
+    const T = { fresh: V === 'Aufbau' };
+    const B = (t, m, view, o) => Object.assign({ t: t, m: m, on: (view === 'Satzliste' ? (t === 'Ziele' && is('Satzliste', 'Mehrere einfügen', 'Zeilen mit Fehlern', 'Gleichzeitig geändert', 'Satz bearbeiten')) || (t === 'Objectifs' && fr) || (t === 'Üben' && V === 'Baustein entfernen') : view === 'Standardtext' ? V === view && t === 'Text der Schule' && !m.includes('·') && (o || {}).pick : V === view || (view === 'Textvorschlag' && V === 'Fliesstext')) ? 'true' : 'false', open: () => this.setState({ view: view }), empty: false, check: false, rest: false }, o || {});
+    const list = (t, n, who) => B(t, 'Satz aus einer Liste · ' + n + ' Sätze · ' + (who || 'Coach'), 'Satzliste');
+    let secs = fr ? [
+      { t: 'Ouverture', blocks: [B('Phrase d’ouverture', 'Standardtext', 'Standardtext')] },
+      { t: 'Apprendre et travailler', blocks: [list('Intérêt', 3), list('Objectifs', 3), list('Comprendre', 3)] },
+      { t: 'Offres', blocks: [B('Retours de toutes les offres', 'Alle Angebote · Lehrpersonen der Angebote', 'Alle Angebote')] },
+      { t: 'Pour conclure', blocks: [B('Phrase de conclusion', 'Standardtext', 'Standardtext')] }
+    ] : kg ? [
+      { t: 'Bericht', blocks: [B('Fliesstext', 'Ein Text · höchstens 6000 Zeichen · Coach', 'Fliesstext')] }
+    ] : os ? [
+      { t: 'Einleitung', blocks: [B('Einleitung', 'Standardtext', 'Standardtext')] },
+      { t: 'Das Schuljahr im Überblick', blocks: [B('Das Schuljahr im Überblick', 'Freies Textfeld · höchstens 4000 Zeichen · Coach', 'Aufbau')] },
+      { t: 'Rückmeldungen aus den Fächern', blocks: [B('Jedes Fach mit Modulen', 'Rückmeldungen der Module · ihre Lehrpersonen', 'Nach Fächern')] },
+      { t: 'Selbstmodule und Projekte', blocks: [B('Selbstmodule und Projekte', 'Mit Einstiegssatz, freiwillig · Coach', 'Aufbau')] }
+    ] : [
+      { t: 'Einstieg', blocks: [B('Einstiegssatz', 'Standardtext', 'Standardtext', { check: old })] },
+      { t: 'Lernen und Arbeiten', blocks: [list('Interesse', 3), list('Ziele', V === 'Satzliste' ? 6 : 3), list('Verstehen', 3)].concat(V === 'Entfernt' ? [] : [list('Üben', 3)]).concat([list('Planen', 3)]) },
+      { t: 'Rückmeldungen aus den Modulen', blocks: [B('Mathematik', 'Module eines Fachs · ihre Lehrpersonen', 'Module eines Fachs', { rest: rest }), B('Gruppencoaching', 'Freies Textfeld · Daniel Ryser', 'Personen'), B('Weitere Rückmeldungen', 'Freies Textfeld, freiwillig · Coach', 'Aufbau')] },
+      { t: 'Besondere Wochen und Anlässe', blocks: [B('Text der Schule', 'Standardtext', 'Standardtext', { empty: T.fresh, check: old, pick: true })] },
+      { t: 'Angebote', blocks: [B('Rückmeldungen aller Angebote', 'Alle Angebote · Lehrpersonen der Angebote', rest ? 'Ohne Module' : 'Alle Angebote', { rest: rest })] },
+      { t: 'Entwicklung im Schulalltag', blocks: [B('Text der Schule', 'Standardtext', 'Standardtext', { check: old }), B('Beobachtungen aus dem Schulalltag', old ? 'Freies Textfeld · bitte neue Person wählen' : 'Freies Textfeld · Claudia Schmid', 'Personen', { empty: old })] },
+      { t: 'Schlusswort', blocks: [B('Schlusssatz', 'Standardtext', 'Standardtext'), B('Persönlicher Schlusssatz', 'Freies Textfeld, freiwillig · Coach', 'Aufbau')] }
+    ];
+    const ord = st.order && st.order.length === secs.length ? st.order : secs.map((x, i) => i);
+    const mv = (i, d) => () => { const o = ord.slice(), j = i + d; if (j < 0 || j >= o.length) return; const x = o[i]; o[i] = o[j]; o[j] = x; this.setState({ order: o }); };
+    secs = ord.map((k, i) => Object.assign({}, secs[k], { id: 'yt-s' + k, upL: secs[k].t + ' nach oben', downL: secs[k].t + ' nach unten', edL: secs[k].t + ' umbenennen', up: mv(i, -1), down: mv(i, 1) }));
+    const S = (t, ex, sug) => ({ open: () => this.setState({ view: 'Satz bearbeiten' }), t: t, ex: ex, sug: !!sug, up: 'Satz nach oben: ' + t.slice(0, 30), ed: 'Satz bearbeiten: ' + t.slice(0, 30), rm: 'Satz entfernen: ' + t.slice(0, 30) });
+    const who = ['Mia ', 'Sie ', ''][st.beg];
+    const more = V === 'Satzliste';
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 2460px',
+      onKeineVorlageOrVorlagenOrNeueVorlage: is("Keine Vorlage", "Vorlagen", "Neue Vorlage"),
+      goNeueVorlage: go("Neue Vorlage"),
+      onKeineVorlage: is("Keine Vorlage"),
+      onVorlagen: is("Vorlagen"),
+      goVorlagen: go("Vorlagen"),
+      goAufbau: go("Aufbau"),
+      onNeueVorlage: is("Neue Vorlage"),
+      onPersonenOrGegenlesen: is("Personen", "Gegenlesen"),
+      goPersonen: go("Personen"),
+      onFahrplanOrFalscheFrist: is("Fahrplan", "Falsche Frist"),
+      goFahrplan: go("Fahrplan"),
+      onWegleitung: is("Wegleitung"),
+      goWegleitung: go("Wegleitung"),
+      onVomLetztenJahr: is("Vom letzten Jahr"),
+      onOhneModule: is("Ohne Module"),
+      onEntfernt: is("Entfernt"),
+      onAufbauOrVomLetztenJahrOrEntfernt: is("Aufbau", "Vom letzten Jahr", "Entfernt"),
+      goSatzliste: go("Satzliste"),
+      onGleichzeitigGeandert: is("Gleichzeitig geändert"),
+      goMehrereEinfugen: go("Mehrere einfügen"),
+      goBausteinEntfernen: go("Baustein entfernen"),
+      onSatzlisteOrGleichzeitigGeandertOrAufFranzosisch: is("Satzliste", "Gleichzeitig geändert", "Auf Französisch"),
+      onSatzBearbeiten: is("Satz bearbeiten"),
+      onZeilenMitFehlern: is("Zeilen mit Fehlern"),
+      onMehrereEinfugen: is("Mehrere einfügen"),
+      onMehrereEinfugenOrZeilenMitFehlern: is("Mehrere einfügen", "Zeilen mit Fehlern"),
+      onStandardtext: is("Standardtext"),
+      onModuleEinesFachs: is("Module eines Fachs"),
+      onAlleAngebote: is("Alle Angebote"),
+      onNachFachern: is("Nach Fächern"),
+      goTextvorschlag: go("Textvorschlag"),
+      onFliesstext: is("Fliesstext"),
+      goFliesstext: go("Fliesstext"),
+      onTextvorschlag: is("Textvorschlag"),
+      goEntfernt: go("Entfernt"),
+      onBausteinEntfernen: is("Baustein entfernen"),
+      onGegenlesen: is("Gegenlesen"),
+      onPersonen: is("Personen"),
+      onFalscheFrist: is("Falsche Frist"),
+      onFahrplan: is("Fahrplan"),
+      title: fr ? 'Mittelstufe · Spielhausen' : kg ? 'Kindergarten · Alle Standorte' : os ? 'Oberstufe · Lernwil' : 'Mittelstufe · Lernwil', lang: fr ? 'Français' : 'Deutsch', bname: fr ? 'Objectifs' : 'Ziele',
+      struct: struct, page: struct || is('Personen', 'Fahrplan', 'Falsche Frist', 'Gegenlesen', 'Wegleitung'), noAufbau: !struct,
+      showList: !phone || is('Aufbau', 'Vom letzten Jahr', 'Entfernt'), phoneEdit: phone && !is('Aufbau', 'Vom letzten Jahr', 'Entfernt', 'Personen', 'Gegenlesen', 'Fahrplan', 'Falsche Frist', 'Wegleitung'),
+      careOn: st.care, careFlip: () => this.setState({ care: !st.care }), rtitle: os ? 'Ausbildungsbericht' : fr ? 'Rapport annuel' : 'Jahresbericht', encl: 'true', overview: os, noOverview: !os && !rest,
+      tip: 'Im Juni verbrachte {Vorname} eine Woche am und im Wasser.',
+      tips: [['Unser Garten', 'Alle Standorte', 'Im Garten pflanzte {Vorname} Kräuter und goss sie jeden Tag.'], ['Projektwoche Wasser', 'Spielhausen', 'Im Juni verbrachte {Vorname} eine Woche am und im Wasser.', true], ['Zirkuswoche', 'Lernwil', 'Im Mai übte {Vorname} mit allen Kindern für den Schulzirkus.']].map((x) => ({ t: x[0], s: x[1], x: x[2], draft: !!x[3], l: x[0] + ' ändern', open: () => this.setState({ view: 'Textvorschlag' }) })),
+      noPersonen: !is('Personen', 'Gegenlesen'), noFahrplan: !is('Fahrplan', 'Falsche Frist'), noWegleitung: V !== 'Wegleitung',
+      secs: secs, three: '{ihre/seine/die}',
+      templates: [['Mittelstufe · Lernwil', '7 Abschnitte · Deutsch · offen ab 03.05.2027', 'Aufbau'], ['Oberstufe · Lernwil', 'Ausbildungsbericht · Deutsch · offen ab 10.05.2027', 'Nach Fächern'], ['Kindergarten · Alle Standorte', 'Ein Fliesstext · Deutsch · noch ohne Fahrplan', 'Fliesstext'], ['Mittelstufe · Spielhausen', '4 Abschnitte · Français · noch ohne Fahrplan', 'Auf Französisch']].map((x) => ({ t: x[0], m: x[1], label: x[0] + ' öffnen', open: () => this.setState({ view: x[2] }) })),
+      starts: [['Mit Satzlisten', 'Sätze zum Auswählen, Standardtexte, Rückmeldungen'], ['Nach Fächern', 'Freie Texte, ein Feld für jedes Fach mit Modulen, Modulübersicht als Beilage'], ['Fliesstext', 'Ein einziger Text des Coachs, daneben Textvorschläge und Rückmeldungen'], ['Übernehmen: Mittelstufe · Lernwil, 2025/26', 'Alles ausser den Fristen; Standardtexte bitte prüfen']].map((x, i) => ({ t: x[0], s: x[1], on: st.start === i ? 'true' : 'false', pick: () => this.setState({ start: i }) })),
+      begs: ['Vorname', 'sie/er', 'nichts'].map((t, i) => ({ t: t, on: st.beg === i ? 'true' : 'false', pick: () => this.setState({ beg: i }) })),
+      sents: fr ? [S('a choisi ses propres objectifs et les a atteints le plus souvent sans aide.', 'Beispiel: Elle a choisi ses propres objectifs …'), S('a choisi des objectifs avec nous et y a travaillé de manière autonome.', 'Beispiel: Elle a choisi des objectifs avec nous …'), S('a eu besoin de notre accompagnement pour choisir et atteindre ses objectifs.', 'Beispiel: Elle a eu besoin de notre accompagnement …')]
+        : [S('setzte sich eigene Ziele und erreichte sie meistens ohne Hilfe.', 'Beispiel: ' + who + 'setzte sich eigene Ziele …'), S('setzte sich gemeinsam mit uns Ziele und arbeitete selbständig daran.', 'Beispiel: ' + who + 'setzte sich gemeinsam mit uns Ziele …'), S('brauchte beim Setzen und beim Erreichen der Ziele unsere Begleitung.', 'Beispiel: ' + who + 'brauchte beim Setzen …')].concat(more ? [S('plante die eigenen Ziele jede Woche neu.', 'Beispiel: ' + who + 'plante die eigenen Ziele …'), S('erreichte {ihre/seine/die} Ziele mit etwas Geduld.', 'Beispiel: ' + who + 'erreichte ihre Ziele mit etwas Geduld.'), S('verfolgte auch Ziele aus Modulen einer anderen Stufe.', 'Beispiel: ' + who + 'verfolgte auch Ziele …', true)] : []),
+      phs: ['Vorname', 'Name', 'sie/er', 'Anrede', 'Geburtsdatum', 'Eintrittsdatum', 'Eintritt Monat Jahr', 'Schule', 'Schuljahr'].map((t) => ({ t: '{' + t + '}' })),
+      paste: 'plante die eigenen Ziele jede Woche neu.\n- erreichte {ihre/seine/die} Ziele mit etwas Geduld.\n\nsetzte sich gemeinsam mit uns Ziele und arbeitete selbständig daran.\nfreute sich über ' + (V === 'Zeilen mit Fehlern' ? '{Vornahme}s' : '{ihre/seine/die}') + ' Erfolge.',
+      lines: [{ t: 'plante die eigenen Ziele jede Woche neu.', neu: true }, { t: 'erreichte {ihre/seine/die} Ziele mit etwas Geduld.', neu: true }, { t: 'setzte sich gemeinsam mit uns Ziele und arbeitete selbständig daran.', dup: true }, V === 'Zeilen mit Fehlern' ? { t: 'freute sich über {Vornahme}s Erfolge.', bad: true, err: '{Vornahme} gibt es nicht. Meinst du {Vorname}?' } : { t: 'freute sich über {ihre/seine/die} Erfolge.', neu: true }].map((x) => Object.assign({ neu: false, dup: false, bad: false, err: '' }, x)),
+      std: 'Im Juni verbrachte {Vorname} mit der ganzen Schule eine Projektwoche zum Thema Wasser.', one: '{Vorname} war {Dauer} im Modul {Module}.', many: '{Vorname} war in diesen Modulen: {Module}.', offer: '{Vorname} machte {Dauer} beim Angebot {Module} mit.',
+      team: [['Daniel Ryser', 'Klassenlehrperson 5./6. Klasse, Coach'], ['Petra Lang', 'Coach'], ['Ruth Ammann', 'Lehrperson']].concat(st.care ? [['Claudia Schmid', 'Betreuung']] : []).map((x) => ({ n: x[0], r: x[1], rm: x[0] + ' aus dem Team nehmen' })),
+      pairs: ['Daniel Ryser', 'Petra Lang'].map((c, i) => ({ id: 'yt-p' + i, c: c, r: V === 'Gegenlesen' ? ['Petra Lang', 'Daniel Ryser'][i] : '', set: () => this.setState({ view: 'Gegenlesen' }) })),
+      stages: [['Rückmeldungen', '31.05.2027'], ['Verfassen', V === 'Falsche Frist' ? '20.05.2027' : '14.06.2027'], ['Gegenlesen', '21.06.2027'], ['Fertig', '28.06.2027']].map((x, i) => ({ n: i + 1, t: x[0], d: x[1], nid: 'yt-sn' + i, did: 'yt-sd' + i, off: i === 0 || i === 2, isBad: i === 1 && V === 'Falsche Frist', bad: i === 1 && V === 'Falsche Frist' ? 'true' : 'false' })),
+      guide: 'Schreibe in der Vergangenheit, in ganzen Sätzen und so, dass das Kind den Bericht selbst lesen kann. Beschreibe, was du gesehen hast, statt zu werten. Keine Gesundheitsangaben und keine Namen anderer Kinder.', guideN: '205 von 4000 Zeichen'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -40,6 +40,7 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Halbtag* | half-day | The unit of the `schedules` feature: 10 per week (Mon–Fri, morning and afternoon); the minimum per student is a school setting (default 5), as are the mandatory half-days of a level (*Pflicht-Halbtage*). Modules use time windows instead. |
 | *Hort* | after-school care | Supervised care before/after lessons and in holidays, booked and billed separately. |
 | *Jahresauswertung* | year report | Per student and school year: the epochs with WS enrolled and completed, totals for the school year, WS completed by subject and all modules with status; on screen and as A4 PDF. Not the *Lernbericht* of `learning`. |
+| *Jahresbericht* | year report (`year_reports`) | The report in full sentences (a school may give it another title, for example *Ausbildungsbericht*) that the school writes for a child at the end of the school year from the school's own template; the family reads it once it is finished ([YEAR-REPORT](architecture/YEAR-REPORT.md)). Not the *Jahresauswertung*, which is made of figures. |
 | *Kindergarten* (KG) | default level (`school_levels`) | Pre-primary stage, 2 years (HarmoS 1–2, ages 4–6). |
 | *Klassenlager* | camp | Multi-day class trip. |
 | *Klassenstufe* | grade (`student_enrollments.grade`) | A student's year, 0–12 (playgroup, HarmoS 1–11, the voluntary 10th year); labelled by the school (`grade_labels`, `REQ-CUST-GOV-028`), else by the built-in labels *Spielgruppe*, *Kindergarten*, *1. Klasse* … *6. Klasse*, *OS 7* … *OS 9*, *10. Schuljahr*; grade pickers show the number with the label (*1 · Kindergarten*, *2 · Kindergarten*), so the two Kindergarten years can be told apart. Files and rules carry the number. |
@@ -54,6 +55,13 @@ English is the working language; Swiss terms stay where a translation would lose
 | *Angebot* (*Modulform*) | kind `OFFER` | A course of interest, for example dance or cooking: always a fixed time, no weekly hours. Written *Modulform Angebot* where it could be confused with an offering of an epoch (`module_offerings`). |
 | *Lernzeit* / *Blockzeit* | kind `STUDY_TIME` | Supervised work time for module assignments; no workload of its own. |
 | *Lernbericht* | learning report | Qualitative report on a student's learning (often instead of grades). |
+| *Baustein* | `year_report_blocks` | One part of a year report's template: a sentence from a list, a standard text, a free text, the feedback of modules, that of all offerings, self modules, or one running text. |
+| *Fahrplan* | `year_report_stages` | The timeline of the year reports of a template: *Rückmeldungen*, *Verfassen*, *Gegenlesen*, *Fertig*, each with its day, and the day families see them. |
+| *Gegenlesen* | second reading | Another coach reads a report before it is finished, corrects small mistakes and writes notes. |
+| *Noch offen* | open fields | The fields of year reports that a person still has to write. |
+| *Textvorschlag* | `year_report_suggestions` | A text of the school that a coach puts into a running text and adapts. |
+| *Wegleitung* | guide | The school's own text on how a report is written, one click away while writing. |
+| *Modulübersicht* | year overview | The table of the *Jahresauswertung* enclosed with a year report. |
 | *Mittagstisch* | lunch service | School lunch with recurring subscriptions and cutoffs. |
 | *Orientierungsschule* (OS) | default level (`school_levels`) | Lower secondary, grades 7–9 and the voluntary 10th year (HarmoS 9–11 and 12). By default M365 and student logins start at OS 7 (role `STUDENT_OS`); both grades are settings (`REQ-CUST-GOV-024`). |
 | *Primarschule* | default level (`school_levels`) | Primary school, grades 1–6 (HarmoS 3–8). |

@@ -49,7 +49,8 @@ SECTIONS = [
         ('Schedule', 'Half-days of a child'), ('ScheduleDecision', 'Half-day requests (school admin)'),
         ('HealthProfile', 'Health and emergency contacts'), ('EmergencyCard', 'Emergency card (staff)'), ('HealthAccessLog', 'Health access log (DPO)'),
         ('Documents', 'Documents of a child'), ('LearningReport', 'Learning report'), ('LearningReportPdf', 'PDF: learning report (A4)'),
-        ('SupportPlan', 'Support plan'), ('YearReport', 'Year report of the coach'), ('YearReportPdf', 'PDF: year report of the coach (A4)')]),
+        ('SupportPlan', 'Support plan'), ('YearReportTemplate', 'Year report: template'), ('YearReport', 'Year report of a child'), ('YearReportTodo', 'Year reports: still open'),
+        ('YearReports', 'Year reports by stage, printing'), ('YearReportFamily', 'Year report for the family'), ('YearReportPdf', 'PDF: year report (A4)')]),
     ('Daily life: absences, bus, care, substitutes', [
         ('AbsenceReport', 'Report an absence'), ('Absences', 'Absences of a day'), ('BusTrip', 'Bus trip (tablet)'), ('BusRides', 'Rides of a child'),
         ('CareBooking', 'Book care'), ('CareRoster', 'Care group and check-out (tablet)'), ('PickupList', 'Pickup list'), ('PickupRelease', 'Authorize a pickup'),

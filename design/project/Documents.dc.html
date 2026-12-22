@@ -43,7 +43,7 @@ a{color:inherit}
             <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-muted)"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>
             <span class="sk-list-main" style="flex-basis: 170px"><span class="sk-list-title">{{d.t}}</span><span class="sk-list-meta sk-num">{{d.m}}</span></span>
             <sc-if value="{{d.isNew}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Neu</span></sc-if><sc-if value="{{d.old}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Frühere Version</span></sc-if>
-            <a class="sk-btn" href="{{d.href}}" aria-label="{{d.label}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF</a>
+            <sc-if value="{{d.read}}" hint-placeholder-val="{{ false }}"><a class="sk-btn sk-btn--primary" href="YearReportFamily.dc.html" aria-label="{{d.t}} lesen">Lesen</a></sc-if><a class="sk-btn" href="{{d.href}}" aria-label="{{d.label}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF</a>
           </li></sc-for>
         </ul>
         <p class="sk-xs sk-muted" style="margin: 0">Freigegebene Berichte ändern sich nicht mehr. Eine Korrektur erscheint als neue Version, die frühere bleibt sichtbar.</p>
@@ -84,11 +84,11 @@ class Component extends DCLogic {
       dg: { who: "Daniel Graf", ini: "DG", roleName: "Elternteil, nur Information", menu: [{"href": "MyWeek.dc.html", "icon": "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", "label": "Start", "short": "Start"}, {"href": "Planner.dc.html", "icon": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", "label": "Module", "short": "Module"}, {"href": "Account.dc.html", "icon": "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1.500-4 4.500-6 8-6s6.500 2 8 6", "label": "Konto", "short": "Konto"}] }
     };
 
-    const d = (t, m, href, o) => Object.assign({ t: t, m: m, href: href + '.dc.html', label: t + ', PDF öffnen', isNew: false, old: false }, o || {});
+    const d = (t, m, href, o) => Object.assign({ t: t, m: m, href: href + '.dc.html', label: t + ', PDF öffnen', isNew: false, old: false, read: false }, o || {});
     const L = 'LearningReportPdf', Y = 'YearReportPdf';
     const lern = d('Lernbericht 2026/27', 'Lukas Meier · freigegeben 22.01.2027', L, { isNew: is('Lernbericht freigegeben') });
     const DOCS = {
-      'Lernbericht freigegeben': [lern], 'Mit Jahresbericht': [d('Jahresbericht 2026/27', 'Lukas Meier · freigegeben 02.07.2027', Y, { isNew: true }), lern],
+      'Lernbericht freigegeben': [lern], 'Mit Jahresbericht': [d('Jahresbericht 2026/27', 'Seit 30.06.2027', Y, { isNew: true, read: true }), lern, d('Jahresbericht 2025/26', 'Seit 30.06.2026', Y, { read: true })],
       'Zweiter Haushalt': [d('Lernbericht 2026/27', 'Lukas Meier · freigegeben 21.01.2027', L, { isNew: true })], 'Nur Information': [d('Lernbericht 2026/27', 'Miriam Hofer · freigegeben 20.01.2027', L, { isNew: true })],
       'Zweite Version': [d('Lernbericht 2026/27, Version 2', 'Lukas Meier · freigegeben 29.01.2027', L, { isNew: true }), d('Lernbericht 2026/27, Version 1', 'Lukas Meier · freigegeben 22.01.2027', L, { old: true })], 'Noch leer': []
     };
