@@ -1,0 +1,235 @@
+import type { Locator, Page } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { firstValueFrom } from 'rxjs';
+import type { LocalDate } from '../../frontend/src/gen/schulkern/common/v1/types';
+import { MasterDataServiceDefinition } from '../../frontend/src/gen/schulkern/core/v1/people';
+import {
+  YearReportStart,
+  YearReportTemplate,
+  YearReportTemplateServiceDefinition,
+} from '../../frontend/src/gen/schulkern/learning/v1/year_report_template';
+import {
+  SaveYearReportFieldRequest,
+  YearReport,
+  YearReportServiceDefinition,
+} from '../../frontend/src/gen/schulkern/learning/v1/year_report';
+import { withRpc } from './catalog';
+import { setUpLevels, setUpSites } from './grids';
+import { childId } from './half-days';
+import type { Server } from './harness';
+import { STORED_SESSIONS, signIn, storedFactor } from './login';
+import type { Mail } from './mail';
+import type { RawRpc } from './rpc';
+import { seed } from './seed';
+
+/**
+ * The year reports of UJ-02 (feature learning, milestone 6B; precondition 6): the sites and levels of UJ-17.S69 and S71, Julia Widmer, Levin
+ * Kaufmann and Emma Vogel of the 5./6. Klasse in Lernwil, and the template *Mittelstufe · Lernwil* as UJ-02.S80 leaves it. It is written through
+ * the school admin's own raw client.
+ */
+export const templates = YearReportTemplateServiceDefinition;
+export const reports = YearReportServiceDefinition;
+const people = MasterDataServiceDefinition;
+
+const staffMail = (name: string) => seed.roster.staff.find((s) => s.name === name)!.email;
+export const RYSER = staffMail('Daniel Ryser');
+export const PETRA = staffMail('Petra Lang');
+export const CLAUDIA = staffMail('Claudia Schmid');
+export const RUTH = staffMail('Ruth Ammann');
+export const LUKAS = seed.people.lukas.email;
+export const KARIN = seed.people.karin.email;
+export const ANDREA = seed.people.andrea.email;
+
+/** The day the school puts the template together, and the one on which the reports are written. */
+export const TEMPLATE_DAY = '2027-04-12T09:12:00+02:00';
+export const WRITING_DAY = '2027-06-07T14:02:00+02:00';
+
+export async function onDay(server: Server, instant: string): Promise<void> {
+  await server.clock.set(instant);
+  await server.quiesce();
+}
+
+/** Signs a member of staff in on the day of the clock (a stored session of the fixture instant is over by then, its second factor is not). */
+export async function enter(page: Page, server: Server, mail: Mail, email: string): Promise<Page> {
+  const who = STORED_SESSIONS.find((w) => seed.people[w].email === email);
+  if (who) storedFactor(server, who, email);
+  await signIn(page, server, mail, email);
+  return page;
+}
+
+const key = () => crypto.randomUUID();
+
+/** What a test sets of a child's master data; the rest stays as it is. */
+export interface Facts {
+  sex?: string;
+  birthDate?: LocalDate | null;
+  enteredOn?: LocalDate;
+  firstName?: boolean;
+}
+
+export async function setFacts(rpc: RawRpc, id: string, facts: Facts): Promise<void> {
+  const p = (await firstValueFrom(rpc.transport.request(people, people.methods.getPerson, { id }))).person!;
+  const birthDate = facts.birthDate === null ? undefined : (facts.birthDate ?? p.birthDate);
+  await firstValueFrom(
+    rpc.transport.request(people, people.methods.updateStudent, {
+      idempotencyKey: key(),
+      id,
+      firstName: p.firstName,
+      lastName: p.lastName,
+      birthDate,
+      email: p.email,
+      locale: p.locale,
+      reasons: facts.birthDate === undefined ? {} : { birth_date: 'Von den Eltern gemeldet' },
+      statistics: { ...p.statistics!, sex: facts.sex ?? p.statistics?.sex ?? '' },
+      reportFacts: { firstName: facts.firstName, enteredOn: facts.enteredOn, noEnteredOn: false },
+    }),
+  );
+}
+
+/** The sites and levels, and what the reports need of the children. */
+export async function schoolWithLevels(rpc: RawRpc): Promise<void> {
+  await setUpSites(rpc);
+  await setUpLevels(rpc);
+  const [julia, levin, emma] = await Promise.all(
+    ['Julia Widmer', 'Levin Kaufmann', 'Emma Vogel'].map((name) => childId(rpc, name)),
+  );
+  await setFacts(rpc, julia!, { sex: 'F', enteredOn: { year: 2022, month: 8, day: 15 } });
+  await setFacts(rpc, levin!, { sex: 'M' });
+  await setFacts(rpc, emma!, { sex: 'F' });
+}
+
+export async function getTemplate(rpc: RawRpc, templateId: string): Promise<YearReportTemplate> {
+  const method = templates.methods.getYearReportTemplate;
+  return (await firstValueFrom(rpc.transport.request(templates, method, { templateId }))).template!;
+}
+
+/** Makes a template for a level and a site by name ("" for all). */
+export async function createTemplate(
+  rpc: RawRpc,
+  level: string,
+  site: string,
+  start = YearReportStart.YEAR_REPORT_START_SENTENCES,
+  language = 'de-CH',
+): Promise<string> {
+  const all = await firstValueFrom(rpc.transport.request(templates, templates.methods.listYearReportTemplates, {}));
+  const made = await firstValueFrom(
+    rpc.transport.request(templates, templates.methods.createYearReportTemplate, {
+      idempotencyKey: key(),
+      levelId: all.levels.find((l) => l.name === level)?.id ?? '',
+      siteId: all.sites.find((s) => s.name === site)?.id ?? '',
+      start,
+      language,
+    }),
+  );
+  return made.templateId;
+}
+
+/** Names the people of the team by name. */
+export async function setTeam(rpc: RawRpc, templateId: string, names: string[], care = false): Promise<void> {
+  const list = await firstValueFrom(
+    rpc.transport.request(templates, templates.methods.getYearReportPeople, { templateId }),
+  );
+  await firstValueFrom(
+    rpc.transport.request(templates, templates.methods.saveYearReportTeam, {
+      idempotencyKey: key(),
+      templateId,
+      rowVersion: (await getTemplate(rpc, templateId)).rowVersion,
+      teachers: true,
+      care,
+      userIds: names.map((n) => list.people.find((p) => p.name === n)!.userId),
+    }),
+  );
+}
+
+/** The template *Mittelstufe · Lernwil* as UJ-02.S80 leaves it, with its team. */
+export async function middleTemplate(rpc: RawRpc): Promise<string> {
+  const id = await createTemplate(rpc, 'Mittelstufe', 'Lernwil');
+  const t = await getTemplate(rpc, id);
+  const weeks = t.sections.find((s) => s.title === 'Besondere Wochen und Anlässe')!.blocks[0]!;
+  await firstValueFrom(
+    rpc.transport.request(templates, templates.methods.saveYearReportBlock, {
+      idempotencyKey: key(),
+      blockId: weeks.blockId,
+      sectionId: '',
+      kind: 0,
+      rowVersion: weeks.rowVersion,
+      people: undefined,
+      text: 'Im Juni verbrachte {Vorname} mit der ganzen Schule eine Projektwoche zum Thema Wasser.',
+    }),
+  );
+  await setTeam(rpc, id, ['Daniel Ryser', 'Petra Lang', 'Ruth Ammann']);
+  return id;
+}
+
+export interface ReportWorld {
+  template: string;
+  julia: string;
+  levin: string;
+  emma: string;
+}
+
+/** The world on the day the reports are written: `office` holds the school admin's session of that day. */
+export async function reportWorld(server: Server, office: Page): Promise<ReportWorld> {
+  return withRpc(office, server, async (rpc) => {
+    await schoolWithLevels(rpc);
+    const template = await middleTemplate(rpc);
+    const [julia, levin, emma] = await Promise.all(
+      ['Julia Widmer', 'Levin Kaufmann', 'Emma Vogel'].map((name) => childId(rpc, name)),
+    );
+    return { template, julia: julia!, levin: levin!, emma: emma! };
+  });
+}
+
+export async function getReport(rpc: RawRpc, studentId: string): Promise<YearReport> {
+  const method = reports.methods.getYearReport;
+  return (await firstValueFrom(rpc.transport.request(reports, method, { studentId, academicYearId: '' }))).report!;
+}
+
+/** Saves a field of a report by its name, as the person of the client. */
+export async function saveField(
+  rpc: RawRpc,
+  studentId: string,
+  name: string,
+  change: SaveYearReportFieldRequest['change'] | number,
+): Promise<void> {
+  const r = await getReport(rpc, studentId);
+  const f = r.sections.flatMap((s) => s.fields).find((x) => x.name === name)!;
+  await firstValueFrom(
+    rpc.transport.request(reports, reports.methods.saveYearReportField, {
+      idempotencyKey: key(),
+      studentId,
+      academicYearId: r.academicYearId,
+      key: f.key,
+      rowVersion: f.rowVersion,
+      change: typeof change === 'number' ? { $case: 'sentenceId', sentenceId: f.choices[change]!.sentenceId } : change,
+    }),
+  );
+}
+
+/** A field of the open report by its name; on a phone its section is opened first, because one section is open at a time. */
+export async function fieldOf(page: Page, name: string): Promise<Locator> {
+  const field = page.locator(`[data-e2e="yr.field"][data-name="${name}"]`);
+  await expect(field).toHaveCount(1);
+  if (!(await field.isVisible())) await field.locator('xpath=ancestor::details/summary').click();
+  await expect(field).toBeVisible();
+  return field;
+}
+
+export async function openReport(page: Page, studentId: string, name: string): Promise<void> {
+  await page.goto(`/year-reports/${studentId}`);
+  await expect(page.getByTestId('yr.report.title')).toHaveText(name);
+}
+
+/** A section of the template by its title, on the tab *Aufbau*. */
+export const sectionOf = (page: Page, title: string): Locator =>
+  page
+    .getByTestId('yr.section')
+    .filter({ has: page.getByTestId('yr.section.title').getByText(title, { exact: true }) });
+
+/** Opens a block of the template by its name. */
+export async function openBlock(page: Page, section: string, name: string): Promise<void> {
+  const back = page.getByTestId('yr.block.close');
+  if (await back.isVisible()) await back.click();
+  await sectionOf(page, section).getByTestId('yr.block').filter({ hasText: name }).click();
+  await expect(page.getByTestId('yr.panel.title')).toHaveText(name);
+}

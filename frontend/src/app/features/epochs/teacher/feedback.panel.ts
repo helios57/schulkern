@@ -19,7 +19,7 @@ import { Field, Input } from '../../../ui/field';
 import { EvaluationApi } from '../evaluation/evaluation.api';
 import { YearSummaryEditor } from '../evaluation/year-summary';
 import { DraftConflict } from './draft-conflict';
-import { DraftField, SavedText } from './draft-field';
+import { DraftField, SavedText } from '../../../core/drafts/draft-field';
 
 /** The limits of the two parts, in characters (REQ-CUST-ACAD-051). */
 const MAX_GENERAL = 1000;

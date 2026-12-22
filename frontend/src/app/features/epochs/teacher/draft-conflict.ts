@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n';
 import { Button } from '../../../ui/button';
-import type { SavedText } from './draft-field';
+import type { SavedText } from '../../../core/drafts/draft-field';
 
 /** A text two people changed: `DraftField` for one that saves as it is typed, a form with a save button brings its own. */
 export interface DraftChoice {

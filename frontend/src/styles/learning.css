@@ -1,0 +1,292 @@
+/* The year report (milestone 6B, feature learning; boards YearReportTemplate, YearReport, YearReports): what the boards express with inline
+   styles. Semantic tokens only, no colour literals. Phone first. */
+
+.sk-yr-narrow {
+  max-width: 760px;
+}
+
+.sk-yr-title {
+  overflow-wrap: anywhere;
+  hyphens: manual;
+}
+
+.sk-yr-set {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.sk-yr-option {
+  text-align: left;
+  padding: 10px 12px;
+}
+
+.sk-yr-list {
+  flex: 3 1 440px;
+  min-width: 0;
+  gap: 14px;
+}
+
+.sk-yr-side {
+  flex: 2 1 320px;
+  min-width: 0;
+}
+
+.sk-yr-half {
+  flex: 1 1 340px;
+  min-width: 0;
+}
+
+.sk-yr-head,
+.sk-yr-block {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sk-yr-section {
+  gap: 6px;
+}
+
+.sk-yr-block > .sk-row {
+  flex: 1 1 0;
+  min-width: 0;
+  flex-wrap: wrap;
+  text-align: left;
+}
+
+.sk-yr-add {
+  padding-top: 8px;
+  gap: 8px;
+}
+
+.sk-yr-gone {
+  flex-wrap: wrap;
+}
+
+.sk-yr-toList {
+  display: none;
+}
+
+/* On a phone the block that is being changed stands in the place of the structure. */
+@media (max-width: 699.98px) {
+  .sk-yr-editing > .sk-yr-list {
+    display: none;
+  }
+
+  .sk-yr-toList {
+    display: inline-flex;
+  }
+
+  .sk-yr-hint {
+    display: none;
+  }
+}
+
+.sk-yr-under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+
+.sk-yr-count {
+  margin-left: auto;
+}
+
+.sk-yr-area {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.sk-yr-number {
+  max-width: 140px;
+}
+
+.sk-yr-seg {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.sk-yr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sk-yr-saved,
+.sk-yr-example {
+  padding: 8px 10px;
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+  color: var(--sk-text);
+  overflow-wrap: anywhere;
+}
+
+.sk-yr-lines,
+.sk-yr-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-yr-lines > li,
+.sk-yr-people > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 44px;
+  padding: 8px 0;
+  border-top: 1px solid var(--sk-border);
+  overflow-wrap: anywhere;
+}
+
+.sk-yr-people > li {
+  flex-wrap: nowrap;
+}
+
+.sk-yr-lines > li > .sk-grow {
+  flex: 1 1 200px;
+}
+
+.sk-yr-wide {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.sk-yr-tools {
+  display: flex;
+}
+
+.sk-yr-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  max-width: 860px;
+}
+
+.sk-yr-chapter {
+  padding: 0 16px;
+}
+
+.sk-yr-chapter > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.sk-yr-chapter > summary::-webkit-details-marker {
+  display: none;
+}
+
+.sk-yr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 0;
+  border-top: 1px solid var(--sk-border);
+  scroll-margin: 80px;
+}
+
+.sk-yr-fieldhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.sk-yr-filled {
+  padding: 0 2px;
+  border-radius: 4px;
+  background: var(--sk-primary-soft);
+  color: inherit;
+}
+
+.sk-yr-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+}
+
+.sk-yr-by {
+  margin-left: auto;
+}
+
+/* The guide opens in view, below its button; on a phone it lies over the lower half of the screen, so what is being written stays in view. */
+@media (max-width: 699.98px) {
+  .sk-yr-guide {
+    position: fixed;
+    right: 8px;
+    bottom: 72px;
+    left: 8px;
+    z-index: 4;
+    max-height: 45vh;
+    overflow: auto;
+  }
+}
+
+.sk-yr-article {
+  display: block;
+  max-width: 760px;
+  padding: 20px;
+  line-height: 1.6;
+}
+
+.sk-yr-article h3 {
+  margin: 22px 0 6px;
+}
+
+.sk-yr-article h4 {
+  margin: 12px 0 2px;
+}
+
+.sk-yr-article p {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+
+/* The guide of the school stays one click away while the page scrolls, and opens in view. */
+.sk-yr-guidebar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.sk-yr-guidebar > * {
+  pointer-events: auto;
+}
+
+.sk-yr-guidebar > .sk-btn {
+  background: var(--sk-surface);
+  box-shadow: var(--sk-shadow-1);
+}
+
+@media (min-width: 700px) {
+  .sk-yr-guide {
+    width: min(100%, 440px);
+    max-height: 60vh;
+    overflow: auto;
+  }
+}
+
+.sk-yr-read {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+
+.sk-yr-ask {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}

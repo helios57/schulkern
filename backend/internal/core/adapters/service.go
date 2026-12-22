@@ -315,6 +315,10 @@ func applyRun(ctx context.Context, tx pgx.Tx, id string, actor Actor, domain not
 	if err != nil {
 		return nil, err
 	}
+	texts, err := people.ReportTexts(ctx, tx)
+	if err != nil {
+		return nil, err
+	}
 	run := &rosterRun{ctx: ctx, tx: tx, write: true, now: now, actor: actor, domain: domain, keys: keys, snap: snap}
 	if err := runRoster(run, in.GetStudentsCsv(), in.GetStaffCsv()); err != nil {
 		return nil, err
@@ -324,6 +328,10 @@ func applyRun(ctx context.Context, tx pgx.Tx, id string, actor Actor, domain not
 	}
 	// A new class or class teacher may change a student's coach: the features follow, as after a move.
 	if err := hooks.CoachesChanged(ctx, tx, now, today, people.Actor(actor), coaches); err != nil {
+		return nil, err
+	}
+	// So do the texts about a student whose name or days the files changed (REQ-CUST-GOV-046).
+	if err := hooks.ReportTextsChanged(ctx, tx, now, texts); err != nil {
 		return nil, err
 	}
 	// The office's pages and the families' start pages follow live; nobody is told personally.

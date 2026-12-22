@@ -1,0 +1,157 @@
+<a
+  skButton
+  variant="ghost"
+  class="sk-btn--flush sk-self-start"
+  routerLink="/year-reports"
+  [queryParams]="{ year: null }"
+  queryParamsHandling="merge"
+  data-e2e="yr.report.back"
+  ><sk-icon name="back" />{{ i18n.t('learning.reports') }}</a
+>
+<sk-yr-leave />
+
+@if (failed(); as why) {
+  <p class="sk-error" role="alert" data-e2e="yr.report.failed">
+    <sk-icon name="alert" />{{
+      i18n.t(
+        why === 'denied'
+          ? 'learning.report.denied'
+          : why === 'closed'
+            ? 'learning.report.notOpen'
+            : report()
+              ? 'learning.failed.offline'
+              : 'learning.failed.load'
+      )
+    }}
+  </p>
+}
+
+<!-- Everything below belongs to one child and year: for another one it is made anew, so no typed text can land in her report. -->
+@if (report(); as shown) {
+  @for (r of [shown]; track r.studentId + r.academicYearId) {
+    <header class="sk-pagehead">
+      <div>
+        <div class="sk-over">{{ r.title }} · {{ i18n.t('learning.year', { year: r.yearName }) }}</div>
+        <h1 class="sk-h1 sk-yr-title" data-e2e="yr.report.title">{{ r.firstName }} {{ r.lastName }}</h1>
+        <p class="sk-sm sk-muted sk-m0" data-e2e="yr.report.meta">{{ meta() }}</p>
+        @if (r.whole) {
+          <div class="sk-cluster">
+            <span skChip class="sk-num" data-e2e="yr.report.progress">{{
+              i18n.t('learning.written', { done: r.done, total: r.total })
+            }}</span>
+          </div>
+        }
+      </div>
+    </header>
+
+    @if (r.guide) {
+      <!-- One click away wherever she writes, on a phone too (wish 374). -->
+      <div class="sk-yr-guidebar" data-e2e="yr.guide.bar">
+        <button
+          skButton
+          [attr.aria-expanded]="guide()"
+          aria-controls="yr-guide"
+          (click)="guide.set(!guide())"
+          data-e2e="yr.report.guide"
+        >
+          <sk-icon name="info" />{{ i18n.t('learning.guide') }}
+        </button>
+        @if (guide()) {
+          <section class="sk-sheet sk-yr-guide" id="yr-guide" aria-labelledby="yr-t-guide" data-e2e="yr.guide">
+            <div class="sk-cluster">
+              <h2 class="sk-h3 sk-grow sk-m0" id="yr-t-guide">{{ i18n.t('learning.guide') }}</h2>
+              <button
+                skButton
+                variant="ghost"
+                class="sk-btn--icon"
+                [attr.aria-label]="i18n.t('learning.guide.close')"
+                (click)="closeGuide()"
+                data-e2e="yr.guide.close"
+              >
+                <sk-icon name="close" />
+              </button>
+            </div>
+            <p class="sk-m0 sk-pre" tabindex="0" data-e2e="yr.guide.shown">{{ r.guide }}</p>
+          </section>
+        }
+      </div>
+    }
+    @if (r.form; as form) {
+      @if (form.toCheck > 0) {
+        <div class="sk-banner" role="status" data-e2e="yr.report.check">
+          <sk-icon name="alert" />
+          <div class="sk-grow sk-min0 sk-vstack sk-vstack--tight">
+            <p class="sk-m0">
+              <span class="sk-strong">{{ i18n.t('learning.check.title') }}</span>
+              {{ i18n.t(form.toCheck === 1 ? 'learning.check.one' : 'learning.check.other', { n: form.toCheck }) }}
+            </p>
+            <div class="sk-actions">
+              <button skButton (click)="toCheck()" data-e2e="yr.report.check.go">
+                {{ i18n.t('learning.check.go') }}
+              </button>
+              <button skButton variant="ghost" (click)="seen()" data-e2e="yr.report.check.seen">
+                {{ i18n.t('learning.check.seen') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    }
+
+    <div class="sk-cols">
+      <div class="sk-vstack sk-yr-list">
+        @for (s of r.sections; track s.sectionId) {
+          <details
+            class="sk-card sk-yr-chapter"
+            [attr.name]="phone ? 'yr-chapter' : null"
+            [open]="openAtFirst(s)"
+            data-e2e="yr.chapter"
+          >
+            <summary>
+              <h2 class="sk-h3 sk-m0 sk-grow sk-min0" data-e2e="yr.chapter.title">
+                {{ s.title || i18n.t('learning.section.untitled') }}
+              </h2>
+              @if (openFields(s); as n) {
+                <span skChip tone="warn" class="sk-num" data-e2e="yr.chapter.open">{{
+                  i18n.t('learning.openParts', { n })
+                }}</span>
+              }
+              <sk-icon name="chevron" />
+            </summary>
+            @for (f of s.fields; track f.key?.blockId) {
+              <sk-yr-field
+                [id]="idOf(f)"
+                tabindex="-1"
+                [held]="held"
+                [report]="r"
+                [field]="f"
+                [personLink]="personLink()"
+                data-e2e="yr.field"
+                [attr.data-name]="f.name"
+              />
+            }
+          </details>
+        }
+      </div>
+      <aside class="sk-vstack sk-yr-side" [attr.aria-label]="i18n.t('learning.report.side')">
+        @if (r.form?.firstName !== undefined) {
+          <section class="sk-card sk-vstack sk-vstack--tight" aria-labelledby="yr-t-facts" data-e2e="yr.facts">
+            <h2 class="sk-h3 sk-m0" id="yr-t-facts">{{ i18n.t('learning.facts', { name: r.firstName }) }}</h2>
+            <label class="sk-check">
+              <input
+                type="checkbox"
+                [checked]="r.form!.firstName"
+                (change)="setForm($event)"
+                data-e2e="yr.facts.firstName"
+              /><span>{{ i18n.t('learning.facts.firstName') }}</span>
+            </label>
+            <p class="sk-help sk-m0">{{ i18n.t('learning.facts.help') }}</p>
+            @if (error()) {
+              <p class="sk-error sk-m0" role="alert">{{ error() }}</p>
+            }
+          </section>
+        }
+      </aside>
+    </div>
+  }
+}

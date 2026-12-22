@@ -1,0 +1,173 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { GrpcStatus } from 'nggorpc';
+import { Role } from '../../../gen/schulkern/core/v1/session';
+import { YearReport, YearReportChapter, YearReportField } from '../../../gen/schulkern/learning/v1/year_report';
+import { I18n } from '../../core/i18n/i18n';
+import { checked, gradeText } from '../../core/people/labels';
+import { officeView } from '../../core/people/office';
+import { SessionStore } from '../../core/rpc/session.store';
+import { Button } from '../../ui/button';
+import { Chip } from '../../ui/chip';
+import { Icon } from '../../ui/icon';
+import { isOpen, sameKey, untick } from './labels';
+import { LearningApi, refusalOf } from './learning.api';
+import { Held } from './held';
+import { LeaveAsk } from './leave';
+import { ReportField } from './report-field';
+import { queryParam, routeParam } from './params';
+
+/**
+ * The report of one child (board YearReport; slice 6B.2; REQ-CUST-ACAD-071, REQ-CUST-GOV-046; UJ-02.S82, S83, E80, E95): the sections as they will be
+ * printed, each field editable in its place, the guide one click away, and for the coach what is asked of her about the child. On a
+ * phone one section is open at a time. It follows live; a field somebody is writing in keeps her words.
+ */
+@Component({
+  selector: 'sk-yr-report-page',
+  imports: [Button, Chip, Icon, LeaveAsk, ReportField, RouterLink],
+  templateUrl: './report.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class YearReportPage {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(LearningApi);
+  private readonly session = inject(SessionStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  /** One section at a time on a phone (FRONTEND-AND-UX, *Year report screens*). */
+  protected readonly phone = inject(DOCUMENT).defaultView?.matchMedia?.('(max-width: 699.98px)').matches === true;
+
+  /** The route parameter. */
+  readonly studentId = routeParam('studentId');
+  /** The query parameter: the school year of an earlier report. */
+  readonly year = queryParam('year');
+
+  /** The report of the child in the address; another child or year starts anew, with fields of its own. */
+  protected readonly held = new Held<YearReport>(() => this.api.report(this.studentId(), this.year()));
+  protected readonly report = this.held.value;
+  protected readonly failed = signal<'' | 'load' | 'denied' | 'closed'>('');
+  protected readonly guide = signal(false);
+  protected readonly error = signal('');
+  /** The section that is open first on a phone: the first one with something to do. */
+  private first = '';
+
+  protected readonly meta = computed(() => {
+    const r = this.report();
+    if (!r) return '';
+    const g = gradeText(r.grade);
+    const coach = r.coachName ? this.i18n.t('learning.coachIs', { name: r.coachName }) : '';
+    return [this.i18n.t(g.key, g.params), r.className, coach].filter((x) => x !== '').join(' · ');
+  });
+  /** The office has the page to edit, every teacher the one to read; care staff have none. */
+  protected readonly personLink = computed(() => {
+    const view = this.session.view();
+    if (officeView(view)) return `/people/${this.studentId()}`;
+    return view === Role.ROLE_TEACHER ? `/student/${this.studentId()}` : '';
+  });
+
+  constructor() {
+    this.api.opened = this.studentId();
+    const moves = this.api.follow(() => this.studentId(), inject(DestroyRef));
+    // Before the load below: what stands on the page for another child is saved for her and goes.
+    effect(() => {
+      this.studentId();
+      this.year();
+      untracked(() => {
+        this.held.reset();
+        this.first = '';
+        this.guide.set(false);
+        this.error.set('');
+      });
+    });
+    effect(() => {
+      this.api.changes();
+      moves();
+      this.studentId();
+      this.year();
+      untracked(() => void this.load());
+    });
+  }
+
+  protected async load(): Promise<void> {
+    const [student, year] = [this.studentId(), this.year()];
+    const here = () => student === this.studentId() && year === this.year();
+    try {
+      const r = await this.held.reload();
+      if (!here()) return;
+      this.first ||= (r.sections.find((s) => s.fields.some(isOpen)) ?? r.sections[0])?.sectionId ?? '';
+      this.failed.set('');
+    } catch (error) {
+      if (!here()) return;
+      console.warn('the report did not load', error);
+      const { code } = refusalOf(error);
+      const why =
+        code === GrpcStatus.PERMISSION_DENIED ? 'denied' : code === GrpcStatus.FAILED_PRECONDITION ? 'closed' : 'load';
+      // What somebody is writing stays on the screen while the connection is away.
+      if (why !== 'load') this.held.reset();
+      this.failed.set(why);
+    }
+  }
+
+  /** Closing the guide gives the focus back to its button. */
+  protected closeGuide(): void {
+    this.guide.set(false);
+    this.host.querySelector<HTMLElement>('[data-e2e="yr.report.guide"]')?.focus();
+  }
+
+  protected openAtFirst(s: YearReportChapter): boolean {
+    return !this.phone || s.sectionId === this.first;
+  }
+
+  protected openFields(s: YearReportChapter): number {
+    return s.fields.filter(isOpen).length;
+  }
+
+  protected idOf(f: YearReportField): string {
+    return `yr-${f.key?.blockId ?? ''}`;
+  }
+
+  /** Goes to the first text the coach should check. */
+  protected toCheck(): void {
+    const key = this.report()?.form?.first;
+    const f = this.report()
+      ?.sections.flatMap((s) => s.fields)
+      .find((x) => sameKey(x.key, key));
+    if (!f) return;
+    const at = this.host.querySelector<HTMLElement>(`#${this.idOf(f)}`);
+    const section = at?.closest('details');
+    if (section) section.open = true;
+    at?.scrollIntoView({ block: 'center' });
+    at?.focus({ preventScroll: true });
+  }
+
+  protected async setForm(event: Event): Promise<void> {
+    this.error.set('');
+    const on = checked(event);
+    try {
+      await this.held.act((r) => this.api.setFirstNameForm(r.studentId, on));
+    } catch (error) {
+      console.warn('the form was not saved', error);
+      this.error.set(this.i18n.t('learning.failed.save'));
+      untick(event, this.report()?.form?.firstName === true);
+    }
+  }
+
+  protected async seen(): Promise<void> {
+    try {
+      await this.held.act((r) => this.api.seeFacts(r.studentId, r.academicYearId));
+    } catch (error) {
+      console.warn('the note stays', error);
+    }
+  }
+}

@@ -15,7 +15,10 @@ export class Autosave {
   private saving = false;
   private again = false;
   private dirty = false;
+  /** What the running save carries was given up. */
+  private dropped = false;
   private changes = 0;
+  private current: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly save: () => Promise<void>,
@@ -50,16 +53,35 @@ export class Autosave {
     void this.flush();
   }
 
+  /** Resolves when no save is running; whether everything is saved then says `pending`. */
+  idle(): Promise<void> {
+    return this.current;
+  }
+
+  /** Forgets what is typed and not saved, also when the save that is running fails. */
+  drop(): void {
+    this.dirty = false;
+    this.again = false;
+    this.dropped = this.saving;
+    if (!this.saving) this.state.set('idle');
+  }
+
   /** Saves what is on the screen; while a save runs, a change only asks for one more with the latest state. */
-  async flush(): Promise<void> {
+  flush(): Promise<void> {
     if (this.saving) {
       this.again = true;
-      return;
+      return this.current;
     }
+    this.current = this.run();
+    return this.current;
+  }
+
+  private async run(): Promise<void> {
     this.saving = true;
     try {
       do {
         this.again = false;
+        this.dropped = false;
         this.state.set('saving');
         try {
           await this.save();
@@ -67,6 +89,10 @@ export class Autosave {
           if (!this.again) this.dirty = false;
           this.state.set('saved');
         } catch (e) {
+          if (this.dropped) {
+            this.state.set('idle');
+            continue;
+          }
           console.warn('the field did not save', e);
           this.state.set('failed');
           this.again = false;

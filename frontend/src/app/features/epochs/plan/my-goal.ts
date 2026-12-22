@@ -4,7 +4,7 @@ import { MyGoal } from '../../../../gen/schulkern/epochs/v1/completions';
 import { I18n } from '../../../core/i18n/i18n';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
-import { Autosave } from './autosave';
+import { Autosave } from '../../../core/drafts/autosave';
 import { PlanNotesApi } from './plan-notes.api';
 
 /** The longest goal. */

@@ -39,10 +39,11 @@ var (
 	}
 	StaffColumns = []string{"external_id", "first_name", "last_name", "email", "roles", "class"}
 
-	// StudentOptionalColumns are the optional columns of students.csv of slice 1A.10: the statistics
-	// and each guardian's phone numbers and address. They fill only what is empty: the school's
+	// StudentOptionalColumns are the optional columns of students.csv: the statistics (slice 1A.10), what a text about the child
+	// needs (REQ-CUST-GOV-046) and each guardian's phone numbers and address. They fill only what is empty: the school's
 	// values win, so a sync never changes what the office entered.
-	StudentOptionalColumns = append([]string{"sex", "nationality", "first_language", "curriculum_status", "ahv_number"},
+	StudentOptionalColumns = append([]string{"sex", "nationality", "first_language", "curriculum_status", "ahv_number",
+		people.FieldReportFirstName, people.FieldEnteredOn},
 		append(guardianContactColumns("guardian1"), guardianContactColumns("guardian2")...)...)
 
 	studentOptional = optionalSet(append([]string{"student_email"}, StudentOptionalColumns...))
@@ -430,6 +431,8 @@ type studentIn struct {
 	guardians  []guardianIn
 	// stats are the optional statistics columns (slice 1A.10), checked.
 	stats people.Statistics
+	// facts are the optional columns of a text about the child (slice 6B.2), checked.
+	facts people.ReportFacts
 }
 
 // admin reports whether the school admin runs the sync: only she adds staff and links guardians
@@ -599,6 +602,7 @@ func (r *rosterRun) studentRow(row record, ids map[string]bool) (studentIn, bool
 	}
 	in.values["email"], _ = r.checkEmail(f, row.line, "student_email", in.externalID, row.get("student_email"))
 	in.stats = r.statistics(row, in.externalID)
+	in.facts = r.reportFacts(row, in.externalID)
 	for _, slot := range []string{"guardian1", "guardian2"} {
 		g := guardianIn{slot: slot, first: row.get(slot + "_first_name"), last: row.get(slot + "_last_name"),
 			firstCol: slot + "_first_name", emailCol: slot + "_email"}
@@ -954,6 +958,27 @@ func (r *rosterRun) statistics(row record, ext string) people.Statistics {
 	return out
 }
 
+// reportFacts checks the optional columns of a text about the child: "1" ticks *Vorname statt sie/er*, the day she came is YYYY-MM-DD. A
+// bad value is a problem of its field and is left out.
+func (r *rosterRun) reportFacts(row record, ext string) people.ReportFacts {
+	var out people.ReportFacts
+	switch v := row.get(people.FieldReportFirstName); v {
+	case "", "0":
+	case "1":
+		out.FirstName = true
+	default:
+		r.fieldProblem(FileStudents, row.line, people.FieldReportFirstName, "value_invalid", ext)
+	}
+	if v := row.get(people.FieldEnteredOn); v != "" {
+		if people.CheckEntry(v, r.snap.today) != nil {
+			r.fieldProblem(FileStudents, row.line, people.FieldEnteredOn, "date_invalid", ext)
+		} else {
+			out.EnteredOn = v
+		}
+	}
+	return out
+}
+
 // guardianContact checks a guardian's optional contact columns; a bad number or an incomplete
 // address is a problem of its field (recorded) and is left out, the row still applies.
 func (r *rosterRun) guardianContact(row record, slot, ext string) people.Contact {
@@ -998,7 +1023,13 @@ func (r *rosterRun) fill(in studentIn, st *student, report bool) error {
 		if err != nil {
 			return err
 		}
-		values := map[string]string{"sex": in.stats.Sex, "nationality": in.stats.Nationality, "first_language": in.stats.FirstLanguage,
+		more, err := people.FillReportFacts(r.ctx, r.tx, st.id, in.facts, r.write)
+		if err != nil {
+			return err
+		}
+		fields = append(fields, more...)
+		// The tick is listed like the AHV number: that it changes, not to what.
+		values := map[string]string{people.FieldEnteredOn: in.facts.EnteredOn, "sex": in.stats.Sex, "nationality": in.stats.Nationality, "first_language": in.stats.FirstLanguage,
 			"curriculum_status": in.stats.CurriculumStatus}
 		for _, f := range fields {
 			if report {

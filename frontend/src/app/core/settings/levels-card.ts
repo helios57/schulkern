@@ -275,6 +275,8 @@ export class LevelsCard {
   private refusal(error: unknown): Refusal {
     const fallback: Refusal = { key: 'settings.error.save' };
     if (!(error instanceof GrpcError) || error.code !== GrpcStatus.INVALID_ARGUMENT) return fallback;
+    if (error.message.startsWith('level_used:'))
+      return { key: 'settings.levels.error.used', params: { name: error.message.slice('level_used:'.length) } };
     const inUse = levelInUse(error.message);
     if (inUse) {
       if (inUse.grids === 0) {

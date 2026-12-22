@@ -42,6 +42,19 @@ const SETTINGS_SECTIONS: Readonly<Record<string, I18nKey>> = {
   comm: 'people.audit.settings.comm',
 };
 
+/** The parts of a template of the year report as the audit trail names them (slice 6B.2). */
+const YEAR_REPORT_PARTS: Readonly<Record<string, I18nKey>> = {
+  created: 'people.audit.yearReport.created',
+  title: 'people.audit.yearReport.title',
+  guide: 'people.audit.yearReport.guide',
+  enclosure: 'people.audit.yearReport.enclosure',
+  section: 'people.audit.yearReport.section',
+  block: 'people.audit.yearReport.block',
+  sentence: 'people.audit.yearReport.sentence',
+  order: 'people.audit.yearReport.order',
+  team: 'people.audit.yearReport.team',
+};
+
 /** The lists of the settings (slice 1B.2): an entry added, renamed or removed. */
 const LIST_ENTRIES: Readonly<Record<string, { added: I18nKey; renamed: I18nKey; removed: I18nKey }>> = {
   room: {
@@ -614,7 +627,9 @@ export class AuditText {
   /** A field's value as the trail shows it: a date as dd.MM.yyyy, nothing as "keine". */
   shown(field: string, text: string): string {
     if (!text) return this.i18n.t('people.none');
-    return field === 'birth_date' ? text.split('-').reverse().join('.') : text;
+    // The trail says of the tick only that it changed (REQ-CUST-GOV-046).
+    if (field === 'report_first_name') return this.i18n.t('people.stats.ahvChanged');
+    return field === 'birth_date' || field === 'entered_on' ? text.split('-').reverse().join('.') : text;
   }
 
   named(name: string): string {
@@ -653,6 +668,18 @@ export class AuditText {
     // Wish 356: whether students and guardians see the timetable of all offerings.
     if (entry.field === 'epoch_timetable_families')
       return this.i18n.t(entry.after === 'true' ? 'people.audit.timetable.on' : 'people.audit.timetable.off');
+    // Slice 6B.2: a part of a template of the year report ("year_report:<part>:<level · site>"), the school's own words before and after.
+    const report = /^year_report:([a-z]+):(.*)$/.exec(entry.field);
+    if (report) {
+      const part = YEAR_REPORT_PARTS[report[1] ?? ''];
+      const shown = (text: string) => text || this.i18n.t('people.none');
+      return this.i18n.t('people.audit.yearReport', {
+        scope: report[2] || this.i18n.t('people.audit.yearReport.all'),
+        part: part ? this.i18n.t(part) : (report[1] ?? ''),
+        before: shown(entry.before),
+        after: shown(entry.after),
+      });
+    }
     // Milestone 5B: the rules for half-days (feature schedules).
     if (entry.field === 'half_days') {
       return this.i18n.t('people.audit.halfDays', {

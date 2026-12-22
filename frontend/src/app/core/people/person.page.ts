@@ -204,6 +204,8 @@ export class PersonPage {
     ];
   }
 
+  protected readonly numericDate = numericDate;
+
   /** The household's address in one line (the country when it is not Switzerland). */
   protected addressText(a: Address | undefined): string {
     return addressLine(a, (code) => countryName(code, this.i18n.locale()));

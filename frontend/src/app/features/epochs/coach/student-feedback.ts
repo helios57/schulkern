@@ -18,7 +18,7 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { EvaluationApi } from '../evaluation/evaluation.api';
 import { MAX_SUMMARY, summaryBy } from '../evaluation/year-summary';
-import { isStale } from '../teacher/draft-field';
+import { isStale } from '../../../core/drafts/draft-field';
 import { Typing } from '../teacher/typing';
 
 /**

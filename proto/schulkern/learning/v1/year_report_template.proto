@@ -1,0 +1,611 @@
+// The templates of the year report (*Jahresbericht*) of the feature learning (milestone 6B; REQ-CUST-ACAD-069, -070, -073, -076;
+// YEAR-REPORT §1, §2, §8). Nothing about a level, a site or a grade is in the code: a template is for a level or all levels and a site or
+// all sites of one school year. No text of a report is in an event or a notice.
+//
+// Commands answer IDs and versions only, never a text, because a repeated command gets its first answer from the store of commands.
+syntax = "proto3";
+
+package schulkern.learning.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/common/v1/types.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1;learningv1";
+
+// Authorization (PROFILES §3): "Year report: templates, sentence lists, text suggestions, people, reading pairs, timeline, guide", the
+// school admin alone; everyone else gets PERMISSION_DENIED. Each change is one audit row and tells nobody; open reports follow live.
+//
+// Texts with placeholders are checked before anything is saved. INVALID_ARGUMENT then says "text:" and what is wrong:
+// "unknown:{found}:{nearest}", "third_form:{found}", "brace" (a brace that is not closed), "empty" or "too_long".
+//
+// A part that somebody else changed since it was read is refused: ABORTED "stale". A template of a school year that is over is
+// read-only: FAILED_PRECONDITION "past_year". An unknown ID answers NOT_FOUND "template", "section", "block", "sentence" or "part", an ID
+// that is no UUID INVALID_ARGUMENT with the name of the field.
+service YearReportTemplateService {
+  // Lists the templates of the current school year and those of earlier years, with the levels,
+  // sites and languages a new one can be for. PERMISSION_DENIED for everyone but the school admin.
+  rpc ListYearReportTemplates(ListYearReportTemplatesRequest) returns (ListYearReportTemplatesResponse);
+  // Reads one template with its sections, blocks and sentences, each with an example of a made-up child. NOT_FOUND
+  // "template".
+  rpc GetYearReportTemplate(GetYearReportTemplateRequest) returns (GetYearReportTemplateResponse);
+  // Makes a template from a starting template in the language chosen. INVALID_ARGUMENT "level_id", "site_id", "language" (one the school
+  // does not offer) or "start"; ALREADY_EXISTS "template" when the school year has one for this level and site.
+  rpc CreateYearReportTemplate(CreateYearReportTemplateRequest) returns (CreateYearReportTemplateResponse);
+  // Saves the title, the guide or whether the overview of the modules is enclosed; what is absent stays. INVALID_ARGUMENT "title" (1 to 60
+  // characters) or "guide" (at most 4000).
+  rpc SaveYearReportTemplate(SaveYearReportTemplateRequest) returns (SaveYearReportTemplateResponse);
+  // Adds a section at the end or renames one. INVALID_ARGUMENT "title" (at most 120 characters).
+  rpc SaveYearReportSection(SaveYearReportSectionRequest) returns (SaveYearReportSectionResponse);
+  // Adds a block at the end of its section or changes one; what is absent stays. INVALID_ARGUMENT "name" (1 to 80 characters), "heading"
+  // (at most 120), "kind", "begins_with", "max_length" (100 to 4000), "responsible", "people" (somebody who is neither a teacher nor
+  // care staff) or a text as above.
+  rpc SaveYearReportBlock(SaveYearReportBlockRequest) returns (SaveYearReportBlockResponse);
+  // Moves a section, a block or a sentence one place up or down; at the end of its list it stays. ABORTED "stale" when somebody
+  // else changed the order since it was read.
+  rpc MoveYearReportPart(MoveYearReportPartRequest) returns (MoveYearReportPartResponse);
+  // Deletes a template that no report uses, also one of an earlier year. FAILED_PRECONDITION "reports:<how many>" while reports use it.
+  rpc DeleteYearReportTemplate(DeleteYearReportTemplateRequest) returns (DeleteYearReportTemplateResponse);
+  // Takes a block or a sentence out, or a section without blocks: it is archived, its texts in the reports are kept and come back with
+  // it, and a chosen sentence stays where it was chosen. FAILED_PRECONDITION "section_not_empty".
+  rpc ArchiveYearReportPart(ArchiveYearReportPartRequest) returns (ArchiveYearReportPartResponse);
+  // Brings an archived section, block or sentence back with its texts, at the end of its list. ALREADY_EXISTS "sentence" when the list has it
+  // again; FAILED_PRECONDITION "section_archived" for a block whose section has to come back first, "too_many" when the list is full.
+  rpc RestoreYearReportPart(RestoreYearReportPartRequest) returns (RestoreYearReportPartResponse);
+  // Says for each line of a pasted list what adding it would do; saves nothing. NOT_FOUND "block".
+  rpc CheckYearReportSentences(CheckYearReportSentencesRequest) returns (CheckYearReportSentencesResponse);
+  // Adds the lines of a pasted list that are new. INVALID_ARGUMENT "lines" while a line has a problem, "too_many" for more than 60
+  // sentences in the list: then nothing is saved.
+  rpc AddYearReportSentences(AddYearReportSentencesRequest) returns (AddYearReportSentencesResponse);
+  // Changes one sentence. INVALID_ARGUMENT for its text as above (at most 600 characters); ALREADY_EXISTS "sentence" when the list has it.
+  rpc SaveYearReportSentence(SaveYearReportSentenceRequest) returns (SaveYearReportSentenceResponse);
+  // Reads who can write in the reports of a template: the teachers and care staff, and whom *Vorschlag übernehmen* adds to its team.
+  // NOT_FOUND "template".
+  rpc GetYearReportPeople(GetYearReportPeopleRequest) returns (GetYearReportPeopleResponse);
+  // Saves the team, the people who may write in every report of the template. INVALID_ARGUMENT "people" for somebody who is neither a
+  // teacher nor care staff.
+  rpc SaveYearReportTeam(SaveYearReportTeamRequest) returns (SaveYearReportTeamResponse);
+}
+
+// The kind of a block.
+enum YearReportBlockKind {
+  // Never sent.
+  YEAR_REPORT_BLOCK_KIND_UNSPECIFIED = 0;
+  // *Satz aus einer Liste*: one sentence of the list, then free to edit.
+  YEAR_REPORT_BLOCK_KIND_SENTENCE = 1;
+  // *Standardtext*: the text of the school, editable for one child.
+  YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT = 2;
+  // *Freies Textfeld*: what the responsible person writes.
+  YEAR_REPORT_BLOCK_KIND_FREE_TEXT = 3;
+}
+
+// How a sentence of a list begins.
+enum YearReportBegin {
+  // Never sent.
+  YEAR_REPORT_BEGIN_UNSPECIFIED = 0;
+  // With the first name.
+  YEAR_REPORT_BEGIN_FIRST_NAME = 1;
+  // With the pronoun, or the first name where it stands for the pronoun.
+  YEAR_REPORT_BEGIN_PRONOUN = 2;
+  // With its own first word.
+  YEAR_REPORT_BEGIN_NOTHING = 3;
+}
+
+// Who is responsible for a block.
+enum YearReportResponsible {
+  // Nobody: a standard text.
+  YEAR_REPORT_RESPONSIBLE_UNSPECIFIED = 0;
+  // The child's coach.
+  YEAR_REPORT_RESPONSIBLE_COACH = 1;
+  // The class teacher.
+  YEAR_REPORT_RESPONSIBLE_CLASS_TEACHER = 2;
+  // The people the block names.
+  YEAR_REPORT_RESPONSIBLE_PEOPLE = 3;
+}
+
+// A starting template: neutral texts in four languages that the school changes.
+enum YearReportStart {
+  // Not valid on input.
+  YEAR_REPORT_START_UNSPECIFIED = 0;
+  // *Mit Satzlisten*: sentences to choose, standard texts and free texts.
+  YEAR_REPORT_START_SENTENCES = 1;
+  // *Nach Fächern*: an introduction, the year at a glance and the subjects.
+  YEAR_REPORT_START_SUBJECTS = 2;
+}
+
+// A kind of part of a template.
+enum YearReportPart {
+  // Not valid on input.
+  YEAR_REPORT_PART_UNSPECIFIED = 0;
+  // A section.
+  YEAR_REPORT_PART_SECTION = 1;
+  // A block.
+  YEAR_REPORT_PART_BLOCK = 2;
+  // A sentence of a list.
+  YEAR_REPORT_PART_SENTENCE = 3;
+}
+
+// A person as the pages name her.
+message YearReportPerson {
+  // UUID of the account.
+  string user_id = 1;
+  // First and last name.
+  string name = 2;
+  // She is a teacher.
+  bool teacher = 3;
+  // She is care staff.
+  bool care = 4;
+  // She has an active account with one of the two roles; without one she writes nothing.
+  bool active = 5;
+}
+
+// A choice of a list: a level, a site or a class.
+message YearReportOption {
+  // Its UUID.
+  string id = 1;
+  // Its name.
+  string name = 2;
+}
+
+// A template in the list.
+message YearReportTemplateRow {
+  // UUID of the template.
+  string template_id = 1;
+  // The name of its school year, such as "2026/27".
+  string year_name = 2;
+  // The name of its level; empty for all levels.
+  string level_name = 3;
+  // The name of its site; empty for all sites.
+  string site_name = 4;
+  // The title of the report, such as "Jahresbericht".
+  string title = 5;
+  // The language of the reports.
+  string language = 6;
+  // How many sections it has.
+  int32 sections = 7;
+  // How many children have it now.
+  int32 students = 8;
+  // Its school year is over: it can be read and taken over, not changed.
+  bool past = 9;
+}
+
+// Asks for the templates; carries no fields.
+message ListYearReportTemplatesRequest {}
+
+// The templates and what a new one can be for.
+message ListYearReportTemplatesResponse {
+  // The name of the school year a new template is for.
+  string year_name = 1;
+  // The templates, those of the current school year first, then by level and site.
+  repeated YearReportTemplateRow templates = 2;
+  // The levels of the school in the order of the grades.
+  repeated YearReportOption levels = 3;
+  // The sites of the school.
+  repeated YearReportOption sites = 4;
+  // The languages the school offers, its default first.
+  repeated string languages = 5;
+  // The starting templates that exist.
+  repeated YearReportStart starts = 6;
+}
+
+// A sentence of a list.
+message YearReportSentence {
+  // UUID of the sentence.
+  string sentence_id = 1;
+  // The text with its placeholders, without the beginning.
+  string text = 2;
+  // The whole sentence for a made-up child.
+  string example = 3;
+  // The same for a boy, and with the first name instead of the pronoun; a text that is the same for all has none.
+  repeated string other_examples = 7;
+  // It was taken out of the list; it stays where it was chosen.
+  bool archived = 4;
+  // Counts its changes.
+  int64 row_version = 5;
+  // Who changed it last; empty when the account no longer exists.
+  string updated_by_name = 6;
+}
+
+// A block of a section.
+message YearReportBlock {
+  // UUID of the block.
+  string block_id = 1;
+  // Its kind.
+  YearReportBlockKind kind = 2;
+  // What the school calls it; on the pages, not in the report.
+  string name = 3;
+  // Its heading in the report; empty for none.
+  string heading = 4;
+  // SENTENCE: how each sentence begins.
+  YearReportBegin begins_with = 5;
+  // STANDARD_TEXT: the text with its placeholders.
+  string text = 6;
+  // STANDARD_TEXT: the text for a made-up child.
+  string example = 7;
+  // The same for a boy, and with the first name instead of the pronoun; a text that is the same for all has none.
+  repeated string other_examples = 18;
+  // STANDARD_TEXT: a copy of last year that nobody confirmed; it is in no report.
+  bool check_text = 8;
+  // FREE_TEXT: the most characters.
+  int32 max_length = 9;
+  // FREE_TEXT: it may stay empty.
+  bool optional = 10;
+  // Who is responsible.
+  YearReportResponsible responsible = 11;
+  // The people of PEOPLE.
+  repeated YearReportPerson people = 12;
+  // The sentences in their order, the archived ones last.
+  repeated YearReportSentence sentences = 13;
+  // It was taken out of the template; its texts in the reports are kept.
+  bool archived = 14;
+  // In how many reports that are not finished it holds a text.
+  int32 reports_with_text = 15;
+  // Counts its changes, those of its people too.
+  int64 row_version = 16;
+  // Who changed it last; empty when the account no longer exists.
+  string updated_by_name = 17;
+}
+
+// A section of a template.
+message YearReportSection {
+  // UUID of the section.
+  string section_id = 1;
+  // Its title in the report; empty for none.
+  string title = 2;
+  // Its blocks in their order, the archived ones last.
+  repeated YearReportBlock blocks = 3;
+  // Counts the changes of its title.
+  int64 row_version = 4;
+  // Who changed its title last; empty when the account no longer exists.
+  string updated_by_name = 5;
+  // It was taken out; its blocks come back with it.
+  bool archived = 6;
+}
+
+// A template with everything in it.
+message YearReportTemplate {
+  // UUID of the template.
+  string template_id = 1;
+  // UUID of its school year.
+  string academic_year_id = 2;
+  // The name of its school year.
+  string year_name = 3;
+  // The name of its level; empty for all levels.
+  string level_name = 4;
+  // The name of its site; empty for all sites.
+  string site_name = 5;
+  // The title of the report.
+  string title = 6;
+  // The language of the reports.
+  string language = 7;
+  // The guide for the people who write.
+  string guide = 8;
+  // The overview of the modules is enclosed.
+  bool encloses_overview = 9;
+  // The first day writers see the reports.
+  schulkern.common.v1.LocalDate opens_on = 10;
+  // The sections in their order.
+  repeated YearReportSection sections = 11;
+  // The teachers of the team may write in every report.
+  bool team_teachers = 12;
+  // The care staff of the team may write in every report.
+  bool team_care = 13;
+  // The people of the team.
+  repeated YearReportPerson team = 14;
+  // Its school year is over.
+  bool past = 15;
+  // The placeholders of its language, as they are typed ("{Vorname}").
+  repeated string placeholders = 16;
+  // An example of a word with three forms in its language ("{ihre/seine/die}").
+  string three_forms = 17;
+  // Counts the changes of the title, the guide, the enclosure and the team.
+  int64 row_version = 18;
+  // Counts the changes of the order of its parts.
+  int64 order_version = 19;
+  // Who changed the title, the guide, the enclosure or the team last; empty when the account no longer exists.
+  string updated_by_name = 20;
+  // The line of the school year at the head of every report, in its language: "Schuljahr 2026/27".
+  string year_line = 21;
+  // The title of the report of the made-up child of the examples: "Jahresbericht Mia Muster".
+  string example_title = 22;
+  // How many reports were begun with it; it can be deleted while there are none.
+  int32 reports = 24;
+}
+
+// Asks for one template.
+message GetYearReportTemplateRequest {
+  // UUID of the template.
+  string template_id = 1;
+}
+
+// One template.
+message GetYearReportTemplateResponse {
+  // The template.
+  YearReportTemplate template = 1;
+}
+
+// Makes a template of the current school year.
+message CreateYearReportTemplateRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the level; empty for all levels.
+  string level_id = 2;
+  // UUID of the site; empty for all sites.
+  string site_id = 3;
+  // What it starts from.
+  YearReportStart start = 4;
+  // The language of its texts and reports.
+  string language = 5;
+}
+
+// The new template.
+message CreateYearReportTemplateResponse {
+  // UUID of the template.
+  string template_id = 1;
+}
+
+// Saves parts of a template that belong to the whole report.
+message SaveYearReportTemplateRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the template.
+  string template_id = 2;
+  // The version the caller read.
+  int64 row_version = 3;
+  // The title of the report.
+  optional string title = 4;
+  // The guide.
+  optional string guide = 5;
+  // Whether the overview of the modules is enclosed.
+  optional bool encloses_overview = 6;
+}
+
+// What was saved.
+message SaveYearReportTemplateResponse {
+  // The version after the save.
+  int64 row_version = 1;
+  // When it was saved.
+  google.protobuf.Timestamp saved_at = 2;
+}
+
+// Adds or renames a section.
+message SaveYearReportSectionRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the template.
+  string template_id = 2;
+  // UUID of the section; empty for a new one.
+  string section_id = 3;
+  // Its title; empty for a section without one.
+  string title = 4;
+  // The version the caller read; 0 for a new one.
+  int64 row_version = 5;
+}
+
+// The section that was saved.
+message SaveYearReportSectionResponse {
+  // UUID of the section.
+  string section_id = 1;
+  // The version after the save.
+  int64 row_version = 2;
+  // When it was saved.
+  google.protobuf.Timestamp saved_at = 3;
+}
+
+// The people of a block.
+message YearReportPeopleList {
+  // UUIDs of their accounts.
+  repeated string user_ids = 1;
+}
+
+// Adds or changes a block; what is absent stays (a new block gets the defaults of its kind).
+message SaveYearReportBlockRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the block; empty for a new one.
+  string block_id = 2;
+  // A new block: the section it goes to.
+  string section_id = 3;
+  // A new block: its kind.
+  YearReportBlockKind kind = 4;
+  // The version the caller read; 0 for a new one.
+  int64 row_version = 5;
+  // What the school calls it.
+  optional string name = 6;
+  // Its heading in the report.
+  optional string heading = 7;
+  // SENTENCE: how each sentence begins.
+  optional YearReportBegin begins_with = 8;
+  // STANDARD_TEXT: the text; saving it confirms a copy of last year.
+  optional string text = 9;
+  // FREE_TEXT: the most characters. Longer saved texts stay.
+  optional int32 max_length = 10;
+  // FREE_TEXT: it may stay empty.
+  optional bool may_be_empty = 11;
+  // SENTENCE and FREE_TEXT: who is responsible.
+  optional YearReportResponsible responsible = 12;
+  // The people of PEOPLE.
+  YearReportPeopleList people = 13;
+}
+
+// The block that was saved.
+message SaveYearReportBlockResponse {
+  // UUID of the block.
+  string block_id = 1;
+  // The version after the save.
+  int64 row_version = 2;
+  // When it was saved.
+  google.protobuf.Timestamp saved_at = 3;
+}
+
+// Moves a part one place.
+message MoveYearReportPartRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the template.
+  string template_id = 2;
+  // The kind of the part.
+  YearReportPart part = 3;
+  // UUID of the part.
+  string id = 4;
+  // Up; else down.
+  bool up = 5;
+  // The version of the order the caller read.
+  int64 order_version = 6;
+}
+
+// The order after the move.
+message MoveYearReportPartResponse {
+  // Counts the changes of the order.
+  int64 order_version = 1;
+}
+
+// Takes a part out of the template.
+message ArchiveYearReportPartRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the template.
+  string template_id = 2;
+  // The kind of the part.
+  YearReportPart part = 3;
+  // UUID of the part.
+  string id = 4;
+}
+
+// Empty answer: the part is archived.
+message ArchiveYearReportPartResponse {}
+
+// Brings an archived part back.
+message RestoreYearReportPartRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the template.
+  string template_id = 2;
+  // The kind of the part.
+  YearReportPart part = 3;
+  // UUID of the part.
+  string id = 4;
+}
+
+// Empty answer: the part is back.
+message RestoreYearReportPartResponse {}
+
+// Asks what a pasted list would do.
+message CheckYearReportSentencesRequest {
+  // UUID of the block of the list.
+  string block_id = 1;
+  // The pasted text, one sentence per line.
+  string lines = 2;
+}
+
+// What adding one line would do. Empty lines are left out.
+message YearReportLine {
+  // The sentence as it would be saved, without a leading dash, bullet or number.
+  string text = 1;
+  // The list has it already; it is skipped.
+  bool known = 2;
+  // What is wrong, as the refusals of the service say it, such as "unknown:{Vornahme}:{Vorname}"; empty when nothing is.
+  string problem = 3;
+  // The whole sentence for a made-up child; empty while it has a problem.
+  string example = 4;
+  // The same for a boy, and with the first name instead of the pronoun; a text that is the same for all has none.
+  repeated string other_examples = 5;
+}
+
+// The lines of a pasted list.
+message CheckYearReportSentencesResponse {
+  // The lines in their order.
+  repeated YearReportLine lines = 1;
+  // The list would hold more than 60 sentences.
+  bool too_many = 2;
+}
+
+// Adds a pasted list.
+message AddYearReportSentencesRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the block of the list.
+  string block_id = 2;
+  // The pasted text, one sentence per line.
+  string lines = 3;
+}
+
+// How many sentences were added.
+message AddYearReportSentencesResponse {
+  // The number of new sentences.
+  int32 added = 1;
+}
+
+// Changes one sentence.
+message SaveYearReportSentenceRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the sentence.
+  string sentence_id = 2;
+  // Its text with its placeholders, without the beginning.
+  string text = 3;
+  // The version the caller read.
+  int64 row_version = 4;
+}
+
+// The sentence that was saved.
+message SaveYearReportSentenceResponse {
+  // The version after the save.
+  int64 row_version = 1;
+  // When it was saved.
+  google.protobuf.Timestamp saved_at = 2;
+}
+
+// Asks who can write in the reports of a template.
+message GetYearReportPeopleRequest {
+  // UUID of the template.
+  string template_id = 1;
+}
+
+// Who can write in the reports of a template.
+message GetYearReportPeopleResponse {
+  // Every active teacher and member of the care staff, by last name.
+  repeated YearReportPerson people = 1;
+  // *Vorschlag übernehmen*: the accounts of the class teachers and coaches of its children.
+  repeated string proposed_user_ids = 2;
+}
+
+// Saves the team of a template.
+message SaveYearReportTeamRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the template.
+  string template_id = 2;
+  // The version of the template the caller read.
+  int64 row_version = 3;
+  // The teachers of the team may write in every report.
+  bool teachers = 4;
+  // The care staff of the team may write in every report.
+  bool care = 5;
+  // UUIDs of the accounts of the team.
+  repeated string user_ids = 6;
+}
+
+// The saved team.
+message SaveYearReportTeamResponse {
+  // The version of the template after the save.
+  int64 row_version = 1;
+  // When it was saved.
+  google.protobuf.Timestamp saved_at = 2;
+}
+
+// The live event of a template that changed; the pages load again.
+message YearReportTemplateChanged {
+  // UUID of the template.
+  string template_id = 1;
+}
+
+// Deletes a template.
+message DeleteYearReportTemplateRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the template.
+  string template_id = 2;
+}
+
+// Empty answer: the template is gone.
+message DeleteYearReportTemplateResponse {}

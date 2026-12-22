@@ -11,7 +11,7 @@ import {
   OfferingFeedback,
   YearSummary,
 } from '../../../../gen/schulkern/epochs/v1/evaluation';
-import { SavedText } from '../teacher/draft-field';
+import { SavedText } from '../../../core/drafts/draft-field';
 import { injectConnects } from '../../../core/rpc/connects';
 import { EventStream } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';

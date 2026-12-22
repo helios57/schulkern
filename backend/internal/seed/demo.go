@@ -323,6 +323,13 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if err := writeDemoYear(ctx, tx, now, accounts); err != nil {
 			return fmt.Errorf("school year: %w", err)
 		}
+		if err := writeDemoReports(ctx, tx, now, accounts); err != nil {
+			return fmt.Errorf("year reports: %w", err)
+		}
+		// The trail was emptied above, so every row now is the seed's own.
+		if _, err := tx.Exec(ctx, `TRUNCATE admin_audit_log`); err != nil {
+			return err
+		}
 		// The epochs are new ones: the reminders of open completions and the notice after each (slice 2F.10). The backfill of the
 		// feature ran once, for the epochs before the reset.
 		if err := catalog.ScheduleCompletionJobs(ctx, tx, now, ""); err != nil {

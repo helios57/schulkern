@@ -330,6 +330,8 @@ type Person struct {
 	// in AHVSealed until the service opens it.
 	Statistics Statistics
 	AHVSealed  []byte
+	// ReportFacts are what the texts about a student need (slice 6B.2); only the office and her coach may read the tick.
+	ReportFacts ReportFacts
 	// Contact is a guardian's household address and phone numbers (slice 1A.10).
 	Contact Contact
 }
@@ -441,6 +443,9 @@ func getStudent(ctx context.Context, db Querier, today time.Time, id string) (Pe
 	}
 	p.Statistics, p.AHVSealed, err = storedStatistics(ctx, db, id, false)
 	if err != nil {
+		return Person{}, err
+	}
+	if p.ReportFacts, err = storedReportFacts(ctx, db, id, false); err != nil {
 		return Person{}, err
 	}
 	return p, nil

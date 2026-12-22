@@ -19,6 +19,7 @@ import (
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
@@ -381,6 +382,29 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.schedules.v1.ScheduleService/WithdrawScheduleChange": guardians,
 	"/schulkern.schedules.v1.ScheduleService/GetScheduleSettings":    schoolAdmin,
 	"/schulkern.schedules.v1.ScheduleService/SaveScheduleSettings":   schoolAdmin,
+	// The year report (slice 6B.2): the templates are the school admin's (UP-04, UP-07 and UP-12 are denied); a draft is written by teachers and
+	// care staff of its team, the coach and whoever is responsible for a field (the service decides); the secretary only lists. The tick
+	// *Vorname statt sie/er* is the coach's and the office's.
+	"/schulkern.learning.v1.YearReportTemplateService/ListYearReportTemplates":  schoolAdmin,
+	"/schulkern.learning.v1.YearReportTemplateService/GetYearReportTemplate":    schoolAdmin,
+	"/schulkern.learning.v1.YearReportTemplateService/CreateYearReportTemplate": schoolAdmin,
+	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTemplate":   schoolAdmin,
+	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportSection":    schoolAdmin,
+	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportBlock":      schoolAdmin,
+	"/schulkern.learning.v1.YearReportTemplateService/MoveYearReportPart":       schoolAdmin,
+	"/schulkern.learning.v1.YearReportTemplateService/DeleteYearReportTemplate": schoolAdmin,
+	"/schulkern.learning.v1.YearReportTemplateService/ArchiveYearReportPart":    schoolAdmin,
+	"/schulkern.learning.v1.YearReportTemplateService/RestoreYearReportPart":    schoolAdmin,
+	"/schulkern.learning.v1.YearReportTemplateService/CheckYearReportSentences": schoolAdmin,
+	"/schulkern.learning.v1.YearReportTemplateService/AddYearReportSentences":   schoolAdmin,
+	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportSentence":   schoolAdmin,
+	"/schulkern.learning.v1.YearReportTemplateService/GetYearReportPeople":      schoolAdmin,
+	"/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTeam":       schoolAdmin,
+	"/schulkern.learning.v1.YearReportService/ListYearReports":                  yearReportListers,
+	"/schulkern.learning.v1.YearReportService/GetYearReport":                    yearReportWriters,
+	"/schulkern.learning.v1.YearReportService/SaveYearReportField":              yearReportWriters,
+	"/schulkern.learning.v1.YearReportService/SetFirstNameForm":                 personReaders,
+	"/schulkern.learning.v1.YearReportService/SeeYearReportFacts":               yearReportWriters,
 	// The surveys (slice 2H.1): kept by the school admin, answered by the families, read by teachers (own) and the school admin.
 	"/schulkern.epochs.v1.SurveyService/ListSurveys":         schoolAdmin,
 	"/schulkern.epochs.v1.SurveyService/SaveSurvey":          schoolAdmin,
@@ -486,6 +510,18 @@ var consentReaders = map[string]bool{
 var conferenceCancellers = map[string]bool{
 	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
+}
+
+// yearReportListers is the row of the list of the year reports: UP-04 (teacher), UP-07 (care), UP-12 (secretary) and UP-09 (school admin).
+var yearReportListers = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
+}
+
+// yearReportWriters is the row "Year report, a draft": UP-04, UP-07 and UP-09; the secretary (UP-12) and the families are denied.
+var yearReportWriters = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": false, "UP-06": false,
+	"UP-07": true, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
 }
 
 // guardians is the row of what only a guardian does (the service checks custody of the child).

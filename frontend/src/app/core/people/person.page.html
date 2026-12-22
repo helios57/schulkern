@@ -357,6 +357,20 @@
             }
           </dl>
         </section>
+        <section class="sk-card sk-vstack" aria-labelledby="pd-report" data-e2e="people.person.report">
+          <h2 class="sk-h3 sk-m0" id="pd-report">{{ i18n.t('people.report.title') }}</h2>
+          <dl class="sk-kv">
+            <dt>{{ i18n.t('people.report.enteredOn') }}</dt>
+            <dd class="sk-num" data-e2e="people.person.enteredOn">
+              {{ numericDate(p.enteredOn) || i18n.t('people.unknown') }}
+            </dd>
+            <dt>{{ i18n.t('people.report.firstName') }}</dt>
+            <dd data-e2e="people.person.reportFirstName">
+              {{ i18n.t(p.reportFirstName ? 'people.report.yes' : 'people.report.no') }}
+            </dd>
+          </dl>
+          <p class="sk-help sk-m0">{{ i18n.t('people.report.firstNameHelp') }}</p>
+        </section>
       }
 
       @if (guardian()) {

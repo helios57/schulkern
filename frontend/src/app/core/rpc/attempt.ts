@@ -36,7 +36,7 @@ export class Attempt {
 }
 
 /** What a request says, bigints included, as text to compare. */
-const contentOf = (request: object) =>
+export const contentOf = (request: object) =>
   JSON.stringify(request, (_, v: unknown) => (typeof v === 'bigint' ? `${v}n` : v));
 
 /**

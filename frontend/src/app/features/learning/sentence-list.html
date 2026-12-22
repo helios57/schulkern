@@ -1,0 +1,182 @@
+@if (error()) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="yr.sentences.error"><sk-icon name="alert" />{{ error() }}</p>
+}
+@if (adding(); as how) {
+  <section class="sk-vstack" aria-labelledby="yt-t-paste" data-e2e="yr.paste">
+    <h3 class="sk-h3 sk-m0" id="yt-t-paste">
+      {{ i18n.t(how === 'one' ? 'learning.sentence.new' : 'learning.paste.title') }}
+    </h3>
+    <div class="sk-field">
+      <label class="sk-label" for="yt-paste">{{
+        i18n.t(how === 'one' ? 'learning.sentence' : 'learning.paste.label')
+      }}</label>
+      <textarea
+        #area
+        class="sk-input"
+        id="yt-paste"
+        [rows]="how === 'one' ? 3 : 8"
+        aria-describedby="yt-paste-h"
+        [value]="pasted()"
+        (input)="paste(value($event))"
+        data-e2e="yr.paste.text"
+      ></textarea>
+      <span class="sk-help" id="yt-paste-h">{{
+        i18n.t(how === 'one' ? 'learning.sentence.new.help' : 'learning.paste.help')
+      }}</span>
+    </div>
+    <sk-yr-placeholders [template]="template()" (put)="putInPaste($event)" />
+    @if (lines().length > 0) {
+      <section aria-labelledby="yt-t-prev">
+        <h4 class="sk-sm sk-strong sk-m0" id="yt-t-prev">{{ i18n.t('learning.paste.preview') }}</h4>
+        <ul class="sk-yr-lines">
+          @for (l of lines(); track $index) {
+            <li data-e2e="yr.line">
+              <span class="sk-grow sk-min0">
+                <span class="sk-block" data-e2e="yr.line.text">{{ l.text }}</span>
+                @if (l.example && !l.known) {
+                  <span class="sk-xs sk-muted sk-block" data-e2e="yr.line.example">{{ l.example }}</span>
+                  @for (x of l.otherExamples; track $index) {
+                    <span class="sk-xs sk-muted sk-block" data-e2e="yr.line.example.other">{{ x }}</span>
+                  }
+                }
+              </span>
+              @if (l.problem) {
+                <span class="sk-error sk-yr-wide" data-e2e="yr.line.problem"
+                  ><sk-icon name="alert" /><span>{{ problem(l) }}</span></span
+                >
+              } @else if (l.known) {
+                <span skChip data-e2e="yr.line.state">{{ i18n.t('learning.line.known') }}</span>
+              } @else {
+                <span skChip tone="ok" data-e2e="yr.line.state"
+                  ><sk-icon name="plus" />{{ i18n.t('learning.line.new') }}</span
+                >
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    <p class="sk-sm sk-m0" role="status" data-e2e="yr.paste.status">
+      @if (wrong() > 0) {
+        {{ i18n.t(wrong() === 1 ? 'learning.paste.wrong.one' : 'learning.paste.wrong.other', { n: wrong() }) }}
+      } @else if (tooMany()) {
+        {{ i18n.t('learning.paste.tooMany') }}
+      }
+    </p>
+    <div class="sk-actions">
+      <button skButton (click)="stopAdding()" data-e2e="yr.paste.cancel">{{ i18n.t('learning.cancel') }}</button>
+      <button
+        skButton
+        variant="primary"
+        [disabled]="wrong() > 0 || fresh() === 0 || tooMany()"
+        (click)="add()"
+        data-e2e="yr.paste.add"
+      >
+        {{
+          how === 'one'
+            ? i18n.t('learning.save')
+            : i18n.t(fresh() === 1 ? 'learning.paste.add.one' : 'learning.paste.add.other', { n: fresh() })
+        }}
+      </button>
+    </div>
+  </section>
+} @else {
+  <ul class="sk-yr-lines" [attr.aria-label]="i18n.t('learning.sentences')">
+    @for (s of live(); track s.sentenceId) {
+      <li [attr.data-sentence]="s.sentenceId" data-e2e="yr.sentence">
+        @if (editing() === s.sentenceId) {
+          <div class="sk-vstack sk-yr-wide">
+            <sk-yr-text
+              [label]="i18n.t('learning.sentence')"
+              [lines]="3"
+              [max]="max"
+              [manual]="true"
+              [held]="true"
+              [saved]="textOf(s)"
+              [save]="saveSentence"
+              [latest]="latestSentence"
+              e2e="yr.sentence.edit"
+            />
+            <sk-yr-placeholders [template]="template()" (put)="put($event)" />
+            <div class="sk-actions">
+              <button skButton (click)="close()" data-e2e="yr.sentence.close">
+                {{ i18n.t('learning.close') }}
+              </button>
+              <button skButton variant="primary" (click)="submit()" data-e2e="yr.sentence.save">
+                {{ i18n.t('learning.save') }}
+              </button>
+            </div>
+          </div>
+        } @else {
+          <span class="sk-grow sk-min0">
+            <span class="sk-block" data-e2e="yr.sentence.text">{{ s.text }}</span>
+            <span class="sk-xs sk-muted sk-block" data-e2e="yr.sentence.example">{{ s.example }}</span>
+            @for (x of s.otherExamples; track $index) {
+              <span class="sk-xs sk-muted sk-block" data-e2e="yr.sentence.example.other">{{ x }}</span>
+            }
+          </span>
+          <span class="sk-yr-tools">
+            <button
+              skButton
+              variant="ghost"
+              class="sk-btn--icon"
+              [disabled]="$first"
+              [attr.aria-label]="i18n.t('learning.sentence.up', { n: $index + 1 })"
+              (click)="act('up', s)"
+              data-e2e="yr.sentence.up"
+            >
+              <sk-icon name="up" />
+            </button>
+            <button
+              skButton
+              variant="ghost"
+              class="sk-btn--icon"
+              [disabled]="$last"
+              [attr.aria-label]="i18n.t('learning.sentence.down', { n: $index + 1 })"
+              (click)="act('down', s)"
+              data-e2e="yr.sentence.down"
+            >
+              <sk-icon name="down" />
+            </button>
+            <button
+              skButton
+              variant="ghost"
+              class="sk-btn--icon"
+              [attr.aria-label]="i18n.t('learning.sentence.change', { n: $index + 1 })"
+              (click)="edit(s)"
+              data-e2e="yr.sentence.open"
+            >
+              <sk-icon name="edit" />
+            </button>
+            <button
+              skButton
+              variant="ghost"
+              class="sk-btn--icon"
+              [attr.aria-label]="i18n.t('learning.sentence.remove', { n: $index + 1 })"
+              (click)="act('archive', s)"
+              data-e2e="yr.sentence.remove"
+            >
+              <sk-icon name="trash" />
+            </button>
+          </span>
+        }
+      </li>
+    }
+    @for (s of archived(); track s.sentenceId) {
+      <li [attr.data-sentence]="s.sentenceId" data-e2e="yr.sentence.archived">
+        <span class="sk-grow sk-min0 sk-muted">{{ i18n.t('learning.sentence.archived', { text: s.text }) }}</span>
+        <button skButton (click)="act('restore', s)" data-e2e="yr.sentence.restore">
+          {{ i18n.t('learning.restore') }}
+        </button>
+      </li>
+    }
+  </ul>
+  <div class="sk-actions">
+    <button skButton (click)="openAdd('one')" data-e2e="yr.sentences.add">
+      <sk-icon name="plus" />{{ i18n.t('learning.sentence.add') }}
+    </button>
+    <button skButton variant="primary" (click)="openAdd('many')" data-e2e="yr.sentences.paste">
+      <sk-icon name="plus" />{{ i18n.t('learning.paste.open') }}
+    </button>
+  </div>
+}

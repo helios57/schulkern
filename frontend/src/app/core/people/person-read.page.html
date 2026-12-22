@@ -100,6 +100,10 @@
           <dt>{{ i18n.t(row.key) }}</dt>
           <dd [attr.data-e2e]="`people.read.stats.${row.e2e}`">{{ row.value }}</dd>
         }
+        <dt>{{ i18n.t('people.report.enteredOn') }}</dt>
+        <dd class="sk-num" data-e2e="people.read.enteredOn">
+          {{ numericDate(person()?.enteredOn) || i18n.t('people.unknown') }}
+        </dd>
       </dl>
     </section>
   </div>

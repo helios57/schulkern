@@ -21,7 +21,7 @@ import { SessionStore } from '../../../core/rpc/session.store';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
-import { Autosave } from './autosave';
+import { Autosave } from '../../../core/drafts/autosave';
 import { MyGoalField } from './my-goal';
 import { PlanApi } from './plan.api';
 import { PlanNotesApi } from './plan-notes.api';

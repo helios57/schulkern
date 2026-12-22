@@ -1,0 +1,177 @@
+@let f = field();
+<div class="sk-yr-fieldhead">
+  <h3 class="sk-sm sk-strong sk-m0 sk-grow" data-e2e="yr.field.name">{{ f.name }}</h3>
+  @switch (f.state) {
+    @case (state.YEAR_REPORT_FIELD_STATE_OPEN) {
+      <span skChip tone="warn" data-e2e="yr.field.state"
+        ><sk-icon name="alert" />{{ i18n.t('learning.state.open') }}</span
+      >
+    }
+    @case (state.YEAR_REPORT_FIELD_STATE_AUTOMATIC) {
+      <span skChip data-e2e="yr.field.state"><sk-icon name="check" />{{ i18n.t('learning.state.automatic') }}</span>
+    }
+    @case (state.YEAR_REPORT_FIELD_STATE_OMITTED) {
+      <span skChip data-e2e="yr.field.state"><sk-icon name="minus" />{{ i18n.t('learning.state.omitted') }}</span>
+    }
+    @case (state.YEAR_REPORT_FIELD_STATE_EMPTY) {
+      @if (!f.optional) {
+        <span skChip data-e2e="yr.field.state"><sk-icon name="info" />{{ i18n.t('learning.state.empty') }}</span>
+      }
+    }
+    @case (state.YEAR_REPORT_FIELD_STATE_WRITTEN) {
+      @if (f.adapted) {
+        <span skChip tone="primary" data-e2e="yr.field.state"
+          ><sk-icon name="edit" />{{ i18n.t('learning.state.adapted') }}</span
+        >
+      }
+    }
+  }
+</div>
+
+@if (problem(); as e) {
+  <p class="sk-error sk-m0" role="alert" data-e2e="yr.field.error"><sk-icon name="alert" />{{ i18n.t(failed[e]) }}</p>
+}
+
+@if (missing(birth)) {
+  <p class="sk-error sk-m0" data-e2e="yr.field.birth">
+    <sk-icon name="alert" /><span>{{ i18n.t('learning.fact.birth') }}</span>
+  </p>
+}
+@if (missing(entered)) {
+  <p class="sk-error sk-m0" data-e2e="yr.field.entered">
+    <sk-icon name="alert" /><span>{{ i18n.t('learning.fact.entered', { name: report().firstName }) }}</span>
+  </p>
+}
+@if (f.missing.length > 0 && personLink()) {
+  <a skButton class="sk-self-start" [routerLink]="personLink()" data-e2e="yr.field.person">{{
+    i18n.t('learning.fact.person', { name: report().firstName })
+  }}</a>
+}
+
+@if (writing()) {
+  <sk-yr-text
+    [label]="f.name"
+    [hiddenLabel]="true"
+    [lines]="isFree() ? 5 : 4"
+    [max]="f.maxLength"
+    [counted]="true"
+    [saved]="saved()"
+    [save]="save"
+    [latest]="latest"
+    [held]="editing()"
+    (engaged)="engaged.set($event)"
+    e2e="yr.field.text"
+  />
+} @else if (picking()) {
+  @if (f.adapted) {
+    <p class="sk-help sk-m0">{{ i18n.t('learning.field.replaces') }}</p>
+  }
+  <div role="radiogroup" class="sk-vstack sk-vstack--tight" [attr.aria-label]="f.name">
+    @for (c of f.choices; track c.sentenceId) {
+      <button
+        type="button"
+        class="sk-row sk-yr-option"
+        role="radio"
+        [attr.aria-checked]="c.sentenceId === f.sentenceId && !f.adapted"
+        [disabled]="busy()"
+        (click)="choose(c.sentenceId)"
+        data-e2e="yr.choice"
+      >
+        <span>{{ c.text }}</span>
+      </button>
+    }
+  </div>
+} @else if (f.spans.length > 0) {
+  <p class="sk-m0 sk-pre" [attr.lang]="report().language" data-e2e="yr.field.shown">
+    @for (s of f.spans; track $index) {
+      @if (s.filled) {
+        <mark class="sk-yr-filled" data-e2e="yr.field.filled">{{ s.text }}</mark>
+      } @else {
+        <span>{{ s.text }}</span>
+      }
+    }
+  </p>
+}
+
+<div class="sk-yr-acts">
+  @if (omitted()) {
+    <button
+      skButton
+      variant="ghost"
+      class="sk-btn--flush"
+      [disabled]="busy()"
+      [attr.aria-label]="i18n.t('learning.act.of', { act: i18n.t('learning.act.takeBack'), name: f.name })"
+      (click)="omit(false)"
+      data-e2e="yr.field.takeBack"
+    >
+      {{ i18n.t('learning.act.takeBack') }}
+    </button>
+  } @else {
+    @if (isSentence() && f.spans.length > 0) {
+      <button
+        skButton
+        variant="ghost"
+        class="sk-btn--flush"
+        [attr.aria-label]="i18n.t('learning.act.of', { act: i18n.t('learning.act.other'), name: f.name })"
+        (click)="other()"
+        data-e2e="yr.field.other"
+      >
+        {{ i18n.t(choosing() ? 'learning.act.keep' : 'learning.act.other') }}
+      </button>
+    }
+    @if (!isFree() && !editing()) {
+      <button
+        skButton
+        variant="ghost"
+        class="sk-btn--flush"
+        [attr.aria-label]="i18n.t('learning.act.of', { act: i18n.t('learning.act.edit'), name: f.name })"
+        (click)="edit()"
+        data-e2e="yr.field.edit"
+      >
+        {{ i18n.t('learning.act.edit') }}
+      </button>
+    }
+    @if (editing() && !isFree()) {
+      <button
+        skButton
+        variant="ghost"
+        class="sk-btn--flush"
+        [attr.aria-label]="i18n.t('learning.act.of', { act: i18n.t('learning.act.done'), name: f.name })"
+        (click)="done()"
+        data-e2e="yr.field.done"
+      >
+        {{ i18n.t('learning.act.done') }}
+      </button>
+    }
+    @if (f.adapted) {
+      <button
+        skButton
+        variant="ghost"
+        class="sk-btn--flush"
+        [disabled]="busy()"
+        [attr.aria-label]="
+          i18n.t('learning.act.of', {
+            act: i18n.t(isSentence() ? 'learning.act.resetSentence' : 'learning.act.reset'),
+            name: f.name,
+          })
+        "
+        (click)="reset()"
+        data-e2e="yr.field.reset"
+      >
+        {{ i18n.t(isSentence() ? 'learning.act.resetSentence' : 'learning.act.reset') }}
+      </button>
+    }
+    <button
+      skButton
+      variant="ghost"
+      class="sk-btn--flush"
+      [disabled]="busy()"
+      [attr.aria-label]="i18n.t('learning.act.of', { act: i18n.t('learning.act.omit'), name: f.name })"
+      (click)="omit(true)"
+      data-e2e="yr.field.omit"
+    >
+      {{ i18n.t('learning.act.omit') }}
+    </button>
+  }
+  <span class="sk-xs sk-muted sk-yr-by" data-e2e="yr.field.by">{{ by() }}</span>
+</div>

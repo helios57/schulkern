@@ -294,6 +294,39 @@
           </sk-field>
         </fieldset>
       </section>
+
+      <section class="sk-card" data-e2e="people.edit.report">
+        <fieldset class="sk-pe-set">
+          <legend class="sk-h3 sk-pe-legend">{{ i18n.t('people.report.title') }}</legend>
+          <p class="sk-sm sk-muted sk-m0">{{ i18n.t('people.report.lead') }}</p>
+          <label class="sk-check">
+            <input
+              type="checkbox"
+              [checked]="reportFirstName()"
+              (change)="reportFirstName.set(checked($event))"
+              data-e2e="people.edit.reportFirstName"
+            /><span>{{ i18n.t('people.report.firstName') }}</span>
+          </label>
+          <p class="sk-help sk-m0">{{ i18n.t('people.report.firstNameHelp') }}</p>
+          <sk-field
+            [label]="i18n.t('people.report.enteredOn')"
+            [help]="i18n.t('people.report.enteredOnHelp')"
+            [error]="tried() && enteredProblem() ? i18n.t('people.report.enteredOnError') : undefined"
+          >
+            <input
+              skInput
+              skDate
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              class="sk-num sk-pe-day"
+              [value]="enteredOn()"
+              (input)="enteredOn.set(value($event))"
+              data-e2e="people.edit.enteredOn"
+            />
+          </sk-field>
+        </fieldset>
+      </section>
     }
 
     @if (diffs().length > 0) {

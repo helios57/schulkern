@@ -2225,7 +2225,7 @@ type SaveSchoolSettingsRequest_Levels struct {
 	// the entry in the request: level_name:<i>, level_range:<i>, level_duplicate:<i>,
 	// level_overlap:<i>:<other i>:<first shared grade>, level_unknown:<i>, levels; and by grade:
 	// grade_label_empty:<grade>, grade_label_long:<grade>, grade_label_taken:<grade>:<other grade>,
-	// grade_label_grade (a grade outside 0-12, or named twice), level_in_use:<name>:<grids>:<students> (a
+	// grade_label_grade (a grade outside 0-12, or named twice), level_used:<name> (another part of the school names it, such as a template of reports), level_in_use:<name>:<grids>:<students> (a
 	// removed level that a time grid names or a student holds by hand), levels (over 13 levels), id (an ID
 	// that is not a UUID). Grades that no level holds are only a warning (without_level).
 	Levels *LevelList `protobuf:"bytes,10,opt,name=levels,proto3,oneof"`

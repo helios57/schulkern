@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { Person, PersonKind } from '../../../gen/schulkern/core/v1/people';
+import type { LocalDate } from '../../../gen/schulkern/common/v1/types';
+import { Person, PersonKind, ReportFacts } from '../../../gen/schulkern/core/v1/people';
 import { Button } from '../../ui/button';
 import { EffectLine } from '../../ui/effect-line';
 import { DateDots } from '../../ui/date-input';
@@ -24,7 +25,16 @@ import {
   normalizePhone,
   phonesOf,
 } from './contact';
-import { FIELD_KEYS, offeredLanguages, gradeText, numericDate, parseDate, plausibleEmail, value } from './labels';
+import {
+  FIELD_KEYS,
+  checked,
+  offeredLanguages,
+  gradeText,
+  numericDate,
+  parseDate,
+  plausibleEmail,
+  value,
+} from './labels';
 import { PeopleApi } from './people.api';
 import { SessionStore } from '../rpc/session.store';
 import { Role } from '../../../gen/schulkern/core/v1/session';
@@ -94,6 +104,7 @@ export class PersonEditPage {
   /** The languages the school offers (slice 5A.3). */
   protected readonly languages = computed(() => offeredLanguages(this.school.locales()));
   protected readonly value = value;
+  protected readonly checked = checked;
 
   protected readonly person = signal<Person | null>(null);
   protected readonly missing = signal(false);
@@ -214,6 +225,7 @@ export class PersonEditPage {
     const list = (Object.keys(this.errors()) as (keyof typeof labels)[]).map((k) => this.fieldLabel(labels[k]));
     for (const f of this.missingReasons()) list.push(this.reasonLabel(f));
     if (this.ahvProblem()) list.push(this.i18n.t('people.stats.ahv'));
+    if (this.enteredProblem()) list.push(this.i18n.t('people.report.enteredOn'));
     return list;
   });
 
@@ -246,6 +258,9 @@ export class PersonEditPage {
             ahv: st.ahvNumber,
             curriculum: st.curriculumStatus,
           });
+        this.reportFirstName.set(p.reportFirstName);
+        this.enteredOn.set(numericDate(p.enteredOn));
+        this.facts = { firstName: p.reportFirstName, enteredOn: numericDate(p.enteredOn) };
       },
       (error: unknown) => {
         console.warn('the person did not load', error);
@@ -285,8 +300,32 @@ export class PersonEditPage {
     this.numbers.update((n) => ({ ...n, [field]: text }));
   }
 
+  /** *Angaben für Berichte* (slice 6B.2; REQ-CUST-GOV-046; UJ-02.S83): the tick and the day she came, never guessed. */
+  protected readonly reportFirstName = signal(false);
+  protected readonly enteredOn = signal('');
+  /** What the form was opened with: only what was changed here is sent, so a tick the coach set meanwhile stays. */
+  private facts = { firstName: false, enteredOn: '' };
+  protected readonly enteredProblem = computed(() => {
+    const text = this.enteredOn().trim();
+    if (!text) return false;
+    const day = parseDate(text);
+    const today = this.session.me()?.today;
+    return !day || day.year < 1950 || (!!today && iso(day) > iso(today));
+  });
+
   protected setStat(field: keyof StatsForm, text: string): void {
     this.stats.update((s) => ({ ...s, [field]: text }));
+  }
+
+  private changedFacts(): ReportFacts | undefined {
+    const [firstName, day] = [this.reportFirstName(), this.enteredOn().trim()];
+    const facts = ReportFacts.create();
+    if (firstName !== this.facts.firstName) facts.firstName = firstName;
+    if (day !== this.facts.enteredOn) {
+      if (day) facts.enteredOn = parseDate(day);
+      else facts.noEnteredOn = true;
+    }
+    return facts.firstName === undefined && !facts.enteredOn && !facts.noEnteredOn ? undefined : facts;
   }
 
   /** Saves a guardian's address and numbers. */
@@ -330,6 +369,7 @@ export class PersonEditPage {
           ahvNumber: st.ahv.trim(),
           curriculumStatus: st.curriculum,
         },
+        reportFacts: this.changedFacts(),
       });
       await this.router.navigate(['/people', this.id]);
     } catch (error) {
@@ -351,3 +391,4 @@ export class PersonEditPage {
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
+const iso = (d: LocalDate) => `${d.year}-${pad(d.month)}-${pad(d.day)}`;

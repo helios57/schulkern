@@ -178,6 +178,11 @@
             ><sk-icon name="chart" />{{ i18n.t('people.dashboard.reports') }}</a
           >
         }
+        @if (yearReports()) {
+          <a skButton routerLink="/year-reports" data-e2e="people.dashboard.yearReports"
+            ><sk-icon name="edit" />{{ i18n.t('people.dashboard.yearReports') }}</a
+          >
+        }
       </div>
     </section>
   </div>

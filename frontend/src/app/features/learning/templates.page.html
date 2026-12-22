@@ -1,0 +1,153 @@
+<header class="sk-pagehead">
+  <div>
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/settings" data-e2e="yr.templates.back"
+      ><sk-icon name="back" />{{ i18n.t('learning.settings') }}</a
+    >
+    <h1 class="sk-h1" data-e2e="yr.templates.title">{{ i18n.t('learning.yearReport') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('learning.templates.lead') }}</p>
+  </div>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="yr.templates.failed">
+    <sk-icon name="alert" />{{ i18n.t('learning.failed.load') }}
+  </p>
+}
+
+@if (data(); as d) {
+  @if (creating()) {
+    <form
+      class="sk-card sk-form sk-yr-narrow"
+      novalidate
+      aria-labelledby="yt-t-new"
+      (submit)="$event.preventDefault(); create()"
+      data-e2e="yr.new"
+    >
+      <h2 class="sk-h2 sk-m0" id="yt-t-new">{{ i18n.t('learning.templates.newFor', { year: d.yearName }) }}</h2>
+      <div class="sk-fieldrow">
+        <sk-field [label]="i18n.t('learning.level')">
+          <select skInput (change)="level.set(value($event))" data-e2e="yr.new.level">
+            <option value="">{{ i18n.t('learning.allLevels') }}</option>
+            @for (l of d.levels; track l.id) {
+              <option [value]="l.id">{{ l.name }}</option>
+            }
+          </select>
+        </sk-field>
+        @if (d.sites.length > 1) {
+          <sk-field [label]="i18n.t('learning.site')">
+            <select skInput (change)="site.set(value($event))" data-e2e="yr.new.site">
+              <option value="">{{ i18n.t('learning.allSites') }}</option>
+              @for (s of d.sites; track s.id) {
+                <option [value]="s.id">{{ s.name }}</option>
+              }
+            </select>
+          </sk-field>
+        }
+      </div>
+      <fieldset class="sk-yr-set">
+        <legend class="sk-label">{{ i18n.t('learning.templates.startWith') }}</legend>
+        <div role="radiogroup" class="sk-vstack" [attr.aria-label]="i18n.t('learning.templates.startWith')">
+          @for (s of d.starts; track s) {
+            @if (starts[s]; as words) {
+              <button
+                type="button"
+                class="sk-row sk-yr-option"
+                role="radio"
+                [attr.aria-checked]="start() === s"
+                (click)="start.set(s)"
+                [attr.data-e2e]="`yr.new.start-${s}`"
+              >
+                <span class="sk-grow sk-min0">
+                  <span class="sk-strong sk-block">{{ i18n.t(words.title) }}</span>
+                  <span class="sk-sm sk-muted">{{ i18n.t(words.text) }}</span>
+                </span>
+              </button>
+            }
+          }
+        </div>
+      </fieldset>
+      <sk-field [label]="i18n.t('learning.templates.language')" [help]="i18n.t('learning.templates.language.help')">
+        <select skInput (change)="language.set(value($event))" data-e2e="yr.new.language">
+          @for (l of d.languages; track l) {
+            <option [value]="l" [selected]="l === language()">{{ languageName(l) }}</option>
+          }
+        </select>
+      </sk-field>
+      @if (error(); as e) {
+        <p class="sk-error sk-m0" role="alert" data-e2e="yr.new.failed">
+          {{ i18n.t(e === 'taken' ? 'learning.templates.taken' : 'learning.failed.save') }}
+        </p>
+      }
+      <div class="sk-actions">
+        <button skButton (click)="creating.set(false)" data-e2e="yr.new.cancel">{{ i18n.t('learning.cancel') }}</button>
+        <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="yr.new.create">
+          {{ i18n.t('learning.templates.create') }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    @if (current().length === 0) {
+      <div class="sk-card sk-empty sk-yr-narrow" data-e2e="yr.templates.none">
+        <span class="sk-strong">{{ i18n.t('learning.templates.none', { year: d.yearName }) }}</span>
+        <span>{{ i18n.t('learning.templates.none.more') }}</span>
+        @if (d.yearName) {
+          <button skButton variant="primary" (click)="open(d)" data-e2e="yr.templates.new">
+            <sk-icon name="plus" />{{ i18n.t('learning.templates.new') }}
+          </button>
+        }
+      </div>
+    } @else {
+      <section class="sk-vstack sk-yr-narrow" aria-labelledby="yt-t-list">
+        <div class="sk-cluster">
+          <h2 class="sk-h2 sk-grow sk-m0" id="yt-t-list">
+            {{ i18n.t('learning.templates.of', { year: d.yearName }) }}
+          </h2>
+          <button skButton variant="primary" (click)="open(d)" data-e2e="yr.templates.new">
+            <sk-icon name="plus" />{{ i18n.t('learning.templates.new') }}
+          </button>
+        </div>
+        <ul class="sk-list">
+          @for (t of current(); track t.templateId) {
+            <li data-e2e="yr.templates.row">
+              <sk-icon name="file" />
+              <span class="sk-list-main">
+                <span class="sk-list-title">{{ scope(t) }}</span>
+                <span class="sk-list-meta">{{ meta(t) }}</span>
+              </span>
+              <a
+                skButton
+                [routerLink]="[t.templateId]"
+                [attr.aria-label]="i18n.t('learning.templates.openNamed', { name: scope(t) })"
+                data-e2e="yr.templates.open"
+                >{{ i18n.t('learning.open') }}</a
+              >
+            </li>
+          }
+        </ul>
+        <p class="sk-help sk-m0">{{ i18n.t('learning.templates.which') }}</p>
+      </section>
+    }
+    @if (past().length > 0) {
+      <section class="sk-vstack sk-yr-narrow" aria-labelledby="yt-t-past">
+        <h2 class="sk-h3 sk-m0" id="yt-t-past">{{ i18n.t('learning.templates.past') }}</h2>
+        <ul class="sk-list">
+          @for (t of past(); track t.templateId) {
+            <li data-e2e="yr.templates.past">
+              <sk-icon name="file" />
+              <span class="sk-list-main">
+                <span class="sk-list-title">{{ scope(t) }}</span>
+                <span class="sk-list-meta">{{ meta(t) }}</span>
+              </span>
+              <a
+                skButton
+                [routerLink]="[t.templateId]"
+                [attr.aria-label]="i18n.t('learning.templates.openNamed', { name: `${scope(t)}, ${t.yearName}` })"
+                >{{ i18n.t('learning.open') }}</a
+              >
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+}

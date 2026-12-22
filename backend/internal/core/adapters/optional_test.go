@@ -59,13 +59,15 @@ func TestRoster_optionalColumns(t *testing.T) {
 	}
 	nora := row(map[string]string{"external_id": "S-1042", "first_name": "Norah", "last_name": "Keller", "birth_date": "2012-03-14",
 		"grade": "10", "class": "OS 7/8", "student_email": "nora.keller@example.ch", "guardian1_email": "mirjam@example.ch",
-		"sex": "F", "nationality": "IT", "first_language": "de", "curriculum_status": "REGULAR", "ahv_number": "756.1234.5678.97"}, nil)
+		"sex": "F", "nationality": "IT", "first_language": "de", "curriculum_status": "REGULAR", "ahv_number": "756.1234.5678.97",
+		"report_first_name": "1", "entered_on": "2024-08-19"}, nil)
 	lou := row(map[string]string{"external_id": "S-3001", "first_name": "Lou", "last_name": "Sommer", "birth_date": "2016-01-01",
 		"grade": "5", "class": "3./4. Klasse", "guardian1_first_name": "Eva", "guardian1_last_name": "Sommer", "guardian1_email": "eva.sommer@example.ch",
 		"guardian2_first_name": "Jan", "guardian2_last_name": "Sommer", "guardian2_email": "jan.sommer@example.ch", "sex": "M"}, contact)
 	bad := row(map[string]string{"external_id": "S-3002", "first_name": "Mo", "last_name": "Sommer", "grade": "5", "class": "3./4. Klasse",
 		"sex": "X", "ahv_number": "756.1234.5678.90", "guardian1_first_name": "Eva", "guardian1_last_name": "Sommer",
-		"guardian1_email": "eva.sommer@example.ch", "guardian1_mobile": "044 abc", "guardian1_town": "Zürich", "guardian1_country": "CH"}, nil)
+		"guardian1_email": "eva.sommer@example.ch", "guardian1_mobile": "044 abc", "guardian1_town": "Zürich", "guardian1_country": "CH",
+		"report_first_name": "ja", "entered_on": "19.08.2024"}, nil)
 	students := []byte(strings.Join(cols, ";") + "\n" + nora + "\n" + lou + "\n" + bad + "\n")
 	staff := []byte(strings.Join(adapters.StaffColumns, ";") + "\n")
 
@@ -74,13 +76,18 @@ func TestRoster_optionalColumns(t *testing.T) {
 	for _, i := range dry.GetIssues() {
 		issues[i.GetColumn()] = i.GetCode()
 	}
-	for _, c := range []string{"sex", "ahv_number", "guardian1_mobile", "guardian1_postal_code"} {
+	if issues["entered_on"] != "date_invalid" {
+		t.Errorf("entered_on: %v", dry.GetIssues())
+	}
+	for _, c := range []string{"sex", "ahv_number", "guardian1_mobile", "guardian1_postal_code", "report_first_name"} {
 		if issues[c] != "value_invalid" {
 			t.Errorf("%s: %q (%v)", c, issues[c], dry.GetIssues())
 		}
 	}
 	// Nora: what is empty is filled and listed; her nationality stays; the AHV number has no value.
-	for field, after := range map[string]string{"sex": "F", "first_language": "de", "curriculum_status": "REGULAR", "ahv_number": ""} {
+	for field, after := range map[string]string{"sex": "F", "first_language": "de", "curriculum_status": "REGULAR", "ahv_number": "",
+		// The tick is listed like the AHV number, without its value (REQ-CUST-GOV-046).
+		"report_first_name": "", "entered_on": "2024-08-19"} {
 		c := change(dry, "Norah Keller", field)
 		if c == nil || c.GetAfter() != after || c.GetResult() != corev1.RosterResult_ROSTER_RESULT_APPLY {
 			t.Errorf("%s: %v", field, c)
@@ -119,6 +126,9 @@ func TestRoster_optionalColumns(t *testing.T) {
 	}
 	if got, err := people.OpenAHV(keys, noraID, raw); err != nil || got != "7561234567897" {
 		t.Fatalf("Nora's AHV number: %q, %v", got, err)
+	}
+	if n := s.num(`SELECT count(*) FROM students WHERE external_id = 'S-1042' AND report_first_name AND entered_on = '2024-08-19'`); n != 1 {
+		t.Error("Nora has no tick or no day of entry")
 	}
 	// Lou's parents share one household; each has the number of the file.
 	if n := s.num(`SELECT count(DISTINCT g.household_id) FROM guardians g JOIN users u USING (user_id) WHERE u.email IN ('eva.sommer@example.ch', 'jan.sommer@example.ch')`); n != 1 {

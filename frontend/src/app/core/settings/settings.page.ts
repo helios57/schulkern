@@ -286,6 +286,9 @@ export class SettingsPage {
   /** *Kommunikation*, the settings of the feature comm: loaded only when it is on (slice 8A.1; ADR-24). */
   protected readonly commPanel = signal<Type<unknown> | null>(null);
 
+  /** *Jahresbericht: Vorlagen*, a part of the feature learning: loaded only when it is on (slice 6B.2; UJ-02.S80; ADR-24). */
+  protected readonly yearReportCard = signal<Type<unknown> | null>(null);
+
   protected readonly calendarCheck = computed(() => checkCalendar(this.calendar()));
   protected readonly calendarErrors = computed<CalendarErrors>(() => this.calendarCheck().errors);
 
@@ -326,6 +329,11 @@ export class SettingsPage {
         void Promise.all([import('../../features/meals/settings-card'), loadStyles(mealsCss)]).then(([m]) =>
           this.mealsPanel.set(m.MealSettingsCard),
         );
+      }
+    });
+    effect(() => {
+      if (this.session.features().includes('learning') && !untracked(this.yearReportCard)) {
+        void import('../../features/learning/year-report-card').then((m) => this.yearReportCard.set(m.YearReportCard));
       }
     });
     // The next year is gone (or none was made): the card shows the current year again.

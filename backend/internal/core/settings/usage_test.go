@@ -263,3 +263,32 @@ func TestUsages_keepPast(t *testing.T) {
 		t.Errorf("no usages: %v", err)
 	}
 }
+
+// A level or a site that a feature names, such as a template of the year report, is kept, whether the feature is on or off.
+func TestNamedElsewhere(t *testing.T) {
+	pool, ctx := testfx.NewPool(t), context.Background()
+	run := func(f func(pgx.Tx) error) error { return in(t, pool, f) }
+	// Lernwil first: classes without a site belong to the first one.
+	if _, err := pool.Exec(ctx, `INSERT INTO sites (name) VALUES ('Lernwil')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+		WITH other AS (INSERT INTO sites (name) VALUES ('Spielhausen') RETURNING site_id)
+		INSERT INTO year_report_templates (academic_year_id, level_id, site_id, title, language, opens_on, created_at, updated_at)
+		SELECT (SELECT academic_year_id FROM academic_years LIMIT 1), (SELECT level_id FROM school_levels WHERE name = 'Primarschule'), site_id, 'Jahresbericht', 'de-CH',
+		       '2027-05-03', '2027-01-11', '2027-01-11' FROM other`); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(func(tx pgx.Tx) error { _, err := settings.SaveLevels(ctx, tx, nil); return err }); !invalidAs(err, "level_used:Primarschule") {
+		t.Errorf("the level: %v", err)
+	}
+	var keep []settings.Site
+	for _, s := range read(t, pool).Sites {
+		if s.Name != "Spielhausen" {
+			keep = append(keep, s)
+		}
+	}
+	if err := run(func(tx pgx.Tx) error { _, err := settings.SaveSites(ctx, tx, keep, nil, nil); return err }); !invalidAs(err, "site_in_use:Spielhausen") {
+		t.Errorf("the site: %v", err)
+	}
+}

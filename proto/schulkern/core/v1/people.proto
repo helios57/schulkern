@@ -702,6 +702,10 @@ message Person {
   repeated Phone phones = 30;
   // Students: her level and how she has it (slice 2D.15), unset while she is not enrolled.
   schulkern.common.v1.StudentLevel level = 31;
+  // Students: the day she came to the school as the office entered it; unset: unknown, never taken from an enrolment (REQ-CUST-GOV-046).
+  schulkern.common.v1.LocalDate entered_on = 32;
+  // Students: in reports the first name stands instead of sie/er. Only the office gets it: for a teacher it is always false.
+  bool report_first_name = 33;
 }
 
 // A local correction of an imported field: the value here, the source's value and why.
@@ -1107,6 +1111,20 @@ message UpdateStudentRequest {
   // without a valid check digit, "sex", "nationality", "first_language" or "curriculum_status"
   // for another value.
   StudentStatistics statistics = 9;
+  // What a text about the child needs (slice 6B.2, REQ-CUST-GOV-046); what is absent stays as it is. INVALID_ARGUMENT "entered_on" for a day
+  // before 1950 or after today.
+  ReportFacts report_facts = 10;
+}
+
+// What a text that Schulkern puts together about a child needs from her master data, besides her sex and her day of birth.
+message ReportFacts {
+  // In reports the first name stands instead of sie/er, and the form of address goes. The sex of the statistics stays. Absent leaves the
+  // tick as it is: the child's coach may have set it since the form was opened.
+  optional bool first_name = 1;
+  // The day the child came to the school, never taken from an enrolment; absent leaves it as it is.
+  schulkern.common.v1.LocalDate entered_on = 2;
+  // The day is not known: takes a stored one away.
+  bool no_entered_on = 3;
 }
 
 // Empty answer: the changes were saved and audited.

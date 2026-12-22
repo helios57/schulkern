@@ -8,6 +8,7 @@ import type devices from '../../../i18n/de-CH/devices.json';
 import type epochs from '../../../i18n/de-CH/epochs.json';
 import type feedback from '../../../i18n/de-CH/feedback.json';
 import type meals from '../../../i18n/de-CH/meals.json';
+import type learning from '../../../i18n/de-CH/learning.json';
 import type modules from '../../../i18n/de-CH/modules.json';
 import type notifications from '../../../i18n/de-CH/notifications.json';
 import type plan from '../../../i18n/de-CH/plan.json';
@@ -28,6 +29,7 @@ interface Dictionaries {
   epochs: typeof epochs;
   feedback: typeof feedback;
   meals: typeof meals;
+  learning: typeof learning;
   modules: typeof modules;
   notifications: typeof notifications;
   people: typeof people;

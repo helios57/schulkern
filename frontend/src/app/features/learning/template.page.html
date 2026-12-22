@@ -1,0 +1,374 @@
+@if (failed() && !template()) {
+  <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/year-reports/templates"
+    ><sk-icon name="back" />{{ i18n.t('learning.templates') }}</a
+  >
+  <p class="sk-error" role="alert" data-e2e="yr.template.failed">
+    <sk-icon name="alert" />{{ i18n.t('learning.failed.load') }}
+  </p>
+}
+<sk-yr-leave />
+@if (template(); as shown) {
+  @for (t of [shown]; track t.templateId) {
+    <header class="sk-pagehead">
+      <div>
+        <a
+          skButton
+          variant="ghost"
+          class="sk-btn--flush sk-self-start"
+          routerLink="/year-reports/templates"
+          data-e2e="yr.template.back"
+          ><sk-icon name="back" />{{ i18n.t('learning.templates') }}</a
+        >
+        <div class="sk-over">{{ over(t) }}</div>
+        <h1 class="sk-h1 sk-yr-title" data-e2e="yr.template.title">{{ scope() }}</h1>
+      </div>
+      <div class="sk-actions">
+        <button skButton [attr.aria-pressed]="preview()" (click)="togglePreview()" data-e2e="yr.template.preview">
+          <sk-icon name="file" />{{ i18n.t(preview() ? 'learning.preview.close' : 'learning.preview.open') }}
+        </button>
+      </div>
+    </header>
+
+    @if (error(); as e) {
+      <p class="sk-error" role="alert" data-e2e="yr.template.error">
+        <sk-icon name="alert" />{{ i18n.t(e === 'stale' ? 'learning.failed.stale' : 'learning.failed.save') }}
+      </p>
+    }
+
+    @if (failed()) {
+      <p class="sk-error" role="alert" data-e2e="yr.template.offline">
+        <sk-icon name="alert" />{{ i18n.t('learning.failed.offline') }}
+      </p>
+    }
+
+    @if (preview()) {
+      <div class="sk-field sk-yr-narrow">
+        <span class="sk-label" id="yt-form">{{ i18n.t('learning.form') }}</span>
+        <div class="sk-seg sk-yr-seg" role="group" aria-labelledby="yt-form">
+          @for (key of forms; track key) {
+            <button
+              type="button"
+              [attr.aria-pressed]="form() === $index"
+              (click)="form.set($index)"
+              [attr.data-e2e]="`yr.form-${$index}`"
+            >
+              {{ i18n.t(key) }}
+            </button>
+          }
+        </div>
+      </div>
+      <sk-yr-article
+        [title]="t.exampleTitle"
+        [yearLine]="t.yearLine"
+        [language]="t.language"
+        [sections]="article()"
+        data-e2e="yr.template.article"
+      />
+    } @else if (t.past) {
+      <div class="sk-row sk-row--info" role="note" data-e2e="yr.template.past">
+        <sk-icon name="info" /><span>{{ i18n.t('learning.template.past') }}</span>
+      </div>
+      <sk-yr-template-read [template]="t" />
+    } @else {
+      <nav class="sk-tabs" [attr.aria-label]="i18n.t('learning.tabs')">
+        @for (x of tabs; track x.id) {
+          <button
+            skButton
+            [variant]="open() === x.id ? 'soft' : 'ghost'"
+            [attr.aria-current]="open() === x.id ? 'page' : null"
+            (click)="toTab(x.id)"
+            [attr.data-e2e]="`yr.tab.${x.id}`"
+          >
+            {{ i18n.t(x.key) }}
+          </button>
+        }
+      </nav>
+      <div class="sk-vstack">
+        @switch (open()) {
+          @case ('structure') {
+            <div class="sk-cols" [class.sk-yr-editing]="!!block()">
+              <div class="sk-vstack sk-yr-list">
+                <section class="sk-card sk-form" [attr.aria-label]="i18n.t('learning.template.whole')">
+                  <sk-yr-text
+                    [label]="i18n.t('learning.template.title')"
+                    [help]="i18n.t('learning.template.title.help')"
+                    [lines]="1"
+                    [max]="max.title"
+                    [saved]="titleOf(t)"
+                    [save]="saveTitle"
+                    [latest]="latestTitle"
+                    e2e="yr.template.name"
+                  />
+                </section>
+                @for (s of sections(); track s.sectionId; let first = $first, last = $last) {
+                  <section
+                    class="sk-card sk-vstack sk-yr-section"
+                    [attr.aria-label]="sectionTitle(s)"
+                    [attr.data-section]="s.sectionId"
+                    data-e2e="yr.section"
+                  >
+                    <div class="sk-yr-head">
+                      <h2 class="sk-h3 sk-grow sk-m0" data-e2e="yr.section.title">{{ sectionTitle(s) }}</h2>
+                      <button
+                        skButton
+                        variant="ghost"
+                        class="sk-btn--icon"
+                        [disabled]="first"
+                        [attr.aria-label]="i18n.t('learning.moveUp', { name: sectionTitle(s) })"
+                        (click)="move(section, s.sectionId, true)"
+                        data-e2e="yr.section.up"
+                      >
+                        <sk-icon name="up" />
+                      </button>
+                      <button
+                        skButton
+                        variant="ghost"
+                        class="sk-btn--icon"
+                        [disabled]="last"
+                        [attr.aria-label]="i18n.t('learning.moveDown', { name: sectionTitle(s) })"
+                        (click)="move(section, s.sectionId, false)"
+                        data-e2e="yr.section.down"
+                      >
+                        <sk-icon name="down" />
+                      </button>
+                      <button
+                        skButton
+                        variant="ghost"
+                        class="sk-btn--icon"
+                        [attr.aria-label]="i18n.t('learning.section.rename', { name: sectionTitle(s) })"
+                        [attr.aria-expanded]="renaming() === s.sectionId"
+                        (click)="rename(s.sectionId)"
+                        data-e2e="yr.section.edit"
+                      >
+                        <sk-icon name="edit" />
+                      </button>
+                    </div>
+                    @if (renaming() === s.sectionId) {
+                      <sk-yr-text
+                        [label]="i18n.t('learning.section.title')"
+                        [help]="i18n.t('learning.section.title.help')"
+                        [lines]="1"
+                        [max]="max.section"
+                        [saved]="sectionText(s)"
+                        [save]="sectionSaver(s)"
+                        [latest]="sectionLatest(s)"
+                        e2e="yr.section.name"
+                      />
+                      @if (live(s).length === 0) {
+                        <button
+                          skButton
+                          variant="ghost"
+                          class="sk-btn--flush sk-self-start"
+                          (click)="removeSection(s.sectionId)"
+                          data-e2e="yr.section.remove"
+                        >
+                          <sk-icon name="trash" />{{ i18n.t('learning.section.remove') }}
+                        </button>
+                      }
+                    }
+                    @for (b of live(s); track b.blockId; let firstBlock = $first, lastBlock = $last) {
+                      <div class="sk-yr-block" [attr.data-block]="b.blockId">
+                        <button
+                          type="button"
+                          class="sk-row"
+                          [attr.aria-pressed]="chosen() === b.blockId"
+                          (click)="choose(b.blockId)"
+                          data-e2e="yr.block"
+                        >
+                          <span class="sk-grow sk-min0">
+                            <span class="sk-strong sk-block" data-e2e="yr.block.name">{{ b.name }}</span>
+                            <span class="sk-sm sk-muted">{{ meta(b) }}</span>
+                          </span>
+                          @if (isEmpty(b)) {
+                            <span skChip tone="warn" data-e2e="yr.block.empty"
+                              ><sk-icon name="alert" />{{ i18n.t('learning.block.empty') }}</span
+                            >
+                          }
+                        </button>
+                        <button
+                          skButton
+                          variant="ghost"
+                          class="sk-btn--icon"
+                          [disabled]="firstBlock"
+                          [attr.aria-label]="i18n.t('learning.moveUp', { name: b.name })"
+                          (click)="move(blockPart, b.blockId, true)"
+                          data-e2e="yr.block.up"
+                        >
+                          <sk-icon name="up" />
+                        </button>
+                        <button
+                          skButton
+                          variant="ghost"
+                          class="sk-btn--icon"
+                          [disabled]="lastBlock"
+                          [attr.aria-label]="i18n.t('learning.moveDown', { name: b.name })"
+                          (click)="move(blockPart, b.blockId, false)"
+                          data-e2e="yr.block.down"
+                        >
+                          <sk-icon name="down" />
+                        </button>
+                      </div>
+                    }
+                    @if (adding() === s.sectionId) {
+                      <form
+                        class="sk-form sk-yr-add"
+                        novalidate
+                        (submit)="$event.preventDefault(); addBlock(s.sectionId)"
+                        data-e2e="yr.block.new"
+                      >
+                        <label class="sk-label" [attr.for]="`yt-kind-${s.sectionId}`">{{
+                          i18n.t('learning.block.kind')
+                        }}</label>
+                        <select
+                          class="sk-input"
+                          [id]="`yt-kind-${s.sectionId}`"
+                          (change)="newKind.set(+value($event))"
+                          data-e2e="yr.block.new.kind"
+                        >
+                          @for (k of kinds; track k.kind) {
+                            <option [value]="k.kind" [selected]="k.kind === newKind()">{{ i18n.t(k.key) }}</option>
+                          }
+                        </select>
+                        <label class="sk-label" [attr.for]="`yt-name-${s.sectionId}`">{{
+                          i18n.t('learning.block.name')
+                        }}</label>
+                        <input
+                          class="sk-input"
+                          type="text"
+                          autocomplete="off"
+                          maxlength="80"
+                          [id]="`yt-name-${s.sectionId}`"
+                          [value]="newName()"
+                          (input)="newName.set(value($event))"
+                          data-e2e="yr.block.new.name"
+                        />
+                        <div class="sk-actions">
+                          <button skButton (click)="adding.set('')">{{ i18n.t('learning.cancel') }}</button>
+                          <button skButton variant="primary" type="submit" data-e2e="yr.block.new.save">
+                            {{ i18n.t('learning.add') }}
+                          </button>
+                        </div>
+                      </form>
+                    } @else {
+                      <button
+                        skButton
+                        variant="ghost"
+                        class="sk-btn--flush sk-self-start"
+                        (click)="openAdd(s.sectionId)"
+                        data-e2e="yr.block.add"
+                      >
+                        <sk-icon name="plus" />{{ i18n.t('learning.block.add') }}
+                      </button>
+                    }
+                  </section>
+                }
+                <button skButton class="sk-self-start" (click)="addSection()" data-e2e="yr.section.add">
+                  <sk-icon name="plus" />{{ i18n.t('learning.section.add') }}
+                </button>
+                @for (s of archivedSections(); track s.sectionId) {
+                  <div
+                    class="sk-row sk-row--info sk-yr-gone"
+                    [attr.data-gone]="s.sectionId"
+                    data-e2e="yr.section.archived"
+                  >
+                    <span class="sk-grow sk-min0">{{
+                      i18n.t('learning.section.archived', { name: sectionTitle(s) })
+                    }}</span>
+                    <button skButton (click)="restoreSection(s.sectionId)" data-e2e="yr.section.restore">
+                      <sk-icon name="refresh" />{{ i18n.t('learning.restore') }}
+                    </button>
+                  </div>
+                }
+                @for (b of archived(); track b.blockId) {
+                  <div class="sk-row sk-row--info sk-yr-gone" [attr.data-gone]="b.blockId" data-e2e="yr.block.archived">
+                    <span class="sk-grow sk-min0">{{ i18n.t('learning.block.archived', { name: b.name }) }}</span>
+                    <button skButton (click)="restore(b)" data-e2e="yr.block.restore">
+                      <sk-icon name="refresh" />{{ i18n.t('learning.restore') }}
+                    </button>
+                  </div>
+                }
+              </div>
+              <aside class="sk-vstack sk-yr-side" [attr.aria-label]="i18n.t('learning.block')">
+                @if (block(); as b) {
+                  <button
+                    skButton
+                    variant="ghost"
+                    class="sk-btn--flush sk-self-start sk-yr-toList"
+                    (click)="choose('')"
+                    data-e2e="yr.block.close"
+                  >
+                    <sk-icon name="back" />{{ i18n.t('learning.toStructure') }}
+                  </button>
+                  @for (x of [b]; track x.blockId) {
+                    <sk-yr-block [held]="held" [template]="t" [block]="x" (removed)="removed(x.blockId)" />
+                  }
+                } @else {
+                  <div class="sk-card sk-empty sk-yr-hint">
+                    <span class="sk-strong">{{ i18n.t('learning.block.choose') }}</span>
+                    <span>{{ i18n.t('learning.block.choose.more') }}</span>
+                  </div>
+                }
+              </aside>
+            </div>
+          }
+          @case ('people') {
+            <sk-yr-people [held]="held" [template]="t" />
+          }
+          @case ('guide') {
+            <section class="sk-card sk-vstack sk-yr-narrow" aria-labelledby="yt-t-guide">
+              <h2 class="sk-h3 sk-m0" id="yt-t-guide">{{ i18n.t('learning.guide.title') }}</h2>
+              <p class="sk-sm sk-m0">{{ i18n.t('learning.guide.lead') }}</p>
+              <sk-yr-text
+                [label]="i18n.t('learning.guide.text')"
+                [lines]="10"
+                [max]="max.guide"
+                [counted]="true"
+                [saved]="guideOf(t)"
+                [save]="saveGuide"
+                [latest]="latestGuide"
+                e2e="yr.guide.text"
+              />
+            </section>
+          }
+        }
+      </div>
+    }
+
+    @if (!preview()) {
+      @if (deleting()) {
+        <div
+          class="sk-sheet sk-vstack sk-yr-narrow"
+          role="alertdialog"
+          aria-labelledby="yt-t-del"
+          aria-describedby="yt-d-del"
+          data-e2e="yr.delete"
+        >
+          <h2 class="sk-h3 sk-m0" id="yt-t-del">{{ i18n.t('learning.delete.ask', { name: scope() }) }}</h2>
+          <p class="sk-m0" id="yt-d-del">{{ i18n.t('learning.delete.text') }}</p>
+          <div class="sk-actions">
+            <button skButton (click)="askDelete(false)" data-e2e="yr.delete.cancel">
+              {{ i18n.t('learning.cancel') }}
+            </button>
+            <button skButton variant="danger" (click)="remove()" data-e2e="yr.delete.yes">
+              {{ i18n.t('learning.delete.yes') }}
+            </button>
+          </div>
+        </div>
+      } @else if (t.reports === 0) {
+        <button
+          skButton
+          variant="ghost"
+          class="sk-btn--flush sk-self-start"
+          (click)="askDelete(true)"
+          data-e2e="yr.template.delete"
+        >
+          <sk-icon name="trash" />{{ i18n.t('learning.delete') }}
+        </button>
+      } @else {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="yr.template.used">
+          {{ i18n.t(t.reports === 1 ? 'learning.delete.used.one' : 'learning.delete.used.other', { n: t.reports }) }}
+        </p>
+      }
+    }
+  }
+}

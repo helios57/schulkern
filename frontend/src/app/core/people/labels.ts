@@ -98,6 +98,9 @@ export const FIELD_KEYS: Readonly<Record<string, I18nKey>> = {
   birth_date: 'people.field.birthDate',
   email: 'people.field.email',
   locale: 'people.field.language',
+  // What a text about the child needs (slice 6B.2, REQ-CUST-GOV-046).
+  report_first_name: 'people.report.firstName',
+  entered_on: 'people.report.enteredOn',
 };
 
 /** The roles an office member assigns by hand (UJ-17.S9) and the person page lists for staff. */

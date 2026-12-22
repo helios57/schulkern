@@ -1,0 +1,159 @@
+@let b = block();
+<section class="sk-card sk-vstack" aria-labelledby="yt-t-block" data-e2e="yr.panel">
+  <div>
+    <div class="sk-xs sk-muted">{{ kind() }}</div>
+    <h2 class="sk-h2 sk-m0" id="yt-t-block" tabindex="-1" data-e2e="yr.panel.title">{{ b.name }}</h2>
+  </div>
+  @if (error(); as e) {
+    <p class="sk-error sk-m0" role="alert" data-e2e="yr.panel.error">
+      <sk-icon name="alert" />{{
+        i18n.t(
+          e === 'stale'
+            ? 'learning.failed.stale'
+            : e === 'length'
+              ? 'learning.block.length.error'
+              : 'learning.failed.save'
+        )
+      }}
+    </p>
+  }
+  <sk-yr-text
+    [label]="i18n.t('learning.block.name')"
+    [lines]="1"
+    [max]="80"
+    [saved]="of(b.name)"
+    [save]="saveName"
+    [latest]="latestName"
+    e2e="yr.panel.name"
+  />
+  @switch (b.kind) {
+    @case (sentence) {
+      <div class="sk-field">
+        <span class="sk-label" id="yt-beg">{{ i18n.t('learning.begin') }}</span>
+        <div class="sk-seg sk-yr-seg" role="group" aria-labelledby="yt-beg">
+          @for (x of begins; track x.value) {
+            <button
+              type="button"
+              [attr.aria-pressed]="b.beginsWith === x.value"
+              (click)="setBegin(x.value)"
+              [attr.data-e2e]="`yr.begin-${x.value}`"
+            >
+              {{ i18n.t(x.key) }}
+            </button>
+          }
+        </div>
+      </div>
+      <sk-yr-sentences [held]="held()" [template]="template()" [block]="b" />
+    }
+    @case (standard) {
+      <sk-yr-text
+        #text
+        [label]="i18n.t('learning.block.text')"
+        [help]="i18n.t('learning.block.text.help')"
+        [lines]="6"
+        [max]="4000"
+        [saved]="of(b.text)"
+        [save]="saveText"
+        [latest]="latestText"
+        e2e="yr.panel.text"
+      />
+      <sk-yr-placeholders [template]="template()" (put)="text.insert($event)" />
+      @if (b.example) {
+        <div class="sk-yr-example">
+          <span class="sk-xs sk-muted sk-block">{{ i18n.t('learning.example') }}</span>
+          <span class="sk-pre" data-e2e="yr.panel.example">{{ b.example }}</span>
+          @for (x of b.otherExamples; track $index) {
+            <span class="sk-pre sk-block sk-muted" data-e2e="yr.panel.example.other">{{ x }}</span>
+          }
+        </div>
+      }
+    }
+    @case (free) {
+      <div class="sk-field">
+        <label class="sk-label" for="yt-max">{{ i18n.t('learning.block.length') }}</label>
+        <input
+          class="sk-input sk-num sk-yr-number"
+          id="yt-max"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="b.maxLength"
+          (change)="setLength($event)"
+          data-e2e="yr.panel.length"
+        />
+        <span class="sk-help">{{ i18n.t('learning.block.length.help') }}</span>
+      </div>
+      <label class="sk-check">
+        <input
+          type="checkbox"
+          [checked]="b.optional"
+          (change)="setOptional($event)"
+          data-e2e="yr.panel.optional"
+        /><span>{{ i18n.t('learning.block.optional') }}</span>
+      </label>
+    }
+  }
+  <sk-yr-text
+    [label]="i18n.t('learning.block.heading')"
+    [help]="i18n.t('learning.block.heading.help')"
+    [lines]="1"
+    [max]="120"
+    [saved]="of(b.heading)"
+    [save]="saveHeading"
+    [latest]="latestHeading"
+    e2e="yr.panel.heading"
+  />
+  @if (b.kind !== standard) {
+    <div class="sk-field">
+      <label class="sk-label" for="yt-who">{{ i18n.t('learning.responsible') }}</label>
+      <select class="sk-input" id="yt-who" (change)="setResponsible($event)" data-e2e="yr.panel.responsible">
+        @for (r of responsibles; track r.value) {
+          <option [value]="r.value" [selected]="r.value === b.responsible">{{ i18n.t(r.key) }}</option>
+        }
+      </select>
+    </div>
+    @if (b.responsible === byPeople) {
+      <sk-yr-people-pick
+        [templateId]="template().templateId"
+        [people]="b.people"
+        [name]="b.name"
+        (picked)="setPeople($event)"
+      />
+    }
+  }
+  @if (asking()) {
+    <div
+      class="sk-sheet sk-vstack"
+      role="alertdialog"
+      aria-labelledby="yt-t-rm"
+      aria-describedby="yt-d-rm"
+      data-e2e="yr.remove"
+    >
+      <h3 class="sk-h3 sk-m0" id="yt-t-rm">{{ i18n.t('learning.block.remove.ask', { name: b.name }) }}</h3>
+      <p class="sk-m0" id="yt-d-rm" data-e2e="yr.remove.text">
+        @if (b.reportsWithText > 0) {
+          {{
+            i18n.t(b.reportsWithText === 1 ? 'learning.block.remove.text.one' : 'learning.block.remove.text.other', {
+              n: b.reportsWithText,
+            })
+          }}
+        } @else {
+          {{ i18n.t('learning.block.remove.none') }}
+        }
+      </p>
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('learning.block.remove.finished') }}</p>
+      <div class="sk-actions">
+        <button skButton (click)="ask(false)" data-e2e="yr.remove.cancel">
+          {{ i18n.t('learning.cancel') }}
+        </button>
+        <button skButton variant="danger" (click)="remove()" data-e2e="yr.remove.yes">
+          {{ i18n.t('learning.remove') }}
+        </button>
+      </div>
+    </div>
+  } @else {
+    <button skButton variant="ghost" class="sk-btn--flush sk-self-start" (click)="ask(true)" data-e2e="yr.panel.remove">
+      <sk-icon name="trash" />{{ i18n.t('learning.block.remove') }}
+    </button>
+  }
+</section>

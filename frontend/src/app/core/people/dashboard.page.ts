@@ -39,6 +39,8 @@ import { itemsText } from './exit-items';
 export class DashboardPage {
   protected readonly i18n = inject(I18n);
   private readonly session = inject(SessionStore);
+  /** The way to the year reports while the feature learning is on (slice 6B.2; UJ-02.S92). */
+  protected readonly yearReports = computed(() => this.session.features().includes('learning'));
   /** The statistics of the coaches (slice 2G.3), with the epochs feature; for the secretary there is no page behind the link. */
   protected readonly reports = computed(
     () => this.session.features().includes('epochs') && this.session.view() === Role.ROLE_SCHOOL_ADMIN,

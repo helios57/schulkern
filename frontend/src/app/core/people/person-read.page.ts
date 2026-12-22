@@ -45,6 +45,7 @@ export class PersonReadPage {
     const g = gradeText(this.person()?.grade ?? 0);
     return this.i18n.t(g.key, g.params);
   });
+  protected readonly numericDate = numericDate;
   protected readonly birth = computed(() => numericDate(this.person()?.birthDate) || this.i18n.t('people.unknown'));
   protected readonly coach = computed(() => {
     const p = this.person();

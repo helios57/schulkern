@@ -15,7 +15,7 @@ import { value } from '../../../core/people/labels';
 import { EffectLine } from '../../../ui/effect-line';
 import { Field, Input } from '../../../ui/field';
 import { DraftConflict } from '../teacher/draft-conflict';
-import { DraftField } from '../teacher/draft-field';
+import { DraftField } from '../../../core/drafts/draft-field';
 import { date } from '../teacher/offering-labels';
 import { EvaluationApi } from './evaluation.api';
 

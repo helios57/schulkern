@@ -32,13 +32,14 @@ type PlanFacts interface {
 	OwnGridEnrolments(ctx context.Context, tx Querier, now time.Time, studentID string) ([]string, error)
 }
 
-// Hooks are the PlanFacts and TaughtGroups of the enabled features, registered once at start (feature.Registrar) and
+// Hooks are the PlanFacts, the TaughtGroups and the ReportFollowers of the enabled features, registered once at start (feature.Registrar) and
 // read-only afterwards. The zero value and nil know nothing.
 type Hooks struct {
 	plans      []PlanFacts
 	lifecycles []Lifecycle
 	taught     []TaughtGroups
 	contacts   []ContactObserver
+	reports    []ReportFollower
 }
 
 // ContactObserver hears, in the transaction of the change, what a feature that shows the numbers of guardians to each other has to follow

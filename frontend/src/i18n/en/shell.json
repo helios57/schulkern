@@ -110,5 +110,6 @@
   "stepUp.action.exit": "Plan an exit",
   "stepUp.action.exitLift": "Lift an exit",
   "stepUp.action.handover": "Complete the handover",
-  "stepUp.action.factor": "Set up the second factor"
+  "stepUp.action.factor": "Set up the second factor",
+  "nav.reports": "Reports"
 }

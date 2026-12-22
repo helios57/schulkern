@@ -201,6 +201,10 @@
   gap: 16px;
 }
 
+.sk-pe-day {
+  max-width: 180px;
+}
+
 .sk-pe-legend {
   padding: 0;
   margin-bottom: 12px;

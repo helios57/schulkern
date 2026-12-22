@@ -300,13 +300,14 @@ export class RosterImportPage {
   /** A value of a change as the office reads it: a date as dd.MM.yyyy, a grade as its name. */
   protected shown(c: RosterChange, value: string, before: boolean): string {
     if (c.field === 'missing') return this.i18n.t(before ? 'people.import.missingMark' : 'people.import.inFile');
-    // The AHV number is never in the report, only that the sync enters it.
-    if (c.field === 'ahv_number') return this.i18n.t(before ? 'people.none' : 'people.stats.ahvChanged');
+    // The AHV number is never in the report, nor the tick for reports, only that the sync enters it.
+    if (c.field === 'ahv_number' || c.field === 'report_first_name')
+      return this.i18n.t(before ? 'people.none' : 'people.stats.ahvChanged');
     if (value && c.field.endsWith('_contact')) return new AuditText(this.i18n).contact(value);
     if (value && ['sex', 'nationality', 'first_language', 'curriculum_status'].includes(c.field))
       return new AuditText(this.i18n).statistics(`${c.field}=${value}`).split(': ').slice(1).join(': ');
     if (!value) return this.i18n.t(c.field.startsWith('guardian') ? 'people.import.noGuardian' : 'people.none');
-    if (c.field === 'birth_date') return value.split('-').reverse().join('.');
+    if (c.field === 'birth_date' || c.field === 'entered_on') return value.split('-').reverse().join('.');
     // The report keeps the number; the screen adds the school's label, live (REQ-CUST-GOV-028).
     if (c.field === 'grade') return gradePick(this.i18n, Number(value));
     if (before && c.result === RosterResult.ROSTER_RESULT_KEEP_OVERRIDE)

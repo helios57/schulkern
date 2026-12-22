@@ -1,0 +1,369 @@
+package yearreport
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+)
+
+// The report of one child (YEAR-REPORT §4): what the template, the child's master data and what people saved make of it. It is computed the
+// same way for one child and for the list of a school year.
+
+// child is a student of a school year as her report sees her, on her reference day: today, or her last day in the year.
+type child struct {
+	id, first, last, sex  string
+	firstName             bool
+	birth, entered        *time.Time
+	grade                 int
+	classID, class        string
+	siteID                string
+	coach, classTeacher   person
+	leftOn                *time.Time
+	templateID            string
+	report                *report
+	coachActive, ctActive bool
+}
+
+func (c *child) name() string { return c.first + " " + c.last }
+
+func (c *child) facts(school, year string) facts {
+	return facts{first: c.first, last: c.last, form: formOf(c.sex, c.firstName), school: school, year: year, birth: c.birth, entered: c.entered}
+}
+
+// report is what is stored of a report: nil while nobody saved a field.
+type report struct {
+	id, state     string
+	version       int64
+	changed, seen *time.Time
+	fields        map[fieldKey]stored1
+}
+
+// fieldKey names a field of a report.
+type fieldKey struct{ block string }
+
+// stored1 is a saved field. A nil text is automatic: from the template or the chosen sentence.
+type stored1 struct {
+	sentence, by string
+	text         *string
+	omitted      bool
+	at           time.Time
+	version      int64
+}
+
+// loadChildren reads the students of a school year with the template of each: that of her begun report, else the most specific one of
+// her level and the site of her class. ids limits them; nil reads all.
+func loadChildren(ctx context.Context, db Querier, today time.Time, y year, ids []string) ([]*child, error) {
+	if ids == nil {
+		ids = []string{}
+	}
+	rows, err := db.Query(ctx, `
+		WITH en AS (
+		    SELECT DISTINCT ON (se.student_id) se.student_id, se.grade, se.class_id, coalesce(c.site_id, (SELECT site_id FROM sites ORDER BY site_id LIMIT 1)) AS site_id,
+		           c.name AS class_name, coalesce(se.coach_user_id, c.class_teacher_user_id) AS coach, c.class_teacher_user_id AS class_teacher,
+		           least(greatest($2::date, lower(se.active_period)), upper(se.active_period) - 1) AS day,
+		           CASE WHEN upper(se.active_period) <= $2::date AND upper(se.active_period) <= $3::date THEN upper(se.active_period) - 1 END AS left_on
+		    FROM student_enrollments se JOIN classes c USING (class_id)
+		    WHERE c.academic_year_id = $1::uuid AND lower(se.active_period) <= greatest($2::date, $5::date)
+		      AND (cardinality($4::uuid[]) = 0 OR se.student_id = ANY($4::uuid[]))
+		    ORDER BY se.student_id, lower(se.active_period) DESC)
+		SELECT s.student_id::text, s.first_name, s.last_name, coalesce(s.sex, ''), coalesce(s.report_first_name, false), s.birth_date, s.entered_on, en.grade, en.class_id::text, en.class_name,
+		       coalesce(en.site_id::text, ''), coalesce(en.coach::text, ''), coalesce(co.first_name || ' ' || co.last_name, ''), coalesce(co.status = 'ACTIVE', false),
+		       coalesce(en.class_teacher::text, ''), coalesce(ct.first_name || ' ' || ct.last_name, ''), coalesce(ct.status = 'ACTIVE', false), en.left_on,
+		       coalesce(r.template_id, t.template_id)::text, r.report_id::text, r.state, r.row_version, r.facts_changed_at, r.facts_seen_at
+		FROM en JOIN students s USING (student_id)
+		LEFT JOIN users co ON co.user_id = en.coach LEFT JOIN users ct ON ct.user_id = en.class_teacher
+		LEFT JOIN year_reports r ON r.student_id = en.student_id AND r.academic_year_id = $1::uuid
+		LEFT JOIN LATERAL (
+		    SELECT x.template_id FROM year_report_templates x, (SELECT student_level_id(en.student_id, en.day, en.day) AS level_id) lv
+		    WHERE x.academic_year_id = $1::uuid AND (x.level_id IS NULL OR x.level_id = lv.level_id) AND (x.site_id IS NULL OR x.site_id = en.site_id)
+		    ORDER BY (x.level_id IS NOT NULL) DESC, (x.site_id IS NOT NULL) DESC LIMIT 1) t ON true
+		ORDER BY en.class_name COLLATE "und-x-icu", s.last_name COLLATE "und-x-icu", s.first_name COLLATE "und-x-icu", s.student_id`,
+		y.id, iso(today), iso(y.last), ids, iso(y.first))
+	if err != nil {
+		return nil, err
+	}
+	var out []*child
+	begun := map[string]*report{}
+	for rows.Next() {
+		c := &child{}
+		var templateID, reportID, state *string
+		var version *int64
+		var changed, seen *time.Time
+		if err := rows.Scan(&c.id, &c.first, &c.last, &c.sex, &c.firstName, &c.birth, &c.entered, &c.grade, &c.classID, &c.class, &c.siteID, &c.coach.id, &c.coach.name,
+			&c.coachActive, &c.classTeacher.id, &c.classTeacher.name, &c.ctActive, &c.leftOn, &templateID, &reportID, &state, &version, &changed, &seen); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		if templateID != nil {
+			c.templateID = *templateID
+		}
+		if reportID != nil {
+			c.report = &report{id: *reportID, state: *state, version: *version, changed: changed, seen: seen, fields: map[fieldKey]stored1{}}
+			begun[*reportID] = c.report
+		}
+		out = append(out, c)
+	}
+	if err := rows.Err(); err != nil || len(begun) == 0 {
+		return out, err
+	}
+	reports := make([]string, 0, len(begun))
+	for id := range begun {
+		reports = append(reports, id)
+	}
+	rows, err = db.Query(ctx, `
+		SELECT f.report_id::text, f.block_id::text, coalesce(f.sentence_id::text, ''), f.text, f.omitted, coalesce(u.first_name || ' ' || u.last_name, ''), f.updated_at, f.row_version
+		FROM year_report_fields f LEFT JOIN users u ON u.user_id = f.updated_by WHERE f.report_id = ANY($1::uuid[])`, reports)
+	if err != nil {
+		return nil, err
+	}
+	var in string
+	var k fieldKey
+	var f stored1
+	_, err = pgx.ForEachRow(rows, []any{&in, &k.block, &f.sentence, &f.text, &f.omitted, &f.by, &f.at, &f.version}, func() error {
+		begun[in].fields[k] = f
+		return nil
+	})
+	return out, err
+}
+
+// state is the state of a field.
+type state int
+
+const (
+	automatic state = iota + 1
+	open
+	written
+	omitted
+	empty
+)
+
+// field is one field of a report as it stands.
+type field struct {
+	key         fieldKey
+	block       *block
+	saved       stored1
+	state       state
+	spans       []span
+	adapted     bool
+	missing     missing
+	responsible []person
+}
+
+// counts reports whether the field is one of the parts a report has: an optional one is not, nor a text the school has not written.
+func (f *field) counts() bool { return !f.block.optional && f.state != empty }
+
+type chapter struct {
+	id, title string
+	fields    []*field
+}
+
+// render computes a report: every field of the template that is not archived, in the order of the report.
+func render(t *template, c *child, school string, admins []person) []*chapter {
+	fs := c.facts(school, t.yearName)
+	var out []*chapter
+	for _, s := range t.live() {
+		ch := &chapter{id: s.id, title: s.title}
+		for _, b := range s.blocks {
+			if b.archived {
+				continue
+			}
+			f := &field{key: fieldKey{block: b.id}, block: b}
+			if c.report != nil {
+				f.saved = c.report.fields[f.key]
+			}
+			f.responsible = responsible(b, c, admins)
+			f.compute(t, fs)
+			ch.fields = append(ch.fields, f)
+		}
+		out = append(out, ch)
+	}
+	return out
+}
+
+// responsible are the people who have to write a field. Without an active account among them it is the coach, without a coach the school
+// admin. A standard text is the coach's while a fact is missing.
+func responsible(b *block, c *child, admins []person) []person {
+	switch b.responsible {
+	case byPeople:
+		var out []person
+		for _, p := range b.people {
+			if p.active {
+				out = append(out, p)
+			}
+		}
+		if len(out) > 0 {
+			return out
+		}
+	case byClassTeacher:
+		if c.ctActive {
+			return []person{c.classTeacher}
+		}
+	}
+	if c.coach.id != "" && c.coachActive {
+		return []person{c.coach}
+	}
+	return admins
+}
+
+func (f *field) compute(t *template, fs facts) {
+	b := f.block
+	auto := ""
+	switch b.kind {
+	case kindStandard:
+		if !b.checkText {
+			auto = b.text
+		}
+	case kindSentence:
+		if x, ok := b.sentence(f.saved.sentence); ok {
+			auto = beginsWith(t.language, b.begins, x.text)
+		}
+	}
+	switch {
+	case f.saved.text != nil:
+		if *f.saved.text != "" {
+			f.spans = []span{{text: *f.saved.text}}
+			f.state, f.adapted = written, b.kind != kindFree
+		} else if b.kind == kindStandard || b.optional {
+			f.state, f.adapted = empty, b.kind == kindStandard
+		} else {
+			f.state = open
+		}
+	case auto != "":
+		f.spans, f.missing = fill(t.language, auto, fs)
+		switch {
+		case f.missing.any():
+			f.state, f.spans = open, nil
+		case b.kind == kindSentence:
+			f.state = written
+		default:
+			f.state = automatic
+		}
+	case b.kind == kindStandard || b.optional:
+		f.state = empty
+	default:
+		f.state = open
+	}
+	if f.saved.omitted {
+		f.state, f.spans, f.missing = omitted, nil, missing{}
+	}
+}
+
+// progress counts the parts that are written or left out, and all of them.
+func progress(chapters []*chapter) (done, total int) {
+	for _, ch := range chapters {
+		for _, f := range ch.fields {
+			if !f.counts() {
+				continue
+			}
+			total++
+			if f.state != open {
+				done++
+			}
+		}
+	}
+	return done, total
+}
+
+// caller is who asks for a report.
+type caller struct {
+	id    string
+	admin bool
+	// office: the secretary or the school admin.
+	office bool
+	today  time.Time
+	// coaches are the coaches she acts for today: herself, and those whose deputy she is.
+	coaches map[string]bool
+}
+
+func callerOf(ctx context.Context, db Querier, p session.Principal, today time.Time) (caller, error) {
+	c := caller{id: p.UserID, admin: p.Roles.Has(authz.RoleSchoolAdmin), office: p.Roles&authz.Office != 0, today: today, coaches: map[string]bool{}}
+	if !p.Roles.Has(authz.RoleTeacher) {
+		return c, nil
+	}
+	c.coaches[p.UserID] = true
+	rows, err := db.Query(ctx, `SELECT coach_user_id::text FROM coach_deputies WHERE deputy_user_id = $1::uuid AND period @> $2::date`, p.UserID, iso(today))
+	if err != nil {
+		return c, err
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	for _, id := range ids {
+		c.coaches[id] = true
+	}
+	return c, err
+}
+
+// rights are what a caller may do with a report.
+type rights struct {
+	// whole: every field; coach: she acts as the child's coach, or is the school admin.
+	whole, coach bool
+	// own are the blocks she is responsible for.
+	own map[string]bool
+	// early: she could, but the reports are not open yet.
+	early bool
+}
+
+// isCoachToday reports whether the caller is the child's coach now, or her deputy: whoever was it in the year of an older report, or until she
+// left, no longer learns how today's texts speak of her. In the summer it is the coach of the year that ended.
+func (c caller) isCoachToday(ctx context.Context, db Querier, studentID string) (bool, error) {
+	var coach string
+	err := db.QueryRow(ctx, `
+		SELECT coalesce(coalesce(se.coach_user_id, c.class_teacher_user_id)::text, '')
+		FROM student_enrollments se JOIN classes c USING (class_id) JOIN academic_years y USING (academic_year_id)
+		WHERE se.student_id = $1::uuid AND lower(se.active_period) <= $2::date
+		  AND (upper(se.active_period) > $2::date OR (upper(se.active_period) >= upper(y.period)
+		       AND NOT EXISTS (SELECT 1 FROM academic_years n WHERE lower(n.period) <= $2::date AND lower(n.period) > lower(y.period))))
+		ORDER BY lower(se.active_period) DESC LIMIT 1`, studentID, iso(c.today)).Scan(&coach)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return coach != "" && c.coaches[coach], err
+}
+
+func (r rights) none() bool { return !r.whole && len(r.own) == 0 }
+
+func (r rights) reads(f *field) bool { return r.whole || r.own[f.key.block] }
+
+// rightsOn decides who reads and writes a draft (PROFILES §3, *Year report, a draft*). Writers see the reports from the day the template opens
+// them. After the school year, and for a child who
+// left, only the coach of her last day and the school admin write on.
+func (c caller) rightsOn(t *template, k *child) rights {
+	coach := k.coach.id != "" && c.coaches[k.coach.id]
+	if c.admin {
+		return rights{whole: true, coach: true}
+	}
+	r := rights{whole: coach, coach: coach, own: map[string]bool{}}
+	if !c.today.After(t.yearLast) && k.leftOn == nil {
+		r.whole = r.whole || t.inTeam(c.id)
+		for _, s := range t.live() {
+			for _, b := range s.blocks {
+				named := b.responsible == byPeople && slices.ContainsFunc(b.people, func(p person) bool { return p.active && p.id == c.id })
+				if !b.archived && (named || (b.responsible == byClassTeacher && k.classTeacher.id == c.id)) {
+					r.own[b.id] = true
+				}
+			}
+		}
+	}
+	if c.today.Before(t.opensOn) && !r.none() {
+		return rights{early: true}
+	}
+	return r
+}
+
+// schoolAdmins are the active school admins: whoever writes what has no responsible person.
+func schoolAdmins(ctx context.Context, db Querier) ([]person, error) {
+	rows, err := db.Query(ctx, `SELECT user_id::text, first_name || ' ' || last_name FROM users WHERE roles & $1 <> 0 AND status = 'ACTIVE' ORDER BY last_name, first_name`,
+		int32(authz.RoleSchoolAdmin))
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (person, error) {
+		p := person{active: true}
+		return p, r.Scan(&p.id, &p.name)
+	})
+}

@@ -110,5 +110,6 @@
   "stepUp.action.exit": "Austritt planen",
   "stepUp.action.exitLift": "Austritt aufheben",
   "stepUp.action.handover": "Übergabe abschliessen",
-  "stepUp.action.factor": "Zweiten Faktor einrichten"
+  "stepUp.action.factor": "Zweiten Faktor einrichten",
+  "nav.reports": "Berichte"
 }

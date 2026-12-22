@@ -1,0 +1,169 @@
+<header class="sk-pagehead">
+  <div>
+    @if (office()) {
+      <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/overview" data-e2e="yr.list.back"
+        ><sk-icon name="back" />{{ i18n.t('learning.overview') }}</a
+      >
+    }
+    <h1 class="sk-h1" data-e2e="yr.list.title">
+      {{ i18n.t(office() ? 'learning.yearReports' : 'learning.reports') }}
+    </h1>
+    @if (data(); as d) {
+      <p class="sk-sm sk-muted sk-m0">{{ i18n.t('learning.year', { year: d.yearName }) }}</p>
+    }
+  </div>
+  @if (admin()) {
+    <div class="sk-actions">
+      <a skButton routerLink="/year-reports/templates" data-e2e="yr.list.templates"
+        ><sk-icon name="settings" />{{ i18n.t('learning.templates') }}</a
+      >
+    </div>
+  }
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="yr.list.failed">
+    <sk-icon name="alert" />{{ i18n.t('learning.failed.load') }}
+  </p>
+}
+
+@if (data(); as d) {
+  @if (d.noTemplate) {
+    <div class="sk-card sk-empty sk-yr-narrow" data-e2e="yr.list.noTemplate">
+      <span class="sk-strong">{{ i18n.t('learning.templates.none', { year: d.yearName }) }}</span>
+      <span>{{ i18n.t('learning.templates.none.more') }}</span>
+      @if (admin()) {
+        <a skButton variant="primary" routerLink="/year-reports/templates">{{ i18n.t('learning.templates.create') }}</a>
+      }
+    </div>
+  } @else {
+    @for (t of waiting(); track t.templateId) {
+      <div class="sk-row sk-row--info" role="note" data-e2e="yr.list.waiting">
+        <sk-icon name="calendar" /><span>{{ i18n.t('learning.opensOn', { name: scope(t), date: date(t) }) }}</span>
+      </div>
+    }
+    @if (d.templates.length > 1 || d.sites.length > 1 || d.classes.length > 1) {
+      <div class="sk-yr-filters">
+        @if (d.sites.length > 1) {
+          <div class="sk-field">
+            <label class="sk-label" for="yv-s">{{ i18n.t('learning.site') }}</label>
+            <select class="sk-input" id="yv-s" (change)="filter('site', $event)" data-e2e="yr.filter.site">
+              <option value="">{{ i18n.t('learning.allSites') }}</option>
+              @for (o of d.sites; track o.id) {
+                <option [value]="o.id" [selected]="o.id === site()">{{ o.name }}</option>
+              }
+            </select>
+          </div>
+        }
+        @if (d.templates.length > 1) {
+          <div class="sk-field">
+            <label class="sk-label" for="yv-t">{{ i18n.t('learning.template') }}</label>
+            <select class="sk-input" id="yv-t" (change)="filter('template', $event)" data-e2e="yr.filter.template">
+              <option value="">{{ i18n.t('learning.allTemplates') }}</option>
+              @for (o of d.templates; track o.templateId) {
+                <option [value]="o.templateId" [selected]="o.templateId === template()">{{ scope(o) }}</option>
+              }
+            </select>
+          </div>
+        }
+        @if (d.classes.length > 1) {
+          <div class="sk-field">
+            <label class="sk-label" for="yv-c">{{ i18n.t('learning.class') }}</label>
+            <select class="sk-input" id="yv-c" (change)="filter('class', $event)" data-e2e="yr.filter.class">
+              <option value="">{{ i18n.t('learning.allClasses') }}</option>
+              @for (o of d.classes; track o.id) {
+                <option [value]="o.id" [selected]="o.id === class()">{{ o.name }}</option>
+              }
+            </select>
+          </div>
+        }
+      </div>
+    }
+    @if (d.missing.length > 0) {
+      <section class="sk-card sk-vstack sk-vstack--tight" aria-labelledby="yv-t-miss" data-e2e="yr.missing">
+        <h2 class="sk-h3 sk-m0" id="yv-t-miss">{{ i18n.t('learning.missing.title') }}</h2>
+        <ul class="sk-yr-lines">
+          @for (m of d.missing; track m.studentId) {
+            <li data-e2e="yr.missing.row">
+              <span class="sk-grow sk-min0">
+                <a [routerLink]="personLink(m.studentId)">{{ m.name }}</a>
+              </span>
+              @if (m.sex) {
+                <span skChip tone="warn"><sk-icon name="alert" />{{ i18n.t('learning.missing.sex') }}</span>
+              }
+              @if (m.enteredOn) {
+                <span skChip tone="warn"><sk-icon name="alert" />{{ i18n.t('learning.missing.enteredOn') }}</span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    <section class="sk-vstack" aria-labelledby="yv-t-list">
+      <div class="sk-cluster">
+        <h2 class="sk-h2 sk-grow sk-m0" id="yv-t-list" data-e2e="yr.list.count">
+          {{ i18n.t(rows().length === 1 ? 'learning.count.one' : 'learning.count.other', { n: rows().length }) }}
+        </h2>
+        <span class="sk-live-label"><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('learning.live') }}</span>
+      </div>
+      @if (rows().length > 0) {
+        <table class="sk-table sk-table--cards">
+          <thead>
+            <tr>
+              <th scope="col">{{ i18n.t('learning.child') }}</th>
+              <th scope="col">{{ i18n.t('learning.coach') }}</th>
+              <th scope="col">{{ i18n.t('learning.progress') }}</th>
+              <th scope="col">
+                <span class="sk-vh">{{ i18n.t('learning.open') }}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of rows(); track r.studentId) {
+              <tr [attr.data-student]="r.studentId" data-e2e="yr.row">
+                <td>
+                  <span>
+                    <strong data-e2e="yr.row.name">{{ r.name }}</strong><br /><span class="sk-xs sk-muted">{{
+                      who(r)
+                    }}</span>
+                    @if (r.leftOn) {
+                      <br /><span class="sk-xs sk-muted">{{ i18n.t('learning.leftOn', { date: left(r) }) }}</span>
+                    }
+                  </span>
+                </td>
+                <td [attr.data-label]="i18n.t('learning.coach')">{{ r.coachName || '–' }}</td>
+                <td [attr.data-label]="i18n.t('learning.progress')" class="sk-num" data-e2e="yr.row.progress">
+                  @if (r.total > 0) {
+                    {{ i18n.t('learning.parts', { done: r.done, total: r.total }) }}
+                  } @else {
+                    –
+                  }
+                </td>
+                <td>
+                  @if (r.canOpen) {
+                    <a
+                      skButton
+                      [routerLink]="[r.studentId]"
+                      queryParamsHandling="preserve"
+                      [attr.aria-label]="i18n.t('learning.openReport', { name: r.name })"
+                      data-e2e="yr.row.open"
+                      >{{ i18n.t('learning.open') }}</a
+                    >
+                  } @else if (r.opensOn) {
+                    <span class="sk-xs sk-muted" data-e2e="yr.row.opensOn">{{
+                      i18n.t('learning.opensFrom', { date: opens(r) })
+                    }}</span>
+                  } @else {
+                    <span class="sk-xs sk-muted">{{ i18n.t('learning.draft') }}</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="sk-card sk-empty sk-m0" data-e2e="yr.list.none">{{ i18n.t('learning.list.none') }}</p>
+      }
+    </section>
+  }
+}

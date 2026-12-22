@@ -8,8 +8,11 @@ package settings
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // Uses counts what uses each entry, by its ID: the offerings in a room, the modules of a subject and
@@ -218,4 +221,11 @@ func (u *Usages) Fill(ctx context.Context, db Querier, a *All, now time.Time) er
 // weekday and position (INVALID_ARGUMENT "time_window_in_use:<weekday>.<position>").
 func windowInUse(w TimeWindow) error {
 	return invalid("time_window_in_use:" + strconv.Itoa(w.Weekday) + "." + strconv.Itoa(w.Position))
+}
+
+// namedElsewhere reports whether a removal failed because a row of a feature names the entry, such as a level or a site that a
+// template of reports is for: the entry is kept, whether the feature is on or off.
+func namedElsewhere(err error) bool {
+	var pg *pgconn.PgError
+	return errors.As(err, &pg) && pg.Code == "23503"
 }

@@ -1,5 +1,5 @@
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DraftField, SavedText } from './draft-field';
 
 // A text that saves as it is typed (slice 2F.12): its limit, what a load may overwrite, and two people who write at once (UJ-16.E60).
@@ -180,6 +180,94 @@ describe('two people who write one text', () => {
     expect(s.saved).toEqual({ text: 'ab', version: 1n });
     f.resume();
     await tick();
+    expect(s.saved.version).toBe(1n);
+  });
+
+  it('waits for a pause in typing, and saves at once when the field is left', async () => {
+    vi.useFakeTimers();
+    try {
+      const s = server();
+      const saves = vi.spyOn(s, 'save');
+      const f = new DraftField(
+        100,
+        (t, v) => s.save(t, v),
+        () => Promise.resolve(s.saved),
+        1000,
+      );
+      f.type('Ju');
+      await vi.advanceTimersByTimeAsync(900);
+      f.type('Julia');
+      await vi.advanceTimersByTimeAsync(900);
+      expect(saves).not.toHaveBeenCalled();
+      // A live change of another person does not touch what is being typed.
+      f.fill({ text: 'fremd', version: 1n });
+      expect(f.text()).toBe('Julia');
+      await vi.advanceTimersByTimeAsync(100);
+      expect(saves).toHaveBeenCalledExactlyOnceWith('Julia', 0n);
+      f.type('Julia rechnet');
+      f.leave();
+      await tick();
+      expect(s.saved.text).toBe('Julia rechnet');
+      f.leave();
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(saves).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('is no conflict when somebody saved another part under the same version', async () => {
+    const s = server('mein Teil', 1n);
+    const f = s.field();
+    f.open(s.saved);
+    // Another part of the block was saved: the version moved, this text did not.
+    s.saved = { text: 'mein Teil', version: 5n };
+    f.type('mein neuer Teil');
+    await tick();
+    expect(f.other()).toBeUndefined();
+    expect(s.saved).toEqual({ text: 'mein neuer Teil', version: 6n });
+    // Another person changed this very text: now it is one.
+    s.saved = { text: 'ihr Teil', version: 7n, by: 'Petra Lang' };
+    f.type('mein letzter Teil');
+    await tick();
+    expect(f.other()).toEqual({ text: 'ihr Teil', version: 7n, by: 'Petra Lang' });
+    expect(f.text()).toBe('mein letzter Teil');
+    f.keep();
+    await tick();
+    expect(s.saved).toEqual({ text: 'mein letzter Teil', version: 8n });
+  });
+});
+
+describe('a text somebody is in', () => {
+  it('is offered what another person saved, and takes it over when she leaves without a change', () => {
+    const f = server().field();
+    f.open({ text: 'eins', version: 1n });
+    f.hold(true);
+    f.fill({ text: 'von Petra', version: 2n, by: 'Petra Lang' });
+    expect(f.text()).toBe('eins');
+    expect(f.other()?.text).toBe('von Petra');
+    f.fill({ text: 'von Petra, länger', version: 3n });
+    expect(f.other()?.text).toBe('von Petra, länger');
+    f.hold(false);
+    expect(f.text()).toBe('von Petra, länger');
+    expect(f.other()).toBeUndefined();
+  });
+
+  it('says whether everything is saved, and tries once more what failed', async () => {
+    const s = server();
+    const f = new DraftField(10, s.save, () => Promise.resolve(s.saved), Infinity);
+    expect(await f.settle()).toBe(true);
+    f.type('Julia');
+    s.refuse = new Error('offline');
+    expect(await f.settle()).toBe(false);
+    s.refuse = undefined;
+    expect(await f.settle()).toBe(true);
+    expect(s.saved).toEqual({ text: 'Julia', version: 1n });
+    f.type('viel zu lange Worte');
+    expect(await f.settle()).toBe(false);
+    f.discard();
+    expect(f.text()).toBe('Julia');
+    expect(await f.settle()).toBe(true);
     expect(s.saved.version).toBe(1n);
   });
 });

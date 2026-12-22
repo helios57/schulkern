@@ -499,6 +499,22 @@ const ActionDevices Action = "devices"
 // the kitchen, ✓ school admin. It holds names, menus and consented tags only.
 const ActionKitchen Action = "meals.kitchen"
 
+// ActionYearReportTemplates is putting together the templates of the year report (YearReportTemplateService, slice 6B.2): the PROFILES §3 row
+// "Year report: templates, sentence lists, text suggestions, people, reading pairs, timeline, guide", the school admin alone.
+const ActionYearReportTemplates Action = "learning.year_report.templates"
+
+// ActionYearReportList is listing the reports of the school year (YearReportService.ListYearReports, slice 6B.2): the PROFILES §3 rows "Year
+// report, a draft" and "Year report, finished"; the service lists for a teacher and care staff only what they may open.
+const ActionYearReportList Action = "learning.year_report.list"
+
+// ActionYearReportWrite is reading and writing a draft (slice 6B.2): the PROFILES §3 row "Year report, a draft", ◐ teacher (team, coach, own
+// fields), ◐ care staff (team, own fields), ✓ school admin; the service decides which report and which field.
+const ActionYearReportWrite Action = "learning.year_report.write"
+
+// ActionFirstNameForm is ticking *Im Bericht Vorname statt sie/er* in a report (slice 6B.2): the PROFILES §3 row of the tick, ◐ own coachees for
+// a teacher (the service decides), ✓ the office.
+const ActionFirstNameForm Action = "learning.year_report.first_name"
+
 // NotThereFacts are the relationship facts that decide whether a teacher marks one student: she teaches an offering the student
 // is confirmed in during the epoch of the date, or she is the student's coach (also as her deputy) on the date.
 type NotThereFacts struct {
@@ -527,7 +543,7 @@ func Allow(s Subject, action Action) bool {
 		return true // every signed-in person, whatever the role; the data is the caller's own
 	case ActionPeople, ActionRosterSync, ActionOthersCalendars, ActionStaffRecovery:
 		return s.Roles&Office != 0
-	case ActionStaffAndLinks, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices:
+	case ActionStaffAndLinks, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices, ActionYearReportTemplates:
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionChoresRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleCareStaff|Office) != 0
@@ -565,6 +581,12 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionScheduleRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
+	case ActionYearReportList:
+		return s.Roles&(RoleTeacher|RoleCareStaff|Office) != 0
+	case ActionYearReportWrite:
+		return s.Roles&(RoleTeacher|RoleCareStaff|RoleSchoolAdmin) != 0
+	case ActionFirstNameForm:
+		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionAnnouncementsRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
 	case ActionConferenceCancel:

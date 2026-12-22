@@ -239,8 +239,8 @@ func (s *Service) ListPeople(ctx context.Context, req *corev1.ListPeopleRequest)
 
 // GetPerson returns a person's page. The office reads every person's. Every teacher reads a student's, read-only
 // (slice 2D.16; ADR-27, *Every teacher reads every student's school data*): the answer for her leaves out the AHV
-// number, the external ID, the local corrections, the account and invitation and the guardians' rights, and the
-// plan standing, so the server never sends what the page does not show. A teacher asking for a guardian's or a
+// number, the tick *Im Bericht Vorname statt sie/er* (REQ-CUST-GOV-046), the external ID, the local corrections, the account and
+// invitation and the guardians' rights, and the plan standing, so the server never sends what the page does not show. A teacher asking for a guardian's or a
 // staff member's page is refused. Reading tells nobody and writes no audit row.
 func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (*corev1.GetPersonResponse, error) {
 	pr, err := principal(ctx)
@@ -261,6 +261,7 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 			return nil, s.internal("the student's level")
 		}
 		out.Level = LevelProto(lv)
+		out.EnteredOn = isoDate(p.ReportFacts.EnteredOn)
 	}
 	if !authz.Allow(subject(pr), authz.ActionPeople) {
 		if p.Kind != KindStudent {
@@ -287,6 +288,7 @@ func (s *Service) GetPerson(ctx context.Context, req *corev1.GetPersonRequest) (
 		st := p.Statistics
 		st.AHV = ahv
 		out.Statistics = statisticsProto(st)
+		out.ReportFirstName = p.ReportFacts.FirstName
 		found, err := corrections(ctx, s.pool, p)
 		if err != nil {
 			return nil, s.internal("the corrections")
@@ -313,7 +315,7 @@ func teacherView(p *corev1.Person, st Statistics) *corev1.Person {
 	out := &corev1.Person{
 		Id: p.Id, Kind: p.Kind, FirstName: p.FirstName, LastName: p.LastName, BirthDate: p.BirthDate, Grade: p.Grade,
 		ClassName: p.ClassName, ClassTeacherName: p.ClassTeacherName, CoachName: p.CoachName,
-		CoachIsClassTeacher: p.CoachIsClassTeacher, Email: p.Email, Statistics: statisticsProto(st), Level: p.Level,
+		CoachIsClassTeacher: p.CoachIsClassTeacher, Email: p.Email, Statistics: statisticsProto(st), Level: p.Level, EnteredOn: p.EnteredOn,
 	}
 	for _, g := range p.Guardians {
 		out.Guardians = append(out.Guardians, &corev1.GuardianLink{Name: g.Name, Email: g.Email, Address: g.Address, Phones: g.Phones})
@@ -662,6 +664,15 @@ func (s *Service) commandError(err error, what string) error {
 func localDate(d *commonv1.LocalDate) (time.Time, bool) {
 	t := time.Date(int(d.GetYear()), time.Month(d.GetMonth()), int(d.GetDay()), 0, 0, 0, 0, time.UTC)
 	return t, d.GetYear() >= 1900 && t.Year() == int(d.GetYear()) && int(t.Month()) == int(d.GetMonth()) && t.Day() == int(d.GetDay())
+}
+
+// isoDate is a day kept as text ("" for none).
+func isoDate(day string) *commonv1.LocalDate {
+	t, err := time.Parse(time.DateOnly, day)
+	if err != nil {
+		return nil
+	}
+	return dateProto(&t)
 }
 
 func dateProto(t *time.Time) *commonv1.LocalDate {

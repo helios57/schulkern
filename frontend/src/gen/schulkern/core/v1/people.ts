@@ -840,7 +840,15 @@ export interface Person {
   /** Guardians: the household's phone numbers. */
   phones: Phone[];
   /** Students: her level and how she has it (slice 2D.15), unset while she is not enrolled. */
-  level: StudentLevel | undefined;
+  level:
+    | StudentLevel
+    | undefined;
+  /** Students: the day she came to the school as the office entered it; unset: unknown, never taken from an enrolment (REQ-CUST-GOV-046). */
+  enteredOn:
+    | LocalDate
+    | undefined;
+  /** Students: in reports the first name stands instead of sie/er. Only the office gets it: for a teacher it is always false. */
+  reportFirstName: boolean;
 }
 
 /** A local correction of an imported field: the value here, the source's value and why. */
@@ -1289,12 +1297,36 @@ export interface UpdateStudentRequest {
    * without a valid check digit, "sex", "nationality", "first_language" or "curriculum_status"
    * for another value.
    */
-  statistics: StudentStatistics | undefined;
+  statistics:
+    | StudentStatistics
+    | undefined;
+  /**
+   * What a text about the child needs (slice 6B.2, REQ-CUST-GOV-046); what is absent stays as it is. INVALID_ARGUMENT "entered_on" for a day
+   * before 1950 or after today.
+   */
+  reportFacts: ReportFacts | undefined;
 }
 
 export interface UpdateStudentRequest_ReasonsEntry {
   key: string;
   value: string;
+}
+
+/** What a text that Schulkern puts together about a child needs from her master data, besides her sex and her day of birth. */
+export interface ReportFacts {
+  /**
+   * In reports the first name stands instead of sie/er, and the form of address goes. The sex of the statistics stays. Absent leaves the
+   * tick as it is: the child's coach may have set it since the form was opened.
+   */
+  firstName?:
+    | boolean
+    | undefined;
+  /** The day the child came to the school, never taken from an enrolment; absent leaves it as it is. */
+  enteredOn:
+    | LocalDate
+    | undefined;
+  /** The day is not known: takes a stored one away. */
+  noEnteredOn: boolean;
 }
 
 /** Empty answer: the changes were saved and audited. */
@@ -5353,6 +5385,8 @@ function createBasePerson(): Person {
     address: undefined,
     phones: [],
     level: undefined,
+    enteredOn: undefined,
+    reportFirstName: false,
   };
 }
 
@@ -5454,6 +5488,12 @@ export const Person: MessageFns<Person> = {
     }
     if (message.level !== undefined) {
       StudentLevel.encode(message.level, writer.uint32(250).fork()).join();
+    }
+    if (message.enteredOn !== undefined) {
+      LocalDate.encode(message.enteredOn, writer.uint32(258).fork()).join();
+    }
+    if (message.reportFirstName !== false) {
+      writer.uint32(264).bool(message.reportFirstName);
     }
     return writer;
   },
@@ -5729,6 +5769,22 @@ export const Person: MessageFns<Person> = {
             message.level = StudentLevel.decode(reader, reader.uint32());
             continue;
           }
+          case 32: {
+            if (tag !== 258) {
+              break;
+            }
+
+            message.enteredOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 33: {
+            if (tag !== 264) {
+              break;
+            }
+
+            message.reportFirstName = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5844,6 +5900,16 @@ export const Person: MessageFns<Person> = {
         ? object.phones.map((e: any) => Phone.fromJSON(e))
         : [],
       level: isSet(object.level) ? StudentLevel.fromJSON(object.level) : undefined,
+      enteredOn: isSet(object.enteredOn)
+        ? LocalDate.fromJSON(object.enteredOn)
+        : isSet(object.entered_on)
+        ? LocalDate.fromJSON(object.entered_on)
+        : undefined,
+      reportFirstName: isSet(object.reportFirstName)
+        ? globalThis.Boolean(object.reportFirstName)
+        : isSet(object.report_first_name)
+        ? globalThis.Boolean(object.report_first_name)
+        : false,
     };
   },
 
@@ -5942,6 +6008,12 @@ export const Person: MessageFns<Person> = {
     if (message.level !== undefined) {
       obj.level = StudentLevel.toJSON(message.level);
     }
+    if (message.enteredOn !== undefined) {
+      obj.enteredOn = LocalDate.toJSON(message.enteredOn);
+    }
+    if (message.reportFirstName !== false) {
+      obj.reportFirstName = message.reportFirstName;
+    }
     return obj;
   },
 
@@ -5991,6 +6063,10 @@ export const Person: MessageFns<Person> = {
     message.level = (object.level !== undefined && object.level !== null)
       ? StudentLevel.fromPartial(object.level)
       : undefined;
+    message.enteredOn = (object.enteredOn !== undefined && object.enteredOn !== null)
+      ? LocalDate.fromPartial(object.enteredOn)
+      : undefined;
+    message.reportFirstName = object.reportFirstName ?? false;
     return message;
   },
 };
@@ -10029,6 +10105,7 @@ function createBaseUpdateStudentRequest(): UpdateStudentRequest {
     locale: "",
     reasons: {},
     statistics: undefined,
+    reportFacts: undefined,
   };
 }
 
@@ -10060,6 +10137,9 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
     });
     if (message.statistics !== undefined) {
       StudentStatistics.encode(message.statistics, writer.uint32(74).fork()).join();
+    }
+    if (message.reportFacts !== undefined) {
+      ReportFacts.encode(message.reportFacts, writer.uint32(82).fork()).join();
     }
     return writer;
   },
@@ -10152,6 +10232,14 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
             message.statistics = StudentStatistics.decode(reader, reader.uint32());
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.reportFacts = ReportFacts.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -10204,6 +10292,11 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
         )
         : {},
       statistics: isSet(object.statistics) ? StudentStatistics.fromJSON(object.statistics) : undefined,
+      reportFacts: isSet(object.reportFacts)
+        ? ReportFacts.fromJSON(object.reportFacts)
+        : isSet(object.report_facts)
+        ? ReportFacts.fromJSON(object.report_facts)
+        : undefined,
     };
   },
 
@@ -10242,6 +10335,9 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
     if (message.statistics !== undefined) {
       obj.statistics = StudentStatistics.toJSON(message.statistics);
     }
+    if (message.reportFacts !== undefined) {
+      obj.reportFacts = ReportFacts.toJSON(message.reportFacts);
+    }
     return obj;
   },
 
@@ -10270,6 +10366,9 @@ export const UpdateStudentRequest: MessageFns<UpdateStudentRequest> = {
     );
     message.statistics = (object.statistics !== undefined && object.statistics !== null)
       ? StudentStatistics.fromPartial(object.statistics)
+      : undefined;
+    message.reportFacts = (object.reportFacts !== undefined && object.reportFacts !== null)
+      ? ReportFacts.fromPartial(object.reportFacts)
       : undefined;
     return message;
   },
@@ -10356,6 +10455,121 @@ export const UpdateStudentRequest_ReasonsEntry: MessageFns<UpdateStudentRequest_
     const message = createBaseUpdateStudentRequest_ReasonsEntry();
     message.key = object.key ?? "";
     message.value = object.value ?? "";
+    return message;
+  },
+};
+
+function createBaseReportFacts(): ReportFacts {
+  return { firstName: undefined, enteredOn: undefined, noEnteredOn: false };
+}
+
+export const ReportFacts: MessageFns<ReportFacts> = {
+  encode(message: ReportFacts, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.firstName !== undefined) {
+      writer.uint32(8).bool(message.firstName);
+    }
+    if (message.enteredOn !== undefined) {
+      LocalDate.encode(message.enteredOn, writer.uint32(18).fork()).join();
+    }
+    if (message.noEnteredOn !== false) {
+      writer.uint32(24).bool(message.noEnteredOn);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ReportFacts {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseReportFacts();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.firstName = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.enteredOn = LocalDate.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.noEnteredOn = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ReportFacts {
+    return {
+      firstName: isSet(object.firstName)
+        ? globalThis.Boolean(object.firstName)
+        : isSet(object.first_name)
+        ? globalThis.Boolean(object.first_name)
+        : undefined,
+      enteredOn: isSet(object.enteredOn)
+        ? LocalDate.fromJSON(object.enteredOn)
+        : isSet(object.entered_on)
+        ? LocalDate.fromJSON(object.entered_on)
+        : undefined,
+      noEnteredOn: isSet(object.noEnteredOn)
+        ? globalThis.Boolean(object.noEnteredOn)
+        : isSet(object.no_entered_on)
+        ? globalThis.Boolean(object.no_entered_on)
+        : false,
+    };
+  },
+
+  toJSON(message: ReportFacts): unknown {
+    const obj: any = {};
+    if (message.firstName !== undefined) {
+      obj.firstName = message.firstName;
+    }
+    if (message.enteredOn !== undefined) {
+      obj.enteredOn = LocalDate.toJSON(message.enteredOn);
+    }
+    if (message.noEnteredOn !== false) {
+      obj.noEnteredOn = message.noEnteredOn;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ReportFacts>): ReportFacts {
+    return ReportFacts.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ReportFacts>): ReportFacts {
+    const message = createBaseReportFacts();
+    message.firstName = object.firstName ?? undefined;
+    message.enteredOn = (object.enteredOn !== undefined && object.enteredOn !== null)
+      ? LocalDate.fromPartial(object.enteredOn)
+      : undefined;
+    message.noEnteredOn = object.noEnteredOn ?? false;
     return message;
   },
 };

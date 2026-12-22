@@ -28,7 +28,7 @@ import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
 import { PrintButton } from '../exports/print-button';
 import { DraftConflict, type DraftChoice } from '../teacher/draft-conflict';
-import { isStale, type SavedText } from '../teacher/draft-field';
+import { isStale, type SavedText } from '../../../core/drafts/draft-field';
 import { date } from '../teacher/offering-labels';
 import { Typing } from '../teacher/typing';
 import { band, counted, hours, moduleCount, ws } from './report';

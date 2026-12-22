@@ -1,0 +1,185 @@
+package seed
+
+// The year reports of the public demo school (feature learning, wishes #374 to #376, REQ-TECH-QA-012): a template for the Mittelstufe with the
+// neutral texts Schulkern brings along, open for writing from the start, and the begun reports of a few children of both classes. All of
+// it is written through the services, as the school admin and the coaches would enter it.
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"slices"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/learning/yearreport"
+	learningv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+// ReportLevel is the level of the demo's template, for both sites.
+const ReportLevel = "Mittelstufe"
+
+// reportSince is how many days before the reset the demo's reports opened, so every visitor can write in them at once.
+const reportSince = 14
+
+// reportWeeks is the text of the school for the special weeks.
+const reportWeeks = "Im Juni verbrachte {Vorname} mit der ganzen Schule eine Projektwoche zum Thema Wasser."
+
+// DemoReportChild is what the demo knows of a child for her report: "F" or "M", and how many years ago she came to the school in August
+// (0: not entered, so the report shows what is missing).
+type DemoReportChild struct {
+	Name, Sex string
+	Years     int
+}
+
+// DemoReportChildren are children of the two classes of the Mittelstufe; the others lack their sex and first day, as after an import.
+var DemoReportChildren = []DemoReportChild{
+	{"Leo Keller", "M", 3}, {"Mael Wyss", "M", 0}, {"Anna Nussbaum", "F", 2}, {"Rafael Oberli", "M", 4}, {"Lea Pfister", "F", 2}, {"Samuel Rüegg", "M", 1},
+	{"Emma Vogel", "F", 5}, {"Levin Kaufmann", "M", 0}, {"Julia Widmer", "F", 4}, {"Dario Zaugg", "M", 3},
+}
+
+// DemoReport is a begun report: the number of the chosen sentence by the name of its field, and texts written by hand.
+type DemoReport struct {
+	Child, By string // By is the last name of the teacher who writes
+	Sentences map[string]int
+	Texts     map[string]string
+}
+
+// DemoReports are begun, not finished: whoever tries the demo goes on writing.
+var DemoReports = []DemoReport{
+	{Child: "Leo Keller", By: "Meier", Sentences: map[string]int{"Interesse": 1, "Ziele": 2},
+		Texts: map[string]string{"Persönlicher Schlusssatz": "Leo hat in diesem Jahr viele gute Ideen eingebracht. Wir freuen uns auf das nächste Schuljahr mit ihm."}},
+	{Child: "Julia Widmer", By: "Ryser", Sentences: map[string]int{"Interesse": 2, "Ziele": 2, "Üben": 1}},
+}
+
+// writeDemoReports writes the template and the begun reports; accounts maps the personas to their accounts.
+func writeDemoReports(ctx context.Context, tx pgx.Tx, now time.Time, accounts map[string]string) error {
+	y := &year{ctx: ctx, tx: tx, now: now, log: slog.Default(), teachers: map[string]string{},
+		admin: session.Principal{UserID: accounts[Karin.Persona], SessionID: "demo-seed", Roles: authz.RoleSchoolAdmin}}
+	var err error
+	if y.teachers, err = y.ids(`SELECT last_name, user_id::text FROM users WHERE roles & ` + fmt.Sprint(int32(authz.RoleTeacher)) + ` <> 0`); err != nil {
+		return err
+	}
+	students, err := y.reportFacts()
+	if err != nil {
+		return err
+	}
+	deps := yearreport.Deps{Pool: tx, Clock: y.at(now), Log: y.log}
+	if err := y.reportTemplate(yearreport.NewTemplates(deps)); err != nil {
+		return fmt.Errorf("the template: %w", err)
+	}
+	svc := yearreport.NewReports(deps)
+	for _, r := range DemoReports {
+		if err := y.report(svc, r, students[r.Child]); err != nil {
+			return fmt.Errorf("the report of %s: %w", r.Child, err)
+		}
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM domain_events WHERE type LIKE 'schulkern.learning.%' AND created_at = ANY($1::timestamptz[])`, y.instants); err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `DELETE FROM processed_commands WHERE idempotency_key = ANY($1::uuid[])`, y.keys)
+	return err
+}
+
+// reportFacts enters the sex and the first day of DemoReportChildren and returns every student by name.
+func (y *year) reportFacts() (map[string]string, error) {
+	students, err := y.ids(`SELECT first_name || ' ' || last_name, student_id::text FROM students`)
+	if err != nil {
+		return nil, err
+	}
+	for _, c := range DemoReportChildren {
+		if _, err := y.tx.Exec(y.ctx, `UPDATE students SET sex = $2 WHERE student_id = $1::uuid`, students[c.Name], c.Sex); err != nil {
+			return nil, err
+		}
+		if c.Years == 0 {
+			continue
+		}
+		day := time.Date(catalog.Day(y.now).Year()-c.Years, time.August, 15, 0, 0, 0, 0, time.UTC)
+		if _, err := people.FillReportFacts(y.ctx, y.tx, students[c.Name], people.ReportFacts{EnteredOn: day.Format(time.DateOnly)}, true); err != nil {
+			return nil, err
+		}
+	}
+	return students, nil
+}
+
+// reportTemplate writes the template: its texts, its day and who writes.
+func (y *year) reportTemplate(svc *yearreport.Templates) error {
+	admin := y.as(y.admin)
+	list, err := svc.ListYearReportTemplates(admin, &learningv1.ListYearReportTemplatesRequest{})
+	if err != nil {
+		return err
+	}
+	level := slices.IndexFunc(list.GetLevels(), func(l *learningv1.YearReportOption) bool { return l.GetName() == ReportLevel })
+	if level < 0 {
+		return fmt.Errorf("the level %s is missing", ReportLevel)
+	}
+	made, err := svc.CreateYearReportTemplate(admin, &learningv1.CreateYearReportTemplateRequest{IdempotencyKey: y.key(), LevelId: list.GetLevels()[level].GetId(),
+		Start: learningv1.YearReportStart_YEAR_REPORT_START_SENTENCES, Language: string(i18n.DeCH)})
+	if err != nil {
+		return err
+	}
+	// The day comes with the timetable of the reports (REQ-CUST-ACAD-076); the demo opens them at once.
+	if _, err := y.tx.Exec(y.ctx, `UPDATE year_report_templates SET opens_on = $2::date WHERE template_id = $1::uuid`,
+		made.GetTemplateId(), catalog.Day(y.now).AddDate(0, 0, -reportSince).Format(time.DateOnly)); err != nil {
+		return err
+	}
+	got, err := svc.GetYearReportTemplate(admin, &learningv1.GetYearReportTemplateRequest{TemplateId: made.GetTemplateId()})
+	if err != nil {
+		return err
+	}
+	for _, s := range got.GetTemplate().GetSections() {
+		for _, b := range s.GetBlocks() {
+			if b.GetKind() != learningv1.YearReportBlockKind_YEAR_REPORT_BLOCK_KIND_STANDARD_TEXT || b.GetText() != "" {
+				continue
+			}
+			text := reportWeeks
+			if _, err := svc.SaveYearReportBlock(admin, &learningv1.SaveYearReportBlockRequest{IdempotencyKey: y.key(), BlockId: b.GetBlockId(), RowVersion: b.GetRowVersion(), Text: &text}); err != nil {
+				return err
+			}
+		}
+	}
+	team := []string{}
+	for _, name := range []string{"Meier", "Ammann", "Lang", "Ryser"} {
+		team = append(team, y.teachers[name])
+	}
+	_, err = svc.SaveYearReportTeam(admin, &learningv1.SaveYearReportTeamRequest{IdempotencyKey: y.key(), TemplateId: made.GetTemplateId(),
+		RowVersion: got.GetTemplate().GetRowVersion(), Teachers: true, UserIds: team})
+	return err
+}
+
+// report writes in the report of a child as the teacher of the entry.
+func (y *year) report(svc *yearreport.Reports, r DemoReport, studentID string) error {
+	ctx := y.as(session.Principal{UserID: y.teachers[r.By], SessionID: "demo-seed", Roles: authz.RoleTeacher})
+	got, err := svc.GetYearReport(ctx, &learningv1.GetYearReportRequest{StudentId: studentID})
+	if err != nil {
+		return err
+	}
+	wrote := 0
+	for _, s := range got.GetReport().GetSections() {
+		for _, f := range s.GetFields() {
+			req := &learningv1.SaveYearReportFieldRequest{IdempotencyKey: y.key(), StudentId: studentID, AcademicYearId: got.GetReport().GetAcademicYearId(),
+				Key: f.GetKey(), RowVersion: f.GetRowVersion()}
+			if n := r.Sentences[f.GetName()]; n > 0 && n <= len(f.GetChoices()) {
+				req.Change = &learningv1.SaveYearReportFieldRequest_SentenceId{SentenceId: f.GetChoices()[n-1].GetSentenceId()}
+			} else if text := r.Texts[f.GetName()]; text != "" {
+				req.Change = &learningv1.SaveYearReportFieldRequest_Text{Text: text}
+			} else {
+				continue
+			}
+			if _, err := svc.SaveYearReportField(ctx, req); err != nil {
+				return fmt.Errorf("%s: %w", f.GetName(), err)
+			}
+			wrote++
+		}
+	}
+	if want := len(r.Sentences) + len(r.Texts); wrote != want {
+		return fmt.Errorf("%d of %d fields written", wrote, want)
+	}
+	return nil
+}

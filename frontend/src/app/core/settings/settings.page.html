@@ -909,6 +909,11 @@
       @if (mealsPanel(); as panel) {
         <ng-container [ngComponentOutlet]="panel" />
       }
+
+      <!-- Jahresbericht: Vorlagen (slice 6B.2): the card of the feature learning, only while it is on -->
+      @if (yearReportCard(); as card) {
+        <ng-container [ngComponentOutlet]="card" />
+      }
     </div>
   </div>
 }

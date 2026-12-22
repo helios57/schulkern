@@ -1,0 +1,348 @@
+// The year report (*Jahresbericht*) of one child and school year (feature learning, milestone 6B; REQ-CUST-ACAD-071 to -078,
+// REQ-CUST-GOV-046; YEAR-REPORT §3 to §7). It is computed from its template until somebody saves a field. No text of a report is in an
+// event, a notice, an email or a log line, and a command answers versions only, because a repeated command gets its first answer from
+// the store of commands.
+syntax = "proto3";
+
+package schulkern.learning.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/common/v1/types.proto";
+import "schulkern/core/v1/session.proto";
+import "schulkern/learning/v1/year_report_template.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/learning/v1;learningv1";
+
+// Authorization (PROFILES §3): "Year report, a draft": the team of the template, the child's coach (and her deputy) and the school admin
+// read and write every field, whoever is responsible for a field only this one with the child's name and class. PERMISSION_DENIED
+// "year_report" for everyone else, also for the family and for a child without a template; FAILED_PRECONDITION "not_open" before the
+// first day of the timeline for everyone but the school admin. An ID that is no UUID is INVALID_ARGUMENT with the name of the field.
+service YearReportService {
+  // Lists the reports of the school year in which the caller may write something, or all of them for the office, with how much is written;
+  // whoever has only fields of her own gets how many of them.
+  // INVALID_ARGUMENT "academic_year_id".
+  rpc ListYearReports(ListYearReportsRequest) returns (ListYearReportsResponse);
+  // Reads the report of one child as it stands: automatic texts are filled in now. PERMISSION_DENIED "year_report" and
+  // FAILED_PRECONDITION "not_open" as above.
+  rpc GetYearReport(GetYearReportRequest) returns (GetYearReportResponse);
+  // Saves one field. INVALID_ARGUMENT "field" (none of the report), "sentence" or "too_long:<characters>:<most>"; ABORTED "stale" when
+  // somebody else saved it since: nothing is overwritten.
+  rpc SaveYearReportField(SaveYearReportFieldRequest) returns (SaveYearReportFieldResponse);
+  // Ticks or unticks *Im Bericht Vorname statt sie/er* for a child: her coach (and deputy) and the office; PERMISSION_DENIED "tick" for
+  // everyone else. One audit row that says only that it changed; nobody is told.
+  rpc SetFirstNameForm(SetFirstNameFormRequest) returns (SetFirstNameFormResponse);
+  // Clicks away the note that the child's name or form changed. PERMISSION_DENIED "year_report" for everyone but the coach (and
+  // deputy) and the school admin.
+  rpc SeeYearReportFacts(SeeYearReportFactsRequest) returns (SeeYearReportFactsResponse);
+}
+
+// The state of a field of a report.
+enum YearReportFieldState {
+  // Never sent.
+  YEAR_REPORT_FIELD_STATE_UNSPECIFIED = 0;
+  // Made by Schulkern, nobody edited it.
+  YEAR_REPORT_FIELD_STATE_AUTOMATIC = 1;
+  // Somebody still has to write or choose it, or a fact it needs is missing.
+  YEAR_REPORT_FIELD_STATE_OPEN = 2;
+  // Written or chosen.
+  YEAR_REPORT_FIELD_STATE_WRITTEN = 3;
+  // Left out of this report.
+  YEAR_REPORT_FIELD_STATE_OMITTED = 4;
+  // Empty and nobody has to write it: an optional field, or a text the school has not written yet.
+  YEAR_REPORT_FIELD_STATE_EMPTY = 5;
+}
+
+// A fact of the child that a text needs and that nobody entered.
+enum YearReportFact {
+  // Never sent.
+  YEAR_REPORT_FACT_UNSPECIFIED = 0;
+  // Her day of birth.
+  YEAR_REPORT_FACT_BIRTH_DATE = 1;
+  // The day she came to the school.
+  YEAR_REPORT_FACT_ENTERED_ON = 2;
+}
+
+// A stretch of a text: words as they were written, or what Schulkern put in for a placeholder.
+message YearReportSpan {
+  // The words.
+  string text = 1;
+  // They were filled in.
+  bool filled = 2;
+}
+
+// A sentence to choose, filled in for this child.
+message YearReportChoice {
+  // UUID of the sentence.
+  string sentence_id = 1;
+  // The whole sentence for this child.
+  string text = 2;
+}
+
+// Names a field of a report.
+message YearReportFieldKey {
+  // UUID of the block.
+  string block_id = 1;
+}
+
+// A field of a report as it stands.
+message YearReportField {
+  // Which field.
+  YearReportFieldKey key = 1;
+  // The kind of its block.
+  YearReportBlockKind kind = 2;
+  // What the school calls it.
+  string name = 3;
+  // Its heading in the report; empty for none.
+  string heading = 4;
+  // Its state.
+  YearReportFieldState state = 5;
+  // The text as it will be printed, with the filled words marked.
+  repeated YearReportSpan spans = 6;
+  // Somebody edited an automatic or chosen text.
+  bool adapted = 7;
+  // The facts it waits for.
+  repeated YearReportFact missing = 8;
+  // It may stay empty.
+  bool optional = 9;
+  // The most characters.
+  int32 max_length = 10;
+  // The sentence that was chosen; empty for none.
+  string sentence_id = 11;
+  // The sentences to choose.
+  repeated YearReportChoice choices = 12;
+  // Who is responsible, by name; empty for nobody.
+  repeated string responsible = 13;
+  // The caller is responsible for it.
+  bool mine = 14;
+  // Who saved it last; empty when nobody did.
+  string updated_by_name = 15;
+  // When it was saved last.
+  google.protobuf.Timestamp updated_at = 16;
+  // Counts its changes; 0 when nobody saved it yet.
+  int64 row_version = 17;
+}
+
+// A section of a report.
+message YearReportChapter {
+  // UUID of the section of the template.
+  string section_id = 1;
+  // Its title; empty for none.
+  string title = 2;
+  // Its fields in the order of the report.
+  repeated YearReportField fields = 3;
+}
+
+// What the coach and the office may set for a child's reports; nobody else gets it.
+message YearReportForm {
+  // The first name stands instead of sie/er. Absent for whoever is not the child's coach today, such as the coach of an earlier year.
+  optional bool first_name = 1;
+  // How many texts edited by hand are older than the last change of her name or form; 0 when there is nothing to check.
+  int32 to_check = 2;
+  // The first of them.
+  YearReportFieldKey first = 3;
+}
+
+// The report of one child as the caller may read it.
+message YearReport {
+  // UUID of the child.
+  string student_id = 1;
+  // Her first name.
+  string first_name = 2;
+  // Her last name.
+  string last_name = 3;
+  // Her grade (0 to 12).
+  int32 grade = 4;
+  // Her class.
+  string class_name = 5;
+  // Her coach; empty for none.
+  string coach_name = 6;
+  // UUID of the school year.
+  string academic_year_id = 7;
+  // The name of the school year.
+  string year_name = 8;
+  // The title of the report.
+  string title = 9;
+  // The language of its texts.
+  string language = 10;
+  // The guide of the school.
+  string guide = 11;
+  // The sections with the fields the caller may read.
+  repeated YearReportChapter sections = 12;
+  // The caller reads and writes the whole report; else only fields of her own.
+  bool whole = 13;
+  // How many parts are written or left out; only with `whole`.
+  int32 done = 14;
+  // How many parts there are, without the optional ones; only with `whole`.
+  int32 total = 15;
+  // Only for the child's coach (and deputy) and the school admin.
+  YearReportForm form = 16;
+  // The level of the template; empty for all levels.
+  string level_name = 17;
+  // The site of the template; empty for all sites.
+  string site_name = 18;
+}
+
+// Asks for the reports of the school year.
+message ListYearReportsRequest {
+  // The school year; empty for the current one.
+  string academic_year_id = 1;
+  // The view of a person with several roles: a teacher's lists what she writes herself, also when she is a school admin too.
+  schulkern.core.v1.Role view = 2;
+}
+
+// A report in the list.
+message YearReportRow {
+  // UUID of the child.
+  string student_id = 1;
+  // Her first and last name.
+  string name = 2;
+  // Her grade (0 to 12).
+  int32 grade = 3;
+  // Her class.
+  string class_name = 4;
+  // UUID of her class.
+  string class_id = 5;
+  // UUID of the site of her class; empty for a school without sites.
+  string site_id = 6;
+  // UUID of the template of her report.
+  string template_id = 7;
+  // Her coach; empty for none.
+  string coach_name = 8;
+  // How many parts are written or left out.
+  int32 done = 9;
+  // How many parts there are, without the optional ones.
+  int32 total = 10;
+  // The caller may open it.
+  bool can_open = 11;
+  // The day she left the school; absent while she attends it.
+  schulkern.common.v1.LocalDate left_on = 12;
+  // The first day writers can open it, while that day lies ahead.
+  schulkern.common.v1.LocalDate opens_on = 15;
+}
+
+// The template of some of the reports, for the filter.
+message YearReportScope {
+  // UUID of the template.
+  string template_id = 1;
+  // The name of its level; empty for all levels.
+  string level_name = 2;
+  // The name of its site; empty for all sites.
+  string site_name = 3;
+  // The title of the reports.
+  string title = 4;
+  // The first day writers see its reports, while that day lies ahead.
+  schulkern.common.v1.LocalDate opens_on = 5;
+}
+
+// A child whose reports wait for a fact.
+message YearReportMissingFact {
+  // UUID of the child.
+  string student_id = 1;
+  // Her first and last name.
+  string name = 2;
+  // Her sex is missing.
+  bool sex = 3;
+  // The day she came to the school is missing, and her report needs it.
+  bool entered_on = 4;
+}
+
+// The reports of the school year.
+message ListYearReportsResponse {
+  // UUID of the school year.
+  string academic_year_id = 1;
+  // The name of the school year.
+  string year_name = 2;
+  // The school has no template for this school year.
+  bool no_template = 3;
+  // The templates of the reports the caller may read.
+  repeated YearReportScope templates = 4;
+  // The sites of these reports.
+  repeated YearReportOption sites = 5;
+  // The classes of these reports.
+  repeated YearReportOption classes = 6;
+  // The reports, by class and name.
+  repeated YearReportRow reports = 7;
+  // The office only: the children whose sex or day of entry is missing.
+  repeated YearReportMissingFact missing = 8;
+}
+
+// Asks for the report of one child.
+message GetYearReportRequest {
+  // UUID of the child.
+  string student_id = 1;
+  // The school year; empty for the current one.
+  string academic_year_id = 2;
+}
+
+// The report of one child.
+message GetYearReportResponse {
+  // The report.
+  YearReport report = 1;
+}
+
+// Saves one field of a report.
+message SaveYearReportFieldRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the child.
+  string student_id = 2;
+  // The school year of the report.
+  string academic_year_id = 3;
+  // Which field.
+  YearReportFieldKey key = 4;
+  // The version the caller read; 0 when nobody had saved it.
+  int64 row_version = 5;
+  // What to do with it.
+  oneof change {
+    // Chooses a sentence of the list.
+    string sentence_id = 6;
+    // Writes a text.
+    string text = 7;
+    // *Zurück zum Standardtext*: the automatic text, or the chosen sentence, stands again.
+    bool reset = 8;
+    // *Weglassen* (true) and *Wieder aufnehmen* (false); the text is kept.
+    bool omit = 9;
+  }
+}
+
+// The saved field.
+message SaveYearReportFieldResponse {
+  // The version after the save.
+  int64 row_version = 1;
+  // When it was saved.
+  google.protobuf.Timestamp saved_at = 2;
+}
+
+// Ticks *Im Bericht Vorname statt sie/er*.
+message SetFirstNameFormRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the child.
+  string student_id = 2;
+  // The tick.
+  bool first_name = 3;
+}
+
+// Empty answer: the tick is saved.
+message SetFirstNameFormResponse {}
+
+// Clicks the note about a changed name or form away.
+message SeeYearReportFactsRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the child.
+  string student_id = 2;
+  // The school year of the report.
+  string academic_year_id = 3;
+}
+
+// Empty answer: the note is gone until something changes again.
+message SeeYearReportFactsResponse {}
+
+// The live event of a report that changed; IDs only, never a text. The pages load again.
+message YearReportChanged {
+  // UUID of the child.
+  string student_id = 1;
+  // UUID of the school year; empty when it changed for every year (her name or form).
+  string academic_year_id = 2;
+}

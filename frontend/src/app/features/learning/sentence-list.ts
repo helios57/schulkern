@@ -1,0 +1,230 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { GrpcStatus } from 'nggorpc';
+import {
+  YearReportBlock,
+  YearReportLine,
+  YearReportPart,
+  YearReportSentence,
+  YearReportTemplate,
+} from '../../../gen/schulkern/learning/v1/year_report_template';
+import { SavedText } from '../../core/drafts/draft-field';
+import { I18n } from '../../core/i18n/i18n';
+import { value } from '../../core/people/labels';
+import { Button } from '../../ui/button';
+import { Chip } from '../../ui/chip';
+import { Icon } from '../../ui/icon';
+import type { Held } from './held';
+import { lineProblem } from './labels';
+import { LearningApi, refusalOf } from './learning.api';
+import { Leaving } from './leave';
+import { Placeholders } from './placeholders';
+import { TextDraft, insertAt } from './text-draft';
+
+/** The most characters of one sentence. */
+const MAX_SENTENCE = 600;
+
+/**
+ * The sentences of a list (board YearReportTemplate; slice 6B.2; REQ-CUST-ACAD-070; UJ-02.S81, E90): each with an example, changed one by one with
+ * *Speichern*, a new one written, or a whole list pasted at once, both with a preview of every line; nothing is saved while a line has a problem.
+ */
+@Component({
+  selector: 'sk-yr-sentences',
+  imports: [Button, Chip, Icon, Placeholders, TextDraft],
+  templateUrl: './sentence-list.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SentenceList {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(LearningApi);
+  private readonly leaving = inject(Leaving);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
+  protected readonly value = value;
+  protected readonly max = MAX_SENTENCE;
+
+  /** The template the page holds: every change is made on what the last one left. */
+  readonly held = input.required<Held<YearReportTemplate>>();
+  readonly template = input.required<YearReportTemplate>();
+  readonly block = input.required<YearReportBlock>();
+
+  protected readonly live = computed(() => this.block().sentences.filter((s) => !s.archived));
+  protected readonly archived = computed(() => this.block().sentences.filter((s) => s.archived));
+  /** The sentence that is being changed. */
+  protected readonly editing = signal('');
+  /** New sentences are being written: one, or a pasted list. */
+  protected readonly adding = signal<'' | 'one' | 'many'>('');
+  protected readonly pasted = signal('');
+  protected readonly lines = signal<readonly YearReportLine[]>([]);
+  protected readonly tooMany = signal(false);
+  protected readonly error = signal('');
+  private readonly editor = viewChild(TextDraft);
+  private readonly area = viewChild<ElementRef<HTMLTextAreaElement>>('area');
+
+  protected readonly wrong = computed(() => this.lines().filter((l) => l.problem).length);
+  protected readonly fresh = computed(() => this.lines().filter((l) => !l.problem && !l.known).length);
+
+  constructor() {
+    // New sentences are saved only with their button: whoever leaves before is asked.
+    const place = this.leaving.add({
+      settle: () => Promise.resolve(!this.dirty()),
+      dirty: () => this.dirty(),
+      discard: () => this.stopAdding(),
+      enter: () => this.area()?.nativeElement.focus(),
+    });
+    inject(DestroyRef).onDestroy(() => place.done());
+  }
+
+  /** Words are written that no button saved yet. */
+  private dirty(): boolean {
+    return !!this.adding() && !!this.pasted().trim();
+  }
+
+  protected textOf(s: YearReportSentence): SavedText {
+    return { text: s.text, version: s.rowVersion, by: s.updatedByName };
+  }
+
+  protected readonly saveSentence = (text: string, version: bigint, stop: AbortSignal) => {
+    const id = this.editing();
+    return this.held().save(() => this.api.saveSentence(id, text, version, stop), stop);
+  };
+
+  protected readonly latestSentence = async (): Promise<SavedText> => {
+    const id = this.editing();
+    const all = (await this.held().reload()).sections.flatMap((x) => x.blocks).flatMap((b) => b.sentences);
+    return this.textOf(all.find((x) => x.sentenceId === id)!);
+  };
+
+  protected async edit(s: YearReportSentence): Promise<void> {
+    if (!(await this.leaving.mayLeave())) return;
+    this.editing.set(s.sentenceId);
+    afterNextRender(() => this.editor()?.enter(), { injector: this.injector });
+  }
+
+  /** Closes the editor once its words are saved, or given up. */
+  protected async close(): Promise<void> {
+    const id = this.editing();
+    if (!(await this.leaving.mayLeave())) return;
+    this.editing.set('');
+    this.focusOn(id, 'open');
+  }
+
+  protected submit(): void {
+    this.editor()?.submit();
+  }
+
+  protected put(words: string): void {
+    this.editor()?.insert(words);
+  }
+
+  protected problem(l: YearReportLine): string {
+    return lineProblem(this.i18n, l.problem);
+  }
+
+  protected async openAdd(how: 'one' | 'many'): Promise<void> {
+    if (!(await this.leaving.mayLeave())) return;
+    this.pasted.set('');
+    this.lines.set([]);
+    this.tooMany.set(false);
+    this.error.set('');
+    this.editing.set('');
+    this.adding.set(how);
+    afterNextRender(() => this.area()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected stopAdding(): void {
+    const how = this.adding();
+    this.adding.set('');
+    this.pasted.set('');
+    afterNextRender(
+      () =>
+        this.host.querySelector<HTMLElement>(`[data-e2e="yr.sentences.${how === 'one' ? 'add' : 'paste'}"]`)?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  /** The preview follows the text; an older answer never replaces a newer one. */
+  protected async paste(text: string): Promise<void> {
+    this.pasted.set(text);
+    this.error.set('');
+    try {
+      // A single sentence is one line, however it was typed.
+      const lines = this.adding() === 'one' ? text.replace(/\s+/g, ' ') : text;
+      const answer = await this.api.check(this.block().blockId, lines);
+      if (text !== this.pasted()) return;
+      this.lines.set(answer.lines);
+      this.tooMany.set(answer.tooMany);
+    } catch (error) {
+      console.warn('the list was not checked', error);
+      this.error.set(this.i18n.t('learning.failed.load'));
+    }
+  }
+
+  protected putInPaste(words: string): void {
+    const box = this.area()?.nativeElement;
+    if (box) void this.paste(insertAt(box, words));
+  }
+
+  protected async add(): Promise<void> {
+    this.error.set('');
+    const text = this.adding() === 'one' ? this.pasted().replace(/\s+/g, ' ') : this.pasted();
+    const { blockId } = this.block();
+    try {
+      await this.held().act(() => this.api.addSentences(blockId, text));
+      this.stopAdding();
+    } catch (error) {
+      console.warn('the sentences were not added', error);
+      this.error.set(this.i18n.t('learning.failed.save'));
+    }
+  }
+
+  protected async act(what: 'up' | 'down' | 'archive' | 'restore', s: YearReportSentence): Promise<void> {
+    const part = YearReportPart.YEAR_REPORT_PART_SENTENCE;
+    this.error.set('');
+    try {
+      await this.held().act((t) => {
+        if (what === 'archive') return this.api.archive(t.templateId, part, s.sentenceId);
+        if (what === 'restore') return this.api.restore(t.templateId, part, s.sentenceId);
+        return this.api.move(t.templateId, part, s.sentenceId, what === 'up', t.orderVersion);
+      });
+      this.focusOn(s.sentenceId, what === 'archive' ? 'restore' : what === 'restore' ? 'open' : what);
+    } catch (error) {
+      console.warn('the list was not changed', error);
+      const { code } = refusalOf(error);
+      this.error.set(
+        this.i18n.t(
+          code === GrpcStatus.ABORTED
+            ? 'learning.failed.stale'
+            : code === GrpcStatus.ALREADY_EXISTS
+              ? 'learning.sentence.exists'
+              : 'learning.failed.save',
+        ),
+      );
+    }
+  }
+
+  /** The focus stays with the sentence: on the button that was used, or on the other one at the end of the list. */
+  private focusOn(sentenceId: string, which: string): void {
+    afterNextRender(
+      () => {
+        const button = (name: string) =>
+          this.host.querySelector<HTMLButtonElement>(
+            `[data-sentence="${sentenceId}"] [data-e2e="yr.sentence.${name}"]:not(:disabled)`,
+          );
+        (button(which) ?? button(which === 'up' ? 'down' : 'up'))?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+}

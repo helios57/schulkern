@@ -1,0 +1,223 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { GrpcStatus } from 'nggorpc';
+import {
+  SaveYearReportFieldRequest,
+  YearReport,
+  YearReportFact,
+  YearReportField,
+  YearReportFieldState,
+} from '../../../gen/schulkern/learning/v1/year_report';
+import { YearReportBlockKind } from '../../../gen/schulkern/learning/v1/year_report_template';
+import { SavedText } from '../../core/drafts/draft-field';
+import { zurichDateTime } from '../../core/people/labels';
+import { I18n } from '../../core/i18n/i18n';
+import { Button } from '../../ui/button';
+import { Chip } from '../../ui/chip';
+import { Icon } from '../../ui/icon';
+import type { Held } from './held';
+import { fieldText, sameKey } from './labels';
+import { LearningApi, Saved, refusalOf } from './learning.api';
+import { Leaving } from './leave';
+import { TextDraft } from './text-draft';
+
+const FAILED = {
+  save: 'learning.failed.save',
+  stale: 'learning.failed.stale',
+  away: 'learning.failed.away',
+} as const;
+
+/**
+ * One field of a report (board YearReport; slice 6B.2; REQ-CUST-ACAD-071; UJ-02.S82, S83, E80, E95): it reads as it will be printed, with the words
+ * Schulkern filled in marked. A sentence is chosen from its list, every automatic text can be edited for this child and set back, and
+ * a field can be left out. While somebody writes here no live change touches the field (TextDraft), and no action takes the box away
+ * before her words are saved. It belongs to one child, year and field for its whole life: the page makes new ones for another child.
+ */
+@Component({
+  selector: 'sk-yr-field',
+  imports: [Button, Chip, Icon, RouterLink, TextDraft],
+  templateUrl: './report-field.html',
+  host: { class: 'sk-yr-field' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ReportField {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(LearningApi);
+  private readonly leaving = inject(Leaving);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
+  protected readonly state = YearReportFieldState;
+  protected readonly failed = FAILED;
+  protected readonly birth = YearReportFact.YEAR_REPORT_FACT_BIRTH_DATE;
+  protected readonly entered = YearReportFact.YEAR_REPORT_FACT_ENTERED_ON;
+
+  /** The report the page holds; every action takes its version from there when its turn comes. */
+  readonly held = input.required<Held<YearReport>>();
+  readonly report = input.required<YearReport>();
+  readonly field = input.required<YearReportField>();
+  /** Where the person page of the child is for the reader; empty for whoever has none. */
+  readonly personLink = input.required<string>();
+
+  private readonly draft = viewChild(TextDraft);
+  protected readonly editing = signal(false);
+  protected readonly choosing = signal(false);
+  /** Somebody is in the box, or something in it is not saved. */
+  protected readonly engaged = signal(false);
+  protected readonly error = signal<'' | 'save' | 'stale' | 'away'>('');
+  protected readonly busy = signal(false);
+  /** What stands above the field: a refused change, or that there is no connection, as long as there is none. */
+  protected readonly problem = computed(() => {
+    const away = !this.api.connected();
+    if (away && (this.busy() || this.error() === 'away')) return 'away';
+    return this.error() === 'away' ? '' : this.error();
+  });
+
+  protected readonly isSentence = computed(
+    () => this.field().kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_SENTENCE,
+  );
+  protected readonly isFree = computed(
+    () => this.field().kind === YearReportBlockKind.YEAR_REPORT_BLOCK_KIND_FREE_TEXT,
+  );
+  protected readonly omitted = computed(
+    () => this.field().state === YearReportFieldState.YEAR_REPORT_FIELD_STATE_OMITTED,
+  );
+  protected readonly isOpen = computed(() => this.field().state === YearReportFieldState.YEAR_REPORT_FIELD_STATE_OPEN);
+  /** A free text always stands in its box, an automatic one only once somebody edits it; a box somebody is in stays, also when another person leaves the field out. */
+  protected readonly writing = computed(() => this.editing() || this.engaged() || (this.isFree() && !this.omitted()));
+  /** The list stands there while nothing is chosen or written. */
+  protected readonly picking = computed(
+    () =>
+      this.isSentence() && !this.omitted() && !this.writing() && (this.choosing() || this.field().spans.length === 0),
+  );
+  protected readonly saved = computed<SavedText>(() => savedOf(this.field()));
+  protected readonly by = computed(() => {
+    const f = this.field();
+    if (f.updatedByName)
+      return this.i18n.t('learning.field.lastBy', {
+        name: f.updatedByName,
+        when: f.updatedAt ? zurichDateTime(f.updatedAt) : '',
+      });
+    if (this.isOpen() && f.responsible.length > 0 && !f.mine)
+      return this.i18n.t('learning.field.responsible', { names: f.responsible.join(', ') });
+    return f.optional ? this.i18n.t('learning.optional') : '';
+  });
+
+  protected missing(fact: YearReportFact): boolean {
+    return this.field().missing.includes(fact);
+  }
+
+  private send(change: SaveYearReportFieldRequest['change'], rowVersion: bigint, stop?: AbortSignal): Promise<Saved> {
+    const { studentId, academicYearId } = this.report();
+    return this.api.saveField({ studentId, academicYearId, key: this.field().key, rowVersion, change }, stop);
+  }
+
+  protected readonly save = (text: string, version: bigint, stop: AbortSignal): Promise<Saved> =>
+    this.held().save(() => this.send({ $case: 'text', text }, version, stop), stop);
+
+  protected readonly latest = async (): Promise<SavedText> => savedOf(this.fieldIn(await this.held().reload()));
+
+  private fieldIn(r: YearReport): YearReportField {
+    return r.sections.flatMap((s) => s.fields).find((x) => sameKey(x.key, this.field().key)) ?? this.field();
+  }
+
+  protected async choose(sentenceId: string): Promise<void> {
+    if (await this.act({ $case: 'sentenceId', sentenceId })) {
+      this.choosing.set(false);
+      this.focusOn('yr.field.other');
+    }
+  }
+
+  /** *Fertig bearbeitet*: closes the box once its text is saved; what is not saved stays open with the reason. */
+  protected async done(): Promise<void> {
+    if (await this.close()) this.focusOn('yr.field.edit');
+  }
+
+  /** *Anderer Satz*: the list, once the edited text is saved. */
+  protected async other(): Promise<void> {
+    if (!(await this.close())) return;
+    this.choosing.set(!this.choosing());
+    this.focusOn(this.choosing() ? 'yr.choice' : 'yr.field.other');
+  }
+
+  private async close(): Promise<boolean> {
+    const draft = this.draft();
+    this.error.set('');
+    // Without a connection nobody knows when the words are saved: it says so instead of waiting.
+    if (draft && !(await this.leaving.settle(draft))) {
+      if (!this.api.connected()) this.error.set('away');
+      draft.enter();
+      return false;
+    }
+    this.editing.set(false);
+    this.engaged.set(false);
+    return true;
+  }
+
+  /** The automatic text, or the chosen sentence, stands again: the edited words go, that is what was asked for. */
+  protected async reset(): Promise<void> {
+    if (this.away()) return;
+    this.draft()?.revert();
+    if (!(await this.act({ $case: 'reset', reset: true }))) return;
+    this.editing.set(false);
+    this.engaged.set(false);
+    this.focusOn('yr.field.edit');
+  }
+
+  /** Leaving a field out keeps its text for later, so it is saved first. */
+  protected async omit(omit: boolean): Promise<void> {
+    if (omit && !(await this.close())) return;
+    if (!(await this.act({ $case: 'omit', omit }))) return;
+    this.choosing.set(false);
+    this.focusOn(omit ? 'yr.field.takeBack' : 'yr.field.omit');
+  }
+
+  protected edit(): void {
+    this.choosing.set(false);
+    this.editing.set(true);
+    afterNextRender(() => this.draft()?.enter(), { injector: this.injector });
+  }
+
+  private focusOn(e2e: string): void {
+    afterNextRender(() => this.host.querySelector<HTMLElement>(`[data-e2e="${e2e}"]`)?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  /** Without a connection a change would wait for it with nobody knowing: it is not begun. */
+  private away(): boolean {
+    if (this.api.connected()) return false;
+    this.error.set('away');
+    return true;
+  }
+
+  private async act(change: SaveYearReportFieldRequest['change']): Promise<boolean> {
+    if (this.busy() || this.away()) return false;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      await this.held().act((now) => this.send(change, this.fieldIn(now).rowVersion));
+      return true;
+    } catch (error) {
+      console.warn('the field was not changed', error);
+      this.error.set(refusalOf(error).code === GrpcStatus.ABORTED ? 'stale' : 'save');
+      return false;
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}
+
+function savedOf(f: YearReportField): SavedText {
+  return { text: fieldText(f), version: f.rowVersion, by: f.updatedByName };
+}

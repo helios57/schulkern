@@ -420,6 +420,32 @@
 - /api/v1/schulkern.epochs.v1.TimetableService/ListTimetableParticipants  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The participants of one offering of the timetable, by last name, for staff only: the confirmed students and those who asked for a place, without trials.
 - /api/v1/schulkern.epochs.v1.TimetableService/SaveTimetableSettings  [roles SCHOOL_ADMIN]: Changes that setting (the school admin).
 
+### YearReportService
+
+- /api/v1/schulkern.learning.v1.YearReportService/GetYearReport  [read only; roles TEACHER,CARE_STAFF,SCHOOL_ADMIN]: Reads the report of one child as it stands: automatic texts are filled in now.
+- /api/v1/schulkern.learning.v1.YearReportService/ListYearReports  [read only; roles TEACHER,SECRETARY,CARE_STAFF,SCHOOL_ADMIN]: Lists the reports of the school year in which the caller may write something, or all of them for the office, with how much is written; whoever has only fields of her own gets how many of them.
+- /api/v1/schulkern.learning.v1.YearReportService/SaveYearReportField  [roles TEACHER,CARE_STAFF,SCHOOL_ADMIN]: Saves one field.
+- /api/v1/schulkern.learning.v1.YearReportService/SeeYearReportFacts  [roles TEACHER,CARE_STAFF,SCHOOL_ADMIN]: Clicks away the note that the child's name or form changed.
+- /api/v1/schulkern.learning.v1.YearReportService/SetFirstNameForm  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Ticks or unticks *Im Bericht Vorname statt sie/er* for a child: her coach (and deputy) and the office; PERMISSION_DENIED "tick" for everyone else.
+
+### YearReportTemplateService
+
+- /api/v1/schulkern.learning.v1.YearReportTemplateService/AddYearReportSentences  [roles SCHOOL_ADMIN]: Adds the lines of a pasted list that are new.
+- /api/v1/schulkern.learning.v1.YearReportTemplateService/ArchiveYearReportPart  [roles SCHOOL_ADMIN]: Takes a block or a sentence out, or a section without blocks: it is archived, its texts in the reports are kept and come back with it, and a chosen sentence stays where it was chosen.
+- /api/v1/schulkern.learning.v1.YearReportTemplateService/CheckYearReportSentences  [read only; roles SCHOOL_ADMIN]: Says for each line of a pasted list what adding it would do; saves nothing.
+- /api/v1/schulkern.learning.v1.YearReportTemplateService/CreateYearReportTemplate  [roles SCHOOL_ADMIN]: Makes a template from a starting template in the language chosen.
+- /api/v1/schulkern.learning.v1.YearReportTemplateService/DeleteYearReportTemplate  [roles SCHOOL_ADMIN]: Deletes a template that no report uses, also one of an earlier year.
+- /api/v1/schulkern.learning.v1.YearReportTemplateService/GetYearReportPeople  [read only; roles SCHOOL_ADMIN]: Reads who can write in the reports of a template: the teachers and care staff, and whom *Vorschlag übernehmen* adds to its team.
+- /api/v1/schulkern.learning.v1.YearReportTemplateService/GetYearReportTemplate  [read only; roles SCHOOL_ADMIN]: Reads one template with its sections, blocks and sentences, each with an example of a made-up child.
+- /api/v1/schulkern.learning.v1.YearReportTemplateService/ListYearReportTemplates  [read only; roles SCHOOL_ADMIN]: Lists the templates of the current school year and those of earlier years, with the levels, sites and languages a new one can be for.
+- /api/v1/schulkern.learning.v1.YearReportTemplateService/MoveYearReportPart  [roles SCHOOL_ADMIN]: Moves a section, a block or a sentence one place up or down; at the end of its list it stays.
+- /api/v1/schulkern.learning.v1.YearReportTemplateService/RestoreYearReportPart  [roles SCHOOL_ADMIN]: Brings an archived section, block or sentence back with its texts, at the end of its list.
+- /api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportBlock  [roles SCHOOL_ADMIN]: Adds a block at the end of its section or changes one; what is absent stays.
+- /api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportSection  [roles SCHOOL_ADMIN]: Adds a section at the end or renames one.
+- /api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportSentence  [roles SCHOOL_ADMIN]: Changes one sentence.
+- /api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTeam  [roles SCHOOL_ADMIN]: Saves the team, the people who may write in every report of the template.
+- /api/v1/schulkern.learning.v1.YearReportTemplateService/SaveYearReportTemplate  [roles SCHOOL_ADMIN]: Saves the title, the guide or whether the overview of the modules is enclosed; what is absent stays.
+
 ### MealBillingService
 
 - /api/v1/schulkern.meals.v1.MealBillingService/ExportMealLines  [roles SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: Takes the new lines of a month into one CSV and marks them exported: each line leaves exactly once.

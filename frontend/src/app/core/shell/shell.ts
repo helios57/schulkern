@@ -177,6 +177,11 @@ export class Shell {
   protected readonly admin = computed(() => this.session.view() === Role.ROLE_SCHOOL_ADMIN);
   /** The epochs feature is on: the school admin's and the teacher's menus have *Module* (slices 2A.1, 2A.2). */
   protected readonly modules = computed(() => this.session.features().includes('epochs'));
+  /** The feature learning is on: whoever writes in reports, teachers and care staff, has *Berichte* (slice 6B.2); the office has them on its overview. */
+  protected readonly reports = computed(
+    () =>
+      (this.teacher() || this.session.view() === Role.ROLE_CARE_STAFF) && this.session.features().includes('learning'),
+  );
   /** A student's or a guardian's view has *Module*: the week planner (slice 2B.1). */
   protected readonly planner = computed(
     () => this.session.view() === Role.ROLE_STUDENT_OS || this.session.view() === Role.ROLE_GUARDIAN,
@@ -246,6 +251,7 @@ export class Shell {
           label: 'shell.nav.enrolments',
           short: 'shell.nav.enrolments.short',
         },
+      this.reports() && { id: 'reports', link: '/year-reports', icon: 'edit', label: 'shell.nav.reports' },
       this.planner() && this.modules() && { id: 'plan', link: '/plan', icon: 'calendar', label: 'shell.nav.modules' },
       this.post() && { id: 'post', link: '/post', icon: 'mail', label: 'shell.nav.post' },
       this.admin() && {

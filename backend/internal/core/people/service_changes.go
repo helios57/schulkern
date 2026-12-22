@@ -84,8 +84,27 @@ func (s *Service) UpdateStudent(ctx context.Context, req *corev1.UpdateStudentRe
 		}
 		birth = &t
 	}
+	facts := ReportFactsChange{}
+	if f := req.GetReportFacts(); f != nil {
+		facts.FirstName = f.FirstName
+		if none := ""; f.GetNoEnteredOn() {
+			facts.EnteredOn = &none
+		}
+	}
+	if d := req.GetReportFacts().GetEnteredOn(); d != nil {
+		t, ok := localDate(d)
+		if !ok {
+			return nil, status.Error(codes.InvalidArgument, FieldEnteredOn)
+		}
+		day := t.Format(time.DateOnly)
+		facts.EnteredOn = &day
+	}
 	out := &corev1.UpdateStudentResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "UpdateStudent", out, func(tx pgx.Tx, now time.Time) error {
+		texts, err := ReportTexts(ctx, tx, req.GetId())
+		if err != nil {
+			return err
+		}
 		changed, err := UpdateStudent(ctx, tx, now, actorOf(p), req.GetId(), StudentChange{
 			FirstName: req.GetFirstName(), LastName: req.GetLastName(), BirthDate: birth, Email: req.GetEmail(),
 			Locale: i18n.Locale(req.GetLocale()), Reasons: req.GetReasons(),
@@ -110,6 +129,16 @@ func (s *Service) UpdateStudent(ctx context.Context, req *corev1.UpdateStudentRe
 					return err
 				}
 			}
+		}
+		if req.GetReportFacts() != nil {
+			did, err := SetReportFacts(ctx, tx, now, s.today(), actorOf(p), req.GetId(), facts)
+			if err != nil {
+				return err
+			}
+			statsChanged = statsChanged || did
+		}
+		if err := s.hooks.ReportTextsChanged(ctx, tx, now, texts); err != nil {
+			return err
 		}
 		switch {
 		case changed:
@@ -136,7 +165,14 @@ func (s *Service) RemoveCorrection(ctx context.Context, req *corev1.RemoveCorrec
 	}
 	out := &corev1.RemoveCorrectionResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "RemoveCorrection", out, func(tx pgx.Tx, now time.Time) error {
+		texts, err := ReportTexts(ctx, tx, req.GetId())
+		if err != nil {
+			return err
+		}
 		if err := RemoveCorrection(ctx, tx, now, actorOf(p), req.GetId(), req.GetField()); err != nil {
+			return err
+		}
+		if err := s.hooks.ReportTextsChanged(ctx, tx, now, texts); err != nil {
 			return err
 		}
 		return s.studentChanged(ctx, tx, now, req.GetId())

@@ -110,5 +110,6 @@
   "stepUp.action.exit": "Pianificare una partenza",
   "stepUp.action.exitLift": "Annullare una partenza",
   "stepUp.action.handover": "Concludere il passaggio",
-  "stepUp.action.factor": "Configurare il secondo fattore"
+  "stepUp.action.factor": "Configurare il secondo fattore",
+  "nav.reports": "Rapporti"
 }
