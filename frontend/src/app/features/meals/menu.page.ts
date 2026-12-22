@@ -28,6 +28,7 @@ import {
   allergenName,
   allergensText,
   dayTitle,
+  dishOf,
   grid,
   toggleAllergen,
   toggleNone,
@@ -166,18 +167,27 @@ export class MenuPage {
     await this.load(this.week()?.monday);
   }
 
-  protected change(dish: MenuDish): void {
+  private change(dish: MenuDish): void {
     this.note.set('');
     this.error.set('');
     this.typed.set(withDish(this.typed() ?? this.week()?.dishes ?? [], dish));
   }
 
+  /** The dish as it stands now: two quick inputs both count, also before the first one is drawn. */
+  private now(dish: MenuDish): MenuDish {
+    return dishOf(this.typed() ?? this.week()?.dishes ?? [], dish.day!, dish.menu);
+  }
+
+  protected write(dish: MenuDish, text: string): void {
+    this.change({ ...this.now(dish), dish: text });
+  }
+
   protected flip(dish: MenuDish, a: Allergen): void {
-    this.change(toggleAllergen(dish, a));
+    this.change(toggleAllergen(this.now(dish), a));
   }
 
   protected flipNone(dish: MenuDish): void {
-    this.change(toggleNone(dish));
+    this.change(toggleNone(this.now(dish)));
   }
 
   protected async save(publish: boolean): Promise<void> {
@@ -187,8 +197,11 @@ export class MenuPage {
     this.error.set('');
     this.note.set('');
     try {
-      const saved = await this.api.saveWeek(week.monday!, this.typed() ?? week.dishes, publish, week.version);
+      const sent = this.typed();
+      const saved = await this.api.saveWeek(week.monday!, sent ?? week.dishes, publish, week.version);
       this.week.set(saved);
+      // What was typed while the save ran stays and is saved next, on the version that is stored now.
+      if (this.typed() !== sent) return;
       this.typed.set(undefined);
       this.picking.set('');
       this.note.set(this.i18n.t(publish ? 'meals.menuplan.publishedNote' : 'meals.set.saved'));

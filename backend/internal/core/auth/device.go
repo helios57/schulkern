@@ -10,6 +10,8 @@ import (
 
 	wsgrpc "github.com/helios57/NgGoRPC/wsgrpc/v2"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 )
 
 // Paired devices (slice 3A.5; REQ-CUST-GOV-020, ADR-18; UJ-11.S6, E26, E27): a shared tablet with one view and no person. It shows a
@@ -148,6 +150,11 @@ func (s *Service) NewDeviceCode(ctx context.Context, replaces string) (code, tok
 
 // PairDevice uses a code up and pairs the device that shows it. In the caller's transaction: a failure after it leaves the code valid.
 func PairDevice(ctx context.Context, tx pgx.Tx, now time.Time, code, name, scope, by string) (id string, err error) {
+	// A new tablet starts in the school's default language.
+	languages, err := settings.HoldLanguages(ctx, tx)
+	if err != nil {
+		return "", err
+	}
 	var refresh []byte
 	var device, browser string
 	err = tx.QueryRow(ctx, `DELETE FROM device_codes WHERE code_hash = $1 AND expires_at > $2 RETURNING refresh_hash, device, browser`, hashToken(normalCode(code)), now).Scan(&refresh, &device, &browser)
@@ -158,8 +165,8 @@ func PairDevice(ctx context.Context, tx pgx.Tx, now time.Time, code, name, scope
 		return "", err
 	}
 	err = tx.QueryRow(ctx, `
-		INSERT INTO device_pairings (name, scope, paired_by, paired_at, last_seen_at, refresh_hash, device, browser)
-		VALUES ($1, $2, $3::uuid, $4, $4, $5, $6, $7) RETURNING device_id::text`, name, scope, by, now, refresh, device, browser).Scan(&id)
+		INSERT INTO device_pairings (name, scope, paired_by, paired_at, last_seen_at, refresh_hash, device, browser, locale)
+		VALUES ($1, $2, $3::uuid, $4, $4, $5, $6, $7, $8) RETURNING device_id::text`, name, scope, by, now, refresh, device, browser, string(languages.Default)).Scan(&id)
 	return id, err
 }
 

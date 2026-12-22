@@ -78,6 +78,12 @@ test.describe('UJ-11 the kitchen tablet', () => {
     await expect(tablet.getByTestId('kitchen.day')).toHaveText('Montag, 11.01.2027');
     await expect(tablet.getByTestId('device.name')).toHaveText(NAME);
     await expect(tablet.getByRole('navigation')).toHaveCount(0);
+    // Its bar stands on top, across the whole width, and the page below it.
+    const [bar, main] = [tablet.locator('.sk-dv-bar'), tablet.getByTestId('shell.main')];
+    const [top, below] = [(await bar.boundingBox())!, (await main.boundingBox())!];
+    expect(top.y).toBe(0);
+    expect(below.y).toBeGreaterThanOrEqual(top.y + top.height);
+    expect(Math.round(top.width)).toBe(tablet.viewportSize()!.width);
     await tablet.reload();
     await expect(tablet.getByTestId('kitchen.day')).toBeVisible();
     // Opening its pairing page again (Back, a bookmark) unpairs nothing.

@@ -1,3 +1,4 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideNgGoRpc } from 'nggorpc';
@@ -7,6 +8,7 @@ import { I18n } from '../i18n/i18n';
 import { NotificationStore } from '../notifications/notifications.store';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
+import { Unsaved } from '../unsaved';
 import { featureCatalog } from './features';
 import { Shell } from './shell';
 import { shellDictionary } from './shell.i18n';
@@ -212,6 +214,44 @@ describe('Shell', () => {
     await fixture.whenStable();
     expect(at('shell.account.role')!.textContent).toBe('Direzione');
     expect(at('shell.account.signout')!.textContent!.trim()).toBe('Esci');
+  });
+
+  it('opens the page of the new view when the same address holds another one, and keeps the page a person is typing on', async () => {
+    const { at, fixture, store } = await render([Role.ROLE_TEACHER, Role.ROLE_GUARDIAN]);
+    const router = TestBed.inject(Router);
+    @Component({ template: 'teacher' })
+    class Teacher {}
+    @Component({ template: 'guardian' })
+    class Guardian {}
+    const lunch = (role: Role) => [() => store.view() === role];
+    router.resetConfig([
+      { path: 'meals', canMatch: lunch(Role.ROLE_TEACHER), component: Teacher },
+      { path: 'meals', canMatch: lunch(Role.ROLE_GUARDIAN), component: Guardian },
+      { path: 'coachees', canMatch: lunch(Role.ROLE_TEACHER), component: Teacher },
+      { path: 'start', component: Guardian },
+      { path: '**', redirectTo: 'start' },
+    ]);
+    const page = () => router.routerState.snapshot.root.firstChild?.component;
+    const press = async (role: Role) => {
+      at(`shell.account.role-${role}`)!.click();
+      for (let i = 0; i < 20; i++) await Promise.resolve();
+      await fixture.whenStable();
+    };
+
+    await router.navigateByUrl('/meals');
+    expect(page()).toBe(Teacher);
+    await press(Role.ROLE_GUARDIAN);
+    expect(page()).toBe(Guardian);
+    expect(router.url).toBe('/meals');
+    // An address the new view does not have ends at the start page.
+    await press(Role.ROLE_TEACHER);
+    await router.navigateByUrl('/coachees');
+    await press(Role.ROLE_GUARDIAN);
+    expect(router.url).toBe('/start');
+    // Typed text that is not saved is asked for first: "stay" keeps the view too.
+    TestBed.inject(Unsaved).watch(() => false);
+    await press(Role.ROLE_TEACHER);
+    expect(store.view()).toBe(Role.ROLE_GUARDIAN);
   });
 
   it('signs out and opens the login page, also when the server does not answer', async () => {

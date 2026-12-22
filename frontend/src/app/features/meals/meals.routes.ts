@@ -3,7 +3,7 @@ import { Routes } from '@angular/router';
 import epochsCss from '../../../styles/epochs.css' with { loader: 'file' };
 import mealsCss from '../../../styles/meals.css' with { loader: 'file' };
 import { I18n } from '../../core/i18n/i18n';
-import { guardianOnly, kitchenOnly, mealStaffOnly, staffMealOnly } from '../../core/people/office';
+import { asGuardian, guardianOnly, kitchenOnly, mealStaffOnly, staffMealOnly } from '../../core/people/office';
 import { adminOnly } from '../../core/settings/admin';
 import { loadStyles } from '../../core/styles';
 import { MealsApi } from './meals.api';
@@ -35,6 +35,12 @@ export const mealsRoutes: Routes = [
         path: '',
         canMatch: [staffMealOnly],
         loadComponent: () => import('./staff.page').then((m) => m.StaffMealsPage),
+      },
+      // Where a notice about one's own child leads.
+      {
+        path: 'children',
+        canActivate: [asGuardian('/meals')],
+        loadComponent: () => import('./family.page').then((m) => m.FamilyMealsPage),
       },
       // The one-time import of the subscriptions (slice 3A.7), opened from the settings.
       {

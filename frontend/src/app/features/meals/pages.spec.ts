@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus, provideNgGoRpc } from 'nggorpc';
 import { Subject } from 'rxjs';
 import {
+  GetFamilyMealsResponse,
   GetKitchenDayResponse,
   MealDayState,
   MealMenu,
@@ -14,7 +15,7 @@ import {
   MealSubscription,
   StudentMeals,
 } from '../../../gen/schulkern/meals/v1/meals';
-import { GetMyStaffMealsResponse, MenuWeek } from '../../../gen/schulkern/meals/v1/menu';
+import { GetMyStaffMealsResponse, MenuDish, MenuWeek } from '../../../gen/schulkern/meals/v1/menu';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { I18n } from '../../core/i18n/i18n';
 import { EventStream } from '../../core/rpc/events';
@@ -26,6 +27,7 @@ import { MealForm } from './meal-form';
 import { MealsApi } from './meals.api';
 import { mealsDictionary } from './meals.i18n';
 import { MenuApi } from './menu.api';
+import { FamilyMealsPage } from './family.page';
 import { MenuPage } from './menu.page';
 import { MealSettingsCard } from './settings-card';
 import { StaffForm } from './staff-form';
@@ -379,6 +381,59 @@ describe('the pages of the lunch', () => {
     const ended = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(ended);
     expect(ended.defaultPrevented).toBe(false);
+  });
+
+  it('counts two quick taps of the kitchen, and keeps what she types while a save runs', async () => {
+    const week = () => Promise.resolve(MenuWeek.fromPartial({ monday: day(16), days: [day(17)], version: 1n }));
+    const sent: { dishes: MenuDish[]; version: bigint }[] = [];
+    let arrive = () => {};
+    const saveWeek = (_: unknown, dishes: MenuDish[], published: boolean, version: bigint) => {
+      sent.push({ dishes, version });
+      return new Promise<MenuWeek>((resolve) => {
+        arrive = () =>
+          resolve(MenuWeek.fromPartial({ monday: day(16), days: [day(17)], dishes, published, version: version + 1n }));
+      });
+    };
+    const { at, press, type, settle } = await render(MenuPage, MenuApi, fakeMenu({ week, saveWeek }));
+    TestBed.inject(SessionStore).me.set({ roles: [Role.ROLE_KITCHEN_STAFF], features: [] } as never);
+    await settle();
+    await type('menu.dish-1', 'Curry');
+    await press('menu.pick-1');
+    // Both taps come before the page is drawn again.
+    at('menu.allergen-5')!.click();
+    at('menu.allergen-9')!.click();
+    await settle();
+    await press('menu.save');
+    expect(sent[0].dishes.map((d) => [d.dish, d.allergens])).toEqual([['Curry', [5, 9]]]);
+    await type('menu.dish-1', 'Curry mit Reis');
+    arrive();
+    await settle();
+    expect((at('menu.dish-1') as HTMLTextAreaElement).value).toBe('Curry mit Reis');
+    expect(at('menu.note')?.textContent ?? '').toBe('');
+    await press('menu.save');
+    expect(sent[1].version).toBe(2n);
+    expect(sent[1].dishes.map((d) => d.dish)).toEqual(['Curry mit Reis']);
+    arrive();
+    await settle();
+    expect(at('menu.note')!.textContent).toContain('Gespeichert');
+  });
+
+  it('never shows an older answer over a newer one', async () => {
+    const waiting: ((d: GetFamilyMealsResponse) => void)[] = [];
+    const changes = signal(0);
+    const family = () => new Promise<GetFamilyMealsResponse>((resolve) => waiting.push(resolve));
+    const { el, settle } = await render(FamilyMealsPage, MealsApi, { family, changes });
+    changes.set(1);
+    await settle();
+    expect(waiting).toHaveLength(2);
+    const answer = (name: string) =>
+      GetFamilyMealsResponse.fromPartial({ rules: rules(), children: [{ ...leo(abo('a1', [2])), firstName: name }] });
+    waiting[1](answer('Neu'));
+    await settle();
+    waiting[0](answer('Alt'));
+    await settle();
+    expect(el.textContent).toContain('Neu');
+    expect(el.textContent).not.toContain('Alt');
   });
 
   it('reads the lunch settings again when the sites of the school change', async () => {

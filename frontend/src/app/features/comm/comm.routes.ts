@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import commCss from '../../../styles/comm.css' with { loader: 'file' };
 import { I18n } from '../../core/i18n/i18n';
-import { officeOrTeacher } from '../../core/people/office';
+import { asGuardian, officeOrTeacher } from '../../core/people/office';
 import { loadStyles } from '../../core/styles';
 import { CommApi } from './comm.api';
 import { commDictionary } from './comm.i18n';
@@ -41,6 +41,12 @@ export const commRoutes: Routes = [
         loadComponent: () => import('./edit.page').then((m) => m.AnnouncementEditPage),
       },
       { path: 'announcements/:id', loadComponent: () => import('./detail.page').then((m) => m.AnnouncementPage) },
+      // Where a notice about one's own child leads.
+      {
+        path: 'conferences/children',
+        canActivate: [asGuardian('/post/conferences')],
+        loadComponent: () => import('./family-conferences.page').then((m) => m.FamilyConferencesPage),
+      },
       {
         path: 'conferences',
         canMatch: [viewIs(staffView)],

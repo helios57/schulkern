@@ -106,6 +106,14 @@ test.describe('UJ-17 a school without class teachers', () => {
     await expect(page.getByText('Ohne Auswahl hat sie keinen Coach.')).toBeVisible();
     await shot('UJ-17.S88', 'PersonEdit');
 
+    // On the phone the settings stand behind Mehr.
+    const more = page.getByTestId('shell.more');
+    if (await more.isVisible()) {
+      await more.click();
+      await expect(page.getByTestId('shell.nav.settings')).toBeVisible();
+      await shot('UJ-17.S88', 'PersonEdit');
+    }
+
     // The class form of the settings keeps the optional field.
     await openEntry(page, 'settings');
     await expect(page).toHaveURL('/settings');

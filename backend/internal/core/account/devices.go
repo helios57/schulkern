@@ -25,8 +25,10 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 // maxDeviceName and maxDeviceDays bound the form of the devices.
@@ -285,6 +287,14 @@ func (s *DeviceService) endUnused(ctx context.Context, _ jobs.Job) error {
 func (s *Service) setDeviceAppearance(ctx context.Context, now time.Time, deviceID string, a *corev1.Appearance, locale string) (*accountv1.SetAppearanceResponse, error) {
 	saved := &accountv1.AppearanceChanged{Appearance: a, Locale: locale}
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		// As for a person: a language that goes in this moment is not chosen again.
+		offered, err := settings.HoldLanguages(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if !offered.Offers(i18n.Locale(locale)) {
+			return errNotOffered
+		}
 		stored, err := proto.Marshal(a)
 		if err != nil {
 			return err
@@ -305,11 +315,47 @@ func (s *Service) setDeviceAppearance(ctx context.Context, now time.Time, device
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, errNoSession
 	}
+	if errors.Is(err, errNotOffered) {
+		return nil, err
+	}
 	if err != nil {
 		s.log.Error("account: saving a device's appearance failed", "class", "database")
 		return nil, status.Error(codes.Internal, "internal")
 	}
 	return &accountv1.SetAppearanceResponse{Saved: saved}, nil
+}
+
+// deviceLanguages moves the paired tablets whose language the school no longer offers, live.
+func deviceLanguages(ctx context.Context, tx pgx.Tx, now time.Time, offered []string, def string) error {
+	type tablet struct {
+		ID         string
+		Appearance []byte
+		Version    int64
+	}
+	rows, err := tx.Query(ctx, `
+		WITH held AS (SELECT device_id FROM device_pairings WHERE locale <> ALL($1) ORDER BY device_id FOR NO KEY UPDATE)
+		UPDATE device_pairings d SET locale = $2, appearance_version = appearance_version + 1 FROM held WHERE d.device_id = held.device_id
+		RETURNING d.device_id::text, d.appearance, d.appearance_version`, offered, def)
+	if err != nil {
+		return fmt.Errorf("account: moving the tablets' language: %w", err)
+	}
+	tablets, err := pgx.CollectRows(rows, pgx.RowToStructByPos[tablet])
+	if err != nil {
+		return fmt.Errorf("account: moving the tablets' language: %w", err)
+	}
+	for _, d := range tablets {
+		a := Default()
+		if d.Appearance != nil {
+			a = &corev1.Appearance{}
+			if err := proto.Unmarshal(d.Appearance, a); err != nil {
+				return fmt.Errorf("account: a device's appearance does not decode: %w", err)
+			}
+		}
+		if err := tell(ctx, tx, now, d.ID, events.SessionScope(d.ID), &accountv1.AppearanceChanged{Appearance: a, Locale: def, Version: d.Version}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // devicePreferences is Preferences for a paired tablet.

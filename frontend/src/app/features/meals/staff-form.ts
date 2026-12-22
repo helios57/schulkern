@@ -64,14 +64,21 @@ export class StaffForm {
     });
   }
 
+  /** The newest read, and how many changes were answered: an answer from before one of them is older than the form. */
+  private asked = 0;
+  private changed = 0;
+
   private async load(): Promise<void> {
+    const [n, seen] = [++this.asked, this.changed];
     try {
       const data = await this.api.mine();
+      if (n !== this.asked) return;
+      if (seen !== this.changed) return this.load();
       if (!this.data() && data.rules?.firstOpenDay) this.date.set(numericDate(data.rules.firstOpenDay));
       this.data.set(data);
       this.failed.set(false);
     } catch {
-      this.failed.set(true);
+      if (n === this.asked) this.failed.set(true);
     }
   }
 
@@ -155,6 +162,7 @@ export class StaffForm {
     this.busy.set(true);
     try {
       const meals = await act();
+      this.changed++;
       this.data.update((d) => d && { ...d, meals });
       note.set(done);
     } catch (error) {

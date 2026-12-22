@@ -16,7 +16,7 @@ The feature `comm`, off by default: the school writes letters and events with a 
 
 ## 2026-12-22: fewer waits and less memory (issue 383)
 
-A page that asks for more than its connection holds waits for its turn instead of leaving a card empty, also with several tabs open. The address of an area a person has no page in leads to the start page. The server needs about 32 MB idle instead of 43.
+A page that asks for more than its connection holds waits for its turn instead of leaving a card empty, also with several tabs open. The address of an area a person has no page in leads to the start page. The server needs about 32 MB idle instead of 43. A person with several roles who switches the view stays at the address: the page of the new view opens there, or the start page where it has none.
 
 ## 2026-12-22: milestone 2G, reports and statistics (issues 188 to 191 and 193, wishes 163 and 165)
 

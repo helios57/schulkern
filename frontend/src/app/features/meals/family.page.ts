@@ -43,12 +43,20 @@ export class FamilyMealsPage {
     });
   }
 
+  /** The newest read, and how many changes were answered: an answer from before one of them is older than the page. */
+  private asked = 0;
+  private changed = 0;
+
   private async load(): Promise<void> {
+    const [n, seen] = [++this.asked, this.changed];
     try {
-      this.data.set(await this.api.family());
+      const data = await this.api.family();
+      if (n !== this.asked) return;
+      if (seen !== this.changed) return this.load();
+      this.data.set(data);
       this.failed.set(false);
     } catch {
-      this.failed.set(true);
+      if (n === this.asked) this.failed.set(true);
     }
   }
 
@@ -74,6 +82,7 @@ export class FamilyMealsPage {
 
   /** Takes the child as the server answered it after a change. */
   protected take(student: StudentMeals): void {
+    this.changed++;
     this.data.update(
       (d) => d && { ...d, children: d.children.map((c) => (c.studentId === student.studentId ? student : c)) },
     );

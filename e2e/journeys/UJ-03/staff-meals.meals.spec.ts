@@ -1,11 +1,14 @@
 import type { Page } from '@playwright/test';
 import { GrpcStatus } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
+import { MasterDataServiceDefinition, PersonKind } from '../../../frontend/src/gen/schulkern/core/v1/people';
+import { Role } from '../../../frontend/src/gen/schulkern/core/v1/session';
 import { MealMenu } from '../../../frontend/src/gen/schulkern/meals/v1/meals';
 import { StaffMealServiceDefinition } from '../../../frontend/src/gen/schulkern/meals/v1/menu';
 import { expect, test } from '../../fixtures';
+import { call, personId } from '../../fixtures/comm';
 import { signInByLink, useSession } from '../../fixtures/login';
-import { SITES, at, day, key, lunchSites } from '../../fixtures/meals';
+import { LEO, SITES, at, day, key, lunchSites } from '../../fixtures/meals';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
 import { codeOf } from '../../fixtures/weekplans';
@@ -51,6 +54,25 @@ test.describe('UJ-03 staff and guest meals', () => {
       new RegExp(`^\\s*${GUEST}\\s*Gast\\s*$`),
     ]);
     await shot('UJ-03.S9', 'Kitchen', elena);
+
+    // Lukas becomes Leo's father too: a notice about Leo opens his lunch, and the switch of the view opens the page of the new one.
+    const lukas = seed.people.lukas;
+    await call(karin, server, MasterDataServiceDefinition, 'linkGuardian', {
+      idempotencyKey: key(),
+      studentId: await personId(karin, server, PersonKind.PERSON_KIND_STUDENT, LEO.name),
+      firstName: lukas.firstName,
+      lastName: lukas.lastName,
+      email: lukas.email,
+      flags: { custody: true, academicView: true },
+    });
+    await page.goto('/meals/children');
+    await expect(page).toHaveURL('/meals');
+    await expect(page.locator('main')).toContainText(LEO.firstName);
+    await expect(page.getByTestId('staff.form')).toHaveCount(0);
+    await page.getByTestId('shell.account.open').click();
+    await page.getByTestId(`shell.account.role-${Role.ROLE_TEACHER}`).click();
+    await expect(page.getByTestId('staff.meal')).toHaveCount(2);
+    await expect(page).toHaveURL('/meals');
 
     // Thomas's overview: Lukas pays his at the staff price, the guest's is on the cost centre and billed to no one.
     const thomas = await newPage();

@@ -82,7 +82,7 @@ func TestHalfDays(t *testing.T) {
 	}
 	text := meals.Renderers()[meals.KindHalfDays].Render(i18n.DeCH, notify.View{Kind: meals.KindHalfDays, Student: &notify.Student{FirstName: "Leo", Keeps: true},
 		Params: notify.Params{After: "4", Subject: "2026-11-09"}})
-	if text.What != "Die Halbtage von Leo ändern ab Mo 09.11.2026. An diesen Tagen fällt ein Halbtag weg, und das Mittagessen ist angemeldet: Donnerstag. Bitte entscheiden, ob das Abo so bleibt; es ändert sich nicht von selbst." || text.Link != meals.Path {
+	if text.What != "Die Halbtage von Leo ändern ab Mo 09.11.2026. An diesen Tagen fällt ein Halbtag weg, und das Mittagessen ist angemeldet: Donnerstag. Bitte entscheiden, ob das Abo so bleibt; es ändert sich nicht von selbst." || text.Link != meals.ChildrenPath {
 		t.Errorf("the notice: %+v", text)
 	}
 	// A broken connection is an error, never a preview without the line.

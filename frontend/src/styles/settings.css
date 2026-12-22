@@ -538,7 +538,21 @@
   border-top: 1px solid var(--sk-border);
 }
 
-/* The shared tablets (boards Devices and DevicePairing, slice 3A.5). */
+/* The shared tablets (boards Devices and DevicePairing, slice 3A.5): the bar and a lost connection stand above the page. */
+.sk-dv-app {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas: 'bar' 'note' 'main';
+}
+
+.sk-dv-app > .sk-dv-bar {
+  grid-area: bar;
+}
+
+.sk-dv-note {
+  grid-area: note;
+  margin: 10px 16px 0;
+}
 .sk-dv-page {
   display: flex;
   flex-direction: column;

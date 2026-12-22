@@ -13,6 +13,7 @@ import { currentCode } from '../../fixtures/totp';
 const student = (name: string) => seed.roster.students.find((s) => s.name === name)!;
 const MAEL = student('Mael Wyss');
 const MARA = student('Mara Egli');
+const SANDRA = seed.roster.guardians.find((g) => g.name === 'Sandra Wyss')!;
 const FILE = [
   'external_id;meals_per_week;period;discount_percent;discount_reason;site',
   `${LEO.externalId};2;MONTH;0;;${SITES.spielhausen}`,
@@ -102,7 +103,7 @@ test.describe('UJ-03 the import of the lunch subscriptions', () => {
     await mirjam.getByTestId('meals.form.save').click();
     await expect(mirjam.getByTestId('meals.confirm')).toHaveCount(0);
     const sandra = await newPage();
-    await signInByLink(sandra, server, mail, 'sandra@example.ch');
+    await signInByLink(sandra, server, mail, SANDRA.email);
     await sandra.goto('/meals');
     await expect(sandra.getByTestId('meals.confirm')).toContainText('«1 Mahlzeit pro Woche». Stimmt Montag?');
     await sandra.getByTestId('meals.confirm.yes').click();

@@ -16,7 +16,7 @@ import { School } from '../school';
   selector: 'sk-device-frame',
   imports: [Button, Icon, RouterLink, RouterOutlet],
   template: `
-    <div class="sk-app sk-app--bare">
+    <div class="sk-app sk-app--bare sk-dv-app">
       <header class="sk-dv-bar">
         <div class="sk-logo"><sk-icon name="logo" /></div>
         <span class="sk-strong sk-dv-name">
@@ -32,7 +32,7 @@ import { School } from '../school';
         </a>
       </header>
       @if (lost()) {
-        <div class="sk-banner" role="status" data-e2e="device.lost">
+        <div class="sk-banner sk-dv-note" role="status" data-e2e="device.lost">
           <sk-icon name="alert" /><span>{{ i18n.t('shell.connection.lost') }}</span>
         </div>
       }

@@ -66,7 +66,7 @@ Errors carry a localisable key, never SQL or stack traces. Integrity stops are `
 
 ## 5. RPC Groups and Their Authorization Rows
 
-Every RPC belongs to one row of [PROFILES §3](../user-profiles/PROFILES.md); the authorization matrix test (`REQ-TECH-QA-008`) is generated from this table, and an RPC that is in no group fails CI. Groups of later features are added when their phase starts.
+Every RPC belongs to one row of [PROFILES §3](../user-profiles/PROFILES.md). The rules stand in `core/authz/rpc.go`, and the authorization matrix test (`REQ-TECH-QA-008`) has a line per RPC and persona: an RPC without a rule or a line fails CI. This table is the overview by service; a slice that adds a service adds its line.
 
 | Service · RPCs | PROFILES §3 row |
 | :--- | :--- |
@@ -126,5 +126,21 @@ Every RPC belongs to one row of [PROFILES §3](../user-profiles/PROFILES.md); th
 | `epochs.v1` `SurveyService`: `ListSurveyResults`, `GetSurveyResults`, `ListSurveyComments` | Survey results after closing (a teacher her own, the service decides) |
 | `ReportService.GetEpochReport`, `GetYearReport`, `GetCoachStatistics` and their PDFs, `CoachService.SetCoachRemark` | Epoch and year reports |
 | `ReportService.GetSchoolStatistics`, `ListTeacherYear` and their files | School statistics (whole school, per subject, grade filter); a teacher's students of the year |
+| `EventService.Subscribe` (the server chooses the scopes), `FamilyService.ListMyChildren` | Own account and notifications |
+| `DeviceService` (listing, pairing with step-up, revoking, the days without use) | Shared devices: pair, list, revoke |
+| `CatalogImportService` | Catalog import |
+| `CoachingService.ListCoachingAppointments` (the service decides whose) | Epoch plan: build and submit |
+| `CoachingService.SaveCoachingAppointment`, `DeleteCoachingAppointment` | Confirm an epoch plan, send it back, set the target band |
+| `ExportService.GetExports`, `ExportEnrolments` | Roster import/sync, exports, pupil lists |
+| `ExportService.ExportParticipants`, `ExportControlSheet` | Participant lists |
+| `DaySheetService.GetDaySheet`, `ListNotThere`, `GetDaySheetPdf` | Day sheet *Blockzeiten* (PDF) |
+| `DaySheetService.SetNotThere`, `ClearNotThere` | Marking *nicht da* |
+| `ScheduleService.GetSchedule` (the service decides whose) | View child schedule & calendar |
+| `ScheduleService.PreviewScheduleChange`, `RequestScheduleChange`, `WithdrawScheduleChange` (a guardian with custody); `ListScheduleRequests`, `ApproveScheduleChange`, `RejectScheduleChange` (school admin) | Request a schedule change |
+| `ScheduleService.GetScheduleSettings`, `SaveScheduleSettings`; `CommSettingsService` | School settings, rooms, subjects |
+| `AnnouncementService` reads and `MarkAnnouncementRead` (families and the staff who write); writing, cancelling, registrations, read receipts and the reminder (a teacher her own, the office) | Announcements: read / send |
+| `AnnouncementService.RegisterChild`, `WithdrawRequest` (a guardian with custody) | Register a child for an event, answer its options |
+| `ConferenceService` (a guardian books, moves and joins for her children; the teacher her own slots, the office every one; both sides cancel) | Conference booking |
+| `PhoneListService` (guardians of the class who are not info-only) | Class phone list |
 | `ParticipantService.MyWeek`, the own calendar file | View child schedule & calendar |
 | `ParticipantService` participant lists, their CSV and PDF | Participant lists |

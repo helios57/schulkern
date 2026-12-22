@@ -363,7 +363,7 @@ func TestStaff_subscribeAndCancelTellTheGuardians(t *testing.T) {
 	}
 	for kind, r := range meals.Renderers() {
 		text := r.Render(i18n.DeCH, notify.View{Kind: kind, Params: notify.Params{After: "2026-11-03", Subject: "2026-11-03", Message: "Hallo"}, Student: &notify.Student{FirstName: "Leo", Keeps: true}})
-		if !strings.Contains(text.What, "Leo") || !strings.Contains(text.What, "03.11.2026") || !strings.HasSuffix(text.What, "Nachricht dazu: «Hallo»") || text.Link != "/meals" {
+		if !strings.Contains(text.What, "Leo") || !strings.Contains(text.What, "03.11.2026") || !strings.HasSuffix(text.What, "Nachricht dazu: «Hallo»") || text.Link != "/meals/children" {
 			t.Errorf("%s: %+v", kind, text)
 		}
 	}

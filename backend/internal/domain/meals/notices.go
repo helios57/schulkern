@@ -43,6 +43,9 @@ const (
 // Path is the page of the lunch.
 const Path = "/meals"
 
+// ChildrenPath leads a guardian to the lunch of her children, also one who is a teacher too, whose own page is Path.
+const ChildrenPath = Path + "/children"
+
 // tell writes the notice of a change by staff to the student's guardians: those with billing, or those who keep her lunch.
 func tell(ctx context.Context, tx pgx.Tx, now time.Time, actor, studentID, kind string, params notify.Params, toBilling bool) error {
 	booking, billing, err := guardians(ctx, tx, studentID, dayOf(now))
@@ -104,6 +107,9 @@ func Renderers() map[string]notify.Renderer {
 				what += " " + i18n.T(l, i18n.NoticeMealMessage, args)
 			}
 			link := Path
+			if v.Student != nil && v.Student.Keeps {
+				link = ChildrenPath
+			}
 			if v.Kind == KindReduced || v.Kind == KindWaived {
 				// A guardian who only pays keeps no lunch: the page would show her nothing.
 				if v.Student != nil && !v.Student.Keeps {

@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanMatchFn } from '@angular/router';
+import { CanActivateFn, CanMatchFn, Router } from '@angular/router';
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { SessionStore } from '../rpc/session.store';
 
@@ -116,3 +116,17 @@ export const familyOnly: CanMatchFn = async () => {
   if (session.me() === null) await session.start();
   return session.view() === Role.ROLE_STUDENT_OS || session.view() === Role.ROLE_GUARDIAN;
 };
+
+/**
+ * The address of a notice about one's own child: it opens the page as a guardian, also for a teacher who is in her view as a teacher, whose
+ * page at the same address is another one. Its route names that page, which it never draws itself: a route without one ends at the start
+ * page (withEnd).
+ */
+export const asGuardian =
+  (address: string): CanActivateFn =>
+  async () => {
+    const [session, router] = [inject(SessionStore), inject(Router)];
+    if (session.me() === null) await session.start();
+    session.choose(Role.ROLE_GUARDIAN);
+    return router.parseUrl(address);
+  };

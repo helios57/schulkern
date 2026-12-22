@@ -305,9 +305,15 @@ export class Shell {
     return key ? this.i18n.t(key) : '';
   }
 
-  protected choose(role: Role): void {
-    this.session.choose(role);
+  /**
+   * Another view of the person: the page at the same address may be another one there (*Mittagstisch* of a teacher and of a guardian), or
+   * none, then the start page follows. The router matches the address again. Typed text that is not saved is asked for first.
+   */
+  protected async choose(role: Role): Promise<void> {
     this.closeMenu();
+    if (role === this.session.view() || !(await this.unsaved.mayLeave())) return;
+    this.session.choose(role);
+    await this.router.navigateByUrl(this.router.url, { onSameUrlNavigation: 'reload' });
   }
 
   protected closeMenu(): void {

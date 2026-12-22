@@ -123,7 +123,7 @@ test.describe('UJ-03 the lunch alone', () => {
     await useSession(karin, 'karin');
     await karin.goto('/audit');
     const entry = karin.getByTestId('audit.row').first();
-    await expect(entry).toContainText('Thomas Frei');
+    await expect(entry).toContainText(seed.people.thomas.name);
     await expect(entry).toContainText('Ausnahme');
     await expect(entry.getByTestId('audit.change')).toHaveText('Mahlzeit vom 12.11.2026 nicht verrechnet (−CHF 9.50)');
     await expect(entry.getByTestId('audit.reason')).toContainText(REASON);

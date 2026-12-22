@@ -91,15 +91,7 @@
                 rows="2"
                 maxlength="200"
                 [value]="x.dish"
-                (input)="
-                  change({
-                    day: x.day,
-                    menu: x.menu,
-                    declared: x.declared,
-                    allergens: x.allergens,
-                    dish: value($event),
-                  })
-                "
+                (input)="write(x, value($event))"
                 [attr.data-e2e]="`menu.dish-${x.menu}`"
               ></textarea>
               <div class="sk-chiprow">

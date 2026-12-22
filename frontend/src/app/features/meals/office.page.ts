@@ -99,26 +99,38 @@ export class OfficeMealsPage {
     });
   }
 
+  /** The newest read of the list and of the detail: an answer to an older one is not shown. */
+  private listed = 0;
+  private read = 0;
+  /** How many changes of the detail were answered: a read from before one of them is asked again. */
+  private changed = 0;
+
   private async loadList(): Promise<void> {
+    const n = ++this.listed;
     try {
-      this.list.set(await this.api.subscriptions());
+      const list = await this.api.subscriptions();
+      if (n !== this.listed) return;
+      this.list.set(list);
       this.failed.set(false);
     } catch {
-      this.failed.set(true);
+      if (n === this.listed) this.failed.set(true);
     }
   }
 
   private async loadDetail(id: string): Promise<void> {
+    const [n, seen] = [++this.read, this.changed];
     if (!id) {
       this.detail.set(undefined);
       return;
     }
     try {
       const d = await this.api.student(id);
-      if (this.picked() === id) this.detail.set(d);
+      if (n !== this.read) return;
+      if (seen !== this.changed) return this.loadDetail(id);
+      this.detail.set(d);
       this.failed.set(false);
     } catch {
-      this.failed.set(true);
+      if (n === this.read) this.failed.set(true);
     }
   }
 
@@ -192,6 +204,7 @@ export class OfficeMealsPage {
   }
 
   protected take(student: StudentMeals): void {
+    this.changed++;
     this.detail.update((d) => d && { ...d, student });
   }
 }

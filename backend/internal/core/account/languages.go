@@ -18,7 +18,7 @@ import (
 
 // LanguagesChanged moves everyone whose language the school no longer offers to its default language, in the transaction that
 // changes the settings (slice 5A.3; REQ-CUST-GOV-024, UJ-17.E22): the students' own language, the accounts, whose open apps
-// switch live (AppearanceChanged), and the choice of a demo visitor, which is the session's. Active people get a notice in
+// switch live (AppearanceChanged), the choice of a demo visitor, which is the session's, and the paired tablets. Active people get a notice in
 // the new language; an account not yet active never chose and is told nothing. Switching a language on again moves nobody.
 func LanguagesChanged(ctx context.Context, tx pgx.Tx, actorUserID string, l settings.Languages, now time.Time) error {
 	offered := make([]string, len(l.Offered))
@@ -77,6 +77,9 @@ func LanguagesChanged(ctx context.Context, tx pgx.Tx, actorUserID string, l sett
 		if err := demoLanguages(ctx, tx, now, p.ID, l); err != nil {
 			return err
 		}
+	}
+	if err := deviceLanguages(ctx, tx, now, offered, def); err != nil {
+		return err
 	}
 	return batch.Close(ctx, tx)
 }

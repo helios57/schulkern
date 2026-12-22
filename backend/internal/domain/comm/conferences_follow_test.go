@@ -9,10 +9,12 @@ import (
 	"google.golang.org/grpc/codes"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/domain/comm"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
 )
 
 func (s *site) moveTo(email, booking, slot string, anyway bool) (*commv1.MoveConferenceResponse, error) {
@@ -397,4 +399,21 @@ func TestConferences_withoutRecords(t *testing.T) {
 		t.Fatalf("%v %v", out, err)
 	}
 	s.eq("together", s.mine(reto), "Mael bei Lukas Meier 18:00-18:30 mit Sandra Wyss")
+}
+
+// A notice about a child leads her guardian to the page of the family, also one who is a teacher at the school; the teacher whose
+// conference it is goes to her own list.
+func TestRenderers_aGuardianGoesToTheFamilysConferences(t *testing.T) {
+	for kind, r := range comm.Renderers() {
+		if !strings.HasPrefix(kind, "comm.conference") {
+			continue
+		}
+		for keeps, want := range map[bool]string{true: comm.ConferencesPath + "/children", false: comm.ConferencesPath} {
+			v := notify.View{Kind: kind, Params: notify.Params{Before: "2026-10-07T16:00", After: "2026-10-07T16:30", Subject: "Lukas Meier"},
+				Student: &notify.Student{FirstName: "Leo", Keeps: keeps}}
+			if got := r.Render(i18n.DeCH, v).Link; got != want {
+				t.Errorf("%s, keeps %v: %q, want %q", kind, keeps, got, want)
+			}
+		}
+	}
 }

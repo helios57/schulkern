@@ -32,6 +32,14 @@ const (
 // ConferencesPath is the page of the conferences.
 const ConferencesPath = "/post/conferences"
 
+// conferencesPath is that page for the reader of a notice: a guardian of the child goes to the family's, also one who is a teacher too.
+func conferencesPath(v notify.View) string {
+	if v.Student != nil && v.Student.Keeps {
+		return ConferencesPath + "/children"
+	}
+	return ConferencesPath
+}
+
 // announcementPath is the page of an announcement.
 func announcementPath(id string) string { return "/post/announcements/" + id }
 
@@ -48,7 +56,7 @@ func Renderers() map[string]notify.Renderer {
 	// conference is a notice about a conference: {student}, {when} and {teacher}.
 	conference := func(key i18n.Key) notify.Renderer {
 		return notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: ConferencesPath,
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: conferencesPath(v),
 				What: i18n.T(l, key, map[string]string{"student": first(v), "when": readStamp(v.Params.After), "teacher": v.Params.Subject})}
 		}}
 	}
@@ -58,12 +66,12 @@ func Renderers() map[string]notify.Renderer {
 		KindConferenceJoined: conference(i18n.NoticeConferenceJoined),
 		KindConferenceLeft:   conference(i18n.NoticeConferenceLeft),
 		KindConferenceMoved: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: ConferencesPath, What: i18n.T(l, i18n.NoticeConferenceMoved,
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: conferencesPath(v), What: i18n.T(l, i18n.NoticeConferenceMoved,
 				map[string]string{"student": first(v), "teacher": v.Params.Subject, "before": readStamp(v.Params.Before), "after": readStamp(v.Params.After)})}
 		}},
 		KindConferenceOff: conference(i18n.NoticeConferenceOff),
 		KindConferenceDayOff: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
-			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: ConferencesPath, What: i18n.T(l, i18n.NoticeConferenceDayOff,
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicConference, nil), Link: conferencesPath(v), What: i18n.T(l, i18n.NoticeConferenceDayOff,
 				map[string]string{"teacher": v.Params.Subject, "when": readDay(v.Params.After), "which": v.Params.Before})}
 		}},
 		KindConferenceEntered: conference(i18n.NoticeConferenceEntered),

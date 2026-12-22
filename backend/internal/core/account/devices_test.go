@@ -5,9 +5,11 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"slices"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -18,6 +20,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/i18n"
 	"github.com/helios57/schulkern/backend/internal/seed"
 )
 
@@ -257,4 +260,71 @@ func TestDevices_nobodyAndDatabaseGone(t *testing.T) {
 	tablet := session.WithPrincipal(ctx, session.Principal{SessionID: keyA, Device: "kitchen"})
 	_, err = f.svc.SetAppearance(tablet, &accountv1.SetAppearanceRequest{Appearance: account.Default(), Locale: "de-CH"})
 	refused(t, "no database for the appearance", err, codes.Internal, "internal")
+}
+
+// The school's languages hold for its tablets too (slice 5A.3): a new one starts in the default language, one nobody offers is refused,
+// and a tablet moves, live, when its language goes.
+func TestDevices_theLanguagesOfTheSchool(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	if err := f.offer(i18n.FrCH, i18n.DeCH, i18n.FrCH); err != nil {
+		t.Fatal(err)
+	}
+	_, id := f.signIn(t, seed.Karin)
+	pair := func() (string, context.Context) {
+		t.Helper()
+		code, token, _, err := f.auth.NewDeviceCode(ctx, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := pgx.BeginFunc(ctx, f.pool, func(tx pgx.Tx) error {
+			_, err := auth.PairDevice(ctx, tx, f.clock.Now(), code, "Küche", "kitchen", id.UserID)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		d, _, _, err := f.auth.RefreshDevice(ctx, token)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d.DeviceID, session.WithPrincipal(ctx, session.Principal{SessionID: d.DeviceID, Device: d.Scope})
+	}
+	language := func(device string) string {
+		t.Helper()
+		_, locale, _, err := f.svc.Preferences(ctx, "", device)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return locale
+	}
+	kept, _ := pair()
+	moved, tablet := pair()
+	if got := language(moved); got != "fr-CH" {
+		t.Errorf("a new tablet speaks %s", got)
+	}
+	dark := &corev1.Appearance{Scheme: corev1.Scheme_SCHEME_DARK, Contrast: corev1.Contrast_CONTRAST_NORMAL, TextSize: 125}
+	_, err := f.svc.SetAppearance(tablet, &accountv1.SetAppearanceRequest{Appearance: dark, Locale: "it-CH"})
+	refused(t, "a language the school does not offer", err, codes.InvalidArgument, "locale")
+	if _, err := f.svc.SetAppearance(tablet, &accountv1.SetAppearanceRequest{Appearance: dark, Locale: "de-CH"}); err != nil {
+		t.Fatal(err)
+	}
+	before := len(f.events(t))
+	if err := f.offer(i18n.FrCH, i18n.FrCH, i18n.En); err != nil {
+		t.Fatal(err)
+	}
+	if a, locale, version, err := f.svc.Preferences(ctx, "", moved); err != nil || locale != "fr-CH" || version != 2 || a.Scheme != corev1.Scheme_SCHEME_DARK {
+		t.Errorf("the tablet after its language went: %v %s %d, %v", a, locale, version, err)
+	}
+	told := 0
+	for _, e := range f.events(t)[before:] {
+		if slices.Contains(e.scopes, events.SessionScope(moved)) {
+			told++
+		}
+		if slices.Contains(e.scopes, events.SessionScope(kept)) {
+			t.Error("the tablet that keeps its language is told")
+		}
+	}
+	if told != 1 {
+		t.Errorf("the tablet hears of it %d times", told)
+	}
 }

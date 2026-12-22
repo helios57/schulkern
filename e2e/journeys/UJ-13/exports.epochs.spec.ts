@@ -24,12 +24,12 @@ test.describe('UJ-13 enrolments back to the existing system', () => {
     // The office's menu has Exporte and Blockzeiten between Module and Einstellungen.
     await expect(page.getByTestId('shell.nav.modules')).toBeVisible();
     await expect(page.locator('nav.sk-menu a')).toHaveText([
-      /^Übersicht/,
-      /^Personen/,
-      /^Module/,
-      /^Exporte/,
-      /^Blockzeiten/,
-      /^Einstellungen/,
+      /^\s*Übersicht/,
+      /^\s*Personen/,
+      /^\s*Module/,
+      /^\s*Exporte/,
+      /^\s*Blockzeiten/,
+      /^\s*Einstellungen/,
     ]);
     await page.getByTestId('shell.nav.exports').click();
     await page.getByTestId('exports.epoch').selectOption({ label: 'Epoche 2' });

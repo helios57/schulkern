@@ -88,7 +88,7 @@ Die öffentliche Demo läuft auf **[schulkern.ch](https://schulkern.ch)**. Ein K
 
 Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet. Der Menüplan folgt fertig in einem späteren Schritt.
 
-- **Abos:** Eltern melden ihr Kind pro Wochentag an, melden einzelne Tage ab oder an und sehen, was es kostet. Das Büro ändert, ermässigt oder erlässt mit einer Begründung.
+- **Abos:** Eltern melden ihr Kind pro Wochentag an, melden einzelne Tage ab oder an und sehen, was es kostet. Das Büro kann ein Abo ändern, einen Rabatt geben oder ein abgemeldetes Essen nicht verrechnen und schreibt den Grund dazu.
 - **Küche:** Die Küchenliste zeigt, wer isst, auch auf einem Tablet, das ohne Person angemeldet ist.
 - **Buchhaltung:** Die Mittagessen eines Monats lassen sich als Datei herunterladen, jede Zeile genau einmal. Die Abos der bisherigen Liste werden einmal eingelesen.
 
@@ -96,7 +96,7 @@ Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet. Der Menüpla
 
 Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet.
 
-- **Mitteilungen und Anlässe:** Lehrpersonen, Sekretariat und Schulleitung schreiben an eine Klasse, eine Gruppe oder die ganze Schule, auf Wunsch mit Anmeldung. Sie sehen, welche Haushalte gelesen haben, und erinnern die anderen.
+- **Mitteilungen und Anlässe:** Lehrpersonen, Sekretariat und Schulleitung schreiben Briefe und laden zu Anlässen ein, auf Wunsch mit Anmeldung. Eine Lehrperson erreicht ihre Klasse, ihre Coachees, ihre Angebote oder einen Teil dieser Kinder, das Büro auch die ganze Schule. Sie sehen, welche Haushalte gelesen haben, und erinnern die anderen.
 - **Elterngespräche:** Eltern buchen einen Termin, für Geschwister nacheinander, getrennte Eltern auf Wunsch der Schule je einen eigenen.
 - **Telefonliste der Klasse:** nur mit den Nummern, die Eltern selbst freigeben.
 
@@ -116,7 +116,7 @@ Diese kleineren Funktionen werden nach Absprache eingeschoben:
 
 ### Die Phasen danach
 
-1. **Phase 3, Rechnungen und Verpflegung:** Schulgeld mit Aufteilung auf mehrere Zahlende, QR-Rechnungen, Abgleich mit dem Bankkonto, Mahnungen, Gutschriften, Bescheinigung der Betreuungskosten; Mittagessen-Abos pro Wochentag, einzelne Tage ändern, Menüplan, Ansicht für die Küche auf dem Tablet.
+1. **Phase 3, Rechnungen und Verpflegung:** Schulgeld mit Aufteilung auf mehrere Zahlende, QR-Rechnungen, Abgleich mit dem Bankkonto, Mahnungen, Gutschriften, Bescheinigung der Betreuungskosten; vom Mittagstisch noch der Menüplan mit den Essen für Mitarbeitende und Gäste. Abos, einzelne Tage und das Küchentablet sind gebaut.
 2. **Phase 4, Lohn:** Ansätze pro Jahr, monatlicher Lohnlauf mit Freigabe, Lohnabrechnungen als PDF, Zahlungsdatei für die Bank, Quellensteuer-Liste, Lohnausweise und AHV-Jahresliste.
 3. **Phase 5, weitere Anmeldung:** Anmeldung mit Passkey, Klassenliste jede Nacht automatisch von einer Adresse der Schule abholen statt hochladen.
 4. **Phase 6, Gesundheit, Absenzen, Bus und Betreuung:** Gesundheitsangaben mit Einwilligung (verschlüsselt), Förderangaben, eine Absenz meldet das Kind in einem Schritt auch bei Küche, Bus und Betreuung ab; Stellvertretungen bei Krankheit.
