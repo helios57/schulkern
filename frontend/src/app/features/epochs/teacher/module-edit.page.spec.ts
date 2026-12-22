@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Navigation, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
-import { Subject, of } from 'rxjs';
+import { Subject, map, of } from 'rxjs';
 import { Module, ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { I18n } from '../../../core/i18n/i18n';
 import { KindsApi } from '../office/kinds.api';
@@ -19,15 +19,23 @@ const stored = Module.fromPartial({
 });
 
 /** The page of /modules/new (id empty) or /modules/:id; `loaded` answers GetModule. */
-async function open(id: string) {
+async function open(id: string, state?: object) {
   const loaded = new Subject<{ module: Module }>();
   const saved: string[] = [];
+  /** Set, it holds the answers of a save back. */
+  const slow: { answers?: Subject<unknown> } = {};
   const transport = {
     request: (_service: unknown, method: { name: string }, request: { fields?: { description: string } }) => {
       if (method.name === 'GetModule') return loaded;
-      if (method.name !== 'UpdateModule') return of({ modules: [], settings: undefined, types: [] });
+      if (method.name !== 'UpdateModule' && method.name !== 'CreateModule')
+        return of({ modules: [], settings: undefined, types: [] });
       saved.push(request.fields!.description);
-      return of({ module: { ...stored, description: request.fields!.description }, warnings: [], affectedStudents: 0 });
+      const answer = {
+        module: { ...stored, description: request.fields!.description },
+        warnings: [],
+        affectedStudents: 0,
+      };
+      return slow.answers ? slow.answers.pipe(map(() => answer)) : of(answer);
     },
   };
   TestBed.configureTestingModule({
@@ -43,12 +51,24 @@ async function open(id: string) {
     ],
   });
   await TestBed.inject(I18n).register('modules', modulesDictionary);
+  if (state)
+    vi.spyOn(TestBed.inject(Router), 'getCurrentNavigation').mockReturnValue({
+      trigger: 'imperative',
+      extras: { state },
+    } as unknown as Navigation);
   const fixture = TestBed.createComponent(ModuleEditPage);
   const host = fixture.nativeElement as HTMLElement;
+  const find = <T extends HTMLElement>(name: string) => host.querySelector<T>(`[data-e2e="moduleEdit.${name}"]`);
   return {
     loaded,
     saved,
-    find: <T extends HTMLElement>(name: string) => host.querySelector<T>(`[data-e2e="moduleEdit.${name}"]`),
+    slow,
+    type: (name: string, text: string) => {
+      const field = find<HTMLInputElement>(name)!;
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+    },
+    find,
     // A few ticks: an answer passes through the API's own promises.
     settle: async () => {
       for (let tick = 0; tick < 5; tick++) await Promise.resolve();
@@ -76,6 +96,54 @@ describe('ModuleEditPage', () => {
     await page.settle();
     expect(page.saved).toEqual(['Mit Holz und Leim.']);
     expect(page.find('status')!.textContent).toContain('Gespeichert');
+  });
+
+  it('keeps what is typed while a save runs, does not call it saved, and saves it next', async () => {
+    const page = await open('m');
+    page.loaded.next({ module: stored });
+    page.loaded.complete();
+    await page.settle();
+    page.slow.answers = new Subject();
+    page.type('description', 'Mit Holz und Leim.');
+    page.find('save')!.click();
+    await page.settle();
+    page.type('description', 'Mit Holz und Leim. Schürze mitbringen.');
+    page.slow.answers.next(null);
+    page.slow.answers.complete();
+    await page.settle();
+    expect(page.find<HTMLTextAreaElement>('description')!.value).toBe('Mit Holz und Leim. Schürze mitbringen.');
+    expect(page.find('status')?.textContent ?? '').not.toContain('Gespeichert');
+    page.slow.answers = undefined;
+    page.find('save')!.click();
+    await page.settle();
+    expect(page.saved).toEqual(['Mit Holz und Leim.', 'Mit Holz und Leim. Schürze mitbringen.']);
+    expect(page.find('status')!.textContent).toContain('Gespeichert');
+  });
+
+  it('takes what is typed while a new module is created along to its page', async () => {
+    const page = await open('');
+    await page.settle();
+    const to = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    page.slow.answers = new Subject();
+    page.type('title', 'Werken');
+    page.type('description', 'Mit Holz.');
+    page.find('save')!.click();
+    await page.settle();
+    page.type('description', 'Mit Holz und Leim.');
+    page.slow.answers.next(null);
+    page.slow.answers.complete();
+    await page.settle();
+    const extras = to.mock.calls[0]![1]!;
+    expect(extras.queryParams).toEqual({});
+    const typed = extras.state!['typed'];
+    expect(typed).toMatchObject({ title: 'Werken', description: 'Mit Holz und Leim.' });
+
+    TestBed.resetTestingModule();
+    const next = await open('m', { typed });
+    next.loaded.next({ module: stored });
+    next.loaded.complete();
+    await next.settle();
+    expect(next.find<HTMLTextAreaElement>('description')!.value).toBe('Mit Holz und Leim.');
   });
 
   it('shows the form of a new module at once', async () => {

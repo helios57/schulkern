@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { GetSelfModuleResponse, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
+import { GetSelfModuleResponse, SelfModule, SelfModuleState } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
@@ -15,6 +15,9 @@ import { Attempt, NO_WINDOW, SELF_WORKLOADS, WindowChoice, selfWindows, windowKe
 import { SelfModuleApi } from './self-module.api';
 
 const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
+
+/** The self module with its state; empty for a new proposal. */
+const stateOf = (s: SelfModule | undefined) => (s ? `${s.id}/${s.state}` : '');
 
 /**
  * The self module of a student (board SelfModule, slice 2D.1; UJ-02.S3, UJ-15.S21, S23, E10): the form to
@@ -56,7 +59,7 @@ export class SelfModulePage {
   protected readonly ws = signal(SELF_WORKLOADS[0]!);
   protected readonly win = signal<WindowChoice>(NO_WINDOW);
   /** What the form was last filled from: the self module and its state, so a live reload keeps what is typed. */
-  private filledFrom = '';
+  private readonly filledFrom = signal('');
   /** One key per attempt to send the form: a double tap or a retry proposes once. */
   private readonly attempt = new Attempt();
 
@@ -66,11 +69,16 @@ export class SelfModulePage {
 
   protected readonly sm = computed(() => this.data()?.selfModule);
   protected readonly isNew = computed(() => !this.id());
+  /** The coach asked for a revision and the caller may send it. */
+  private readonly revising = computed(
+    () => this.sm()?.state === SelfModuleState.SELF_MODULE_STATE_REVISION_REQUESTED && !!this.data()?.canAct,
+  );
   protected readonly editing = computed(
     () =>
       !this.binding() &&
       (this.isNew() ||
-        (this.sm()?.state === SelfModuleState.SELF_MODULE_STATE_REVISION_REQUESTED && !!this.data()?.canAct)),
+        // Only once the form is filled: what is typed before would be replaced.
+        (this.revising() && this.filledFrom() === stateOf(this.sm()))),
   );
   /** The coach confirmed the plan: the student and her guardians propose and revise no more (slice 2D.6). */
   protected readonly binding = computed(() => bound(this.model()?.plan, this.plan.behalf()));
@@ -78,10 +86,7 @@ export class SelfModulePage {
   protected readonly boundHint = computed(() => {
     const child = this.plan.children().find((c) => c.studentId === this.plan.child());
     if (!this.binding() || !mayChange(child) || epochOver(this.epoch())) return '';
-    const open =
-      this.isNew() ||
-      (this.sm()?.state === SelfModuleState.SELF_MODULE_STATE_REVISION_REQUESTED && !!this.data()?.canAct);
-    if (!open) return '';
+    if (!this.isNew() && !this.revising()) return '';
     return confirmedHint(this.i18n, child);
   });
   /** The proposal is for a child: the texts say *das Selbstmodul* instead of *dein Selbstmodul*. */
@@ -236,9 +241,9 @@ export class SelfModulePage {
   /** Fills the form from the self module, once for each state it is in; a new proposal starts empty. */
   private fill(): void {
     const s = this.sm();
-    const key = s ? `${s.id}/${s.state}` : '';
-    if (key === this.filledFrom) return;
-    this.filledFrom = key;
+    const key = stateOf(s);
+    if (key === this.filledFrom()) return;
+    this.filledFrom.set(key);
     this.title.set(s?.fields?.title ?? '');
     this.goals.set(s?.fields?.goals ?? '');
     this.commit.set(s?.fields?.commitments ?? '');

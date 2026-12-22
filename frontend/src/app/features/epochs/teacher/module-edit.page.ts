@@ -25,6 +25,20 @@ const NO_SUBJECT = '';
 const MAX_GOALS = 15;
 const MAX_GOAL = 200;
 
+/** What stands in the form. */
+interface Entries {
+  title: string;
+  subject: string;
+  kind: ModuleKind;
+  art: string;
+  workload: number;
+  description: string;
+  criteria: string;
+  goals: readonly string[];
+  info: string;
+  rules: readonly ModuleRule[];
+}
+
 /** The fields of the form that need a correction (UJ-14.E1, E10). */
 interface FormErrors {
   title?: I18nKey;
@@ -100,6 +114,21 @@ export class ModuleEditPage {
   /** The rules as edited; saved with the module. */
   protected readonly rules = signal<readonly ModuleRule[]>([]);
   private savedRules = '[]';
+  /** The form as it stands: another object as soon as anything in it changes, so a save knows whether somebody typed on meanwhile. */
+  private readonly entries = computed<Entries>(() => ({
+    title: this.title(),
+    subject: this.subject(),
+    kind: this.kind(),
+    art: this.art(),
+    workload: this.workload(),
+    description: this.description(),
+    criteria: this.criteria(),
+    goals: this.goals(),
+    info: this.info(),
+    rules: this.rules(),
+  }));
+  /** What was typed on /modules/new while the module was being created: this page goes on with it. */
+  private readonly typedOn = this.typedWhileCreating();
   /** Every module of the school, for the choice of a required module and the cycle check. */
   private readonly catalog = signal<readonly Module[]>([]);
   protected readonly adding = signal(false);
@@ -223,6 +252,7 @@ export class ModuleEditPage {
       void this.api.get(this.id).then(
         (m) => {
           if (m) this.take(m);
+          if (m && this.typedOn) this.put(this.typedOn);
         },
         (error: unknown) => {
           console.warn('the module did not load', error);
@@ -239,19 +269,42 @@ export class ModuleEditPage {
     );
   }
 
-  private take(m: Module): void {
+  private typedWhileCreating(): Entries | undefined {
+    const from = this.router.getCurrentNavigation();
+    // Only right after the creation: back to this page later, the saved module counts.
+    return from?.trigger === 'imperative' ? (from.extras.state as { typed?: Entries } | undefined)?.typed : undefined;
+  }
+
+  /** The module as it is saved; the form shows it unless `typed` says that somebody typed on since the save began. */
+  private take(m: Module, typed = false): void {
     this.module.set(m);
-    this.title.set(m.title);
-    this.subject.set(m.subjectId);
-    this.kind.set(m.kind);
-    this.art.set(artOf(m));
-    this.workload.set(m.workloadTenths || 20);
-    this.description.set(m.description);
-    this.criteria.set(m.completionCriteria);
-    this.goals.set(m.learningGoals);
-    this.info.set(m.additionalInfo);
-    this.rules.set(m.rules);
     this.savedRules = JSON.stringify(m.rules.map((r) => this.ruleKey(r)));
+    if (typed) return;
+    this.put({
+      title: m.title,
+      subject: m.subjectId,
+      kind: m.kind,
+      art: artOf(m),
+      workload: m.workloadTenths || 20,
+      description: m.description,
+      criteria: m.completionCriteria,
+      goals: m.learningGoals,
+      info: m.additionalInfo,
+      rules: m.rules,
+    });
+  }
+
+  private put(e: Entries): void {
+    this.title.set(e.title);
+    this.subject.set(e.subject);
+    this.kind.set(e.kind);
+    this.art.set(e.art);
+    this.workload.set(e.workload);
+    this.description.set(e.description);
+    this.criteria.set(e.criteria);
+    this.goals.set(e.goals);
+    this.info.set(e.info);
+    this.rules.set(e.rules);
   }
 
   private ruleKey(r: ModuleRule): string {
@@ -386,6 +439,7 @@ export class ModuleEditPage {
     }
     if (this.loss() > 0 && !this.reason().trim()) return;
     this.saving.set(true);
+    const sent = this.entries();
     const fields = {
       title: this.title().trim(),
       subjectId: this.subject(),
@@ -403,8 +457,14 @@ export class ModuleEditPage {
     try {
       if (!this.id) {
         const m = await this.api.create(this.key, fields);
-        if (m && this.rules().length > 0) await this.api.setRules(crypto.randomUUID(), m.id, [...this.rules()]);
-        if (m) await this.router.navigate(['/modules', m.id], { queryParams: { saved: 1 }, replaceUrl: true });
+        if (m && sent.rules.length > 0) await this.api.setRules(crypto.randomUUID(), m.id, [...sent.rules]);
+        const typed = this.entries() === sent ? undefined : this.entries();
+        if (m)
+          await this.router.navigate(['/modules', m.id], {
+            queryParams: typed ? {} : { saved: 1 },
+            replaceUrl: true,
+            state: { typed },
+          });
         return;
       }
       // The fields first: a save the server holds back writes nothing at all, the rules included.
@@ -416,13 +476,15 @@ export class ModuleEditPage {
       }
       this.key = crypto.randomUUID();
       let m = answer.module;
-      if (JSON.stringify(this.rules().map((r) => this.ruleKey(r))) !== this.savedRules) {
-        m = await this.api.setRules(crypto.randomUUID(), this.id, [...this.rules()]);
+      if (JSON.stringify(sent.rules.map((r) => this.ruleKey(r))) !== this.savedRules) {
+        m = await this.api.setRules(crypto.randomUUID(), this.id, [...sent.rules]);
       }
       this.loss.set(0);
       this.reason.set('');
-      if (m) this.take(m);
-      this.status.set('modules.form.saved');
+      // Typed on while the save ran: that stays in the form, and nothing says it is saved.
+      const typed = this.entries() !== sent;
+      if (m) this.take(m, typed);
+      if (!typed) this.status.set('modules.form.saved');
     } catch (error) {
       console.warn('saving the module failed', error);
       if (error instanceof GrpcError && error.code === GrpcStatus.INVALID_ARGUMENT && error.message === 'type_label') {
