@@ -112,7 +112,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE school_settings SET theme = NULL, privacy_url = NULL, sign_in_microsoft = false, sign_in_google = false,
-			       login_grade = $1, version = version + 1`, settings.DefaultLoginGrade); err != nil {
+			       login_grade = $1, workload_bands = DEFAULT, version = version + 1`, settings.DefaultLoginGrade); err != nil {
 			return err
 		}
 		// A persona keeps its account (and so its sender's feedback): found in demo_personas, else,
@@ -185,11 +185,14 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 			return err
 		}
 		// The default grid stays, but not what a visitor made of it: its name, its Arten and its coaching settings. The questions of the
-		// reflection a visitor wrote go too (their answers went with the students): without a row the built-in set holds again.
+		// reflection a visitor wrote go too (their answers went with the students): without a row the built-in set holds again. So do the
+		// names of the grades, whether families see the timetable and the weekly hours of a level (a level the demo keeps by name keeps
+		// its row).
 		if _, err := tx.Exec(ctx, `UPDATE time_grids SET name = $1 WHERE is_default`, DefaultGridName); err != nil {
 			return err
 		}
-		for _, table := range []string{"offering_types", "coaching_grid_settings", "reflection_catalogs"} {
+		for _, table := range []string{"offering_types", "coaching_grid_settings", "reflection_catalogs", "grade_labels", "epoch_timetable_settings",
+			"level_workload_bands"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
 				return err
 			}
