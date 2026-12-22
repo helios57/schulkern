@@ -10,8 +10,8 @@ import (
 
 // layoutCoaching places the coaching appointments of the student on the week plan (REQ-CUST-ACAD-054, REQ-CUST-ACAD-023): a card
 // *Coaching* with the time, the coach's name and the note in each window its real time overlaps, without WS; one that does not hold
-// every week of the epoch also prints its repetition and days. An appointment outside every window goes under the grid.
-func (c Context) layoutCoaching(out *plan, v *epochsv1.GetCoacheePlanResponse, covered func(weekday, first, last int, start, end string, byTime bool) (int, int, string)) {
+// every week of the epoch also prints its repetition and days.
+func (c Context) layoutCoaching(out *plan, v *epochsv1.GetCoacheePlanResponse, covered func(weekday, first, last int, start, end string, byTime, beside bool) (int, int, string)) {
 	epoch := v.GetGrid().GetEpoch().GetDates()
 	for _, a := range c.Coaching[v.GetStudentId()] {
 		info := a.GetCoachName()
@@ -37,7 +37,7 @@ func (c Context) layoutCoaching(out *plan, v *epochsv1.GetCoacheePlanResponse, c
 			lines = append(lines, rep)
 		}
 		wd := int(a.GetWeekday())
-		from, to, _ := covered(wd, 0, 0, a.GetStartsAt(), a.GetEndsAt(), true)
+		from, to, _ := covered(wd, 0, 0, a.GetStartsAt(), a.GetEndsAt(), true, true)
 		if from < 0 {
 			out.outside = append(out.outside, c.t(i18n.PrintCoaching, nil)+" · "+c.weekday(wd)+" "+a.GetStartsAt()+"–"+a.GetEndsAt()+" · "+strings.Join(lines, " · "))
 			continue

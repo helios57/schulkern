@@ -52,12 +52,12 @@ export function standing(plan: GetCoacheePlanResponse): Standing {
   return total < min ? { kind: 'under', missing: min - total } : { kind: 'in' };
 }
 
-/** The module windows of the week no choice holds: "Mo 08:30", in the order of the week. */
+/** The module windows of her grid no choice holds: "Mo 08:30", in the order of the week. */
 export function freeWindows(model: PlanModel, day: (weekday: number) => string): string[] {
   return [1, 2, 3, 4, 5].flatMap((weekday) =>
     model
       .cells(weekday)
-      .filter((c) => !c.window.fixed && c.held.length === 0)
+      .filter((c) => !c.window.fixed && !c.extra && c.held.length === 0)
       .map((c) => `${day(weekday)} ${c.window.startsAt}`),
   );
 }

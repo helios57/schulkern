@@ -650,7 +650,12 @@ class Component extends DCLogic {
     full.forEach((x, r) => dayKeys.forEach((d, c) => {
       const key = d + (r + 1);
       const above = v.picks[d + r];
-      const pos = 'grid-column: ' + (c + 1) + '; grid-row: ' + (r + 2);
+      // the line between W3 and W4 holds the extra window of Nora (an offering that overlaps no window of her grid)
+      const pos = 'grid-column: ' + (c + 1) + '; grid-row: ' + (r + (r > 2 ? 3 : 2));
+      if (r === 3 && d === 'Di' && sel.id === 'nora') {
+        cells.push({ style: 'grid-column: 2; grid-row: 5', start: '12:15', time: '12:15–13:15', isSlot: true, isEmpty: false, cls: 'sk-slot', title: 'Kochen Mittelstufe', short: 'KOC-002', meta: '1 WS' });
+        dayRows[d].push({ start: '12:15', title: 'Kochen Mittelstufe', meta: 'bis 13:15 · 1 WS' });
+      }
       if (above && M[above].long) return;
       if (r >= times[d].length) {
         if ((d === 'Mi' || d === 'Fr') && r === 2) dayRows[d].push({ start: '11:00', title: 'Coaching', meta: 'bis 11:45 · Lukas Meier' });

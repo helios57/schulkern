@@ -124,3 +124,54 @@ func TestWeekPlan_coloursAndTimes(t *testing.T) {
 		t.Error("the self module lacks its Art's colour or label")
 	}
 }
+
+// UJ-15.S61: what overlaps no window of her grid stands in a line of its own at its real time, between the windows and after them;
+// an extra window for an offering she only sees is not printed.
+func TestWeekPlan_extraWindows(t *testing.T) {
+	e, _ := epoch2()
+	v := nora()
+	v.StudentId = "s1"
+	own := func(id, title string, weekday int32, start, end string) *epochsv1.Offering {
+		return &epochsv1.Offering{Id: id, ModuleTitle: title, StartsAt: start, EndsAt: end, ModuleKind: epochsv1.ModuleKind_MODULE_KIND_GUIDED,
+			Fields: &epochsv1.OfferingFields{Weekday: weekday, OwnStart: start, OwnEnd: end}}
+	}
+	v.Grid.Offerings = append(v.Grid.Offerings, own("x1", "Mittagstisch", 2, "12:15", "13:30"), own("x2", "Schach", 1, "12:00", "13:00"))
+	v.Plan.Enrolments = append(v.Plan.Enrolments, enrol("x1", epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED, false))
+	v.Plan.SelfModules = append(v.Plan.SelfModules, &epochsv1.SelfModule{State: epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED, StartsAt: "12:30", EndsAt: "13:15",
+		Fields: &epochsv1.SelfModuleFields{Title: "Kurzfilm", WorkloadTenths: 10, Weekday: 5, Window: 9}})
+	// The lines W1, W2, W3, the extra one, W4, W5 and the extra one of the evening.
+	for _, w := range v.Grid.Windows {
+		if w.Position > 3 {
+			w.Row++
+		}
+	}
+	v.Grid.ExtraWindows = []*epochsv1.GridWindow{{Weekday: 1, Row: 4, StartsAt: "12:00", EndsAt: "13:00"}, {Weekday: 2, Row: 4, StartsAt: "12:15", EndsAt: "13:30"},
+		{Weekday: 4, Row: 7, StartsAt: "16:00", EndsAt: "16:45"}, {Weekday: 5, Row: 4, StartsAt: "12:30", EndsAt: "13:15"}, {Weekday: 1, Row: 7, StartsAt: "16:00", EndsAt: "16:30"}}
+	c := newContext(i18n.DeCH)
+	coach := &epochsv1.CoachingAppointment{CoachName: "Lukas Meier", Weekday: 1, StartsAt: "16:00", EndsAt: "16:30", Repeat: epochsv1.CoachingRepeat_COACHING_REPEAT_WEEKLY}
+	beside := &epochsv1.CoachingAppointment{CoachName: "Lukas Meier", Weekday: 3, StartsAt: "11:15", EndsAt: "11:30", Repeat: epochsv1.CoachingRepeat_COACHING_REPEAT_WEEKLY}
+	c.Coaching = map[string][]*epochsv1.CoachingAppointment{"s1": {coach, beside}}
+	got, err := printouts.WeekPlan(c, e, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	golden(t, "weekplan-extra", got)
+	all := texts(t, got)
+	noOverlap(t, all)
+	y := func(size float64, text string) float64 { t.Helper(); return lineOf(t, all, size, text).y }
+	if !(y(7, "W3") > y(6, "12:15–13:30") && y(6, "12:15–13:30") > y(7, "Mittagstisch") && y(7, "Mittagstisch") > y(7, "W4") && y(7, "W5") > y(6, "16:00–16:45")) {
+		t.Error("the extra windows do not stand between the windows of the grid by their time")
+	}
+	if y(6, "12:30–13:15") != y(6, "12:15–13:30") || y(6, "16:00–16:30") != y(6, "16:00–16:45") {
+		t.Error("the extra windows of two weekdays between the same windows do not share a line")
+	}
+	text := strings.Join(lines(got), "\n")
+	for _, no := range []string{"12:00–13:00", "Schach", "W6", "W7", "• Lauftreff", "• Mittagstisch", "• Kurzfilm", "• Coaching"} {
+		if strings.Contains(text, no) {
+			t.Errorf("the plan shows %q", no)
+		}
+	}
+	if !strings.Contains(text, "11:15–11:30") {
+		t.Error("the appointment beside the fixed block is missing")
+	}
+}

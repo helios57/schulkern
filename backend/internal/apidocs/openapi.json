@@ -9483,6 +9483,13 @@
             },
             "type": "array"
           },
+          "extraWindows": {
+            "description": "The extra windows of this student's week (#215), by weekday and time: one for what she sees or holds that overlaps no window of her grid (an offering of another grid or with its own time, an approved self module, a coaching appointment), with its real time; what overlaps each other shares one. Their position is 0. The settings of the grid do not hold them. An appointment gives one only to a caller who reads the student's appointments.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.GridWindow"
+            },
+            "type": "array"
+          },
           "gridId": {
             "description": "The time grid drawn: the student's own. windows are its windows; an offering of another grid comes without windows but with its real times as an own time, so every view places it by the one rule (an own time sits in each window of its weekday that it overlaps).",
             "type": "string"
@@ -9760,6 +9767,11 @@
           },
           "position": {
             "description": "1, 2, … within the weekday.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "row": {
+            "description": "The line of the drawn week it stands in, 1, 2, … from the top: the windows of one position share a line on every weekday, and an extra window (position 0) has a line between them (#215).",
             "format": "int32",
             "type": "integer"
           },

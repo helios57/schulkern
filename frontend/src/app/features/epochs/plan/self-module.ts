@@ -35,7 +35,8 @@ export function selfWindows(model: PlanModel | undefined, own: WindowChoice = NO
   if (!model) return [];
   const out: FreeWindow[] = [];
   for (const weekday of WEEKDAYS) {
-    for (const cell of model.cells(weekday)) {
+    // Only the windows of her grid: a self module takes one of them, never an extra one.
+    for (const cell of model.cells(weekday).filter((c) => !c.extra)) {
       const key = windowKey(weekday, cell.window.position);
       if (cell.window.fixed) continue;
       if (key !== own && (cell.held.length > 0 || cell.selfs.length > 0)) continue;

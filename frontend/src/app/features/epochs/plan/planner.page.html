@@ -169,7 +169,6 @@
   </div>
 
   <sk-nofixed-block [model]="m" [editable]="true" [canRemove]="canPick()" [busy]="busy()" (removed)="remove($event)" />
-  <sk-coaching-unplaced [appointments]="unplaced()" />
   @if (canPropose()) {
     <div class="sk-actions" data-e2e="plan.self.actions">
       <a routerLink="/plan/self-module" [queryParams]="proposeParams()" class="sk-btn" data-e2e="plan.self.propose">{{
@@ -192,15 +191,15 @@
     @for (d of days; track d) {
       <div class="sk-only-wide sk-pl-cell sk-pl-head" [style.--c]="d" [style.--r]="1">{{ dayNames(d) }}</div>
     }
-    @for (x of cells(); track `${x.weekday}-${x.cell.window.position}`) {
+    @for (x of cells(); track `${x.weekday}-${x.cell.window.row}`) {
       <div
         class="sk-pl-cell"
         [class.sk-only-wide]="x.weekday !== day()"
         [style.--c]="x.weekday"
-        [style.--r]="x.cell.window.position + 1"
+        [style.--r]="x.line"
         data-e2e="plan.cell"
         [attr.data-day]="x.weekday"
-        [attr.data-window]="x.cell.window.position"
+        [attr.data-window]="x.cell.extra ? 'extra' : x.cell.window.position"
       >
         <div class="sk-xs sk-muted sk-num sk-pl-time">{{ x.cell.window.startsAt }}–{{ x.cell.window.endsAt }}</div>
         @for (m of x.cell.selfs; track m.id) {
@@ -237,7 +236,7 @@
             {{ x.cell.chosen.moduleTitle
             }}<span class="sk-pl-light">{{ i18n.t('plan.until', { time: x.cell.window.endsAt }) }}</span>
           </div>
-        } @else {
+        } @else if (!x.cell.extra || x.options > 0) {
           <div role="radiogroup" class="sk-pl-group" [attr.aria-label]="cellLabel(x.weekday, x.cell)">
             @for (o of options(x.cell); track o.offering.id) {
               <div class="sk-pl-optrow">

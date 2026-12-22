@@ -1,8 +1,8 @@
 import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { Enrolment, EnrolmentStatus } from '../../../../gen/schulkern/epochs/v1/plans';
+import { Enrolment, EnrolmentStatus, GridWindow } from '../../../../gen/schulkern/epochs/v1/plans';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import type { I18nKey } from '../../../core/i18n/i18n';
-import { Cell, PlanModel } from './plan';
+import { Cell, PlanModel, WEEKDAYS, gridLines, holds } from './plan';
 
 /** What an enrolment still waits for, as the week says it (UJ-02.E6); `undefined` for a confirmed one. */
 export type WeekState = 'pending' | 'trialPending' | 'requested' | 'waitlisted' | 'trial' | undefined;
@@ -57,16 +57,23 @@ export function runsOn(
 /** A window of a weekday with what the plan holds in it; a window an earlier module covers is left out. */
 export interface WeekCell {
   cell: Cell;
-  /** How many windows the module spans (1 or 2). */
+  /** How many windows of the day the module spans (1 or 2). */
   span: number;
   state: WeekState;
 }
 
-/** The cells of a weekday: the windows with their module, the fixed blocks and the free windows. */
-export function weekCells(model: PlanModel, weekday: number): WeekCell[] {
+/**
+ * The cells of a weekday: the windows with their module, the fixed blocks, the free windows and the extra windows that hold
+ * something (`also` tells what else, a coaching appointment); an extra window to choose in shows only in the planner.
+ */
+export function weekCells(
+  model: PlanModel,
+  weekday: number,
+  also: (w: GridWindow) => boolean = () => false,
+): WeekCell[] {
   return model
     .cells(weekday)
-    .filter((c) => !c.covered)
+    .filter((c) => !c.covered && (!c.extra || holds(c) || also(c.window)))
     .map((cell) => ({
       cell,
       span: cell.chosen?.fields ? Math.max(1, cell.chosen.fields.lastWindow - cell.chosen.fields.firstWindow + 1) : 1,
@@ -74,11 +81,36 @@ export function weekCells(model: PlanModel, weekday: number): WeekCell[] {
     }));
 }
 
-/** The confirmed modules of a weekday in the order of their start: *Als Nächstes*. */
+/** A cell of the drawn week: the line of the grid it begins on and how many lines it spans. */
+export interface PlacedCell extends WeekCell {
+  line: number;
+  lines: number;
+}
+
+/**
+ * The drawn week by weekday: a module over two windows spans the lines up to its last one, also over the extra window of another
+ * weekday between them, but never over one of its own weekday.
+ */
+export function weekLayout(model: PlanModel, also: (w: GridWindow) => boolean): PlacedCell[][] {
+  const days = WEEKDAYS.map((day) => weekCells(model, day, also));
+  const line = gridLines([...model.grid.windows, ...days.flat().map((c) => c.cell.window)]);
+  return days.map((cells) =>
+    cells.map((c, i) => {
+      const w = c.cell.window;
+      const last = model.grid.windows.find((x) => x.weekday === w.weekday && x.position === w.position + c.span - 1);
+      const next = cells[i + 1];
+      const to = Math.min(last ? line(last) : line(w), next ? line(next.cell.window) - 1 : Infinity);
+      return { ...c, line: line(w), lines: c.span > 1 ? Math.max(1, to - line(w) + 1) : 1 };
+    }),
+  );
+}
+
+/** The confirmed modules of a weekday in the order of their start, each once: *Als Nächstes*. */
 export function dayModules(model: PlanModel, weekday: number): Offering[] {
-  return weekCells(model, weekday)
+  const list = weekCells(model, weekday)
     .filter((c) => c.cell.chosen && c.cell.enrolment?.status === EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED)
     .map((c) => c.cell.chosen!);
+  return [...new Set(list)];
 }
 
 /** The enrolments that are not settled: they wait for a decision, a place or the draw (*Noch offen*). */

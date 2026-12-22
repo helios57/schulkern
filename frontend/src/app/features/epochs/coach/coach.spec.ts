@@ -96,6 +96,7 @@ describe('the standing of a plan (UJ-16.S4, E4)', () => {
         { weekday: 1, position: 2, startsAt: '09:45', endsAt: '10:45', fixed: false, label: '' },
         { weekday: 1, position: 3, startsAt: '11:00', endsAt: '11:45', fixed: true, label: 'Coaching' },
       ],
+      extraWindows: [],
       offerings: [],
     } as unknown as GetWeekGridResponse;
     const model = new PlanModel(grid, { enrolments: [], selfModules: [] } as unknown as Plan);

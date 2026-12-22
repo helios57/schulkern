@@ -153,7 +153,7 @@ test.describe('UJ-15 own time in the plan', () => {
     await shot('UJ-15.E20', 'Planner');
   });
 
-  test('Holzwerkstatt III is a choice in W4 and W5 with its real times, Lauftreff after the last window is in none and the search list marks both @UJ-15.E22', async ({
+  test('Holzwerkstatt III is a choice in W4 and W5 with its real times, Lauftreff after the last window is in an extra one and the search list marks both @UJ-15.E22', async ({
     page,
     server,
     mail,
@@ -171,6 +171,10 @@ test.describe('UJ-15 own time in the plan', () => {
       );
       await expect(option(cell(page, window), 'Lauftreff')).toHaveCount(0);
     }
+    const extra = page.locator('[data-e2e="plan.cell"][data-day="4"][data-window="extra"]');
+    await expect(extra).toContainText('16:00–16:45');
+    await expect(option(extra, 'Lauftreff')).toHaveAttribute('aria-checked', 'false');
+    await expect(page.getByTestId('plan.day.count').nth(3)).toHaveText('0/5');
     await shot('UJ-15.E22', 'Planner');
 
     // The search list with the weekday filter lists both with their times and the mark.

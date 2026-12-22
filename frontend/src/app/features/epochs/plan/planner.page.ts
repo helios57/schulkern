@@ -1,7 +1,6 @@
 import { CoachingAppointmentsApi } from '../coaching/coaching.api';
-import { CoachingUnplaced } from '../coaching/coaching-unplaced';
 import { CoachingCard } from '../coaching/coaching-card';
-import { coachingFeed, overlappedOfferings, placedIn, unplaced } from '../coaching/coaching';
+import { coachingFeed, overlappedOfferings, placedIn } from '../coaching/coaching';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
@@ -27,6 +26,7 @@ import {
   bound,
   confirmedHint,
   epochOver,
+  gridLines,
   isOwnTime,
   offeringTitle,
   planConfirmed,
@@ -80,18 +80,7 @@ interface Option {
  */
 @Component({
   selector: 'sk-planner-page',
-  imports: [
-    Chip,
-    CoachingCard,
-    CoachingUnplaced,
-    EnrolSheet,
-    EpochChoice,
-    GridUnlockPanel,
-    Icon,
-    NoFixedBlock,
-    RouterLink,
-    UndoToast,
-  ],
+  imports: [Chip, CoachingCard, EnrolSheet, EpochChoice, GridUnlockPanel, Icon, NoFixedBlock, RouterLink, UndoToast],
   templateUrl: './planner.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -117,9 +106,6 @@ export class PlannerPage {
     return epochId ? { studentId: this.api.child(), epochId } : null;
   });
   protected readonly overlapped = computed(() => overlappedOfferings(this.coaching.list()));
-
-  /** The appointments that overlap no window of the grid. */
-  protected readonly unplaced = computed(() => unplaced(this.coaching.list(), this.model()?.grid.windows ?? []));
 
   /** The appointments that stand in a window of a weekday. */
   protected coachingIn(weekday: number, cell: Cell) {
@@ -322,6 +308,8 @@ export class PlannerPage {
     });
     effect(() => {
       this.api.changes();
+      // An appointment may need, or leave, an extra window of the week.
+      this.coachingApi.changes();
       untracked(() => void this.load());
     });
   }
@@ -415,7 +403,10 @@ export class PlannerPage {
   protected readonly cells = computed(() => {
     const m = this.model();
     if (!m) return [];
-    return WEEKDAYS.flatMap((weekday) => m.cells(weekday).map((cell) => ({ weekday, cell })));
+    const line = gridLines([...m.grid.windows, ...m.grid.extraWindows]);
+    return WEEKDAYS.flatMap((weekday) =>
+      m.cells(weekday).map((cell) => ({ weekday, cell, line: line(cell.window), options: cell.options.length })),
+    );
   });
 
   /** The name of a window's radio group: "Dienstag 11:00". */

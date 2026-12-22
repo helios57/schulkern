@@ -444,7 +444,6 @@
                   }
                 </div>
               }
-              <sk-coaching-unplaced [appointments]="unplaced()" mode="coach" />
               @if (readOnly()) {
                 <div class="sk-until-wide">
                   <div class="sk-seg sk-pl-days" role="group" [attr.aria-label]="i18n.t('plan.days')">
@@ -466,15 +465,15 @@
                   <div class="sk-only-wide sk-pl-cell sk-pl-head" [style.--c]="day" [style.--r]="1">
                     {{ dayName(day) }}
                   </div>
-                  @for (cell of m.cells(day); track cell.window.position) {
+                  @for (cell of cells(day); track cell.window.row) {
                     <div
                       class="sk-pl-cell"
                       [class.sk-only-wide]="readOnly() && day !== tab()"
                       [style.--c]="day"
-                      [style.--r]="cell.window.position + 1"
+                      [style.--r]="cell.line"
                       data-e2e="coach.cell"
                       [attr.data-day]="day"
-                      [attr.data-window]="cell.window.position"
+                      [attr.data-window]="cell.extra ? 'extra' : cell.window.position"
                     >
                       <div class="sk-xs sk-muted sk-num sk-pl-time">
                         <span class="sk-until-wide">{{ dayName(day) }} </span>{{ cell.window.startsAt }}–{{
@@ -485,7 +484,7 @@
                         <div class="sk-slot sk-slot--study sk-pl-slot" data-e2e="coach.cell.fixed">
                           {{ cell.window.label }}
                         </div>
-                      } @else if (cell.held.length === 0 && cell.selfs.length === 0) {
+                      } @else if (cell.held.length === 0 && cell.selfs.length === 0 && !cell.extra) {
                         <div class="sk-slot sk-slot--free sk-pl-slot" data-e2e="coach.cell.free">
                           {{ i18n.t('epochs.coach.cell.free') }}
                         </div>

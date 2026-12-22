@@ -336,7 +336,11 @@ func (s *Service) GetWeekGrid(ctx context.Context, req *epochsv1.GetWeekGridRequ
 	for _, y := range year {
 		out.Epochs = append(out.Epochs, catalog.EpochProto(y, now))
 	}
-	if err = drawStudentGrid(ctx, s.pool, now, out, student, e); err != nil {
+	coaching, err := s.coachingSeen(ctx, p, now, student, e)
+	if err != nil {
+		return nil, s.done("reading the coaching appointments", err)
+	}
+	if err = drawStudentGrid(ctx, s.pool, now, out, student, e, coaching); err != nil {
 		return nil, s.done("listing the offerings", err)
 	}
 	return out, nil

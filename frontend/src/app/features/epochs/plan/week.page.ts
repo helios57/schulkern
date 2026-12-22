@@ -16,9 +16,8 @@ import { Icon } from '../../../ui/icon';
 import { colourOf, date, slotText } from '../teacher/offering-labels';
 import { kindName } from '../teacher/labels';
 import { CoachingAppointmentsApi } from '../coaching/coaching.api';
-import { CoachingUnplaced } from '../coaching/coaching-unplaced';
 import { CoachingCard } from '../coaching/coaching-card';
-import { coachingFeed, overlappedOfferings, placedIn, unplaced } from '../coaching/coaching';
+import { coachingFeed, overlappedOfferings, placedIn } from '../coaching/coaching';
 import { Cell, PlanModel, WEEKDAYS, offeringTitle, tenths, weekdayOf } from './plan';
 import { SchoolGrids } from './school-grids';
 import { MyGoalField } from './my-goal';
@@ -35,7 +34,7 @@ import {
   openEpochs,
   openItems,
   runsOn,
-  weekCells,
+  weekLayout,
 } from './week';
 
 const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3', 'plan.day.4', 'plan.day.5'];
@@ -49,18 +48,7 @@ const LONG_DAYS: readonly I18nKey[] = ['plan.day.1', 'plan.day.2', 'plan.day.3',
  */
 @Component({
   selector: 'sk-my-week-page',
-  imports: [
-    Button,
-    CalendarExport,
-    Chip,
-    CoachingCard,
-    CoachingUnplaced,
-    Icon,
-    MyGoalField,
-    NoFixedBlock,
-    PrintButton,
-    RouterLink,
-  ],
+  imports: [Button, CalendarExport, Chip, CoachingCard, Icon, MyGoalField, NoFixedBlock, PrintButton, RouterLink],
   templateUrl: './week.page.html',
   host: { class: 'sk-page' },
   providers: [EvaluationApi],
@@ -86,9 +74,6 @@ export class MyWeekPage {
   });
   /** The offerings of the enrolments that an appointment overlaps: their cards carry the mark *Überschneidung*. */
   protected readonly overlapped = computed(() => overlappedOfferings(this.coaching.list()));
-
-  /** The appointments that overlap no window of the grid. */
-  protected readonly unplaced = computed(() => unplaced(this.coaching.list(), this.model()?.grid.windows ?? []));
 
   /** The appointments that stand in a cell of a weekday: a module over two windows reaches to its end. */
   protected coachingIn(day: number, c: WeekCell) {
@@ -241,6 +226,8 @@ export class MyWeekPage {
   constructor() {
     effect(() => {
       this.api.changes();
+      // An appointment may need, or leave, an extra window of the week.
+      this.coachingApi.changes();
       untracked(() => void this.load());
     });
     effect(() => {
@@ -294,9 +281,15 @@ export class MyWeekPage {
   }
 
   protected cells(day: number) {
-    const m = this.model();
-    return m ? weekCells(m, day) : [];
+    return this.week()[day - 1] ?? [];
   }
+
+  private readonly week = computed(() => {
+    const m = this.model();
+    if (!m) return [];
+    const list = this.coaching.list();
+    return weekLayout(m, (w) => placedIn(list, w.weekday, w.startsAt, w.endsAt).length > 0);
+  });
 
   /** The other choices that hold the window of the one shown: a double booking (UJ-15.E14, UJ-17.S57). */
   protected doubled(cell: Cell): string {

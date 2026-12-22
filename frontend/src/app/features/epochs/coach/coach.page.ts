@@ -27,7 +27,7 @@ import { DAYS, artLabel, colourOf, date } from '../teacher/offering-labels';
 import { kindName } from '../teacher/labels';
 import { value } from '../../../core/people/labels';
 import { SchoolGrids } from '../plan/school-grids';
-import { PlanModel, WEEKDAYS, offeringTitle, tenths } from '../plan/plan';
+import { PlanModel, WEEKDAYS, gridLines, holds, offeringTitle, tenths } from '../plan/plan';
 import { NoFixedBlock, noFixedTenths } from '../plan/nofixed-block';
 import { DecideApi } from '../decide/decide.api';
 import { DecisionCard } from '../decide/decision-card';
@@ -39,7 +39,7 @@ import { CoachingAppointmentsApi } from '../coaching/coaching.api';
 import { CoachingUnplaced } from '../coaching/coaching-unplaced';
 import { CoachingCard } from '../coaching/coaching-card';
 import { CoachingSection } from '../coaching/coaching-section';
-import { coachingFeed, overlappedOfferings, placedIn, unplaced } from '../coaching/coaching';
+import { coachingFeed, overlappedOfferings, placedIn } from '../coaching/coaching';
 import { CoachingForm } from '../coaching/coaching-form';
 import { CoachApi } from './coach.api';
 import { CompletionProgressCard } from './completion-progress';
@@ -142,9 +142,6 @@ export class CoachPage {
 
   protected readonly days = WEEKDAYS;
 
-  /** The appointments that overlap no window of the child's grid. */
-  protected readonly unplaced = computed(() => unplaced(this.coaching.list(), this.model()?.grid.windows ?? []));
-
   /** The appointments of the child that stand in a window of a weekday. */
   protected coachingIn(day: number, w: { startsAt: string; endsAt: string }) {
     return placedIn(this.coaching.list(), day, w.startsAt, w.endsAt);
@@ -222,6 +219,19 @@ export class CoachPage {
     const d = this.detail();
     return d?.grid && d.plan ? new PlanModel(d.grid, d.plan) : undefined;
   });
+  /** The cells of the child's week by weekday with their line of the grid; an extra window only when it holds something. */
+  private readonly week = computed(() => {
+    const m = this.model();
+    if (!m) return [];
+    const days = WEEKDAYS.map((day) =>
+      m.cells(day).filter((c) => !c.extra || holds(c) || this.coachingIn(day, c.window).length > 0),
+    );
+    const line = gridLines([...m.grid.windows, ...days.flat().map((c) => c.window)]);
+    return days.map((cells) => cells.map((c) => ({ ...c, line: line(c.window) })));
+  });
+  protected cells(day: number) {
+    return this.week()[day - 1] ?? [];
+  }
   private readonly schoolGrids = inject(SchoolGrids);
   /** *Zeitraster: Mittelstufe Spielhausen* of the child's week, from two grids on. */
   protected readonly gridCaption = computed(() => {
@@ -408,9 +418,10 @@ export class CoachPage {
         this.ownRefused.set(false);
       });
     });
-    // The plans, or an offering, changed somewhere: the list and the open plan follow.
+    // The plans, an offering or an appointment (an extra window of the week) changed somewhere: the list and the open plan follow.
     effect(() => {
       this.api.changes();
+      this.coachingApi.changes();
       void untracked(() => this.load());
     });
     // A request was made or decided: the counts of the list follow.

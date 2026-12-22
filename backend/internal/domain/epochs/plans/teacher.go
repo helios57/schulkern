@@ -452,7 +452,11 @@ func (t *TeacherService) GetStudentWeekPlan(ctx context.Context, req *epochsv1.G
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
 	}
-	view, err := planView(ctx, s.pool, now, req.GetStudentId(), e)
+	coaching, err := s.coachingSeen(ctx, p, now, req.GetStudentId(), e)
+	if err != nil {
+		return nil, s.done("reading the coaching appointments", err)
+	}
+	view, err := planView(ctx, s.pool, now, req.GetStudentId(), e, coaching)
 	if err != nil {
 		return nil, s.done("reading the plan", err)
 	}

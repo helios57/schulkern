@@ -303,7 +303,11 @@ func (c *CoachService) GetCoacheePlan(ctx context.Context, req *epochsv1.GetCoac
 	if _, _, err := c.coachee(ctx, c.s.pool, p, day, now, req.GetStudentId()); err != nil {
 		return nil, c.s.done("finding the coachee", err)
 	}
-	out, err := planView(ctx, c.s.pool, now, req.GetStudentId(), e)
+	coaching, err := c.s.coachingSeen(ctx, p, now, req.GetStudentId(), e)
+	if err != nil {
+		return nil, c.s.done("reading the coaching appointments", err)
+	}
+	out, err := planView(ctx, c.s.pool, now, req.GetStudentId(), e, coaching)
 	if err != nil {
 		return nil, c.s.done("reading the plan", err)
 	}
@@ -327,8 +331,8 @@ func (c *CoachService) GetCoacheePlan(ctx context.Context, req *epochsv1.GetCoac
 // REQ-CUST-ACAD-009, -040): her name, the class of her enrolment in the epoch's school year, her coach of today,
 // her week grid with the released offerings she sees (her personal ones included), the plan, the bands and
 // whether it takes actions: a plan of an earlier or later school year is read-only (only the current school
-// year is changed, PROTO §3 PlanService). The grid is the school's one grid until the grids per site and level.
-func planView(ctx context.Context, db catalog.DB, now time.Time, student string, e catalog.Epoch) (*epochsv1.GetCoacheePlanResponse, error) {
+// year is changed, PROTO §3 PlanService). The appointments are those the reader sees; they may need an extra window of the grid.
+func planView(ctx context.Context, db catalog.DB, now time.Time, student string, e catalog.Epoch, coaching []*epochsv1.CoachingAppointment) (*epochsv1.GetCoacheePlanResponse, error) {
 	out := &epochsv1.GetCoacheePlanResponse{StudentId: student,
 		Grid: &epochsv1.GetWeekGridResponse{StudentId: student, Epoch: catalog.EpochProto(e, now)}}
 	// The class of the epoch's school year: the enrolment that overlaps that year, the latest first; without
@@ -360,7 +364,7 @@ func planView(ctx context.Context, db catalog.DB, now time.Time, student string,
 	if out.GridUnlocks, err = gridUnlocksOf(ctx, db, now, student, e, false); err != nil {
 		return nil, err
 	}
-	if err = drawStudentGrid(ctx, db, now, out.Grid, student, e); err != nil {
+	if err = drawStudentGrid(ctx, db, now, out.Grid, student, e, coaching); err != nil {
 		return nil, err
 	}
 	if out.Plan, err = planOf(ctx, db, now, student, e.ID); err != nil {

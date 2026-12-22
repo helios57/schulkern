@@ -60,9 +60,9 @@ func windowsOfGrid(ctx context.Context, db interface {
 	})
 }
 
-// drawStudentGrid fills a week grid with the student's grid: its windows, and the offerings she sees, those of
-// other grids placed by their real times.
-func drawStudentGrid(ctx context.Context, db catalog.DB, now time.Time, out *epochsv1.GetWeekGridResponse, student string, e catalog.Epoch) error {
+// drawStudentGrid fills a week grid with the student's grid: its windows, the offerings she sees, those of other grids placed by their
+// real times, and the extra windows for what overlaps no window (offerings, her approved self modules and the appointments given).
+func drawStudentGrid(ctx context.Context, db catalog.DB, now time.Time, out *epochsv1.GetWeekGridResponse, student string, e catalog.Epoch, coaching []*epochsv1.CoachingAppointment) error {
 	var err error
 	if out.GridId, out.GridName, err = studentGrid(ctx, db, student, e, now); err != nil {
 		return err
@@ -74,6 +74,11 @@ func drawStudentGrid(ctx context.Context, db catalog.DB, now time.Time, out *epo
 		return err
 	}
 	placeByGrid(out.Offerings, out.GridId)
+	selfs, err := selfModulesOf(ctx, db, student, e.ID)
+	if err != nil {
+		return err
+	}
+	out.ExtraWindows = extraWindows(out.Windows, timesOf(out.Offerings, selfs, coaching))
 	return nil
 }
 

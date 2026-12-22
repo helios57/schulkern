@@ -63,7 +63,11 @@ func (s *Service) GetWeekPlanPdf(ctx context.Context, req *epochsv1.GetWeekPlanP
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
 	}
-	view, err := planView(ctx, s.pool, now, student, e)
+	coaching, err := s.coachingSeen(ctx, p, now, student, e)
+	if err != nil {
+		return nil, s.done("reading the coaching appointments", err)
+	}
+	view, err := planView(ctx, s.pool, now, student, e, coaching)
 	if err != nil {
 		return nil, s.done("reading the plan", err)
 	}
@@ -74,9 +78,7 @@ func (s *Service) GetWeekPlanPdf(ctx context.Context, req *epochsv1.GetWeekPlanP
 	if pc.Completions, err = completionStates(ctx, s.pool, now, e, view); err != nil {
 		return nil, s.done("reading the completions", err)
 	}
-	if pc.Coaching, err = coachingCards(ctx, s.pool, e, []string{student}); err != nil {
-		return nil, s.done("reading the coaching appointments", err)
-	}
+	pc.Coaching = map[string][]*epochsv1.CoachingAppointment{student: coaching}
 	data, err := printouts.WeekPlan(pc, e, view)
 	if err != nil {
 		return nil, s.done("writing the PDF", err)
@@ -227,9 +229,17 @@ func (c *CoachService) GetWeekOverviewPdf(ctx context.Context, req *epochsv1.Get
 	if err != nil {
 		return nil, s.done("listing the coachees", err)
 	}
+	ids := make([]string, len(coachees))
+	for i, x := range coachees {
+		ids[i] = x.StudentId
+	}
+	coaching, err := coachingCards(ctx, s.pool, e, ids)
+	if err != nil {
+		return nil, s.done("reading the coaching appointments", err)
+	}
 	views := make([]*epochsv1.GetCoacheePlanResponse, len(coachees))
 	for i, x := range coachees {
-		if views[i], err = planView(ctx, s.pool, now, x.StudentId, e); err != nil {
+		if views[i], err = planView(ctx, s.pool, now, x.StudentId, e, coaching[x.StudentId]); err != nil {
 			return nil, s.done("reading the plan", err)
 		}
 	}
@@ -240,13 +250,7 @@ func (c *CoachService) GetWeekOverviewPdf(ctx context.Context, req *epochsv1.Get
 	if pc.Completions, err = completionStates(ctx, s.pool, now, e, views...); err != nil {
 		return nil, s.done("reading the completions", err)
 	}
-	ids := make([]string, len(coachees))
-	for i, x := range coachees {
-		ids[i] = x.StudentId
-	}
-	if pc.Coaching, err = coachingCards(ctx, s.pool, e, ids); err != nil {
-		return nil, s.done("reading the coaching appointments", err)
-	}
+	pc.Coaching = coaching
 	data, err := printouts.WeekOverview(pc, e, name, coachees, views)
 	if err != nil {
 		return nil, s.done("writing the PDF", err)

@@ -8,11 +8,12 @@ import { Attempt, NO_WINDOW, approved, selfWindows, stateKey, windowKey, windowO
 // The self module in the plan (slice 2D.1; UJ-02.S3, UJ-15.S21): the windows the form offers, what an approved
 // self module holds and counts, and the words of its states.
 
+const hour = (h: number) => `${String(h).padStart(2, '0')}:00`;
 const window = (weekday: number, position: number, fixed = false) => ({
   weekday,
   position,
-  startsAt: `${8 + position}:00`,
-  endsAt: `${9 + position}:00`,
+  startsAt: hour(8 + position),
+  endsAt: hour(9 + position),
   fixed,
   label: fixed ? 'Coaching' : '',
 });
@@ -30,7 +31,12 @@ const grid = GetWeekGridResponse.fromPartial({
 });
 
 const self = (id: string, state: SelfModuleState, weekday: number, window: number, tenths = 20) =>
-  SelfModule.fromPartial({ id, state, fields: { title: id, workloadTenths: tenths, weekday, window } });
+  SelfModule.fromPartial({
+    id,
+    state,
+    ...(weekday ? { startsAt: hour(8 + window), endsAt: hour(9 + window) } : {}),
+    fields: { title: id, workloadTenths: tenths, weekday, window },
+  });
 
 const model = (selfModules: SelfModule[], enrolments: Enrolment[] = []) =>
   new PlanModel(grid, Plan.fromPartial({ enrolments, selfModules }));

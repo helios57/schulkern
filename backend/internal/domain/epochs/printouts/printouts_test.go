@@ -226,7 +226,7 @@ func grid() []*epochsv1.GridWindow {
 	times := [][2]string{{"08:15", "09:45"}, {"10:00", "11:00"}, {"11:00", "11:45"}, {"13:30", "14:30"}, {"14:30", "15:45"}}
 	for day := int32(1); day <= 5; day++ {
 		for i, tm := range times {
-			x := &epochsv1.GridWindow{Weekday: day, Position: int32(i + 1), StartsAt: tm[0], EndsAt: tm[1]}
+			x := &epochsv1.GridWindow{Weekday: day, Position: int32(i + 1), Row: int32(i + 1), StartsAt: tm[0], EndsAt: tm[1]}
 			if i == 2 {
 				if day == 3 || day == 5 {
 					x.Fixed, x.Label = true, "Coaching"
@@ -269,7 +269,8 @@ func nora() *epochsv1.GetCoacheePlanResponse {
 	study := &epochsv1.Offering{Id: "o10", ModuleTitle: "Lernzeit", StartsAt: "08:15", EndsAt: "09:45", ModuleKind: epochsv1.ModuleKind_MODULE_KIND_STUDY_TIME,
 		Fields: &epochsv1.OfferingFields{Weekday: 3, FirstWindow: 1, LastWindow: 1}}
 	return &epochsv1.GetCoacheePlanResponse{Name: "Nora Keller", ClassName: "OS 8", CoachName: "Lukas Meier",
-		Grid: &epochsv1.GetWeekGridResponse{Windows: grid(), Offerings: []*epochsv1.Offering{holzw, mathe, hand, lauf, over, free, wait, req, trial, study}},
+		Grid: &epochsv1.GetWeekGridResponse{Windows: grid(), ExtraWindows: []*epochsv1.GridWindow{{Weekday: 4, Row: 6, StartsAt: "16:00", EndsAt: "16:45"}},
+			Offerings: []*epochsv1.Offering{holzw, mathe, hand, lauf, over, free, wait, req, trial, study}},
 		Plan: &epochsv1.Plan{TargetMinTenths: 220, TargetMaxTenths: 240, TotalTenths: 205, ModuleCount: 11, Enrolments: []*epochsv1.Enrolment{
 			enrol("o1", epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED, false), enrol("o2", epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED, false),
 			enrol("o3", epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING, false), enrol("o4", epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED, false),
@@ -279,8 +280,7 @@ func nora() *epochsv1.GetCoacheePlanResponse {
 			enrol("gone", epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED, false)},
 			SelfModules: []*epochsv1.SelfModule{
 				{State: epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED, Fields: &epochsv1.SelfModuleFields{Title: "Solar-Wetterstation", WorkloadTenths: 15}},
-				{State: epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED, Fields: &epochsv1.SelfModuleFields{Title: "Schreibtisch", WorkloadTenths: 10, Weekday: 5, Window: 5}},
-				{State: epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED, Fields: &epochsv1.SelfModuleFields{Title: "Nachts", WorkloadTenths: 10, Weekday: 1, Window: 9}},
+				{State: epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED, Fields: &epochsv1.SelfModuleFields{Title: "Schreibtisch", WorkloadTenths: 10, Weekday: 5, Window: 5}, StartsAt: "14:30", EndsAt: "15:45"},
 				{State: epochsv1.SelfModuleState_SELF_MODULE_STATE_PROPOSED, Fields: &epochsv1.SelfModuleFields{Title: "Noch nicht entschieden", WorkloadTenths: 10}},
 			}},
 	}
@@ -338,7 +338,7 @@ func TestWeekPlan(t *testing.T) {
 		t.Fatalf("%d pages", pageCount(got))
 	}
 	has(t, all, "Wochenplan Nora Keller", "Schüler/in", "Nora Keller", "OS 8", "Lukas Meier", "Epoche 2 (26.10.2026 – 18.12.2026)",
-		// 11 modules (the server counts them, ModuleCount): eight offerings, study time and the trial count none; two approved self modules with a window, one without, count; the proposed one not
+		// 11 modules (the server counts them, ModuleCount): the proposed self module is none of them
 		"11 Module · 20,5 WS · Ziel 22–24",
 		"Mo", "Di", "Mi", "Do", "Fr", "W1", "W5", "08:15–09:45", "11:00–11:45", "Coaching", "Holzwerkstatt II", "Treffpunkt · 2 WS", "Werkraum · Lukas Meier",
 		"Handarbeit", "Werkstatt · 1,5 WS", "wartet auf Entscheid", "Platz angefragt", "Warteliste", "Lernzeit", "Ohne feste Zeit", "Schreibtisch")
@@ -350,7 +350,7 @@ func TestWeekPlan(t *testing.T) {
 			t.Errorf("the plan lacks %q", wrapped)
 		}
 	}
-	for _, bullet := range []string{"• Lauftreff · Do 16:00–16:45 · Treffpunkt · 1 WS · Turnhalle", "• Lesenacht · Selbstauftrag · 0,5 WS · Simon Hunziker", "• Solar-Wetterstation · Selbstmodul · 1,5 WS", "• Nachts · Selbstmodul · 1 WS"} {
+	for _, bullet := range []string{"• Lesenacht · Selbstauftrag · 0,5 WS · Simon Hunziker", "• Solar-Wetterstation · Selbstmodul · 1,5 WS"} {
 		if !strings.Contains(text, bullet) {
 			t.Errorf("the modules without a fixed time lack %q", bullet)
 		}

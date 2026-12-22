@@ -302,7 +302,12 @@ class Component extends DCLogic {
     full.forEach((x, r) => dayKeys.forEach((d, c) => {
       const v = kid.plan[d][r];
       if (v === '^' || v === '-') return;
-      const pos = 'grid-column: ' + (c + 1) + '; grid-row: ' + (r + 2);
+      // the line between W3 and W4 holds the extra window of this student (an offering that overlaps no window of her grid)
+      const pos = 'grid-column: ' + (c + 1) + '; grid-row: ' + (r + (r > 2 ? 3 : 2));
+      if (r === 3 && d === 'Di' && kid === kids.nora) {
+        cells.push({ style: 'grid-column: 2; grid-row: 5', start: '12:15', time: '12:15–13:15', isSlot: true, isEmpty: false, cls: 'sk-slot', title: 'Kochen Mittelstufe', code: 'KOC-002', href: 'OfferingInfo.dc.html', aria: 'Di 12:15 Kochen Mittelstufe', meta: '1 WS' });
+        dayRows[d].push({ start: '12:15', title: 'Kochen Mittelstufe', meta: 'bis 13:15 · Schulküche · Ruth Ammann', href: 'OfferingInfo.dc.html' });
+      }
       if (v === 'coach') {
         cells.push({ style: pos, start: '11:00', time: '11:00–11:45', isSlot: true, isEmpty: false, cls: 'sk-slot sk-slot--study', title: M.coach.t, code: 'Coach', href: '#coaching', aria: d + ' 11:00 Coaching mit Lukas Meier', meta: M.coach.meta });
         dayRows[d].push({ start: '11:00', title: 'Coaching', meta: 'bis 11:45 · Zimmer 3 · Lukas Meier', href: '#coaching' });

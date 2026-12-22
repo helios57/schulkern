@@ -376,7 +376,7 @@ class Component extends DCLogic {
       const ask = opts.find((o) => o.id === st.ask);
       return {
         cls: 'pl-cell' + (d === st.day ? '' : ' sk-only-wide'),
-        style: '--c: ' + (dayNames.indexOf(d) + 1) + '; --r: ' + (i + 2), time: t[0] + '–' + t[1], label: longNames[d] + ' ' + t[0],
+        style: '--c: ' + (dayNames.indexOf(d) + 1) + '; --r: ' + (i + (i > 2 ? 3 : 2)), time: t[0] + '–' + t[1], label: longNames[d] + ' ' + t[0],
         covered: !!cov, coveredBy: cov ? cov.title : '', coveredUntil: t[1],
         hasMore: !!cov && opts.length > 0 && !readonly, open: open, moreLabel: open ? 'Weitere Angebote ausblenden' : opts.length + ' weitere Angebote',
         toggle: () => this.setState({ open: Object.assign({}, st.open, { [key]: !open }) }),
@@ -389,9 +389,21 @@ class Component extends DCLogic {
     };
     const coaching = (d) => ({ cls: 'pl-cell' + (d === st.day ? '' : ' sk-only-wide'), style: '--c: ' + (dayNames.indexOf(d) + 1) + '; --r: 4', time: '11:00–11:45', label: '', covered: false, hasMore: false, fixed: true, fixedTitle: 'Coaching', fixedMeta: 'Lukas Meier · fest', choose: false, options: [], hasAsk: false });
 
+    // the extra window of this student: an offering of another grid (or with its own time) that overlaps no window of her grid stands in a
+    // window of its own with its real time, before she chooses it; the time grid of the settings stays as it is
+    const extraVm = () => {
+      const on = !!st.extra;
+      const plain = { locked: readonly, chip: '', chipCls: '', chipIcon: '', plain: '', topic: '', hasChip: false, hasPlain: false, hasTopic: false };
+      return { cls: 'pl-cell' + (st.day === 'Di' ? '' : ' sk-only-wide'), style: '--c: 2; --r: 5', time: '12:15–13:15', label: 'Dienstag 12:15', covered: false, hasMore: false, fixed: false, choose: true, hasAsk: false, options: [
+        Object.assign({}, plain, { title: 'Kochen Mittelstufe', titleCls: 'sk-strong', when: 'Di 12:15–13:15', on: on, pick: () => { if (!readonly) this.setState({ extra: true }); }, dot: dotStyle(on), hasMeta: true, meta: '1 WS · ' + TP, hasInfo: true, infoLabel: 'Details zu Kochen Mittelstufe' }),
+        Object.assign({}, plain, { title: 'Frei lassen', titleCls: 'sk-muted', on: !on, pick: () => { if (!readonly) this.setState({ extra: false }); }, dot: dotStyle(!on), hasMeta: false, meta: '', hasInfo: false, infoLabel: '' })
+      ] };
+    };
+
     // one markup: all cells in row order; below 900 px only the chosen day is shown (CSS), from 900 px the week grid
     const cells = [];
     full.forEach((t, r) => dayNames.forEach((d) => {
+      if (r === 3 && d === 'Di') cells.push(extraVm());
       if (r < times[d].length) cells.push(cellVm(d, r));
       else if ((d === 'Mi' || d === 'Fr') && r === 2) cells.push(coaching(d));
     }));

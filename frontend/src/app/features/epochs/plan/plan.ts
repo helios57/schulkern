@@ -15,6 +15,8 @@ import type { I18n } from '../../../core/i18n/i18n';
 /** One time window of the planner's grid: what can be picked in it and what is. */
 export interface Cell {
   window: GridWindow;
+  /** An extra window of this student's week (#215): not of her grid, only for what overlaps none of its windows. */
+  extra: boolean;
   /** The offerings that start in this window (a two-window offering is listed in its first). */
   options: readonly Offering[];
   /** The offering the plan holds here, also when it starts in an earlier window. */
@@ -50,6 +52,18 @@ export function overlaps(o: Offering, w: GridWindow): boolean {
   return o.startsAt < w.endsAt && w.startsAt < o.endsAt;
 }
 
+/** An extra window holds something of the plan or an appointment: only the planner also shows one to choose in. */
+export function holds(c: Pick<Cell, 'held' | 'waiting' | 'selfs'>): boolean {
+  return c.held.length > 0 || c.waiting.length > 0 || c.selfs.length > 0;
+}
+
+/** The lines of the drawn week from the top: the CSS grid row of a window, without a gap for an extra window that is not shown. */
+export function gridLines(windows: readonly GridWindow[]): (w: GridWindow) => number {
+  const rows = [...new Set(windows.map((w) => w.row))].sort((a, b) => a - b);
+  // Line 1 holds the names of the weekdays.
+  return (w) => rows.indexOf(w.row) + 2;
+}
+
 /** The weekdays 1 (Monday) to 5 (Friday). */
 export const WEEKDAYS: readonly number[] = [1, 2, 3, 4, 5];
 
@@ -68,7 +82,7 @@ export class PlanModel {
     for (const o of grid.offerings) this.byId.set(o.id, o);
   }
 
-  /** The windows of a weekday, fixed blocks included, with their options and choice. */
+  /** The windows of a weekday in the order of the day, fixed blocks and her extra windows included, with their options and choice. */
   cells(weekday: number): Cell[] {
     const active = this.plan.enrolments
       .filter((e) => e.status !== EnrolmentStatus.ENROLMENT_STATUS_CANCELLED)
@@ -76,8 +90,10 @@ export class PlanModel {
         const offering = this.byId.get(e.offeringId);
         return offering ? [{ enrolment: e, offering }] : [];
       });
-    return this.grid.windows
+    const extras = new Set(this.grid.extraWindows);
+    return [...this.grid.windows, ...this.grid.extraWindows]
       .filter((w) => w.weekday === weekday)
+      .sort((a, b) => a.row - b.row)
       .map((window) => {
         // An own time sits in every window of its weekday that its real times overlap (ADR-27).
         const here = active.filter((a) =>
@@ -93,6 +109,7 @@ export class PlanModel {
         const waiting = placed.length > 0 ? here.filter((a) => !placed.includes(a)) : [];
         return {
           window,
+          extra: extras.has(window),
           options: this.grid.offerings.filter((o) =>
             isOwnTime(o)
               ? o.fields?.weekday === weekday && !window.fixed && overlaps(o, window)
@@ -102,7 +119,14 @@ export class PlanModel {
           enrolment: held[0]?.enrolment,
           held,
           waiting,
-          selfs: this.selfModules.filter((m) => m.fields?.weekday === weekday && m.fields.window === window.position),
+          // A self module sits by its real times too: its window may be one of her former grid.
+          selfs: this.selfModules.filter(
+            (m) =>
+              m.fields?.weekday === weekday &&
+              !window.fixed &&
+              m.startsAt < window.endsAt &&
+              window.startsAt < m.endsAt,
+          ),
           covered:
             held.length > 0 &&
             held.every((h) => !isOwnTime(h.offering) && (h.offering.fields?.firstWindow ?? 0) < window.position),
@@ -138,9 +162,9 @@ export class PlanModel {
     });
   }
 
-  /** "4/5": the windows of the day that hold a choice, of all its module windows. */
+  /** "4/5": the windows of the day that hold a choice, of all module windows of her grid (an extra window is none). */
   progress(weekday: number): string {
-    const cells = this.cells(weekday).filter((c) => !c.window.fixed);
+    const cells = this.cells(weekday).filter((c) => !c.window.fixed && !c.extra);
     return `${cells.filter((c) => c.chosen).length}/${cells.length}`;
   }
 

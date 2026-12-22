@@ -16,7 +16,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
 endobj
 6 0 obj
-<< /Length 5872 >>
+<< /Length 6241 >>
 stream
 0.13 0.4 0.64 rg 40 771.89 30 30 re f 1 g
 BT /F2 12 Tf 47 782.89 Td (SS) Tj ET
@@ -45,6 +45,10 @@ BT /F2 7 Tf 42 547.29 Td (W3) Tj ET
 0.950 0.950 0.950 rg 357.17 527.69 99.06 29.6 re f 0 g
 BT /F2 7 Tf 42 517.69 Td (W4) Tj ET
 BT /F2 7 Tf 42 471.69 Td (W5) Tj ET
+0.950 0.950 0.950 rg 60 381.49 99.06 46 re f 0 g
+0.950 0.950 0.950 rg 159.06 381.49 99.06 46 re f 0 g
+0.950 0.950 0.950 rg 258.11 381.49 99.06 46 re f 0 g
+0.950 0.950 0.950 rg 456.22 381.49 99.06 46 re f 0 g
 0.850 0.850 0.850 rg 258.11 527.69 99.06 29.6 re f 0 g
 0.5 w 258.11 527.69 99.06 29.6 re S
 BT /F2 7 Tf 261.11 540.09 Td (Coaching) Tj ET
@@ -74,6 +78,11 @@ BT /F1 7 Tf 360.17 586.09 Td (10:00–11:00) Tj ET
 BT /F1 7 Tf 360.17 577.89 Td (Werkstatt · 1,5 WS) Tj ET
 BT /F1 7 Tf 360.17 569.69 Td (Ruth Ammann · Miriam Hofer) Tj ET
 BT /F1 7 Tf 360.17 561.49 Td (wartet auf Entscheid) Tj ET
+0.5 w 357.17 381.49 99.06 46 re S
+BT /F2 7 Tf 360.17 410.29 Td (Lauftreff) Tj ET
+BT /F1 7 Tf 360.17 402.09 Td (16:00–16:45) Tj ET
+BT /F1 7 Tf 360.17 393.89 Td (Treffpunkt · 1 WS) Tj ET
+BT /F1 7 Tf 360.17 385.69 Td (Turnhalle) Tj ET
 0.5 w 357.17 427.49 99.06 100.2 re S
 BT /F2 7 Tf 360.17 510.49 Td (Gartenzeit) Tj ET
 BT /F1 7 Tf 360.17 502.29 Td (14:00–15:00) Tj ET
@@ -123,6 +132,7 @@ BT /F1 6 Tf 459.22 518.69 Td (13:30–14:30) Tj ET
 BT /F1 6 Tf 63 472.69 Td (14:30–15:45) Tj ET
 BT /F1 6 Tf 261.11 472.69 Td (14:30–15:45) Tj ET
 BT /F1 6 Tf 459.22 472.69 Td (14:30–15:45) Tj ET
+BT /F1 6 Tf 360.17 418.49 Td (16:00–16:45) Tj ET
 0.000 g 0.000 G
 0.25 w 40 673.89 m 555.28 673.89 l S
 0.25 w 40 611.49 m 555.28 611.49 l S
@@ -130,18 +140,17 @@ BT /F1 6 Tf 459.22 472.69 Td (14:30–15:45) Tj ET
 0.25 w 40 527.69 m 555.28 527.69 l S
 0.25 w 40 481.69 m 555.28 481.69 l S
 0.25 w 40 427.49 m 555.28 427.49 l S
-0.25 w 60 673.89 m 60 427.49 l S
-0.25 w 159.06 673.89 m 159.06 427.49 l S
-0.25 w 258.11 673.89 m 258.11 427.49 l S
-0.25 w 357.17 673.89 m 357.17 427.49 l S
-0.25 w 456.22 673.89 m 456.22 427.49 l S
-0.25 w 555.28 673.89 m 555.28 427.49 l S
-0.25 w 40 673.89 m 40 427.49 l S
-BT /F2 9 Tf 40 404.49 Td (Ohne feste Zeit) Tj ET
-BT /F1 8 Tf 40 391.49 Td (• Lauftreff · Do 16:00–16:45 · Treffpunkt · 1 WS · Turnhalle) Tj ET
-BT /F1 8 Tf 40 380.99 Td (• Lesenacht · Selbstauftrag · 0,5 WS · Simon Hunziker) Tj ET
-BT /F1 8 Tf 40 370.49 Td (• Solar-Wetterstation · Selbstmodul · 1,5 WS) Tj ET
-BT /F1 8 Tf 40 359.99 Td (• Nachts · Selbstmodul · 1 WS) Tj ET
+0.25 w 40 381.49 m 555.28 381.49 l S
+0.25 w 60 673.89 m 60 381.49 l S
+0.25 w 159.06 673.89 m 159.06 381.49 l S
+0.25 w 258.11 673.89 m 258.11 381.49 l S
+0.25 w 357.17 673.89 m 357.17 381.49 l S
+0.25 w 456.22 673.89 m 456.22 381.49 l S
+0.25 w 555.28 673.89 m 555.28 381.49 l S
+0.25 w 40 673.89 m 40 381.49 l S
+BT /F2 9 Tf 40 358.49 Td (Ohne feste Zeit) Tj ET
+BT /F1 8 Tf 40 345.49 Td (• Lesenacht · Selbstauftrag · 0,5 WS · Simon Hunziker) Tj ET
+BT /F1 8 Tf 40 334.99 Td (• Solar-Wetterstation · Selbstmodul · 1,5 WS) Tj ET
 0.4 g
 BT /F1 8 Tf 40 24 Td (Gedruckt am 26.10.2026 um 08:00) Tj ET
 BT /F1 8 Tf 508.58 24 Td (Seite 1 von 1) Tj ET
@@ -160,5 +169,5 @@ xref
 trailer
 << /Size 7 /Root 1 0 R >>
 startxref
-6385
+6754
 %%EOF

@@ -1,0 +1,97 @@
+import { expect, test } from '../../fixtures';
+import { bytesOf, downloadOf, pdfLines, pdfPlaces } from '../../fixtures/exports';
+import { LEO, extraCell, extraWorld, gridWindows, leosPlanner, timesOf, unlockFor } from '../../fixtures/extra-windows';
+import { rawRpc } from '../../fixtures/rpc';
+
+// UJ-15.S61, E61 (#215, feature epochs, boards Planner, MyWeek and WeekPlanPdf; REQ-CUST-ACAD-064): an offering that overlaps no window
+// of the student's grid stands in an extra window with its real time, before she chooses it; the grid of the settings stays as it is.
+
+const LEOS_WINDOWS = ['08:15–09:45', '10:15–11:45', '13:30–15:00'];
+const WITH_EXTRA = ['08:15–09:45', '10:15–11:45', '12:00–13:15', '13:30–15:00'];
+
+test.describe('UJ-15 extra windows', () => {
+  test('Kochen of the unlocked grid stands in an extra window of Leo’s Tuesday, in the planner, Meine Woche and the PDF @UJ-15.S61 @phone', async ({
+    server,
+    mail,
+    newPage,
+    shot,
+  }) => {
+    const w = await extraWorld(server, mail, newPage);
+    const page = w.mirjam;
+    await leosPlanner(page, w);
+
+    // Before she picks: the window between the second and the third one, with Kochen and Frei lassen; no other weekday has one.
+    await expect(timesOf(page, 'plan.cell', 2)).toContainText(WITH_EXTRA);
+    await expect(page.locator('[data-e2e="plan.cell"][data-window="extra"]')).toHaveCount(1);
+    const extra = extraCell(page, 'plan.cell', 2);
+    await expect(extra.getByTestId('plan.option.title')).toHaveText(['Kochen']);
+    await expect(extra.getByTestId('plan.option.when')).toHaveText('Di 12:00–13:15');
+    await expect(extra.getByTestId('plan.free')).toHaveAttribute('aria-checked', 'true');
+    await expect(extra.getByRole('radiogroup')).toHaveAttribute('aria-label', 'Dienstag 12:00');
+    await shot('UJ-15.S61', 'Planner', page);
+
+    await extra.getByTestId('plan.option').click();
+    await expect(extra.getByTestId('plan.option')).toHaveAttribute('aria-checked', 'true');
+    await expect(extra.getByTestId('plan.option.chip')).toHaveCount(0);
+    await expect(page.getByTestId('plan.day.count').nth(1)).toHaveText('0/3');
+    await shot('UJ-15.S61', 'Planner', page);
+
+    // Meine Woche of Epoch 3.
+    await page.goto('/');
+    await page.getByTestId('week.child').filter({ hasText: LEO.firstName }).click();
+    await page.getByTestId('week.epoch.3').click();
+    await expect(timesOf(page, 'week.cell', 2)).toContainText(WITH_EXTRA);
+    await expect(extraCell(page, 'week.cell', 2).getByTestId('week.cell.title')).toHaveText('Kochen');
+    await expect(timesOf(page, 'week.cell', 3)).toContainText(LEOS_WINDOWS);
+    await shot('UJ-15.S61', 'MyWeek', page);
+
+    // The PDF prints it in a line of its own between the windows, not under the grid.
+    const file = await bytesOf(await downloadOf(page, () => page.getByTestId('week.pdf').click()));
+    const places = pdfPlaces(file);
+    const y = (size: number, text: string) => places.find((p) => p.size === size && p.text === text)!.y;
+    expect(y(7, 'W2')).toBeGreaterThan(y(6, '12:00–13:15'));
+    expect(y(6, '12:00–13:15')).toBeGreaterThan(y(7, 'Kochen'));
+    expect(y(7, 'Kochen')).toBeGreaterThan(y(7, 'W3'));
+    expect(pdfLines(file)).not.toContain('Ohne feste Zeit');
+  });
+
+  test('the extra window goes live with the unlock, never shows empty in Meine Woche and is no window of the grid @UJ-15.E61', async ({
+    page,
+    server,
+    mail,
+    newPage,
+    newTab,
+    shot,
+  }) => {
+    const w = await extraWorld(server, mail, newPage, page);
+    await leosPlanner(page, w);
+    await expect(extraCell(page, 'plan.cell', 2)).toHaveCount(1);
+    const week = await newTab();
+    await week.goto('/');
+    await week.getByTestId('week.child').filter({ hasText: LEO.firstName }).click();
+    await week.getByTestId('week.epoch.3').click();
+    await expect(timesOf(week, 'week.cell', 2)).toContainText(LEOS_WINDOWS);
+    await expect(week.locator('[data-e2e="week.cell"][data-window="extra"]')).toHaveCount(0);
+    await shot('UJ-15.E61', 'MyWeek', week);
+
+    // The form of a self module offers the windows of his grid only, while the planner shows the extra one.
+    await week.goto('/plan/self-module');
+    await week.getByTestId('self.window.option').first().waitFor();
+    await expect(week.locator('main')).not.toContainText('12:00');
+
+    // The school admin takes the unlock back: the planner loses the window without a reload.
+    const admin = await rawRpc(w.office.request, server.url);
+    try {
+      // The grid of the settings has its three windows a day.
+      expect(await gridWindows(admin, w.ownGrid)).toEqual(
+        [1, 2, 3, 4, 5].flatMap((day) => LEOS_WINDOWS.map((t) => `${day} ${t}`)),
+      );
+      await unlockFor(admin, w, false);
+    } finally {
+      admin.close();
+    }
+    await expect(extraCell(page, 'plan.cell', 2)).toHaveCount(0);
+    await expect(timesOf(page, 'plan.cell', 2)).toContainText(LEOS_WINDOWS);
+    await shot('UJ-15.E61', 'Planner', page);
+  });
+});

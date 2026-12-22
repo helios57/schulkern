@@ -176,6 +176,11 @@ export interface GridWindow {
   fixed: boolean;
   /** The label of a fixed block, for example "Coaching"; empty for a module window. */
   label: string;
+  /**
+   * The line of the drawn week it stands in, 1, 2, … from the top: the windows of one position share a line on every weekday, and an
+   * extra window (position 0) has a line between them (#215).
+   */
+  row: number;
 }
 
 /** Asks for the week grid of a student: the time windows and the released offerings of an epoch. */
@@ -220,6 +225,13 @@ export interface GetWeekGridResponse {
   gridId: string;
   /** The name of the drawn time grid. */
   gridName: string;
+  /**
+   * The extra windows of this student's week (#215; REQ-CUST-ACAD-064), by weekday and time: one for what she sees or holds that
+   * overlaps no window of her grid (an offering of another grid or with its own time, an approved self module, a coaching
+   * appointment), with its real time; what overlaps each other shares one. Their position is 0. The settings of the grid do not hold
+   * them. An appointment gives one only to a caller who reads the student's appointments.
+   */
+  extraWindows: GridWindow[];
 }
 
 /** Asks for the week plan of a student as a PDF. */
@@ -1043,7 +1055,7 @@ export interface GetSeriesEnrolmentsResponse {
 }
 
 function createBaseGridWindow(): GridWindow {
-  return { weekday: 0, position: 0, startsAt: "", endsAt: "", fixed: false, label: "" };
+  return { weekday: 0, position: 0, startsAt: "", endsAt: "", fixed: false, label: "", row: 0 };
 }
 
 export const GridWindow: MessageFns<GridWindow> = {
@@ -1065,6 +1077,9 @@ export const GridWindow: MessageFns<GridWindow> = {
     }
     if (message.label !== "") {
       writer.uint32(50).string(message.label);
+    }
+    if (message.row !== 0) {
+      writer.uint32(56).int32(message.row);
     }
     return writer;
   },
@@ -1130,6 +1145,14 @@ export const GridWindow: MessageFns<GridWindow> = {
             message.label = reader.string();
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.row = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1158,6 +1181,7 @@ export const GridWindow: MessageFns<GridWindow> = {
         : "",
       fixed: isSet(object.fixed) ? globalThis.Boolean(object.fixed) : false,
       label: isSet(object.label) ? globalThis.String(object.label) : "",
+      row: isSet(object.row) ? globalThis.Number(object.row) : 0,
     };
   },
 
@@ -1181,6 +1205,9 @@ export const GridWindow: MessageFns<GridWindow> = {
     if (message.label !== "") {
       obj.label = message.label;
     }
+    if (message.row !== 0) {
+      obj.row = Math.round(message.row);
+    }
     return obj;
   },
 
@@ -1195,6 +1222,7 @@ export const GridWindow: MessageFns<GridWindow> = {
     message.endsAt = object.endsAt ?? "";
     message.fixed = object.fixed ?? false;
     message.label = object.label ?? "";
+    message.row = object.row ?? 0;
     return message;
   },
 };
@@ -1293,7 +1321,17 @@ export const GetWeekGridRequest: MessageFns<GetWeekGridRequest> = {
 };
 
 function createBaseGetWeekGridResponse(): GetWeekGridResponse {
-  return { studentId: "", epoch: undefined, windows: [], offerings: [], epochs: [], now: "", gridId: "", gridName: "" };
+  return {
+    studentId: "",
+    epoch: undefined,
+    windows: [],
+    offerings: [],
+    epochs: [],
+    now: "",
+    gridId: "",
+    gridName: "",
+    extraWindows: [],
+  };
 }
 
 export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
@@ -1321,6 +1359,9 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
     }
     if (message.gridName !== "") {
       writer.uint32(66).string(message.gridName);
+    }
+    for (const v of message.extraWindows) {
+      GridWindow.encode(v!, writer.uint32(74).fork()).join();
     }
     return writer;
   },
@@ -1402,6 +1443,14 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
             message.gridName = reader.string();
             continue;
           }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.extraWindows.push(GridWindow.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1438,6 +1487,11 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
         : isSet(object.grid_name)
         ? globalThis.String(object.grid_name)
         : "",
+      extraWindows: globalThis.Array.isArray(object?.extraWindows)
+        ? object.extraWindows.map((e: any) => GridWindow.fromJSON(e))
+        : globalThis.Array.isArray(object?.extra_windows)
+        ? object.extra_windows.map((e: any) => GridWindow.fromJSON(e))
+        : [],
     };
   },
 
@@ -1467,6 +1521,9 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
     if (message.gridName !== "") {
       obj.gridName = message.gridName;
     }
+    if (message.extraWindows?.length) {
+      obj.extraWindows = message.extraWindows.map((e) => GridWindow.toJSON(e));
+    }
     return obj;
   },
 
@@ -1483,6 +1540,7 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
     message.now = object.now ?? "";
     message.gridId = object.gridId ?? "";
     message.gridName = object.gridName ?? "";
+    message.extraWindows = object.extraWindows?.map((e) => GridWindow.fromPartial(e)) || [];
     return message;
   },
 };

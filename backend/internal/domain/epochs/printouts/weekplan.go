@@ -78,9 +78,16 @@ type planBlock struct {
 	lane              int
 }
 
+// planRow is a line of the week: the windows of one position (W1, W2, …), or extra windows (no label).
+type planRow struct {
+	row   int32
+	label string
+}
+
 // plan is what the week plan draws, derived from the view.
 type plan struct {
-	rows    []int // the window positions of the grid, W1, W2, …
+	rows    []planRow
+	windows []*epochsv1.GridWindow // of the grid, and the extra ones that hold something
 	blocks  []*planBlock
 	outside []string
 }
@@ -93,31 +100,66 @@ func titleOf(o *epochsv1.Offering) string {
 	return t
 }
 
-// layoutPlan places every active enrolment and approved self module of the view in the grid of the student: an own time sits in
-// each window of its weekday that it overlaps, a module of windows in the windows it names, one without a fixed time under the grid.
-func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
-	var out plan
-	windows := v.GetGrid().GetWindows()
-	// The rows are the positions of the windows (W1, W2, …): the windows of a position have the times of their weekday.
-	for _, w := range windows {
-		if !slices.Contains(out.rows, int(w.Position)) {
-			out.rows = append(out.rows, int(w.Position))
+// holding returns the windows of the grid and the extra windows that hold something of this plan: the grid also has extra windows for
+// offerings the student sees and does not hold, and the paper shows none of those (#215).
+func (c Context) holding(v *epochsv1.GetCoacheePlanResponse) []*epochsv1.GridWindow {
+	held := map[string]bool{}
+	for _, en := range v.GetPlan().GetEnrolments() {
+		held[en.OfferingId] = true
+	}
+	holds := func(w *epochsv1.GridWindow) bool {
+		in := func(weekday int32, start, end string) bool {
+			return weekday == w.Weekday && start != "" && start < w.EndsAt && w.StartsAt < end
+		}
+		return slices.ContainsFunc(v.GetGrid().GetOfferings(), func(o *epochsv1.Offering) bool {
+			return held[o.Id] && in(o.GetFields().GetWeekday(), o.GetFields().GetOwnStart(), o.GetFields().GetOwnEnd())
+		}) || slices.ContainsFunc(v.GetPlan().GetSelfModules(), func(m *epochsv1.SelfModule) bool {
+			return m.GetState() == epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED && in(m.GetFields().GetWeekday(), m.GetStartsAt(), m.GetEndsAt())
+		}) || slices.ContainsFunc(c.Coaching[v.GetStudentId()], func(a *epochsv1.CoachingAppointment) bool {
+			return in(a.GetWeekday(), a.GetStartsAt(), a.GetEndsAt())
+		})
+	}
+	out := slices.Clone(v.GetGrid().GetWindows())
+	for _, w := range v.GetGrid().GetExtraWindows() {
+		if holds(w) {
+			out = append(out, w)
 		}
 	}
-	sort.Ints(out.rows)
-	rowOf := func(w *epochsv1.GridWindow) int { return slices.Index(out.rows, int(w.Position)) }
+	return out
+}
+
+// layoutPlan places every active enrolment and approved self module of the view in the grid of the student: an own time and a self
+// module sit in each window of their weekday that they overlap, also an extra one, a module of windows in the windows it names, one
+// without a fixed time under the grid.
+func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
+	var out plan
+	windows := c.holding(v)
+	out.windows = windows
+	// The rows are the positions of the windows (W1, W2, …), whose windows have the times of their weekday, and the extra windows between.
+	for _, w := range windows {
+		r := planRow{row: w.Row}
+		if w.Position > 0 {
+			r.label = "W" + strconv.Itoa(int(w.Position))
+		}
+		if !slices.Contains(out.rows, r) {
+			out.rows = append(out.rows, r)
+		}
+	}
+	sort.Slice(out.rows, func(i, j int) bool { return out.rows[i].row < out.rows[j].row })
+	rowOf := out.rowOf
 	for _, w := range windows {
 		if w.Fixed {
 			r := rowOf(w)
 			out.blocks = append(out.blocks, &planBlock{weekday: int(w.Weekday), from: r, to: r, lead: w.Label, when: w.StartsAt + "–" + w.EndsAt, fixed: true})
 		}
 	}
-	// covered are the rows an offering or self module fills on its weekday, by window position or by overlap of real times.
-	covered := func(weekday, first, last int, start, end string, byTime bool) (from, to int, when string) {
+	// covered are the rows an offering, self module or appointment fills on its weekday, by window position or by overlap of real times;
+	// only an appointment also stands beside a fixed block.
+	covered := func(weekday, first, last int, start, end string, byTime, beside bool) (from, to int, when string) {
 		from, to = -1, -1
 		var begins, ends string
 		for _, w := range windows {
-			if int(w.Weekday) != weekday || w.Fixed {
+			if int(w.Weekday) != weekday || w.Fixed && !beside {
 				continue
 			}
 			in := first <= int(w.Position) && int(w.Position) <= last
@@ -197,7 +239,7 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 			out.outside = append(out.outside, titleOf(o)+" · "+strings.Join(info, " · "))
 			continue
 		}
-		from, to, when := covered(int(f.GetWeekday()), int(f.GetFirstWindow()), int(f.GetLastWindow()), o.GetStartsAt(), o.GetEndsAt(), own)
+		from, to, when := covered(int(f.GetWeekday()), int(f.GetFirstWindow()), int(f.GetLastWindow()), o.GetStartsAt(), o.GetEndsAt(), own, false)
 		if from < 0 {
 			out.outside = append(out.outside, titleOf(o)+" · "+c.weekday(int(f.GetWeekday()))+" "+o.GetStartsAt()+"–"+o.GetEndsAt()+" · "+strings.Join(info, " · "))
 			continue
@@ -221,7 +263,8 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 		info := []string{art + " · " + c.t(i18n.PrintWS, map[string]string{"n": c.tenths(f.GetWorkloadTenths())})}
 		from, to, when := -1, -1, ""
 		if f.GetWeekday() > 0 {
-			from, to, when = covered(int(f.GetWeekday()), int(f.GetWindow()), int(f.GetWindow()), "", "", false)
+			from, to, _ = covered(int(f.GetWeekday()), 0, 0, m.GetStartsAt(), m.GetEndsAt(), true, false)
+			when = m.GetStartsAt() + "–" + m.GetEndsAt()
 		}
 		if from < 0 {
 			out.outside = append(out.outside, f.GetTitle()+" · "+strings.Join(info, " · "))
@@ -233,6 +276,11 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 	}
 	c.layoutCoaching(&out, v, covered)
 	return out
+}
+
+// rowOf is the index of the row a window stands in.
+func (p plan) rowOf(w *epochsv1.GridWindow) int {
+	return slices.IndexFunc(p.rows, func(r planRow) bool { return r.row == w.Row })
 }
 
 // lines breaks a block's text for the width: the title in bold up to two lines, each info line up to two.
@@ -340,11 +388,11 @@ func (c Context) drawWeekPlan(p *pdf.Page, e catalog.Epoch, v *epochsv1.GetCoach
 	tops[len(pl.rows)] = y
 	// Each weekday's window of a row shows its time; a weekday without a window in a row is shaded.
 	has := map[[2]int]*epochsv1.GridWindow{}
-	for _, w := range v.GetGrid().GetWindows() {
-		has[[2]int{int(w.Weekday), slices.Index(pl.rows, int(w.Position))}] = w
+	for _, w := range pl.windows {
+		has[[2]int{int(w.Weekday), pl.rowOf(w)}] = w
 	}
-	for i, pos := range pl.rows {
-		p.Text(true, planBodySize, left+2, tops[i]-planPad-planBodySize, "W"+strconv.Itoa(pos))
+	for i, r := range pl.rows {
+		p.Text(true, planBodySize, left+2, tops[i]-planPad-planBodySize, r.label)
 		for wd := 1; wd <= 5; wd++ {
 			x := left + planTimeWidth + float64(wd-1)*colW
 			if has[[2]int{wd, i}] == nil {

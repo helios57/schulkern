@@ -16000,6 +16000,12 @@
       "json": "gridName",
       "type": "string",
       "description": "The name of the drawn time grid."
+     },
+     {
+      "name": "extra_windows",
+      "json": "extraWindows",
+      "type": "GridWindow[]",
+      "description": "The extra windows of this student's week (#215), by weekday and time: one for what she sees or holds that overlaps no window of her grid (an offering of another grid or with its own time, an approved self module, a coaching appointment), with its real time; what overlaps each other shares one. Their position is 0. The settings of the grid do not hold them. An appointment gives one only to a caller who reads the student's appointments."
      }
     ]
    },

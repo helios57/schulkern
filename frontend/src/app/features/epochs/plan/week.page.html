@@ -132,21 +132,20 @@
   }
 
   <sk-nofixed-block [model]="m" />
-  <sk-coaching-unplaced [appointments]="unplaced()" />
 
   <section class="sk-vstack" [attr.aria-label]="i18n.t('plan.week')" data-e2e="week.grid">
     <div class="sk-pl-grid">
       @for (day of days; track day) {
         <div class="sk-only-wide sk-pl-cell sk-pl-head" [style.--c]="day" [style.--r]="1">{{ dayName(day) }}</div>
-        @for (c of cells(day); track c.cell.window.position) {
+        @for (c of cells(day); track c.cell.window.row) {
           <div
             class="sk-pl-cell sk-wk-cell"
             [style.--c]="day"
-            [style.--r]="c.cell.window.position + 1"
-            [style.--s]="c.span"
+            [style.--r]="c.line"
+            [style.--s]="c.lines"
             data-e2e="week.cell"
             [attr.data-day]="day"
-            [attr.data-window]="c.cell.window.position"
+            [attr.data-window]="c.cell.extra ? 'extra' : c.cell.window.position"
           >
             <div class="sk-xs sk-muted sk-num sk-pl-time" data-e2e="week.cell.time">
               <span class="sk-until-wide">{{ dayName(day) }} </span>{{ c.cell.window.startsAt }}–{{
@@ -182,7 +181,7 @@
                   ><sk-icon name="alert" />{{ i18n.t('plan.doubled', { titles }) }}</span
                 >
               }
-            } @else if (c.cell.selfs.length === 0) {
+            } @else if (c.cell.selfs.length === 0 && !c.cell.extra) {
               <div class="sk-slot sk-slot--free sk-pl-slot" data-e2e="week.cell.free">
                 {{ i18n.t('plan.week.free') }}
               </div>
