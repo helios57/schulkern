@@ -190,7 +190,9 @@ test.describe('UJ-13 public demo with its mail domain', () => {
   test('the public demo knows only its own mail domain @UJ-13.S12', async ({ page, shot }) => {
     const karin = seed.people.karin;
     const { milan, jana } = seed.roster.additions;
-    const counts = `${seed.roster.students.length} Schülerinnen und Schüler · ${seed.roster.guardians.length} Eltern · ${seed.roster.staff.length} Mitarbeitende`;
+    // The demo gives Lukas a daughter, so that he has two views (seed/demo_tworoles.go): one student and one guardian more than the roster.
+    const [students, guardians] = [seed.roster.students.length + 1, seed.roster.guardians.length + 1];
+    const counts = `${students} Schülerinnen und Schüler · ${guardians} Eltern · ${seed.roster.staff.length} Mitarbeitende`;
     await page.goto('/demo');
     await shot('UJ-13.S12', 'Demo');
     await page.getByTestId('auth.demo.pick-UP-09').click();
