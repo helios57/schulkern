@@ -4,6 +4,7 @@ import { MasterDataServiceDefinition } from '../../../frontend/src/gen/schulkern
 import { expect, test } from '../../fixtures';
 import type { Server } from '../../fixtures/harness';
 import { offerAll } from '../../fixtures/behalf';
+import { setUpSites } from '../../fixtures/grids';
 import { signIn, useSession } from '../../fixtures/login';
 import { openPerson } from '../../fixtures/roster';
 import { rawRpc } from '../../fixtures/rpc';
@@ -173,10 +174,6 @@ test.describe('UJ-17 a school without class teachers', () => {
         .map((name) => (name === '3./4. Klasse' ? 'Lukas Meier' : 'keine')),
     );
     await shot('UJ-17.E72', 'Classes');
-    // The classes of the other site have no class teacher, the school has one: the column stays.
-    await page.getByTestId('people.classes.site').selectOption({ label: 'Lernwil' });
-    await expect(classRows(page).filter({ hasText: '3./4. Klasse' })).toHaveCount(0);
-    await expect(page.getByTestId('people.classes.class.teacher').first()).toHaveText('keine');
     await openPerson(page, LEO.name);
     await expect(page.getByTestId('people.person.class')).toHaveText('3./4. Klasse · Klassenlehrperson Lukas Meier');
     await shot('UJ-17.E72', 'PersonDetail');
@@ -188,5 +185,16 @@ test.describe('UJ-17 a school without class teachers', () => {
     await expect(
       lukas.getByTestId('notifications.entry.what').filter({ hasText: 'Klassenlehrperson von «3./4. Klasse»' }),
     ).toHaveText([/: Lukas Meier$/, /Lukas Meier → Ruth Ammann$/]);
+
+    // Two sites (UJ-17.S62): the classes at Lernwil have no class teacher, the school has one, so the column stays.
+    const rpc = await rawRpc(page.request, server.url);
+    try {
+      await setUpSites(rpc);
+    } finally {
+      rpc.close();
+    }
+    await page.goto('/people/classes');
+    await page.getByTestId('people.classes.site').selectOption({ label: 'Lernwil' });
+    await expect(page.getByTestId('people.classes.class.teacher')).toHaveText(['keine', 'keine', 'keine']);
   });
 });
