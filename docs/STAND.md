@@ -101,6 +101,13 @@ Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet.
 - **Telefonliste der Klasse:** nur mit den Nummern, die Eltern selbst freigeben.
 - **Einwilligungen:** Eltern entscheiden, wer Fotos ihres Kindes sehen darf, und beantworten Einwilligungen zu Anlässen. Ein Nein genügt. Das Büro trägt Einwilligungen auf Papier ein.
 
+### Jahresbericht (erster Teil, noch ausgeschaltet)
+
+Dieser Teil ist gebaut, auf der Demo aber noch nicht eingeschaltet.
+
+- **Vorlage der Schule:** Die Schulleitung stellt pro Stufe und Standort eine Vorlage zusammen, mit Abschnitten, Sätzen zur Auswahl und freien Texten.
+- **Bericht schreiben:** Coach und Team schreiben gemeinsam am Bericht eines Kindes. Fertigstellen, PDF und die Ansicht der Eltern folgen.
+
 ## Was als Nächstes kommt
 
 Die erste Testversion mit den Epochen ist damit vollständig, und die Demo hat die Grösse einer echten Schule: Vergangene Epochen haben bestätigte Pläne, Abschlüsse und Rückmeldungen. Als Nächstes kommen das Schulgeld und der Rest des Mittagstischs.

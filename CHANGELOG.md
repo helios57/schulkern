@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: the year report, a template of the school (issue 256, wishes 374, 375 and 376)
+
+The feature `learning`, off by default: the school admin builds a template per level and site with sections, sentences to choose and free texts; the coach and the team write one report per child together, and nothing typed is lost. Finishing, the PDF and the family's view follow.
+
 ## 2026-12-22: photo consent and consent forms (issue 287)
 
 Guardians decide per audience how far the photos of their child may go, and answer consent forms. A yes holds for the text they read, one no is enough, and everybody concerned is told; the office enters papers and checks the public photos (migration 0235).
