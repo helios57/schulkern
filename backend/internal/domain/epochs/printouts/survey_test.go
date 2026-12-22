@@ -25,12 +25,13 @@ func TestSurveyResults(t *testing.T) {
 			{Title: "Chor", TeacherNames: []string{"Miriam Hofer"}, Score: &epochsv1.SurveyScore{Distribution: make([]int32, 5)}},
 			{Title: "Töpfern", TeacherNames: []string{"Ruth Ammann", "Lukas Meier"}, Score: &epochsv1.SurveyScore{Answers: 1, AverageHundredths: 400, Distribution: []int32{0, 0, 0, 1, 0}}},
 		},
-		Surroundings: []string{"Kalt"},
 	}
+	r.Offerings[1].OfferingId = "t"
+	comments := map[string][]string{"": {"Kalt"}}
 	for i := range 40 {
-		r.Offerings[1].Comments = append(r.Offerings[1].Comments, fmt.Sprintf("Anfang%d %s Ende%d", i, strings.Repeat("Ton und Glasur ", 30), i))
+		comments["t"] = append(comments["t"], fmt.Sprintf("Anfang%d %s Ende%d", i, strings.Repeat("Ton und Glasur ", 30), i))
 	}
-	out := SurveyResults(c, r, time.Date(2026, 12, 14, 0, 0, 0, 0, time.UTC), time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC))
+	out := SurveyResults(c, r, comments, time.Date(2026, 12, 14, 0, 0, 0, 0, time.UTC), time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC))
 	for _, text := range []string{"Survey on the offerings · Epoch 2", "14.12.2026–18.12.2026", "44 of 52 have answered", "1 = not at all · 5 = very", "Wie war es?", "0 answers",
 		"1 answer · average 4.0", "5: 0 · 4: 1 · 3: 0 · 2: 0 · 1: 0", "Ruth Ammann, Lukas Meier", "Anfang0 ", "Ende39", "Surroundings", "– Kalt", "Page 3 of "} {
 		if !bytes.Contains(out, literal(text)) {

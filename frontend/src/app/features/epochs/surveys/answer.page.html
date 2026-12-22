@@ -10,15 +10,20 @@
   <a skButton class="sk-self-start" routerLink="/surveys">{{ i18n.t('survey.answer.back') }}</a>
 } @else if (sent()) {
   <section class="sk-card sk-vstack" tabindex="-1" data-e2e="survey.sent">
-    <p class="sk-save-ok sk-m0" role="status"><sk-icon name="check" />{{ i18n.t('survey.answer.sent') }}</p>
-    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('survey.answer.stored') }}</p>
+    <p class="sk-save-ok sk-m0" role="status" data-e2e="survey.sent.text"><sk-icon name="check" />{{ doneText() }}</p>
     <a skButton class="sk-self-start" routerLink="/surveys" data-e2e="survey.back">{{
       i18n.t('survey.answer.back')
     }}</a>
   </section>
 } @else if (form(); as f) {
   <div class="sk-notice-line" role="note" data-e2e="survey.anonymous">
-    <sk-icon name="shield" /><span>{{ i18n.t('survey.answer.anonymous') }} {{ i18n.t('survey.answer.stored') }}</span>
+    <sk-icon name="shield" />
+    <div class="sk-vstack sk-vstack--tight">
+      <p class="sk-m0">{{ i18n.t('survey.answer.anonymous') }}</p>
+      @for (key of promises(); track key) {
+        <p class="sk-m0" data-e2e="survey.promise">{{ i18n.t(key) }}</p>
+      }
+    </div>
   </div>
   <form class="sk-vstack sk-sv-form" novalidate (submit)="$event.preventDefault(); send()" data-e2e="survey.form">
     @if (f.offerings.length > 0) {
@@ -67,7 +72,7 @@
         </section>
       }
       <section class="sk-card">
-        <sk-field [label]="i18n.t('survey.answer.comment')">
+        <sk-field [label]="i18n.t('survey.answer.comment')" [error]="tooLong(coachComment())">
           <textarea
             skInput
             rows="3"
@@ -125,7 +130,7 @@
     }
     @if (questions().surroundings) {
       <section class="sk-card" [attr.aria-label]="i18n.t('survey.answer.surroundings')" data-e2e="survey.surroundings">
-        <sk-field [label]="questions().surroundings">
+        <sk-field [label]="questions().surroundings" [error]="tooLong(surroundings())">
           <textarea
             skInput
             rows="3"

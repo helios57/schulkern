@@ -39,7 +39,7 @@ a{color:inherit}
     <div class="sk-pagehead">
       <div>
         <h1 class="sk-h1">Befragungen</h1>
-        <p class="sk-sm sk-muted" style="margin: 0">Anonyme Befragungen zu einer Epoche. Sie sehen, wie viele geantwortet haben, nie wer.</p>
+        <p class="sk-sm sk-muted" style="margin: 0">Anonyme Befragungen zu einer Epoche: Wer was geantwortet hat, sieht niemand.</p>
       </div>
       <div class="sk-actions">
         <a class="sk-btn sk-btn--ghost" href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>Angebote</a>
@@ -88,14 +88,17 @@ a{color:inherit}
             <article class="sk-card" aria-label="{{s.name}}" style="display: flex; flex-direction: column; gap: 10px">
               <div style="display: flex; align-items: center; gap: 8px"><h3 class="sk-strong" style="flex: 1; margin: 0; font-size: inherit">{{s.name}}</h3><span class="{{s.chip}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>{{s.state}}</span></div>
               <p class="sk-sm sk-muted sk-num" style="margin: 0">2026/27 · {{s.days}}</p>
-              <div><p class="sk-strong sk-num" role="status" style="margin: 0">{{s.count}}</p><p class="sk-xs sk-muted" style="margin: 0">Gezählt sind die Schülerinnen und Schüler, nie ihre Namen.</p></div>
+              <div><p class="sk-strong sk-num" role="status" style="margin: 0">{{s.count}}</p><sc-if value="{{s.countOnly}}" hint-placeholder-val="{{ false }}"><p class="sk-xs sk-muted" style="margin: 0">Gezählt sind die Schülerinnen und Schüler, nie ihre Namen.</p></sc-if></div>
+              <sc-if value="{{s.missed}}" hint-placeholder-val="{{ false }}"><p class="sk-notice-line" role="note" style="margin: 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Die Befragung ist nicht aufgegangen, weil der Server in dieser Zeit aus war. Bitte neue Daten wählen oder zurückziehen.</span></p></sc-if>
+              <sc-if value="{{s.names}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn" style="align-self: flex-start" aria-expanded="{{s.shown}}" onClick="{{s.show}}">Wer fehlt noch? ({{s.missing}})</button></sc-if>
+              <sc-if value="{{s.shown}}" hint-placeholder-val="{{ false }}"><div><p class="sk-xs sk-muted" style="margin: 0">Das sieht nur die Schulleitung, und nur solange die Befragung offen ist.</p><ul style="list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 16px"><li class="sk-sm">Mara Egli <span class="sk-muted">Basisstufe</span></li><li class="sk-sm">Leo Keller <span class="sk-muted">3./4. Klasse</span></li><li class="sk-sm">Mael Wyss <span class="sk-muted">3./4. Klasse</span></li><li class="sk-sm">Tim Aebi <span class="sk-muted">OS 7/8</span></li></ul></div></sc-if>
               <sc-if value="{{s.reminded}}" hint-placeholder-val="{{ false }}"><p class="sk-xs sk-muted sk-num" style="margin: 0">Erinnert am 16.12.2026</p></sc-if>
               <sc-if value="{{s.open}}" hint-placeholder-val="{{ true }}">
-                <p class="sk-xs sk-muted" style="margin: 0">Die Erinnerung geht nur an die, die noch nicht geantwortet haben. Wer das ist, wird nicht angezeigt.</p>
+                <p class="sk-xs sk-muted" style="margin: 0">Die Erinnerung geht nur an die, die noch nicht geantwortet haben.</p>
                 <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{s.remind}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>Erinnern</button><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Daten ändern</button></div>
               </sc-if>
               <sc-if value="{{s.planned}}" hint-placeholder-val="{{ false }}">
-                <div class="sk-actions"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Daten ändern</button></div>
+                <div class="sk-actions"><button type="button" class="sk-btn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Daten ändern</button><button type="button" class="sk-btn">Zurückziehen</button></div>
               </sc-if>
               <sc-if value="{{s.moving}}" hint-placeholder-val="{{ false }}">
                 <div class="sk-fieldrow">
@@ -134,6 +137,7 @@ a{color:inherit}
             <dt>Wer antwortet</dt><dd>Schülerinnen und Schüler mit Login selbst · Eltern für Kinder ohne Login</dd>
             <dt>Vorgeschlagener Zeitraum</dt><dd>Abschlusswoche</dd>
             <dt>Automatisch erinnern</dt><dd>Nein, nur von Hand</dd>
+            <dt>Zeigen, wer noch nicht geantwortet hat</dt><dd>Ja, nur für die Schulleitung</dd>
           </dl>
         </sc-if>
         <sc-if value="{{editing}}" hint-placeholder-val="{{ true }}">
@@ -176,6 +180,7 @@ a{color:inherit}
             <div class="sk-field"><label class="sk-label" for="sv-weeks">Vorgeschlagener Zeitraum</label><select class="sk-input" id="sv-weeks"><option selected>Abschlusswoche</option><option>Letzte 2 Wochen</option></select></div>
             <div class="sk-field"><label class="sk-label" for="sv-rem">Automatisch erinnern</label><select class="sk-input" id="sv-rem"><option selected>Nein, nur von Hand</option><option>2 Tage vor dem letzten Tag</option></select></div>
           </div>
+          <div><label class="sk-check"><input type="checkbox" checked>Zeigen, wer noch nicht geantwortet hat</label><div class="sk-help" style="margin: 0">Nur für die Schulleitung und nur solange die Befragung offen ist. Aus: Es wird nur gezählt. Das Formular sagt, was gilt.</div></div>
           <button type="button" class="sk-btn sk-btn--ghost" style="align-self: flex-start">Vorgabe wiederherstellen</button>
           <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{read}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{save}}">Speichern</button></div>
         </sc-if>
@@ -186,11 +191,11 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"zustand":{"editor":"enum","default":"offen","options":["offen","noch keine","geplant","Daten ändern","abgeschlossen"],"section":"Board state"},"einstellungen":{"editor":"enum","default":"ansehen","options":["ansehen","bearbeiten"],"section":"Board state"},"$preview":{"width":1280,"height":1500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"zustand":{"editor":"enum","default":"offen","options":["offen","noch keine","geplant","verpasst","Daten ändern","abgeschlossen"],"section":"Board state"},"einstellungen":{"editor":"enum","default":"ansehen","options":["ansehen","bearbeiten"],"section":"Board state"},"namen":{"editor":"enum","default":"zeigen","options":["zeigen","nur Anzahl"],"section":"Board state"},"$preview":{"width":1280,"height":1600}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { kind: 'Angebote', mode: null, done: false, saved: false, reminded: false, texts: ['Mein Coach hört mir zu.', 'Mein Coach nimmt sich Zeit für mich.', 'Mein Coach hilft mir, meine Ziele zu erreichen.', 'Ich kann meinem Coach sagen, wenn mich etwas stört.', 'Die Gespräche mit meinem Coach bringen mich weiter.'] };
+    this.state = { kind: 'Angebote', mode: null, done: false, saved: false, reminded: false, names: '', texts: ['Mein Coach hört mir zu.', 'Mein Coach nimmt sich Zeit für mich.', 'Mein Coach hilft mir, meine Ziele zu erreichen.', 'Ich kann meinem Coach sagen, wenn mich etwas stört.', 'Die Gespräche mit meinem Coach bringen mich weiter.'] };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
@@ -199,19 +204,21 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1500px'
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1600px'
     };
     const st = this.state;
     const state = this.props.zustand ?? 'offen';
     const card = st.mode ?? (this.props.einstellungen ?? 'ansehen');
     const none = state === 'noch keine';
+    const only = (this.props.namen ?? 'zeigen') === 'nur Anzahl';
     const row = (name, n, m) => ({
       name: name + ' · Epoche 2', days: '14.12.2026–' + (state === 'Daten ändern' ? '21.12.2026' : '18.12.2026'),
-      state: { 'geplant': 'Geplant', 'abgeschlossen': 'Abgeschlossen' }[state] ?? 'Offen',
-      chip: { 'geplant': 'sk-chip', 'abgeschlossen': 'sk-chip sk-chip--ok' }[state] ?? 'sk-chip sk-chip--primary',
-      count: state === 'geplant' ? m + ' würden heute gefragt' : (state === 'abgeschlossen' ? n : 1) + ' von ' + m + ' haben geantwortet',
-      open: state === 'offen', planned: state === 'geplant', closed: state === 'abgeschlossen', moving: state === 'Daten ändern',
-      reminded: state === 'offen' && st.reminded, remind: () => this.setState({ reminded: true })
+      state: { 'geplant': 'Geplant', 'verpasst': 'Geplant', 'abgeschlossen': 'Abgeschlossen' }[state] ?? 'Offen',
+      chip: { 'geplant': 'sk-chip', 'verpasst': 'sk-chip', 'abgeschlossen': 'sk-chip sk-chip--ok' }[state] ?? 'sk-chip sk-chip--primary',
+      count: state === 'geplant' || state === 'verpasst' ? m + ' würden heute gefragt' : (state === 'abgeschlossen' ? n : 1) + ' von ' + m + ' haben geantwortet',
+      open: state === 'offen', planned: state === 'geplant' || state === 'verpasst', closed: state === 'abgeschlossen', moving: state === 'Daten ändern',
+      reminded: state === 'offen' && st.reminded, missed: state === 'verpasst',
+      names: state === 'offen' && !only, countOnly: state === 'offen' && only, missing: m - 1, shown: state === 'offen' && !only && st.names === name, show: () => this.setState({ names: st.names === name ? '' : name }), remind: () => this.setState({ reminded: true })
     });
     return {
       ...base,

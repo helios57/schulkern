@@ -145,9 +145,16 @@ func TestCoachResults(t *testing.T) {
 	}
 	c := r.Coaches[0]
 	if c.CoachName != "Petra Lang" || c.Asked != 11 || c.Answered != 4 || len(c.Scores) != 5 || c.Scores[0].AverageHundredths != 425 ||
-		!slices.Equal(c.Scores[0].Distribution, []int32{0, 0, 0, 3, 1}) || c.Scores[4].AverageHundredths != 200 || !slices.Equal(c.Comments, []string{"Gute Gespräche."}) {
+		!slices.Equal(c.Scores[0].Distribution, []int32{0, 0, 0, 3, 1}) || c.Scores[4].AverageHundredths != 200 || c.Comments != 1 {
 		t.Fatalf("her result: %v", c)
 	}
+	read, err := w.comments(w.as(petra), v.Id, "", petra, 1)
+	ok(t, err)
+	if !slices.Equal(read, []string{"Gute Gespräche."}) {
+		t.Fatalf("her comments: %v", read)
+	}
+	_, err = w.comments(w.as(petra), v.Id, "", lukas, 1)
+	want(t, err, codes.PermissionDenied, "coach")
 	// A teacher who coaches nobody reads nothing, and no teacher the result of another coach.
 	r, err = w.coachOf(w.user("Lukas Meier"), v.Id, lukas)
 	ok(t, err)
@@ -172,7 +179,7 @@ func TestCoachResults(t *testing.T) {
 		t.Fatalf("what the school admin reads: %v", r)
 	}
 	for _, format := range []epochsv1.SurveyFileFormat{epochsv1.SurveyFileFormat_SURVEY_FILE_FORMAT_CSV, epochsv1.SurveyFileFormat_SURVEY_FILE_FORMAT_PDF} {
-		f, err := w.svc.ExportSurveyResults(w.admin(), &epochsv1.ExportSurveyResultsRequest{SurveyId: v.Id, Format: format})
+		f, err := w.export(w.admin(), v.Id, format)
 		ok(t, err)
 		texts := []string{"coach,Petra Lang,,11,4,,,,,,,\n", "statement,Petra Lang,Mein Coach hört mir zu.,,4,4.25,0,0,0,3,1,\n", "comment,Petra Lang,,,,,,,,,,Gute Gespräche.\n"}
 		if format == epochsv1.SurveyFileFormat_SURVEY_FILE_FORMAT_PDF {
@@ -185,8 +192,8 @@ func TestCoachResults(t *testing.T) {
 			texts[4] = strings.NewReplacer("(5:", `\(5:`, "1: 0", `1: 0\`).Replace(strings.ReplaceAll(texts[4], `\`, ""))
 		}
 		for _, text := range texts {
-			if !bytes.Contains(f.File.Data, []byte(text)) {
-				t.Errorf("%s lacks %q", f.File.FileName, text)
+			if !bytes.Contains(f.file.Data, []byte(text)) {
+				t.Errorf("%s lacks %q", f.file.FileName, text)
 			}
 		}
 	}

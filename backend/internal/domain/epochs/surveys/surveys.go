@@ -137,7 +137,8 @@ func surveyProto(ctx context.Context, db catalog.DB, v survey, today time.Time) 
 		return nil, err
 	}
 	out := &epochsv1.Survey{Id: v.id, Kind: v.kindProto(), EpochId: v.epochID, EpochNumber: int32(v.number), YearName: v.year, State: v.state(),
-		OpensOn: localDate(v.opens), ClosesOn: localDate(v.closes), Asked: int32(len(list)), Answered: int32(countAnswered(list)), RowVersion: v.version}
+		OpensOn: localDate(v.opens), ClosesOn: localDate(v.closes), Asked: int32(len(list)), Answered: int32(countAnswered(list)), RowVersion: v.version,
+		ShowsMissing: v.form.GetShowMissing(), Missed: !v.opened && today.After(v.closes)}
 	if v.reminded != nil {
 		out.RemindedOn = localDate(*v.reminded)
 	}
@@ -343,6 +344,85 @@ func (s *Service) SendSurveyReminder(ctx context.Context, req *epochsv1.SendSurv
 		return nil, s.done("sending the reminder", err)
 	}
 	return out, nil
+}
+
+// WithdrawSurvey removes a survey that has not opened. See the contract in surveys.proto.
+func (s *Service) WithdrawSurvey(ctx context.Context, req *epochsv1.WithdrawSurveyRequest) (*epochsv1.WithdrawSurveyResponse, error) {
+	p, err := caller(ctx, authz.ActionSurveys)
+	if err != nil {
+		return nil, err
+	}
+	out := &epochsv1.WithdrawSurveyResponse{}
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "WithdrawSurvey", out, func(tx pgx.Tx) error {
+		v, err := find(ctx, tx, req.GetSurveyId(), true)
+		switch {
+		case err != nil:
+			return err
+		case v.opened:
+			return failed("opened")
+		case v.version != req.GetRowVersion():
+			return status.Error(codes.Aborted, "stale")
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM surveys WHERE survey_id = $1::uuid`, v.id); err != nil {
+			return err
+		}
+		return changed(ctx, tx, s.clock.Now(), v.id, events.ScopeSchool)
+	})
+	if err != nil {
+		return nil, s.done("withdrawing a survey", err)
+	}
+	return out, nil
+}
+
+// ListSurveyMissing names who has not answered an open survey. See the contract in surveys.proto. The names travel in this answer alone: it is a
+// read, so no stored command, event or file holds them.
+func (s *Service) ListSurveyMissing(ctx context.Context, req *epochsv1.ListSurveyMissingRequest) (*epochsv1.ListSurveyMissingResponse, error) {
+	if _, err := caller(ctx, authz.ActionSurveys); err != nil {
+		return nil, err
+	}
+	out, err := s.missing(ctx, req.GetSurveyId())
+	if err != nil {
+		return nil, s.done("listing who has not answered", err)
+	}
+	return out, nil
+}
+
+func (s *Service) missing(ctx context.Context, id string) (*epochsv1.ListSurveyMissingResponse, error) {
+	v, err := find(ctx, s.pool, id, false)
+	if err != nil {
+		return nil, err
+	}
+	today := catalog.Day(s.clock.Now())
+	switch {
+	case !v.open(today):
+		return nil, failed("not_open")
+	case !v.form.GetShowMissing():
+		return nil, failed("count_only")
+	}
+	list, err := asked(ctx, s.pool, v, v.form, today)
+	if err != nil {
+		return nil, err
+	}
+	var ids []string
+	for _, x := range list {
+		if !x.answered {
+			ids = append(ids, x.id)
+		}
+	}
+	rows, err := s.pool.Query(ctx, `
+		SELECT st.student_id::text, st.first_name || ' ' || st.last_name, coalesce(c.name, '') FROM students st
+		LEFT JOIN student_enrollments se ON se.student_id = st.student_id AND se.active_period @> $2::date LEFT JOIN classes c ON c.class_id = se.class_id
+		WHERE st.student_id = ANY($1::uuid[])
+		ORDER BY c.name COLLATE "und-x-icu", st.last_name COLLATE "und-x-icu", st.first_name COLLATE "und-x-icu", st.student_id`, ids, dateText(v.day(today)))
+	if err != nil {
+		return nil, err
+	}
+	out := &epochsv1.ListSurveyMissingResponse{}
+	out.Students, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*epochsv1.SurveyMissing, error) {
+		x := &epochsv1.SurveyMissing{}
+		return x, r.Scan(&x.StudentId, &x.Name, &x.ClassName)
+	})
+	return out, err
 }
 
 // changed appends the live event of a survey: the ID only.

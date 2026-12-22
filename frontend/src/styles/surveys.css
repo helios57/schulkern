@@ -41,6 +41,15 @@
 .sk-sv-small .sk-i {
   flex: none;
 }
+/* who has not answered: as many columns as fit */
+.sk-sv-missing {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 2px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .sk-sv-dist {
   display: flex;
   flex-direction: column;

@@ -34,6 +34,8 @@ var browserOnly = map[string]bool{
 
 	// An answer to an anonymous survey: a command with a key writes an audit row with the person and the time (audit.APICall).
 	"/schulkern.epochs.v1.SurveyService/AnswerSurvey": true,
+	// A stream.
+	"/schulkern.epochs.v1.SurveyService/ExportSurveyResults": true,
 
 	"/schulkern.epochs.v1.CatalogImportService/DryRunCatalogImport": true,
 	"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport":  true,
@@ -130,12 +132,13 @@ var reads = map[string]bool{
 	"/schulkern.epochs.v1.CompletionService/GetSelfModuleCompletion":     true,
 	"/schulkern.epochs.v1.CompletionService/GetMyCompletions":            true,
 	"/schulkern.epochs.v1.SurveyService/ListSurveys":                     true,
+	"/schulkern.epochs.v1.SurveyService/ListSurveyMissing":               true,
+	"/schulkern.epochs.v1.SurveyService/ListSurveyComments":              true,
 	"/schulkern.epochs.v1.SurveyService/GetSurveySettings":               true,
 	"/schulkern.epochs.v1.SurveyService/ListMySurveys":                   true,
 	"/schulkern.epochs.v1.SurveyService/GetSurveyForm":                   true,
 	"/schulkern.epochs.v1.SurveyService/ListSurveyResults":               true,
 	"/schulkern.epochs.v1.SurveyService/GetSurveyResults":                true,
-	"/schulkern.epochs.v1.SurveyService/ExportSurveyResults":             true,
 	"/schulkern.epochs.v1.CompletionService/GetSelfReflection":           true,
 	"/schulkern.epochs.v1.CompletionService/GetPlanReflections":          true,
 	"/schulkern.epochs.v1.ReflectionCatalogService/GetReflectionCatalog": true,

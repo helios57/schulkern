@@ -59,7 +59,7 @@ func builtIn() *epochsv1.SurveySettings {
 			AgreeLow:  text("stimmt gar nicht", "pas du tout d'accord", "per niente d'accordo", "do not agree at all"),
 			AgreeHigh: text("stimmt genau", "tout à fait d'accord", "del tutto d'accordo", "fully agree"),
 		},
-		Students: true, Guardians: true, Weeks: 1,
+		Students: true, Guardians: true, Weeks: 1, ShowMissing: true,
 	}
 }
 
@@ -198,7 +198,8 @@ func cleanSettings(in *epochsv1.SurveySettings) (*epochsv1.SurveySettings, error
 	case in.GetReminderDays() < 0 || in.GetReminderDays() > maxReminder:
 		return nil, invalid("reminder_days")
 	}
-	return &epochsv1.SurveySettings{Questions: q, Students: in.GetStudents(), Guardians: in.GetGuardians(), Weeks: in.GetWeeks(), ReminderDays: in.GetReminderDays()}, nil
+	return &epochsv1.SurveySettings{Questions: q, Students: in.GetStudents(), Guardians: in.GetGuardians(), Weeks: in.GetWeeks(), ReminderDays: in.GetReminderDays(),
+		ShowMissing: in.GetShowMissing()}, nil
 }
 
 // asksSurroundings reports whether the question about the surroundings has a text.
@@ -224,7 +225,8 @@ func auditText(set *epochsv1.SurveySettings) string {
 		Guardians    bool     `json:"guardians"`
 		Weeks        int32    `json:"weeks"`
 		ReminderDays int32    `json:"reminder_days"`
+		ShowMissing  bool     `json:"show_missing"`
 		Texts        []string `json:"texts"`
-	}{set.Students, set.Guardians, set.Weeks, set.ReminderDays, texts})
+	}{set.Students, set.Guardians, set.Weeks, set.ReminderDays, set.ShowMissing, texts})
 	return string(raw)
 }

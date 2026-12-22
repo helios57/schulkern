@@ -116,6 +116,28 @@ func accountsOf(ctx context.Context, db catalog.DB, set *epochsv1.SurveySettings
 	return slices.Compact(out), nil
 }
 
+// able are those of the asked students for whom somebody can answer: the student herself, or a guardian with an active account. How many they are
+// is what says whether an answer can be recognised.
+func able(ctx context.Context, db catalog.DB, set *epochsv1.SurveySettings, today time.Time, list []askedStudent) ([]askedStudent, error) {
+	accounts, err := db.Query(ctx, `
+		SELECT DISTINCT sg.student_id::text FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id JOIN users u ON u.user_id = g.user_id
+		WHERE sg.valid_period @> $1::date AND (sg.custody OR sg.academic_view) AND NOT sg.info_only AND u.status = 'ACTIVE'`, dateText(today))
+	if err != nil {
+		return nil, err
+	}
+	guarded, err := pgx.CollectRows(accounts, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	var out []askedStudent
+	for _, x := range list {
+		if x.answered || set.GetStudents() && x.login != "" || slices.Contains(guarded, x.id) {
+			out = append(out, x)
+		}
+	}
+	return out, nil
+}
+
 // person is a student the caller may answer for.
 type person struct {
 	id string

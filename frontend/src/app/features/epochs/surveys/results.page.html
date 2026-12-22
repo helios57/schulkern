@@ -74,7 +74,7 @@
           <sk-survey-score [score]="score" [title]="questions().statements[i]!" />
         </div>
       }
-      <ng-container *ngTemplateOutlet="comments; context: { $implicit: c.comments }" />
+      <sk-survey-comments [surveyId]="d.survey!.surveyId" [coachUserId]="c.coachUserId" [count]="c.comments" />
     </section>
   }
   @for (o of d.offerings; track o.offeringId) {
@@ -84,7 +84,7 @@
         <div class="sk-sm sk-muted">{{ o.teacherNames.join(', ') }}</div>
       </div>
       <sk-survey-score [score]="o.score" [title]="o.title" />
-      <ng-container *ngTemplateOutlet="comments; context: { $implicit: o.comments }" />
+      <sk-survey-comments [surveyId]="d.survey!.surveyId" [offeringId]="o.offeringId" [count]="o.comments" />
     </section>
   }
   @if (admin() && questions().surroundings) {
@@ -93,27 +93,11 @@
         <h2 class="sk-h3 sk-m0" id="sv-surroundings">{{ i18n.t('survey.results.surroundings') }}</h2>
         <div class="sk-sm sk-muted">{{ questions().surroundings }}</div>
       </div>
-      <ul class="sk-sv-comments">
-        @for (c of d.surroundings; track $index) {
-          <li class="sk-sm sk-wrap-anywhere" data-e2e="survey.results.surroundings.comment">{{ c }}</li>
-        } @empty {
-          <li class="sk-sm sk-muted">{{ i18n.t('survey.results.surroundings.none') }}</li>
-        }
-      </ul>
+      @if (d.surroundings > 0) {
+        <sk-survey-comments [surveyId]="d.survey!.surveyId" [count]="d.surroundings" />
+      } @else {
+        <p class="sk-sm sk-muted sk-m0">{{ i18n.t('survey.results.surroundings.none') }}</p>
+      }
     </section>
   }
 }
-
-<ng-template #comments let-list>
-  @if (list.length > 0) {
-    <div class="sk-vstack sk-vstack--tight">
-      <h3 class="sk-label sk-m0">{{ i18n.t('survey.results.comments') }}</h3>
-      <ul class="sk-sv-comments">
-        @for (c of list; track $index) {
-          <li class="sk-sm sk-wrap-anywhere" data-e2e="survey.results.comment">{{ c }}</li>
-        }
-      </ul>
-      <p class="sk-xs sk-muted sk-m0">{{ i18n.t('survey.results.comments.order') }}</p>
-    </div>
-  }
-</ng-template>

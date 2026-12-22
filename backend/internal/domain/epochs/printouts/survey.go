@@ -99,8 +99,9 @@ func (c Context) Text(t *epochsv1.SurveyText) string {
 	return ""
 }
 
-// SurveyResults is the printout of the results the school admin reads.
-func SurveyResults(c Context, r *epochsv1.GetSurveyResultsResponse, opens, closes time.Time) []byte {
+// SurveyResults is the printout of the results the school admin reads. comments holds the comments by the ID of the offering or the coach, and
+// those on the surroundings under "".
+func SurveyResults(c Context, r *epochsv1.GetSurveyResultsResponse, comments map[string][]string, opens, closes time.Time) []byte {
 	q := r.GetQuestions()
 	coach := r.GetSurvey().GetKind() == epochsv1.SurveyKind_SURVEY_KIND_COACH
 	low, high, key := q.GetScaleLow(), q.GetScaleHigh(), i18n.SurveyTitle
@@ -127,7 +128,7 @@ func SurveyResults(c Context, r *epochsv1.GetSurveyResultsResponse, opens, close
 		if distribution != "" {
 			s.line(false, 9, 0, 0, distribution)
 		}
-		s.comments(o.Comments)
+		s.comments(comments[o.OfferingId])
 		s.y -= 8
 	}
 	for _, x := range r.Coaches {
@@ -141,13 +142,13 @@ func SurveyResults(c Context, r *epochsv1.GetSurveyResultsResponse, opens, close
 			}
 			s.line(false, 9, 12, 0, sum)
 		}
-		s.comments(x.Comments)
+		s.comments(comments[x.CoachUserId])
 		s.y -= 8
 	}
-	if len(r.Surroundings) > 0 {
+	if len(comments[""]) > 0 {
 		s.line(true, 11, 0, 30, c.t(i18n.SurveySurroundings, nil))
 		s.wrapped(9, 0, "", c.Text(q.GetSurroundings()))
-		for _, text := range r.Surroundings {
+		for _, text := range comments[""] {
 			s.wrapped(9, 0, "–", text)
 		}
 	}

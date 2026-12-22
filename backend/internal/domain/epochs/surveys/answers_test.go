@@ -197,3 +197,111 @@ func TestGuardianWhoTeaches(t *testing.T) {
 	both := session.WithPrincipal(context.Background(), session.Principal{UserID: id, SessionID: "s", Roles: authz.RoleGuardian | authz.RoleTeacher})
 	ok(t, w.answer(both, v.Id, w.mael, "", rate(w.geo, 4, "")))
 }
+
+// Mirjam has two children without a login: one notice for both, a form and an answer for each.
+func TestGuardianOfTwo(t *testing.T) {
+	w := newWorld(t)
+	w.exec(`UPDATE students SET user_id = NULL WHERE student_id = $1::uuid`, w.nora)
+	v := w.open()
+	mirjam, leo := w.user("Mirjam Keller"), w.student("Leo Keller")
+	if n := w.id(`SELECT count(*)::text FROM notifications WHERE user_id = $1::uuid AND kind = 'epochs.survey_open'`, w.userID("Mirjam Keller")); n != "1" {
+		t.Fatalf("%s notices for two children", n)
+	}
+	mine, err := w.svc.ListMySurveys(mirjam, &epochsv1.ListMySurveysRequest{})
+	ok(t, err)
+	if len(mine.Surveys) != 2 || mine.Surveys[0].StudentName != "Leo" || mine.Surveys[1].StudentName != "Norah" {
+		t.Fatalf("her surveys: %v", mine)
+	}
+	ok(t, w.answer(mirjam, v.Id, leo, "", rate(w.geo, 4, "")))
+	// The reminder still reaches her for the other child.
+	ok(t, w.remind(w.admin(), v.Id))
+	if !strings.Contains(w.told("epochs.survey_reminder"), "Mirjam Keller") {
+		t.Fatal("she is not reminded of the second child")
+	}
+	ok(t, w.answer(mirjam, v.Id, w.nora, "", rate(w.holz, 5, "")))
+	want(t, w.answer(mirjam, v.Id, leo, "", rate(w.geo, 1, "")), codes.AlreadyExists, "answered")
+	w.nothing("2", "2")
+}
+
+// Both teachers of an offering read its result and are told, each once.
+func TestTwoTeachers(t *testing.T) {
+	w := newWorld(t)
+	w.exec(`INSERT INTO module_offering_teachers (offering_id, user_id) VALUES ($1::uuid, $2::uuid)`, w.holz, w.userID("Simon Hunziker"))
+	v := w.open()
+	ok(t, w.answer(w.user("Nora Keller"), v.Id, "", "", rate(w.holz, 5, "")))
+	w.day(2026, 12, 19)
+	if told := w.told("epochs.survey_results"); told != "Simon Hunziker, Lukas Meier" {
+		t.Fatalf("told: %s", told)
+	}
+	for _, name := range []string{"Simon Hunziker", "Lukas Meier"} {
+		r, err := w.results(w.user(name), v.Id, "")
+		ok(t, err)
+		if len(r.Offerings) != 1 || r.Offerings[0].Score.Answers != 1 {
+			t.Errorf("%s reads %v", name, r)
+		}
+	}
+}
+
+// An offering that is taken from her plan while she fills in the form: the whole answer is refused, nothing is stored, and the next one counts.
+func TestEnrolmentRemovedMeanwhile(t *testing.T) {
+	w := newWorld(t)
+	v := w.open()
+	nora := w.user("Nora Keller")
+	w.exec(`UPDATE enrolments SET status = 'CANCELLED', cancel_reason = 'REMOVED', cancelled_at = $2 WHERE offering_id = $1::uuid
+		AND plan_id IN (SELECT plan_id FROM epoch_plans WHERE student_id = $3::uuid)`, w.theater, w.clock.Now(), w.nora)
+	want(t, w.answer(nora, v.Id, "", "", rate(w.holz, 5, ""), rate(w.theater, 4, "")), codes.FailedPrecondition, "offering")
+	w.nothing("0", "0")
+	ok(t, w.answer(nora, v.Id, "", "", rate(w.holz, 5, "")))
+	w.nothing("1", "1")
+}
+
+// A class answers at the same moment: every answer is stored once, and afterwards all of them lie in one transaction.
+func TestTenAtOnce(t *testing.T) {
+	w := newWorld(t)
+	v := w.open()
+	users := w.ids(`SELECT s.user_id::text FROM students s JOIN epoch_plans p USING (student_id) JOIN enrolments e USING (plan_id)
+		WHERE e.offering_id = $1::uuid AND s.user_id IS NOT NULL ORDER BY s.student_id LIMIT 10`, w.geo)
+	var wg sync.WaitGroup
+	for i, u := range users {
+		ctx := w.as(u)
+		wg.Go(func() {
+			if err := w.answer(ctx, v.Id, "", "Zimmer", rate(w.geo, int32(i%5)+1, "Ja")); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	wg.Wait()
+	w.nothing("10", "20")
+	if n := w.id(`SELECT count(DISTINCT xmin::text) || ' ' || sum(coalesce(ratings[1], 0)) FROM survey_answers`); n != "1 30" {
+		t.Fatalf("transactions and the sum of the ratings: %s", n)
+	}
+}
+
+// How few can answer about an offering counts only students somebody can answer for: Chloé's mother has no account yet.
+func TestSmallGroupCountsWhoCanAnswer(t *testing.T) {
+	w := newWorld(t)
+	small := func() int32 {
+		t.Helper()
+		f, err := w.svc.GetSurveyForm(w.user("Nora Keller"), &epochsv1.GetSurveyFormRequest{SurveyId: w.surveyOf("OFFERING")})
+		ok(t, err)
+		for _, o := range f.Offerings {
+			if o.OfferingId == w.theater {
+				return o.SmallGroup
+			}
+		}
+		t.Fatal("no Theater in the form")
+		return 0
+	}
+	for _, name := range []string{"Leo Keller", "Mael Wyss", "Chloé Favre"} {
+		w.enrol(w.student(name), w.theater, "CONFIRMED", false)
+	}
+	w.open()
+	// Nora, Leo and Mael; nobody can answer for Chloé, whose mother was never invited.
+	if n := small(); n != 3 {
+		t.Fatalf("%d can answer, want 3", n)
+	}
+	w.exec(`UPDATE users SET status = 'ACTIVE' WHERE user_id = $1::uuid`, w.userID("Hélène Favre"))
+	if n := small(); n != 4 {
+		t.Fatalf("%d can answer, want 4", n)
+	}
+}

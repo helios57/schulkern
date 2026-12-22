@@ -41,7 +41,7 @@ var actionRows = map[Action]string{
 	ActionScheduleRead:     "View child schedule & calendar",
 	ActionScheduleRequest:  "Request a schedule change",
 	ActionScheduleDecide:   "Request a schedule change",
-	ActionSurveys:          "Surveys: open, remind, set the questions, read how many have answered",
+	ActionSurveys:          "Surveys: open, remind, set the questions, read who has not answered",
 	ActionSurveyAnswer:     "Surveys: answer an offering or coach survey",
 	ActionSurveyResults:    "Survey results after closing",
 }

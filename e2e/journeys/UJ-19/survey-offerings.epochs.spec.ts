@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page, WebSocketRoute } from '@playwright/test';
 import { expect, test } from '../../fixtures';
 import { guardian } from '../../fixtures/behalf';
 import { noticeTexts } from '../../fixtures/decide';
@@ -8,7 +8,7 @@ import { noraAccepts } from '../../fixtures/planner';
 import { seed } from '../../fixtures/seed';
 import { CLOSED_DAY, REMINDER_DAY, answerAs, everybodyAnswers, openSurvey, surveyWorld } from '../../fixtures/surveys';
 
-// UJ-19.S14, S15, S16 and S40, S41, E40, E42 (slice 2H.1, feature epochs, boards SurveyAdmin, SurveyAnswer, SurveyResults, MyWeek;
+// UJ-19.S14, S15, S16 and S40, S41, E31, E40, E42 (slices 2H.1 and 2H.3, feature epochs, boards SurveyAdmin, SurveyAnswer, SurveyResults, MyWeek;
 // REQ-CUST-ACAD-032, -068): the anonymous survey on the offerings of Epoch 2. The rest of its counts and every refusal are proved in Go
 // (backend/internal/domain/epochs/surveys).
 
@@ -63,6 +63,13 @@ test.describe('UJ-19 the survey on the offerings', () => {
     await expect(item.getByTestId('survey.item.state')).toHaveText('Offen');
     await expect(item.getByTestId('survey.item.count')).toHaveText('0 von 52 haben geantwortet');
     await expect(page.getByTestId('survey.new.exists')).toBeVisible();
+    // Who has not answered, by name and class: only here and only while the survey is open.
+    const names = item.getByTestId('survey.missing.name');
+    await expect(item.getByTestId('survey.item.missing')).toHaveText('Wer fehlt noch? (52)');
+    await item.getByTestId('survey.item.missing').click();
+    await expect(names).toHaveCount(52);
+    await expect(names.filter({ hasText: 'Mael Wyss 3./4. Klasse' })).toHaveCount(1);
+    await expect(names.filter({ hasText: 'Keller OS' })).toHaveCount(1);
     await shot('UJ-19.S14', 'SurveyAdmin');
 
     // The to-do comes live, for Nora herself and for Sandra's child; a guardian whose child is not asked sees none.
@@ -85,7 +92,7 @@ test.describe('UJ-19 the survey on the offerings', () => {
     expect(told).toHaveLength(new Set(told).size);
     for (const staff of [RUTH.email, MIRIAM.email]) expect(told).not.toContain(mail.address(staff));
 
-    // Nora answers; on 16.12. the reminder goes to Sandra and not to her, and Karin's page never says who it was.
+    // Nora answers: her name leaves the list live. On 16.12. the reminder goes to Sandra and not to her.
     const surveyId = (await nora.goto('/surveys'), await nora.getByTestId('survey.mine.answer').getAttribute('href'))!
       .split('/')
       .at(-2)!;
@@ -94,20 +101,20 @@ test.describe('UJ-19 the survey on the offerings', () => {
       offerings: [{ offeringId: w.offerings['holz']!, rating: 5, comment: '' }],
     });
     await expect(item.getByTestId('survey.item.count')).toHaveText('1 von 52 haben geantwortet');
+    await expect(names).toHaveCount(51);
+    await expect(names.filter({ hasText: 'Keller OS' })).toHaveCount(0);
     await server.clock.set(REMINDER_DAY);
     await server.quiesce();
     await page.reload();
     await item.getByTestId('survey.item.remind').click();
     await expect(item.getByTestId('survey.item.saved')).toHaveText('Erinnert am 16.12.2026');
     await expect(item.getByTestId('survey.item.remind')).toBeDisabled();
-    await expect(page.getByTestId('survey.admin.title')).toBeVisible();
-    await expect(page.locator('main')).not.toContainText('Nora');
     const reminder = 'ist noch bis 18.12.2026 offen. Deine Antwort fehlt noch.';
     expect((await noticeTexts(sandra)).filter((t) => t.includes(reminder))).toHaveLength(1);
     expect((await noticeTexts(nora)).filter((t) => t.includes(reminder))).toHaveLength(0);
   });
 
-  test('Nora rates three of her 13 offerings, writes two comments and sends: the form says what anonymous means, Karin sees 1 von 52 and no name @UJ-19.S15 @phone', async ({
+  test('Nora rates three of her 13 offerings, writes two comments and sends: the form says what anonymous means, Karin sees 1 von 52 and who is missing, never an answer @UJ-19.S15 @phone', async ({
     page,
     newPage,
     server,
@@ -125,9 +132,14 @@ test.describe('UJ-19 the survey on the offerings', () => {
     await nora.goto('/');
     await nora.getByTestId('survey.todo').getByTestId('survey.mine.answer').click();
     await expect(nora.getByTestId('survey.title')).toHaveText('Befragung Angebote');
-    await expect(nora.getByTestId('survey.anonymous')).toHaveText(
-      'Deine Antworten sind anonym und können nach dem Senden nicht geändert werden. Bei wenigen Antworten können Bewertung und Kommentar erkennbar sein. Die Schule sieht nur, wie viele geantwortet haben.',
+    await expect(nora.getByTestId('survey.anonymous')).toContainText(
+      'Deine Antworten sind anonym und können nach dem Senden nicht geändert werden. Bei wenigen Antworten können Bewertung und Kommentar erkennbar sein.',
     );
+    await expect(nora.getByTestId('survey.promise')).toHaveText([
+      'Nach dem letzten Tag lesen die Lehrpersonen eines Angebots seine Bewertungen und Kommentare, ohne Namen. Die Schulleitung liest alle, auch die Kommentare zur Umgebung.',
+      'Ein Kommentar kann dich durch seinen Inhalt verraten.',
+      'Bis dann sieht die Schulleitung, wer noch nicht geantwortet hat, aber nie, wer was geantwortet hat.',
+    ]);
     await expect(nora.getByTestId('survey.question')).toHaveText('Wie hat dir dieses Angebot gefallen?');
     await expect(nora.getByTestId('survey.scale')).toHaveText('1 = gar nicht · 5 = sehr gut');
     await expect(nora.getByTestId('survey.offering')).toHaveCount(13);
@@ -161,10 +173,14 @@ test.describe('UJ-19 the survey on the offerings', () => {
     await nora.getByTestId('survey.surroundings.text').fill('Die Zimmer sind im Winter zu kalt.');
     await shot('UJ-19.S15', 'SurveyAnswer', nora);
     await nora.getByTestId('survey.send').click();
-    await expect(nora.getByTestId('survey.sent')).toContainText('Abgeschickt. Danke für deine Antworten.');
+    await expect(nora.getByTestId('survey.sent')).toContainText(
+      'Abgeschickt: Deine Antworten sind gespeichert. Danke!',
+    );
     await expect(count).toHaveText('1 von 52 haben geantwortet');
+    await page.getByTestId('survey.item.missing').click();
+    await expect(page.getByTestId('survey.missing.name')).toHaveCount(51);
+    await expect(page.getByTestId('survey.missing.name').filter({ hasText: 'Keller OS' })).toHaveCount(0);
     await expect(page.locator('main')).not.toContainText('Drechselbank');
-    await expect(page.locator('main')).not.toContainText('Nora');
 
     // Her entry reads *Abgeschickt*, the form cannot be opened again, and the to-do is gone.
     await nora.getByTestId('survey.back').click();
@@ -222,6 +238,7 @@ test.describe('UJ-19 the survey on the offerings', () => {
     await expect(lukas.getByTestId('survey.results.offering.title')).toHaveText(['Holzwerkstatt II']);
     await expect(lukas.getByTestId('survey.score')).toHaveText('10 Antworten · Durchschnitt 4,5');
     await expect(lukas.getByTestId('survey.star')).toHaveText(['5★ 6', '4★ 3', '3★ 1', '2★ 0', '1★ 0']);
+    await lukas.getByTestId('survey.comments.show').click();
     await expect(lukas.getByTestId('survey.results.comment')).toHaveText(['Mehr Zeit an der Drechselbank wäre gut.']);
     await expect(lukas.getByTestId('survey.results.surroundings')).toHaveCount(0);
     await expect(lukas.getByTestId('survey.results.csv')).toHaveCount(0);
@@ -233,6 +250,7 @@ test.describe('UJ-19 the survey on the offerings', () => {
     await ruth.goto(`/surveys/results/${surveyId}`);
     await expect(ruth.getByTestId('survey.results.offering.title')).toHaveText(['Töpfern']);
     await expect(ruth.getByTestId('survey.score')).toHaveText('2 Antworten · Durchschnitt 4,0');
+    await ruth.getByTestId('survey.comments.show').click();
     await expect(ruth.getByTestId('survey.results.comment')).toHaveText(['Die Glasur war toll.']);
     const miriam = await newPage();
     await signIn(miriam, server, mail, MIRIAM.email);
@@ -251,9 +269,9 @@ test.describe('UJ-19 the survey on the offerings', () => {
         .filter({ has: page.getByTestId('survey.results.offering.title').getByText('Chor', { exact: true }) })
         .getByTestId('survey.score'),
     ).toHaveText('0 Antworten');
-    await expect(page.getByTestId('survey.results.surroundings.comment')).toHaveText([
-      'Die Zimmer sind im Winter zu kalt.',
-    ]);
+    const surroundings = page.getByTestId('survey.results.surroundings');
+    await surroundings.getByTestId('survey.comments.show').click();
+    await expect(surroundings.getByTestId('survey.results.comment')).toHaveText(['Die Zimmer sind im Winter zu kalt.']);
     await shot('UJ-19.S16', 'SurveyResults');
     const csv = await downloadOf(page, () => page.getByTestId('survey.results.csv').click());
     expect(csv.suggestedFilename()).toBe('befragung-angebote-epoche-2.csv');
@@ -298,6 +316,7 @@ test.describe('UJ-19 the survey on the offerings', () => {
     await card.getByTestId('survey.settings.offering').fill("Qu'as-tu appris ici ?");
     await expect(card.getByTestId('survey.settings.missing')).toHaveCount(0);
     await card.getByTestId('survey.settings.reminder').selectOption({ label: '2 Tage vor dem letzten Tag' });
+    await card.getByTestId('survey.settings.showMissing').uncheck();
     await shot('UJ-19.S40', 'SurveyAdmin');
     await card.getByTestId('survey.settings.save').click();
     await expect(card.getByTestId('survey.settings.saved')).toHaveText(
@@ -310,6 +329,11 @@ test.describe('UJ-19 the survey on the offerings', () => {
     await nora.goto('/surveys');
     await nora.getByTestId('survey.mine.answer').click();
     await expect(nora.getByTestId('survey.question')).toHaveText('Was hast du hier gelernt?');
+    await expect(nora.getByTestId('survey.promise').last()).toHaveText(
+      'Die Schulleitung sieht, wie viele geantwortet haben, aber nicht, wer.',
+    );
+    await expect(page.getByTestId('survey.item.countOnly')).toBeVisible();
+    await expect(page.getByTestId('survey.item.missing')).toHaveCount(0);
     await card.getByTestId('survey.settings.edit').click();
     await card.getByTestId('survey.settings.restore').click();
     await card.getByTestId('survey.settings.save').click();
@@ -333,6 +357,17 @@ test.describe('UJ-19 the survey on the offerings', () => {
     const nora = await newPage();
     await noraAccepts(page, nora, server, mail);
     await page.goto('/surveys');
+    // A survey for Epoch 3, planned and withdrawn: nobody hears of it.
+    const epoch3 = page.getByTestId('survey.new.epoch').locator('option', { hasText: 'Epoche 3' });
+    await page.getByTestId('survey.new.epoch').selectOption((await epoch3.getAttribute('value'))!);
+    await page.getByTestId('survey.new.save').click();
+    await expect(page.getByTestId('survey.item.name')).toHaveText('Befragung Angebote · Epoche 3');
+    await page.getByTestId('survey.item.withdraw').click();
+    await expect(page.getByTestId('survey.new.saved')).toHaveText('Zurückgezogen. Niemand war informiert worden.');
+    await expect(page.getByTestId('survey.item')).toHaveCount(0);
+
+    const epoch2 = page.getByTestId('survey.new.epoch').locator('option', { hasText: 'Epoche 2' });
+    await page.getByTestId('survey.new.epoch').selectOption((await epoch2.getAttribute('value'))!);
     await page.getByTestId('survey.new.opens').fill('15.12.2026');
     await expect(page.getByTestId('survey.new.save')).toHaveText('Befragung planen');
     await page.getByTestId('survey.new.save').click();
@@ -355,6 +390,7 @@ test.describe('UJ-19 the survey on the offerings', () => {
 
     await item.getByTestId('survey.item.change').click();
     await expect(item.getByTestId('survey.days.opens')).not.toBeEditable();
+    await expect(item.getByTestId('survey.item.withdraw')).toHaveCount(0);
     await item.getByTestId('survey.days.closes').fill('22.12.2026');
     await item.getByTestId('survey.days.save').click();
     await expect(item.getByTestId('survey.item.days')).toHaveText('2026/27 · 16.12.2026–22.12.2026');
@@ -425,7 +461,7 @@ test.describe('UJ-19 the survey on the offerings', () => {
     await expect(their.getByTestId('survey.item.days')).toContainText('14.12.2026–21.12.2026');
   });
 
-  test('while Sandra fills in the form for Mael, his answer comes from another device: her page says so and keeps what she typed, her send stores nothing @UJ-19.E42', async ({
+  test('while Sandra fills in the form for Mael, his answer comes from another device: her page says so and keeps what she typed, her send stores nothing; an answer of the server that Nora never gets counts once and is hers @UJ-19.E42', async ({
     page,
     newPage,
     server,
@@ -451,14 +487,80 @@ test.describe('UJ-19 the survey on the offerings', () => {
     await signInByLink(secondDevice, server, mail, SANDRA.email);
     await answerAs(secondDevice, server, { surveyId, studentId: w.ids.get('Mael Wyss')!, offerings: [geo] });
     const said =
-      'Für diese Person wurde schon geantwortet, vielleicht auf einem anderen Gerät oder vom anderen Elternteil.';
+      'Für diese Person wurde schon geantwortet, zum Beispiel vom anderen Elternteil oder auf einem anderen Gerät. Deine Eingaben hier zählen nicht.';
     await expect(sandra.getByTestId('survey.failed')).toHaveText(said);
     await expect(comment).toHaveValue('Die Reise nach');
     await expect(rate(sandra, 'Geografie: Alpen · G1', 4)).toHaveAttribute('aria-pressed', 'true');
     await shot('UJ-19.E42', 'SurveyAnswer', sandra);
     await sandra.getByTestId('survey.send').click();
     await expect(sandra.getByTestId('survey.failed')).toHaveText(said);
+    await sandra.reload();
+    await expect(sandra.getByTestId('survey.sent.text')).toHaveText('Für Mael wurde schon geantwortet.');
     await page.goto('/surveys');
-    await expect(page.getByTestId('survey.item.count')).toHaveText('2 von 52 haben geantwortet');
+    const count = page.getByTestId('survey.item.count');
+    await expect(count).toHaveText('2 von 52 haben geantwortet');
+
+    // Nora sends, the server stores it, and its answer never reaches her: her socket goes silent and breaks.
+    const nora = await newPage();
+    await noraAccepts(page, nora, server, mail);
+    let silent = false;
+    const sockets: WebSocketRoute[] = [];
+    await nora.routeWebSocket(/\/rpc$/, (socket) => {
+      const upstream = socket.connectToServer();
+      sockets.push(socket);
+      socket.onMessage((m) => upstream.send(m));
+      upstream.onMessage((m) => {
+        if (!silent) socket.send(m);
+      });
+    });
+    await nora.goto('/surveys');
+    await nora.getByTestId('survey.mine.answer').click();
+    await rate(nora, 'Holzwerkstatt II', 5).click();
+    silent = true;
+    await nora.getByTestId('survey.send').click();
+    await expect(count).toHaveText('3 von 52 haben geantwortet');
+    await expect(nora.getByTestId('survey.sent')).toHaveCount(0);
+    silent = false;
+    await sockets.at(-1)!.close();
+    await expect(nora.getByTestId('survey.sent.text')).toHaveText(
+      'Abgeschickt: Deine Antworten sind gespeichert. Danke!',
+    );
+    await nora.reload();
+    await expect(nora.getByTestId('survey.sent.text')).toHaveText('Deine Antworten sind gespeichert.');
+    await expect(count).toHaveText('3 von 52 haben geantwortet');
+  });
+
+  test('a comment of 501 characters is refused next to its field, the rest stays, and 500 characters are sent @UJ-19.E31', async ({
+    page,
+    newPage,
+    server,
+    mail,
+    shot,
+  }) => {
+    const w = await surveyWorld(server, page);
+    const nora = await newPage();
+    await noraAccepts(page, nora, server, mail);
+    await openSurvey(page, server, w.epoch);
+    await nora.goto('/surveys');
+    await nora.getByTestId('survey.mine.answer').click();
+    const holz = offering(nora, 'Holzwerkstatt II');
+    await rate(nora, 'Holzwerkstatt II', 5).click();
+    await rate(nora, 'Theater', 4).click();
+    await holz.getByTestId('survey.comment').fill('ä'.repeat(501));
+    await expect(holz).toContainText('Höchstens 500 Zeichen.');
+    await nora.getByTestId('survey.surroundings.text').fill('Kalt');
+    await nora.getByTestId('survey.send').click();
+    await expect(nora.getByTestId('survey.failed')).toHaveText('Nicht gesendet: Eine Angabe stimmt noch nicht.');
+    await shot('UJ-19.E31', 'SurveyAnswer', nora);
+    await expect(holz.getByTestId('survey.comment')).toHaveValue('ä'.repeat(501));
+    await expect(rate(nora, 'Theater', 4)).toHaveAttribute('aria-pressed', 'true');
+    await expect(nora.getByTestId('survey.surroundings.text')).toHaveValue('Kalt');
+    await page.goto('/surveys');
+    await expect(page.getByTestId('survey.item.count')).toHaveText('0 von 52 haben geantwortet');
+    await holz.getByTestId('survey.comment').fill('ä'.repeat(500));
+    await expect(holz).not.toContainText('Höchstens 500 Zeichen.');
+    await nora.getByTestId('survey.send').click();
+    await expect(nora.getByTestId('survey.sent')).toBeVisible();
+    await expect(page.getByTestId('survey.item.count')).toHaveText('1 von 52 haben geantwortet');
   });
 });

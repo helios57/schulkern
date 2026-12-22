@@ -356,7 +356,7 @@ const ActionScheduleRequest Action = "schedules.request"
 const ActionScheduleDecide Action = "schedules.decide"
 
 // ActionSurveys is planning, opening, moving and reminding the anonymous surveys of an epoch, their questions and the files of their
-// results (SurveyService, slice 2H.1): the PROFILES §3 row "Surveys: open, remind, set the questions, read how many have answered", the
+// results (SurveyService, slice 2H.1): the PROFILES §3 row "Surveys: open, remind, set the questions, read who has not answered", the
 // school admin alone.
 const ActionSurveys Action = "epochs.surveys"
 

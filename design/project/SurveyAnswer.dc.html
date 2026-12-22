@@ -43,7 +43,7 @@ a{color:inherit}
     <sc-if value="{{isForm}}" hint-placeholder-val="{{ true }}">
       <div style="max-width: 720px; display: flex; flex-direction: column; gap: 14px">
         <div><div class="sk-over">{{over}}</div><h1 class="sk-h1">{{title}}</h1></div>
-        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg><span>Deine Antworten sind anonym und können nach dem Senden nicht geändert werden. Bei wenigen Antworten können Bewertung und Kommentar erkennbar sein. Die Schule sieht nur, wie viele geantwortet haben.</span></div>
+        <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg><div style="display: flex; flex-direction: column; gap: 4px"><p style="margin: 0">Deine Antworten sind anonym und können nach dem Senden nicht geändert werden. Bei wenigen Antworten können Bewertung und Kommentar erkennbar sein.</p><p style="margin: 0">{{reads}}</p><p style="margin: 0">Ein Kommentar kann dich durch seinen Inhalt verraten.</p><p style="margin: 0">{{sees}}</p></div></div>
         <div><h2 class="sk-h3" style="margin: 0">{{question}}</h2><p class="sk-sm sk-num" style="margin: 0">{{scale}}</p><p class="sk-xs sk-muted" style="margin: 0">{{openHint}}</p></div>
         <sc-if value="{{few}}" hint-placeholder-val="{{ false }}"><p class="sk-xs" style="margin: 0; display: flex; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span>Nur 3 Personen werden zu deinem Coach befragt: Eine Antwort kann erkennbar sein.</span></p></sc-if>
         <sc-for list="{{items}}" as="o" hint-placeholder-count="4">
@@ -70,8 +70,7 @@ a{color:inherit}
     <sc-if value="{{isSent}}" hint-placeholder-val="{{ false }}">
       <div><div class="sk-over">{{over}}</div><h1 class="sk-h1">{{title}}</h1></div>
       <section class="sk-card" style="display: flex; flex-direction: column; gap: 10px">
-        <p class="sk-save-ok" role="status" style="margin: 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Abgeschickt. Danke für deine Antworten.</p>
-        <p class="sk-sm sk-muted" style="margin: 0">Die Schule sieht nur, wie viele geantwortet haben.</p>
+        <p class="sk-save-ok" role="status" style="margin: 0"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{done}}</p>
         <button type="button" class="sk-btn" style="align-self: flex-start" onClick="{{toList}}">Zu den Befragungen</button>
       </section>
     </sc-if>
@@ -79,7 +78,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"befragung":{"editor":"enum","default":"Angebote","options":["Angebote","Coaching"],"section":"Board state"},"zustand":{"editor":"enum","default":"ausfüllen","options":["ausfüllen","Liste","abgeschickt","schon geantwortet","Kommentar zu lang","Angabe fehlt"],"section":"Board state"},"person":{"editor":"enum","default":"Nora","options":["Nora","Sandra für Mael"],"section":"Board state"},"$preview":{"width":1280,"height":1720}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"frame":{"editor":null,"default":"desktop"},"befragung":{"editor":"enum","default":"Angebote","options":["Angebote","Coaching"],"section":"Board state"},"zustand":{"editor":"enum","default":"ausfüllen","options":["ausfüllen","Liste","abgeschickt","schon abgeschickt","schon geantwortet","keine Antwort","Kommentar zu lang","Angabe fehlt"],"section":"Board state"},"person":{"editor":"enum","default":"Nora","options":["Nora","Sandra für Mael"],"section":"Board state"},"namen":{"editor":"enum","default":"zeigen","options":["zeigen","nur Anzahl"],"section":"Board state"},"$preview":{"width":1280,"height":1840}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -92,13 +91,13 @@ class Component extends DCLogic {
       hue: this.props.hue ?? 220,
       scheme: mode === 'dark' ? 'dark' : 'light',
       contrast: mode === 'high contrast' ? 'high' : 'normal',
-      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1720px'
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1840px'
     };
     const st = this.state;
     const state = this.props.zustand ?? 'ausfüllen';
     const coach = (this.props.befragung ?? 'Angebote') === 'Coaching';
     const child = (this.props.person ?? 'Nora') === 'Sandra für Mael';
-    const view = st.view ?? { 'Liste': 'list', 'abgeschickt': 'sent' }[state] ?? 'form';
+    const view = st.view ?? { 'Liste': 'list', 'abgeschickt': 'sent', 'schon abgeschickt': 'sent' }[state] ?? 'form';
     const long = state === 'Kommentar zu lang';
     const stars = (value, pick, title) => [1, 2, 3, 4, 5].map((n) => ({ n, on: value === n, label: n + ' von 5', pick: () => pick(value === n ? 0 : n) }));
     const offering = (id, title, sub, small) => ({
@@ -112,7 +111,7 @@ class Component extends DCLogic {
           missing: state === 'Angabe fehlt' && n === 4, stars: stars(state === 'Angabe fehlt' && n === 4 ? 0 : st.coach[n], (v) => this.setState({ coach: st.coach.map((x, m) => (m === n ? v : x)) })) }))
       : [offering('holz', 'Holzwerkstatt II', 'Lukas Meier'), offering('theater', 'Theater', 'Daniel Ryser', 'Nur du kannst dieses Angebot bewerten: Eine Antwort ist sicher erkennbar.'),
          offering('geo', 'Geografie: Alpen · G1', 'Petra Lang'), offering('chor', 'Chor', 'Miriam Hofer', 'Nur 4 Personen können dieses Angebot bewerten: Eine Antwort kann erkennbar sein.')];
-    const problem = { 'schon geantwortet': 'Für diese Person wurde schon geantwortet, vielleicht auf einem anderen Gerät oder vom anderen Elternteil.', 'Angabe fehlt': 'Nicht gesendet: Eine Angabe stimmt noch nicht.', 'Kommentar zu lang': 'Nicht gesendet: Eine Angabe stimmt noch nicht.' }[state] ?? '';
+    const problem = { 'schon geantwortet': 'Für diese Person wurde schon geantwortet, zum Beispiel vom anderen Elternteil oder auf einem anderen Gerät. Deine Eingaben hier zählen nicht.', 'keine Antwort': 'Keine Antwort vom Server: Vielleicht sind deine Antworten schon angekommen. Bitte nochmals senden; sie zählen nur einmal.', 'Angabe fehlt': 'Nicht gesendet: Eine Angabe stimmt noch nicht.', 'Kommentar zu lang': 'Nicht gesendet: Eine Angabe stimmt noch nicht.' }[state] ?? '';
     return {
       ...base,
       who: child ? 'Sandra Wyss' : 'Nora Keller', initials: child ? 'SW' : 'NK', forChild: child ? 'für Mael' : '',
@@ -123,6 +122,9 @@ class Component extends DCLogic {
       scale: coach ? '1 = stimmt gar nicht · 5 = stimmt genau' : '1 = gar nicht · 5 = sehr gut',
       openHint: coach ? 'Bitte jede Aussage bewerten.' : 'Du kannst Angebote offen lassen. Nochmals tippen nimmt eine Bewertung zurück.',
       few: coach && child, items,
+      reads: coach ? 'Nach dem letzten Tag lesen dein Coach und die Schulleitung die Bewertungen und Kommentare, ohne Namen.' : 'Nach dem letzten Tag lesen die Lehrpersonen eines Angebots seine Bewertungen und Kommentare, ohne Namen. Die Schulleitung liest alle, auch die Kommentare zur Umgebung.',
+      sees: (this.props.namen ?? 'zeigen') === 'zeigen' ? 'Bis dann sieht die Schulleitung, wer noch nicht geantwortet hat, aber nie, wer was geantwortet hat.' : 'Die Schulleitung sieht, wie viele geantwortet haben, aber nicht, wer.',
+      done: state === 'schon abgeschickt' ? (child ? 'Für Mael wurde schon geantwortet.' : 'Deine Antworten sind gespeichert.') : 'Abgeschickt: Deine Antworten sind gespeichert. Danke!',
       last: coach ? 'Kommentar (freiwillig)' : 'Was möchtest du zur Umgebung sagen (Räume, Organisation)?', lastText: coach ? 'Gute Gespräche.' : 'Die Zimmer sind im Winter zu kalt.',
       count: coach ? (state === 'Angabe fehlt' ? '4 von 5 bewertet' : '5 von 5 bewertet') : Object.values(st.r).filter(Boolean).length + ' von 13 bewertet',
       hasProblem: !!problem, problem,

@@ -12,22 +12,40 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { GrpcError } from 'nggorpc';
-import { GetSurveyFormResponse, SurveyFormOffering, SurveyKind } from '../../../../gen/schulkern/epochs/v1/surveys';
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import {
+  AnswerSurveyRequest,
+  GetSurveyFormResponse,
+  SurveyFormOffering,
+  SurveyKind,
+} from '../../../../gen/schulkern/epochs/v1/surveys';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { numericDate, value } from '../../../core/people/labels';
 import { SaveNote } from '../../../core/settings/save-note';
 import { Button } from '../../../ui/button';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
-import { Draft, EMPTY, KIND_KEY, answersOf, commentError, textIn } from './surveys';
+import { Draft, EMPTY, KIND_KEY, MAX_COMMENT, answersOf, commentError, length, textIn } from './surveys';
 import { SurveysApi } from './surveys.api';
+
+/** The answers of the server that settle a send: nothing was stored. After any other failure nobody knows whether it arrived. */
+const SETTLED: readonly number[] = [
+  GrpcStatus.ALREADY_EXISTS,
+  GrpcStatus.FAILED_PRECONDITION,
+  GrpcStatus.INVALID_ARGUMENT,
+  GrpcStatus.PERMISSION_DENIED,
+  GrpcStatus.NOT_FOUND,
+];
+const settled = (error: unknown) => error instanceof GrpcError && SETTLED.includes(error.code);
 
 /** What the server says when an answer cannot be taken, and what the page says then. */
 const REFUSED: Readonly<Record<string, I18nKey>> = {
   answered: 'survey.answer.e.answered',
   closed: 'survey.answer.e.closed',
   not_open: 'survey.answer.e.closed',
+  student: 'survey.answer.e.student',
+  comment: 'survey.answer.e.entry',
+  rating: 'survey.answer.e.entry',
   not_asked: 'survey.answer.e.notasked',
 };
 
@@ -72,6 +90,10 @@ export class SurveyAnswerPage {
   protected readonly coachComment = signal('');
   /** The command of the last send: the same answers again are the same command, also when its answer was lost on the way. */
   private command = { key: '', answers: '' };
+  /** A send whose answer never came: it may be stored. The same command again says so without storing anything twice. */
+  private lost: { request: AnswerSurveyRequest; answers: string } | undefined;
+  /** What the page says once there is an answer: hers just now, her first one, or that one was there already. */
+  protected readonly done = signal<'sent' | 'first' | 'given'>('sent');
 
   protected readonly title = computed(() => {
     const kind = this.form()?.survey?.kind;
@@ -99,6 +121,18 @@ export class SurveyAnswerPage {
       }),
     };
   });
+  /** What the form promises, line by line: who reads what and when, and what the school learns besides (UJ-19.S15). */
+  protected readonly promises = computed<readonly I18nKey[]>(() => [
+    this.coach() ? 'survey.answer.reads.coach' : 'survey.answer.reads.offering',
+    'survey.answer.content',
+    this.form()?.schoolSeesWho ? 'survey.answer.who' : 'survey.answer.count.only',
+  ]);
+  protected readonly doneText = computed(() => {
+    const name = this.form()?.survey?.studentName ?? '';
+    if (this.done() === 'given')
+      return name ? this.i18n.t('survey.answer.given.child', { name }) : this.i18n.t('survey.answer.given.own');
+    return this.i18n.t(this.done() === 'first' ? 'survey.answer.sent.first' : 'survey.answer.sent');
+  });
   protected readonly count = computed(() => {
     if (this.coach())
       return this.i18n.t('survey.answer.count', {
@@ -113,8 +147,12 @@ export class SurveyAnswerPage {
   });
   protected readonly wrongEntry = computed(() =>
     this.coach()
-      ? this.agreed().some((r) => r === 0)
-      : (this.form()?.offerings.some((o) => commentError(this.draft(o.offeringId))) ?? false),
+      ? this.agreed().some((r) => r === 0) || length(this.coachComment()) > MAX_COMMENT
+      : length(this.surroundings()) > MAX_COMMENT ||
+        (this.form()?.offerings ?? []).some(({ offeringId }) => {
+          const d = this.draft(offeringId);
+          return commentError(d) !== undefined || length(d.comment) > MAX_COMMENT;
+        }),
   );
   /** What stands at the button when nothing was sent. */
   protected readonly note = computed(() => {
@@ -144,26 +182,93 @@ export class SurveyAnswerPage {
     this.drafts.set(new Map());
     this.surroundings.set('');
     this.coachComment.set('');
+    this.lost = undefined;
     try {
       const form = await this.api.form(this.survey(), this.student());
       this.agreed.set((form.questions?.statements ?? []).map(() => 0));
-      if (form.survey?.answered) this.sent.set(true);
+      if (form.survey?.answered) {
+        this.done.set('given');
+        this.sent.set(true);
+      }
       this.form.set(form);
     } catch (error) {
       console.warn('the form of the survey did not load', error);
-      this.refused.set(this.why(error) || 'survey.answer.e.load');
+      const why = this.why(error);
+      this.refused.set(why === 'survey.answer.e.closed' ? 'survey.answer.e.over' : why || 'survey.answer.e.load');
     }
   }
 
   private async recheck(): Promise<void> {
     if (!this.form() || this.sent() || this.sending()) return;
+    let why: I18nKey | '' = '';
     try {
       const form = await this.api.form(this.survey(), this.student());
-      if (form.survey?.answered && !this.sending() && !this.sent()) this.problem.set('survey.answer.e.answered');
+      if (form.survey?.answered) why = 'survey.answer.e.answered';
     } catch (error) {
-      const why = this.why(error);
-      if (why && !this.sent()) this.problem.set(why);
+      why = this.why(error);
     }
+    if (why && !this.sending() && !this.sent()) await this.refuse(why);
+  }
+
+  /**
+   * Says why nothing can be sent. If an earlier send got no answer, that command asks first whether it had arrived: where the student has an
+   * answer or the survey is over it can store nothing new, so the page never says "somebody else" about her own answers.
+   */
+  private async refuse(why: I18nKey): Promise<void> {
+    if (this.lost && (why === 'survey.answer.e.answered' || why === 'survey.answer.e.closed')) {
+      const { request, answers } = this.lost;
+      try {
+        await this.api.answer(request);
+        this.finish(answers === this.answers() ? 'sent' : 'first');
+        return;
+      } catch (error) {
+        if (!settled(error)) {
+          this.problem.set('survey.answer.e.lost');
+          return;
+        }
+        this.lost = undefined;
+      }
+    }
+    this.problem.set(why);
+  }
+
+  /** The answers are stored: nothing of them stays on the page. */
+  private finish(done: 'sent' | 'first'): void {
+    this.done.set(done);
+    this.sent.set(true);
+    this.lost = undefined;
+    this.drafts.set(new Map());
+    this.surroundings.set('');
+    this.agreed.set([]);
+    this.coachComment.set('');
+    this.command = { key: '', answers: '' };
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('[data-e2e="survey.sent"]')?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  /** What the form would send now. */
+  private answering(): Omit<AnswerSurveyRequest, 'idempotencyKey' | 'surveyId' | 'studentId'> {
+    const form = this.form();
+    if (this.coach())
+      return {
+        offerings: [],
+        surroundings: '',
+        coachUserId: form?.coachUserId ?? '',
+        statementRatings: [...this.agreed()],
+        comment: this.coachComment().trim(),
+      };
+    return {
+      offerings: answersOf(form?.offerings ?? [], this.drafts()),
+      surroundings: this.surroundings().trim(),
+      coachUserId: '',
+      statementRatings: [],
+      comment: '',
+    };
+  }
+
+  private answers(): string {
+    return JSON.stringify(this.answering());
   }
 
   private why(error: unknown): I18nKey | '' {
@@ -189,8 +294,16 @@ export class SurveyAnswerPage {
   }
 
   protected error(offeringId: string): string | undefined {
-    const e = this.tried() ? commentError(this.draft(offeringId)) : undefined;
-    return e && this.i18n.t('survey.answer.comment.rate');
+    const d = this.draft(offeringId);
+    return (
+      this.tooLong(d.comment) ??
+      (this.tried() && commentError(d) ? this.i18n.t('survey.answer.comment.rate') : undefined)
+    );
+  }
+
+  /** "Höchstens 500 Zeichen.", as soon as a text is longer (UJ-19.E31). */
+  protected tooLong(text: string): string | undefined {
+    return length(text) > MAX_COMMENT ? this.i18n.t('survey.answer.e.long', { n: MAX_COMMENT }) : undefined;
   }
 
   /** Rates a statement; the same rating again takes it back. */
@@ -218,41 +331,35 @@ export class SurveyAnswerPage {
     this.tried.set(true);
     this.problem.set('');
     if (this.wrongEntry()) return;
-    const offerings = answersOf(form.offerings, this.drafts());
-    const surroundings = this.surroundings().trim();
-    if (!this.coach() && offerings.length === 0 && !surroundings) {
+    const what = this.answering();
+    if (!this.coach() && what.offerings.length === 0 && !what.surroundings) {
       this.problem.set('survey.answer.e.empty');
       return;
     }
-    const coach = this.coach()
-      ? { coachUserId: form.coachUserId, statementRatings: [...this.agreed()], comment: this.coachComment().trim() }
-      : { coachUserId: '', statementRatings: [], comment: '' };
-    const answers = JSON.stringify([offerings, surroundings, coach]);
+    const answers = JSON.stringify(what);
     if (this.command.answers !== answers) this.command = { key: crypto.randomUUID(), answers };
+    const request = {
+      idempotencyKey: this.command.key,
+      surveyId: this.survey(),
+      studentId: this.student(),
+      ...what,
+    };
     this.sending.set(true);
     try {
-      await this.api.answer({
-        idempotencyKey: this.command.key,
-        surveyId: this.survey(),
-        studentId: this.student(),
-        offerings,
-        surroundings,
-        ...coach,
-      });
-      this.sent.set(true);
-      this.drafts.set(new Map());
-      this.surroundings.set('');
-      this.agreed.set([]);
-      this.coachComment.set('');
-      this.command = { key: '', answers: '' };
-      afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('[data-e2e="survey.sent"]')?.focus(), {
-        injector: this.injector,
-      });
+      await this.api.answer(request);
+      this.finish('sent');
     } catch (error) {
       console.warn('the answer was not sent', error instanceof GrpcError ? error.code : 'offline');
-      if (error instanceof GrpcError && error.message === 'offering') await this.again('survey.answer.e.offering');
-      else if (error instanceof GrpcError && error.message === 'coach') await this.again('survey.answer.e.coach');
-      else this.problem.set(this.why(error) || 'survey.answer.e.send');
+      if (!settled(error)) {
+        this.lost ??= { request, answers };
+        this.problem.set('survey.answer.e.lost');
+      } else if (error instanceof GrpcError && error.message === 'offering') {
+        await this.again('survey.answer.e.offering');
+      } else if (error instanceof GrpcError && error.message === 'coach') {
+        await this.again('survey.answer.e.coach');
+      } else {
+        await this.refuse(this.why(error) || 'survey.answer.e.send');
+      }
     } finally {
       this.sending.set(false);
     }

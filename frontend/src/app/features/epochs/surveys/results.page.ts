@@ -1,4 +1,4 @@
-import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -17,6 +17,7 @@ import { SessionStore } from '../../../core/rpc/session.store';
 import { Button } from '../../../ui/button';
 import { Icon } from '../../../ui/icon';
 import { saveFile } from '../exports/save-file';
+import { SurveyComments } from './comments';
 import { SurveyScoreView } from './score';
 import { KIND_KEY, textIn } from './surveys';
 import { SurveysApi } from './surveys.api';
@@ -27,7 +28,7 @@ import { SurveysApi } from './surveys.api';
  */
 @Component({
   selector: 'sk-survey-results-page',
-  imports: [Button, Icon, NgTemplateOutlet, RouterLink, SurveyScoreView],
+  imports: [Button, Icon, RouterLink, SurveyComments, SurveyScoreView],
   templateUrl: './results.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -87,7 +88,7 @@ export class SurveyResultsPage {
   }
 
   private async load(): Promise<void> {
-    // A closed survey never changes: a second read would only shuffle the comments under the reader.
+    // A closed survey never changes: a second read would only close the comments under the reader.
     if (!this.id() || this.data()?.survey?.surveyId === this.id()) return;
     try {
       this.data.set(await this.api.results(this.id()));

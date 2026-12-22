@@ -143,6 +143,18 @@
           </select>
         </sk-field>
       </div>
+      <div>
+        <label class="sk-check">
+          <input
+            type="checkbox"
+            [checked]="draft().showMissing"
+            (change)="change({ showMissing: checked($event) })"
+            data-e2e="survey.settings.showMissing"
+          />
+          <span>{{ i18n.t('survey.set.missing.show') }}</span>
+        </label>
+        <p class="sk-help sk-m0">{{ i18n.t('survey.set.missing.help') }}</p>
+      </div>
       <button
         skButton
         variant="ghost"
@@ -182,6 +194,10 @@
       <dd data-e2e="survey.settings.shown.weeks">{{ weeksText(s.weeks) }}</dd>
       <dt>{{ i18n.t('survey.set.reminder') }}</dt>
       <dd data-e2e="survey.settings.shown.reminder">{{ reminderText(s.reminderDays) }}</dd>
+      <dt>{{ i18n.t('survey.set.missing.show') }}</dt>
+      <dd data-e2e="survey.settings.shown.showMissing">
+        {{ i18n.t(s.showMissing ? 'survey.set.missing.on' : 'survey.set.missing.off') }}
+      </dd>
     </dl>
   }
   <sk-save-note

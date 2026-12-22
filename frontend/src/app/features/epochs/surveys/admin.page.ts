@@ -2,7 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { LocalDate } from '../../../../gen/schulkern/common/v1/types';
-import { ListSurveysResponse, Survey, SurveyKind, SurveyState } from '../../../../gen/schulkern/epochs/v1/surveys';
+import {
+  ListSurveysResponse,
+  Survey,
+  SurveyKind,
+  SurveyMissing,
+  SurveyState,
+} from '../../../../gen/schulkern/epochs/v1/surveys';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
 import { numericDate, parseDate, value } from '../../../core/people/labels';
 import { SessionStore } from '../../../core/rpc/session.store';
@@ -44,6 +50,7 @@ const REFUSED: Readonly<Record<string, I18nKey>> = {
   reminded_today: 'survey.admin.remind.today',
   nobody: 'survey.admin.remind.nobody',
   not_open: 'survey.e.closed',
+  opened: 'survey.admin.days.opened',
 };
 
 /**
@@ -105,6 +112,11 @@ export class SurveyAdminPage {
   protected readonly editing = signal<Survey | undefined>(undefined);
   protected readonly edited = signal<Days>({ opens: '', closes: '' });
 
+  /** The survey whose missing students are shown, and their names. */
+  protected readonly missingOf = signal('');
+  protected readonly missing = signal<readonly SurveyMissing[]>([]);
+  protected readonly missingFailed = signal(false);
+
   protected readonly note = signal<Note>(NOTHING);
   protected readonly errors = signal<{ at: string; opens?: string; closes?: string }>({ at: '' });
   protected readonly busy = signal(false);
@@ -120,10 +132,41 @@ export class SurveyAdminPage {
     try {
       this.data.set(await this.api.list());
       this.failed.set(false);
+      if (this.missingOf()) await this.loadMissing();
     } catch (error) {
       console.warn('the surveys did not load', error);
       this.failed.set(true);
     }
+  }
+
+  /** *Wer fehlt noch?*: opens the names, or closes them again. */
+  protected async showMissing(s: Survey): Promise<void> {
+    this.missing.set([]);
+    this.missingFailed.set(false);
+    this.missingOf.update((id) => (id === s.id ? '' : s.id));
+    if (this.missingOf()) await this.loadMissing();
+  }
+
+  private async loadMissing(): Promise<void> {
+    const id = this.missingOf();
+    // Once the survey has closed nobody sees the names any more.
+    if (!this.surveys().some((s) => s.id === id && this.namesShown(s))) {
+      this.missingOf.set('');
+      this.missing.set([]);
+      return;
+    }
+    try {
+      const students = await this.api.missing(id);
+      if (this.missingOf() === id) this.missing.set(students);
+      this.missingFailed.set(false);
+    } catch (error) {
+      console.warn('the names did not load', error instanceof GrpcError ? error.message : 'offline');
+      this.missingFailed.set(true);
+    }
+  }
+
+  protected namesShown(s: Survey): boolean {
+    return s.showsMissing && s.state === SurveyState.SURVEY_STATE_OPEN && s.answered < s.asked;
   }
 
   protected name(s: Survey): string {
@@ -237,6 +280,30 @@ export class SurveyAdminPage {
     const s = this.surveys().find((x) => x.id === id);
     if (s && s.state !== SurveyState.SURVEY_STATE_CLOSED) this.change(s);
     else this.editing.set(undefined);
+  }
+
+  /** *Zurückziehen* of a survey that has not opened: nobody was told of it. */
+  protected async withdraw(s: Survey): Promise<void> {
+    this.clear();
+    if (this.busy()) return;
+    this.busy.set(true);
+    try {
+      await this.api.withdraw(crypto.randomUUID(), s.id, s.rowVersion);
+      this.editing.set(undefined);
+      await this.load();
+      this.note.set({ at: NEW, ok: this.i18n.t('survey.admin.withdrawn'), bad: '' });
+    } catch (error) {
+      console.warn('the survey was not withdrawn', error);
+      const message = error instanceof GrpcError ? error.message : '';
+      await this.load();
+      this.note.set({
+        at: s.id,
+        ok: '',
+        bad: this.i18n.t(message === 'opened' ? 'survey.admin.withdraw.opened' : (REFUSED[message] ?? 'survey.e.save')),
+      });
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected async remind(s: Survey): Promise<void> {

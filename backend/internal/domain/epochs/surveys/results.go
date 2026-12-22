@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -68,6 +69,13 @@ func (s *Service) results(ctx context.Context, p session.Principal, req *epochsv
 	if !v.closed {
 		return nil, failed("not_closed")
 	}
+	// A survey has results about offerings or about coaches, never both.
+	if v.kind == kindCoach && req.GetOfferingId() != "" {
+		return nil, status.Error(codes.NotFound, "offering")
+	}
+	if v.kind != kindCoach && req.GetCoachUserId() != "" {
+		return nil, status.Error(codes.NotFound, "coach")
+	}
 	admin := p.Roles.Has(authz.RoleSchoolAdmin)
 	out := &epochsv1.GetSurveyResultsResponse{Survey: entryOf(v), Questions: v.form.GetQuestions()}
 	if v.kind == kindCoach {
@@ -91,11 +99,7 @@ func (s *Service) results(ctx context.Context, p session.Principal, req *epochsv
 	if req.GetOfferingId() != "" {
 		return out, nil
 	}
-	rows, err := s.pool.Query(ctx, `SELECT comment FROM survey_answers WHERE survey_id = $1::uuid AND subject_kind = 'ENVIRONMENT' ORDER BY random()`, v.id)
-	if err != nil {
-		return nil, err
-	}
-	if out.Surroundings, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+	if err := s.pool.QueryRow(ctx, `SELECT count(*)::integer FROM survey_answers WHERE survey_id = $1::uuid AND subject_kind = 'ENVIRONMENT'`, v.id).Scan(&out.Surroundings); err != nil {
 		return nil, err
 	}
 	set, err := settingsOf(ctx, s.pool, v)
@@ -114,7 +118,8 @@ func offeringResults(ctx context.Context, db catalog.DB, v survey, user string, 
 		SELECT o.offering_id::text, `+titleSQL+`, `+teachersSQL+`,
 		       EXISTS (SELECT 1 FROM module_offering_teachers t WHERE t.offering_id = o.offering_id AND t.user_id = $2::uuid),
 		       ARRAY(SELECT count(a.answer_id)::integer FROM generate_series(1, 5) r LEFT JOIN survey_answers a
-		             ON a.survey_id = $1::uuid AND a.offering_id = o.offering_id AND a.ratings[1] = r GROUP BY r ORDER BY r)
+		             ON a.survey_id = $1::uuid AND a.offering_id = o.offering_id AND a.ratings[1] = r GROUP BY r ORDER BY r),
+		       (SELECT count(*)::integer FROM survey_answers a WHERE a.survey_id = $1::uuid AND a.offering_id = o.offering_id AND a.comment <> '')
 		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
 		WHERE o.epoch_id = $3::uuid AND ($4 = '' OR o.offering_id::text = $4)
 		  AND (EXISTS (SELECT 1 FROM survey_answers a WHERE a.survey_id = $1::uuid AND a.offering_id = o.offering_id)
@@ -124,16 +129,15 @@ func offeringResults(ctx context.Context, db catalog.DB, v survey, user string, 
 		return nil, err
 	}
 	var out []*epochsv1.OfferingResult
-	byID := map[string]*epochsv1.OfferingResult{}
 	x, own, counts, found := &epochsv1.OfferingResult{}, false, []int32{}, 0
-	if _, err := pgx.ForEachRow(rows, []any{&x.OfferingId, &x.Title, &x.TeacherNames, &own, &counts}, func() error {
+	if _, err := pgx.ForEachRow(rows, []any{&x.OfferingId, &x.Title, &x.TeacherNames, &own, &counts, &x.Comments}, func() error {
 		found++
 		score := scoreOf(counts)
 		if !admin && (!own || score.Answers == 0 && only == "") {
 			return nil
 		}
-		r := &epochsv1.OfferingResult{OfferingId: x.OfferingId, Title: x.Title, TeacherNames: append([]string(nil), x.TeacherNames...), Score: score}
-		out, byID[r.OfferingId] = append(out, r), r
+		r := &epochsv1.OfferingResult{OfferingId: x.OfferingId, Title: x.Title, TeacherNames: append([]string(nil), x.TeacherNames...), Score: score, Comments: x.Comments}
+		out = append(out, r)
 		return nil
 	}); err != nil {
 		return nil, err
@@ -144,18 +148,7 @@ func offeringResults(ctx context.Context, db catalog.DB, v survey, user string, 
 		}
 		return nil, status.Error(codes.NotFound, "offering")
 	}
-	rows, err = db.Query(ctx, `SELECT offering_id::text, comment FROM survey_answers WHERE survey_id = $1::uuid AND offering_id IS NOT NULL AND comment <> '' ORDER BY random()`, v.id)
-	if err != nil {
-		return nil, err
-	}
-	var id, text string
-	_, err = pgx.ForEachRow(rows, []any{&id, &text}, func() error {
-		if r := byID[id]; r != nil {
-			r.Comments = append(r.Comments, text)
-		}
-		return nil
-	})
-	return out, err
+	return out, nil
 }
 
 // scoreOf sums the counts of the ratings 1 to 5; the average is rounded to a hundredth.
@@ -172,33 +165,113 @@ func scoreOf(counts []int32) *epochsv1.SurveyScore {
 	return out
 }
 
-// maxFile is the largest file one answer carries (the transport's payload limit is 256 KiB).
-var maxFile = 240 << 10
+// commentsPage is the most comments of one page: a hundred of 500 characters stay below the largest payload (256 KiB).
+const commentsPage = 100
 
-// ExportSurveyResults writes the results as a file. See the contract in surveys.proto.
-func (s *Service) ExportSurveyResults(ctx context.Context, req *epochsv1.ExportSurveyResultsRequest) (*epochsv1.ExportSurveyResultsResponse, error) {
-	p, err := caller(ctx, authz.ActionSurveys)
+// ListSurveyComments reads one page of comments. See the contract in surveys.proto.
+func (s *Service) ListSurveyComments(ctx context.Context, req *epochsv1.ListSurveyCommentsRequest) (*epochsv1.ListSurveyCommentsResponse, error) {
+	p, err := caller(ctx, authz.ActionSurveyResults)
 	if err != nil {
 		return nil, err
 	}
-	pdf := req.GetFormat() == epochsv1.SurveyFileFormat_SURVEY_FILE_FORMAT_PDF
-	if !pdf && req.GetFormat() != epochsv1.SurveyFileFormat_SURVEY_FILE_FORMAT_CSV {
-		return nil, invalid("format")
+	switch {
+	case req.GetOfferingId() != "" && !isUUID(req.GetOfferingId()):
+		return nil, invalid("offering_id")
+	case req.GetCoachUserId() != "" && (!isUUID(req.GetCoachUserId()) || req.GetOfferingId() != ""):
+		return nil, invalid("coach_user_id")
+	case req.GetOffset() < 0:
+		return nil, invalid("offset")
 	}
-	out, err := s.export(ctx, p, req.GetSurveyId(), pdf)
+	out, err := s.comments(ctx, p, req)
 	if err != nil {
-		return nil, s.done("exporting the results", err)
+		return nil, s.done("reading the comments", err)
 	}
 	return out, nil
 }
 
-func (s *Service) export(ctx context.Context, p session.Principal, id string, pdf bool) (*epochsv1.ExportSurveyResultsResponse, error) {
+func (s *Service) comments(ctx context.Context, p session.Principal, req *epochsv1.ListSurveyCommentsRequest) (*epochsv1.ListSurveyCommentsResponse, error) {
+	about := req.GetOfferingId() + req.GetCoachUserId()
+	if about == "" && !p.Roles.Has(authz.RoleSchoolAdmin) {
+		return nil, status.Error(codes.PermissionDenied, "surroundings")
+	}
+	// Who may read the result may read its comments.
+	_, err := s.results(ctx, p, &epochsv1.GetSurveyResultsRequest{SurveyId: req.GetSurveyId(), OfferingId: req.GetOfferingId(), CoachUserId: req.GetCoachUserId()})
+	if err != nil {
+		return nil, err
+	}
+	list, err := commentsAbout(ctx, s.pool, req.GetSurveyId(), about, req.GetShuffle())
+	if err != nil {
+		return nil, err
+	}
+	out := &epochsv1.ListSurveyCommentsResponse{Total: int32(len(list))}
+	from := min(int(req.GetOffset()), len(list))
+	out.Comments = list[from:min(from+commentsPage, len(list))]
+	return out, nil
+}
+
+// commentsAbout are the comments about an offering or a coach, or for "" those on the surroundings. Their order follows from the random key of the
+// answer and the number, never from when or with what they came.
+func commentsAbout(ctx context.Context, db catalog.DB, survey, about string, shuffle int64) ([]string, error) {
+	rows, err := db.Query(ctx, `
+		SELECT comment FROM survey_answers WHERE survey_id = $1::uuid AND comment <> '' AND coalesce(offering_id::text, coach_user_id::text, '') = $2
+		ORDER BY hashtextextended(answer_id::text, $3), answer_id`, survey, about, shuffle)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+// piece is how much of a file one message carries.
+const piece = 128 << 10
+
+// ExportSurveyResults sends the results as a file. See the contract in surveys.proto.
+func (s *Service) ExportSurveyResults(req *epochsv1.ExportSurveyResultsRequest, stream grpc.ServerStreamingServer[epochsv1.ExportSurveyResultsResponse]) error {
+	ctx := stream.Context()
+	p, err := caller(ctx, authz.ActionSurveys)
+	if err != nil {
+		return err
+	}
+	asPDF := req.GetFormat() == epochsv1.SurveyFileFormat_SURVEY_FILE_FORMAT_PDF
+	if !asPDF && req.GetFormat() != epochsv1.SurveyFileFormat_SURVEY_FILE_FORMAT_CSV {
+		return invalid("format")
+	}
+	file, err := s.export(ctx, p, req.GetSurveyId(), asPDF)
+	if err != nil {
+		return s.done("exporting the results", err)
+	}
+	data := file.Data
+	for {
+		n := min(piece, len(data))
+		if err := stream.Send(&epochsv1.ExportSurveyResultsResponse{File: &epochsv1.ExportFile{FileName: file.FileName, ContentType: file.ContentType, Rows: file.Rows, Data: data[:n]}}); err != nil {
+			return err
+		}
+		if data = data[n:]; len(data) == 0 {
+			return nil
+		}
+	}
+}
+
+func (s *Service) export(ctx context.Context, p session.Principal, id string, asPDF bool) (*epochsv1.ExportFile, error) {
 	r, err := s.results(ctx, p, &epochsv1.GetSurveyResultsRequest{SurveyId: id})
 	if err != nil {
 		return nil, err
 	}
+	comments := map[string][]string{}
+	abouts := []string{""}
+	for _, o := range r.Offerings {
+		abouts = append(abouts, o.OfferingId)
+	}
+	for _, c := range r.Coaches {
+		abouts = append(abouts, c.CoachUserId)
+	}
+	for _, about := range abouts {
+		// A file has an order of its own each time.
+		if comments[about], err = commentsAbout(ctx, s.pool, id, about, catalog.RandomSeed()); err != nil {
+			return nil, err
+		}
+	}
 	file := &epochsv1.ExportFile{FileName: fmt.Sprintf("%s-epoche-%d", fileNames[r.Survey.Kind], r.Survey.EpochNumber)}
-	if pdf {
+	if asPDF {
 		v, err := find(ctx, s.pool, id, false)
 		if err != nil {
 			return nil, err
@@ -208,37 +281,31 @@ func (s *Service) export(ctx context.Context, p session.Principal, id string, pd
 			return nil, err
 		}
 		file.FileName, file.ContentType, file.Rows = file.FileName+".pdf", "application/pdf", int32(len(r.Offerings)+len(r.Coaches))
-		file.Data = printouts.SurveyResults(c, r, v.opens, v.closes)
-	} else {
-		header, lines := csvOf(r)
-		data, err := adapters.WriteCSV(header, lines)
-		if err != nil {
-			return nil, err
-		}
-		file.FileName, file.ContentType, file.Data, file.Rows = file.FileName+".csv", "text/csv; charset=utf-8", data, int32(len(lines))
+		file.Data = printouts.SurveyResults(c, r, comments, v.opens, v.closes)
+		return file, nil
 	}
-	if len(file.Data) > maxFile {
-		return nil, failed("too_large")
-	}
-	return &epochsv1.ExportSurveyResultsResponse{File: file}, nil
+	header, lines := csvOf(r, comments)
+	data, err := adapters.WriteCSV(header, lines)
+	file.FileName, file.ContentType, file.Data, file.Rows = file.FileName+".csv", "text/csv; charset=utf-8", data, int32(len(lines))
+	return file, err
 }
 
 var fileNames = map[epochsv1.SurveyKind]string{epochsv1.SurveyKind_SURVEY_KIND_OFFERING: "befragung-angebote",
 	epochsv1.SurveyKind_SURVEY_KIND_COACH: "umfrage-coaching"}
 
 // csvOf are the lines of the file: one per offering with its sums, then one per comment.
-func csvOf(r *epochsv1.GetSurveyResultsResponse) (header []string, lines [][]string) {
+func csvOf(r *epochsv1.GetSurveyResultsResponse, comments map[string][]string) (header []string, lines [][]string) {
 	if r.Survey.Kind == epochsv1.SurveyKind_SURVEY_KIND_COACH {
-		return coachCSV(r)
+		return coachCSV(r, comments)
 	}
 	header = []string{"type", "subject", "teachers", "answers", "average", "rated_1", "rated_2", "rated_3", "rated_4", "rated_5", "comment"}
 	for _, o := range r.Offerings {
 		lines = append(lines, append([]string{"offering", o.Title, joined(o.TeacherNames)}, sums(o.Score)...))
-		for _, c := range o.Comments {
+		for _, c := range comments[o.OfferingId] {
 			lines = append(lines, []string{"comment", o.Title, joined(o.TeacherNames), "", "", "", "", "", "", "", c})
 		}
 	}
-	for _, c := range r.Surroundings {
+	for _, c := range comments[""] {
 		lines = append(lines, []string{"surroundings", "", "", "", "", "", "", "", "", "", c})
 	}
 	return header, lines
@@ -261,14 +328,14 @@ func joined(names []string) string { return strings.Join(names, ", ") }
 
 // coachCSV are the lines of a survey about the coaches: one per coach with how many were asked and answered, one per statement with its sums,
 // then one per comment.
-func coachCSV(r *epochsv1.GetSurveyResultsResponse) (header []string, lines [][]string) {
+func coachCSV(r *epochsv1.GetSurveyResultsResponse, comments map[string][]string) (header []string, lines [][]string) {
 	header = []string{"type", "coach", "statement", "asked", "answers", "average", "rated_1", "rated_2", "rated_3", "rated_4", "rated_5", "comment"}
 	for _, c := range r.Coaches {
 		lines = append(lines, []string{"coach", c.CoachName, "", fmt.Sprint(c.Asked), fmt.Sprint(c.Answered), "", "", "", "", "", "", ""})
 		for i, s := range c.Scores {
 			lines = append(lines, append([]string{"statement", c.CoachName, printouts.Context{}.Text(r.Questions.GetStatements()[i]), ""}, sums(s)...))
 		}
-		for _, text := range c.Comments {
+		for _, text := range comments[c.CoachUserId] {
 			lines = append(lines, []string{"comment", c.CoachName, "", "", "", "", "", "", "", "", "", text})
 		}
 	}

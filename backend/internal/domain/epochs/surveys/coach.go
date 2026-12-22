@@ -27,10 +27,10 @@ func coachName(ctx context.Context, db catalog.DB, id string) (name string, err 
 	return name, err
 }
 
-// coachForm fills the form of a student with her coach, and with how few are asked about the coach when they are fewer than five.
-func coachForm(ctx context.Context, db catalog.DB, list []askedStudent, x askedStudent, out *epochsv1.GetSurveyFormResponse) (err error) {
+// coachForm fills the form of a student with her coach, and with how few can answer about the coach when they are fewer than five.
+func coachForm(ctx context.Context, db catalog.DB, can []askedStudent, x askedStudent, out *epochsv1.GetSurveyFormResponse) (err error) {
 	group := 0
-	for _, a := range list {
+	for _, a := range can {
 		if a.coach == x.coach {
 			group++
 		}
@@ -102,19 +102,20 @@ func coachResults(ctx context.Context, db catalog.DB, v survey, list []askedStud
 			counts[r.CoachUserId][i] = make([]int32, 5)
 		}
 	}
-	if rows, err = db.Query(ctx, `SELECT coach_user_id::text, ratings, comment FROM survey_answers WHERE survey_id = $1::uuid AND coach_user_id = ANY($2::uuid[]) ORDER BY random()`,
+	if rows, err = db.Query(ctx, `SELECT coach_user_id::text, ratings, comment <> '' FROM survey_answers WHERE survey_id = $1::uuid AND coach_user_id = ANY($2::uuid[])`,
 		v.id, ids); err != nil {
 		return nil, err
 	}
 	var ratings []int16
-	if _, err := pgx.ForEachRow(rows, []any{&id, &ratings, &text}, func() error {
+	var commented bool
+	if _, err := pgx.ForEachRow(rows, []any{&id, &ratings, &commented}, func() error {
 		for i, n := range ratings {
 			if i < len(counts[id]) {
 				counts[id][i][n-1]++
 			}
 		}
-		if text != "" {
-			byID[id].Comments = append(byID[id].Comments, text)
+		if commented {
+			byID[id].Comments++
 		}
 		return nil
 	}); err != nil {

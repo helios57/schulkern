@@ -11,12 +11,12 @@ import "schulkern/epochs/v1/exports.proto";
 
 option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
 
-// The surveys of the epochs. Authorization rows (PROFILES §3): "Surveys: open, remind, read how many have answered" for ListSurveys,
-// SaveSurvey, SendSurveyReminder, GetSurveySettings and SaveSurveySettings (✓ school admin); "Surveys: answer" for ListMySurveys,
+// The surveys of the epochs. Authorization rows (PROFILES §3): "Surveys: open, remind, set the questions, read who has not answered" for ListSurveys,
+// SaveSurvey, WithdrawSurvey, SendSurveyReminder, ListSurveyMissing, GetSurveySettings and SaveSurveySettings (✓ school admin); "Surveys: answer" for ListMySurveys,
 // GetSurveyForm and AnswerSurvey (◐ the student with a login herself, ◐ a guardian for a child without one); "Survey results after
 // closing" for ListSurveyResults and GetSurveyResults (◐ own for a teacher, ✓ school admin) and ExportSurveyResults (✓ school admin).
 service SurveyService {
-  // The surveys of the school with how many have answered, never who, and the epochs a new one can be about. Errors: PERMISSION_DENIED
+  // The surveys of the school with how many have answered and the epochs a new one can be about. Errors: PERMISSION_DENIED
   // for everyone but the school admin.
   rpc ListSurveys(ListSurveysRequest) returns (ListSurveysResponse);
   // Creates a survey of an epoch or changes the days of one that has not closed (once per idempotency key). A survey opens at the start
@@ -28,10 +28,18 @@ service SurveyService {
   // first day of an open survey; INVALID_ARGUMENT "idempotency_key", "survey_id", "epoch_id", "kind", "opens_on" (no day, or before
   // today), "closes_on" (no day, before the first day or before today).
   rpc SaveSurvey(SaveSurveyRequest) returns (SaveSurveyResponse);
+  // Withdraws a survey that has not opened (once per idempotency key): nobody was told of it, so nobody is told now. Also for one that never
+  // opened because the server was off in its days; it can be given new days with SaveSurvey instead. Errors: PERMISSION_DENIED for everyone
+  // but the school admin; NOT_FOUND "survey"; ABORTED "stale"; FAILED_PRECONDITION "opened"; INVALID_ARGUMENT "idempotency_key", "survey_id".
+  rpc WithdrawSurvey(WithdrawSurveyRequest) returns (WithdrawSurveyResponse);
   // Sends the reminder of an open survey to everybody who has not answered, once a day. The answer does not say who or how many got it.
   // Errors: PERMISSION_DENIED for everyone but the school admin; NOT_FOUND "survey"; FAILED_PRECONDITION "not_open", "reminded_today"
   // or "nobody" (everybody has answered); INVALID_ARGUMENT "idempotency_key", "survey_id".
   rpc SendSurveyReminder(SendSurveyReminderRequest) returns (SendSurveyReminderResponse);
+  // Who has not answered an open survey yet, by name: only while it is open, and only when the settings it opened with show it
+  // (SurveySettings.show_missing). No other answer, event, notice or file of the surveys names them. Errors: PERMISSION_DENIED for everyone
+  // but the school admin; NOT_FOUND "survey"; FAILED_PRECONDITION "not_open" or "count_only"; INVALID_ARGUMENT "survey_id".
+  rpc ListSurveyMissing(ListSurveyMissingRequest) returns (ListSurveyMissingResponse);
   // The questions, who answers and the proposals of the school. Errors: PERMISSION_DENIED for everyone but the school admin.
   rpc GetSurveySettings(GetSurveySettingsRequest) returns (GetSurveySettingsResponse);
   // Saves the settings (once per idempotency key). They hold for every survey that opens from now on; an open one keeps the questions it
@@ -61,13 +69,19 @@ service SurveyService {
   // everyone but teachers and the school admin.
   rpc ListSurveyResults(ListSurveyResultsRequest) returns (ListSurveyResultsResponse);
   // The results of a closed survey, whatever the number of answers: for a teacher her own offerings that have answers and her own
-  // result as a coach, for the school admin every offering, the comments on the surroundings and every coach. Comments come in a new random order each time. Errors: PERMISSION_DENIED for
+  // result as a coach, for the school admin every offering and every coach. The comments come with ListSurveyComments. Errors: PERMISSION_DENIED for
   // everyone else and for an offering of another teacher or the result of another coach; NOT_FOUND "survey", "offering" or "coach"; FAILED_PRECONDITION "not_closed" for everybody
   // before the survey has closed; INVALID_ARGUMENT "survey_id", "offering_id", "coach_user_id".
   rpc GetSurveyResults(GetSurveyResultsRequest) returns (GetSurveyResultsResponse);
-  // The results as a file, with the same content as the screen of the school admin. Errors: PERMISSION_DENIED for everyone but the
-  // school admin; NOT_FOUND "survey"; FAILED_PRECONDITION "not_closed" or "too_large"; INVALID_ARGUMENT "survey_id", "format".
-  rpc ExportSurveyResults(ExportSurveyResultsRequest) returns (ExportSurveyResultsResponse);
+  // The comments about one offering, one coach or the surroundings of a closed survey, a hundred at a time, in a random order that `shuffle`
+  // chooses: the same number gives the same order for the next page, another one another order. The caller reads the comments of the results
+  // she reads; those on the surroundings only the school admin. Errors: PERMISSION_DENIED for everyone else; NOT_FOUND "survey", "offering"
+  // or "coach"; FAILED_PRECONDITION "not_closed"; INVALID_ARGUMENT "survey_id", "offering_id", "coach_user_id", "offset".
+  rpc ListSurveyComments(ListSurveyCommentsRequest) returns (ListSurveyCommentsResponse);
+  // The results with every comment as a file, in pieces to be put together in their order, so it has no largest size. Only in the browser, like
+  // every stream. Errors: PERMISSION_DENIED for everyone but the school admin; NOT_FOUND "survey"; FAILED_PRECONDITION "not_closed";
+  // INVALID_ARGUMENT "survey_id", "format".
+  rpc ExportSurveyResults(ExportSurveyResultsRequest) returns (stream ExportSurveyResultsResponse);
 }
 
 // What a survey is about.
@@ -134,9 +148,11 @@ message SurveySettings {
   int32 weeks = 4;
   // The automatic reminder this many days before the last day; 0 for none.
   int32 reminder_days = 5;
+  // The school admin sees by name who has not answered yet; off: only how many have. The form tells the family which of the two holds.
+  bool show_missing = 6;
 }
 
-// A survey as the school admin sees it. It never says who has or has not answered.
+// A survey as the school admin sees it. It names nobody (ListSurveyMissing does).
 message Survey {
   // The survey (UUID).
   string id = 1;
@@ -160,8 +176,12 @@ message Survey {
   int32 answered = 10;
   // The day of the last reminder, unset for none.
   schulkern.common.v1.LocalDate reminded_on = 11;
-  // The version, for SaveSurvey.
+  // The version, for SaveSurvey and WithdrawSurvey.
   int64 row_version = 12;
+  // ListSurveyMissing names who has not answered this survey.
+  bool shows_missing = 13;
+  // PLANNED: its days are over and it never opened, because the server was off; it needs new days or is withdrawn.
+  bool missed = 14;
 }
 
 // An epoch a new survey can be about.
@@ -209,6 +229,19 @@ message SaveSurveyResponse {
   Survey survey = 1;
 }
 
+// Withdraws a survey that has not opened.
+message WithdrawSurveyRequest {
+  // A UUID that makes the command run once.
+  string idempotency_key = 1;
+  // The survey.
+  string survey_id = 2;
+  // The version that was seen.
+  int64 row_version = 3;
+}
+
+// Nothing is returned: the survey is gone.
+message WithdrawSurveyResponse {}
+
 // Reminds those who have not answered.
 message SendSurveyReminderRequest {
   // A UUID that makes the command run once.
@@ -221,6 +254,28 @@ message SendSurveyReminderRequest {
 message SendSurveyReminderResponse {
   // The survey.
   Survey survey = 1;
+}
+
+// Asks who has not answered.
+message ListSurveyMissingRequest {
+  // The survey.
+  string survey_id = 1;
+}
+
+// A student who is asked and has not answered.
+message SurveyMissing {
+  // The student (UUID).
+  string student_id = 1;
+  // First and last name.
+  string name = 2;
+  // The class of the day that decides who is asked; empty for none.
+  string class_name = 3;
+}
+
+// Who has not answered.
+message ListSurveyMissingResponse {
+  // By class and name.
+  repeated SurveyMissing students = 1;
 }
 
 // Asks for the settings of the surveys.
@@ -297,7 +352,8 @@ message SurveyFormOffering {
   string title = 2;
   // The teachers.
   repeated string teacher_names = 3;
-  // How many students can answer about it, when that is fewer than five: then an answer may be recognised, and the form says so. 0 for five and more.
+  // How many students can answer about it (they or a guardian have an active account), when that is fewer than five: then an answer may be
+  // recognised, and the form says so. 0 for five and more.
   int32 small_group = 4;
 }
 
@@ -313,8 +369,10 @@ message GetSurveyFormResponse {
   string coach_user_id = 4;
   // COACH: the first and last name of the coach.
   string coach_name = 5;
-  // COACH: how many students are asked about this coach, when that is fewer than five; 0 for five and more.
+  // COACH: how many students can answer about this coach, when that is fewer than five; 0 for five and more.
   int32 small_group = 6;
+  // The school admin sees by name who has not answered yet (never what somebody answered); false: only how many have.
+  bool school_sees_who = 7;
 }
 
 // The rating of one offering.
@@ -405,8 +463,8 @@ message OfferingResult {
   repeated string teacher_names = 3;
   // The ratings.
   SurveyScore score = 4;
-  // The comments in random order.
-  repeated string comments = 5;
+  // How many comments there are (ListSurveyComments).
+  int32 comments = 5;
 }
 
 // The result of one coach.
@@ -421,8 +479,8 @@ message CoachResult {
   int32 answered = 4;
   // The ratings of each statement, in the order of the statements.
   repeated SurveyScore scores = 5;
-  // The comments in random order.
-  repeated string comments = 6;
+  // How many comments there are (ListSurveyComments).
+  int32 comments = 6;
 }
 
 // The results of a survey.
@@ -433,14 +491,36 @@ message GetSurveyResultsResponse {
   SurveyQuestions questions = 2;
   // The offerings by title: those with an answer for a teacher, all for the school admin.
   repeated OfferingResult offerings = 3;
-  // The comments on the surroundings in random order: only for the school admin.
-  repeated string surroundings = 4;
+  // How many comments on the surroundings there are: only for the school admin.
+  int32 surroundings = 4;
   // How many were asked: only for the school admin.
   int32 asked = 5;
   // How many answered: only for the school admin.
   int32 answered = 6;
   // COACH: the coaches by name: the caller's own result for a teacher, all for the school admin.
   repeated CoachResult coaches = 7;
+}
+
+// What comments are about; none of the IDs asks for those on the surroundings.
+message ListSurveyCommentsRequest {
+  // The survey.
+  string survey_id = 1;
+  // The comments about this offering.
+  string offering_id = 2;
+  // The comments about this coach.
+  string coach_user_id = 3;
+  // Chooses the random order; the same number for every page of one reading.
+  int64 shuffle = 4;
+  // How many comments to skip.
+  int32 offset = 5;
+}
+
+// One page of comments.
+message ListSurveyCommentsResponse {
+  // At most a hundred.
+  repeated string comments = 1;
+  // How many there are in all.
+  int32 total = 2;
 }
 
 // The format of the file.
@@ -461,9 +541,9 @@ message ExportSurveyResultsRequest {
   SurveyFileFormat format = 2;
 }
 
-// The results as a file.
+// One piece of the file.
 message ExportSurveyResultsResponse {
-  // The file; rows is the number of its lines.
+  // The name, the type and the next bytes of the file; rows is the number of its lines.
   ExportFile file = 1;
 }
 

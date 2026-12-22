@@ -18010,86 +18010,6 @@
   {
    "service": "SurveyService",
    "package": "schulkern.epochs.v1",
-   "name": "ExportSurveyResults",
-   "path": "/api/v1/schulkern.epochs.v1.SurveyService/ExportSurveyResults",
-   "feature": "epochs",
-   "summary": "The results as a file, with the same content as the screen of the school admin.",
-   "description": "The results as a file, with the same content as the screen of the school admin. Errors: PERMISSION_DENIED for everyone but the school admin; NOT_FOUND \"survey\"; FAILED_PRECONDITION \"not_closed\" or \"too_large\"; INVALID_ARGUMENT \"survey_id\", \"format\".",
-   "command": false,
-   "template": false,
-   "notes": [],
-   "overridable": false,
-   "warnings": false,
-   "rights": {
-    "action": "epochs.surveys",
-    "row": "Surveys: open, remind, set the questions, read how many have answered",
-    "roles": [
-     "SCHOOL_ADMIN"
-    ],
-    "readOnly": true,
-    "browserOnly": false,
-    "stepUp": false
-   },
-   "codes": [
-    "PERMISSION_DENIED",
-    "NOT_FOUND",
-    "FAILED_PRECONDITION",
-    "INVALID_ARGUMENT"
-   ],
-   "reasons": [
-    "survey",
-    "not_closed",
-    "too_large",
-    "survey_id",
-    "format"
-   ],
-   "warningCodes": [],
-   "request": {
-    "name": "ExportSurveyResultsRequest",
-    "fullName": "schulkern.epochs.v1.ExportSurveyResultsRequest",
-    "description": "Asks for the results as a file.",
-    "fields": [
-     {
-      "name": "survey_id",
-      "json": "surveyId",
-      "type": "string",
-      "description": "The survey."
-     },
-     {
-      "name": "format",
-      "json": "format",
-      "type": "SurveyFileFormat",
-      "description": "The format.",
-      "values": [
-       "SURVEY_FILE_FORMAT_UNSPECIFIED",
-       "SURVEY_FILE_FORMAT_CSV",
-       "SURVEY_FILE_FORMAT_PDF"
-      ]
-     }
-    ]
-   },
-   "response": {
-    "name": "ExportSurveyResultsResponse",
-    "fullName": "schulkern.epochs.v1.ExportSurveyResultsResponse",
-    "description": "The results as a file.",
-    "fields": [
-     {
-      "name": "file",
-      "json": "file",
-      "type": "ExportFile",
-      "description": "The file; rows is the number of its lines."
-     }
-    ]
-   },
-   "example": {
-    "surveyId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
-    "format": "SURVEY_FILE_FORMAT_CSV"
-   },
-   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"surveyId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"format\":\"SURVEY_FILE_FORMAT_CSV\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.SurveyService/ExportSurveyResults"
-  },
-  {
-   "service": "SurveyService",
-   "package": "schulkern.epochs.v1",
    "name": "GetSurveyForm",
    "path": "/api/v1/schulkern.epochs.v1.SurveyService/GetSurveyForm",
    "feature": "epochs",
@@ -18184,7 +18104,13 @@
       "name": "small_group",
       "json": "smallGroup",
       "type": "int32",
-      "description": "COACH: how many students are asked about this coach, when that is fewer than five; 0 for five and more."
+      "description": "COACH: how many students can answer about this coach, when that is fewer than five; 0 for five and more."
+     },
+     {
+      "name": "school_sees_who",
+      "json": "schoolSeesWho",
+      "type": "bool",
+      "description": "The school admin sees by name who has not answered yet (never what somebody answered); false: only how many have."
      }
     ]
    },
@@ -18200,8 +18126,8 @@
    "name": "GetSurveyResults",
    "path": "/api/v1/schulkern.epochs.v1.SurveyService/GetSurveyResults",
    "feature": "epochs",
-   "summary": "The results of a closed survey, whatever the number of answers: for a teacher her own offerings that have answers and her own result as a coach, for the school admin every offering, the comments on the surroundings and every coach.",
-   "description": "The results of a closed survey, whatever the number of answers: for a teacher her own offerings that have answers and her own result as a coach, for the school admin every offering, the comments on the surroundings and every coach. Comments come in a new random order each time. Errors: PERMISSION_DENIED for everyone else and for an offering of another teacher or the result of another coach; NOT_FOUND \"survey\", \"offering\" or \"coach\"; FAILED_PRECONDITION \"not_closed\" for everybody before the survey has closed; INVALID_ARGUMENT \"survey_id\", \"offering_id\", \"coach_user_id\".",
+   "summary": "The results of a closed survey, whatever the number of answers: for a teacher her own offerings that have answers and her own result as a coach, for the school admin every offering and every coach.",
+   "description": "The results of a closed survey, whatever the number of answers: for a teacher her own offerings that have answers and her own result as a coach, for the school admin every offering and every coach. The comments come with ListSurveyComments. Errors: PERMISSION_DENIED for everyone else and for an offering of another teacher or the result of another coach; NOT_FOUND \"survey\", \"offering\" or \"coach\"; FAILED_PRECONDITION \"not_closed\" for everybody before the survey has closed; INVALID_ARGUMENT \"survey_id\", \"offering_id\", \"coach_user_id\".",
    "command": false,
    "template": false,
    "notes": [],
@@ -18285,8 +18211,8 @@
      {
       "name": "surroundings",
       "json": "surroundings",
-      "type": "string[]",
-      "description": "The comments on the surroundings in random order: only for the school admin."
+      "type": "int32",
+      "description": "How many comments on the surroundings there are: only for the school admin."
      },
      {
       "name": "asked",
@@ -18330,7 +18256,7 @@
    "warnings": false,
    "rights": {
     "action": "epochs.surveys",
-    "row": "Surveys: open, remind, set the questions, read how many have answered",
+    "row": "Surveys: open, remind, set the questions, read who has not answered",
     "roles": [
      "SCHOOL_ADMIN"
     ],
@@ -18431,6 +18357,178 @@
   {
    "service": "SurveyService",
    "package": "schulkern.epochs.v1",
+   "name": "ListSurveyComments",
+   "path": "/api/v1/schulkern.epochs.v1.SurveyService/ListSurveyComments",
+   "feature": "epochs",
+   "summary": "The comments about one offering, one coach or the surroundings of a closed survey, a hundred at a time, in a random order that `shuffle` chooses: the same number gives the same order for the next page, another one another order.",
+   "description": "The comments about one offering, one coach or the surroundings of a closed survey, a hundred at a time, in a random order that `shuffle` chooses: the same number gives the same order for the next page, another one another order. The caller reads the comments of the results she reads; those on the surroundings only the school admin. Errors: PERMISSION_DENIED for everyone else; NOT_FOUND \"survey\", \"offering\" or \"coach\"; FAILED_PRECONDITION \"not_closed\"; INVALID_ARGUMENT \"survey_id\", \"offering_id\", \"coach_user_id\", \"offset\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.surveys.results",
+    "row": "Survey results after closing",
+    "roles": [
+     "TEACHER",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "survey",
+    "offering",
+    "coach",
+    "not_closed",
+    "survey_id",
+    "offering_id",
+    "coach_user_id",
+    "offset"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListSurveyCommentsRequest",
+    "fullName": "schulkern.epochs.v1.ListSurveyCommentsRequest",
+    "description": "What comments are about; none of the IDs asks for those on the surroundings.",
+    "fields": [
+     {
+      "name": "survey_id",
+      "json": "surveyId",
+      "type": "string",
+      "description": "The survey."
+     },
+     {
+      "name": "offering_id",
+      "json": "offeringId",
+      "type": "string",
+      "description": "The comments about this offering."
+     },
+     {
+      "name": "coach_user_id",
+      "json": "coachUserId",
+      "type": "string",
+      "description": "The comments about this coach."
+     },
+     {
+      "name": "shuffle",
+      "json": "shuffle",
+      "type": "int64 (as a string)",
+      "description": "Chooses the random order; the same number for every page of one reading."
+     },
+     {
+      "name": "offset",
+      "json": "offset",
+      "type": "int32",
+      "description": "How many comments to skip."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListSurveyCommentsResponse",
+    "fullName": "schulkern.epochs.v1.ListSurveyCommentsResponse",
+    "description": "One page of comments.",
+    "fields": [
+     {
+      "name": "comments",
+      "json": "comments",
+      "type": "string[]",
+      "description": "At most a hundred."
+     },
+     {
+      "name": "total",
+      "json": "total",
+      "type": "int32",
+      "description": "How many there are in all."
+     }
+    ]
+   },
+   "example": {
+    "surveyId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "offeringId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "coachUserId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "shuffle": "1"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"surveyId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"offeringId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"coachUserId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"shuffle\":\"1\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.SurveyService/ListSurveyComments"
+  },
+  {
+   "service": "SurveyService",
+   "package": "schulkern.epochs.v1",
+   "name": "ListSurveyMissing",
+   "path": "/api/v1/schulkern.epochs.v1.SurveyService/ListSurveyMissing",
+   "feature": "epochs",
+   "summary": "Who has not answered an open survey yet, by name: only while it is open, and only when the settings it opened with show it (SurveySettings.show_missing).",
+   "description": "Who has not answered an open survey yet, by name: only while it is open, and only when the settings it opened with show it (SurveySettings.show_missing). No other answer, event, notice or file of the surveys names them. Errors: PERMISSION_DENIED for everyone but the school admin; NOT_FOUND \"survey\"; FAILED_PRECONDITION \"not_open\" or \"count_only\"; INVALID_ARGUMENT \"survey_id\".",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.surveys",
+    "row": "Surveys: open, remind, set the questions, read who has not answered",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "survey",
+    "not_open",
+    "count_only",
+    "survey_id"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ListSurveyMissingRequest",
+    "fullName": "schulkern.epochs.v1.ListSurveyMissingRequest",
+    "description": "Asks who has not answered.",
+    "fields": [
+     {
+      "name": "survey_id",
+      "json": "surveyId",
+      "type": "string",
+      "description": "The survey."
+     }
+    ]
+   },
+   "response": {
+    "name": "ListSurveyMissingResponse",
+    "fullName": "schulkern.epochs.v1.ListSurveyMissingResponse",
+    "description": "Who has not answered.",
+    "fields": [
+     {
+      "name": "students",
+      "json": "students",
+      "type": "SurveyMissing[]",
+      "description": "By class and name."
+     }
+    ]
+   },
+   "example": {
+    "surveyId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"surveyId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.SurveyService/ListSurveyMissing"
+  },
+  {
+   "service": "SurveyService",
+   "package": "schulkern.epochs.v1",
    "name": "ListSurveyResults",
    "path": "/api/v1/schulkern.epochs.v1.SurveyService/ListSurveyResults",
    "feature": "epochs",
@@ -18485,8 +18583,8 @@
    "name": "ListSurveys",
    "path": "/api/v1/schulkern.epochs.v1.SurveyService/ListSurveys",
    "feature": "epochs",
-   "summary": "The surveys of the school with how many have answered, never who, and the epochs a new one can be about.",
-   "description": "The surveys of the school with how many have answered, never who, and the epochs a new one can be about. Errors: PERMISSION_DENIED for everyone but the school admin.",
+   "summary": "The surveys of the school with how many have answered and the epochs a new one can be about.",
+   "description": "The surveys of the school with how many have answered and the epochs a new one can be about. Errors: PERMISSION_DENIED for everyone but the school admin.",
    "command": false,
    "template": false,
    "notes": [],
@@ -18494,7 +18592,7 @@
    "warnings": false,
    "rights": {
     "action": "epochs.surveys",
-    "row": "Surveys: open, remind, set the questions, read how many have answered",
+    "row": "Surveys: open, remind, set the questions, read who has not answered",
     "roles": [
      "SCHOOL_ADMIN"
     ],
@@ -18550,7 +18648,7 @@
    "warnings": false,
    "rights": {
     "action": "epochs.surveys",
-    "row": "Surveys: open, remind, set the questions, read how many have answered",
+    "row": "Surveys: open, remind, set the questions, read who has not answered",
     "roles": [
      "SCHOOL_ADMIN"
     ],
@@ -18681,7 +18779,7 @@
    "warnings": false,
    "rights": {
     "action": "epochs.surveys",
-    "row": "Surveys: open, remind, set the questions, read how many have answered",
+    "row": "Surveys: open, remind, set the questions, read who has not answered",
     "roles": [
      "SCHOOL_ADMIN"
     ],
@@ -18758,11 +18856,12 @@
      "students": "\u003ctrue or false: ask the person\u003e",
      "guardians": "\u003ctrue or false: ask the person\u003e",
      "weeks": "\u003cnumber\u003e",
-     "reminderDays": "\u003cnumber\u003e"
+     "reminderDays": "\u003cnumber\u003e",
+     "showMissing": "\u003ctrue or false: ask the person\u003e"
     },
     "rowVersion": "\u003cnumber\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"settings\":{\"questions\":{},\"students\":\"\u003ctrue or false: ask the person\u003e\",\"guardians\":\"\u003ctrue or false: ask the person\u003e\",\"weeks\":\"\u003cnumber\u003e\",\"reminderDays\":\"\u003cnumber\u003e\"},\"rowVersion\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.SurveyService/SaveSurveySettings"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"settings\":{\"questions\":{},\"students\":\"\u003ctrue or false: ask the person\u003e\",\"guardians\":\"\u003ctrue or false: ask the person\u003e\",\"weeks\":\"\u003cnumber\u003e\",\"reminderDays\":\"\u003cnumber\u003e\",\"showMissing\":\"\u003ctrue or false: ask the person\u003e\"},\"rowVersion\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.SurveyService/SaveSurveySettings"
   },
   {
    "service": "SurveyService",
@@ -18779,7 +18878,7 @@
    "warnings": false,
    "rights": {
     "action": "epochs.surveys",
-    "row": "Surveys: open, remind, set the questions, read how many have answered",
+    "row": "Surveys: open, remind, set the questions, read who has not answered",
     "roles": [
      "SCHOOL_ADMIN"
     ],
@@ -18839,6 +18938,82 @@
     "surveyId": "\u003cid from a List... answer\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"surveyId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.SurveyService/SendSurveyReminder"
+  },
+  {
+   "service": "SurveyService",
+   "package": "schulkern.epochs.v1",
+   "name": "WithdrawSurvey",
+   "path": "/api/v1/schulkern.epochs.v1.SurveyService/WithdrawSurvey",
+   "feature": "epochs",
+   "summary": "Withdraws a survey that has not opened (once per idempotency key): nobody was told of it, so nobody is told now.",
+   "description": "Withdraws a survey that has not opened (once per idempotency key): nobody was told of it, so nobody is told now. Also for one that never opened because the server was off in its days; it can be given new days with SaveSurvey instead. Errors: PERMISSION_DENIED for everyone but the school admin; NOT_FOUND \"survey\"; ABORTED \"stale\"; FAILED_PRECONDITION \"opened\"; INVALID_ARGUMENT \"idempotency_key\", \"survey_id\".",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "epochs.surveys",
+    "row": "Surveys: open, remind, set the questions, read who has not answered",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "ABORTED",
+    "FAILED_PRECONDITION",
+    "INVALID_ARGUMENT"
+   ],
+   "reasons": [
+    "survey",
+    "stale",
+    "opened",
+    "idempotency_key",
+    "survey_id"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "WithdrawSurveyRequest",
+    "fullName": "schulkern.epochs.v1.WithdrawSurveyRequest",
+    "description": "Withdraws a survey that has not opened.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "A UUID that makes the command run once."
+     },
+     {
+      "name": "survey_id",
+      "json": "surveyId",
+      "type": "string",
+      "description": "The survey."
+     },
+     {
+      "name": "row_version",
+      "json": "rowVersion",
+      "type": "int64 (as a string)",
+      "description": "The version that was seen."
+     }
+    ]
+   },
+   "response": {
+    "name": "WithdrawSurveyResponse",
+    "fullName": "schulkern.epochs.v1.WithdrawSurveyResponse",
+    "description": "Nothing is returned: the survey is gone.",
+    "fields": []
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "surveyId": "\u003cid from a List... answer\u003e",
+    "rowVersion": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"surveyId\":\"\u003cid from a List... answer\u003e\",\"rowVersion\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.SurveyService/WithdrawSurvey"
   },
   {
    "service": "TeacherService",

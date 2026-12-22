@@ -84,17 +84,22 @@ func opened(ctx context.Context, db catalog.DB, p session.Principal, v survey, s
 	return x, err
 }
 
-// rated are the offerings a student rates, by title.
-func rated(ctx context.Context, db catalog.DB, v survey, student string, today time.Time) ([]*epochsv1.SurveyFormOffering, error) {
+// rated are the offerings a student rates, by title, each with how few of `can` (the students somebody can answer for) rate it when they are
+// fewer than five.
+func rated(ctx context.Context, db catalog.DB, v survey, student string, can []askedStudent) ([]*epochsv1.SurveyFormOffering, error) {
+	ids := make([]string, len(can))
+	for i, x := range can {
+		ids[i] = x.id
+	}
 	rows, err := db.Query(ctx, `
 		SELECT o.offering_id::text, `+titleSQL+`, `+teachersSQL+`,
 		       (SELECT count(DISTINCT pl2.student_id)::integer FROM enrolments en2 JOIN epoch_plans pl2 ON pl2.plan_id = en2.plan_id
 		        WHERE en2.offering_id = o.offering_id AND en2.status = 'CONFIRMED' AND NOT en2.trial
-		          AND EXISTS (SELECT 1 FROM student_enrollments se WHERE se.student_id = pl2.student_id AND se.active_period @> $3::date))
+		          AND pl2.student_id = ANY($3::uuid[]))
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		JOIN module_offerings o ON o.offering_id = en.offering_id JOIN modules m ON m.module_id = o.module_id
 		WHERE o.epoch_id = $1::uuid AND pl.student_id = $2::uuid AND `+ratedSQL+`
-		ORDER BY `+titleSQL+` COLLATE "und-x-icu", o.offering_id`, v.epochID, student, dateText(v.day(today)))
+		ORDER BY `+titleSQL+` COLLATE "und-x-icu", o.offering_id`, v.epochID, student, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -147,22 +152,26 @@ func (s *Service) form(ctx context.Context, p session.Principal, req *epochsv1.G
 	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM survey_participation WHERE survey_id = $1::uuid AND student_id = $2::uuid)`, v.id, x.id).Scan(&answered); err != nil {
 		return nil, err
 	}
-	out := &epochsv1.GetSurveyFormResponse{Survey: mySurvey(v, x, answered), Questions: v.form.GetQuestions()}
+	out := &epochsv1.GetSurveyFormResponse{Survey: mySurvey(v, x, answered), Questions: v.form.GetQuestions(), SchoolSeesWho: v.form.GetShowMissing()}
 	if answered {
 		return out, nil // there is nothing more to show: the answers cannot be read back
 	}
+	list, err := asked(ctx, s.pool, v, v.form, today)
+	if err != nil {
+		return nil, err
+	}
+	can, err := able(ctx, s.pool, v.form, today, list)
+	if err != nil {
+		return nil, err
+	}
 	if v.kind == kindCoach {
-		list, err := asked(ctx, s.pool, v, v.form, today)
-		if err != nil {
-			return nil, err
-		}
 		i := slices.IndexFunc(list, func(a askedStudent) bool { return a.id == x.id })
 		if i < 0 {
 			return nil, failed("not_asked")
 		}
-		return out, coachForm(ctx, s.pool, list, list[i], out)
+		return out, coachForm(ctx, s.pool, can, list[i], out)
 	}
-	if out.Offerings, err = rated(ctx, s.pool, v, x.id, today); err == nil && len(out.Offerings) == 0 {
+	if out.Offerings, err = rated(ctx, s.pool, v, x.id, can); err == nil && len(out.Offerings) == 0 {
 		err = failed("not_asked")
 	}
 	return out, err
@@ -269,7 +278,7 @@ func (s *Service) AnswerSurvey(ctx context.Context, req *epochsv1.AnswerSurveyRe
 		if tag.RowsAffected() == 0 {
 			return status.Error(codes.AlreadyExists, "answered")
 		}
-		if err := checkGiven(ctx, tx, v, x.id, coach, today, given); err != nil {
+		if err := checkGiven(ctx, tx, v, x.id, coach, given); err != nil {
 			return err
 		}
 		for _, a := range given {
@@ -305,14 +314,14 @@ func (s *Service) coachOf(ctx context.Context, tx pgx.Tx, v survey, x person, to
 }
 
 // checkGiven refuses an answer to something the student is not asked about.
-func checkGiven(ctx context.Context, tx pgx.Tx, v survey, student, coach string, today time.Time, given []answer) error {
+func checkGiven(ctx context.Context, tx pgx.Tx, v survey, student, coach string, given []answer) error {
 	if v.kind == kindCoach {
 		if coach == "" {
 			return failed("not_asked")
 		}
 		return checkStatements(v, coach, given)
 	}
-	offerings, err := rated(ctx, tx, v, student, today)
+	offerings, err := rated(ctx, tx, v, student, nil)
 	if err != nil {
 		return err
 	}

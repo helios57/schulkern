@@ -210,9 +210,11 @@ export interface SurveySettings {
   weeks: number;
   /** The automatic reminder this many days before the last day; 0 for none. */
   reminderDays: number;
+  /** The school admin sees by name who has not answered yet; off: only how many have. The form tells the family which of the two holds. */
+  showMissing: boolean;
 }
 
-/** A survey as the school admin sees it. It never says who has or has not answered. */
+/** A survey as the school admin sees it. It names nobody (ListSurveyMissing does). */
 export interface Survey {
   /** The survey (UUID). */
   id: string;
@@ -242,8 +244,12 @@ export interface Survey {
   remindedOn:
     | LocalDate
     | undefined;
-  /** The version, for SaveSurvey. */
+  /** The version, for SaveSurvey and WithdrawSurvey. */
   rowVersion: bigint;
+  /** ListSurveyMissing names who has not answered this survey. */
+  showsMissing: boolean;
+  /** PLANNED: its days are over and it never opened, because the server was off; it needs new days or is withdrawn. */
+  missed: boolean;
 }
 
 /** An epoch a new survey can be about. */
@@ -300,6 +306,20 @@ export interface SaveSurveyResponse {
   survey: Survey | undefined;
 }
 
+/** Withdraws a survey that has not opened. */
+export interface WithdrawSurveyRequest {
+  /** A UUID that makes the command run once. */
+  idempotencyKey: string;
+  /** The survey. */
+  surveyId: string;
+  /** The version that was seen. */
+  rowVersion: bigint;
+}
+
+/** Nothing is returned: the survey is gone. */
+export interface WithdrawSurveyResponse {
+}
+
 /** Reminds those who have not answered. */
 export interface SendSurveyReminderRequest {
   /** A UUID that makes the command run once. */
@@ -312,6 +332,28 @@ export interface SendSurveyReminderRequest {
 export interface SendSurveyReminderResponse {
   /** The survey. */
   survey: Survey | undefined;
+}
+
+/** Asks who has not answered. */
+export interface ListSurveyMissingRequest {
+  /** The survey. */
+  surveyId: string;
+}
+
+/** A student who is asked and has not answered. */
+export interface SurveyMissing {
+  /** The student (UUID). */
+  studentId: string;
+  /** First and last name. */
+  name: string;
+  /** The class of the day that decides who is asked; empty for none. */
+  className: string;
+}
+
+/** Who has not answered. */
+export interface ListSurveyMissingResponse {
+  /** By class and name. */
+  students: SurveyMissing[];
 }
 
 /** Asks for the settings of the surveys. */
@@ -400,7 +442,10 @@ export interface SurveyFormOffering {
   title: string;
   /** The teachers. */
   teacherNames: string[];
-  /** How many students can answer about it, when that is fewer than five: then an answer may be recognised, and the form says so. 0 for five and more. */
+  /**
+   * How many students can answer about it (they or a guardian have an active account), when that is fewer than five: then an answer may be
+   * recognised, and the form says so. 0 for five and more.
+   */
   smallGroup: number;
 }
 
@@ -420,8 +465,10 @@ export interface GetSurveyFormResponse {
   coachUserId: string;
   /** COACH: the first and last name of the coach. */
   coachName: string;
-  /** COACH: how many students are asked about this coach, when that is fewer than five; 0 for five and more. */
+  /** COACH: how many students can answer about this coach, when that is fewer than five; 0 for five and more. */
   smallGroup: number;
+  /** The school admin sees by name who has not answered yet (never what somebody answered); false: only how many have. */
+  schoolSeesWho: boolean;
 }
 
 /** The rating of one offering. */
@@ -518,8 +565,8 @@ export interface OfferingResult {
   score:
     | SurveyScore
     | undefined;
-  /** The comments in random order. */
-  comments: string[];
+  /** How many comments there are (ListSurveyComments). */
+  comments: number;
 }
 
 /** The result of one coach. */
@@ -534,8 +581,8 @@ export interface CoachResult {
   answered: number;
   /** The ratings of each statement, in the order of the statements. */
   scores: SurveyScore[];
-  /** The comments in random order. */
-  comments: string[];
+  /** How many comments there are (ListSurveyComments). */
+  comments: number;
 }
 
 /** The results of a survey. */
@@ -550,14 +597,36 @@ export interface GetSurveyResultsResponse {
     | undefined;
   /** The offerings by title: those with an answer for a teacher, all for the school admin. */
   offerings: OfferingResult[];
-  /** The comments on the surroundings in random order: only for the school admin. */
-  surroundings: string[];
+  /** How many comments on the surroundings there are: only for the school admin. */
+  surroundings: number;
   /** How many were asked: only for the school admin. */
   asked: number;
   /** How many answered: only for the school admin. */
   answered: number;
   /** COACH: the coaches by name: the caller's own result for a teacher, all for the school admin. */
   coaches: CoachResult[];
+}
+
+/** What comments are about; none of the IDs asks for those on the surroundings. */
+export interface ListSurveyCommentsRequest {
+  /** The survey. */
+  surveyId: string;
+  /** The comments about this offering. */
+  offeringId: string;
+  /** The comments about this coach. */
+  coachUserId: string;
+  /** Chooses the random order; the same number for every page of one reading. */
+  shuffle: bigint;
+  /** How many comments to skip. */
+  offset: number;
+}
+
+/** One page of comments. */
+export interface ListSurveyCommentsResponse {
+  /** At most a hundred. */
+  comments: string[];
+  /** How many there are in all. */
+  total: number;
 }
 
 /** Asks for the results as a file. */
@@ -568,9 +637,9 @@ export interface ExportSurveyResultsRequest {
   format: SurveyFileFormat;
 }
 
-/** The results as a file. */
+/** One piece of the file. */
 export interface ExportSurveyResultsResponse {
-  /** The file; rows is the number of its lines. */
+  /** The name, the type and the next bytes of the file; rows is the number of its lines. */
   file: ExportFile | undefined;
 }
 
@@ -912,7 +981,7 @@ export const SurveyQuestions: MessageFns<SurveyQuestions> = {
 };
 
 function createBaseSurveySettings(): SurveySettings {
-  return { questions: undefined, students: false, guardians: false, weeks: 0, reminderDays: 0 };
+  return { questions: undefined, students: false, guardians: false, weeks: 0, reminderDays: 0, showMissing: false };
 }
 
 export const SurveySettings: MessageFns<SurveySettings> = {
@@ -931,6 +1000,9 @@ export const SurveySettings: MessageFns<SurveySettings> = {
     }
     if (message.reminderDays !== 0) {
       writer.uint32(40).int32(message.reminderDays);
+    }
+    if (message.showMissing !== false) {
+      writer.uint32(48).bool(message.showMissing);
     }
     return writer;
   },
@@ -988,6 +1060,14 @@ export const SurveySettings: MessageFns<SurveySettings> = {
             message.reminderDays = reader.int32();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.showMissing = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1011,6 +1091,11 @@ export const SurveySettings: MessageFns<SurveySettings> = {
         : isSet(object.reminder_days)
         ? globalThis.Number(object.reminder_days)
         : 0,
+      showMissing: isSet(object.showMissing)
+        ? globalThis.Boolean(object.showMissing)
+        : isSet(object.show_missing)
+        ? globalThis.Boolean(object.show_missing)
+        : false,
     };
   },
 
@@ -1031,6 +1116,9 @@ export const SurveySettings: MessageFns<SurveySettings> = {
     if (message.reminderDays !== 0) {
       obj.reminderDays = Math.round(message.reminderDays);
     }
+    if (message.showMissing !== false) {
+      obj.showMissing = message.showMissing;
+    }
     return obj;
   },
 
@@ -1046,6 +1134,7 @@ export const SurveySettings: MessageFns<SurveySettings> = {
     message.guardians = object.guardians ?? false;
     message.weeks = object.weeks ?? 0;
     message.reminderDays = object.reminderDays ?? 0;
+    message.showMissing = object.showMissing ?? false;
     return message;
   },
 };
@@ -1064,6 +1153,8 @@ function createBaseSurvey(): Survey {
     answered: 0,
     remindedOn: undefined,
     rowVersion: 0n,
+    showsMissing: false,
+    missed: false,
   };
 }
 
@@ -1107,6 +1198,12 @@ export const Survey: MessageFns<Survey> = {
         throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
       }
       writer.uint32(96).int64(message.rowVersion);
+    }
+    if (message.showsMissing !== false) {
+      writer.uint32(104).bool(message.showsMissing);
+    }
+    if (message.missed !== false) {
+      writer.uint32(112).bool(message.missed);
     }
     return writer;
   },
@@ -1220,6 +1317,22 @@ export const Survey: MessageFns<Survey> = {
             message.rowVersion = reader.int64() as bigint;
             continue;
           }
+          case 13: {
+            if (tag !== 104) {
+              break;
+            }
+
+            message.showsMissing = reader.bool();
+            continue;
+          }
+          case 14: {
+            if (tag !== 112) {
+              break;
+            }
+
+            message.missed = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1274,6 +1387,12 @@ export const Survey: MessageFns<Survey> = {
         : isSet(object.row_version)
         ? BigInt(object.row_version)
         : 0n,
+      showsMissing: isSet(object.showsMissing)
+        ? globalThis.Boolean(object.showsMissing)
+        : isSet(object.shows_missing)
+        ? globalThis.Boolean(object.shows_missing)
+        : false,
+      missed: isSet(object.missed) ? globalThis.Boolean(object.missed) : false,
     };
   },
 
@@ -1315,6 +1434,12 @@ export const Survey: MessageFns<Survey> = {
     if (message.rowVersion !== 0n) {
       obj.rowVersion = message.rowVersion.toString();
     }
+    if (message.showsMissing !== false) {
+      obj.showsMissing = message.showsMissing;
+    }
+    if (message.missed !== false) {
+      obj.missed = message.missed;
+    }
     return obj;
   },
 
@@ -1343,6 +1468,8 @@ export const Survey: MessageFns<Survey> = {
     message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
       ? BigInt(object.rowVersion)
       : 0n;
+    message.showsMissing = object.showsMissing ?? false;
+    message.missed = object.missed ?? false;
     return message;
   },
 };
@@ -1872,6 +1999,176 @@ export const SaveSurveyResponse: MessageFns<SaveSurveyResponse> = {
   },
 };
 
+function createBaseWithdrawSurveyRequest(): WithdrawSurveyRequest {
+  return { idempotencyKey: "", surveyId: "", rowVersion: 0n };
+}
+
+export const WithdrawSurveyRequest: MessageFns<WithdrawSurveyRequest> = {
+  encode(message: WithdrawSurveyRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.surveyId !== "") {
+      writer.uint32(18).string(message.surveyId);
+    }
+    if (message.rowVersion !== 0n) {
+      if (BigInt.asIntN(64, message.rowVersion) !== message.rowVersion) {
+        throw new globalThis.Error("value provided for field message.rowVersion of type int64 too large");
+      }
+      writer.uint32(24).int64(message.rowVersion);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): WithdrawSurveyRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseWithdrawSurveyRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.surveyId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.rowVersion = reader.int64() as bigint;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): WithdrawSurveyRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      surveyId: isSet(object.surveyId)
+        ? globalThis.String(object.surveyId)
+        : isSet(object.survey_id)
+        ? globalThis.String(object.survey_id)
+        : "",
+      rowVersion: isSet(object.rowVersion)
+        ? BigInt(object.rowVersion)
+        : isSet(object.row_version)
+        ? BigInt(object.row_version)
+        : 0n,
+    };
+  },
+
+  toJSON(message: WithdrawSurveyRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.surveyId !== "") {
+      obj.surveyId = message.surveyId;
+    }
+    if (message.rowVersion !== 0n) {
+      obj.rowVersion = message.rowVersion.toString();
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<WithdrawSurveyRequest>): WithdrawSurveyRequest {
+    return WithdrawSurveyRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<WithdrawSurveyRequest>): WithdrawSurveyRequest {
+    const message = createBaseWithdrawSurveyRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.surveyId = object.surveyId ?? "";
+    message.rowVersion = (object.rowVersion !== undefined && object.rowVersion !== null)
+      ? BigInt(object.rowVersion)
+      : 0n;
+    return message;
+  },
+};
+
+function createBaseWithdrawSurveyResponse(): WithdrawSurveyResponse {
+  return {};
+}
+
+export const WithdrawSurveyResponse: MessageFns<WithdrawSurveyResponse> = {
+  encode(_: WithdrawSurveyResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): WithdrawSurveyResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseWithdrawSurveyResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): WithdrawSurveyResponse {
+    return {};
+  },
+
+  toJSON(_: WithdrawSurveyResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<WithdrawSurveyResponse>): WithdrawSurveyResponse {
+    return WithdrawSurveyResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<WithdrawSurveyResponse>): WithdrawSurveyResponse {
+    const message = createBaseWithdrawSurveyResponse();
+    return message;
+  },
+};
+
 function createBaseSendSurveyReminderRequest(): SendSurveyReminderRequest {
   return { idempotencyKey: "", surveyId: "" };
 }
@@ -2030,6 +2327,259 @@ export const SendSurveyReminderResponse: MessageFns<SendSurveyReminderResponse> 
     message.survey = (object.survey !== undefined && object.survey !== null)
       ? Survey.fromPartial(object.survey)
       : undefined;
+    return message;
+  },
+};
+
+function createBaseListSurveyMissingRequest(): ListSurveyMissingRequest {
+  return { surveyId: "" };
+}
+
+export const ListSurveyMissingRequest: MessageFns<ListSurveyMissingRequest> = {
+  encode(message: ListSurveyMissingRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.surveyId !== "") {
+      writer.uint32(10).string(message.surveyId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListSurveyMissingRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListSurveyMissingRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.surveyId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListSurveyMissingRequest {
+    return {
+      surveyId: isSet(object.surveyId)
+        ? globalThis.String(object.surveyId)
+        : isSet(object.survey_id)
+        ? globalThis.String(object.survey_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ListSurveyMissingRequest): unknown {
+    const obj: any = {};
+    if (message.surveyId !== "") {
+      obj.surveyId = message.surveyId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListSurveyMissingRequest>): ListSurveyMissingRequest {
+    return ListSurveyMissingRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListSurveyMissingRequest>): ListSurveyMissingRequest {
+    const message = createBaseListSurveyMissingRequest();
+    message.surveyId = object.surveyId ?? "";
+    return message;
+  },
+};
+
+function createBaseSurveyMissing(): SurveyMissing {
+  return { studentId: "", name: "", className: "" };
+}
+
+export const SurveyMissing: MessageFns<SurveyMissing> = {
+  encode(message: SurveyMissing, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.studentId !== "") {
+      writer.uint32(10).string(message.studentId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.className !== "") {
+      writer.uint32(26).string(message.className);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SurveyMissing {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSurveyMissing();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.className = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SurveyMissing {
+    return {
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      className: isSet(object.className)
+        ? globalThis.String(object.className)
+        : isSet(object.class_name)
+        ? globalThis.String(object.class_name)
+        : "",
+    };
+  },
+
+  toJSON(message: SurveyMissing): unknown {
+    const obj: any = {};
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.className !== "") {
+      obj.className = message.className;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<SurveyMissing>): SurveyMissing {
+    return SurveyMissing.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<SurveyMissing>): SurveyMissing {
+    const message = createBaseSurveyMissing();
+    message.studentId = object.studentId ?? "";
+    message.name = object.name ?? "";
+    message.className = object.className ?? "";
+    return message;
+  },
+};
+
+function createBaseListSurveyMissingResponse(): ListSurveyMissingResponse {
+  return { students: [] };
+}
+
+export const ListSurveyMissingResponse: MessageFns<ListSurveyMissingResponse> = {
+  encode(message: ListSurveyMissingResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.students) {
+      SurveyMissing.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListSurveyMissingResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListSurveyMissingResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.students.push(SurveyMissing.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListSurveyMissingResponse {
+    return {
+      students: globalThis.Array.isArray(object?.students)
+        ? object.students.map((e: any) => SurveyMissing.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ListSurveyMissingResponse): unknown {
+    const obj: any = {};
+    if (message.students?.length) {
+      obj.students = message.students.map((e) => SurveyMissing.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListSurveyMissingResponse>): ListSurveyMissingResponse {
+    return ListSurveyMissingResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListSurveyMissingResponse>): ListSurveyMissingResponse {
+    const message = createBaseListSurveyMissingResponse();
+    message.students = object.students?.map((e) => SurveyMissing.fromPartial(e)) || [];
     return message;
   },
 };
@@ -2951,7 +3501,15 @@ export const SurveyFormOffering: MessageFns<SurveyFormOffering> = {
 };
 
 function createBaseGetSurveyFormResponse(): GetSurveyFormResponse {
-  return { survey: undefined, questions: undefined, offerings: [], coachUserId: "", coachName: "", smallGroup: 0 };
+  return {
+    survey: undefined,
+    questions: undefined,
+    offerings: [],
+    coachUserId: "",
+    coachName: "",
+    smallGroup: 0,
+    schoolSeesWho: false,
+  };
 }
 
 export const GetSurveyFormResponse: MessageFns<GetSurveyFormResponse> = {
@@ -2973,6 +3531,9 @@ export const GetSurveyFormResponse: MessageFns<GetSurveyFormResponse> = {
     }
     if (message.smallGroup !== 0) {
       writer.uint32(48).int32(message.smallGroup);
+    }
+    if (message.schoolSeesWho !== false) {
+      writer.uint32(56).bool(message.schoolSeesWho);
     }
     return writer;
   },
@@ -3038,6 +3599,14 @@ export const GetSurveyFormResponse: MessageFns<GetSurveyFormResponse> = {
             message.smallGroup = reader.int32();
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.schoolSeesWho = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3072,6 +3641,11 @@ export const GetSurveyFormResponse: MessageFns<GetSurveyFormResponse> = {
         : isSet(object.small_group)
         ? globalThis.Number(object.small_group)
         : 0,
+      schoolSeesWho: isSet(object.schoolSeesWho)
+        ? globalThis.Boolean(object.schoolSeesWho)
+        : isSet(object.school_sees_who)
+        ? globalThis.Boolean(object.school_sees_who)
+        : false,
     };
   },
 
@@ -3095,6 +3669,9 @@ export const GetSurveyFormResponse: MessageFns<GetSurveyFormResponse> = {
     if (message.smallGroup !== 0) {
       obj.smallGroup = Math.round(message.smallGroup);
     }
+    if (message.schoolSeesWho !== false) {
+      obj.schoolSeesWho = message.schoolSeesWho;
+    }
     return obj;
   },
 
@@ -3113,6 +3690,7 @@ export const GetSurveyFormResponse: MessageFns<GetSurveyFormResponse> = {
     message.coachUserId = object.coachUserId ?? "";
     message.coachName = object.coachName ?? "";
     message.smallGroup = object.smallGroup ?? 0;
+    message.schoolSeesWho = object.schoolSeesWho ?? false;
     return message;
   },
 };
@@ -4025,7 +4603,7 @@ export const SurveyScore: MessageFns<SurveyScore> = {
 };
 
 function createBaseOfferingResult(): OfferingResult {
-  return { offeringId: "", title: "", teacherNames: [], score: undefined, comments: [] };
+  return { offeringId: "", title: "", teacherNames: [], score: undefined, comments: 0 };
 }
 
 export const OfferingResult: MessageFns<OfferingResult> = {
@@ -4042,8 +4620,8 @@ export const OfferingResult: MessageFns<OfferingResult> = {
     if (message.score !== undefined) {
       SurveyScore.encode(message.score, writer.uint32(34).fork()).join();
     }
-    for (const v of message.comments) {
-      writer.uint32(42).string(v!);
+    if (message.comments !== 0) {
+      writer.uint32(40).int32(message.comments);
     }
     return writer;
   },
@@ -4094,11 +4672,11 @@ export const OfferingResult: MessageFns<OfferingResult> = {
             continue;
           }
           case 5: {
-            if (tag !== 42) {
+            if (tag !== 40) {
               break;
             }
 
-            message.comments.push(reader.string());
+            message.comments = reader.int32();
             continue;
           }
         }
@@ -4127,7 +4705,7 @@ export const OfferingResult: MessageFns<OfferingResult> = {
         ? object.teacher_names.map((e: any) => globalThis.String(e))
         : [],
       score: isSet(object.score) ? SurveyScore.fromJSON(object.score) : undefined,
-      comments: globalThis.Array.isArray(object?.comments) ? object.comments.map((e: any) => globalThis.String(e)) : [],
+      comments: isSet(object.comments) ? globalThis.Number(object.comments) : 0,
     };
   },
 
@@ -4145,8 +4723,8 @@ export const OfferingResult: MessageFns<OfferingResult> = {
     if (message.score !== undefined) {
       obj.score = SurveyScore.toJSON(message.score);
     }
-    if (message.comments?.length) {
-      obj.comments = message.comments;
+    if (message.comments !== 0) {
+      obj.comments = Math.round(message.comments);
     }
     return obj;
   },
@@ -4162,13 +4740,13 @@ export const OfferingResult: MessageFns<OfferingResult> = {
     message.score = (object.score !== undefined && object.score !== null)
       ? SurveyScore.fromPartial(object.score)
       : undefined;
-    message.comments = object.comments?.map((e) => e) || [];
+    message.comments = object.comments ?? 0;
     return message;
   },
 };
 
 function createBaseCoachResult(): CoachResult {
-  return { coachUserId: "", coachName: "", asked: 0, answered: 0, scores: [], comments: [] };
+  return { coachUserId: "", coachName: "", asked: 0, answered: 0, scores: [], comments: 0 };
 }
 
 export const CoachResult: MessageFns<CoachResult> = {
@@ -4188,8 +4766,8 @@ export const CoachResult: MessageFns<CoachResult> = {
     for (const v of message.scores) {
       SurveyScore.encode(v!, writer.uint32(42).fork()).join();
     }
-    for (const v of message.comments) {
-      writer.uint32(50).string(v!);
+    if (message.comments !== 0) {
+      writer.uint32(48).int32(message.comments);
     }
     return writer;
   },
@@ -4248,11 +4826,11 @@ export const CoachResult: MessageFns<CoachResult> = {
             continue;
           }
           case 6: {
-            if (tag !== 50) {
+            if (tag !== 48) {
               break;
             }
 
-            message.comments.push(reader.string());
+            message.comments = reader.int32();
             continue;
           }
         }
@@ -4282,7 +4860,7 @@ export const CoachResult: MessageFns<CoachResult> = {
       asked: isSet(object.asked) ? globalThis.Number(object.asked) : 0,
       answered: isSet(object.answered) ? globalThis.Number(object.answered) : 0,
       scores: globalThis.Array.isArray(object?.scores) ? object.scores.map((e: any) => SurveyScore.fromJSON(e)) : [],
-      comments: globalThis.Array.isArray(object?.comments) ? object.comments.map((e: any) => globalThis.String(e)) : [],
+      comments: isSet(object.comments) ? globalThis.Number(object.comments) : 0,
     };
   },
 
@@ -4303,8 +4881,8 @@ export const CoachResult: MessageFns<CoachResult> = {
     if (message.scores?.length) {
       obj.scores = message.scores.map((e) => SurveyScore.toJSON(e));
     }
-    if (message.comments?.length) {
-      obj.comments = message.comments;
+    if (message.comments !== 0) {
+      obj.comments = Math.round(message.comments);
     }
     return obj;
   },
@@ -4319,7 +4897,7 @@ export const CoachResult: MessageFns<CoachResult> = {
     message.asked = object.asked ?? 0;
     message.answered = object.answered ?? 0;
     message.scores = object.scores?.map((e) => SurveyScore.fromPartial(e)) || [];
-    message.comments = object.comments?.map((e) => e) || [];
+    message.comments = object.comments ?? 0;
     return message;
   },
 };
@@ -4329,7 +4907,7 @@ function createBaseGetSurveyResultsResponse(): GetSurveyResultsResponse {
     survey: undefined,
     questions: undefined,
     offerings: [],
-    surroundings: [],
+    surroundings: 0,
     asked: 0,
     answered: 0,
     coaches: [],
@@ -4347,8 +4925,8 @@ export const GetSurveyResultsResponse: MessageFns<GetSurveyResultsResponse> = {
     for (const v of message.offerings) {
       OfferingResult.encode(v!, writer.uint32(26).fork()).join();
     }
-    for (const v of message.surroundings) {
-      writer.uint32(34).string(v!);
+    if (message.surroundings !== 0) {
+      writer.uint32(32).int32(message.surroundings);
     }
     if (message.asked !== 0) {
       writer.uint32(40).int32(message.asked);
@@ -4400,11 +4978,11 @@ export const GetSurveyResultsResponse: MessageFns<GetSurveyResultsResponse> = {
             continue;
           }
           case 4: {
-            if (tag !== 34) {
+            if (tag !== 32) {
               break;
             }
 
-            message.surroundings.push(reader.string());
+            message.surroundings = reader.int32();
             continue;
           }
           case 5: {
@@ -4450,9 +5028,7 @@ export const GetSurveyResultsResponse: MessageFns<GetSurveyResultsResponse> = {
       offerings: globalThis.Array.isArray(object?.offerings)
         ? object.offerings.map((e: any) => OfferingResult.fromJSON(e))
         : [],
-      surroundings: globalThis.Array.isArray(object?.surroundings)
-        ? object.surroundings.map((e: any) => globalThis.String(e))
-        : [],
+      surroundings: isSet(object.surroundings) ? globalThis.Number(object.surroundings) : 0,
       asked: isSet(object.asked) ? globalThis.Number(object.asked) : 0,
       answered: isSet(object.answered) ? globalThis.Number(object.answered) : 0,
       coaches: globalThis.Array.isArray(object?.coaches) ? object.coaches.map((e: any) => CoachResult.fromJSON(e)) : [],
@@ -4470,8 +5046,8 @@ export const GetSurveyResultsResponse: MessageFns<GetSurveyResultsResponse> = {
     if (message.offerings?.length) {
       obj.offerings = message.offerings.map((e) => OfferingResult.toJSON(e));
     }
-    if (message.surroundings?.length) {
-      obj.surroundings = message.surroundings;
+    if (message.surroundings !== 0) {
+      obj.surroundings = Math.round(message.surroundings);
     }
     if (message.asked !== 0) {
       obj.asked = Math.round(message.asked);
@@ -4497,10 +5073,243 @@ export const GetSurveyResultsResponse: MessageFns<GetSurveyResultsResponse> = {
       ? SurveyQuestions.fromPartial(object.questions)
       : undefined;
     message.offerings = object.offerings?.map((e) => OfferingResult.fromPartial(e)) || [];
-    message.surroundings = object.surroundings?.map((e) => e) || [];
+    message.surroundings = object.surroundings ?? 0;
     message.asked = object.asked ?? 0;
     message.answered = object.answered ?? 0;
     message.coaches = object.coaches?.map((e) => CoachResult.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseListSurveyCommentsRequest(): ListSurveyCommentsRequest {
+  return { surveyId: "", offeringId: "", coachUserId: "", shuffle: 0n, offset: 0 };
+}
+
+export const ListSurveyCommentsRequest: MessageFns<ListSurveyCommentsRequest> = {
+  encode(message: ListSurveyCommentsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.surveyId !== "") {
+      writer.uint32(10).string(message.surveyId);
+    }
+    if (message.offeringId !== "") {
+      writer.uint32(18).string(message.offeringId);
+    }
+    if (message.coachUserId !== "") {
+      writer.uint32(26).string(message.coachUserId);
+    }
+    if (message.shuffle !== 0n) {
+      if (BigInt.asIntN(64, message.shuffle) !== message.shuffle) {
+        throw new globalThis.Error("value provided for field message.shuffle of type int64 too large");
+      }
+      writer.uint32(32).int64(message.shuffle);
+    }
+    if (message.offset !== 0) {
+      writer.uint32(40).int32(message.offset);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListSurveyCommentsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListSurveyCommentsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.surveyId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.coachUserId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.shuffle = reader.int64() as bigint;
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.offset = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListSurveyCommentsRequest {
+    return {
+      surveyId: isSet(object.surveyId)
+        ? globalThis.String(object.surveyId)
+        : isSet(object.survey_id)
+        ? globalThis.String(object.survey_id)
+        : "",
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      coachUserId: isSet(object.coachUserId)
+        ? globalThis.String(object.coachUserId)
+        : isSet(object.coach_user_id)
+        ? globalThis.String(object.coach_user_id)
+        : "",
+      shuffle: isSet(object.shuffle) ? BigInt(object.shuffle) : 0n,
+      offset: isSet(object.offset) ? globalThis.Number(object.offset) : 0,
+    };
+  },
+
+  toJSON(message: ListSurveyCommentsRequest): unknown {
+    const obj: any = {};
+    if (message.surveyId !== "") {
+      obj.surveyId = message.surveyId;
+    }
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.coachUserId !== "") {
+      obj.coachUserId = message.coachUserId;
+    }
+    if (message.shuffle !== 0n) {
+      obj.shuffle = message.shuffle.toString();
+    }
+    if (message.offset !== 0) {
+      obj.offset = Math.round(message.offset);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListSurveyCommentsRequest>): ListSurveyCommentsRequest {
+    return ListSurveyCommentsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListSurveyCommentsRequest>): ListSurveyCommentsRequest {
+    const message = createBaseListSurveyCommentsRequest();
+    message.surveyId = object.surveyId ?? "";
+    message.offeringId = object.offeringId ?? "";
+    message.coachUserId = object.coachUserId ?? "";
+    message.shuffle = (object.shuffle !== undefined && object.shuffle !== null) ? BigInt(object.shuffle) : 0n;
+    message.offset = object.offset ?? 0;
+    return message;
+  },
+};
+
+function createBaseListSurveyCommentsResponse(): ListSurveyCommentsResponse {
+  return { comments: [], total: 0 };
+}
+
+export const ListSurveyCommentsResponse: MessageFns<ListSurveyCommentsResponse> = {
+  encode(message: ListSurveyCommentsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.comments) {
+      writer.uint32(10).string(v!);
+    }
+    if (message.total !== 0) {
+      writer.uint32(16).int32(message.total);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListSurveyCommentsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListSurveyCommentsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.comments.push(reader.string());
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.total = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListSurveyCommentsResponse {
+    return {
+      comments: globalThis.Array.isArray(object?.comments) ? object.comments.map((e: any) => globalThis.String(e)) : [],
+      total: isSet(object.total) ? globalThis.Number(object.total) : 0,
+    };
+  },
+
+  toJSON(message: ListSurveyCommentsResponse): unknown {
+    const obj: any = {};
+    if (message.comments?.length) {
+      obj.comments = message.comments;
+    }
+    if (message.total !== 0) {
+      obj.total = Math.round(message.total);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ListSurveyCommentsResponse>): ListSurveyCommentsResponse {
+    return ListSurveyCommentsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ListSurveyCommentsResponse>): ListSurveyCommentsResponse {
+    const message = createBaseListSurveyCommentsResponse();
+    message.comments = object.comments?.map((e) => e) || [];
+    message.total = object.total ?? 0;
     return message;
   },
 };
@@ -4826,8 +5635,8 @@ export const SurveyAnswered: MessageFns<SurveyAnswered> = {
 };
 
 /**
- * The surveys of the epochs. Authorization rows (PROFILES §3): "Surveys: open, remind, read how many have answered" for ListSurveys,
- * SaveSurvey, SendSurveyReminder, GetSurveySettings and SaveSurveySettings (✓ school admin); "Surveys: answer" for ListMySurveys,
+ * The surveys of the epochs. Authorization rows (PROFILES §3): "Surveys: open, remind, set the questions, read who has not answered" for ListSurveys,
+ * SaveSurvey, WithdrawSurvey, SendSurveyReminder, ListSurveyMissing, GetSurveySettings and SaveSurveySettings (✓ school admin); "Surveys: answer" for ListMySurveys,
  * GetSurveyForm and AnswerSurvey (◐ the student with a login herself, ◐ a guardian for a child without one); "Survey results after
  * closing" for ListSurveyResults and GetSurveyResults (◐ own for a teacher, ✓ school admin) and ExportSurveyResults (✓ school admin).
  */
@@ -4837,7 +5646,7 @@ export const SurveyServiceDefinition = {
   fullName: "schulkern.epochs.v1.SurveyService",
   methods: {
     /**
-     * The surveys of the school with how many have answered, never who, and the epochs a new one can be about. Errors: PERMISSION_DENIED
+     * The surveys of the school with how many have answered and the epochs a new one can be about. Errors: PERMISSION_DENIED
      * for everyone but the school admin.
      */
     listSurveys: {
@@ -4867,6 +5676,19 @@ export const SurveyServiceDefinition = {
       options: {},
     },
     /**
+     * Withdraws a survey that has not opened (once per idempotency key): nobody was told of it, so nobody is told now. Also for one that never
+     * opened because the server was off in its days; it can be given new days with SaveSurvey instead. Errors: PERMISSION_DENIED for everyone
+     * but the school admin; NOT_FOUND "survey"; ABORTED "stale"; FAILED_PRECONDITION "opened"; INVALID_ARGUMENT "idempotency_key", "survey_id".
+     */
+    withdrawSurvey: {
+      name: "WithdrawSurvey",
+      requestType: WithdrawSurveyRequest as typeof WithdrawSurveyRequest,
+      requestStream: false,
+      responseType: WithdrawSurveyResponse as typeof WithdrawSurveyResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
      * Sends the reminder of an open survey to everybody who has not answered, once a day. The answer does not say who or how many got it.
      * Errors: PERMISSION_DENIED for everyone but the school admin; NOT_FOUND "survey"; FAILED_PRECONDITION "not_open", "reminded_today"
      * or "nobody" (everybody has answered); INVALID_ARGUMENT "idempotency_key", "survey_id".
@@ -4876,6 +5698,19 @@ export const SurveyServiceDefinition = {
       requestType: SendSurveyReminderRequest as typeof SendSurveyReminderRequest,
       requestStream: false,
       responseType: SendSurveyReminderResponse as typeof SendSurveyReminderResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Who has not answered an open survey yet, by name: only while it is open, and only when the settings it opened with show it
+     * (SurveySettings.show_missing). No other answer, event, notice or file of the surveys names them. Errors: PERMISSION_DENIED for everyone
+     * but the school admin; NOT_FOUND "survey"; FAILED_PRECONDITION "not_open" or "count_only"; INVALID_ARGUMENT "survey_id".
+     */
+    listSurveyMissing: {
+      name: "ListSurveyMissing",
+      requestType: ListSurveyMissingRequest as typeof ListSurveyMissingRequest,
+      requestStream: false,
+      responseType: ListSurveyMissingResponse as typeof ListSurveyMissingResponse,
       responseStream: false,
       options: {},
     },
@@ -4959,7 +5794,7 @@ export const SurveyServiceDefinition = {
     },
     /**
      * The results of a closed survey, whatever the number of answers: for a teacher her own offerings that have answers and her own
-     * result as a coach, for the school admin every offering, the comments on the surroundings and every coach. Comments come in a new random order each time. Errors: PERMISSION_DENIED for
+     * result as a coach, for the school admin every offering and every coach. The comments come with ListSurveyComments. Errors: PERMISSION_DENIED for
      * everyone else and for an offering of another teacher or the result of another coach; NOT_FOUND "survey", "offering" or "coach"; FAILED_PRECONDITION "not_closed" for everybody
      * before the survey has closed; INVALID_ARGUMENT "survey_id", "offering_id", "coach_user_id".
      */
@@ -4972,15 +5807,30 @@ export const SurveyServiceDefinition = {
       options: {},
     },
     /**
-     * The results as a file, with the same content as the screen of the school admin. Errors: PERMISSION_DENIED for everyone but the
-     * school admin; NOT_FOUND "survey"; FAILED_PRECONDITION "not_closed" or "too_large"; INVALID_ARGUMENT "survey_id", "format".
+     * The comments about one offering, one coach or the surroundings of a closed survey, a hundred at a time, in a random order that `shuffle`
+     * chooses: the same number gives the same order for the next page, another one another order. The caller reads the comments of the results
+     * she reads; those on the surroundings only the school admin. Errors: PERMISSION_DENIED for everyone else; NOT_FOUND "survey", "offering"
+     * or "coach"; FAILED_PRECONDITION "not_closed"; INVALID_ARGUMENT "survey_id", "offering_id", "coach_user_id", "offset".
+     */
+    listSurveyComments: {
+      name: "ListSurveyComments",
+      requestType: ListSurveyCommentsRequest as typeof ListSurveyCommentsRequest,
+      requestStream: false,
+      responseType: ListSurveyCommentsResponse as typeof ListSurveyCommentsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * The results with every comment as a file, in pieces to be put together in their order, so it has no largest size. Only in the browser, like
+     * every stream. Errors: PERMISSION_DENIED for everyone but the school admin; NOT_FOUND "survey"; FAILED_PRECONDITION "not_closed";
+     * INVALID_ARGUMENT "survey_id", "format".
      */
     exportSurveyResults: {
       name: "ExportSurveyResults",
       requestType: ExportSurveyResultsRequest as typeof ExportSurveyResultsRequest,
       requestStream: false,
       responseType: ExportSurveyResultsResponse as typeof ExportSurveyResultsResponse,
-      responseStream: false,
+      responseStream: true,
       options: {},
     },
   },

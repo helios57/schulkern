@@ -61,6 +61,10 @@ func TestDays(t *testing.T) {
 		t.Fatalf("on the 14th: %v", got)
 	}
 	ok(t, w.answer(nora, v.Id, "", "", rate(w.holz, 5, "")))
+	// A form that was opened while the survey was planned is stale once it has opened.
+	_, err = w.save(v.Id, moved.RowVersion, date(2026, 12, 14), date(2026, 12, 18))
+	want(t, err, codes.Aborted, "stale")
+	moved = w.survey(v.Id)
 	// Open: the first day stays, a new last day is told to those who have not answered.
 	_, err = w.save(v.Id, moved.RowVersion, date(2026, 12, 13), date(2026, 12, 18))
 	want(t, err, codes.FailedPrecondition, "opened")
@@ -203,32 +207,63 @@ func TestSummer(t *testing.T) {
 	}
 }
 
-// The server was off: a survey whose whole period has passed ends without having been open.
-func TestLateJobs(t *testing.T) {
+// The server was off: a survey whose whole period has passed never opened; it stays planned, gets new days or is withdrawn, and nobody was told.
+func TestMissedDays(t *testing.T) {
 	w := newWorld(t)
 	w.day(2026, 12, 1)
 	v, err := w.save("", 0, date(2026, 12, 10), date(2026, 12, 18))
 	ok(t, err)
 	w.day(2026, 12, 21)
-	if got := w.survey(v.Id); got.State != epochsv1.SurveyState_SURVEY_STATE_CLOSED || w.told(surveys.KindOpen) != "" {
+	got := w.survey(v.Id)
+	if got.State != epochsv1.SurveyState_SURVEY_STATE_PLANNED || !got.Missed || w.told(surveys.KindOpen) != "" {
 		t.Fatalf("the missed survey: %v", got)
 	}
+	want(t, w.answer(w.user("Nora Keller"), v.Id, "", "", rate(w.holz, 5, "")), codes.FailedPrecondition, "not_open")
 	list, err := w.svc.ListSurveyResults(w.admin(), &epochsv1.ListSurveyResultsRequest{})
 	ok(t, err)
 	if len(list.Surveys) != 0 {
 		t.Fatalf("it has results: %v", list)
 	}
-	want(t, w.answer(w.user("Nora Keller"), v.Id, "", "", rate(w.holz, 5, "")), codes.FailedPrecondition, "closed")
-	// A payload that cannot be read and a survey that is gone end the job.
+	// Planned again, it opens and closes as usual.
+	again, err := w.save(v.Id, got.RowVersion, date(2026, 12, 22), date(2026, 12, 23))
+	ok(t, err)
+	if again.Missed {
+		t.Fatalf("planned again: %v", again)
+	}
+	w.day(2026, 12, 22)
+	if got := w.survey(v.Id); got.State != epochsv1.SurveyState_SURVEY_STATE_OPEN || got.RowVersion != again.RowVersion+1 {
+		t.Fatalf("opened by the job: %v, planned: %v", got, again)
+	}
+	// Jobs that cannot be read, belong to a survey that is gone, or come twice or too early do nothing.
 	ok(t, w.svc.CloseJob(context.Background(), jobs.Job{Payload: []byte{0xff}}))
 	ok(t, w.svc.CloseJob(context.Background(), jobs.Job{Payload: []byte("\x0a\x24" + key() + "\x10\x01")}))
-	// Jobs that come twice or too early do nothing.
 	for _, job := range []func(context.Context, jobs.Job) error{w.svc.OpenJob, w.svc.RemindJob, w.svc.CloseJob} {
 		ok(t, job(context.Background(), jobs.Job{Payload: []byte("\x0a\x24" + v.Id + "\x10\x01")}))
 	}
-	if got := w.survey(v.Id); got.Answered != 0 || w.told(surveys.KindResults) != "" {
+	if got := w.survey(v.Id); got.State != epochsv1.SurveyState_SURVEY_STATE_OPEN || strings.Count(w.told(surveys.KindOpen), ",") != 64 {
 		t.Fatalf("after the jobs: %v", got)
 	}
+}
+
+// A planned survey can be withdrawn, an open one not; then the epoch can have another one.
+func TestWithdraw(t *testing.T) {
+	w := newWorld(t)
+	withdraw := func(ctx context.Context, id string, version int64) error {
+		_, err := w.svc.WithdrawSurvey(ctx, &epochsv1.WithdrawSurveyRequest{IdempotencyKey: key(), SurveyId: id, RowVersion: version})
+		return err
+	}
+	v, err := w.save("", 0, date(2026, 12, 15), date(2026, 12, 18))
+	ok(t, err)
+	want(t, withdraw(w.user("Lukas Meier"), v.Id, v.RowVersion), codes.PermissionDenied, "permission denied")
+	want(t, withdraw(w.admin(), v.Id, v.RowVersion-1), codes.Aborted, "stale")
+	ok(t, withdraw(w.admin(), v.Id, v.RowVersion))
+	want(t, withdraw(w.admin(), v.Id, v.RowVersion), codes.NotFound, "survey")
+	w.day(2026, 12, 15)
+	if told := w.told(surveys.KindOpen); told != "" {
+		t.Fatalf("told of the withdrawn survey: %s", told)
+	}
+	v = w.open()
+	want(t, withdraw(w.admin(), v.Id, v.RowVersion), codes.FailedPrecondition, "opened")
 }
 
 // A database that is gone answers INTERNAL, and a job is tried again.
@@ -254,6 +289,15 @@ func TestDatabaseGone(t *testing.T) {
 			return err
 		},
 		"GetSurveyResults": func() error { _, err := w.results(lukas, v.Id, ""); return err },
+		"ListSurveyMissing": func() error {
+			_, err := w.svc.ListSurveyMissing(admin, &epochsv1.ListSurveyMissingRequest{SurveyId: v.Id})
+			return err
+		},
+		"ListSurveyComments": func() error { _, err := w.comments(lukas, v.Id, w.holz, "", 1); return err },
+		"ExportSurveyResults": func() error {
+			_, err := w.export(admin, v.Id, epochsv1.SurveyFileFormat_SURVEY_FILE_FORMAT_CSV)
+			return err
+		},
 	} {
 		if err := call(); status.Code(err) != codes.Internal {
 			t.Errorf("%s: %v", name, err)
@@ -350,7 +394,7 @@ func TestNoticeTexts(t *testing.T) {
 			}
 		}
 	}
-	if x := r[surveys.KindResults].Render(i18n.DeCH, view); x.What != "Befragung Angebote: Ergebnisse liegen vor" || x.Link != "/surveys/results/the-survey" {
+	if x := r[surveys.KindResults].Render(i18n.DeCH, view); x.What != "Befragung Angebote: Ergebnisse liegen vor" || x.Link != "/surveys" {
 		t.Errorf("the results: %+v", x)
 	}
 }

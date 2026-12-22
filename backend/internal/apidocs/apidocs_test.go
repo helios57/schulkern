@@ -100,10 +100,11 @@ func TestOpenAPI_isValidAndNamesEveryRPC(t *testing.T) {
 	var whole map[string]any
 	_ = json.Unmarshal(apidocs.OpenAPI, &whole)
 	refs(whole)
-	// Every RPC with a rule is in the document, but the stream.
+	// Every RPC with a rule is in the document, but the streams.
+	streams := []string{"/schulkern.events.v1.EventService/Subscribe", "/schulkern.epochs.v1.SurveyService/ExportSurveyResults"}
 	for _, m := range authz.RPCs() {
 		path := "/api/v1/" + strings.TrimPrefix(m, "/")
-		if m == "/schulkern.events.v1.EventService/Subscribe" {
+		if slices.Contains(streams, m) {
 			if _, ok := doc.Paths[path]; ok {
 				t.Errorf("%s streams and is not in the API", m)
 			}

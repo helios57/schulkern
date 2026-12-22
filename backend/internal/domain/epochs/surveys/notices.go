@@ -85,11 +85,12 @@ func Renderers() map[string]notify.Renderer {
 				What: i18n.T(l, key, map[string]string{"epoch": v.Params.Before, "date": v.Params.After})}
 		}}
 	}
-	mine := func(notify.View) string { return "/surveys" }
+	// The page of the surveys shows what the chosen view may do: answer, read results or keep them. A person with two roles finds both there.
+	page := func(notify.View) string { return "/surveys" }
 	return map[string]notify.Renderer{
-		KindOpen:     text(i18n.NoticeSurveyOpen, i18n.NoticeCoachSurveyOpen, mine),
-		KindMoved:    text(i18n.NoticeSurveyMoved, i18n.NoticeCoachSurveyMoved, mine),
-		KindReminder: text(i18n.NoticeSurveyReminder, i18n.NoticeCoachSurveyReminder, mine),
-		KindResults:  text(i18n.NoticeSurveyResults, i18n.NoticeCoachSurveyResults, func(v notify.View) string { return "/surveys/results/" + v.Params.Subject }),
+		KindOpen:     text(i18n.NoticeSurveyOpen, i18n.NoticeCoachSurveyOpen, page),
+		KindMoved:    text(i18n.NoticeSurveyMoved, i18n.NoticeCoachSurveyMoved, page),
+		KindReminder: text(i18n.NoticeSurveyReminder, i18n.NoticeCoachSurveyReminder, page),
+		KindResults:  text(i18n.NoticeSurveyResults, i18n.NoticeCoachSurveyResults, page),
 	}
 }

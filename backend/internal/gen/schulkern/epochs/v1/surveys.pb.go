@@ -374,7 +374,9 @@ type SurveySettings struct {
 	// A new survey is proposed for the last weeks of the epoch, up to the end of its closing week: 1 is the closing week.
 	Weeks int32 `protobuf:"varint,4,opt,name=weeks,proto3" json:"weeks,omitempty"`
 	// The automatic reminder this many days before the last day; 0 for none.
-	ReminderDays  int32 `protobuf:"varint,5,opt,name=reminder_days,json=reminderDays,proto3" json:"reminder_days,omitempty"`
+	ReminderDays int32 `protobuf:"varint,5,opt,name=reminder_days,json=reminderDays,proto3" json:"reminder_days,omitempty"`
+	// The school admin sees by name who has not answered yet; off: only how many have. The form tells the family which of the two holds.
+	ShowMissing   bool `protobuf:"varint,6,opt,name=show_missing,json=showMissing,proto3" json:"show_missing,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -444,7 +446,14 @@ func (x *SurveySettings) GetReminderDays() int32 {
 	return 0
 }
 
-// A survey as the school admin sees it. It never says who has or has not answered.
+func (x *SurveySettings) GetShowMissing() bool {
+	if x != nil {
+		return x.ShowMissing
+	}
+	return false
+}
+
+// A survey as the school admin sees it. It names nobody (ListSurveyMissing does).
 type Survey struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The survey (UUID).
@@ -469,8 +478,12 @@ type Survey struct {
 	Answered int32 `protobuf:"varint,10,opt,name=answered,proto3" json:"answered,omitempty"`
 	// The day of the last reminder, unset for none.
 	RemindedOn *v1.LocalDate `protobuf:"bytes,11,opt,name=reminded_on,json=remindedOn,proto3" json:"reminded_on,omitempty"`
-	// The version, for SaveSurvey.
-	RowVersion    int64 `protobuf:"varint,12,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
+	// The version, for SaveSurvey and WithdrawSurvey.
+	RowVersion int64 `protobuf:"varint,12,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
+	// ListSurveyMissing names who has not answered this survey.
+	ShowsMissing bool `protobuf:"varint,13,opt,name=shows_missing,json=showsMissing,proto3" json:"shows_missing,omitempty"`
+	// PLANNED: its days are over and it never opened, because the server was off; it needs new days or is withdrawn.
+	Missed        bool `protobuf:"varint,14,opt,name=missed,proto3" json:"missed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -587,6 +600,20 @@ func (x *Survey) GetRowVersion() int64 {
 		return x.RowVersion
 	}
 	return 0
+}
+
+func (x *Survey) GetShowsMissing() bool {
+	if x != nil {
+		return x.ShowsMissing
+	}
+	return false
+}
+
+func (x *Survey) GetMissed() bool {
+	if x != nil {
+		return x.Missed
+	}
+	return false
 }
 
 // An epoch a new survey can be about.
@@ -891,6 +918,107 @@ func (x *SaveSurveyResponse) GetSurvey() *Survey {
 	return nil
 }
 
+// Withdraws a survey that has not opened.
+type WithdrawSurveyRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A UUID that makes the command run once.
+	IdempotencyKey string `protobuf:"bytes,1,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	// The survey.
+	SurveyId string `protobuf:"bytes,2,opt,name=survey_id,json=surveyId,proto3" json:"survey_id,omitempty"`
+	// The version that was seen.
+	RowVersion    int64 `protobuf:"varint,3,opt,name=row_version,json=rowVersion,proto3" json:"row_version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WithdrawSurveyRequest) Reset() {
+	*x = WithdrawSurveyRequest{}
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WithdrawSurveyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WithdrawSurveyRequest) ProtoMessage() {}
+
+func (x *WithdrawSurveyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WithdrawSurveyRequest.ProtoReflect.Descriptor instead.
+func (*WithdrawSurveyRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *WithdrawSurveyRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *WithdrawSurveyRequest) GetSurveyId() string {
+	if x != nil {
+		return x.SurveyId
+	}
+	return ""
+}
+
+func (x *WithdrawSurveyRequest) GetRowVersion() int64 {
+	if x != nil {
+		return x.RowVersion
+	}
+	return 0
+}
+
+// Nothing is returned: the survey is gone.
+type WithdrawSurveyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WithdrawSurveyResponse) Reset() {
+	*x = WithdrawSurveyResponse{}
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WithdrawSurveyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WithdrawSurveyResponse) ProtoMessage() {}
+
+func (x *WithdrawSurveyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WithdrawSurveyResponse.ProtoReflect.Descriptor instead.
+func (*WithdrawSurveyResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{10}
+}
+
 // Reminds those who have not answered.
 type SendSurveyReminderRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -904,7 +1032,7 @@ type SendSurveyReminderRequest struct {
 
 func (x *SendSurveyReminderRequest) Reset() {
 	*x = SendSurveyReminderRequest{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[9]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -916,7 +1044,7 @@ func (x *SendSurveyReminderRequest) String() string {
 func (*SendSurveyReminderRequest) ProtoMessage() {}
 
 func (x *SendSurveyReminderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[9]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -929,7 +1057,7 @@ func (x *SendSurveyReminderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendSurveyReminderRequest.ProtoReflect.Descriptor instead.
 func (*SendSurveyReminderRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{9}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *SendSurveyReminderRequest) GetIdempotencyKey() string {
@@ -957,7 +1085,7 @@ type SendSurveyReminderResponse struct {
 
 func (x *SendSurveyReminderResponse) Reset() {
 	*x = SendSurveyReminderResponse{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -969,7 +1097,7 @@ func (x *SendSurveyReminderResponse) String() string {
 func (*SendSurveyReminderResponse) ProtoMessage() {}
 
 func (x *SendSurveyReminderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[10]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -982,12 +1110,168 @@ func (x *SendSurveyReminderResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendSurveyReminderResponse.ProtoReflect.Descriptor instead.
 func (*SendSurveyReminderResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{10}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *SendSurveyReminderResponse) GetSurvey() *Survey {
 	if x != nil {
 		return x.Survey
+	}
+	return nil
+}
+
+// Asks who has not answered.
+type ListSurveyMissingRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The survey.
+	SurveyId      string `protobuf:"bytes,1,opt,name=survey_id,json=surveyId,proto3" json:"survey_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSurveyMissingRequest) Reset() {
+	*x = ListSurveyMissingRequest{}
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSurveyMissingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSurveyMissingRequest) ProtoMessage() {}
+
+func (x *ListSurveyMissingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSurveyMissingRequest.ProtoReflect.Descriptor instead.
+func (*ListSurveyMissingRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ListSurveyMissingRequest) GetSurveyId() string {
+	if x != nil {
+		return x.SurveyId
+	}
+	return ""
+}
+
+// A student who is asked and has not answered.
+type SurveyMissing struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The student (UUID).
+	StudentId string `protobuf:"bytes,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// First and last name.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// The class of the day that decides who is asked; empty for none.
+	ClassName     string `protobuf:"bytes,3,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SurveyMissing) Reset() {
+	*x = SurveyMissing{}
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SurveyMissing) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SurveyMissing) ProtoMessage() {}
+
+func (x *SurveyMissing) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SurveyMissing.ProtoReflect.Descriptor instead.
+func (*SurveyMissing) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *SurveyMissing) GetStudentId() string {
+	if x != nil {
+		return x.StudentId
+	}
+	return ""
+}
+
+func (x *SurveyMissing) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SurveyMissing) GetClassName() string {
+	if x != nil {
+		return x.ClassName
+	}
+	return ""
+}
+
+// Who has not answered.
+type ListSurveyMissingResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// By class and name.
+	Students      []*SurveyMissing `protobuf:"bytes,1,rep,name=students,proto3" json:"students,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSurveyMissingResponse) Reset() {
+	*x = ListSurveyMissingResponse{}
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSurveyMissingResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSurveyMissingResponse) ProtoMessage() {}
+
+func (x *ListSurveyMissingResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSurveyMissingResponse.ProtoReflect.Descriptor instead.
+func (*ListSurveyMissingResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ListSurveyMissingResponse) GetStudents() []*SurveyMissing {
+	if x != nil {
+		return x.Students
 	}
 	return nil
 }
@@ -1001,7 +1285,7 @@ type GetSurveySettingsRequest struct {
 
 func (x *GetSurveySettingsRequest) Reset() {
 	*x = GetSurveySettingsRequest{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1013,7 +1297,7 @@ func (x *GetSurveySettingsRequest) String() string {
 func (*GetSurveySettingsRequest) ProtoMessage() {}
 
 func (x *GetSurveySettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[11]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1026,7 +1310,7 @@ func (x *GetSurveySettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSurveySettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetSurveySettingsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{11}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{16}
 }
 
 // The settings of the surveys.
@@ -1044,7 +1328,7 @@ type GetSurveySettingsResponse struct {
 
 func (x *GetSurveySettingsResponse) Reset() {
 	*x = GetSurveySettingsResponse{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1056,7 +1340,7 @@ func (x *GetSurveySettingsResponse) String() string {
 func (*GetSurveySettingsResponse) ProtoMessage() {}
 
 func (x *GetSurveySettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[12]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1069,7 +1353,7 @@ func (x *GetSurveySettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSurveySettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetSurveySettingsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{12}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetSurveySettingsResponse) GetSettings() *SurveySettings {
@@ -1108,7 +1392,7 @@ type SaveSurveySettingsRequest struct {
 
 func (x *SaveSurveySettingsRequest) Reset() {
 	*x = SaveSurveySettingsRequest{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1120,7 +1404,7 @@ func (x *SaveSurveySettingsRequest) String() string {
 func (*SaveSurveySettingsRequest) ProtoMessage() {}
 
 func (x *SaveSurveySettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[13]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1133,7 +1417,7 @@ func (x *SaveSurveySettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveSurveySettingsRequest.ProtoReflect.Descriptor instead.
 func (*SaveSurveySettingsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{13}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *SaveSurveySettingsRequest) GetIdempotencyKey() string {
@@ -1170,7 +1454,7 @@ type SaveSurveySettingsResponse struct {
 
 func (x *SaveSurveySettingsResponse) Reset() {
 	*x = SaveSurveySettingsResponse{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[14]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1182,7 +1466,7 @@ func (x *SaveSurveySettingsResponse) String() string {
 func (*SaveSurveySettingsResponse) ProtoMessage() {}
 
 func (x *SaveSurveySettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[14]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1195,7 +1479,7 @@ func (x *SaveSurveySettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveSurveySettingsResponse.ProtoReflect.Descriptor instead.
 func (*SaveSurveySettingsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{14}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SaveSurveySettingsResponse) GetSettings() *SurveySettings {
@@ -1221,7 +1505,7 @@ type ListMySurveysRequest struct {
 
 func (x *ListMySurveysRequest) Reset() {
 	*x = ListMySurveysRequest{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[15]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1233,7 +1517,7 @@ func (x *ListMySurveysRequest) String() string {
 func (*ListMySurveysRequest) ProtoMessage() {}
 
 func (x *ListMySurveysRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[15]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1246,7 +1530,7 @@ func (x *ListMySurveysRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMySurveysRequest.ProtoReflect.Descriptor instead.
 func (*ListMySurveysRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{15}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{20}
 }
 
 // One open survey the caller may answer.
@@ -1272,7 +1556,7 @@ type MySurvey struct {
 
 func (x *MySurvey) Reset() {
 	*x = MySurvey{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[16]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1284,7 +1568,7 @@ func (x *MySurvey) String() string {
 func (*MySurvey) ProtoMessage() {}
 
 func (x *MySurvey) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[16]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1297,7 +1581,7 @@ func (x *MySurvey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MySurvey.ProtoReflect.Descriptor instead.
 func (*MySurvey) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{16}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *MySurvey) GetSurveyId() string {
@@ -1360,7 +1644,7 @@ type ListMySurveysResponse struct {
 
 func (x *ListMySurveysResponse) Reset() {
 	*x = ListMySurveysResponse{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[17]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1372,7 +1656,7 @@ func (x *ListMySurveysResponse) String() string {
 func (*ListMySurveysResponse) ProtoMessage() {}
 
 func (x *ListMySurveysResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[17]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1385,7 +1669,7 @@ func (x *ListMySurveysResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMySurveysResponse.ProtoReflect.Descriptor instead.
 func (*ListMySurveysResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{17}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ListMySurveysResponse) GetSurveys() []*MySurvey {
@@ -1408,7 +1692,7 @@ type GetSurveyFormRequest struct {
 
 func (x *GetSurveyFormRequest) Reset() {
 	*x = GetSurveyFormRequest{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[18]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1420,7 +1704,7 @@ func (x *GetSurveyFormRequest) String() string {
 func (*GetSurveyFormRequest) ProtoMessage() {}
 
 func (x *GetSurveyFormRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[18]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1433,7 +1717,7 @@ func (x *GetSurveyFormRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSurveyFormRequest.ProtoReflect.Descriptor instead.
 func (*GetSurveyFormRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{18}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *GetSurveyFormRequest) GetSurveyId() string {
@@ -1459,7 +1743,8 @@ type SurveyFormOffering struct {
 	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	// The teachers.
 	TeacherNames []string `protobuf:"bytes,3,rep,name=teacher_names,json=teacherNames,proto3" json:"teacher_names,omitempty"`
-	// How many students can answer about it, when that is fewer than five: then an answer may be recognised, and the form says so. 0 for five and more.
+	// How many students can answer about it (they or a guardian have an active account), when that is fewer than five: then an answer may be
+	// recognised, and the form says so. 0 for five and more.
 	SmallGroup    int32 `protobuf:"varint,4,opt,name=small_group,json=smallGroup,proto3" json:"small_group,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1467,7 +1752,7 @@ type SurveyFormOffering struct {
 
 func (x *SurveyFormOffering) Reset() {
 	*x = SurveyFormOffering{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[19]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1479,7 +1764,7 @@ func (x *SurveyFormOffering) String() string {
 func (*SurveyFormOffering) ProtoMessage() {}
 
 func (x *SurveyFormOffering) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[19]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1492,7 +1777,7 @@ func (x *SurveyFormOffering) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SurveyFormOffering.ProtoReflect.Descriptor instead.
 func (*SurveyFormOffering) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{19}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *SurveyFormOffering) GetOfferingId() string {
@@ -1536,15 +1821,17 @@ type GetSurveyFormResponse struct {
 	CoachUserId string `protobuf:"bytes,4,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
 	// COACH: the first and last name of the coach.
 	CoachName string `protobuf:"bytes,5,opt,name=coach_name,json=coachName,proto3" json:"coach_name,omitempty"`
-	// COACH: how many students are asked about this coach, when that is fewer than five; 0 for five and more.
-	SmallGroup    int32 `protobuf:"varint,6,opt,name=small_group,json=smallGroup,proto3" json:"small_group,omitempty"`
+	// COACH: how many students can answer about this coach, when that is fewer than five; 0 for five and more.
+	SmallGroup int32 `protobuf:"varint,6,opt,name=small_group,json=smallGroup,proto3" json:"small_group,omitempty"`
+	// The school admin sees by name who has not answered yet (never what somebody answered); false: only how many have.
+	SchoolSeesWho bool `protobuf:"varint,7,opt,name=school_sees_who,json=schoolSeesWho,proto3" json:"school_sees_who,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetSurveyFormResponse) Reset() {
 	*x = GetSurveyFormResponse{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[20]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1556,7 +1843,7 @@ func (x *GetSurveyFormResponse) String() string {
 func (*GetSurveyFormResponse) ProtoMessage() {}
 
 func (x *GetSurveyFormResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[20]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1569,7 +1856,7 @@ func (x *GetSurveyFormResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSurveyFormResponse.ProtoReflect.Descriptor instead.
 func (*GetSurveyFormResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{20}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *GetSurveyFormResponse) GetSurvey() *MySurvey {
@@ -1614,6 +1901,13 @@ func (x *GetSurveyFormResponse) GetSmallGroup() int32 {
 	return 0
 }
 
+func (x *GetSurveyFormResponse) GetSchoolSeesWho() bool {
+	if x != nil {
+		return x.SchoolSeesWho
+	}
+	return false
+}
+
 // The rating of one offering.
 type OfferingAnswer struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1629,7 +1923,7 @@ type OfferingAnswer struct {
 
 func (x *OfferingAnswer) Reset() {
 	*x = OfferingAnswer{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[21]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1641,7 +1935,7 @@ func (x *OfferingAnswer) String() string {
 func (*OfferingAnswer) ProtoMessage() {}
 
 func (x *OfferingAnswer) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[21]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1654,7 +1948,7 @@ func (x *OfferingAnswer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OfferingAnswer.ProtoReflect.Descriptor instead.
 func (*OfferingAnswer) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{21}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *OfferingAnswer) GetOfferingId() string {
@@ -1703,7 +1997,7 @@ type AnswerSurveyRequest struct {
 
 func (x *AnswerSurveyRequest) Reset() {
 	*x = AnswerSurveyRequest{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[22]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1715,7 +2009,7 @@ func (x *AnswerSurveyRequest) String() string {
 func (*AnswerSurveyRequest) ProtoMessage() {}
 
 func (x *AnswerSurveyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[22]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1728,7 +2022,7 @@ func (x *AnswerSurveyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerSurveyRequest.ProtoReflect.Descriptor instead.
 func (*AnswerSurveyRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{22}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *AnswerSurveyRequest) GetIdempotencyKey() string {
@@ -1796,7 +2090,7 @@ type AnswerSurveyResponse struct {
 
 func (x *AnswerSurveyResponse) Reset() {
 	*x = AnswerSurveyResponse{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[23]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1808,7 +2102,7 @@ func (x *AnswerSurveyResponse) String() string {
 func (*AnswerSurveyResponse) ProtoMessage() {}
 
 func (x *AnswerSurveyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[23]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1821,7 +2115,7 @@ func (x *AnswerSurveyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerSurveyResponse.ProtoReflect.Descriptor instead.
 func (*AnswerSurveyResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{23}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{28}
 }
 
 // Asks for the surveys with results.
@@ -1833,7 +2127,7 @@ type ListSurveyResultsRequest struct {
 
 func (x *ListSurveyResultsRequest) Reset() {
 	*x = ListSurveyResultsRequest{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[24]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1845,7 +2139,7 @@ func (x *ListSurveyResultsRequest) String() string {
 func (*ListSurveyResultsRequest) ProtoMessage() {}
 
 func (x *ListSurveyResultsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[24]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1858,7 +2152,7 @@ func (x *ListSurveyResultsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSurveyResultsRequest.ProtoReflect.Descriptor instead.
 func (*ListSurveyResultsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{24}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{29}
 }
 
 // One survey in the list of the results.
@@ -1882,7 +2176,7 @@ type SurveyResultsEntry struct {
 
 func (x *SurveyResultsEntry) Reset() {
 	*x = SurveyResultsEntry{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[25]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1894,7 +2188,7 @@ func (x *SurveyResultsEntry) String() string {
 func (*SurveyResultsEntry) ProtoMessage() {}
 
 func (x *SurveyResultsEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[25]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1907,7 +2201,7 @@ func (x *SurveyResultsEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SurveyResultsEntry.ProtoReflect.Descriptor instead.
 func (*SurveyResultsEntry) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{25}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *SurveyResultsEntry) GetSurveyId() string {
@@ -1963,7 +2257,7 @@ type ListSurveyResultsResponse struct {
 
 func (x *ListSurveyResultsResponse) Reset() {
 	*x = ListSurveyResultsResponse{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[26]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1975,7 +2269,7 @@ func (x *ListSurveyResultsResponse) String() string {
 func (*ListSurveyResultsResponse) ProtoMessage() {}
 
 func (x *ListSurveyResultsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[26]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1988,7 +2282,7 @@ func (x *ListSurveyResultsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSurveyResultsResponse.ProtoReflect.Descriptor instead.
 func (*ListSurveyResultsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{26}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ListSurveyResultsResponse) GetSurveys() []*SurveyResultsEntry {
@@ -2013,7 +2307,7 @@ type GetSurveyResultsRequest struct {
 
 func (x *GetSurveyResultsRequest) Reset() {
 	*x = GetSurveyResultsRequest{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[27]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2025,7 +2319,7 @@ func (x *GetSurveyResultsRequest) String() string {
 func (*GetSurveyResultsRequest) ProtoMessage() {}
 
 func (x *GetSurveyResultsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[27]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2038,7 +2332,7 @@ func (x *GetSurveyResultsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSurveyResultsRequest.ProtoReflect.Descriptor instead.
 func (*GetSurveyResultsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{27}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *GetSurveyResultsRequest) GetSurveyId() string {
@@ -2077,7 +2371,7 @@ type SurveyScore struct {
 
 func (x *SurveyScore) Reset() {
 	*x = SurveyScore{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[28]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2089,7 +2383,7 @@ func (x *SurveyScore) String() string {
 func (*SurveyScore) ProtoMessage() {}
 
 func (x *SurveyScore) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[28]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2102,7 +2396,7 @@ func (x *SurveyScore) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SurveyScore.ProtoReflect.Descriptor instead.
 func (*SurveyScore) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{28}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *SurveyScore) GetAnswers() int32 {
@@ -2137,15 +2431,15 @@ type OfferingResult struct {
 	TeacherNames []string `protobuf:"bytes,3,rep,name=teacher_names,json=teacherNames,proto3" json:"teacher_names,omitempty"`
 	// The ratings.
 	Score *SurveyScore `protobuf:"bytes,4,opt,name=score,proto3" json:"score,omitempty"`
-	// The comments in random order.
-	Comments      []string `protobuf:"bytes,5,rep,name=comments,proto3" json:"comments,omitempty"`
+	// How many comments there are (ListSurveyComments).
+	Comments      int32 `protobuf:"varint,5,opt,name=comments,proto3" json:"comments,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *OfferingResult) Reset() {
 	*x = OfferingResult{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[29]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2157,7 +2451,7 @@ func (x *OfferingResult) String() string {
 func (*OfferingResult) ProtoMessage() {}
 
 func (x *OfferingResult) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[29]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2170,7 +2464,7 @@ func (x *OfferingResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OfferingResult.ProtoReflect.Descriptor instead.
 func (*OfferingResult) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{29}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *OfferingResult) GetOfferingId() string {
@@ -2201,11 +2495,11 @@ func (x *OfferingResult) GetScore() *SurveyScore {
 	return nil
 }
 
-func (x *OfferingResult) GetComments() []string {
+func (x *OfferingResult) GetComments() int32 {
 	if x != nil {
 		return x.Comments
 	}
-	return nil
+	return 0
 }
 
 // The result of one coach.
@@ -2221,15 +2515,15 @@ type CoachResult struct {
 	Answered int32 `protobuf:"varint,4,opt,name=answered,proto3" json:"answered,omitempty"`
 	// The ratings of each statement, in the order of the statements.
 	Scores []*SurveyScore `protobuf:"bytes,5,rep,name=scores,proto3" json:"scores,omitempty"`
-	// The comments in random order.
-	Comments      []string `protobuf:"bytes,6,rep,name=comments,proto3" json:"comments,omitempty"`
+	// How many comments there are (ListSurveyComments).
+	Comments      int32 `protobuf:"varint,6,opt,name=comments,proto3" json:"comments,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CoachResult) Reset() {
 	*x = CoachResult{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[30]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2241,7 +2535,7 @@ func (x *CoachResult) String() string {
 func (*CoachResult) ProtoMessage() {}
 
 func (x *CoachResult) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[30]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2254,7 +2548,7 @@ func (x *CoachResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CoachResult.ProtoReflect.Descriptor instead.
 func (*CoachResult) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{30}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *CoachResult) GetCoachUserId() string {
@@ -2292,11 +2586,11 @@ func (x *CoachResult) GetScores() []*SurveyScore {
 	return nil
 }
 
-func (x *CoachResult) GetComments() []string {
+func (x *CoachResult) GetComments() int32 {
 	if x != nil {
 		return x.Comments
 	}
-	return nil
+	return 0
 }
 
 // The results of a survey.
@@ -2308,8 +2602,8 @@ type GetSurveyResultsResponse struct {
 	Questions *SurveyQuestions `protobuf:"bytes,2,opt,name=questions,proto3" json:"questions,omitempty"`
 	// The offerings by title: those with an answer for a teacher, all for the school admin.
 	Offerings []*OfferingResult `protobuf:"bytes,3,rep,name=offerings,proto3" json:"offerings,omitempty"`
-	// The comments on the surroundings in random order: only for the school admin.
-	Surroundings []string `protobuf:"bytes,4,rep,name=surroundings,proto3" json:"surroundings,omitempty"`
+	// How many comments on the surroundings there are: only for the school admin.
+	Surroundings int32 `protobuf:"varint,4,opt,name=surroundings,proto3" json:"surroundings,omitempty"`
 	// How many were asked: only for the school admin.
 	Asked int32 `protobuf:"varint,5,opt,name=asked,proto3" json:"asked,omitempty"`
 	// How many answered: only for the school admin.
@@ -2322,7 +2616,7 @@ type GetSurveyResultsResponse struct {
 
 func (x *GetSurveyResultsResponse) Reset() {
 	*x = GetSurveyResultsResponse{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[31]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2334,7 +2628,7 @@ func (x *GetSurveyResultsResponse) String() string {
 func (*GetSurveyResultsResponse) ProtoMessage() {}
 
 func (x *GetSurveyResultsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[31]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2347,7 +2641,7 @@ func (x *GetSurveyResultsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSurveyResultsResponse.ProtoReflect.Descriptor instead.
 func (*GetSurveyResultsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{31}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *GetSurveyResultsResponse) GetSurvey() *SurveyResultsEntry {
@@ -2371,11 +2665,11 @@ func (x *GetSurveyResultsResponse) GetOfferings() []*OfferingResult {
 	return nil
 }
 
-func (x *GetSurveyResultsResponse) GetSurroundings() []string {
+func (x *GetSurveyResultsResponse) GetSurroundings() int32 {
 	if x != nil {
 		return x.Surroundings
 	}
-	return nil
+	return 0
 }
 
 func (x *GetSurveyResultsResponse) GetAsked() int32 {
@@ -2399,6 +2693,143 @@ func (x *GetSurveyResultsResponse) GetCoaches() []*CoachResult {
 	return nil
 }
 
+// What comments are about; none of the IDs asks for those on the surroundings.
+type ListSurveyCommentsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The survey.
+	SurveyId string `protobuf:"bytes,1,opt,name=survey_id,json=surveyId,proto3" json:"survey_id,omitempty"`
+	// The comments about this offering.
+	OfferingId string `protobuf:"bytes,2,opt,name=offering_id,json=offeringId,proto3" json:"offering_id,omitempty"`
+	// The comments about this coach.
+	CoachUserId string `protobuf:"bytes,3,opt,name=coach_user_id,json=coachUserId,proto3" json:"coach_user_id,omitempty"`
+	// Chooses the random order; the same number for every page of one reading.
+	Shuffle int64 `protobuf:"varint,4,opt,name=shuffle,proto3" json:"shuffle,omitempty"`
+	// How many comments to skip.
+	Offset        int32 `protobuf:"varint,5,opt,name=offset,proto3" json:"offset,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSurveyCommentsRequest) Reset() {
+	*x = ListSurveyCommentsRequest{}
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSurveyCommentsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSurveyCommentsRequest) ProtoMessage() {}
+
+func (x *ListSurveyCommentsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSurveyCommentsRequest.ProtoReflect.Descriptor instead.
+func (*ListSurveyCommentsRequest) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *ListSurveyCommentsRequest) GetSurveyId() string {
+	if x != nil {
+		return x.SurveyId
+	}
+	return ""
+}
+
+func (x *ListSurveyCommentsRequest) GetOfferingId() string {
+	if x != nil {
+		return x.OfferingId
+	}
+	return ""
+}
+
+func (x *ListSurveyCommentsRequest) GetCoachUserId() string {
+	if x != nil {
+		return x.CoachUserId
+	}
+	return ""
+}
+
+func (x *ListSurveyCommentsRequest) GetShuffle() int64 {
+	if x != nil {
+		return x.Shuffle
+	}
+	return 0
+}
+
+func (x *ListSurveyCommentsRequest) GetOffset() int32 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+// One page of comments.
+type ListSurveyCommentsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// At most a hundred.
+	Comments []string `protobuf:"bytes,1,rep,name=comments,proto3" json:"comments,omitempty"`
+	// How many there are in all.
+	Total         int32 `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSurveyCommentsResponse) Reset() {
+	*x = ListSurveyCommentsResponse{}
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSurveyCommentsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSurveyCommentsResponse) ProtoMessage() {}
+
+func (x *ListSurveyCommentsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSurveyCommentsResponse.ProtoReflect.Descriptor instead.
+func (*ListSurveyCommentsResponse) Descriptor() ([]byte, []int) {
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *ListSurveyCommentsResponse) GetComments() []string {
+	if x != nil {
+		return x.Comments
+	}
+	return nil
+}
+
+func (x *ListSurveyCommentsResponse) GetTotal() int32 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
 // Asks for the results as a file.
 type ExportSurveyResultsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2412,7 +2843,7 @@ type ExportSurveyResultsRequest struct {
 
 func (x *ExportSurveyResultsRequest) Reset() {
 	*x = ExportSurveyResultsRequest{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[32]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2424,7 +2855,7 @@ func (x *ExportSurveyResultsRequest) String() string {
 func (*ExportSurveyResultsRequest) ProtoMessage() {}
 
 func (x *ExportSurveyResultsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[32]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2437,7 +2868,7 @@ func (x *ExportSurveyResultsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportSurveyResultsRequest.ProtoReflect.Descriptor instead.
 func (*ExportSurveyResultsRequest) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{32}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ExportSurveyResultsRequest) GetSurveyId() string {
@@ -2454,10 +2885,10 @@ func (x *ExportSurveyResultsRequest) GetFormat() SurveyFileFormat {
 	return SurveyFileFormat_SURVEY_FILE_FORMAT_UNSPECIFIED
 }
 
-// The results as a file.
+// One piece of the file.
 type ExportSurveyResultsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The file; rows is the number of its lines.
+	// The name, the type and the next bytes of the file; rows is the number of its lines.
 	File          *ExportFile `protobuf:"bytes,1,opt,name=file,proto3" json:"file,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2465,7 +2896,7 @@ type ExportSurveyResultsResponse struct {
 
 func (x *ExportSurveyResultsResponse) Reset() {
 	*x = ExportSurveyResultsResponse{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[33]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2477,7 +2908,7 @@ func (x *ExportSurveyResultsResponse) String() string {
 func (*ExportSurveyResultsResponse) ProtoMessage() {}
 
 func (x *ExportSurveyResultsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[33]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2490,7 +2921,7 @@ func (x *ExportSurveyResultsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportSurveyResultsResponse.ProtoReflect.Descriptor instead.
 func (*ExportSurveyResultsResponse) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{33}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ExportSurveyResultsResponse) GetFile() *ExportFile {
@@ -2512,7 +2943,7 @@ type SurveyChanged struct {
 
 func (x *SurveyChanged) Reset() {
 	*x = SurveyChanged{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[34]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2524,7 +2955,7 @@ func (x *SurveyChanged) String() string {
 func (*SurveyChanged) ProtoMessage() {}
 
 func (x *SurveyChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[34]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2537,7 +2968,7 @@ func (x *SurveyChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SurveyChanged.ProtoReflect.Descriptor instead.
 func (*SurveyChanged) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{34}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *SurveyChanged) GetSurveyId() string {
@@ -2560,7 +2991,7 @@ type SurveyAnswered struct {
 
 func (x *SurveyAnswered) Reset() {
 	*x = SurveyAnswered{}
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[35]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2572,7 +3003,7 @@ func (x *SurveyAnswered) String() string {
 func (*SurveyAnswered) ProtoMessage() {}
 
 func (x *SurveyAnswered) ProtoReflect() protoreflect.Message {
-	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[35]
+	mi := &file_schulkern_epochs_v1_surveys_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2585,7 +3016,7 @@ func (x *SurveyAnswered) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SurveyAnswered.ProtoReflect.Descriptor instead.
 func (*SurveyAnswered) Descriptor() ([]byte, []int) {
-	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{35}
+	return file_schulkern_epochs_v1_surveys_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *SurveyAnswered) GetSurveyId() string {
@@ -2624,13 +3055,14 @@ const file_schulkern_epochs_v1_surveys_proto_rawDesc = "" +
 	"statements\x12<\n" +
 	"\tagree_low\x18\x06 \x01(\v2\x1f.schulkern.epochs.v1.SurveyTextR\bagreeLow\x12>\n" +
 	"\n" +
-	"agree_high\x18\a \x01(\v2\x1f.schulkern.epochs.v1.SurveyTextR\tagreeHigh\"\xc9\x01\n" +
+	"agree_high\x18\a \x01(\v2\x1f.schulkern.epochs.v1.SurveyTextR\tagreeHigh\"\xec\x01\n" +
 	"\x0eSurveySettings\x12B\n" +
 	"\tquestions\x18\x01 \x01(\v2$.schulkern.epochs.v1.SurveyQuestionsR\tquestions\x12\x1a\n" +
 	"\bstudents\x18\x02 \x01(\bR\bstudents\x12\x1c\n" +
 	"\tguardians\x18\x03 \x01(\bR\tguardians\x12\x14\n" +
 	"\x05weeks\x18\x04 \x01(\x05R\x05weeks\x12#\n" +
-	"\rreminder_days\x18\x05 \x01(\x05R\freminderDays\"\xec\x03\n" +
+	"\rreminder_days\x18\x05 \x01(\x05R\freminderDays\x12!\n" +
+	"\fshow_missing\x18\x06 \x01(\bR\vshowMissing\"\xa9\x04\n" +
 	"\x06Survey\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x123\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x1f.schulkern.epochs.v1.SurveyKindR\x04kind\x12\x19\n" +
@@ -2646,7 +3078,9 @@ const file_schulkern_epochs_v1_surveys_proto_rawDesc = "" +
 	"\vreminded_on\x18\v \x01(\v2\x1e.schulkern.common.v1.LocalDateR\n" +
 	"remindedOn\x12\x1f\n" +
 	"\vrow_version\x18\f \x01(\x03R\n" +
-	"rowVersion\"\xb7\x01\n" +
+	"rowVersion\x12#\n" +
+	"\rshows_missing\x18\r \x01(\bR\fshowsMissing\x12\x16\n" +
+	"\x06missed\x18\x0e \x01(\bR\x06missed\"\xb7\x01\n" +
 	"\vSurveyEpoch\x120\n" +
 	"\x05epoch\x18\x01 \x01(\v2\x1a.schulkern.epochs.v1.EpochR\x05epoch\x129\n" +
 	"\bopens_on\x18\x02 \x01(\v2\x1e.schulkern.common.v1.LocalDateR\aopensOn\x12;\n" +
@@ -2665,12 +3099,28 @@ const file_schulkern_epochs_v1_surveys_proto_rawDesc = "" +
 	"\vrow_version\x18\a \x01(\x03R\n" +
 	"rowVersion\"I\n" +
 	"\x12SaveSurveyResponse\x123\n" +
-	"\x06survey\x18\x01 \x01(\v2\x1b.schulkern.epochs.v1.SurveyR\x06survey\"a\n" +
+	"\x06survey\x18\x01 \x01(\v2\x1b.schulkern.epochs.v1.SurveyR\x06survey\"~\n" +
+	"\x15WithdrawSurveyRequest\x12'\n" +
+	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1b\n" +
+	"\tsurvey_id\x18\x02 \x01(\tR\bsurveyId\x12\x1f\n" +
+	"\vrow_version\x18\x03 \x01(\x03R\n" +
+	"rowVersion\"\x18\n" +
+	"\x16WithdrawSurveyResponse\"a\n" +
 	"\x19SendSurveyReminderRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12\x1b\n" +
 	"\tsurvey_id\x18\x02 \x01(\tR\bsurveyId\"Q\n" +
 	"\x1aSendSurveyReminderResponse\x123\n" +
-	"\x06survey\x18\x01 \x01(\v2\x1b.schulkern.epochs.v1.SurveyR\x06survey\"\x1a\n" +
+	"\x06survey\x18\x01 \x01(\v2\x1b.schulkern.epochs.v1.SurveyR\x06survey\"7\n" +
+	"\x18ListSurveyMissingRequest\x12\x1b\n" +
+	"\tsurvey_id\x18\x01 \x01(\tR\bsurveyId\"a\n" +
+	"\rSurveyMissing\x12\x1d\n" +
+	"\n" +
+	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
+	"\n" +
+	"class_name\x18\x03 \x01(\tR\tclassName\"[\n" +
+	"\x19ListSurveyMissingResponse\x12>\n" +
+	"\bstudents\x18\x01 \x03(\v2\".schulkern.epochs.v1.SurveyMissingR\bstudents\"\x1a\n" +
 	"\x18GetSurveySettingsRequest\"\xbe\x01\n" +
 	"\x19GetSurveySettingsResponse\x12?\n" +
 	"\bsettings\x18\x01 \x01(\v2#.schulkern.epochs.v1.SurveySettingsR\bsettings\x12?\n" +
@@ -2708,7 +3158,7 @@ const file_schulkern_epochs_v1_surveys_proto_rawDesc = "" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12#\n" +
 	"\rteacher_names\x18\x03 \x03(\tR\fteacherNames\x12\x1f\n" +
 	"\vsmall_group\x18\x04 \x01(\x05R\n" +
-	"smallGroup\"\xbd\x02\n" +
+	"smallGroup\"\xe5\x02\n" +
 	"\x15GetSurveyFormResponse\x125\n" +
 	"\x06survey\x18\x01 \x01(\v2\x1d.schulkern.epochs.v1.MySurveyR\x06survey\x12B\n" +
 	"\tquestions\x18\x02 \x01(\v2$.schulkern.epochs.v1.SurveyQuestionsR\tquestions\x12E\n" +
@@ -2717,7 +3167,8 @@ const file_schulkern_epochs_v1_surveys_proto_rawDesc = "" +
 	"\n" +
 	"coach_name\x18\x05 \x01(\tR\tcoachName\x12\x1f\n" +
 	"\vsmall_group\x18\x06 \x01(\x05R\n" +
-	"smallGroup\"c\n" +
+	"smallGroup\x12&\n" +
+	"\x0fschool_sees_who\x18\a \x01(\bR\rschoolSeesWho\"c\n" +
 	"\x0eOfferingAnswer\x12\x1f\n" +
 	"\voffering_id\x18\x01 \x01(\tR\n" +
 	"offeringId\x12\x16\n" +
@@ -2759,7 +3210,7 @@ const file_schulkern_epochs_v1_surveys_proto_rawDesc = "" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12#\n" +
 	"\rteacher_names\x18\x03 \x03(\tR\fteacherNames\x126\n" +
 	"\x05score\x18\x04 \x01(\v2 .schulkern.epochs.v1.SurveyScoreR\x05score\x12\x1a\n" +
-	"\bcomments\x18\x05 \x03(\tR\bcomments\"\xd8\x01\n" +
+	"\bcomments\x18\x05 \x01(\x05R\bcomments\"\xd8\x01\n" +
 	"\vCoachResult\x12\"\n" +
 	"\rcoach_user_id\x18\x01 \x01(\tR\vcoachUserId\x12\x1d\n" +
 	"\n" +
@@ -2767,15 +3218,25 @@ const file_schulkern_epochs_v1_surveys_proto_rawDesc = "" +
 	"\x05asked\x18\x03 \x01(\x05R\x05asked\x12\x1a\n" +
 	"\banswered\x18\x04 \x01(\x05R\banswered\x128\n" +
 	"\x06scores\x18\x05 \x03(\v2 .schulkern.epochs.v1.SurveyScoreR\x06scores\x12\x1a\n" +
-	"\bcomments\x18\x06 \x03(\tR\bcomments\"\xf4\x02\n" +
+	"\bcomments\x18\x06 \x01(\x05R\bcomments\"\xf4\x02\n" +
 	"\x18GetSurveyResultsResponse\x12?\n" +
 	"\x06survey\x18\x01 \x01(\v2'.schulkern.epochs.v1.SurveyResultsEntryR\x06survey\x12B\n" +
 	"\tquestions\x18\x02 \x01(\v2$.schulkern.epochs.v1.SurveyQuestionsR\tquestions\x12A\n" +
 	"\tofferings\x18\x03 \x03(\v2#.schulkern.epochs.v1.OfferingResultR\tofferings\x12\"\n" +
-	"\fsurroundings\x18\x04 \x03(\tR\fsurroundings\x12\x14\n" +
+	"\fsurroundings\x18\x04 \x01(\x05R\fsurroundings\x12\x14\n" +
 	"\x05asked\x18\x05 \x01(\x05R\x05asked\x12\x1a\n" +
 	"\banswered\x18\x06 \x01(\x05R\banswered\x12:\n" +
-	"\acoaches\x18\a \x03(\v2 .schulkern.epochs.v1.CoachResultR\acoaches\"x\n" +
+	"\acoaches\x18\a \x03(\v2 .schulkern.epochs.v1.CoachResultR\acoaches\"\xaf\x01\n" +
+	"\x19ListSurveyCommentsRequest\x12\x1b\n" +
+	"\tsurvey_id\x18\x01 \x01(\tR\bsurveyId\x12\x1f\n" +
+	"\voffering_id\x18\x02 \x01(\tR\n" +
+	"offeringId\x12\"\n" +
+	"\rcoach_user_id\x18\x03 \x01(\tR\vcoachUserId\x12\x18\n" +
+	"\ashuffle\x18\x04 \x01(\x03R\ashuffle\x12\x16\n" +
+	"\x06offset\x18\x05 \x01(\x05R\x06offset\"N\n" +
+	"\x1aListSurveyCommentsResponse\x12\x1a\n" +
+	"\bcomments\x18\x01 \x03(\tR\bcomments\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x05R\x05total\"x\n" +
 	"\x1aExportSurveyResultsRequest\x12\x1b\n" +
 	"\tsurvey_id\x18\x01 \x01(\tR\bsurveyId\x12=\n" +
 	"\x06format\x18\x02 \x01(\x0e2%.schulkern.epochs.v1.SurveyFileFormatR\x06format\"R\n" +
@@ -2799,20 +3260,23 @@ const file_schulkern_epochs_v1_surveys_proto_rawDesc = "" +
 	"\x10SurveyFileFormat\x12\"\n" +
 	"\x1eSURVEY_FILE_FORMAT_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16SURVEY_FILE_FORMAT_CSV\x10\x01\x12\x1a\n" +
-	"\x16SURVEY_FILE_FORMAT_PDF\x10\x022\xc6\t\n" +
+	"\x16SURVEY_FILE_FORMAT_PDF\x10\x022\x9e\f\n" +
 	"\rSurveyService\x12`\n" +
 	"\vListSurveys\x12'.schulkern.epochs.v1.ListSurveysRequest\x1a(.schulkern.epochs.v1.ListSurveysResponse\x12]\n" +
 	"\n" +
-	"SaveSurvey\x12&.schulkern.epochs.v1.SaveSurveyRequest\x1a'.schulkern.epochs.v1.SaveSurveyResponse\x12u\n" +
+	"SaveSurvey\x12&.schulkern.epochs.v1.SaveSurveyRequest\x1a'.schulkern.epochs.v1.SaveSurveyResponse\x12i\n" +
+	"\x0eWithdrawSurvey\x12*.schulkern.epochs.v1.WithdrawSurveyRequest\x1a+.schulkern.epochs.v1.WithdrawSurveyResponse\x12u\n" +
 	"\x12SendSurveyReminder\x12..schulkern.epochs.v1.SendSurveyReminderRequest\x1a/.schulkern.epochs.v1.SendSurveyReminderResponse\x12r\n" +
+	"\x11ListSurveyMissing\x12-.schulkern.epochs.v1.ListSurveyMissingRequest\x1a..schulkern.epochs.v1.ListSurveyMissingResponse\x12r\n" +
 	"\x11GetSurveySettings\x12-.schulkern.epochs.v1.GetSurveySettingsRequest\x1a..schulkern.epochs.v1.GetSurveySettingsResponse\x12u\n" +
 	"\x12SaveSurveySettings\x12..schulkern.epochs.v1.SaveSurveySettingsRequest\x1a/.schulkern.epochs.v1.SaveSurveySettingsResponse\x12f\n" +
 	"\rListMySurveys\x12).schulkern.epochs.v1.ListMySurveysRequest\x1a*.schulkern.epochs.v1.ListMySurveysResponse\x12f\n" +
 	"\rGetSurveyForm\x12).schulkern.epochs.v1.GetSurveyFormRequest\x1a*.schulkern.epochs.v1.GetSurveyFormResponse\x12c\n" +
 	"\fAnswerSurvey\x12(.schulkern.epochs.v1.AnswerSurveyRequest\x1a).schulkern.epochs.v1.AnswerSurveyResponse\x12r\n" +
 	"\x11ListSurveyResults\x12-.schulkern.epochs.v1.ListSurveyResultsRequest\x1a..schulkern.epochs.v1.ListSurveyResultsResponse\x12o\n" +
-	"\x10GetSurveyResults\x12,.schulkern.epochs.v1.GetSurveyResultsRequest\x1a-.schulkern.epochs.v1.GetSurveyResultsResponse\x12x\n" +
-	"\x13ExportSurveyResults\x12/.schulkern.epochs.v1.ExportSurveyResultsRequest\x1a0.schulkern.epochs.v1.ExportSurveyResultsResponseBQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1b\x06proto3"
+	"\x10GetSurveyResults\x12,.schulkern.epochs.v1.GetSurveyResultsRequest\x1a-.schulkern.epochs.v1.GetSurveyResultsResponse\x12u\n" +
+	"\x12ListSurveyComments\x12..schulkern.epochs.v1.ListSurveyCommentsRequest\x1a/.schulkern.epochs.v1.ListSurveyCommentsResponse\x12z\n" +
+	"\x13ExportSurveyResults\x12/.schulkern.epochs.v1.ExportSurveyResultsRequest\x1a0.schulkern.epochs.v1.ExportSurveyResultsResponse0\x01BQZOgithub.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1b\x06proto3"
 
 var (
 	file_schulkern_epochs_v1_surveys_proto_rawDescOnce sync.Once
@@ -2827,7 +3291,7 @@ func file_schulkern_epochs_v1_surveys_proto_rawDescGZIP() []byte {
 }
 
 var file_schulkern_epochs_v1_surveys_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_schulkern_epochs_v1_surveys_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
+var file_schulkern_epochs_v1_surveys_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
 var file_schulkern_epochs_v1_surveys_proto_goTypes = []any{
 	(SurveyKind)(0),                     // 0: schulkern.epochs.v1.SurveyKind
 	(SurveyState)(0),                    // 1: schulkern.epochs.v1.SurveyState
@@ -2841,36 +3305,43 @@ var file_schulkern_epochs_v1_surveys_proto_goTypes = []any{
 	(*ListSurveysResponse)(nil),         // 9: schulkern.epochs.v1.ListSurveysResponse
 	(*SaveSurveyRequest)(nil),           // 10: schulkern.epochs.v1.SaveSurveyRequest
 	(*SaveSurveyResponse)(nil),          // 11: schulkern.epochs.v1.SaveSurveyResponse
-	(*SendSurveyReminderRequest)(nil),   // 12: schulkern.epochs.v1.SendSurveyReminderRequest
-	(*SendSurveyReminderResponse)(nil),  // 13: schulkern.epochs.v1.SendSurveyReminderResponse
-	(*GetSurveySettingsRequest)(nil),    // 14: schulkern.epochs.v1.GetSurveySettingsRequest
-	(*GetSurveySettingsResponse)(nil),   // 15: schulkern.epochs.v1.GetSurveySettingsResponse
-	(*SaveSurveySettingsRequest)(nil),   // 16: schulkern.epochs.v1.SaveSurveySettingsRequest
-	(*SaveSurveySettingsResponse)(nil),  // 17: schulkern.epochs.v1.SaveSurveySettingsResponse
-	(*ListMySurveysRequest)(nil),        // 18: schulkern.epochs.v1.ListMySurveysRequest
-	(*MySurvey)(nil),                    // 19: schulkern.epochs.v1.MySurvey
-	(*ListMySurveysResponse)(nil),       // 20: schulkern.epochs.v1.ListMySurveysResponse
-	(*GetSurveyFormRequest)(nil),        // 21: schulkern.epochs.v1.GetSurveyFormRequest
-	(*SurveyFormOffering)(nil),          // 22: schulkern.epochs.v1.SurveyFormOffering
-	(*GetSurveyFormResponse)(nil),       // 23: schulkern.epochs.v1.GetSurveyFormResponse
-	(*OfferingAnswer)(nil),              // 24: schulkern.epochs.v1.OfferingAnswer
-	(*AnswerSurveyRequest)(nil),         // 25: schulkern.epochs.v1.AnswerSurveyRequest
-	(*AnswerSurveyResponse)(nil),        // 26: schulkern.epochs.v1.AnswerSurveyResponse
-	(*ListSurveyResultsRequest)(nil),    // 27: schulkern.epochs.v1.ListSurveyResultsRequest
-	(*SurveyResultsEntry)(nil),          // 28: schulkern.epochs.v1.SurveyResultsEntry
-	(*ListSurveyResultsResponse)(nil),   // 29: schulkern.epochs.v1.ListSurveyResultsResponse
-	(*GetSurveyResultsRequest)(nil),     // 30: schulkern.epochs.v1.GetSurveyResultsRequest
-	(*SurveyScore)(nil),                 // 31: schulkern.epochs.v1.SurveyScore
-	(*OfferingResult)(nil),              // 32: schulkern.epochs.v1.OfferingResult
-	(*CoachResult)(nil),                 // 33: schulkern.epochs.v1.CoachResult
-	(*GetSurveyResultsResponse)(nil),    // 34: schulkern.epochs.v1.GetSurveyResultsResponse
-	(*ExportSurveyResultsRequest)(nil),  // 35: schulkern.epochs.v1.ExportSurveyResultsRequest
-	(*ExportSurveyResultsResponse)(nil), // 36: schulkern.epochs.v1.ExportSurveyResultsResponse
-	(*SurveyChanged)(nil),               // 37: schulkern.epochs.v1.SurveyChanged
-	(*SurveyAnswered)(nil),              // 38: schulkern.epochs.v1.SurveyAnswered
-	(*v1.LocalDate)(nil),                // 39: schulkern.common.v1.LocalDate
-	(*Epoch)(nil),                       // 40: schulkern.epochs.v1.Epoch
-	(*ExportFile)(nil),                  // 41: schulkern.epochs.v1.ExportFile
+	(*WithdrawSurveyRequest)(nil),       // 12: schulkern.epochs.v1.WithdrawSurveyRequest
+	(*WithdrawSurveyResponse)(nil),      // 13: schulkern.epochs.v1.WithdrawSurveyResponse
+	(*SendSurveyReminderRequest)(nil),   // 14: schulkern.epochs.v1.SendSurveyReminderRequest
+	(*SendSurveyReminderResponse)(nil),  // 15: schulkern.epochs.v1.SendSurveyReminderResponse
+	(*ListSurveyMissingRequest)(nil),    // 16: schulkern.epochs.v1.ListSurveyMissingRequest
+	(*SurveyMissing)(nil),               // 17: schulkern.epochs.v1.SurveyMissing
+	(*ListSurveyMissingResponse)(nil),   // 18: schulkern.epochs.v1.ListSurveyMissingResponse
+	(*GetSurveySettingsRequest)(nil),    // 19: schulkern.epochs.v1.GetSurveySettingsRequest
+	(*GetSurveySettingsResponse)(nil),   // 20: schulkern.epochs.v1.GetSurveySettingsResponse
+	(*SaveSurveySettingsRequest)(nil),   // 21: schulkern.epochs.v1.SaveSurveySettingsRequest
+	(*SaveSurveySettingsResponse)(nil),  // 22: schulkern.epochs.v1.SaveSurveySettingsResponse
+	(*ListMySurveysRequest)(nil),        // 23: schulkern.epochs.v1.ListMySurveysRequest
+	(*MySurvey)(nil),                    // 24: schulkern.epochs.v1.MySurvey
+	(*ListMySurveysResponse)(nil),       // 25: schulkern.epochs.v1.ListMySurveysResponse
+	(*GetSurveyFormRequest)(nil),        // 26: schulkern.epochs.v1.GetSurveyFormRequest
+	(*SurveyFormOffering)(nil),          // 27: schulkern.epochs.v1.SurveyFormOffering
+	(*GetSurveyFormResponse)(nil),       // 28: schulkern.epochs.v1.GetSurveyFormResponse
+	(*OfferingAnswer)(nil),              // 29: schulkern.epochs.v1.OfferingAnswer
+	(*AnswerSurveyRequest)(nil),         // 30: schulkern.epochs.v1.AnswerSurveyRequest
+	(*AnswerSurveyResponse)(nil),        // 31: schulkern.epochs.v1.AnswerSurveyResponse
+	(*ListSurveyResultsRequest)(nil),    // 32: schulkern.epochs.v1.ListSurveyResultsRequest
+	(*SurveyResultsEntry)(nil),          // 33: schulkern.epochs.v1.SurveyResultsEntry
+	(*ListSurveyResultsResponse)(nil),   // 34: schulkern.epochs.v1.ListSurveyResultsResponse
+	(*GetSurveyResultsRequest)(nil),     // 35: schulkern.epochs.v1.GetSurveyResultsRequest
+	(*SurveyScore)(nil),                 // 36: schulkern.epochs.v1.SurveyScore
+	(*OfferingResult)(nil),              // 37: schulkern.epochs.v1.OfferingResult
+	(*CoachResult)(nil),                 // 38: schulkern.epochs.v1.CoachResult
+	(*GetSurveyResultsResponse)(nil),    // 39: schulkern.epochs.v1.GetSurveyResultsResponse
+	(*ListSurveyCommentsRequest)(nil),   // 40: schulkern.epochs.v1.ListSurveyCommentsRequest
+	(*ListSurveyCommentsResponse)(nil),  // 41: schulkern.epochs.v1.ListSurveyCommentsResponse
+	(*ExportSurveyResultsRequest)(nil),  // 42: schulkern.epochs.v1.ExportSurveyResultsRequest
+	(*ExportSurveyResultsResponse)(nil), // 43: schulkern.epochs.v1.ExportSurveyResultsResponse
+	(*SurveyChanged)(nil),               // 44: schulkern.epochs.v1.SurveyChanged
+	(*SurveyAnswered)(nil),              // 45: schulkern.epochs.v1.SurveyAnswered
+	(*v1.LocalDate)(nil),                // 46: schulkern.common.v1.LocalDate
+	(*Epoch)(nil),                       // 47: schulkern.epochs.v1.Epoch
+	(*ExportFile)(nil),                  // 48: schulkern.epochs.v1.ExportFile
 }
 var file_schulkern_epochs_v1_surveys_proto_depIdxs = []int32{
 	3,  // 0: schulkern.epochs.v1.SurveyQuestions.offering:type_name -> schulkern.epochs.v1.SurveyText
@@ -2883,69 +3354,76 @@ var file_schulkern_epochs_v1_surveys_proto_depIdxs = []int32{
 	4,  // 7: schulkern.epochs.v1.SurveySettings.questions:type_name -> schulkern.epochs.v1.SurveyQuestions
 	0,  // 8: schulkern.epochs.v1.Survey.kind:type_name -> schulkern.epochs.v1.SurveyKind
 	1,  // 9: schulkern.epochs.v1.Survey.state:type_name -> schulkern.epochs.v1.SurveyState
-	39, // 10: schulkern.epochs.v1.Survey.opens_on:type_name -> schulkern.common.v1.LocalDate
-	39, // 11: schulkern.epochs.v1.Survey.closes_on:type_name -> schulkern.common.v1.LocalDate
-	39, // 12: schulkern.epochs.v1.Survey.reminded_on:type_name -> schulkern.common.v1.LocalDate
-	40, // 13: schulkern.epochs.v1.SurveyEpoch.epoch:type_name -> schulkern.epochs.v1.Epoch
-	39, // 14: schulkern.epochs.v1.SurveyEpoch.opens_on:type_name -> schulkern.common.v1.LocalDate
-	39, // 15: schulkern.epochs.v1.SurveyEpoch.closes_on:type_name -> schulkern.common.v1.LocalDate
+	46, // 10: schulkern.epochs.v1.Survey.opens_on:type_name -> schulkern.common.v1.LocalDate
+	46, // 11: schulkern.epochs.v1.Survey.closes_on:type_name -> schulkern.common.v1.LocalDate
+	46, // 12: schulkern.epochs.v1.Survey.reminded_on:type_name -> schulkern.common.v1.LocalDate
+	47, // 13: schulkern.epochs.v1.SurveyEpoch.epoch:type_name -> schulkern.epochs.v1.Epoch
+	46, // 14: schulkern.epochs.v1.SurveyEpoch.opens_on:type_name -> schulkern.common.v1.LocalDate
+	46, // 15: schulkern.epochs.v1.SurveyEpoch.closes_on:type_name -> schulkern.common.v1.LocalDate
 	6,  // 16: schulkern.epochs.v1.ListSurveysResponse.surveys:type_name -> schulkern.epochs.v1.Survey
 	7,  // 17: schulkern.epochs.v1.ListSurveysResponse.epochs:type_name -> schulkern.epochs.v1.SurveyEpoch
 	0,  // 18: schulkern.epochs.v1.SaveSurveyRequest.kind:type_name -> schulkern.epochs.v1.SurveyKind
-	39, // 19: schulkern.epochs.v1.SaveSurveyRequest.opens_on:type_name -> schulkern.common.v1.LocalDate
-	39, // 20: schulkern.epochs.v1.SaveSurveyRequest.closes_on:type_name -> schulkern.common.v1.LocalDate
+	46, // 19: schulkern.epochs.v1.SaveSurveyRequest.opens_on:type_name -> schulkern.common.v1.LocalDate
+	46, // 20: schulkern.epochs.v1.SaveSurveyRequest.closes_on:type_name -> schulkern.common.v1.LocalDate
 	6,  // 21: schulkern.epochs.v1.SaveSurveyResponse.survey:type_name -> schulkern.epochs.v1.Survey
 	6,  // 22: schulkern.epochs.v1.SendSurveyReminderResponse.survey:type_name -> schulkern.epochs.v1.Survey
-	5,  // 23: schulkern.epochs.v1.GetSurveySettingsResponse.settings:type_name -> schulkern.epochs.v1.SurveySettings
-	5,  // 24: schulkern.epochs.v1.GetSurveySettingsResponse.defaults:type_name -> schulkern.epochs.v1.SurveySettings
-	5,  // 25: schulkern.epochs.v1.SaveSurveySettingsRequest.settings:type_name -> schulkern.epochs.v1.SurveySettings
-	5,  // 26: schulkern.epochs.v1.SaveSurveySettingsResponse.settings:type_name -> schulkern.epochs.v1.SurveySettings
-	0,  // 27: schulkern.epochs.v1.MySurvey.kind:type_name -> schulkern.epochs.v1.SurveyKind
-	39, // 28: schulkern.epochs.v1.MySurvey.closes_on:type_name -> schulkern.common.v1.LocalDate
-	19, // 29: schulkern.epochs.v1.ListMySurveysResponse.surveys:type_name -> schulkern.epochs.v1.MySurvey
-	19, // 30: schulkern.epochs.v1.GetSurveyFormResponse.survey:type_name -> schulkern.epochs.v1.MySurvey
-	4,  // 31: schulkern.epochs.v1.GetSurveyFormResponse.questions:type_name -> schulkern.epochs.v1.SurveyQuestions
-	22, // 32: schulkern.epochs.v1.GetSurveyFormResponse.offerings:type_name -> schulkern.epochs.v1.SurveyFormOffering
-	24, // 33: schulkern.epochs.v1.AnswerSurveyRequest.offerings:type_name -> schulkern.epochs.v1.OfferingAnswer
-	0,  // 34: schulkern.epochs.v1.SurveyResultsEntry.kind:type_name -> schulkern.epochs.v1.SurveyKind
-	39, // 35: schulkern.epochs.v1.SurveyResultsEntry.closes_on:type_name -> schulkern.common.v1.LocalDate
-	1,  // 36: schulkern.epochs.v1.SurveyResultsEntry.state:type_name -> schulkern.epochs.v1.SurveyState
-	28, // 37: schulkern.epochs.v1.ListSurveyResultsResponse.surveys:type_name -> schulkern.epochs.v1.SurveyResultsEntry
-	31, // 38: schulkern.epochs.v1.OfferingResult.score:type_name -> schulkern.epochs.v1.SurveyScore
-	31, // 39: schulkern.epochs.v1.CoachResult.scores:type_name -> schulkern.epochs.v1.SurveyScore
-	28, // 40: schulkern.epochs.v1.GetSurveyResultsResponse.survey:type_name -> schulkern.epochs.v1.SurveyResultsEntry
-	4,  // 41: schulkern.epochs.v1.GetSurveyResultsResponse.questions:type_name -> schulkern.epochs.v1.SurveyQuestions
-	32, // 42: schulkern.epochs.v1.GetSurveyResultsResponse.offerings:type_name -> schulkern.epochs.v1.OfferingResult
-	33, // 43: schulkern.epochs.v1.GetSurveyResultsResponse.coaches:type_name -> schulkern.epochs.v1.CoachResult
-	2,  // 44: schulkern.epochs.v1.ExportSurveyResultsRequest.format:type_name -> schulkern.epochs.v1.SurveyFileFormat
-	41, // 45: schulkern.epochs.v1.ExportSurveyResultsResponse.file:type_name -> schulkern.epochs.v1.ExportFile
-	8,  // 46: schulkern.epochs.v1.SurveyService.ListSurveys:input_type -> schulkern.epochs.v1.ListSurveysRequest
-	10, // 47: schulkern.epochs.v1.SurveyService.SaveSurvey:input_type -> schulkern.epochs.v1.SaveSurveyRequest
-	12, // 48: schulkern.epochs.v1.SurveyService.SendSurveyReminder:input_type -> schulkern.epochs.v1.SendSurveyReminderRequest
-	14, // 49: schulkern.epochs.v1.SurveyService.GetSurveySettings:input_type -> schulkern.epochs.v1.GetSurveySettingsRequest
-	16, // 50: schulkern.epochs.v1.SurveyService.SaveSurveySettings:input_type -> schulkern.epochs.v1.SaveSurveySettingsRequest
-	18, // 51: schulkern.epochs.v1.SurveyService.ListMySurveys:input_type -> schulkern.epochs.v1.ListMySurveysRequest
-	21, // 52: schulkern.epochs.v1.SurveyService.GetSurveyForm:input_type -> schulkern.epochs.v1.GetSurveyFormRequest
-	25, // 53: schulkern.epochs.v1.SurveyService.AnswerSurvey:input_type -> schulkern.epochs.v1.AnswerSurveyRequest
-	27, // 54: schulkern.epochs.v1.SurveyService.ListSurveyResults:input_type -> schulkern.epochs.v1.ListSurveyResultsRequest
-	30, // 55: schulkern.epochs.v1.SurveyService.GetSurveyResults:input_type -> schulkern.epochs.v1.GetSurveyResultsRequest
-	35, // 56: schulkern.epochs.v1.SurveyService.ExportSurveyResults:input_type -> schulkern.epochs.v1.ExportSurveyResultsRequest
-	9,  // 57: schulkern.epochs.v1.SurveyService.ListSurveys:output_type -> schulkern.epochs.v1.ListSurveysResponse
-	11, // 58: schulkern.epochs.v1.SurveyService.SaveSurvey:output_type -> schulkern.epochs.v1.SaveSurveyResponse
-	13, // 59: schulkern.epochs.v1.SurveyService.SendSurveyReminder:output_type -> schulkern.epochs.v1.SendSurveyReminderResponse
-	15, // 60: schulkern.epochs.v1.SurveyService.GetSurveySettings:output_type -> schulkern.epochs.v1.GetSurveySettingsResponse
-	17, // 61: schulkern.epochs.v1.SurveyService.SaveSurveySettings:output_type -> schulkern.epochs.v1.SaveSurveySettingsResponse
-	20, // 62: schulkern.epochs.v1.SurveyService.ListMySurveys:output_type -> schulkern.epochs.v1.ListMySurveysResponse
-	23, // 63: schulkern.epochs.v1.SurveyService.GetSurveyForm:output_type -> schulkern.epochs.v1.GetSurveyFormResponse
-	26, // 64: schulkern.epochs.v1.SurveyService.AnswerSurvey:output_type -> schulkern.epochs.v1.AnswerSurveyResponse
-	29, // 65: schulkern.epochs.v1.SurveyService.ListSurveyResults:output_type -> schulkern.epochs.v1.ListSurveyResultsResponse
-	34, // 66: schulkern.epochs.v1.SurveyService.GetSurveyResults:output_type -> schulkern.epochs.v1.GetSurveyResultsResponse
-	36, // 67: schulkern.epochs.v1.SurveyService.ExportSurveyResults:output_type -> schulkern.epochs.v1.ExportSurveyResultsResponse
-	57, // [57:68] is the sub-list for method output_type
-	46, // [46:57] is the sub-list for method input_type
-	46, // [46:46] is the sub-list for extension type_name
-	46, // [46:46] is the sub-list for extension extendee
-	0,  // [0:46] is the sub-list for field type_name
+	17, // 23: schulkern.epochs.v1.ListSurveyMissingResponse.students:type_name -> schulkern.epochs.v1.SurveyMissing
+	5,  // 24: schulkern.epochs.v1.GetSurveySettingsResponse.settings:type_name -> schulkern.epochs.v1.SurveySettings
+	5,  // 25: schulkern.epochs.v1.GetSurveySettingsResponse.defaults:type_name -> schulkern.epochs.v1.SurveySettings
+	5,  // 26: schulkern.epochs.v1.SaveSurveySettingsRequest.settings:type_name -> schulkern.epochs.v1.SurveySettings
+	5,  // 27: schulkern.epochs.v1.SaveSurveySettingsResponse.settings:type_name -> schulkern.epochs.v1.SurveySettings
+	0,  // 28: schulkern.epochs.v1.MySurvey.kind:type_name -> schulkern.epochs.v1.SurveyKind
+	46, // 29: schulkern.epochs.v1.MySurvey.closes_on:type_name -> schulkern.common.v1.LocalDate
+	24, // 30: schulkern.epochs.v1.ListMySurveysResponse.surveys:type_name -> schulkern.epochs.v1.MySurvey
+	24, // 31: schulkern.epochs.v1.GetSurveyFormResponse.survey:type_name -> schulkern.epochs.v1.MySurvey
+	4,  // 32: schulkern.epochs.v1.GetSurveyFormResponse.questions:type_name -> schulkern.epochs.v1.SurveyQuestions
+	27, // 33: schulkern.epochs.v1.GetSurveyFormResponse.offerings:type_name -> schulkern.epochs.v1.SurveyFormOffering
+	29, // 34: schulkern.epochs.v1.AnswerSurveyRequest.offerings:type_name -> schulkern.epochs.v1.OfferingAnswer
+	0,  // 35: schulkern.epochs.v1.SurveyResultsEntry.kind:type_name -> schulkern.epochs.v1.SurveyKind
+	46, // 36: schulkern.epochs.v1.SurveyResultsEntry.closes_on:type_name -> schulkern.common.v1.LocalDate
+	1,  // 37: schulkern.epochs.v1.SurveyResultsEntry.state:type_name -> schulkern.epochs.v1.SurveyState
+	33, // 38: schulkern.epochs.v1.ListSurveyResultsResponse.surveys:type_name -> schulkern.epochs.v1.SurveyResultsEntry
+	36, // 39: schulkern.epochs.v1.OfferingResult.score:type_name -> schulkern.epochs.v1.SurveyScore
+	36, // 40: schulkern.epochs.v1.CoachResult.scores:type_name -> schulkern.epochs.v1.SurveyScore
+	33, // 41: schulkern.epochs.v1.GetSurveyResultsResponse.survey:type_name -> schulkern.epochs.v1.SurveyResultsEntry
+	4,  // 42: schulkern.epochs.v1.GetSurveyResultsResponse.questions:type_name -> schulkern.epochs.v1.SurveyQuestions
+	37, // 43: schulkern.epochs.v1.GetSurveyResultsResponse.offerings:type_name -> schulkern.epochs.v1.OfferingResult
+	38, // 44: schulkern.epochs.v1.GetSurveyResultsResponse.coaches:type_name -> schulkern.epochs.v1.CoachResult
+	2,  // 45: schulkern.epochs.v1.ExportSurveyResultsRequest.format:type_name -> schulkern.epochs.v1.SurveyFileFormat
+	48, // 46: schulkern.epochs.v1.ExportSurveyResultsResponse.file:type_name -> schulkern.epochs.v1.ExportFile
+	8,  // 47: schulkern.epochs.v1.SurveyService.ListSurveys:input_type -> schulkern.epochs.v1.ListSurveysRequest
+	10, // 48: schulkern.epochs.v1.SurveyService.SaveSurvey:input_type -> schulkern.epochs.v1.SaveSurveyRequest
+	12, // 49: schulkern.epochs.v1.SurveyService.WithdrawSurvey:input_type -> schulkern.epochs.v1.WithdrawSurveyRequest
+	14, // 50: schulkern.epochs.v1.SurveyService.SendSurveyReminder:input_type -> schulkern.epochs.v1.SendSurveyReminderRequest
+	16, // 51: schulkern.epochs.v1.SurveyService.ListSurveyMissing:input_type -> schulkern.epochs.v1.ListSurveyMissingRequest
+	19, // 52: schulkern.epochs.v1.SurveyService.GetSurveySettings:input_type -> schulkern.epochs.v1.GetSurveySettingsRequest
+	21, // 53: schulkern.epochs.v1.SurveyService.SaveSurveySettings:input_type -> schulkern.epochs.v1.SaveSurveySettingsRequest
+	23, // 54: schulkern.epochs.v1.SurveyService.ListMySurveys:input_type -> schulkern.epochs.v1.ListMySurveysRequest
+	26, // 55: schulkern.epochs.v1.SurveyService.GetSurveyForm:input_type -> schulkern.epochs.v1.GetSurveyFormRequest
+	30, // 56: schulkern.epochs.v1.SurveyService.AnswerSurvey:input_type -> schulkern.epochs.v1.AnswerSurveyRequest
+	32, // 57: schulkern.epochs.v1.SurveyService.ListSurveyResults:input_type -> schulkern.epochs.v1.ListSurveyResultsRequest
+	35, // 58: schulkern.epochs.v1.SurveyService.GetSurveyResults:input_type -> schulkern.epochs.v1.GetSurveyResultsRequest
+	40, // 59: schulkern.epochs.v1.SurveyService.ListSurveyComments:input_type -> schulkern.epochs.v1.ListSurveyCommentsRequest
+	42, // 60: schulkern.epochs.v1.SurveyService.ExportSurveyResults:input_type -> schulkern.epochs.v1.ExportSurveyResultsRequest
+	9,  // 61: schulkern.epochs.v1.SurveyService.ListSurveys:output_type -> schulkern.epochs.v1.ListSurveysResponse
+	11, // 62: schulkern.epochs.v1.SurveyService.SaveSurvey:output_type -> schulkern.epochs.v1.SaveSurveyResponse
+	13, // 63: schulkern.epochs.v1.SurveyService.WithdrawSurvey:output_type -> schulkern.epochs.v1.WithdrawSurveyResponse
+	15, // 64: schulkern.epochs.v1.SurveyService.SendSurveyReminder:output_type -> schulkern.epochs.v1.SendSurveyReminderResponse
+	18, // 65: schulkern.epochs.v1.SurveyService.ListSurveyMissing:output_type -> schulkern.epochs.v1.ListSurveyMissingResponse
+	20, // 66: schulkern.epochs.v1.SurveyService.GetSurveySettings:output_type -> schulkern.epochs.v1.GetSurveySettingsResponse
+	22, // 67: schulkern.epochs.v1.SurveyService.SaveSurveySettings:output_type -> schulkern.epochs.v1.SaveSurveySettingsResponse
+	25, // 68: schulkern.epochs.v1.SurveyService.ListMySurveys:output_type -> schulkern.epochs.v1.ListMySurveysResponse
+	28, // 69: schulkern.epochs.v1.SurveyService.GetSurveyForm:output_type -> schulkern.epochs.v1.GetSurveyFormResponse
+	31, // 70: schulkern.epochs.v1.SurveyService.AnswerSurvey:output_type -> schulkern.epochs.v1.AnswerSurveyResponse
+	34, // 71: schulkern.epochs.v1.SurveyService.ListSurveyResults:output_type -> schulkern.epochs.v1.ListSurveyResultsResponse
+	39, // 72: schulkern.epochs.v1.SurveyService.GetSurveyResults:output_type -> schulkern.epochs.v1.GetSurveyResultsResponse
+	41, // 73: schulkern.epochs.v1.SurveyService.ListSurveyComments:output_type -> schulkern.epochs.v1.ListSurveyCommentsResponse
+	43, // 74: schulkern.epochs.v1.SurveyService.ExportSurveyResults:output_type -> schulkern.epochs.v1.ExportSurveyResultsResponse
+	61, // [61:75] is the sub-list for method output_type
+	47, // [47:61] is the sub-list for method input_type
+	47, // [47:47] is the sub-list for extension type_name
+	47, // [47:47] is the sub-list for extension extendee
+	0,  // [0:47] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_surveys_proto_init() }
@@ -2961,7 +3439,7 @@ func file_schulkern_epochs_v1_surveys_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schulkern_epochs_v1_surveys_proto_rawDesc), len(file_schulkern_epochs_v1_surveys_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   36,
+			NumMessages:   43,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

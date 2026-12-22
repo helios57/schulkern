@@ -25,7 +25,9 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	SurveyService_ListSurveys_FullMethodName         = "/schulkern.epochs.v1.SurveyService/ListSurveys"
 	SurveyService_SaveSurvey_FullMethodName          = "/schulkern.epochs.v1.SurveyService/SaveSurvey"
+	SurveyService_WithdrawSurvey_FullMethodName      = "/schulkern.epochs.v1.SurveyService/WithdrawSurvey"
 	SurveyService_SendSurveyReminder_FullMethodName  = "/schulkern.epochs.v1.SurveyService/SendSurveyReminder"
+	SurveyService_ListSurveyMissing_FullMethodName   = "/schulkern.epochs.v1.SurveyService/ListSurveyMissing"
 	SurveyService_GetSurveySettings_FullMethodName   = "/schulkern.epochs.v1.SurveyService/GetSurveySettings"
 	SurveyService_SaveSurveySettings_FullMethodName  = "/schulkern.epochs.v1.SurveyService/SaveSurveySettings"
 	SurveyService_ListMySurveys_FullMethodName       = "/schulkern.epochs.v1.SurveyService/ListMySurveys"
@@ -33,6 +35,7 @@ const (
 	SurveyService_AnswerSurvey_FullMethodName        = "/schulkern.epochs.v1.SurveyService/AnswerSurvey"
 	SurveyService_ListSurveyResults_FullMethodName   = "/schulkern.epochs.v1.SurveyService/ListSurveyResults"
 	SurveyService_GetSurveyResults_FullMethodName    = "/schulkern.epochs.v1.SurveyService/GetSurveyResults"
+	SurveyService_ListSurveyComments_FullMethodName  = "/schulkern.epochs.v1.SurveyService/ListSurveyComments"
 	SurveyService_ExportSurveyResults_FullMethodName = "/schulkern.epochs.v1.SurveyService/ExportSurveyResults"
 )
 
@@ -40,12 +43,12 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// The surveys of the epochs. Authorization rows (PROFILES §3): "Surveys: open, remind, read how many have answered" for ListSurveys,
-// SaveSurvey, SendSurveyReminder, GetSurveySettings and SaveSurveySettings (✓ school admin); "Surveys: answer" for ListMySurveys,
+// The surveys of the epochs. Authorization rows (PROFILES §3): "Surveys: open, remind, set the questions, read who has not answered" for ListSurveys,
+// SaveSurvey, WithdrawSurvey, SendSurveyReminder, ListSurveyMissing, GetSurveySettings and SaveSurveySettings (✓ school admin); "Surveys: answer" for ListMySurveys,
 // GetSurveyForm and AnswerSurvey (◐ the student with a login herself, ◐ a guardian for a child without one); "Survey results after
 // closing" for ListSurveyResults and GetSurveyResults (◐ own for a teacher, ✓ school admin) and ExportSurveyResults (✓ school admin).
 type SurveyServiceClient interface {
-	// The surveys of the school with how many have answered, never who, and the epochs a new one can be about. Errors: PERMISSION_DENIED
+	// The surveys of the school with how many have answered and the epochs a new one can be about. Errors: PERMISSION_DENIED
 	// for everyone but the school admin.
 	ListSurveys(ctx context.Context, in *ListSurveysRequest, opts ...grpc.CallOption) (*ListSurveysResponse, error)
 	// Creates a survey of an epoch or changes the days of one that has not closed (once per idempotency key). A survey opens at the start
@@ -57,10 +60,18 @@ type SurveyServiceClient interface {
 	// first day of an open survey; INVALID_ARGUMENT "idempotency_key", "survey_id", "epoch_id", "kind", "opens_on" (no day, or before
 	// today), "closes_on" (no day, before the first day or before today).
 	SaveSurvey(ctx context.Context, in *SaveSurveyRequest, opts ...grpc.CallOption) (*SaveSurveyResponse, error)
+	// Withdraws a survey that has not opened (once per idempotency key): nobody was told of it, so nobody is told now. Also for one that never
+	// opened because the server was off in its days; it can be given new days with SaveSurvey instead. Errors: PERMISSION_DENIED for everyone
+	// but the school admin; NOT_FOUND "survey"; ABORTED "stale"; FAILED_PRECONDITION "opened"; INVALID_ARGUMENT "idempotency_key", "survey_id".
+	WithdrawSurvey(ctx context.Context, in *WithdrawSurveyRequest, opts ...grpc.CallOption) (*WithdrawSurveyResponse, error)
 	// Sends the reminder of an open survey to everybody who has not answered, once a day. The answer does not say who or how many got it.
 	// Errors: PERMISSION_DENIED for everyone but the school admin; NOT_FOUND "survey"; FAILED_PRECONDITION "not_open", "reminded_today"
 	// or "nobody" (everybody has answered); INVALID_ARGUMENT "idempotency_key", "survey_id".
 	SendSurveyReminder(ctx context.Context, in *SendSurveyReminderRequest, opts ...grpc.CallOption) (*SendSurveyReminderResponse, error)
+	// Who has not answered an open survey yet, by name: only while it is open, and only when the settings it opened with show it
+	// (SurveySettings.show_missing). No other answer, event, notice or file of the surveys names them. Errors: PERMISSION_DENIED for everyone
+	// but the school admin; NOT_FOUND "survey"; FAILED_PRECONDITION "not_open" or "count_only"; INVALID_ARGUMENT "survey_id".
+	ListSurveyMissing(ctx context.Context, in *ListSurveyMissingRequest, opts ...grpc.CallOption) (*ListSurveyMissingResponse, error)
 	// The questions, who answers and the proposals of the school. Errors: PERMISSION_DENIED for everyone but the school admin.
 	GetSurveySettings(ctx context.Context, in *GetSurveySettingsRequest, opts ...grpc.CallOption) (*GetSurveySettingsResponse, error)
 	// Saves the settings (once per idempotency key). They hold for every survey that opens from now on; an open one keeps the questions it
@@ -88,13 +99,19 @@ type SurveyServiceClient interface {
 	// everyone but teachers and the school admin.
 	ListSurveyResults(ctx context.Context, in *ListSurveyResultsRequest, opts ...grpc.CallOption) (*ListSurveyResultsResponse, error)
 	// The results of a closed survey, whatever the number of answers: for a teacher her own offerings that have answers and her own
-	// result as a coach, for the school admin every offering, the comments on the surroundings and every coach. Comments come in a new random order each time. Errors: PERMISSION_DENIED for
+	// result as a coach, for the school admin every offering and every coach. The comments come with ListSurveyComments. Errors: PERMISSION_DENIED for
 	// everyone else and for an offering of another teacher or the result of another coach; NOT_FOUND "survey", "offering" or "coach"; FAILED_PRECONDITION "not_closed" for everybody
 	// before the survey has closed; INVALID_ARGUMENT "survey_id", "offering_id", "coach_user_id".
 	GetSurveyResults(ctx context.Context, in *GetSurveyResultsRequest, opts ...grpc.CallOption) (*GetSurveyResultsResponse, error)
-	// The results as a file, with the same content as the screen of the school admin. Errors: PERMISSION_DENIED for everyone but the
-	// school admin; NOT_FOUND "survey"; FAILED_PRECONDITION "not_closed" or "too_large"; INVALID_ARGUMENT "survey_id", "format".
-	ExportSurveyResults(ctx context.Context, in *ExportSurveyResultsRequest, opts ...grpc.CallOption) (*ExportSurveyResultsResponse, error)
+	// The comments about one offering, one coach or the surroundings of a closed survey, a hundred at a time, in a random order that `shuffle`
+	// chooses: the same number gives the same order for the next page, another one another order. The caller reads the comments of the results
+	// she reads; those on the surroundings only the school admin. Errors: PERMISSION_DENIED for everyone else; NOT_FOUND "survey", "offering"
+	// or "coach"; FAILED_PRECONDITION "not_closed"; INVALID_ARGUMENT "survey_id", "offering_id", "coach_user_id", "offset".
+	ListSurveyComments(ctx context.Context, in *ListSurveyCommentsRequest, opts ...grpc.CallOption) (*ListSurveyCommentsResponse, error)
+	// The results with every comment as a file, in pieces to be put together in their order, so it has no largest size. Only in the browser, like
+	// every stream. Errors: PERMISSION_DENIED for everyone but the school admin; NOT_FOUND "survey"; FAILED_PRECONDITION "not_closed";
+	// INVALID_ARGUMENT "survey_id", "format".
+	ExportSurveyResults(ctx context.Context, in *ExportSurveyResultsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ExportSurveyResultsResponse], error)
 }
 
 type surveyServiceClient struct {
@@ -125,10 +142,30 @@ func (c *surveyServiceClient) SaveSurvey(ctx context.Context, in *SaveSurveyRequ
 	return out, nil
 }
 
+func (c *surveyServiceClient) WithdrawSurvey(ctx context.Context, in *WithdrawSurveyRequest, opts ...grpc.CallOption) (*WithdrawSurveyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WithdrawSurveyResponse)
+	err := c.cc.Invoke(ctx, SurveyService_WithdrawSurvey_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *surveyServiceClient) SendSurveyReminder(ctx context.Context, in *SendSurveyReminderRequest, opts ...grpc.CallOption) (*SendSurveyReminderResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SendSurveyReminderResponse)
 	err := c.cc.Invoke(ctx, SurveyService_SendSurveyReminder_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *surveyServiceClient) ListSurveyMissing(ctx context.Context, in *ListSurveyMissingRequest, opts ...grpc.CallOption) (*ListSurveyMissingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListSurveyMissingResponse)
+	err := c.cc.Invoke(ctx, SurveyService_ListSurveyMissing_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -205,26 +242,45 @@ func (c *surveyServiceClient) GetSurveyResults(ctx context.Context, in *GetSurve
 	return out, nil
 }
 
-func (c *surveyServiceClient) ExportSurveyResults(ctx context.Context, in *ExportSurveyResultsRequest, opts ...grpc.CallOption) (*ExportSurveyResultsResponse, error) {
+func (c *surveyServiceClient) ListSurveyComments(ctx context.Context, in *ListSurveyCommentsRequest, opts ...grpc.CallOption) (*ListSurveyCommentsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ExportSurveyResultsResponse)
-	err := c.cc.Invoke(ctx, SurveyService_ExportSurveyResults_FullMethodName, in, out, cOpts...)
+	out := new(ListSurveyCommentsResponse)
+	err := c.cc.Invoke(ctx, SurveyService_ListSurveyComments_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
+func (c *surveyServiceClient) ExportSurveyResults(ctx context.Context, in *ExportSurveyResultsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ExportSurveyResultsResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &SurveyService_ServiceDesc.Streams[0], SurveyService_ExportSurveyResults_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[ExportSurveyResultsRequest, ExportSurveyResultsResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type SurveyService_ExportSurveyResultsClient = grpc.ServerStreamingClient[ExportSurveyResultsResponse]
+
 // SurveyServiceServer is the server API for SurveyService service.
 // All implementations must embed UnimplementedSurveyServiceServer
 // for forward compatibility.
 //
-// The surveys of the epochs. Authorization rows (PROFILES §3): "Surveys: open, remind, read how many have answered" for ListSurveys,
-// SaveSurvey, SendSurveyReminder, GetSurveySettings and SaveSurveySettings (✓ school admin); "Surveys: answer" for ListMySurveys,
+// The surveys of the epochs. Authorization rows (PROFILES §3): "Surveys: open, remind, set the questions, read who has not answered" for ListSurveys,
+// SaveSurvey, WithdrawSurvey, SendSurveyReminder, ListSurveyMissing, GetSurveySettings and SaveSurveySettings (✓ school admin); "Surveys: answer" for ListMySurveys,
 // GetSurveyForm and AnswerSurvey (◐ the student with a login herself, ◐ a guardian for a child without one); "Survey results after
 // closing" for ListSurveyResults and GetSurveyResults (◐ own for a teacher, ✓ school admin) and ExportSurveyResults (✓ school admin).
 type SurveyServiceServer interface {
-	// The surveys of the school with how many have answered, never who, and the epochs a new one can be about. Errors: PERMISSION_DENIED
+	// The surveys of the school with how many have answered and the epochs a new one can be about. Errors: PERMISSION_DENIED
 	// for everyone but the school admin.
 	ListSurveys(context.Context, *ListSurveysRequest) (*ListSurveysResponse, error)
 	// Creates a survey of an epoch or changes the days of one that has not closed (once per idempotency key). A survey opens at the start
@@ -236,10 +292,18 @@ type SurveyServiceServer interface {
 	// first day of an open survey; INVALID_ARGUMENT "idempotency_key", "survey_id", "epoch_id", "kind", "opens_on" (no day, or before
 	// today), "closes_on" (no day, before the first day or before today).
 	SaveSurvey(context.Context, *SaveSurveyRequest) (*SaveSurveyResponse, error)
+	// Withdraws a survey that has not opened (once per idempotency key): nobody was told of it, so nobody is told now. Also for one that never
+	// opened because the server was off in its days; it can be given new days with SaveSurvey instead. Errors: PERMISSION_DENIED for everyone
+	// but the school admin; NOT_FOUND "survey"; ABORTED "stale"; FAILED_PRECONDITION "opened"; INVALID_ARGUMENT "idempotency_key", "survey_id".
+	WithdrawSurvey(context.Context, *WithdrawSurveyRequest) (*WithdrawSurveyResponse, error)
 	// Sends the reminder of an open survey to everybody who has not answered, once a day. The answer does not say who or how many got it.
 	// Errors: PERMISSION_DENIED for everyone but the school admin; NOT_FOUND "survey"; FAILED_PRECONDITION "not_open", "reminded_today"
 	// or "nobody" (everybody has answered); INVALID_ARGUMENT "idempotency_key", "survey_id".
 	SendSurveyReminder(context.Context, *SendSurveyReminderRequest) (*SendSurveyReminderResponse, error)
+	// Who has not answered an open survey yet, by name: only while it is open, and only when the settings it opened with show it
+	// (SurveySettings.show_missing). No other answer, event, notice or file of the surveys names them. Errors: PERMISSION_DENIED for everyone
+	// but the school admin; NOT_FOUND "survey"; FAILED_PRECONDITION "not_open" or "count_only"; INVALID_ARGUMENT "survey_id".
+	ListSurveyMissing(context.Context, *ListSurveyMissingRequest) (*ListSurveyMissingResponse, error)
 	// The questions, who answers and the proposals of the school. Errors: PERMISSION_DENIED for everyone but the school admin.
 	GetSurveySettings(context.Context, *GetSurveySettingsRequest) (*GetSurveySettingsResponse, error)
 	// Saves the settings (once per idempotency key). They hold for every survey that opens from now on; an open one keeps the questions it
@@ -267,13 +331,19 @@ type SurveyServiceServer interface {
 	// everyone but teachers and the school admin.
 	ListSurveyResults(context.Context, *ListSurveyResultsRequest) (*ListSurveyResultsResponse, error)
 	// The results of a closed survey, whatever the number of answers: for a teacher her own offerings that have answers and her own
-	// result as a coach, for the school admin every offering, the comments on the surroundings and every coach. Comments come in a new random order each time. Errors: PERMISSION_DENIED for
+	// result as a coach, for the school admin every offering and every coach. The comments come with ListSurveyComments. Errors: PERMISSION_DENIED for
 	// everyone else and for an offering of another teacher or the result of another coach; NOT_FOUND "survey", "offering" or "coach"; FAILED_PRECONDITION "not_closed" for everybody
 	// before the survey has closed; INVALID_ARGUMENT "survey_id", "offering_id", "coach_user_id".
 	GetSurveyResults(context.Context, *GetSurveyResultsRequest) (*GetSurveyResultsResponse, error)
-	// The results as a file, with the same content as the screen of the school admin. Errors: PERMISSION_DENIED for everyone but the
-	// school admin; NOT_FOUND "survey"; FAILED_PRECONDITION "not_closed" or "too_large"; INVALID_ARGUMENT "survey_id", "format".
-	ExportSurveyResults(context.Context, *ExportSurveyResultsRequest) (*ExportSurveyResultsResponse, error)
+	// The comments about one offering, one coach or the surroundings of a closed survey, a hundred at a time, in a random order that `shuffle`
+	// chooses: the same number gives the same order for the next page, another one another order. The caller reads the comments of the results
+	// she reads; those on the surroundings only the school admin. Errors: PERMISSION_DENIED for everyone else; NOT_FOUND "survey", "offering"
+	// or "coach"; FAILED_PRECONDITION "not_closed"; INVALID_ARGUMENT "survey_id", "offering_id", "coach_user_id", "offset".
+	ListSurveyComments(context.Context, *ListSurveyCommentsRequest) (*ListSurveyCommentsResponse, error)
+	// The results with every comment as a file, in pieces to be put together in their order, so it has no largest size. Only in the browser, like
+	// every stream. Errors: PERMISSION_DENIED for everyone but the school admin; NOT_FOUND "survey"; FAILED_PRECONDITION "not_closed";
+	// INVALID_ARGUMENT "survey_id", "format".
+	ExportSurveyResults(*ExportSurveyResultsRequest, grpc.ServerStreamingServer[ExportSurveyResultsResponse]) error
 	mustEmbedUnimplementedSurveyServiceServer()
 }
 
@@ -290,8 +360,14 @@ func (UnimplementedSurveyServiceServer) ListSurveys(context.Context, *ListSurvey
 func (UnimplementedSurveyServiceServer) SaveSurvey(context.Context, *SaveSurveyRequest) (*SaveSurveyResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveSurvey not implemented")
 }
+func (UnimplementedSurveyServiceServer) WithdrawSurvey(context.Context, *WithdrawSurveyRequest) (*WithdrawSurveyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method WithdrawSurvey not implemented")
+}
 func (UnimplementedSurveyServiceServer) SendSurveyReminder(context.Context, *SendSurveyReminderRequest) (*SendSurveyReminderResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SendSurveyReminder not implemented")
+}
+func (UnimplementedSurveyServiceServer) ListSurveyMissing(context.Context, *ListSurveyMissingRequest) (*ListSurveyMissingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListSurveyMissing not implemented")
 }
 func (UnimplementedSurveyServiceServer) GetSurveySettings(context.Context, *GetSurveySettingsRequest) (*GetSurveySettingsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSurveySettings not implemented")
@@ -314,8 +390,11 @@ func (UnimplementedSurveyServiceServer) ListSurveyResults(context.Context, *List
 func (UnimplementedSurveyServiceServer) GetSurveyResults(context.Context, *GetSurveyResultsRequest) (*GetSurveyResultsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSurveyResults not implemented")
 }
-func (UnimplementedSurveyServiceServer) ExportSurveyResults(context.Context, *ExportSurveyResultsRequest) (*ExportSurveyResultsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ExportSurveyResults not implemented")
+func (UnimplementedSurveyServiceServer) ListSurveyComments(context.Context, *ListSurveyCommentsRequest) (*ListSurveyCommentsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListSurveyComments not implemented")
+}
+func (UnimplementedSurveyServiceServer) ExportSurveyResults(*ExportSurveyResultsRequest, grpc.ServerStreamingServer[ExportSurveyResultsResponse]) error {
+	return status.Error(codes.Unimplemented, "method ExportSurveyResults not implemented")
 }
 func (UnimplementedSurveyServiceServer) mustEmbedUnimplementedSurveyServiceServer() {}
 func (UnimplementedSurveyServiceServer) testEmbeddedByValue()                       {}
@@ -374,6 +453,24 @@ func _SurveyService_SaveSurvey_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SurveyService_WithdrawSurvey_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WithdrawSurveyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SurveyServiceServer).WithdrawSurvey(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SurveyService_WithdrawSurvey_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SurveyServiceServer).WithdrawSurvey(ctx, req.(*WithdrawSurveyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SurveyService_SendSurveyReminder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SendSurveyReminderRequest)
 	if err := dec(in); err != nil {
@@ -388,6 +485,24 @@ func _SurveyService_SendSurveyReminder_Handler(srv interface{}, ctx context.Cont
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SurveyServiceServer).SendSurveyReminder(ctx, req.(*SendSurveyReminderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SurveyService_ListSurveyMissing_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListSurveyMissingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SurveyServiceServer).ListSurveyMissing(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SurveyService_ListSurveyMissing_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SurveyServiceServer).ListSurveyMissing(ctx, req.(*ListSurveyMissingRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -518,23 +633,34 @@ func _SurveyService_GetSurveyResults_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
-func _SurveyService_ExportSurveyResults_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ExportSurveyResultsRequest)
+func _SurveyService_ListSurveyComments_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListSurveyCommentsRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(SurveyServiceServer).ExportSurveyResults(ctx, in)
+		return srv.(SurveyServiceServer).ListSurveyComments(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: SurveyService_ExportSurveyResults_FullMethodName,
+		FullMethod: SurveyService_ListSurveyComments_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SurveyServiceServer).ExportSurveyResults(ctx, req.(*ExportSurveyResultsRequest))
+		return srv.(SurveyServiceServer).ListSurveyComments(ctx, req.(*ListSurveyCommentsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
+
+func _SurveyService_ExportSurveyResults_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(ExportSurveyResultsRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(SurveyServiceServer).ExportSurveyResults(m, &grpc.GenericServerStream[ExportSurveyResultsRequest, ExportSurveyResultsResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type SurveyService_ExportSurveyResultsServer = grpc.ServerStreamingServer[ExportSurveyResultsResponse]
 
 // SurveyService_ServiceDesc is the grpc.ServiceDesc for SurveyService service.
 // It's only intended for direct use with grpc.RegisterService,
@@ -552,8 +678,16 @@ var SurveyService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _SurveyService_SaveSurvey_Handler,
 		},
 		{
+			MethodName: "WithdrawSurvey",
+			Handler:    _SurveyService_WithdrawSurvey_Handler,
+		},
+		{
 			MethodName: "SendSurveyReminder",
 			Handler:    _SurveyService_SendSurveyReminder_Handler,
+		},
+		{
+			MethodName: "ListSurveyMissing",
+			Handler:    _SurveyService_ListSurveyMissing_Handler,
 		},
 		{
 			MethodName: "GetSurveySettings",
@@ -584,10 +718,16 @@ var SurveyService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _SurveyService_GetSurveyResults_Handler,
 		},
 		{
-			MethodName: "ExportSurveyResults",
-			Handler:    _SurveyService_ExportSurveyResults_Handler,
+			MethodName: "ListSurveyComments",
+			Handler:    _SurveyService_ListSurveyComments_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "ExportSurveyResults",
+			Handler:       _SurveyService_ExportSurveyResults_Handler,
+			ServerStreams: true,
+		},
+	},
 	Metadata: "schulkern/epochs/v1/surveys.proto",
 }

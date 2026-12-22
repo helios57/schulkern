@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -20,6 +21,45 @@ import (
 
 func (s *site) results(ctx context.Context, survey, offering string) (*epochsv1.GetSurveyResultsResponse, error) {
 	return s.svc.GetSurveyResults(ctx, &epochsv1.GetSurveyResultsRequest{SurveyId: survey, OfferingId: offering})
+}
+
+// comments reads every page of the comments about an offering, a coach or, for "", the surroundings.
+func (s *site) comments(ctx context.Context, survey, offering, coach string, shuffle int64) ([]string, error) {
+	var out []string
+	for {
+		r, err := s.svc.ListSurveyComments(ctx, &epochsv1.ListSurveyCommentsRequest{SurveyId: survey, OfferingId: offering, CoachUserId: coach, Shuffle: shuffle, Offset: int32(len(out))})
+		if err != nil {
+			return nil, err
+		}
+		if out = append(out, r.Comments...); len(out) >= int(r.Total) {
+			return out, nil
+		}
+	}
+}
+
+// pieces collects what a stream sends.
+type pieces struct {
+	grpc.ServerStream
+	ctx  context.Context
+	file *epochsv1.ExportFile
+	sent int
+}
+
+func (p *pieces) Context() context.Context { return p.ctx }
+
+func (p *pieces) Send(r *epochsv1.ExportSurveyResultsResponse) error {
+	p.sent++
+	if p.file == nil {
+		p.file = proto.CloneOf(r.File)
+		return nil
+	}
+	p.file.Data = append(p.file.Data, r.File.Data...)
+	return nil
+}
+
+func (s *site) export(ctx context.Context, survey string, format epochsv1.SurveyFileFormat) (*pieces, error) {
+	p := &pieces{ctx: ctx}
+	return p, s.svc.ExportSurveyResults(&epochsv1.ExportSurveyResultsRequest{SurveyId: survey, Format: format}, p)
 }
 
 // answersFor sends the answer of a student by whoever answers for her.
@@ -79,7 +119,9 @@ func TestResults(t *testing.T) {
 		want(t, err, codes.FailedPrecondition, "not_closed")
 	}
 	csvOf := epochsv1.SurveyFileFormat_SURVEY_FILE_FORMAT_CSV
-	_, err := w.svc.ExportSurveyResults(admin, &epochsv1.ExportSurveyResultsRequest{SurveyId: id, Format: csvOf})
+	_, err := w.export(admin, id, csvOf)
+	want(t, err, codes.FailedPrecondition, "not_closed")
+	_, err = w.comments(lukas, id, w.holz, "", 1)
 	want(t, err, codes.FailedPrecondition, "not_closed")
 	list, err := w.svc.ListSurveyResults(lukas, &epochsv1.ListSurveyResultsRequest{})
 	ok(t, err)
@@ -97,13 +139,24 @@ func TestResults(t *testing.T) {
 	}
 	r, err := w.results(lukas, id, "")
 	ok(t, err)
-	if len(r.Offerings) != 1 || len(r.Surroundings) != 0 || r.Asked != 0 || r.Answered != 0 {
+	if len(r.Offerings) != 1 || r.Surroundings != 0 || r.Asked != 0 || r.Answered != 0 {
 		t.Fatalf("what Lukas reads: %v", r)
 	}
 	o := r.Offerings[0]
-	if o.Title != "Holzwerkstatt II*" || o.Score.Answers != 10 || o.Score.AverageHundredths != 450 || !slices.Equal(o.Score.Distribution, []int32{0, 0, 1, 3, 6}) || len(o.Comments) != 10 {
+	if o.Title != "Holzwerkstatt II*" || o.Score.Answers != 10 || o.Score.AverageHundredths != 450 || !slices.Equal(o.Score.Distribution, []int32{0, 0, 1, 3, 6}) || o.Comments != 10 {
 		t.Fatalf("Holzwerkstatt II: %v", o)
 	}
+	read, err := w.comments(lukas, id, w.holz, "", 1)
+	ok(t, err)
+	if len(read) != 10 || !slices.Contains(read, "Mehr Zeit an der Drechselbank wäre gut.") {
+		t.Fatalf("the comments of Holzwerkstatt II: %v", read)
+	}
+	_, err = w.comments(ruth, id, w.holz, "", 1)
+	want(t, err, codes.PermissionDenied, "offering")
+	_, err = w.comments(lukas, id, "", "", 1)
+	want(t, err, codes.PermissionDenied, "surroundings")
+	_, err = w.comments(w.user("Nora Keller"), id, w.holz, "", 1)
+	want(t, err, codes.PermissionDenied, "permission denied")
 	r, err = w.results(ruth, id, w.toepfern)
 	ok(t, err)
 	if o := r.Offerings[0]; o.Score.Answers != 2 || o.Score.AverageHundredths != 400 || !slices.Equal(o.Score.Distribution, []int32{0, 0, 1, 0, 1}) {
@@ -137,36 +190,57 @@ func TestResults(t *testing.T) {
 
 	r, err = w.results(admin, id, "")
 	ok(t, err)
-	if r.Asked != 52 || r.Answered != 44 || !slices.Equal(r.Surroundings, []string{"Die Zimmer sind im Winter zu kalt."}) || len(r.Offerings) != 14 {
+	if r.Asked != 52 || r.Answered != 44 || r.Surroundings != 1 || len(r.Offerings) != 14 {
 		t.Fatalf("what the school admin reads: %v", r)
 	}
-	csv, err := w.svc.ExportSurveyResults(admin, &epochsv1.ExportSurveyResultsRequest{SurveyId: id, Format: csvOf})
+	read, err = w.comments(admin, id, "", "", 1)
+	ok(t, err)
+	if !slices.Equal(read, []string{"Die Zimmer sind im Winter zu kalt."}) {
+		t.Fatalf("the surroundings: %v", read)
+	}
+	for message, req := range map[string]*epochsv1.ListSurveyCommentsRequest{"offering_id": {OfferingId: "x"}, "coach_user_id": {CoachUserId: "x"}, "offset": {Offset: -1}, "survey_id": {}} {
+		_, err = w.svc.ListSurveyComments(admin, req)
+		want(t, err, codes.InvalidArgument, message)
+	}
+	_, err = w.comments(admin, id, "", w.userID("Lukas Meier"), 1)
+	want(t, err, codes.NotFound, "coach")
+	csv, err := w.export(admin, id, csvOf)
 	ok(t, err)
 	for _, line := range []string{"offering,Holzwerkstatt II*,Lukas Meier,10,4.50,0,0,1,3,6,\n", "offering,Chor*,Miriam Hofer,0,,0,0,0,0,0,\n",
 		"surroundings,,,,,,,,,,Die Zimmer sind im Winter zu kalt.\n", "comment,Holzwerkstatt II*,Lukas Meier,,,,,,,,Mehr Zeit an der Drechselbank wäre gut.\n"} {
-		if !strings.Contains(string(csv.File.Data), line) {
+		if !strings.Contains(string(csv.file.Data), line) {
 			t.Errorf("the CSV lacks %q", line)
 		}
 	}
-	if csv.File.FileName != "befragung-angebote-epoche-2.csv" {
-		t.Errorf("the file name: %s", csv.File.FileName)
+	if csv.file.FileName != "befragung-angebote-epoche-2.csv" {
+		t.Errorf("the file name: %s", csv.file.FileName)
 	}
-	sheet, err := w.svc.ExportSurveyResults(admin, &epochsv1.ExportSurveyResultsRequest{SurveyId: id, Format: epochsv1.SurveyFileFormat_SURVEY_FILE_FORMAT_PDF})
+	sheet, err := w.export(admin, id, epochsv1.SurveyFileFormat_SURVEY_FILE_FORMAT_PDF)
 	ok(t, err)
 	for _, text := range []string{"Holzwerkstatt II*", "10 Antworten · Durchschnitt 4,5", "5: 6 · 4: 3 · 3: 1 · 2: 0 · 1: 0", "44 von 52 haben geantwortet", "Die Zimmer sind im Winter zu kalt."} {
-		if !bytes.Contains(sheet.File.Data, bytes.Trim(pdf.Literal(text), "()")) {
+		if !bytes.Contains(sheet.file.Data, bytes.Trim(pdf.Literal(text), "()")) {
 			t.Errorf("the PDF lacks %q", text)
 		}
 	}
 	for _, name := range []string{"Lukas Meier", "Nora Keller"} {
-		_, err = w.svc.ExportSurveyResults(w.user(name), &epochsv1.ExportSurveyResultsRequest{SurveyId: id, Format: csvOf})
+		_, err = w.export(w.user(name), id, csvOf)
 		want(t, err, codes.PermissionDenied, "permission denied")
 	}
-	_, err = w.svc.ExportSurveyResults(admin, &epochsv1.ExportSurveyResultsRequest{SurveyId: id})
+	_, err = w.export(admin, id, 0)
 	want(t, err, codes.InvalidArgument, "format")
-	defer surveys.SetMaxFile(10)()
-	_, err = w.svc.ExportSurveyResults(admin, &epochsv1.ExportSurveyResultsRequest{SurveyId: id, Format: csvOf})
-	want(t, err, codes.FailedPrecondition, "too_large")
+	// Many long comments: they come in pages of a hundred without a gap or a repetition, and the file in pieces that make one whole.
+	w.exec(`INSERT INTO survey_answers (survey_id, subject_kind, comment) SELECT $1::uuid, 'ENVIRONMENT', 'Nr. ' || lpad(n::text, 4, '0') || repeat('ä', 480) FROM generate_series(1, 700) n`, id)
+	read, err = w.comments(admin, id, "", "", 7)
+	ok(t, err)
+	slices.Sort(read)
+	if len(read) != 701 || len(slices.Compact(read)) != 701 {
+		t.Fatalf("%d comments in all pages", len(read))
+	}
+	csv, err = w.export(admin, id, csvOf)
+	ok(t, err)
+	if csv.sent < 5 || strings.Count(string(csv.file.Data), "surroundings,") != 701 || csv.file.FileName != "befragung-angebote-epoche-2.csv" {
+		t.Fatalf("%d pieces with %d comments", csv.sent, strings.Count(string(csv.file.Data), "surroundings,"))
+	}
 }
 
 // UJ-19.S40, E40: the settings of the school.
@@ -282,6 +356,75 @@ func TestStudentsOnly(t *testing.T) {
 	}
 }
 
+// UJ-19.S14, S40: the school admin sees by name who has not answered an open survey, nobody else does, and only while the survey is open and
+// opened with the setting; the form says which of the two holds. The names stand in no event, stored command or job.
+func TestMissing(t *testing.T) {
+	w := newWorld(t)
+	v := w.open()
+	missing := func(ctx context.Context, survey string) ([]string, error) {
+		r, err := w.svc.ListSurveyMissing(ctx, &epochsv1.ListSurveyMissingRequest{SurveyId: survey})
+		var out []string
+		for _, x := range r.GetStudents() {
+			out = append(out, x.ClassName+": "+x.Name)
+		}
+		return out, err
+	}
+	names, err := missing(w.admin(), v.Id)
+	ok(t, err)
+	if len(names) != 52 || !v.ShowsMissing || !slices.Contains(names, "OS 7/8: Norah Keller") {
+		t.Fatalf("missing: %v", names)
+	}
+	nora := w.user("Nora Keller")
+	f, err := w.svc.GetSurveyForm(nora, &epochsv1.GetSurveyFormRequest{SurveyId: v.Id})
+	ok(t, err)
+	if !f.SchoolSeesWho {
+		t.Fatal("the form hides that the school sees who has not answered")
+	}
+	ok(t, w.answer(nora, v.Id, "", "", rate(w.holz, 5, "")))
+	names, err = missing(w.admin(), v.Id)
+	ok(t, err)
+	if len(names) != 51 || slices.Contains(names, "OS 7/8: Norah Keller") {
+		t.Fatalf("missing after Nora's answer: %v", names)
+	}
+	for _, name := range []string{"Lukas Meier", "Andrea Brunner", "Nora Keller", "Mirjam Keller"} {
+		_, err = missing(w.user(name), v.Id)
+		want(t, err, codes.PermissionDenied, "permission denied")
+	}
+	_, err = missing(w.admin(), "x")
+	want(t, err, codes.InvalidArgument, "survey_id")
+	ok(t, w.remind(w.admin(), v.Id))
+	for _, table := range []string{"domain_events", "processed_commands", "background_jobs"} {
+		if n := w.id(`SELECT count(*)::text FROM ` + table + ` x WHERE x::text LIKE '%Mael%' OR x::text LIKE '%' || encode('Mael', 'hex') || '%'`); n != "0" {
+			t.Errorf("%s names Mael %s times", table, n)
+		}
+	}
+	w.day(2026, 12, 19)
+	_, err = missing(w.admin(), v.Id)
+	want(t, err, codes.FailedPrecondition, "not_open")
+
+	// Off: only the count, and the form says so. The open survey keeps what it opened with.
+	w.exec(`DELETE FROM surveys`)
+	w.clock.Set(at(2026, 12, 14))
+	got, err := w.svc.GetSurveySettings(w.admin(), &epochsv1.GetSurveySettingsRequest{})
+	ok(t, err)
+	save := func(show bool, version int64) {
+		t.Helper()
+		got.Settings.ShowMissing = show
+		_, err := w.svc.SaveSurveySettings(w.admin(), &epochsv1.SaveSurveySettingsRequest{IdempotencyKey: key(), Settings: got.Settings, RowVersion: version})
+		ok(t, err)
+	}
+	save(false, 0)
+	v = w.open()
+	save(true, 1)
+	_, err = missing(w.admin(), v.Id)
+	want(t, err, codes.FailedPrecondition, "count_only")
+	f, err = w.svc.GetSurveyForm(nora, &epochsv1.GetSurveyFormRequest{SurveyId: v.Id})
+	ok(t, err)
+	if f.SchoolSeesWho || w.survey(v.Id).ShowsMissing {
+		t.Fatal("a survey that opened with the count alone shows names")
+	}
+}
+
 // UJ-19.E17: nothing that is stored or sent connects a person with an answer.
 //
 // @UJ-19.E17
@@ -392,14 +535,17 @@ func TestAnonymity(t *testing.T) {
 	}
 	walk(r.ProtoReflect().Descriptor())
 	// The comments of an offering come in another order on another read.
-	comments := func() []string {
-		r, err := w.results(w.user("Lukas Meier"), id, "")
+	comments := func(shuffle int64) []string {
+		list, err := w.comments(w.user("Lukas Meier"), id, w.holz, "", shuffle)
 		ok(t, err)
-		return r.Offerings[0].Comments
+		return list
 	}
-	first := comments()
-	for range 50 {
-		if !slices.Equal(first, comments()) {
+	first := comments(0)
+	if !slices.Equal(first, comments(0)) {
+		t.Fatal("two pages of one reading would not fit together")
+	}
+	for i := range int64(50) {
+		if !slices.Equal(first, comments(i+1)) {
 			return
 		}
 	}

@@ -61,10 +61,10 @@ func (s *Service) openSurvey(ctx context.Context, tx pgx.Tx, now time.Time, acto
 	if err != nil {
 		return v, err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE surveys SET form = $2, opened_at = $3 WHERE survey_id = $1::uuid`, v.id, raw, now); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE surveys SET form = $2, opened_at = $3, row_version = row_version + 1 WHERE survey_id = $1::uuid`, v.id, raw, now); err != nil {
 		return v, err
 	}
-	v.form, v.opened = set, true
+	v.form, v.opened, v.version = set, true, v.version+1
 	if err := s.schedule(ctx, tx, now, v); err != nil {
 		return v, err
 	}
@@ -112,8 +112,8 @@ func (s *Service) OpenJob(ctx context.Context, job jobs.Job) error {
 			return nil
 		}
 		if today.After(v.closes) {
-			// The server was off for the whole period: the survey ends without having been open.
-			return s.closeSurvey(ctx, tx, now, v)
+			// The server was off for the whole period: the survey stays planned, and the school admin gives it new days or withdraws it.
+			return changed(ctx, tx, now, v.id, events.ScopeSchool)
 		}
 		if _, err := s.openSurvey(ctx, tx, now, "", v); err != nil {
 			return err
@@ -137,7 +137,7 @@ func (s *Service) RemindJob(ctx context.Context, job jobs.Job) error {
 // CloseJob closes a survey after its last day and tells those who may read its results.
 func (s *Service) CloseJob(ctx context.Context, job jobs.Job) error {
 	return s.job(ctx, job, func(tx pgx.Tx, now time.Time, v survey) error {
-		if v.closed || !catalog.Day(now).After(v.closes) {
+		if !v.opened || v.closed || !catalog.Day(now).After(v.closes) {
 			return nil
 		}
 		return s.closeSurvey(ctx, tx, now, v)

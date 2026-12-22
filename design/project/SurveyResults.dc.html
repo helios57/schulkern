@@ -64,7 +64,10 @@ a{color:inherit}
               </div>
             </sc-for>
             <sc-if value="{{o.hasComments}}" hint-placeholder-val="{{ true }}">
-              <div style="display: flex; flex-direction: column; gap: 6px"><h3 class="sk-label" style="margin: 0">Kommentare</h3>
+              <button type="button" class="sk-btn" style="align-self: flex-start" onClick="{{o.toggle}}">{{o.more}}</button>
+            </sc-if>
+            <sc-if value="{{o.read}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-direction: column; gap: 6px">
                 <sc-for list="{{o.comments}}" as="c" hint-placeholder-count="2"><p class="sk-sm" style="margin: 0; padding: 8px 12px; border-left: 3px solid var(--sk-border-strong); background: var(--sk-sunken)">{{c.text}}</p></sc-for>
                 <p class="sk-xs sk-muted" style="margin: 0">In zufälliger Reihenfolge, ohne Namen und Zeit.</p></div>
             </sc-if>
@@ -83,7 +86,7 @@ a{color:inherit}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { view: null };
+    this.state = { view: null, open: 'Holzwerkstatt II' };
   }
   renderVals() {
     const mode = this.props.scheme ?? 'light';
@@ -101,7 +104,7 @@ class Component extends DCLogic {
     const view = this.state.view ?? (state === 'Liste' ? 'list' : 'page');
     const early = state === 'noch offen';
     const score = (text, sum, counts) => ({ text, hasText: !!text, sum, rows: counts.map((n, k) => ({ label: (5 - k) + '★ ' + n, width: 'width: ' + Math.round((n / Math.max(1, ...counts)) * 100) + '%' })) });
-    const card = (title, sub, scores, comments) => ({ title, sub, scores, hasComments: comments.length > 0, comments: comments.map((text) => ({ text })) });
+    const card = (title, sub, scores, comments) => ({ title, sub, scores, hasComments: comments.length > 0 && this.state.open !== title, read: comments.length > 0 && this.state.open === title, toggle: () => this.setState({ open: title }), more: comments.length === 1 ? '1 Kommentar anzeigen' : comments.length + ' Kommentare anzeigen', comments: comments.map((text) => ({ text })) });
     const holz = card('Holzwerkstatt II', 'Lukas Meier', [score('', '10 Antworten · Durchschnitt 4,5', [6, 3, 1, 0, 0])], ['Mehr Zeit an der Drechselbank wäre gut.', 'Das Vogelhaus war toll.']);
     const topf = card('Töpfern', 'Ruth Ammann', [score('', '2 Antworten · Durchschnitt 4,0', [1, 0, 1, 0, 0])], ['Die Glasur war toll.']);
     const chor = card('Chor', 'Miriam Hofer', [{ ...score('', '0 Antworten', []), rows: [] }], []);

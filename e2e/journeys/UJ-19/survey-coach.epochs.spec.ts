@@ -80,6 +80,9 @@ test.describe('UJ-19 the survey on the coaching', () => {
     await nora.getByTestId('survey.todo').getByTestId('survey.mine.answer').click();
     await expect(nora.getByTestId('survey.title')).toHaveText('Umfrage zum Coaching');
     await expect(nora.getByTestId('survey.anonymous')).toContainText('Deine Antworten sind anonym');
+    await expect(nora.getByTestId('survey.promise').first()).toHaveText(
+      'Nach dem letzten Tag lesen dein Coach und die Schulleitung die Bewertungen und Kommentare, ohne Namen.',
+    );
     await expect(nora.getByTestId('survey.coach')).toHaveText('Dein Coach: Lukas Meier');
     await expect(nora.getByTestId('survey.scale')).toHaveText('1 = stimmt gar nicht · 5 = stimmt genau');
     await expect(nora.getByTestId('survey.statement.text')).toHaveCount(5);
@@ -94,7 +97,9 @@ test.describe('UJ-19 the survey on the coaching', () => {
     await agree(nora, 5, 5).click();
     await expect(nora.getByTestId('survey.coach.comment')).toHaveValue('Gute Gespräche.');
     await nora.getByTestId('survey.send').click();
-    await expect(nora.getByTestId('survey.sent')).toContainText('Abgeschickt. Danke für deine Antworten.');
+    await expect(nora.getByTestId('survey.sent')).toContainText(
+      'Abgeschickt: Deine Antworten sind gespeichert. Danke!',
+    );
     await expect(item.getByTestId('survey.item.count')).toHaveText('1 von 55 haben geantwortet');
     expect(await noticeTexts(nora)).toContain(
       'Umfrage zum Coaching: Die anonyme Umfrage zur Epoche 2 ist bis 18.12.2026 offen.',
@@ -144,6 +149,7 @@ test.describe('UJ-19 the survey on the coaching', () => {
     await expect(lukas.getByTestId('survey.results.coach.count')).toHaveText('8 von 10 haben geantwortet');
     await expect(lukas.getByTestId('survey.results.statement')).toHaveCount(5);
     await expect(lukas.getByTestId('survey.score').first()).toHaveText('8 Antworten · Durchschnitt 4,63');
+    await lukas.getByTestId('survey.comments.show').click();
     await expect(lukas.getByTestId('survey.results.comment')).toHaveText(['Gute Gespräche.']);
     await shot('UJ-19.S18', 'SurveyResults', lukas);
 

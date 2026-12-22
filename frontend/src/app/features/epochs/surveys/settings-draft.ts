@@ -50,6 +50,7 @@ export function draftOf(s: SurveySettings | undefined): SurveySettings {
     guardians: s?.guardians ?? true,
     weeks: s?.weeks || 1,
     reminderDays: s?.reminderDays ?? 0,
+    showMissing: s?.showMissing ?? true,
   };
 }
 

@@ -307,16 +307,18 @@
 ### SurveyService
 
 - /api/v1/schulkern.epochs.v1.SurveyService/AnswerSurvey  [browser only]: Stores the answers of one student, once and for good.
-- /api/v1/schulkern.epochs.v1.SurveyService/ExportSurveyResults  [read only; roles SCHOOL_ADMIN]: The results as a file, with the same content as the screen of the school admin.
 - /api/v1/schulkern.epochs.v1.SurveyService/GetSurveyForm  [read only; roles GUARDIAN,STUDENT_OS]: The form of an open survey for one student.
-- /api/v1/schulkern.epochs.v1.SurveyService/GetSurveyResults  [read only; roles TEACHER,SCHOOL_ADMIN]: The results of a closed survey, whatever the number of answers: for a teacher her own offerings that have answers and her own result as a coach, for the school admin every offering, the comments on the surroundings an...
+- /api/v1/schulkern.epochs.v1.SurveyService/GetSurveyResults  [read only; roles TEACHER,SCHOOL_ADMIN]: The results of a closed survey, whatever the number of answers: for a teacher her own offerings that have answers and her own result as a coach, for the school admin every offering and every coach.
 - /api/v1/schulkern.epochs.v1.SurveyService/GetSurveySettings  [read only; roles SCHOOL_ADMIN]: The questions, who answers and the proposals of the school.
 - /api/v1/schulkern.epochs.v1.SurveyService/ListMySurveys  [read only; roles GUARDIAN,STUDENT_OS]: The open surveys the caller may answer: one entry for herself or per child she answers for.
+- /api/v1/schulkern.epochs.v1.SurveyService/ListSurveyComments  [read only; roles TEACHER,SCHOOL_ADMIN]: The comments about one offering, one coach or the surroundings of a closed survey, a hundred at a time, in a random order that `shuffle` chooses: the same number gives the same order for the next page, another one ano...
+- /api/v1/schulkern.epochs.v1.SurveyService/ListSurveyMissing  [read only; roles SCHOOL_ADMIN]: Who has not answered an open survey yet, by name: only while it is open, and only when the settings it opened with show it (SurveySettings.show_missing).
 - /api/v1/schulkern.epochs.v1.SurveyService/ListSurveyResults  [read only; roles TEACHER,SCHOOL_ADMIN]: The surveys with results for the caller, newest first; one that is open says so and has none yet.
-- /api/v1/schulkern.epochs.v1.SurveyService/ListSurveys  [read only; roles SCHOOL_ADMIN]: The surveys of the school with how many have answered, never who, and the epochs a new one can be about.
+- /api/v1/schulkern.epochs.v1.SurveyService/ListSurveys  [read only; roles SCHOOL_ADMIN]: The surveys of the school with how many have answered and the epochs a new one can be about.
 - /api/v1/schulkern.epochs.v1.SurveyService/SaveSurvey  [roles SCHOOL_ADMIN]: Creates a survey of an epoch or changes the days of one that has not closed (once per idempotency key).
 - /api/v1/schulkern.epochs.v1.SurveyService/SaveSurveySettings  [roles SCHOOL_ADMIN]: Saves the settings (once per idempotency key).
 - /api/v1/schulkern.epochs.v1.SurveyService/SendSurveyReminder  [roles SCHOOL_ADMIN]: Sends the reminder of an open survey to everybody who has not answered, once a day.
+- /api/v1/schulkern.epochs.v1.SurveyService/WithdrawSurvey  [roles SCHOOL_ADMIN]: Withdraws a survey that has not opened (once per idempotency key): nobody was told of it, so nobody is told now.
 
 ### TeacherService
 

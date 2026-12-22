@@ -127,12 +127,47 @@
         </p>
         <div>
           <p class="sk-m0 sk-strong sk-num" role="status" data-e2e="survey.item.count">{{ count(s) }}</p>
-          <p class="sk-xs sk-muted sk-m0">{{ i18n.t('survey.admin.counts') }}</p>
+          @if (!s.showsMissing && s.state === states.SURVEY_STATE_OPEN) {
+            <p class="sk-xs sk-muted sk-m0" data-e2e="survey.item.countOnly">{{ i18n.t('survey.admin.counts') }}</p>
+          }
         </div>
         @if (s.remindedOn && s.state === states.SURVEY_STATE_OPEN) {
           <p class="sk-xs sk-muted sk-m0 sk-num" data-e2e="survey.item.reminded">
             {{ i18n.t('survey.admin.reminded', { date: date(s.remindedOn) }) }}
           </p>
+        }
+        @if (s.missed) {
+          <p class="sk-notice-line sk-m0" role="note" data-e2e="survey.item.missed">
+            <sk-icon name="alert" /><span>{{ i18n.t('survey.admin.missed') }}</span>
+          </p>
+        }
+        @if (namesShown(s)) {
+          <button
+            skButton
+            class="sk-self-start"
+            [attr.aria-expanded]="missingOf() === s.id"
+            (click)="showMissing(s)"
+            data-e2e="survey.item.missing"
+          >
+            <sk-icon name="people" />{{ i18n.t('survey.admin.missing', { n: s.asked - s.answered }) }}
+          </button>
+          @if (missingOf() === s.id) {
+            <div class="sk-vstack sk-vstack--tight">
+              <p class="sk-xs sk-muted sk-m0">{{ i18n.t('survey.admin.missing.text') }}</p>
+              @if (missingFailed()) {
+                <p class="sk-error sk-m0" role="alert" data-e2e="survey.missing.failed">
+                  <sk-icon name="alert" />{{ i18n.t('survey.admin.missing.failed') }}
+                </p>
+              }
+              <ul class="sk-sv-missing">
+                @for (x of missing(); track x.studentId) {
+                  <li class="sk-sm" data-e2e="survey.missing.name">
+                    {{ x.name }} <span class="sk-muted">{{ x.className }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
         }
         @if (editing()?.id === s.id) {
           <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()" data-e2e="survey.days">
@@ -218,6 +253,11 @@
                 <button skButton (click)="change(s)" data-e2e="survey.item.change">
                   <sk-icon name="calendar" />{{ i18n.t('survey.admin.days') }}
                 </button>
+                @if (s.state === states.SURVEY_STATE_PLANNED) {
+                  <button skButton [disabled]="busy()" (click)="withdraw(s)" data-e2e="survey.item.withdraw">
+                    <sk-icon name="trash" />{{ i18n.t('survey.admin.withdraw') }}
+                  </button>
+                }
               </div>
             }
           }
