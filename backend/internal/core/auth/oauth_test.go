@@ -62,7 +62,13 @@ type attempt struct {
 // run starts an attempt (link: the session to connect) and follows the provider's answer.
 func (o *oauthFixture) run(t *testing.T, provider string, link *auth.Identity) attempt {
 	t.Helper()
-	start, err := o.svc.StartOAuth(context.Background(), provider, link, "", "")
+	return o.runIn(t, provider, link, auth.Tokens{})
+}
+
+// runIn is run in a browser that holds the tokens of a session.
+func (o *oauthFixture) runIn(t *testing.T, provider string, link *auth.Identity, held auth.Tokens) attempt {
+	t.Helper()
+	start, err := o.svc.StartOAuth(context.Background(), provider, link, held.Session, held.Refresh)
 	if err != nil {
 		t.Fatalf("StartOAuth(%s): %v", provider, err)
 	}

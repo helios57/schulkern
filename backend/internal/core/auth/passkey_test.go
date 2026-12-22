@@ -625,6 +625,9 @@ func TestPasskey_noneAndDatabaseErrors(t *testing.T) {
 	mirjam.HasPasskey = true
 	for _, address := range []string{"http://127.0.0.1:8080", "://"} {
 		none := auth.New(auth.Options{Pool: f.pool, Clock: f.clock, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Mailer: notify.Mailer(f.box), BaseURL: address})
+		if none.PasskeysOn() || !f.svc.PasskeysOn() {
+			t.Errorf("an invitation at %s offers a passkey, or one at %s does not", address, baseURL)
+		}
 		for name, err := range map[string]error{
 			"begin":        second(none.BeginPasskey(ctx, mirjam)),
 			"finish":       second(none.FinishPasskey(ctx, mirjam, "", "x", nil)),
