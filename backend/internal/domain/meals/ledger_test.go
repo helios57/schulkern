@@ -264,8 +264,12 @@ func TestGuardian_neverFewerMealsInARunningPeriod(t *testing.T) {
 				var err error
 				switch n := len(s.Subscriptions); {
 				case n == 0:
-					what, before.ends = "subscribed", "" // a new one after the end
-					_, err = l.svc.SubscribeMeals(l.as(mirjam), &mealsv1.SubscribeMealsRequest{IdempotencyKey: key(), StudentId: l.leo, Plan: plan(kind)})
+					what = "subscribed"
+					p := plan(kind)
+					if f := p.FirstDay; fmt.Sprintf("%d-%02d-%02d", f.Year, f.Month, f.Day) > before.ends {
+						before.ends = "" // a new lunch after the end
+					}
+					_, err = l.svc.SubscribeMeals(l.as(mirjam), &mealsv1.SubscribeMealsRequest{IdempotencyKey: key(), StudentId: l.leo, Plan: p})
 				case dice.IntN(6) == 0:
 					what = "withdrawn"
 					err = l.withdraw(mirjam, abo(s, dice.IntN(n)).SubscriptionId)
@@ -274,9 +278,6 @@ func TestGuardian_neverFewerMealsInARunningPeriod(t *testing.T) {
 					_, err = l.svc.EndMeals(l.as(mirjam), &mealsv1.EndMealsRequest{IdempotencyKey: key(), StudentId: l.leo, LastDay: s.EndDays[0]})
 				default:
 					sub := abo(s, dice.IntN(n))
-					if f := sub.FirstDay; fmt.Sprintf("%d-%02d-%02d", f.Year, f.Month, f.Day) > before.ends {
-						before.ends = "" // a lunch that begins again after an end may begin earlier
-					}
 					p := plan(sub.Period)
 					if dice.IntN(5) == 0 {
 						p.Period = kind
@@ -301,7 +302,7 @@ func TestGuardian_neverFewerMealsInARunningPeriod(t *testing.T) {
 					sub := abo(s, dice.IntN(len(s.Subscriptions)))
 					d := l.today().AddDate(0, 0, 1+dice.IntN(40))
 					switch on := day(d.Year(), int(d.Month()), d.Day()); {
-					case sub.Ended && dice.IntN(3) > 0:
+					case sub.EndedOn != nil && dice.IntN(3) > 0:
 						what, err = "the end taken back", l.goOn(thomas, sub.SubscriptionId)
 					case dice.IntN(2) == 0:
 						what = "ended by the office"
@@ -543,7 +544,7 @@ func TestLedger_whatAPatchPerLineGotWrong(t *testing.T) {
 			t.Errorf("Monday and Friday, whose Monday is before the vegan days: %v", err)
 		}
 		_, err = l.change(mirjam, l.leo, abo(l.get(mirjam, l.leo), 1).SubscriptionId, plan(11, 16, veg, 4, 5))
-		want(t, "Thursday and Friday, which the last week has not", err, codes.FailedPrecondition, "mid_period:2026-12-01")
+		want(t, "Thursday and Friday, which the last week has not", err, codes.FailedPrecondition, "short_week:2026-11-24")
 		// A first day before another planned subscription would drop what lies between.
 		_, err = l.change(mirjam, l.leo, abo(l.get(mirjam, l.leo), 2).SubscriptionId, plan(11, 12, veg, 2, 4))
 		want(t, "over another one", err, codes.FailedPrecondition, "already_subscribed")
@@ -576,14 +577,14 @@ func TestLedger_whatAPatchPerLineGotWrong(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if x := abo(st, 1); !x.Ended || !proto.Equal(x.LastDay, day(2026, 11, 19)) || x.DiscountHundredths != 1200 || abo(st, 0).Ended || total() != billed {
+			if x := abo(st, 1); x.EndedOn == nil || !proto.Equal(x.LastDay, day(2026, 11, 19)) || x.DiscountHundredths != 1200 || abo(st, 0).EndedOn != nil || total() != billed {
 				t.Errorf("%s: after the change: %v, billed %s, before %s", who, st.Subscriptions, total(), billed)
 			}
 			if err := l.withdraw(who, abo(st, 1).SubscriptionId); err != nil {
 				t.Fatal(err)
 			}
 			st = l.get(who, l.leo)
-			if x := abo(st, 0); len(st.Subscriptions) != 1 || !x.Ended || !proto.Equal(x.LastDay, day(2026, 11, 19)) || total() != billed {
+			if x := abo(st, 0); len(st.Subscriptions) != 1 || x.EndedOn == nil || !proto.Equal(x.LastDay, day(2026, 11, 19)) || total() != billed {
 				t.Errorf("%s: taken back: %v, billed %s, before %s", who, st.Subscriptions, total(), billed)
 			}
 			// Only the office takes the end back.
@@ -591,7 +592,7 @@ func TestLedger_whatAPatchPerLineGotWrong(t *testing.T) {
 			if err := l.goOn(thomas, id); err != nil {
 				t.Fatal(err)
 			}
-			if x := abo(l.get(thomas, l.leo), 0); x.Ended || x.LastDay != nil || l.told(meals.KindResumed) != "Mirjam" {
+			if x := abo(l.get(thomas, l.leo), 0); x.EndedOn != nil || x.LastDay != nil || l.told(meals.KindResumed) != "Mirjam" {
 				t.Errorf("%s: the end taken back: %v, told %q", who, x, l.told(meals.KindResumed))
 			}
 			want(t, "without an end", l.goOn(thomas, id), codes.FailedPrecondition, "not_ended")
@@ -611,7 +612,7 @@ func TestLedger_whatAPatchPerLineGotWrong(t *testing.T) {
 		if err := l.withdraw(thomas, abo(st, 1).SubscriptionId); err != nil {
 			t.Fatal(err)
 		}
-		if x := abo(l.get(thomas, l.leo), 0); !x.Ended || !proto.Equal(x.LastDay, day(2026, 11, 30)) {
+		if x := abo(l.get(thomas, l.leo), 0); x.EndedOn == nil || !proto.Equal(x.LastDay, day(2026, 11, 30)) {
 			t.Errorf("the end set for November: %v", x)
 		}
 		// The reduction finance planned is not hers to take back; the day before a planned one is an end for the office.
@@ -623,7 +624,7 @@ func TestLedger_whatAPatchPerLineGotWrong(t *testing.T) {
 		if st, _ = l.change(thomas, l.leo, first, reduced); len(st.GetSubscriptions()) != 2 || abo(l.get(mirjam, l.leo), 1).CanWithdraw || !abo(st, 1).CanWithdraw {
 			t.Errorf("a planned reduction: %v", st)
 		}
-		if st, err := l.end(thomas, l.leo, 2026, 11, 30); err != nil || len(st.Subscriptions) != 1 || !abo(st, 0).Ended {
+		if st, err := l.end(thomas, l.leo, 2026, 11, 30); err != nil || len(st.Subscriptions) != 1 || abo(st, 0).EndedOn == nil {
 			t.Errorf("ended on the day before the planned one: %v, %v", st, err)
 		}
 		l.balanced(rec, "ended in November")
@@ -639,8 +640,110 @@ func TestLedger_whatAPatchPerLineGotWrong(t *testing.T) {
 			return err
 		}
 		// Monday the 30th is November's, Thursday the 3rd is December's.
-		want(t, "Thursday for Monday", swap(23, thursday), codes.FailedPrecondition, "mid_period:2026-12-01")
+		want(t, "Thursday for Monday", swap(23, thursday), codes.FailedPrecondition, "short_week:2026-11-30")
 		l.balanced(rec, "refused")
+	})
+	t.Run("the end stays through another billing period and back", func(t *testing.T) {
+		for _, back := range []string{"withdrawn", "changed back", "subscribed anew"} {
+			l := newLunch(t)
+			rec := newRecord()
+			l.exec(`UPDATE meal_settings SET periods = ARRAY['MONTH', 'UNTIL_CHRISTMAS']`)
+			first := abo(l.subscribe(l.as(mirjam), l.leo, tueThu(month, day(2026, 11, 3))), 0).SubscriptionId
+			l.clock.Set(at(2026, 11, 10, 9, 0))
+			if _, err := l.end(thomas, l.leo, 2027, 1, 29); err != nil {
+				t.Fatal(err)
+			}
+			st, err := l.change(mirjam, l.leo, first, tueThu(christmas, day(2026, 12, 1)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			planned := abo(st, 1)
+			if !proto.Equal(planned.LastDay, day(2026, 12, 18)) || !proto.Equal(planned.EndedOn, day(2027, 1, 29)) {
+				t.Errorf("until Christmas: %v", planned)
+			}
+			switch back {
+			case "withdrawn":
+				err = l.withdraw(mirjam, planned.SubscriptionId)
+			case "changed back":
+				_, err = l.change(mirjam, l.leo, planned.SubscriptionId, tueThu(month, day(2026, 12, 1)))
+			default:
+				_, err = l.svc.SubscribeMeals(l.as(mirjam), &mealsv1.SubscribeMealsRequest{IdempotencyKey: key(), StudentId: l.leo, Plan: tueThu(month, day(2027, 1, 5))})
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			st = l.get(mirjam, l.leo)
+			if x := st.Subscriptions[len(st.Subscriptions)-1]; !proto.Equal(x.LastDay, day(2027, 1, 29)) || !proto.Equal(x.EndedOn, day(2027, 1, 29)) {
+				t.Errorf("%s: %v", back, st.Subscriptions)
+			}
+			l.clock.Set(at(2027, 2, 2, 9, 0))
+			l.settle()
+			if n := l.one(`SELECT count(*)::text FROM billable_lines WHERE account_key = 'MONTH:2027-02'`); n != "0" {
+				t.Errorf("%s: February has %s lines", back, n)
+			}
+			l.balanced(rec, back)
+		}
+	})
+	t.Run("the end is taken back on every one that carries it, and an earlier end replaces it", func(t *testing.T) {
+		l := newLunch(t)
+		l.exec(`UPDATE meal_settings SET periods = ARRAY['MONTH', 'UNTIL_CHRISTMAS']`)
+		first := abo(l.subscribe(l.as(mirjam), l.leo, tueThu(month, day(2026, 11, 3))), 0).SubscriptionId
+		l.clock.Set(at(2026, 11, 10, 9, 0))
+		if _, err := l.end(thomas, l.leo, 2027, 1, 29); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := l.change(mirjam, l.leo, first, tueThu(christmas, day(2026, 12, 1))); err != nil {
+			t.Fatal(err)
+		}
+		l.subscribe(l.as(mirjam), l.leo, tueThu(month, day(2027, 1, 5)))
+		ends := func() string {
+			return l.one(`SELECT string_agg(coalesce(last_day::text, '-') || ' ' || coalesce(ended_on::text, '-'), ', ' ORDER BY first_day) FROM meal_subscriptions`)
+		}
+		if _, err := l.end(thomas, l.leo, 2027, 1, 15); err != nil {
+			t.Fatal(err)
+		}
+		if got := ends(); got != "2026-11-30 -, 2026-12-18 2027-01-15, 2027-01-15 2027-01-15" {
+			t.Errorf("an earlier end: %s", got)
+		}
+		if rows, err := l.svc.ListMealSubscriptions(l.as(thomas), &mealsv1.ListMealSubscriptionsRequest{}); err != nil || rows.Rows[0].Subscription.EndedOn != nil {
+			t.Errorf("the list of the present ones: %v, %v", rows, err)
+		}
+		if err := l.goOn(thomas, abo(l.get(thomas, l.leo), 1).SubscriptionId); err != nil {
+			t.Fatal(err)
+		}
+		if got := ends(); got != "2026-11-30 -, 2026-12-18 -, - -" {
+			t.Errorf("the end taken back: %s", got)
+		}
+		l.clock.Set(at(2026, 12, 2, 9, 0))
+		if _, err := l.end(thomas, l.leo, 2026, 12, 10); err != nil {
+			t.Fatal(err)
+		}
+		if rows, err := l.svc.ListMealSubscriptions(l.as(thomas), &mealsv1.ListMealSubscriptionsRequest{}); err != nil || !proto.Equal(rows.Rows[0].Subscription.EndedOn, day(2026, 12, 10)) {
+			t.Errorf("the list names no end: %v, %v", rows, err)
+		}
+	})
+	t.Run("a refusal names its reason", func(t *testing.T) {
+		start := func(kind mealsv1.MealPeriod, weekdays ...int32) func(m, d int, weekdays ...int32) error {
+			l := newLunch(t)
+			l.exec(`UPDATE meal_settings SET periods = ARRAY['MONTH', 'QUARTER', 'UNTIL_EASTER']`)
+			sub := abo(l.subscribe(l.as(mirjam), l.leo, &mealsv1.MealPlan{Weekdays: weekdays, Menu: veg, Period: kind, FirstDay: day(2026, 11, 3)}), 0).SubscriptionId
+			l.clock.Set(at(2026, 11, 10, 9, 0))
+			if kind == month {
+				if _, err := l.end(thomas, l.leo, 2026, 11, 27); err != nil {
+					t.Fatal(err)
+				}
+			}
+			return func(m, d int, weekdays ...int32) error {
+				_, err := l.change(mirjam, l.leo, sub, &mealsv1.MealPlan{Weekdays: weekdays, Menu: veg, Period: kind, FirstDay: day(2026, m, d)})
+				return err
+			}
+		}
+		// The quarter ends on Thursday, 31 December, in the holidays: that week has no meal to keep.
+		if err := start(mealsv1.MealPeriod_MEAL_PERIOD_QUARTER, tuesday)(11, 16, friday); err != nil {
+			t.Errorf("Friday for Tuesday in a quarter: %v", err)
+		}
+		want(t, "Friday for Tuesday until Easter", start(mealsv1.MealPeriod_MEAL_PERIOD_UNTIL_EASTER, tuesday)(11, 16, friday), codes.FailedPrecondition, "short_week:2027-03-25")
+		want(t, "fewer in a month the office has ended", start(month, tuesday, thursday)(11, 16, tuesday), codes.FailedPrecondition, "mid_period")
 	})
 	t.Run("in a running month she takes nothing back, and ends no month that was exported", func(t *testing.T) {
 		l := newLunch(t)

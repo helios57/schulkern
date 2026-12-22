@@ -146,6 +146,8 @@
   "error.mid_period": "In the billing period that is running, this change goes through the office.",
   "error.mid_period.from": "In the billing period that is running, this change goes through the office. From {day} it is possible here.",
   "error.coming_billed": "The planned subscription from {day} has been billed already. The office takes it back first.",
+  "error.short_week": "The week up to {day} would have fewer meals with these days. This swap goes through the office.",
+  "error.not_ended": "No end is set for this subscription any more, or it has passed.",
   "error.subscription_over": "The subscription has already ended on this day.",
   "set.edit": "Edit",
   "set.edit.label": "Edit the school lunch",

@@ -234,7 +234,7 @@ describe('the pages of the lunch', () => {
         return Promise.resolve(leo(abo('one', [2, 4])));
       },
     };
-    const student = leo({ ...abo('one', [2, 4]), lastDay: day(19), ended: true });
+    const student = leo({ ...abo('one', [2, 4]), lastDay: day(18, 12), endedOn: day(19) });
     const office = await render(StudentMealsView, MealsApi, api, { student, rules: rules(), staff: true });
     await office.press('meals.goOn');
     expect(back).toEqual(['one']);

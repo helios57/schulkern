@@ -257,6 +257,14 @@ func (s *Service) SubscribeMeals(ctx context.Context, req *mealsv1.SubscribeMeal
 		if err != nil {
 			return err
 		}
+		if !c.staff {
+			// The end somebody set holds for whatever she books before it.
+			for _, x := range st.subscriptions {
+				if x.End != nil && !x.End.Before(sub.First) {
+					keepEnd(&sub, x)
+				}
+			}
+		}
 		sub.StudentID = st.id
 		if len(st.quote(sub)) == 0 {
 			return refused("no_meals")
@@ -322,9 +330,9 @@ func tidy(ctx context.Context, tx pgx.Tx, st *state, sub subscription) error {
 // insert writes a subscription; one that overlaps another of the student is refused.
 func insert(ctx context.Context, tx pgx.Tx, now time.Time, actor string, sub *subscription) error {
 	err := tx.QueryRow(ctx, `
-		INSERT INTO meal_subscriptions (student_id, weekdays, menu, period_kind, first_day, last_day, created_by, created_at, site_id, discount_percent, discount_reason, weekdays_unconfirmed, site_chosen, ended)
+		INSERT INTO meal_subscriptions (student_id, weekdays, menu, period_kind, first_day, last_day, created_by, created_at, site_id, discount_percent, discount_reason, weekdays_unconfirmed, site_chosen, ended_on)
 		VALUES ($1::uuid, $2, $3, $4, $5, $6, NULLIF($7, '')::uuid, $8, NULLIF($9, '')::uuid, $10::bigint / 100.0, NULLIF($11, ''), $12, $13, $14) RETURNING subscription_id::text`,
-		sub.StudentID, int16(sub.Weekdays), sub.Menu, sub.Kind, sub.First, sub.Last, actor, now, sub.Site, sub.Discount, sub.Reason, sub.Unconfirmed, sub.Chosen, sub.Ended).Scan(&sub.ID)
+		sub.StudentID, int16(sub.Weekdays), sub.Menu, sub.Kind, sub.First, sub.Last, actor, now, sub.Site, sub.Discount, sub.Reason, sub.Unconfirmed, sub.Chosen, sub.End).Scan(&sub.ID)
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23P01" {
 		return refused("already_subscribed")

@@ -146,6 +146,8 @@
   "error.mid_period": "Dans la période de facturation en cours, ce changement passe par le secrétariat.",
   "error.mid_period.from": "Dans la période de facturation en cours, ce changement passe par le secrétariat. Dès le {day}, il est possible ici.",
   "error.coming_billed": "L’abonnement prévu dès le {day} est déjà facturé. Le secrétariat le retire d’abord.",
+  "error.short_week": "La semaine jusqu’au {day} aurait moins de repas avec ces jours. Cet échange passe par le secrétariat.",
+  "error.not_ended": "Aucune fin n’est plus fixée pour cet abonnement, ou elle est déjà passée.",
   "error.subscription_over": "L’abonnement est déjà terminé ce jour-là.",
   "set.edit": "Modifier",
   "set.edit.label": "Modifier les repas de midi",

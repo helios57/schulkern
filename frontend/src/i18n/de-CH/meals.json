@@ -146,6 +146,8 @@
   "error.mid_period": "In der laufenden Rechnungsperiode geht diese Änderung nur über das Sekretariat.",
   "error.mid_period.from": "In der laufenden Rechnungsperiode geht diese Änderung nur über das Sekretariat. Ab dem {day} geht sie hier.",
   "error.coming_billed": "Das geplante Abo ab {day} ist schon verrechnet. Das Sekretariat nimmt es zuerst zurück.",
+  "error.short_week": "Die Woche bis zum {day} hätte mit diesen Tagen weniger Mahlzeiten. Dieser Tausch geht nur über das Sekretariat.",
+  "error.not_ended": "Für dieses Abo ist kein Ende mehr gesetzt, oder es ist schon vorbei.",
   "error.subscription_over": "Das Abo ist an diesem Tag schon beendet.",
   "set.edit": "Bearbeiten",
   "set.edit.label": "Mittagstisch bearbeiten",

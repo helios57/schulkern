@@ -60,7 +60,7 @@ func readChild(ctx context.Context, db querier, studentID string, r rules) (chil
 }
 
 const subscriptionColumns = `subscription_id::text, student_id::text, weekdays, menu, period_kind, first_day, last_day, coalesce(site_id::text, ''),
-	(discount_percent * 100)::bigint, coalesce(discount_reason, ''), weekdays_unconfirmed, site_chosen, ended`
+	(discount_percent * 100)::bigint, coalesce(discount_reason, ''), weekdays_unconfirmed, site_chosen, ended_on`
 
 func readState(ctx context.Context, db querier, studentID string, r rules, today time.Time) (*state, error) {
 	st := &state{id: studentID, overrides: map[string]override{}, today: today, rules: r}
@@ -253,7 +253,10 @@ func (st *state) ends(s subscription) bool {
 
 func wireSubscription(s subscription) *mealsv1.MealSubscription {
 	out := &mealsv1.MealSubscription{SubscriptionId: s.ID, Weekdays: s.Weekdays.List(), Menu: wireMenu(s.Menu), Period: wirePeriod(s.Kind), FirstDay: wireDay(s.First), SiteId: s.Site}
-	out.DiscountHundredths, out.WeekdaysUnconfirmed, out.Ended = int32(s.Discount), s.Unconfirmed, s.Ended
+	out.DiscountHundredths, out.WeekdaysUnconfirmed = int32(s.Discount), s.Unconfirmed
+	if s.End != nil {
+		out.EndedOn = wireDay(*s.End)
+	}
 	if s.Last != nil {
 		out.LastDay = wireDay(*s.Last)
 	}
@@ -358,7 +361,7 @@ func (s *Service) ListMealSubscriptions(ctx context.Context, _ *mealsv1.ListMeal
 			       coalesce((SELECT c.name FROM student_enrollments e JOIN classes c USING (class_id)
 			                 WHERE e.student_id = s.student_id AND e.active_period @> $1::date LIMIT 1), ''),
 			       m.subscription_id::text, m.student_id::text, m.weekdays, m.menu, m.period_kind, m.first_day, m.last_day, coalesce(m.site_id::text, ''),
-			       (m.discount_percent * 100)::bigint, coalesce(m.discount_reason, ''), m.weekdays_unconfirmed
+			       (m.discount_percent * 100)::bigint, coalesce(m.discount_reason, ''), m.weekdays_unconfirmed, m.ended_on
 			FROM meal_subscriptions m JOIN students s USING (student_id)
 			WHERE m.last_day IS NULL OR m.last_day >= $1::date
 			ORDER BY s.last_name, s.first_name, s.student_id, m.first_day`, today)
@@ -368,7 +371,7 @@ func (s *Service) ListMealSubscriptions(ctx context.Context, _ *mealsv1.ListMeal
 		out.Rows, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (*mealsv1.MealSubscriptionRow, error) {
 			w := &mealsv1.MealSubscriptionRow{}
 			var m subscription
-			err := r.Scan(&w.FirstName, &w.LastName, &w.ClassName, &m.ID, &m.StudentID, &m.Weekdays, &m.Menu, &m.Kind, &m.First, &m.Last, &m.Site, &m.Discount, &m.Reason, &m.Unconfirmed)
+			err := r.Scan(&w.FirstName, &w.LastName, &w.ClassName, &m.ID, &m.StudentID, &m.Weekdays, &m.Menu, &m.Kind, &m.First, &m.Last, &m.Site, &m.Discount, &m.Reason, &m.Unconfirmed, &m.End)
 			m.Site = rules.place(m.Site)
 			w.StudentId, w.Subscription = m.StudentID, wireSubscription(m)
 			w.Subscription.DiscountReason = m.Reason

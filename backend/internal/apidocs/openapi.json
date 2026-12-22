@@ -20962,9 +20962,9 @@
             "description": "Why, for staff only.",
             "type": "string"
           },
-          "ended": {
-            "description": "Somebody ended the lunch on the last day: a change keeps the end, and only staff take it back.",
-            "type": "boolean"
+          "endedOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The end of the lunch that somebody set; unset without one. A change keeps it, and only staff take it back. A subscription that ends by itself before this day still carries it."
           },
           "firstDay": {
             "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
@@ -44482,7 +44482,7 @@
     },
     "/api/v1/schulkern.meals.v1.MealService/ChangeMeals": {
       "post": {
-        "description": "Changes a subscription from the first day of the plan on: the weekdays, the menu, the billing period or, by staff, the site. The meals that fall away are credited and the new ones billed, pro rata. The errors of SubscribeMeals and NOT_FOUND \"subscription\"; FAILED_PRECONDITION \"subscription_over\" for a day after its end. In a billing period that runs (a meal is past its cutoff or a line has been exported) a guardian changes the menu and adds weekdays from any open day, and swaps weekdays from a Monday on, at least as many as before; as many other weekdays than an import chose from any day. Everything else there is the office's: \"mid_period:2026-12-01\" names the first day of the next period, \"mid_period\" that the subscription ends with this one. The change holds until a subscription begins that is planned after it, and keeps the end and the reduction the subscription has. By staff the guardians are told.\n\nRights: roles GUARDIAN, SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Meal / bus / care bookings\" of PROFILES §3). Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "description": "Changes a subscription from the first day of the plan on: the weekdays, the menu, the billing period or, by staff, the site. The meals that fall away are credited and the new ones billed, pro rata. The errors of SubscribeMeals and NOT_FOUND \"subscription\"; FAILED_PRECONDITION \"subscription_over\" for a day after its end. In a billing period that runs (a meal is past its cutoff or a line has been exported) a guardian changes the menu and adds weekdays from any open day, and swaps weekdays from a Monday on, at least as many as before; as many other weekdays than an import chose from any day. Everything else there is the office's: \"mid_period:2026-12-01\" names the first day of the next period, \"mid_period\" that the lunch ends with this one, and \"short_week:2027-03-25\" the last day of a part of a week in which other weekdays would be fewer meals. The change holds until a subscription begins that is planned after it, and keeps the end and the reduction the subscription has. By staff the guardians are told.\n\nRights: roles GUARDIAN, SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Meal / bus / care bookings\" of PROFILES §3). Only while the feature meals is on; otherwise UNIMPLEMENTED.",
         "operationId": "MealService_ChangeMeals",
         "parameters": [
           {

@@ -39,8 +39,8 @@ type subscription struct {
 	Unconfirmed bool
 	// Chosen: staff or the import chose the site; every other subscription follows the student's class.
 	Chosen bool
-	// Ended: the last day is the end somebody set, not the day before a planned subscription and not the end of its billing period.
-	Ended bool
+	// End is the end of the lunch that somebody set; the last day is at most this one, and earlier where the subscription ends by itself.
+	End *time.Time
 }
 
 // span is the subscription's days, bounded by to when it goes on.

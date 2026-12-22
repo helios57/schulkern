@@ -240,7 +240,7 @@ export class StudentMealsView {
   protected goOn(sub: MealSubscription): Promise<void> {
     return this.finish(
       () => this.api.goOn(this.student().studentId, sub.subscriptionId),
-      this.i18n.t('meals.goOn.done', { day: numericDate(sub.lastDay) }),
+      this.i18n.t('meals.goOn.done', { day: numericDate(sub.endedOn) }),
     );
   }
 

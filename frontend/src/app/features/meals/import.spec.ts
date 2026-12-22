@@ -36,7 +36,7 @@ const run = (over: Partial<MealImportRun>): MealImportRun => ({
         weekdaysUnconfirmed: true,
         canWithdraw: false,
         notServedWeekdays: [],
-        ended: false,
+        endedOn: undefined,
       },
     },
   ],

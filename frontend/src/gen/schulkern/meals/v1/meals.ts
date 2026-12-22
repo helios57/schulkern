@@ -538,8 +538,11 @@ export interface MealSubscription {
   canWithdraw: boolean;
   /** For staff: the weekdays (1 Monday to 5 Friday) on which its site serves no lunch, for example after the child changed the site. */
   notServedWeekdays: number[];
-  /** Somebody ended the lunch on the last day: a change keeps the end, and only staff take it back. */
-  ended: boolean;
+  /**
+   * The end of the lunch that somebody set; unset without one. A change keeps it, and only staff take it back. A subscription that ends by
+   * itself before this day still carries it.
+   */
+  endedOn: LocalDate | undefined;
 }
 
 /** One meal day of a child. */
@@ -1354,7 +1357,7 @@ function createBaseMealSubscription(): MealSubscription {
     weekdaysUnconfirmed: false,
     canWithdraw: false,
     notServedWeekdays: [],
-    ended: false,
+    endedOn: undefined,
   };
 }
 
@@ -1404,8 +1407,8 @@ export const MealSubscription: MessageFns<MealSubscription> = {
       }
       writer.join();
     }
-    if (message.ended !== false) {
-      writer.uint32(104).bool(message.ended);
+    if (message.endedOn !== undefined) {
+      LocalDate.encode(message.endedOn, writer.uint32(106).fork()).join();
     }
     return writer;
   },
@@ -1540,11 +1543,11 @@ export const MealSubscription: MessageFns<MealSubscription> = {
             break;
           }
           case 13: {
-            if (tag !== 104) {
+            if (tag !== 106) {
               break;
             }
 
-            message.ended = reader.bool();
+            message.endedOn = LocalDate.decode(reader, reader.uint32());
             continue;
           }
         }
@@ -1609,7 +1612,11 @@ export const MealSubscription: MessageFns<MealSubscription> = {
         : globalThis.Array.isArray(object?.not_served_weekdays)
         ? object.not_served_weekdays.map((e: any) => globalThis.Number(e))
         : [],
-      ended: isSet(object.ended) ? globalThis.Boolean(object.ended) : false,
+      endedOn: isSet(object.endedOn)
+        ? LocalDate.fromJSON(object.endedOn)
+        : isSet(object.ended_on)
+        ? LocalDate.fromJSON(object.ended_on)
+        : undefined,
     };
   },
 
@@ -1651,8 +1658,8 @@ export const MealSubscription: MessageFns<MealSubscription> = {
     if (message.notServedWeekdays?.length) {
       obj.notServedWeekdays = message.notServedWeekdays.map((e) => Math.round(e));
     }
-    if (message.ended !== false) {
-      obj.ended = message.ended;
+    if (message.endedOn !== undefined) {
+      obj.endedOn = LocalDate.toJSON(message.endedOn);
     }
     return obj;
   },
@@ -1678,7 +1685,9 @@ export const MealSubscription: MessageFns<MealSubscription> = {
     message.weekdaysUnconfirmed = object.weekdaysUnconfirmed ?? false;
     message.canWithdraw = object.canWithdraw ?? false;
     message.notServedWeekdays = object.notServedWeekdays?.map((e) => e) || [];
-    message.ended = object.ended ?? false;
+    message.endedOn = (object.endedOn !== undefined && object.endedOn !== null)
+      ? LocalDate.fromPartial(object.endedOn)
+      : undefined;
     return message;
   },
 };
@@ -6746,7 +6755,8 @@ export const MealServiceDefinition = {
      * FAILED_PRECONDITION "subscription_over" for a day after its end. In a billing period that runs (a meal is past its
      * cutoff or a line has been exported) a guardian changes the menu and adds weekdays from any open day, and swaps weekdays from a Monday
      * on, at least as many as before; as many other weekdays than an import chose from any day. Everything else there is the office's:
-     * "mid_period:2026-12-01" names the first day of the next period, "mid_period" that the subscription ends with this one. The change
+     * "mid_period:2026-12-01" names the first day of the next period, "mid_period" that the lunch ends with this one, and
+     * "short_week:2027-03-25" the last day of a part of a week in which other weekdays would be fewer meals. The change
      * holds until a subscription begins that is planned after it, and keeps the end and the reduction the subscription has. By staff the guardians are told.
      */
     changeMeals: {

@@ -260,6 +260,14 @@ const ERRORS: Readonly<Record<string, I18nKey>> = {
   subscription_begun: 'meals.error.subscription_begun',
   subscription_over: 'meals.error.subscription_over',
   subscription: 'meals.error.replaced',
+  not_ended: 'meals.error.not_ended',
+};
+
+/** The refusals that name a day after a colon: "mid_period:2026-12-01". */
+const DATED: Readonly<Record<string, I18nKey>> = {
+  mid_period: 'meals.error.mid_period.from',
+  short_week: 'meals.error.short_week',
+  coming_billed: 'meals.error.coming_billed',
 };
 
 /** A day as a number that grows with it. */
@@ -276,10 +284,8 @@ export function notServed(error: unknown): boolean {
 /** What a refusal of the server means, in words. */
 export function errorText(i18n: I18n, error: unknown): string {
   const [code, day] = error instanceof GrpcError ? error.message.split(':') : [''];
-  if (day && (code === 'mid_period' || code === 'coming_billed'))
-    return i18n.t(code === 'mid_period' ? 'meals.error.mid_period.from' : 'meals.error.coming_billed', {
-      day: day.split('-').reverse().join('.'),
-    });
+  const dated = day ? DATED[code] : undefined;
+  if (dated) return i18n.t(dated, { day: day!.split('-').reverse().join('.') });
   const key = ERRORS[code];
   return i18n.t(key ?? 'meals.error.failed');
 }

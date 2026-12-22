@@ -76,7 +76,8 @@ type MealServiceClient interface {
 	// FAILED_PRECONDITION "subscription_over" for a day after its end. In a billing period that runs (a meal is past its
 	// cutoff or a line has been exported) a guardian changes the menu and adds weekdays from any open day, and swaps weekdays from a Monday
 	// on, at least as many as before; as many other weekdays than an import chose from any day. Everything else there is the office's:
-	// "mid_period:2026-12-01" names the first day of the next period, "mid_period" that the subscription ends with this one. The change
+	// "mid_period:2026-12-01" names the first day of the next period, "mid_period" that the lunch ends with this one, and
+	// "short_week:2027-03-25" the last day of a part of a week in which other weekdays would be fewer meals. The change
 	// holds until a subscription begins that is planned after it, and keeps the end and the reduction the subscription has. By staff the guardians are told.
 	ChangeMeals(ctx context.Context, in *ChangeMealsRequest, opts ...grpc.CallOption) (*ChangeMealsResponse, error)
 	// Ends the lunch subscription of a child on a day, inclusive; a subscription that would start later is gone with it, but never one that
@@ -310,7 +311,8 @@ type MealServiceServer interface {
 	// FAILED_PRECONDITION "subscription_over" for a day after its end. In a billing period that runs (a meal is past its
 	// cutoff or a line has been exported) a guardian changes the menu and adds weekdays from any open day, and swaps weekdays from a Monday
 	// on, at least as many as before; as many other weekdays than an import chose from any day. Everything else there is the office's:
-	// "mid_period:2026-12-01" names the first day of the next period, "mid_period" that the subscription ends with this one. The change
+	// "mid_period:2026-12-01" names the first day of the next period, "mid_period" that the lunch ends with this one, and
+	// "short_week:2027-03-25" the last day of a part of a week in which other weekdays would be fewer meals. The change
 	// holds until a subscription begins that is planned after it, and keeps the end and the reduction the subscription has. By staff the guardians are told.
 	ChangeMeals(context.Context, *ChangeMealsRequest) (*ChangeMealsResponse, error)
 	// Ends the lunch subscription of a child on a day, inclusive; a subscription that would start later is gone with it, but never one that

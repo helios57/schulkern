@@ -342,7 +342,7 @@ func (l *lunch) balanced(r *record, what string) {
 
 // weeks are the booked weekdays per week from this one on and per billing period, by the Monday and the period, whatever holidays make of them: a
 // week that two periods share counts in each. running are those whose period runs: one of its meals is past the cutoff of today, or a line of
-// it has left. ends is the end that somebody set, "" for none, and reduced what each day of a subscription is reduced by.
+// it has left. ends is the end that somebody set and the last subscription carries, "" for none, and reduced what each day of a subscription is reduced by.
 type weeks struct {
 	booked  map[string]int
 	running map[string]bool
@@ -361,9 +361,9 @@ func (l *lunch) weeks(r *record) weeks {
 		Kind     string
 		spanOf
 		Site     string
-		Ended    bool
+		Ended    string
 		Discount int64
-	}](l, `SELECT weekdays, period_kind, first_day, coalesce(last_day, '2029-01-01'), coalesce(site_id::text, ''), ended, (discount_percent * 100)::bigint FROM meal_subscriptions WHERE student_id = $1::uuid`, l.leo)
+	}](l, `SELECT weekdays, period_kind, first_day, coalesce(last_day, '2029-01-01'), coalesce(site_id::text, ''), coalesce(ended_on::text, ''), (discount_percent * 100)::bigint FROM meal_subscriptions WHERE student_id = $1::uuid ORDER BY first_day`, l.leo)
 	years := collect[spanOf](l, `SELECT lower(period), upper(period) - 1 FROM academic_years`)
 	holidays := collect[spanOf](l, `SELECT first_day, last_day FROM school_holidays`)
 	enrolled := collect[spanOf](l, `SELECT lower(active_period), coalesce(upper(active_period) - 1, '2029-01-01') FROM student_enrollments WHERE student_id = $1::uuid`, l.leo)
@@ -376,6 +376,9 @@ func (l *lunch) weeks(r *record) weeks {
 		return slices.ContainsFunc(list, func(s spanOf) bool { return s.holds(d) })
 	}
 	out, period := weeks{booked: map[string]int{}, running: map[string]bool{}, reduced: map[string]int64{}}, map[string]string{}
+	if n := len(subs); n > 0 {
+		out.ends = subs[n-1].Ended
+	}
 	for d := horizon; index(d) < horizonDays; d = d.AddDate(0, 0, 1) {
 		weekday := (int(d.Weekday()) + 6) % 7
 		i := slices.IndexFunc(years, func(y spanOf) bool { return y.holds(d) })
@@ -387,9 +390,6 @@ func (l *lunch) weeks(r *record) weeks {
 				continue
 			}
 			out.reduced[d.Format(time.DateOnly)] = s.Discount
-			if s.Ended {
-				out.ends = s.To.Format(time.DateOnly)
-			}
 			key := fmt.Sprintf("%s:%d", s.Kind, years[i].From.Year())
 			if s.Kind == "MONTH" {
 				key = "MONTH:" + d.Format("2006-01")
@@ -397,7 +397,9 @@ func (l *lunch) weeks(r *record) weeks {
 				key = "QUARTER:" + time.Date(d.Year(), (d.Month()-1)/3*3+1, 1, 0, 0, 0, 0, time.UTC).Format("2006-01")
 			}
 			week := d.AddDate(0, 0, -weekday).Format(time.DateOnly) + " " + key
-			period[week] = key
+			if !holds(holidays, d) {
+				period[week] = key // a part of a week without a school day has no meal to keep
+			}
 			if s.Weekdays&(1<<weekday) == 0 || r.weekdays(s.Site).at(d)&(1<<weekday) == 0 {
 				continue
 			}

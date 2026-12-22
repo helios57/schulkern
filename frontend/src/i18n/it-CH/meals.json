@@ -146,6 +146,8 @@
   "error.mid_period": "Nel periodo di fatturazione in corso questa modifica passa dalla segreteria.",
   "error.mid_period.from": "Nel periodo di fatturazione in corso questa modifica passa dalla segreteria. Dal {day} è possibile qui.",
   "error.coming_billed": "L’abbonamento previsto dal {day} è già fatturato. La segreteria lo ritira prima.",
+  "error.short_week": "La settimana fino al {day} avrebbe meno pasti con questi giorni. Questo scambio passa dalla segreteria.",
+  "error.not_ended": "Per questo abbonamento non è più fissata una fine, o è già passata.",
   "error.subscription_over": "L’abbonamento è già finito quel giorno.",
   "set.edit": "Modifica",
   "set.edit.label": "Modificare la mensa",

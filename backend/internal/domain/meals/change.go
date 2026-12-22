@@ -29,14 +29,18 @@ func (st *state) stop(ctx context.Context, tx pgx.Tx, s subscription, last time.
 		_, err := tx.Exec(ctx, `DELETE FROM meal_subscriptions WHERE subscription_id = $1::uuid`, s.ID)
 		return err
 	}
-	_, err := tx.Exec(ctx, `UPDATE meal_subscriptions SET last_day = $2, ended = false WHERE subscription_id = $1::uuid`, s.ID, last)
+	_, err := tx.Exec(ctx, `UPDATE meal_subscriptions SET last_day = $2, ended_on = NULL WHERE subscription_id = $1::uuid`, s.ID, last)
 	return err
 }
 
 // keepEnd carries the end that somebody set over to what follows the subscription.
 func keepEnd(s *subscription, old subscription) {
-	if old.Ended && (s.Last == nil || old.Last.Before(*s.Last)) {
-		s.Last, s.Ended = old.Last, true
+	if old.End == nil {
+		return
+	}
+	s.End = old.End
+	if s.Last == nil || old.End.Before(*s.Last) {
+		s.Last = old.End
 	}
 }
 
@@ -47,7 +51,7 @@ func (st *state) bound(s *subscription, old string) {
 			continue
 		}
 		if until := x.First.AddDate(0, 0, -1); s.Last == nil || until.Before(*s.Last) {
-			s.Last, s.Ended = &until, false
+			s.Last, s.End = &until, nil // the planned one carries the end
 		}
 	}
 }
@@ -92,7 +96,8 @@ func (st *state) firm(s subscription, day, open time.Time) (out []Span) {
 // allows is what a guardian may do to a subscription in a running billing period (REQ-CUST-OPS-003): another menu at any time, more weekdays
 // from any open day, and other weekdays from a Monday on, as many as before. So every week keeps its number of meals, whatever holidays make
 // of it; everything else is the office's. The weekdays an import chose are nobody's choice yet: as many others, from any day. The refusal
-// is "mid_period:2026-12-01" with the first day after the running periods, or "mid_period" for a subscription that ends with them.
+// is "mid_period:2026-12-01" with the first day after the running periods, "mid_period" when the lunch ends with them, and
+// "short_week:2027-03-25" with the last day of a part of a week in which other weekdays would be fewer meals.
 func (st *state) allows(old, sub subscription, open time.Time) error {
 	firm := st.firm(old, later(old.First, sub.First), open)
 	// until is the last day on which the two differ: after it another planned subscription holds, or both have ended.
@@ -100,14 +105,17 @@ func (st *state) allows(old, sub subscription, open time.Time) error {
 	if sub.Last != nil && (until == nil || sub.Last.Before(*until)) {
 		until = sub.Last
 	}
-	// Every week of a running period keeps its meals, also the first and the last one, which the period may share with another.
-	swapped, fewer, short := false, false, false
+	// Every week of a running period keeps its meals, also the first and the last one, which the period may share with another; a part of a
+	// week without a school day has none to keep.
+	swapped, fewer := false, false
+	var short time.Time
 	for _, p := range firm {
-		had, has := 0, 0
+		had, has, school := 0, 0, false
 		for d := p.From; !d.After(p.To) && (until == nil || !d.After(*until)); d = d.AddDate(0, 0, 1) {
 			before, after := old.Weekdays&st.rules.served(old.Site, d), sub.Weekdays&st.rules.served(sub.Site, d)
 			swapped = swapped || before&^after != 0
 			fewer = fewer || after.Count() < before.Count()
+			school = school || st.calendar.SchoolDay(d)
 			if before.Has(d) {
 				had++
 			}
@@ -115,17 +123,22 @@ func (st *state) allows(old, sub subscription, open time.Time) error {
 				has++
 			}
 			if isoWeekday(d) == 7 || d.Equal(p.To) || until != nil && d.Equal(*until) {
-				short = short || has < had
-				had, has = 0, 0
+				if school && has < had && short.IsZero() {
+					short = d
+				}
+				had, has, school = 0, 0, false
 			}
 		}
 	}
-	free := old.Unconfirmed && !fewer || isoWeekday(sub.First) == 1 && !short
+	free := old.Unconfirmed && !fewer || isoWeekday(sub.First) == 1 && short.IsZero()
 	switch {
 	case len(firm) == 0, sub.Kind == old.Kind && (sub.Weekdays == old.Weekdays || !swapped || free):
 		return nil
-	case Rolling(old.Kind):
-		return refused("mid_period:" + iso(firm[len(firm)-1].To.AddDate(0, 0, 1)))
+	case sub.Kind == old.Kind && isoWeekday(sub.First) == 1 && !fewer:
+		return refused("short_week:" + iso(short))
+	}
+	if next := firm[len(firm)-1].To.AddDate(0, 0, 1); Rolling(old.Kind) && (old.End == nil || !old.End.Before(next)) {
+		return refused("mid_period:" + iso(next))
 	}
 	return refused("mid_period")
 }
@@ -142,7 +155,7 @@ func (st *state) exported(s subscription) bool {
 // begins, never one that somebody ended. An end that was set on the planned one stays.
 func (st *state) resumes(s subscription) (subscription, bool) {
 	i := slices.IndexFunc(st.subscriptions, func(x subscription) bool {
-		return x.Last != nil && !x.Ended && x.Last.Equal(s.First.AddDate(0, 0, -1))
+		return x.Last != nil && !x.ends() && x.Last.Equal(s.First.AddDate(0, 0, -1))
 	})
 	if i < 0 {
 		return subscription{}, false
@@ -157,9 +170,12 @@ func (st *state) resumes(s subscription) (subscription, bool) {
 	return x, x.Last == nil || x.Last.After(ended)
 }
 
+// ends reports whether the last day is the end somebody set.
+func (s subscription) ends() bool { return s.End != nil && s.Last.Equal(*s.End) }
+
 // openEnd gives the subscription the end it has by itself: that of its billing period, or none per month and quarter.
 func (st *state) openEnd(s *subscription) bool {
-	s.Last, s.Ended = nil, false
+	s.Last, s.End = nil, nil
 	if Rolling(s.Kind) {
 		return true
 	}
@@ -324,7 +340,7 @@ func (st *state) withdraw(ctx context.Context, tx pgx.Tx, now time.Time, s subsc
 
 // goOn gives a subscription its new last day; its meals are more from the day on.
 func (st *state) goOn(ctx context.Context, tx pgx.Tx, now time.Time, x subscription, from time.Time, r rules) error {
-	if _, err := tx.Exec(ctx, `UPDATE meal_subscriptions SET last_day = $2, ended = $3 WHERE subscription_id = $1::uuid`, x.ID, x.Last, x.Ended); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE meal_subscriptions SET last_day = $2, ended_on = $3 WHERE subscription_id = $1::uuid`, x.ID, x.Last, x.End); err != nil {
 		return err
 	}
 	x.First = from
@@ -336,7 +352,7 @@ func (st *state) goOn(ctx context.Context, tx pgx.Tx, now time.Time, x subscript
 
 // followed reports whether the subscription ends only because another one is planned after it.
 func (st *state) followed(s subscription) bool {
-	return !s.Ended && slices.ContainsFunc(st.subscriptions, func(x subscription) bool { return x.First.Equal(s.Last.AddDate(0, 0, 1)) })
+	return !s.ends() && slices.ContainsFunc(st.subscriptions, func(x subscription) bool { return x.First.Equal(s.Last.AddDate(0, 0, 1)) })
 }
 
 // endsOn reports whether a guardian may end the subscription on the day: the end of a billing period per month or quarter, when the next one
@@ -387,17 +403,25 @@ func (s *Service) EndMeals(ctx context.Context, req *mealsv1.EndMealsRequest) (*
 			if sub, err = st.find(req.GetResumeSubscriptionId()); err != nil {
 				return err
 			}
-			if !sub.Ended || sub.Last.Before(today) {
+			if sub.End == nil || sub.End.Before(today) {
 				return refused("not_ended")
 			}
-			last = *sub.Last
-			x := sub
-			if !st.openEnd(&x) {
-				return refused("not_ended")
-			}
-			st.bound(&x, sub.ID)
-			if err := st.goOn(ctx, tx, now, x, last.AddDate(0, 0, 1), r); err != nil {
+			last = *sub.End
+			if _, err := tx.Exec(ctx, `UPDATE meal_subscriptions SET ended_on = NULL WHERE student_id = $1::uuid AND ended_on = $2`, st.id, last); err != nil {
 				return err
+			}
+			// The one that reaches the end goes on; one that ended earlier by itself still does.
+			for _, x := range st.subscriptions {
+				if x.End == nil || !x.End.Equal(last) || !x.ends() {
+					continue
+				}
+				if !st.openEnd(&x) {
+					return refused("not_ended")
+				}
+				st.bound(&x, x.ID)
+				if err := st.goOn(ctx, tx, now, x, last.AddDate(0, 0, 1), r); err != nil {
+					return err
+				}
 			}
 		} else if withdrawn {
 			if sub, err = st.find(req.GetWithdrawSubscriptionId()); err != nil {
@@ -434,7 +458,8 @@ func (s *Service) EndMeals(ctx context.Context, req *mealsv1.EndMealsRequest) (*
 					return err
 				}
 			}
-			if _, err := tx.Exec(ctx, `UPDATE meal_subscriptions SET ended = true WHERE subscription_id = $1::uuid`, sub.ID); err != nil {
+			// An earlier one that carried a later end carries this one.
+			if _, err := tx.Exec(ctx, `UPDATE meal_subscriptions SET ended_on = $3 WHERE student_id = $1::uuid AND (subscription_id = $2::uuid OR ended_on > $3)`, st.id, sub.ID, last); err != nil {
 				return err
 			}
 		}

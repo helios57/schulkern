@@ -202,7 +202,7 @@
           <button skButton (click)="edit.emit(sub)" data-e2e="meals.edit">
             <sk-icon name="edit" />{{ i18n.t('meals.edit') }}
           </button>
-          @if (staff() && sub.ended) {
+          @if (staff() && sub.endedOn) {
             <button skButton variant="ghost" [disabled]="busy()" (click)="goOn(sub)" data-e2e="meals.goOn">
               {{ i18n.t('meals.goOn') }}
             </button>
