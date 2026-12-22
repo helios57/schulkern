@@ -29,23 +29,21 @@ async function shown(tablet: Page): Promise<string> {
   return (await tablet.getByTestId('device.code').textContent())!;
 }
 
-/** Karin enters a code; the server asks for her second factor when the last one is older than ten minutes. */
-async function enter(page: Page, server: Server, code: string): Promise<void> {
+/**
+ * Karin enters a code. The server asks for her second factor when the last one is older than ten minutes: `factor` says whether it does.
+ * Nothing on the page tells right after the click whether the question will come, so the test says it.
+ */
+async function enter(page: Page, server: Server, code: string, factor: 'asked' | 'fresh' = 'asked'): Promise<void> {
   if (await page.getByTestId('devices.pair').isVisible()) await page.getByTestId('devices.pair').click();
   await page.getByTestId('devices.form.code').fill(code);
   await page.getByTestId('devices.form.save').click();
+  if (factor === 'fresh') return;
   const prompt = page.getByTestId('shell.stepUp.code');
-  const answered = page
-    .getByTestId('devices.form.save')
-    .and(page.locator(':enabled'))
-    .or(page.getByTestId('devices.pair'));
-  await expect(prompt.or(answered).first()).toBeVisible();
-  if (await prompt.isVisible()) {
-    const { secret } = storedFactor(server, 'karin', seed.people.karin.email);
-    await prompt.fill(await currentCode(server, secret));
-    await page.getByTestId('shell.stepUp.submit').click();
-    await expect(prompt).toHaveCount(0);
-  }
+  await expect(prompt).toBeVisible();
+  const { secret } = storedFactor(server, 'karin', seed.people.karin.email);
+  await prompt.fill(await currentCode(server, secret));
+  await page.getByTestId('shell.stepUp.submit').click();
+  await expect(prompt).toHaveCount(0);
 }
 
 test.describe('UJ-11 the kitchen tablet', () => {
@@ -161,7 +159,7 @@ test.describe('UJ-11 the kitchen tablet', () => {
     await expect(page.getByTestId('devices.form')).toContainText(WRONG);
     await expect(page.getByTestId('devices.none')).toBeVisible();
     await tablet.getByTestId('device.renew').click();
-    await enter(page, server, await shown(tablet));
+    await enter(page, server, await shown(tablet), 'fresh');
     await expect(page.getByTestId('devices.row')).toContainText(NAME);
     await expect(tablet.getByTestId('kitchen.day')).toBeVisible();
   });
