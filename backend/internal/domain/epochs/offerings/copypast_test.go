@@ -109,3 +109,31 @@ func TestCopy_theArtOfThePast(t *testing.T) {
 		})
 	}
 }
+
+// REQ-CUST-ACAD-039: a draft of an ended epoch that moves to another one saves the Art its form shows: none, so it takes the module's of
+// today over, or the old one when the teacher picks it again.
+func TestUpdate_aDraftLeavesTheEndedEpoch(t *testing.T) {
+	for again, want := range map[bool]string{false: "Atelier", true: "Werkstatt"} {
+		s := newSite(t)
+		karin := s.as(s.only(authz.RoleSchoolAdmin, 0))
+		for i, label := range []string{"Input", "Werkstatt", "Atelier"} {
+			s.id(`INSERT INTO offering_types (grid_id, label, kind, position) SELECT time_grid_id, $1, 'GUIDED', $2 FROM time_grids WHERE is_default RETURNING type_id::text`, label, i)
+		}
+		s.id(`UPDATE modules SET type_label = 'Werkstatt' WHERE title = 'Holzwerkstatt III' RETURNING module_id::text`)
+		held, _ := s.heldAndChanged(&epochsv1.OfferingFields{Weekday: 3, FirstWindow: 1, LastWindow: 1}, &epochsv1.ModuleFields{Kind: epochsv1.ModuleKind_MODULE_KIND_GUIDED, WorkloadTenths: 20, TypeLabel: "Atelier"})
+		s.id(`UPDATE module_offerings SET status = 'DRAFT', released_at = NULL WHERE offering_id = $1::uuid RETURNING offering_id::text`, held)
+		got, err := s.svc.GetOffering(karin, &epochsv1.GetOfferingRequest{OfferingId: held})
+		if err != nil || got.Offering.TypeLabel != "Werkstatt" {
+			t.Fatalf("held with: %v %v", got, err)
+		}
+		f := got.Offering.Fields
+		f.EpochId = s.id(`SELECT epoch_id::text FROM epochs WHERE number = 3`)
+		if !again {
+			f.TypeId = ""
+		}
+		moved, err := s.svc.UpdateOffering(karin, &epochsv1.UpdateOfferingRequest{IdempotencyKey: key(), OfferingId: held, Fields: f})
+		if err != nil || moved.Offering.TypeLabel != want || moved.Offering.KeepsPast || moved.Offering.TypeFromModule || (moved.Offering.Fields.TypeId != "") != again {
+			t.Errorf("picked again %v: %v %v", again, moved, err)
+		}
+	}
+}

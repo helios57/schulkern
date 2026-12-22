@@ -49,6 +49,7 @@ test.describe('UJ-14 a changed Modulform and a renamed Art', () => {
     // The autumn holidays: Epoch 1 is over, Epoch 2 is ahead.
     await server.clock.set(HOLIDAYS);
     await server.quiesce();
+    await w.nora.goto('/plan');
     const plan = () => withRpc(w.nora, server, (rpc) => myPlan(rpc, epoch2));
     const before = await plan();
     expect(before.state).toBe(PlanState.PLAN_STATE_CONFIRMED);
@@ -173,7 +174,7 @@ test.describe('UJ-14 a changed Modulform and a renamed Art', () => {
     await shot('UJ-14.E38', 'Modules');
 
     await card.getByTestId('modules.card.copyOther').click();
-    await expect(page.getByTestId('offeringEdit.epoch').locator('option:checked')).toContainText('Epoche 2');
+    await expect(page.getByTestId('offeringEdit.epoch').locator('option:checked')).toContainText('Epoche 3');
     await expect(page.getByTestId('offeringEdit.noFixedTime')).toHaveCount(0);
     await page.getByTestId('offeringEdit.cell.1.1').click();
     await shot('UJ-14.E38', 'OfferingEdit');

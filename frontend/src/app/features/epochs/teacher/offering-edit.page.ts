@@ -24,7 +24,7 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { CancelPanel } from '../office/cancel-panel';
 import { KindsApi } from '../office/kinds.api';
-import { artOf, copiedArt, pickedArt, sameArt } from './arts';
+import { artOf, copiedArt, movedArt, pickedArt, sameArt } from './arts';
 import { WORKLOADS, hours, kindName, meta, noHours } from './labels';
 import { ModulesApi } from './modules.api';
 import { SeriesForm } from './series-form';
@@ -770,6 +770,19 @@ export class OfferingEditPage {
       // Without the list of kinds nothing is known to be gone, so the Art the offering has stays.
       typeId: !this.typesLoaded() || this.typeOptions().some((t) => t.id === this.typeId()) ? this.typeId() : '',
     };
+  }
+
+  /** Another epoch for a draft: one of an ended epoch follows its module again, in the *Art*, the hours and the time it needs. */
+  protected setEpoch(id: string): void {
+    const o = this.offering();
+    const kind = this.kind();
+    if (o) this.typeId.set(movedArt(o, this.epochId(), id, this.typeId()));
+    this.epochId.set(id);
+    if (kind !== this.kind()) {
+      this.workload.set(this.keepsPast() ? o!.workloadTenths : (this.module()?.workloadTenths ?? 0));
+      if (this.needsTime()) this.noFixedTime.set(false);
+    }
+    this.status.set(null);
   }
 
   /** The built-in label of the module's kind, for an Art without a label of its own. */

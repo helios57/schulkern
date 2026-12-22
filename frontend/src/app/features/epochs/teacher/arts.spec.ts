@@ -1,6 +1,6 @@
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering, OfferingType } from '../../../../gen/schulkern/epochs/v1/offerings';
-import { artFields, artOf, artOptions, copiedArt, offeredArts, pickedArt } from './arts';
+import { artFields, artOf, artOptions, copiedArt, movedArt, offeredArts, pickedArt } from './arts';
 
 const GUIDED = ModuleKind.MODULE_KIND_GUIDED;
 const OFFER = ModuleKind.MODULE_KIND_OFFER;
@@ -29,6 +29,16 @@ describe('the Art of a module', () => {
     expect(copiedArt(from({}), OFFER)).toBe('küche');
     expect(copiedArt(from({ typeFromModule: true, keepsPast: true }), OFFER)).toBe('');
     expect(copiedArt(from({ moduleKind: GUIDED }), OFFER)).toBe('');
+  });
+
+  it('stays behind when a draft leaves the ended epoch, unless it is picked again on purpose', () => {
+    const held = Offering.fromPartial({ typeFromModule: true, fields: { epochId: 'one', typeId: 'küche' } });
+    expect(movedArt(held, 'one', 'two', 'küche')).toBe('');
+    expect(movedArt(held, 'two', 'one', '')).toBe('küche');
+    expect(movedArt(held, 'two', 'three', 'küche')).toBe('küche');
+    expect(movedArt(held, 'one', 'two', 'garten')).toBe('garten');
+    const chosen = Offering.fromPartial({ fields: { epochId: 'one', typeId: 'küche' } });
+    expect(movedArt(chosen, 'one', 'two', 'küche')).toBe('küche');
   });
 
   it('is saved for an offering that keeps the past, also when it is the first one or the module’s of today', () => {

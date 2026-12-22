@@ -860,11 +860,6 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 				in.TypeId = ""
 			}
 		}
-		// A draft of an ended epoch that moves to another one follows its module again: also its Art, when nobody chose it.
-		if r.offering.TypeFromModule && in.GetEpochId() != r.offering.Fields.EpochId && in.GetTypeId() == r.offering.Fields.TypeId {
-			in = proto.Clone(in).(*epochsv1.OfferingFields)
-			in.TypeId = ""
-		}
 		// An offering of an ended epoch keeps the kind it was held with, unless a draft moves to another epoch.
 		lived := ""
 		if in.GetEpochId() == r.offering.Fields.EpochId {

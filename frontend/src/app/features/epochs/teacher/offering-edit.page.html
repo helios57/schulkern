@@ -108,12 +108,7 @@
       [label]="i18n.t('modules.offer.epoch')"
       [help]="i18n.t('modules.offer.epoch.help', { window: windowText() })"
     >
-      <select
-        skInput
-        [disabled]="released()"
-        (change)="epochId.set(value($event)); status.set(null)"
-        data-e2e="offeringEdit.epoch"
-      >
+      <select skInput [disabled]="released()" (change)="setEpoch(value($event))" data-e2e="offeringEdit.epoch">
         @for (e of openEpochs(); track e.id) {
           <option [value]="e.id" [selected]="epochId() === e.id">{{ epochLabel(e) }}</option>
         }

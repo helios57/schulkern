@@ -79,7 +79,7 @@
   "copy.saveFirst": "Enregistre d’abord l’époque, puis copie.",
   "copy.noSource": "Aucune autre époque avec des offres.",
   "copy.done": "{n} offres de l’époque {from} copiées comme brouillons dans l’époque {to}.",
-  "copy.left": "Non copiés, car ils n’avaient pas d’horaire fixe et un module de la forme «Activité» en demande un. Propose-les dans la nouvelle époque avec un horaire :",
+  "copy.left": "Non copiées, car elles n’avaient pas d’horaire fixe et un module de la forme «Activité» en demande un. Propose-les dans la nouvelle époque avec un horaire :",
   "copy.failed": "Pas copié : le serveur n’a pas répondu. Réessaie.",
   "catalog.year": "Année scolaire {year}",
   "catalog.title": "Offres",

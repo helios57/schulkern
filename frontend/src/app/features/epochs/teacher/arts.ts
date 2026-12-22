@@ -32,6 +32,17 @@ export function copiedArt(from: Offering, kind: ModuleKind): string {
   return from.moduleKind === kind && !from.typeFromModule ? (from.fields?.typeId ?? '') : '';
 }
 
+/**
+ * The Art the form of an offering names after its epoch was changed: one that nobody chose, the module's when its epoch ended, stays
+ * behind with that epoch and is there again on the way back. An Art picked in the form is kept.
+ */
+export function movedArt(o: Offering, from: string, to: string, now: string): string {
+  const held = o.fields;
+  if (!held || !o.typeFromModule || from === to) return now;
+  if (from === held.epochId && now === held.typeId) return '';
+  return to === held.epochId && now === '' ? held.typeId : now;
+}
+
 /** What an offering saves for the picked Art: none for the one it takes over; one that keeps the past takes over nothing. */
 export function pickedArt(id: string, taken: string, keepsPast: boolean): string {
   return id === taken && !keepsPast ? '' : id;

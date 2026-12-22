@@ -70,7 +70,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-ACAD-036` | MUST | Subject colours | `UP-09`, `UP-03` | `UJ-17.S63`, `UJ-17.E31`, `UJ-15.S5`, `UJ-15.S16`, `UJ-15.S31`, `UJ-15.E14`, `UJ-17.S65` |
 | `REQ-CUST-ACAD-037` | MUST | My goal (*Mein Ziel*) in the week plan | `UP-03`, `UP-01`, `UP-04` | `UJ-15.S35`, `UJ-15.E19`, `UJ-15.E21` |
 | `REQ-CUST-ACAD-038` | MUST | Time grids per site and level (*Zeitraster*) | `UP-09`, `UP-04`, `UP-01`, `UP-03` | `UJ-17.S69`, `UJ-17.E44`, `UJ-14.S26`, `UJ-15.S38`, `UJ-17.E50`, `UJ-15.E28`, `UJ-13.S17`, `UJ-13.S18`, `UJ-17.S90`, `UJ-17.S101` |
-| `REQ-CUST-ACAD-039` | MUST | Kinds per grid (*Art*) and their colours | `UP-09`, `UP-04`, `UP-03`, `UP-01`, `UP-12` | `UJ-17.S70`, `UJ-17.E45`, `UJ-14.S27`, `UJ-15.S39`, `UJ-13.S18`, `UJ-13.S19`, `UJ-14.S34`, `UJ-17.S96`, `UJ-15.S57`, `UJ-14.S35`, `UJ-14.E37` |
+| `REQ-CUST-ACAD-039` | MUST | Kinds per grid (*Art*) and their colours | `UP-09`, `UP-04`, `UP-03`, `UP-01`, `UP-12` | `UJ-17.S70`, `UJ-17.E45`, `UJ-14.S27`, `UJ-15.S39`, `UJ-13.S18`, `UJ-13.S19`, `UJ-14.S34`, `UJ-17.S96`, `UJ-15.S57`, `UJ-14.S35`, `UJ-14.E37`, `UJ-17.E97` |
 | `REQ-CUST-ACAD-040` | MUST | The coach sees the plans of every epoch | `UP-04` | `UJ-16.S30`, `UJ-16.E21`, `UJ-17.S101` |
 | `REQ-CUST-ACAD-041` | MUST | Every teacher sees a student's plan, read-only | `UP-04`, `UP-03`, `UP-01` | `UJ-16.S31`, `UJ-16.E22`, `UJ-16.S32`, `UJ-16.E23` |
 | `REQ-CUST-ACAD-042` | MUST | Offerings of another level for one student | `UP-04`, `UP-12`, `UP-01`, `UP-03` | `UJ-15.E28`, `UJ-16.S33`, `UJ-17.S75`, `UJ-16.E24`, `UJ-16.E25`, `UJ-16.E26`, `UJ-17.E101`, `UJ-15.S58`, `UJ-15.E57` |
