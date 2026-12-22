@@ -205,3 +205,7 @@ export async function tap(page: Page, closed = false): Promise<string[]> {
       return self.opened;
     }, closed);
 }
+
+/** Whether the browser of the page holds a subscription. */
+export const holdsSubscription = (page: Page): Promise<boolean> =>
+  page.evaluate(() => localStorage.getItem('test.push') !== null);

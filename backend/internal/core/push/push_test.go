@@ -657,6 +657,60 @@ func TestPush_oneKeyForAll(t *testing.T) {
 	}
 }
 
+// After `rotate-keys --lost` or `--leave-damaged` the signing key never opens again: there is a new one, the same for two servers that find it at
+// once, the subscriptions to the old one are gone, and whoever switches push on again gets hers.
+func TestPush_theKeyWasGivenUp(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	d := w.subscribes(w.session())
+	old, err := w.push.State(ctx, d.device)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.enqueues(1)
+	var sealed []byte
+	if err := w.pool.QueryRow(ctx, `SELECT private_key_sealed FROM push_keys`).Scan(&sealed); err != nil {
+		t.Fatal(err)
+	}
+	w.exec(`UPDATE push_keys SET private_key_sealed = $1`, crypto.GiveUp(sealed))
+	servers := []*push.Service{w.push, push.New(w.options)}
+	publics := make([]string, 8)
+	var all sync.WaitGroup
+	for i := range publics {
+		all.Go(func() {
+			st, err := servers[i%2].State(ctx, d.device)
+			if err != nil || st.On {
+				t.Errorf("the switch: %v %v", st, err)
+			}
+			publics[i] = string(st.Public)
+		})
+	}
+	all.Wait()
+	for _, key := range publics {
+		if key != publics[0] || len(key) != 65 || key == string(old.Public) {
+			t.Fatal("not one new key")
+		}
+	}
+	if w.subscriptions() != "0" {
+		t.Errorf("%s subscriptions to the old key", w.subscriptions())
+	}
+	w.run()
+	w.count("the push that waited", d, 0)
+	if left := w.one(`SELECT count(*)::text FROM background_jobs WHERE kind = 'notify.push' AND status <> 'DONE'`); left != "0" {
+		t.Errorf("%s jobs are still tried", left)
+	}
+	again := w.subscribes(d.device.SessionID)
+	w.tells(1)
+	w.count("on again", again, 1)
+
+	// The job can be the first to find it.
+	w.enqueues(1)
+	w.exec(`UPDATE push_keys SET private_key_sealed = $1`, crypto.GiveUp(sealed))
+	w.run()
+	w.count("the job finds it", again, 1)
+	w.wantState("afterwards", again.device, "off")
+}
+
 // Without a database nothing is switched and nothing is sent, and the job is tried again.
 func TestPush_withoutADatabase(t *testing.T) {
 	w := newWorld(t)

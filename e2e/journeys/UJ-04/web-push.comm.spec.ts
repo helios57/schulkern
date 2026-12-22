@@ -1,7 +1,7 @@
 import { LEO, at, call } from '../../fixtures/comm';
 import { expect, test } from '../../fixtures';
 import { signInByLink, useSession } from '../../fixtures/login';
-import { PushService, deliver, tap } from '../../fixtures/push';
+import { PushService, deliver, holdsSubscription, tap } from '../../fixtures/push';
 import { seed } from '../../fixtures/seed';
 import { MessageServiceDefinition, RecipientKind } from '../../../frontend/src/gen/schulkern/comm/v1/messages';
 
@@ -124,5 +124,22 @@ test.describe('UJ-04 push', () => {
     await server.quiesce();
     expect(pushes.pushes).toHaveLength(2);
     expect((await mail.to(mirjam.email)).length).toBe(mails + 1);
+
+    // On once more, and she signs out on the phone: nothing arrives there any more, and the browser holds no subscription.
+    await flip();
+    await expect(page.getByTestId('account.push.status')).toContainText('Push auf diesem Gerät ein.');
+    expect(await holdsSubscription(page)).toBe(true);
+    await page.getByTestId('shell.account.open').click();
+    await page.getByTestId('shell.account.signout').click();
+    await expect(page).toHaveURL(/\/login/);
+    await expect.poll(() => holdsSubscription(page)).toBe(false);
+    await call(teacher, server, service, 'sendMessage', {
+      idempotencyKey: crypto.randomUUID(),
+      threadId,
+      text: 'Schönes Wochenende.',
+    });
+    await server.quiesce();
+    expect(pushes.pushes).toHaveLength(2);
+    expect((await mail.to(mirjam.email)).length).toBe(mails + 2);
   });
 });

@@ -3,10 +3,13 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideNgGoRpc } from 'nggorpc';
 import { Role, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
+import { PushBrowser } from '../account/push-device';
+import { knownPush, rememberPush } from '../account/push-known';
 import { AuthService } from '../auth/auth.service';
 import { I18n } from '../i18n/i18n';
 import { NavigationNote } from '../navigation-note';
 import { NotificationStore } from '../notifications/notifications.store';
+import { PageOwner } from '../page-owner';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
 import { SessionEnd } from '../session-end';
@@ -284,6 +287,27 @@ describe('Shell', () => {
     await expect.poll(() => TestBed.inject(Router).url).toBe('/login');
     expect(auth.person()).toBeNull();
     await fixture.whenStable();
+  });
+
+  it.each([
+    ['ends the pushes to this device with the sign-out', 'mirjam', true, true],
+    ['ends them without a network too', 'mirjam', false, true],
+    ['leaves those of whoever has signed in beside this tab alone', 'sandra', true, false],
+    ['leaves them alone without a network too', 'sandra', false, false],
+  ])('%s', async (_, account, online, ends) => {
+    const { at } = await render([Role.ROLE_GUARDIAN]);
+    TestBed.inject(PageOwner).claim('mirjam');
+    const unsubscribe = vi.spyOn(TestBed.inject(PushBrowser), 'unsubscribe').mockResolvedValue();
+    const sent = vi.spyOn(TestBed.inject(AuthService), 'signOut');
+    if (online) sent.mockResolvedValue(false);
+    else sent.mockRejectedValue(new TypeError('Failed to fetch'));
+    rememberPush('https://push.example/a', account);
+    at('shell.account.signout')!.click();
+    await expect.poll(() => TestBed.inject(Router).url).toBe('/login');
+    expect(sent).toHaveBeenCalledOnce();
+    expect(unsubscribe).toHaveBeenCalledTimes(ends ? 1 : 0);
+    expect(knownPush().account).toBe(ends ? '' : account);
+    rememberPush('', '');
   });
 
   it('shows nothing of hers once her session has ended, also when the sign-in page cannot be loaded', async () => {

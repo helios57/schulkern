@@ -3,7 +3,9 @@ import { GrpcError, GrpcStatus, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { Observable, of, throwError } from 'rxjs';
 import { I18n } from '../i18n/i18n';
 import { accountDictionary } from './account.i18n';
+import { PageOwner } from '../page-owner';
 import { PushBrowser, PushDevice, PushHurdle } from './push-device';
+import { knownPush, rememberPush } from './push-known';
 import { PushSwitch } from './push-switch';
 
 // The switch *Push auf diesem Gerät* (slice 8A.5) where a browser of a test cannot be brought: a phone without the home screen, a person who says
@@ -16,7 +18,6 @@ describe('the pushes to this device', () => {
   let sent: unknown[];
   let fails: boolean;
   let refused: boolean;
-  let known: string;
   const held = (endpoint: string) => ({
     endpoint,
     getKey: (name: string) => new Uint8Array(name === 'auth' ? 16 : 65).buffer,
@@ -29,8 +30,6 @@ describe('the pushes to this device', () => {
     again: vi.fn(),
     current: vi.fn(),
     unsubscribe: vi.fn(() => Promise.resolve()),
-    known: () => known,
-    remember: (endpoint: string) => (known = endpoint),
   };
   const box = () => (f.nativeElement as HTMLElement).querySelector<HTMLInputElement>('[data-e2e="account.push"]')!;
   const words = (e2e: string) =>
@@ -44,7 +43,8 @@ describe('the pushes to this device', () => {
   };
 
   beforeEach(async () => {
-    [on, refused, fails, sent, publicKey, known] = [false, false, false, [], new Uint8Array(65), ''];
+    [on, refused, fails, sent, publicKey] = [false, false, false, [], new Uint8Array(65)];
+    rememberPush('', '');
     for (const f of [browser.hurdle, browser.subscribe, browser.again, browser.current]) f.mockReset();
     browser.unsubscribe.mockClear();
     const transport = {
@@ -61,6 +61,7 @@ describe('the pushes to this device', () => {
       providers: [
         PushDevice,
         { provide: PushBrowser, useValue: browser },
+        { provide: PageOwner, useValue: { account: 'mirjam' } },
         { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => transport } },
       ],
     });
@@ -84,12 +85,12 @@ describe('the pushes to this device', () => {
     await click();
     expect(browser.subscribe).toHaveBeenCalledWith(publicKey);
     expect(sent).toEqual([{ subscription: wire('https://fcm.googleapis.com/x'), endpoint: '' }]);
-    expect(known).toBe('https://fcm.googleapis.com/x');
+    expect(knownPush()).toEqual({ endpoint: 'https://fcm.googleapis.com/x', account: 'mirjam' });
     expect(box().checked).toBe(true);
     expect(words('account.push.status')).toContain('Push auf diesem Gerät ein.');
     await click();
     expect(sent.at(-1)).toEqual({ subscription: undefined, endpoint: 'https://fcm.googleapis.com/x' });
-    expect(known).toBe('');
+    expect(knownPush().endpoint).toBe('');
     expect(browser.unsubscribe).toHaveBeenCalled();
     expect(words('account.push.status')).toBe('Gespeichert: Push auf diesem Gerät aus.');
   });
@@ -152,7 +153,7 @@ describe('the pushes to this device', () => {
     ['ended on the server', { now: 'a', known: 'a' }, { asked: ['a', 'a'], known: '', gone: true }],
     ['refused', { now: 'a', known: 'a', refused: true }, { asked: ['a', 'a'], known: 'a', gone: true }],
   ])('at the start of the app: %s', async (_, before, after) => {
-    known = before.known ?? '';
+    rememberPush(before.known ?? '', 'mirjam');
     [on, refused] = [before.on ?? false, before.refused ?? false];
     browser.allowed.mockReturnValue(before.allowed ?? true);
     browser.current.mockResolvedValue(before.now ? held(before.now) : undefined);
@@ -161,7 +162,7 @@ describe('the pushes to this device', () => {
     const [asked] = sent as { endpoint: string; subscription?: { endpoint: string } }[];
     expect({
       asked: asked && [asked.endpoint, asked.subscription?.endpoint ?? ''],
-      known,
+      known: knownPush().endpoint,
       gone: browser.unsubscribe.mock.calls.length > 0,
     }).toEqual(after);
   });

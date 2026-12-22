@@ -132,6 +132,21 @@ func TestRotateKeys_thePushesGoOn(t *testing.T) {
 	if same, err := service(after).State(ctx, device); err != nil || !bytes.Equal(same.Public, pair.Public) {
 		t.Errorf("with the new key alone: %v\n%s", err, out.String())
 	}
+
+	// Every field key is lost: the operator gives the signing key up, and the pushes have a new one.
+	third := "v3:" + strings.Repeat("7a", 32)
+	if err := recordKeys(ctx, pool, clk.Now(), fieldKeys(t, third)); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if err := RotateKeysCommand(ctx, func(k string) string {
+		return map[string]string{"SCHULKERN_DB_URL": superDSN(pool), "SCHULKERN_FIELD_KEYS": third}[k]
+	}, clk, []string{"--lost", "v2"}, &out); err != nil {
+		t.Fatalf("%v\n%s", err, out.String())
+	}
+	if anew, err := service(third).State(ctx, device); err != nil || len(anew.Public) != 65 || bytes.Equal(anew.Public, pair.Public) {
+		t.Errorf("after the key was given up: %v\n%s", err, out.String())
+	}
 }
 
 // Two servers that start at the same moment: the record is one of theirs, whole.

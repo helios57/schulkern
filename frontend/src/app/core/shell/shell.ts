@@ -446,8 +446,7 @@ export class Shell {
     await this.sessionEnd.end();
     this.leaving.set(true);
     try {
-      // Nothing is pushed to this device any more, also while the request waits for a network.
-      void this.push.forget();
+      void this.push.signedOut();
       // Whatever becomes of the request, she is out of this page.
       if (await this.auth.signOut().catch(() => false)) this.document.location.assign('/');
       else await this.toSignIn();

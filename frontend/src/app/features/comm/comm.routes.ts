@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import commCss from '../../../styles/comm.css' with { loader: 'file' };
+import personCalendarsCss from '../../../styles/person-calendars.css' with { loader: 'file' };
 import { I18n } from '../../core/i18n/i18n';
 import { asGuardian, guardianOnly, officeOnly, officeOrTeacher, officeView, viewIs } from '../../core/people/office';
 import { SessionStore } from '../../core/rpc/session.store';
@@ -104,6 +105,7 @@ export const commRoutes: Routes = [
       {
         path: 'calendar',
         canMatch: [viewIs((role) => tabsOf(role).some((t) => t.path === 'calendar'))],
+        resolve: { styles: () => loadStyles(personCalendarsCss) },
         loadComponent: () => import('./child-calendar.page').then((m) => m.ChildCalendarPage),
       },
       {

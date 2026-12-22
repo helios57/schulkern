@@ -2,6 +2,8 @@ import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, take } from 'rxjs';
 import { NavigationNote } from '../navigation-note';
+import { PageOwner } from '../page-owner';
+import { knownPush } from './push-known';
 
 /** What the service worker says when somebody taps a push while the portal is open (push-worker.js). */
 export interface TappedPush {
@@ -11,7 +13,10 @@ export interface TappedPush {
   url: string;
 }
 
-/** Where the browser keeps the notice of a push that was tapped while nobody was signed in: the link in the email opens another tab. */
+/**
+ * Where the browser keeps the notice of a push that was tapped while nobody was signed in, with the account it is for: the link in the email opens
+ * another tab, and somebody else can sign in there.
+ */
 const KEPT = 'schulkern.push.open';
 const NOTICE = /^notifications\/[\w-]{36}$/;
 
@@ -24,6 +29,7 @@ const NOTICE = /^notifications\/[\w-]{36}$/;
 export class PushNotice {
   private readonly router = inject(Router);
   private readonly navigation = inject(NavigationNote);
+  private readonly owner = inject(PageOwner);
   readonly tapped = signal<TappedPush | undefined>(undefined);
   private shell = false;
 
@@ -45,17 +51,17 @@ export class PushNotice {
     this.tapped.set(undefined);
   }
 
-  /** The shell is there: from now on it shows a tapped push. One that led to the sign-in opens now. */
+  /** The shell is there: from now on it shows a tapped push. One of hers that led to the sign-in opens now, one of somebody else is dropped. */
   begin(): void {
     this.shell = true;
-    const kept = this.take();
-    if (!NOTICE.test(kept)) return;
+    const { page, account } = this.take();
+    if (!NOTICE.test(page) || account !== this.owner.account) return;
     this.router.events
       .pipe(
         filter((event) => event instanceof NavigationEnd),
         take(1),
       )
-      .subscribe(() => void this.navigation.goTo(`/${kept}`));
+      .subscribe(() => void this.navigation.goTo(`/${page}`));
   }
 
   end(): void {
@@ -65,21 +71,23 @@ export class PushNotice {
 
   /** Somebody who is not signed in wanted this page. */
   keep(page: string): void {
-    if (!NOTICE.test(page)) return;
+    const { account } = knownPush();
+    // Without pushes to this browser nobody knows whose notice it is; she finds it in her list.
+    if (!NOTICE.test(page) || !account) return;
     try {
-      localStorage.setItem(KEPT, page);
+      localStorage.setItem(KEPT, JSON.stringify({ page, account }));
     } catch {
       // Without a store she finds the notice in her list.
     }
   }
 
-  private take(): string {
+  private take(): { page: string; account: string } {
     try {
-      const page = localStorage.getItem(KEPT) ?? '';
+      const { page = '', account = '' } = JSON.parse(localStorage.getItem(KEPT) ?? '{}') as Record<string, string>;
       localStorage.removeItem(KEPT);
-      return page;
+      return { page, account };
     } catch {
-      return '';
+      return { page: '', account: '' };
     }
   }
 }

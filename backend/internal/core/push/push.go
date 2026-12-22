@@ -28,6 +28,7 @@ import (
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
@@ -158,24 +159,26 @@ func (s *Service) State(ctx context.Context, d Device) (st State, err error) {
 	return st, err
 }
 
-// signer returns the key pair of the installation and makes it at the first need. Two first devices at once get the same one.
+// signer returns the key pair of the installation and makes it at the first need. Two first devices at once get the same one. A pair that the
+// operator gave up (rotate-keys --lost or --leave-damaged) is replaced.
 func (s *Service) signer(ctx context.Context) (*ecdsa.PrivateKey, []byte, error) {
 	var id string
 	var sealed, public []byte
-	read := func() error {
-		return s.Pool.QueryRow(ctx, `SELECT push_key_id::text, private_key_sealed, public_key FROM push_keys`).Scan(&id, &sealed, &public)
-	}
-	err := read()
+	err := s.Pool.QueryRow(ctx, `SELECT push_key_id::text, private_key_sealed, public_key FROM push_keys`).Scan(&id, &sealed, &public)
 	if errors.Is(err, pgx.ErrNoRows) {
-		if err := s.makePair(ctx); err != nil {
-			return nil, nil, err
+		if err = s.makePair(ctx, s.Pool); err == nil {
+			return s.signer(ctx)
 		}
-		err = read()
 	}
 	if err != nil {
 		return nil, nil, err
 	}
 	raw, err := s.Keys.Open(sealed, crypto.AAD(id, keyField))
+	if errors.Is(err, crypto.ErrGivenUp) {
+		if err = s.replacePair(ctx, id); err == nil {
+			return s.signer(ctx)
+		}
+	}
 	if err != nil {
 		return nil, nil, err
 	}
@@ -183,7 +186,27 @@ func (s *Service) signer(ctx context.Context) (*ecdsa.PrivateKey, []byte, error)
 	return private, public, err
 }
 
-func (s *Service) makePair(ctx context.Context) error {
+// replacePair makes a new pair in place of one that was given up. A browser takes pushes only from the key it subscribed with, so every
+// subscription goes with the old pair, and everybody switches push on again. Of two servers at once the second one finds the pair of the first.
+func (s *Service) replacePair(ctx context.Context, id string) error {
+	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `DELETE FROM push_keys WHERE push_key_id = $1::uuid`, id)
+		if err != nil || tag.RowsAffected() == 0 {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM push_subscriptions`); err != nil {
+			return err
+		}
+		s.Log.Warn("push: the signing key was given up; there is a new one, and everybody switches push on again")
+		return s.makePair(ctx, tx)
+	})
+}
+
+type execer interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
+func (s *Service) makePair(ctx context.Context, db execer) error {
 	private, public, err := newPair()
 	if err != nil {
 		return err
@@ -193,7 +216,7 @@ func (s *Service) makePair(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	_, err = s.Pool.Exec(ctx, `INSERT INTO push_keys (push_key_id, private_key_sealed, public_key, created_at) VALUES ($1::uuid, $2, $3, $4) ON CONFLICT (the_only_one) DO NOTHING`,
+	_, err = db.Exec(ctx, `INSERT INTO push_keys (push_key_id, private_key_sealed, public_key, created_at) VALUES ($1::uuid, $2, $3, $4) ON CONFLICT (the_only_one) DO NOTHING`,
 		id, sealed, public, s.Clock.Now())
 	return err
 }
@@ -351,6 +374,11 @@ func (s *Service) send(ctx context.Context, job jobs.Job) error {
 		return nil
 	}
 	now := s.Clock.Now()
+	// Before the subscription is read: it goes when the pair is replaced.
+	private, public, err := s.signer(ctx)
+	if err != nil {
+		return jobs.Classify("push", err)
+	}
 	var sub Subscription
 	var user, locale string
 	var roles int32
@@ -382,7 +410,7 @@ func (s *Service) send(ctx context.Context, job jobs.Job) error {
 	if err != nil {
 		return err
 	}
-	code, asked, err := s.call(ctx, at, sub, text, now)
+	code, asked, err := s.call(ctx, at, sub, private, public, text, now)
 	switch {
 	case errors.Is(err, errCall):
 		s.Log.Warn("push: a push service does not answer", "class", "push_service")
@@ -425,13 +453,9 @@ func Text(l i18n.Locale, kind, id string) ([]byte, error) {
 var errCall = errors.New("push: no answer")
 
 // call hands a push to the push service of the device and returns its answer, with how long it asks to be left alone.
-func (s *Service) call(ctx context.Context, at *url.URL, sub Subscription, text []byte, now time.Time) (code int, asked time.Duration, err error) {
+func (s *Service) call(ctx context.Context, at *url.URL, sub Subscription, private *ecdsa.PrivateKey, public, text []byte, now time.Time) (code int, asked time.Duration, err error) {
 	if !s.Allowed(at) {
 		return http.StatusGone, 0, nil // a service that is not on the list any more
-	}
-	private, public, err := s.signer(ctx)
-	if err != nil {
-		return 0, 0, err
 	}
 	header, err1 := authorization(at, s.BaseURL, private, public, now)
 	body, err2 := encrypt(text, sub.P256dh, sub.Auth)

@@ -6,12 +6,11 @@ import {
   GetPushResponse,
   PushSubscription as Wire,
 } from '../../../gen/schulkern/account/v1/account';
+import { PageOwner } from '../page-owner';
+import { knownPush, rememberPush } from './push-known';
 
 /** Why this device cannot get pushes: the browser has none, the app is not on the home screen, or the person said no to the browser. */
 export type PushHurdle = 'none' | 'homeScreen' | 'denied';
-
-/** Where this browser remembers the address the server knows: the browser itself can lose or change its subscription at any time. */
-const KNOWN = 'schulkern.push';
 
 /** The browser functions the switch uses; a test replaces them where a browser cannot be brought into the state. */
 @Injectable({ providedIn: 'root' })
@@ -60,23 +59,6 @@ export class PushBrowser {
   async unsubscribe(): Promise<void> {
     await (await this.current())?.unsubscribe();
   }
-
-  known(): string {
-    try {
-      return localStorage.getItem(KNOWN) ?? '';
-    } catch {
-      return '';
-    }
-  }
-
-  remember(endpoint: string): void {
-    try {
-      if (endpoint) localStorage.setItem(KNOWN, endpoint);
-      else localStorage.removeItem(KNOWN);
-    } catch {
-      // Without a store the browser's own subscription is all that is known.
-    }
-  }
 }
 
 const wire = (sub: PushSubscription): Wire => {
@@ -89,6 +71,7 @@ const wire = (sub: PushSubscription): Wire => {
 export class PushDevice {
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
   private readonly browser = inject(PushBrowser);
+  private readonly owner = inject(PageOwner);
   private readonly service = AccountServiceDefinition;
   private readonly state = signal<GetPushResponse | undefined>(undefined);
   /** The school has push; without it the switch does not show. */
@@ -104,7 +87,7 @@ export class PushDevice {
   }
 
   private async endpoint(): Promise<string> {
-    return this.browser.known() || ((await this.browser.current())?.endpoint ?? '');
+    return knownPush().endpoint || ((await this.browser.current())?.endpoint ?? '');
   }
 
   private async get(): Promise<GetPushResponse> {
@@ -125,7 +108,7 @@ export class PushDevice {
    */
   async renew(): Promise<void> {
     let now = await this.browser.current();
-    const known = this.browser.known() || now?.endpoint;
+    const known = knownPush().endpoint || now?.endpoint;
     if (!known) return;
     if (!now && this.browser.allowed()) {
       const { on, publicKey } = await this.get();
@@ -137,19 +120,19 @@ export class PushDevice {
         subscription: now && wire(now),
       }),
     );
-    if (push!.on) this.browser.remember(now!.endpoint);
+    if (push!.on) rememberPush(now!.endpoint, this.owner.account);
     // One the push service refused keeps its address, so that the switch can say why it is off.
     else await this.forget(push!.refused ? known : '');
   }
 
   /** Switches it on; false when the person did not say yes to the browser. */
   async switchOn(): Promise<boolean> {
-    const known = this.browser.known();
+    const known = knownPush().endpoint;
     const got = await this.browser.subscribe(this.state()!.publicKey);
     this.hurdle.set(this.browser.hurdle());
     if (!got) return false;
     await this.set(wire(got), known);
-    this.browser.remember(got.endpoint);
+    rememberPush(got.endpoint, this.owner.account);
     return true;
   }
 
@@ -158,9 +141,18 @@ export class PushDevice {
     await this.forget();
   }
 
+  /**
+   * She signs out: nothing is pushed to this device any more, also while the request waits for a network. A tab that stayed open while somebody
+   * else signed in leaves the pushes of that person alone.
+   */
+  async signedOut(): Promise<void> {
+    const { endpoint, account } = knownPush();
+    if (endpoint && account === this.owner.account) await this.forget();
+  }
+
   /** The server sends nothing any more (switched off, signed out): the browser's own subscription is tidied up. */
   async forget(known = ''): Promise<void> {
-    this.browser.remember(known);
+    rememberPush(known, this.owner.account);
     try {
       await this.browser.unsubscribe();
     } catch (error) {
