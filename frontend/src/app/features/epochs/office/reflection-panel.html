@@ -139,10 +139,10 @@
               }
               <span>{{ i18n.t('reflection.set.newer.help') }}</span>
               <div class="sk-actions">
-                <button skButton type="button" (click)="open()" data-e2e="settings.reflection.newer.load">
+                <button skButton type="button" (click)="reload()" data-e2e="settings.reflection.newer.load">
                   {{ i18n.t('reflection.set.newer.load') }}
                 </button>
-                <button skButton type="button" (click)="keep()" data-e2e="settings.reflection.newer.keep">
+                <button skButton type="button" (click)="keepMine()" data-e2e="settings.reflection.newer.keep">
                   {{ i18n.t('reflection.set.newer.keep') }}
                 </button>
               </div>

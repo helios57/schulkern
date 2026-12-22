@@ -114,7 +114,26 @@ export class ReflectionPanel {
     return e && this.i18n.t(`reflection.set.e.${e}`, { n: list.longest });
   }
 
-  /** Opens the form with the version that holds: also *Neuen Stand laden* while it is open. */
+  /** *Neuen Stand laden*: the form starts again with the version that holds, the focus on its first field. */
+  protected reload(): void {
+    this.open();
+    this.focus('[data-e2e="settings.reflection.text"]');
+  }
+
+  /** *Eigene Eingaben behalten*: the next save replaces the newer version knowingly; the focus is on that button. */
+  protected keepMine(): void {
+    this.keep();
+    this.focus('[data-e2e="settings.reflection.save"]');
+  }
+
+  /** The focus once the form is drawn again: the button that had it is gone. */
+  private focus(selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  /** Opens the form with the version that holds. */
   protected open(): void {
     this.keep();
     this.fill(this.catalog());
@@ -125,8 +144,8 @@ export class ReflectionPanel {
     this.editing.set(true);
   }
 
-  /** *Eigene Eingaben behalten*: the next save replaces the newer version knowingly. */
-  protected keep(): void {
+  /** The version that holds is the one the form changes. */
+  private keep(): void {
     this.opened.set(this.catalog() ?? ReflectionCatalog.fromPartial({}));
   }
 

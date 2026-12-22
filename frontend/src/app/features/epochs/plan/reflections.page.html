@@ -112,27 +112,30 @@
       </section>
     }
 
-    @if (lost().length > 0) {
-      <div class="sk-banner" role="alert" data-e2e="nt.lost">
-        <sk-icon name="alert" />
-        <div class="sk-vstack sk-vstack--tight">
-          <strong>{{ i18n.t('reflection.lost') }}</strong>
-          <ul class="sk-m0 sk-nt-lost">
-            @for (l of lost(); track $index) {
-              <li data-e2e="nt.lost.item">
-                <div class="sk-strong">{{ l.asked }}</div>
-                <div class="sk-pre">{{ l.answer }}</div>
-              </li>
-            }
-          </ul>
-          <button skButton type="button" class="sk-self-start" (click)="lost.set([])" data-e2e="nt.lost.close">
-            {{ i18n.t('reflection.lost.close') }}
-          </button>
+    <!-- The live region is always there, so a screen reader announces what comes into it. -->
+    <div #lostNotice role="alert" data-e2e="nt.lost.region">
+      @if (lost().length > 0) {
+        <div class="sk-banner" data-e2e="nt.lost">
+          <sk-icon name="alert" />
+          <div class="sk-vstack sk-vstack--tight">
+            <strong>{{ i18n.t('reflection.lost') }}</strong>
+            <ul class="sk-m0 sk-nt-lost">
+              @for (l of lost(); track $index) {
+                <li data-e2e="nt.lost.item">
+                  <div class="sk-strong">{{ l.asked }}</div>
+                  <div class="sk-pre">{{ l.answer }}</div>
+                </li>
+              }
+            </ul>
+            <button skButton type="button" class="sk-self-start" (click)="closeLost()" data-e2e="nt.lost.close">
+              {{ i18n.t('reflection.lost.close') }}
+            </button>
+          </div>
         </div>
-      </div>
-    }
+      }
+    </div>
 
-    <div class="sk-sm sk-muted sk-status-line" role="status" data-e2e="nt.status">
+    <div #statusLine tabindex="-1" class="sk-sm sk-muted sk-status-line" role="status" data-e2e="nt.status">
       <sk-icon name="check" />{{ status() }}
     </div>
     @if (canEdit()) {

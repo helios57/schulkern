@@ -53,7 +53,7 @@ describe('the weekly and epoch reflection', () => {
     const outcome: {
       fail: unknown;
       /** Why the server refuses a save for good, if it does. */
-      refuse?: (week: number, given: Given) => string | undefined;
+      refuse?: (week: number, given: Given) => string | GrpcError | undefined;
       gate?: Promise<void>;
       readGate?: Promise<void>;
     } = { fail: undefined };
@@ -102,7 +102,8 @@ describe('the weekly and epoch reflection', () => {
         await gate;
         if (fail !== undefined) throw fail as Error;
         const refusal = outcome.refuse?.(start?.day ?? 0, given);
-        if (refusal) throw new GrpcError(GrpcStatus.FAILED_PRECONDITION, refusal);
+        if (refusal)
+          throw typeof refusal === 'string' ? new GrpcError(GrpcStatus.FAILED_PRECONDITION, refusal) : refusal;
         const i = start?.day === 16 ? 1 : 0;
         for (const a of given.statements) server.statements[i]![a.statement - 1] = a.answer;
         for (const m of given.moduleLevels) server.levels[i] = m.level;
@@ -339,8 +340,43 @@ describe('the weekly and epoch reflection', () => {
     expect(page.lost()).toEqual([['Holzwerkstatt II', 'sehr zufrieden']]);
     expect(page.texts('nt.status')[0]).not.toContain('Gespeichert');
     await page.click('nt.lost.close');
+    expect(document.activeElement).toBe(page.all('nt.status')[0]);
     expect(page.all('nt.lost')).toEqual([]);
     expect(page.texts('nt.status')).toEqual(['Gespeichert.']);
+  });
+
+  it('names an answer the server refuses for any other lasting reason, brings the notice into view and saves the rest', async () => {
+    const page = await render();
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
+    expect(page.all('nt.lost.region')[0]!.getAttribute('role')).toBe('alert');
+    page.outcome.fail = new Error('connection closed');
+    await page.click('rw.answer.1');
+    await page.click('nt.week', 1);
+    await page.click('rw.answer.2', 1);
+    page.outcome.fail = undefined;
+    // The epoch was shortened: its first week is no longer one of it.
+    page.outcome.refuse = (week) => (week === 9 ? new GrpcError(GrpcStatus.INVALID_ARGUMENT, 'week_start') : undefined);
+    await page.reload();
+    expect(page.server.statements).toEqual([
+      [0, 0],
+      [0, 2],
+    ]);
+    expect(page.lost()).toEqual([['Ich lerne.', 'Immer']]);
+    expect(scrolled.mock.contexts).toContain(page.all('nt.lost.region')[0]);
+    scrolled.mockRestore();
+  });
+
+  it('names the question of a text without a field in words when a save brings the new questions', async () => {
+    const page = await render();
+    const long = 'a'.repeat(2001);
+    await page.click('nt.tab.epoch');
+    await page.type(1, long);
+    page.server.catalogId = 'v2';
+    await page.click('nt.tab.weeks');
+    await page.click('rw.level.1');
+    const question =
+      'Schreibe mindestens 3 Dinge auf, die du in dieser Epoche gelernt hast (schulisches und ausserschulisches).';
+    expect(page.lost()).toEqual([[question, long]]);
   });
 
   it('names a text that was given to other questions and saves the week next to it (catalog_changed)', async () => {

@@ -37,7 +37,10 @@ describe('the lists of the reflection in the form', () => {
   });
 
   // Answers are kept as positions in a version whose built-in entries are only keys, so another wording would change answers already
-  // given: it needs another key. The frozen file is only ever added to.
+  // given. A new wording takes these steps, and the old key stays:
+  // 1. a new key with the text in the four reflection.json; 2. the same lines added to reflection-built-in.frozen.json (never changed
+  // there); 3. the number of keys below; 4. the key in BUILT_IN (plan/reflection-entry.ts); 5. on the server the number of built-in
+  // entries (`itemKind.builtIn` in completions/questions.go) and which of them `builtIn()` puts into the set of a new school.
   it('never changes the text of a built-in key, in no language', () => {
     for (const [locale, dictionary] of Object.entries({ 'de-CH': de, 'fr-CH': fr, 'it-CH': it_, en })) {
       const builtIn = Object.entries(dictionary).filter(([key]) => /^(scale|statement|question)\./.test(key));
@@ -170,6 +173,7 @@ describe('the card Reflexion', () => {
     await page.click('.save');
     expect(page.saves).toEqual([]);
     await page.click('.newer.keep');
+    expect(document.activeElement).toBe(page.all('.save')[0]);
     expect(page.all('.newer')).toEqual([]);
     await page.click('.save');
     expect(page.from).toEqual(['v2']);
@@ -188,6 +192,7 @@ describe('the card Reflexion', () => {
     expect(page.all('.newer')).toHaveLength(1);
     expect(page.all('.failed')).toEqual([]);
     await page.click('.newer.load');
+    expect(document.activeElement).toBe(page.fields()[0]);
     expect(page.fields()[2]!.value).toBe('Von Beat.');
     expect(page.all('.newer')).toEqual([]);
   });

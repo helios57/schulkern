@@ -116,15 +116,15 @@ export function isEmpty(p: Patch): boolean {
 
 /**
  * Takes the refused answers out of a patch: with `module_gone` the levels of the modules that `now` no longer lists, with
- * `catalog_changed` the answers to statements and questions, with `epoch_over` every one. The rest stays to be saved.
+ * `catalog_changed` the answers to statements and questions, with any other reason every one. The rest stays to be saved.
  */
 export function withoutRefused(
   i18n: I18n,
   p: Patch,
   reason: string,
-  now: PlanReflections,
+  now: PlanReflections | undefined,
 ): { left: Patch; lost: Lost[] } {
-  const listed = Object.keys(p.modules).filter((id) => now.modules.some((m) => m.id === id));
+  const listed = Object.keys(p.modules).filter((id) => now?.modules.some((m) => m.id === id));
   // The refusal does not say which module: the ones that are not listed. When all are listed (one just came back) none is kept, so a
   // refused save never runs again unchanged.
   const stay = reason === 'module_gone' && listed.length < Object.keys(p.modules).length ? listed : [];

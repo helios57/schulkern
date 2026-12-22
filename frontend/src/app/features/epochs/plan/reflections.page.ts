@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import type { LocalDate } from '../../../../gen/schulkern/common/v1/types';
@@ -67,6 +79,9 @@ export class ReflectionsPage {
   private readonly typed = signal<Readonly<Record<string, string>>>({});
   /** What the server refused or what lost its question, so nobody loses a text without knowing: shown until it is closed. */
   protected readonly lost = signal<readonly Lost[]>([]);
+  private readonly lostNotice = viewChild<ElementRef<HTMLElement>>('lostNotice');
+  private readonly statusLine = viewChild<ElementRef<HTMLElement>>('statusLine');
+  private readonly injector = inject(Injector);
   private readonly save = new Autosave(
     () => this.saveWaiting(),
     [],
@@ -221,7 +236,10 @@ export class ReflectionsPage {
       return;
     }
     if (this.waiting() !== sent) return;
-    if (answer) this.data.set(answer);
+    if (answer) {
+      this.rescueTyped(answer);
+      this.data.set(answer);
+    }
     this.waiting.set({});
   }
 
@@ -235,8 +253,17 @@ export class ReflectionsPage {
         texts: Object.entries(p.texts).map(([question, text]) => ({ question: Number(question), text })),
       });
     } catch (e) {
-      if (e instanceof GrpcError && e.code === GrpcStatus.FAILED_PRECONDITION && REFUSED.includes(e.message))
-        return e.message;
+      if (isFinal(e)) return e.message;
+      throw e;
+    }
+  }
+
+  /** The state of an epoch, or undefined when it cannot be read any more. */
+  private async stateOf(epochId: string): Promise<PlanReflections | undefined> {
+    try {
+      return await this.api.reflections(this.plan.child(), epochId);
+    } catch (e) {
+      if (isFinal(e)) return undefined;
       throw e;
     }
   }
@@ -244,7 +271,7 @@ export class ReflectionsPage {
   /** Takes the refused answers out of what waits, names them, and saves the rest. */
   private async drop(refused: readonly [string, string][]): Promise<void> {
     for (const [key, reason] of refused) {
-      const now = await this.api.reflections(this.plan.child(), this.waiting()[key]!.epochId);
+      const now = reason === 'module_gone' ? await this.stateOf(this.waiting()[key]!.epochId) : undefined;
       // As it is after the read: an answer given meanwhile is in it.
       const p = this.waiting()[key]!;
       const { left, lost } = withoutRefused(this.i18n, p, reason, now);
@@ -257,26 +284,33 @@ export class ReflectionsPage {
         );
         this.typed.update((t) => Object.fromEntries(Object.entries(t).filter(([id]) => !gone.includes(id))));
       }
-      this.lost.update((l) => [...l, ...lost]);
+      this.name(lost);
     }
     this.reloadWanted = true;
     if (Object.keys(this.waiting()).length > 0) this.save.touch();
   }
 
+  /** Names answers that were not saved: the notice is a live region and comes into view, the focus stays where she types. */
+  private name(lost: readonly Lost[]): void {
+    this.lost.update((l) => [...l, ...lost]);
+    afterNextRender(() => this.lostNotice()?.nativeElement.scrollIntoView({ block: 'nearest' }), {
+      injector: this.injector,
+    });
+  }
+
+  /** *Verstanden*: the notice goes, the focus moves to the status line that stands below it. */
+  protected closeLost(): void {
+    this.lost.set([]);
+    this.statusLine()?.nativeElement.focus();
+  }
+
   /** A text that is too long to save has no field any more when the school took its question out or the epoch is over: it is named. */
   private rescueTyped(r: PlanReflections): void {
-    const before = this.epochCatalog().questions;
     const now = catalogOf(r, r.epochCatalogId).questions.map(itemId);
     const kept = (id: string) => r.canEdit && now.includes(id);
     const homeless = Object.entries(this.typed()).filter(([id, text]) => tooLong(text) && !kept(id));
     if (homeless.length === 0) return;
-    this.lost.update((l) => [
-      ...l,
-      ...homeless.map(([id, answer]) => {
-        const item = before.find((q) => itemId(q) === id);
-        return { asked: item ? itemText(this.i18n, item) : id, answer };
-      }),
-    ]);
+    this.name(homeless.map(([id, answer]) => ({ asked: itemText(this.i18n, { key: id, text: id }), answer })));
     this.typed.update((t) => Object.fromEntries(Object.entries(t).filter(([id]) => kept(id))));
   }
 
@@ -315,8 +349,18 @@ export class ReflectionsPage {
   }
 }
 
-/** The refusals that no retry changes. */
-const REFUSED = ['epoch_over', 'catalog_changed', 'module_gone'];
+/** What no retry changes: the call, the plan or the rights no longer fit. Everything else (offline, a restart, a new sign-in) is tried again. */
+const FINAL: readonly GrpcStatus[] = [
+  GrpcStatus.INVALID_ARGUMENT,
+  GrpcStatus.NOT_FOUND,
+  GrpcStatus.PERMISSION_DENIED,
+  GrpcStatus.FAILED_PRECONDITION,
+  GrpcStatus.OUT_OF_RANGE,
+];
+
+function isFinal(e: unknown): e is GrpcError {
+  return e instanceof GrpcError && FINAL.includes(e.code);
+}
 
 function tooLong(text: string): boolean {
   return [...text.trim()].length > MAX_ANSWER;
