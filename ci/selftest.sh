@@ -668,6 +668,7 @@ EOF
 #   omit                                  S6 is not in the report
 #   extra-<status>-<expected>-<result>    one more, untagged test (a smoke test) with that outcome
 #   fixme-<step>                          a skipped test tagged with that step (what test.fixme leaves)
+#   meals-<project>                       the planted step of the feature meals passed in that project alone
 playwright_report() {
   node -e '
     const [status, expectedStatus, result, projectName, option = ""] = process.argv.slice(1);
@@ -688,6 +689,8 @@ playwright_report() {
     const fixme = option.match(/^fixme-(.+)$/);
     if (fixme) specs.push(spec(`not built yet @${fixme[1]}`,
       { projectName: "core-only", status: "skipped", expectedStatus: "skipped", results: [{ status: "skipped" }] }));
+    const meals = option.match(/^meals-(.+)$/);
+    if (meals) specs.push(spec("a waived meal @UJ-03.E16", passed(meals[1])));
     console.log(JSON.stringify({ suites: [{ title: "journeys/planted.spec.ts", specs: [], suites: [{ title: "login", specs }] }] }));
   ' "$@" > "$TMP/playwright.json"
 }
@@ -847,6 +850,34 @@ must_fail "a tagged test whose shot() is commented out" "the test of UJ-01\\.E7 
 plant_tests
 sed "s|  await shot('UJ-01.E7', 'Login');|  await shot('UJ-01.E6', 'Login');|" "$T/$SPEC" > "$TMP/spec.ts" && cp "$TMP/spec.ts" "$T/$SPEC"
 must_fail "a tagged test that calls shot() for another step" "the test of UJ-01\\.E7 does not call shot\\('UJ-01\\.E7'" steps_node "$T/ci/steps.mjs" check --root="$T"
+plant_tests
+# The suite of a step (ci/suites.mjs): a step of the feature meals counts only in alone-meals, its spec
+# carries the feature in its name, and the feature is a line of e2e/features.txt. In the copy the slice
+# 3A.1 is finished and holds this one step; the journey's real tests, once there are any, are set aside.
+MEALS_SPEC=e2e/journeys/planted.meals.spec.ts
+MEALS_JOURNEY=docs/user-journeys/UJ-03-absence-cascade-meals-bus-care.md
+steps_check() { steps_node "$T/ci/steps.mjs" check --root="$T"; }
+rm -rf "$T/e2e/journeys/UJ-03" && find "$T/e2e/journeys" -name '*.meals.spec.ts' -exec rm -f {} +
+finished_slices 'K1–K3, 3A.1'
+sed 's/^| 3A\.1 | UJ-.*|$/| 3A.1 | UJ-03.E16 |/' "$T/docs/PLAN.md" > "$TMP/plan.md" && cp "$TMP/plan.md" "$T/docs/PLAN.md"
+steps_node "$T/ci/steps.mjs" write --root="$T" > /dev/null
+grep -qx meals "$T/e2e/features.txt" || echo meals >> "$T/e2e/features.txt"
+echo "test('a waived meal @UJ-03.E16', async ({ shot }) => { await shot('UJ-03.E16', 'Kitchen'); });" > "$T/$MEALS_SPEC"
+playwright_report expected passed passed core-only meals-alone-meals
+must_pass "steps (results, a step of the feature meals passed in alone-meals)" steps_results
+playwright_report expected passed passed core-only meals-core-only
+must_fail "a step of the feature meals that ran only in core-only" 'UJ-03\.E16 .*did not run in the project alone-meals' steps_results
+mv "$T/$MEALS_SPEC" "$T/e2e/journeys/planted-meals.spec.ts"
+must_fail "a step of the feature meals in a spec of the core" 'UJ-03\.E16 runs in the project alone-meals .*must be named <name>\.meals\.spec\.ts' steps_check
+mv "$T/e2e/journeys/planted-meals.spec.ts" "$T/$MEALS_SPEC"
+grep -vx meals "$T/e2e/features.txt" > "$TMP/features.txt" && cp "$TMP/features.txt" "$T/e2e/features.txt"
+must_fail "a spec of a feature that e2e/features.txt lacks" 'planted\.meals\.spec\.ts: no project runs it: e2e/features\.txt lacks the feature meals' steps_check
+echo meals >> "$T/e2e/features.txt"
+sed 's/^- \*\*Features:\*\* .*/- **Features:** the lunch./' "$T/$MEALS_JOURNEY" > "$TMP/journey.md" && cp "$TMP/journey.md" "$T/$MEALS_JOURNEY"
+must_fail "a step without a feature in its journey" 'UJ-03\.E16: the Features line of its journey does not say with which features it runs' steps_check
+rm -f "$T/$MEALS_SPEC"
+rm -rf "$T/e2e/journeys" && cp -R "$ORIG/e2e/journeys" "$T/e2e/journeys" && rm -rf "${T:?}/$REAL_K2" "$T/e2e/journeys/UJ-13/test-instance.spec.ts"
+restore "$MEALS_JOURNEY" e2e/features.txt e2e/steps.tsv
 # The finished slices are an explicit set, not "everything before the next slice": with K3 alone
 # finished, its Go steps need tests while K2's steps need none.
 rm -f "$T/$SPEC" "$T/$GOTEST"

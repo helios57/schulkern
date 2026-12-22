@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-04` (Teacher Lukas), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-07` (Care Claudia), `UP-08` (Finance Thomas), `UP-09` (School Admin), `UP-12` (Secretary), `UP-14` (Anna and info-only father Daniel Graf)
 - **Requirements:** `REQ-CUST-COMM-001`–`REQ-CUST-COMM-009`, `REQ-CUST-COMM-011`–`REQ-CUST-COMM-017`, `REQ-CUST-GOV-010`, `REQ-CUST-GOV-021`, `REQ-TECH-SYS-005`, `REQ-TECH-SYS-007`, `REQ-TECH-RPC-009`, `REQ-TECH-DB-002`, `REQ-TECH-DB-004`, `REQ-TECH-DB-006`, `REQ-TECH-SEC-004`, `REQ-TECH-QA-010`
-- **Features:** `comm`: S1–S6, S8–S10, S12 (class phone list), S40–S42, E1, E3–E5, E7–E11, E40. Core: the iCal feed (S4 token and file, E2) and notifications (S7, S11, E6). S4's calendar shows whatever enabled features feed it (here all).
+- **Features:** `comm`: S1–S6, S8–S10, S12 (class phone list), S40–S42, E1, E3–E5, E7–E11, E40. Core: E2 (the iCal feed, like the token and the file of S4), S7, S11, E6 (notifications). S4's calendar shows whatever enabled features feed it (here all).
 - **Preconditions:** teacher quiet hours `17:30–07:30` Mon–Fri and all weekend; *Hort* duty `15:30–18:30` (`UP-07`); a 3-day OS *Klassenlager* running with a duty leader; `UP-04` offers 6 conference slots from `16:00` in 30-minute steps; the school offers the class phone list, expects 12 volunteer hours per household and allows PDF, JPEG and PNG attachments up to 10 MB.
 - **Phone (390 px):** S1–S9, S11, S12, S40 and S42 also run in the phone project (boards `Announcements`, `AnnouncementEdit`, `AnnouncementDetail`, `Messages`, `Conferences`, `ChildCalendar` (the agenda comes first), `Consents`, `Volunteers`, `PhoneList`, `Account`, `SettingsSchool`).
 

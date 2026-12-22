@@ -70,7 +70,7 @@ Rules live in [AGENTS §6 and §10](../AGENTS.md); this is the short form for a 
 | **Profiling** | `ci/profile.sh` after every slice: Go CPU, heap and allocation profiles, the slowest SQL with plans, transfer size and a browser trace per new screen. The slice report names the hot spots and fixes; numbers are compared with `ci/profile-baseline.tsv` (K1: binary 11.5 MB, idle RSS 12.6 MB, initial bundle 67.7 KB gzip, start screen 71.0 KB in 4 requests), and a regression needs a fix or a stated reason. |
 | **Review** | A fresh agent reviews every slice; before every push to `main`, Sonnet reviews the exact diff until it finds no defect, then Opus until no blocking finding remains (at least one Opus review), one after the other, the last one fresh and after the last fix, and every pull request also gets the owner's own Opus review before the merge ([AGENTS §10](../AGENTS.md)); a security review closes every milestone; both run once more on the phase diff. |
 | **Ownership** | A subagent owns the backend package, proto package, frontend area and spec files named in its slice ([§1a](#1a-lanes-and-merges)). Only the orchestrator edits migration numbers, `e2e/steps.tsv`, this plan, the counts and the gate configuration. |
-| **Gate per milestone** | `e2e/steps.tsv` (step, phase, milestone, slice, kind `playwright` or `go`) is generated in K1 from §7. Steps of the slices under *Finished slices* (Status) need exactly one tagged test that `passed` in the Playwright report (`core-only`; phase 2 in `alone-epochs`) or `go test -json`; every other step may be missing or a tagged `test.fixme`, and those of the milestones under *Milestone* are listed in the CI output; the orchestrator adds a slice to *Finished slices* on its branch before the gates and the reviews (AGENTS §10); a tag without a row fails. |
+| **Gate per milestone** | `e2e/steps.tsv` (step, phase, milestone, slice, kind `playwright` or `go`) is generated in K1 from §7. Steps of the slices under *Finished slices* (Status) need exactly one tagged test that `passed` in the Playwright report (in the project of its suite: `core-only`, `alone-<feature>` or `all`, after the *Features* line of its journey, `ci/suites.mjs`) or `go test -json`; every other step may be missing or a tagged `test.fixme`, and those of the milestones under *Milestone* are listed in the CI output; the orchestrator adds a slice to *Finished slices* on its branch before the gates and the reviews (AGENTS §10); a tag without a row fails. |
 | **Milestone end** | Full suite green, security review done, image built by CI (the test and demo instance follow `main` by themselves), a GitHub release with the journey videos and the making-of (V1), Status and [STAND.md](STAND.md) updated, the owner told what to try (the *Owner can test* line). |
 
 **Test architecture** ([ADR-11](DECISIONS.md), AGENTS §6.8), built in K1 and used by every slice:
@@ -81,7 +81,7 @@ Rules live in [AGENTS §6 and §10](../AGENTS.md); this is the short form for a 
 4. "Live" = a second browser context shows the change within 2 s without reload.
 5. Sessions come from a real UI login in a setup project and are reused through the template and `storageState`; only the auth slices log in inside the test.
 6. Teardown asserts zero connections, streams and subscribers and the goroutine baseline.
-7. Playwright projects: `core-only`, `alone-epochs`, later `all`; `phone` reruns the listed steps at 390 × 844.
+7. Playwright projects: `core-only`, `alone-<feature>` for every line of `e2e/features.txt` and, from two features on, `all`; `phone`, `phone-<feature>` and `phone-all` rerun the listed steps at 390 × 844.
 8. Every Playwright step calls `shot(step, board)`: gallery image, 320 px overflow check and `axe-core`.
 
 ## 1a. Lanes and Merges
@@ -522,7 +522,7 @@ Owner, 2026-12-08 (`MUST`, [AGENTS §9](../AGENTS.md)). Proto `epochs.v1` (`Surv
 
 ## 6a. Phase 3: Finance and Meals (72 Steps)
 
-What the phase delivers and its exit are in [§9](#9-later-phases). Two features, `meals` and `finance`, each alone and both together: Playwright projects `alone-meals`, `alone-finance` and `all` (`UJ-05.S1`, `S7` and `S19` need both), each with its phone project. Protos `meals.v1` and `finance.v1`; the core gets `billable_lines` (3A.1) and the pairing of shared devices (3A.5). The boards are drawn ([design/README §6](../design/README.md)). A step without `(screens: …)` is a Go test.
+What the phase delivers and its exit are in [§9](#9-later-phases). Two features, `meals` and `finance`, each alone and both together: Playwright projects `alone-meals`, `alone-finance` and `all` (`UJ-05.S1`, `S19`, `S41` and `E41` need both), each with its phone project. Protos `meals.v1` and `finance.v1`; the core gets `billable_lines` (3A.1) and the pairing of shared devices (3A.5). The boards are drawn ([design/README §6](../design/README.md)). A step without `(screens: …)` is a Go test.
 
 ### Milestone 3A: Lunch (20 Steps)
 

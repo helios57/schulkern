@@ -7,11 +7,14 @@
 //        has two tests; a Playwright test carries @phone exactly when its journey lists the step
 //        under "Phone", and a Playwright test that is not test.fixme calls shot('<its step>', …);
 //     3. steps of finished slices have exactly one test that is not test.fixme;
+//        The suite of a step (core, one feature alone, or all; ci/suites.mjs) stands in the Features line
+//        of its journey, its spec file carries it in its name (*.<feature>.spec.ts), and a feature is
+//        one line of e2e/features.txt;
 //     4. the other steps of the milestones in Status (a list) may be missing or test.fixme and are listed.
 //   node ci/steps.mjs check --playwright=<report.json> --go=<go-test.json>   also the gate on the results:
 //     5. the test of every step of a finished slice has run and passed: a Playwright step in the
-//        project core-only (phase 2: alone-epochs) of the JSON report (a "Phone" step also in the project phone, phase 2: phone-epochs), a Go
-//        step as a "pass" event of `go test -json`;
+//        desktop project of its suite in the JSON report (a "Phone" step also in the phone project of
+//        the suite), a Go step as a "pass" event of `go test -json`;
 //     6. every test of the Playwright report, tagged or not, in every project, ran and passed.
 //        The one exception is a tagged test.fixme of a slice that is not finished.
 //        The source text cannot show that: a test inside test.describe.fixme, with test.fixme() in
@@ -33,6 +36,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { journeySuites, projectsOf, readFeatures, suiteOfSpec } from './suites.mjs';
 
 const option = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const root = option('root') ?? join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -453,13 +457,6 @@ function findTags() {
 
 // ---- results of the test runs -------------------------------------------------------------------
 
-// The project whose result counts for a Playwright step (the phone project repeats @phone steps): core
-// (phases 0 and 1) in core-only, the epochs feature (phase 2) in alone-epochs (AGENTS.md §6.4).
-const PROJECT = 'core-only';
-const projectOf = (row) => (row.phase === '2' ? 'alone-epochs' : PROJECT);
-const PHONE_PROJECT = 'phone';
-const phoneProjectOf = (row) => (row.phase === '2' ? 'phone-epochs' : PHONE_PROJECT);
-
 const passedIn = (run) => {
   const outcomes = (run.results ?? []).map((r) => r.status);
   return (
@@ -549,8 +546,10 @@ function loadResults(phone) {
         const tagged = specs.filter((s) => new RegExp(`@${row.step.replace('.', '\\.')}\\b`).test(s.title));
         if (tagged.length !== 1)
           return `the Playwright report holds ${tagged.length} tests with this tag (commented out, or not collected?)`;
-        // A step listed under "Phone" counts only when it also passed at 390 px.
-        for (const project of phone.has(row.step) ? [projectOf(row), phoneProjectOf(row)] : [projectOf(row)]) {
+        // The project whose result counts follows from the name of the spec file; a step listed under "Phone"
+        // counts only when it also passed at 390 px.
+        const projects = projectsOf(suiteOfSpec(tag.path));
+        for (const project of phone.has(row.step) ? [projects.desktop, projects.phone] : [projects.desktop]) {
           const run = (tagged[0].tests ?? []).find((t) => t.projectName === project);
           if (!run) return `the test did not run in the project ${project}`;
           if (!passedIn(run)) return `the test did not pass in the project ${project} (${describeRun(run)})`;
@@ -601,6 +600,31 @@ if (command === 'write') {
   for (const r of rows)
     if (!inJourneys.has(r.step)) fail(`${r.step} (slice ${r.slice}) does not exist in docs/user-journeys`);
 
+  // 1a. every Playwright step has a suite (ci/suites.mjs), and what a finished slice needs is in the list of features
+  const features = readFeatures(root);
+  const known = (suite) => suite === 'core' || (suite === 'all' ? features.length > 1 : features.includes(suite));
+  const suites = new Map();
+  for (const name of readdirSync(join(root, 'docs', 'user-journeys'))) {
+    const journey = name.match(/^(UJ-\d{2}).*\.md$/)?.[1];
+    if (!journey) continue;
+    const { of, problems } = journeySuites(journey, read(`docs/user-journeys/${name}`));
+    for (const problem of problems) fail(problem);
+    for (const r of rows) if (r.step.startsWith(`${journey}.`)) suites.set(r.step, of(r.step));
+  }
+  for (const r of rows)
+    if (r.kind === 'playwright' && suites.get(r.step) === undefined)
+      fail(`${r.step}: the Features line of its journey does not say with which features it runs (ci/suites.mjs)`);
+  for (const file of walk(join(root, 'e2e'), (n) => n.endsWith('.spec.ts'))) {
+    const suite = suiteOfSpec(relative(root, file).replaceAll('\\', '/'));
+    if (!known(suite))
+      fail(
+        `${relative(root, file).replaceAll('\\', '/')}: no project runs it: ` +
+          (suite === 'all'
+            ? 'all needs two features in e2e/features.txt'
+            : `e2e/features.txt lacks the feature ${suite}`),
+      );
+  }
+
   // 1b. boards and needs: the Needs graph of the slice tables (§4–§6) has no cycle, and every
   // board a step of an unfinished slice names is built (PLAN §1a "Boards and their building
   // slices") by its own slice or by a slice it needs, transitively.
@@ -618,6 +642,12 @@ if (command === 'write') {
     else if (tests.has(tag.step)) fail(`${tag.where}: @${tag.step} already has a test at ${tests.get(tag.step).where}`);
     else tests.set(tag.step, tag);
     if (tag.problem || tag.kind !== 'playwright') continue;
+    const suite = suites.get(tag.step);
+    if (row && suite !== undefined && suiteOfSpec(tag.path) !== suite)
+      fail(
+        `${tag.where}: ${tag.step} runs in the project ${projectsOf(suite).desktop} (the Features line of its journey), so its spec must be named ` +
+          `${suite === 'core' ? '<name>.spec.ts' : `<name>.${suite}.spec.ts`}`,
+      );
     if (phone.has(tag.step) && !tag.phone)
       fail(
         `${tag.where}: ${tag.step} is listed under Phone in its journey; the title must carry @phone (it then also runs at 390 px)`,
@@ -651,8 +681,10 @@ if (command === 'write') {
         else green++;
       } else green++;
     } else if (milestones.has(r.milestone)) {
-      if (!t) open.push(`${r.step} (${r.slice}, ${r.kind}): no test yet`);
-      else if (t.fixme) open.push(`${r.step} (${r.slice}, ${r.kind}): test.fixme at ${t.where}`);
+      const where =
+        r.kind === 'playwright' ? `playwright in ${projectsOf(suites.get(r.step) ?? 'core').desktop}` : r.kind;
+      if (!t) open.push(`${r.step} (${r.slice}, ${where}): no test yet`);
+      else if (t.fixme) open.push(`${r.step} (${r.slice}, ${where}): test.fixme at ${t.where}`);
     }
   }
 

@@ -2,7 +2,7 @@
 
 - **Actors:** `UP-04` (Teacher Lukas), `UP-11` (Substitute Sarah), `UP-12` (Secretary Andrea), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-14` (Anna & Daniel Graf), `UP-07` (Care Claudia), `UP-09` (School Admin)
 - **Requirements:** `REQ-CUST-ACAD-015`, `REQ-CUST-OPS-007`, `REQ-CUST-OPS-016`, `REQ-CUST-COMM-011`, `REQ-CUST-GOV-003`, `REQ-CUST-GOV-010`, `REQ-CUST-ADM-009`, `REQ-CUST-SAFE-001`–`REQ-CUST-SAFE-012`, `REQ-TECH-SYS-007`, `REQ-TECH-RPC-010`, `REQ-TECH-DB-004`, `REQ-TECH-SEC-009`, `REQ-TECH-SEC-013`, `REQ-TECH-QA-004`, `REQ-TECH-QA-010`
-- **Features:** `safety`: S1, S2, S5, S6, S8–S11, S31, S32, E1, E3–E5, E7, E9, E30. `absences` (proxy absences, leave requests): S3, S4, E2, E8, E10. Both: S30. `safety` + `health`: S7, S12, S33, E6. Cascades reach `meals`, `bus`, `care` when on.
+- **Features:** `safety`: S1, S2, S5, S6, S8–S11, S31, S32, E1, E3–E5, E7, E9, E30. `absences` (proxy absences, leave requests): S3, S4, E2, E8, E10. `safety` + `absences`: S30. `safety` + `health`: S7, S12, S33, E6. Cascades reach `meals`, `bus`, `care` when on.
 - **Preconditions:**
   1. `UP-04`'s class *3./4. Klasse*: 9 students, Nina Schär reported absent for Wednesday morning, 8 expected; Leo's absence unreported. Deadline `08:30`; guardian window 15 min.
   2. Lina Graf: active KESB pickup restriction for Daniel (recorded in S32, there not yet active). Leo has 1 approved leave day this year.
