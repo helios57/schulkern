@@ -13166,6 +13166,28 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.EnrolmentRule": {
+        "description": "Who enrols the students of one level.",
+        "properties": {
+          "guardians": {
+            "description": "*Eltern dürfen einschreiben*: the guardians enrol a child who does not enrol herself.",
+            "type": "boolean"
+          },
+          "levelId": {
+            "description": "The ID of the level (UUID).",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of the level.",
+            "type": "string"
+          },
+          "student": {
+            "description": "A student with a login enrols herself (*das Kind selbst und der Coach*); off, only the coach does.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.Epoch": {
         "description": "An epoch of the school year with its dates, state and offering counts.",
         "properties": {
@@ -14773,6 +14795,10 @@
             },
             "type": "array"
           },
+          "canAct": {
+            "description": "The caller may change the student's plan, as in GetPlanResponse.",
+            "type": "boolean"
+          },
           "clashWith": {
             "description": "The choices of the plan whose real times overlap this offering's (the offering itself aside).",
             "items": {
@@ -14780,12 +14806,26 @@
             },
             "type": "array"
           },
+          "coachUserId": {
+            "description": "The account of the coach, as in GetPlanResponse.",
+            "type": "string"
+          },
           "completionCriteria": {
             "description": "The module's completion criteria; empty when the teacher wrote none.",
             "type": "string"
           },
           "description": {
             "description": "The module's texts; the three optional ones are empty when the teacher wrote nothing.",
+            "type": "string"
+          },
+          "enrolledBy": {
+            "description": "Who enrols the student, as in GetPlanResponse.",
+            "enum": [
+              "ENROLLED_BY_UNSPECIFIED",
+              "ENROLLED_BY_STUDENT",
+              "ENROLLED_BY_GUARDIAN",
+              "ENROLLED_BY_COACH"
+            ],
             "type": "string"
           },
           "enrolment": {
@@ -14942,7 +14982,7 @@
         "description": "The plan of a student with what the caller may do with it.",
         "properties": {
           "canAct": {
-            "description": "The caller may change this plan: the student herself, a guardian with custody or academic view (not information only) of a child without a login, or staff who may act on her behalf (then on_behalf is true). Otherwise the plan is read-only.",
+            "description": "The caller may change this plan: the student herself or a guardian with custody or academic view (not information only), when enrolled_by names her, or staff who may act on her behalf (then on_behalf is true). Otherwise the plan is read-only.",
             "type": "boolean"
           },
           "canDecideTrial": {
@@ -14953,6 +14993,10 @@
             "description": "The coach of the student (\"\" for none), who confirms the plan.",
             "type": "string"
           },
+          "coachUserId": {
+            "description": "The account of the coach (UUID), whom the family writes to about the plan; empty for none.",
+            "type": "string"
+          },
           "currentYear": {
             "description": "For staff who act for the student: the epoch belongs to the school year that holds today, the only one staff enrol in (Enrol answers \"year_over\" otherwise).",
             "type": "boolean"
@@ -14960,6 +15004,16 @@
           "decides": {
             "description": "The caller may accept an enrolment with a warning in the same step (the student's coach, the school admin): her own entry is not saved as PENDING.",
             "type": "boolean"
+          },
+          "enrolledBy": {
+            "description": "Who enrols the student besides the staff who act for her, by the rule of her level (issue #423).",
+            "enum": [
+              "ENROLLED_BY_UNSPECIFIED",
+              "ENROLLED_BY_STUDENT",
+              "ENROLLED_BY_GUARDIAN",
+              "ENROLLED_BY_COACH"
+            ],
+            "type": "string"
           },
           "gridUnlocks": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.GridUnlocks",
@@ -16526,6 +16580,24 @@
             "description": "One entry per grid asked for, the default grid first, then by name.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.CoachingSettings"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListEnrolmentRulesRequest": {
+        "description": "Asks for the rules of every level.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.epochs.v1.ListEnrolmentRulesResponse": {
+        "description": "The rules of every level.",
+        "properties": {
+          "rules": {
+            "description": "The levels in the order of their grades.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.EnrolmentRule"
             },
             "type": "array"
           }
@@ -19840,6 +19912,41 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.SaveEnrolmentRuleRequest": {
+        "description": "Asks to change the rule of one level.",
+        "properties": {
+          "guardians": {
+            "description": "Whether her guardians may enrol; unset leaves it.",
+            "type": "boolean"
+          },
+          "idempotencyKey": {
+            "description": "UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.",
+            "type": "string"
+          },
+          "levelId": {
+            "description": "The ID of the level (UUID).",
+            "type": "string"
+          },
+          "student": {
+            "description": "Whether the student enrols herself; unset leaves it.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.SaveEnrolmentRuleResponse": {
+        "description": "The rules after the call.",
+        "properties": {
+          "rules": {
+            "description": "The levels in the order of their grades.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.EnrolmentRule"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.SaveEpochRequest": {
         "description": "Creates or changes an epoch.",
         "properties": {
@@ -20784,6 +20891,24 @@
       "schulkern.epochs.v1.SearchOfferingsResponse": {
         "description": "The offerings that match, with the student's plan.",
         "properties": {
+          "canAct": {
+            "description": "The caller may change this plan, as in GetPlanResponse.",
+            "type": "boolean"
+          },
+          "coachUserId": {
+            "description": "The account of the coach, as in GetPlanResponse.",
+            "type": "string"
+          },
+          "enrolledBy": {
+            "description": "Who enrols the student, as in GetPlanResponse.",
+            "enum": [
+              "ENROLLED_BY_UNSPECIFIED",
+              "ENROLLED_BY_STUDENT",
+              "ENROLLED_BY_GUARDIAN",
+              "ENROLLED_BY_COACH"
+            ],
+            "type": "string"
+          },
           "epoch": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Epoch",
             "description": "The epoch that was searched."
@@ -47370,6 +47495,156 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.epochs.v1.EnrolmentRuleService/ListEnrolmentRules": {
+      "post": {
+        "description": "Every level of the school in the order of its grades with who enrols its students. A level the school set nothing for has both. Errors: PERMISSION_DENIED \"permission denied\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EnrolmentRuleService_ListEnrolmentRules",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.ListEnrolmentRulesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.ListEnrolmentRulesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Every level of the school in the order of its grades with who enrols its students.",
+        "tags": [
+          "EnrolmentRuleService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.EnrolmentRuleService/SaveEnrolmentRule": {
+      "post": {
+        "description": "Changes who enrols the students of one level (once per idempotency key): only the fields the request carries. It holds from now on; what is enrolled, asked for or waits stays as it is. A change is one audit row and a live event; nobody is told. Errors: INVALID_ARGUMENT \"idempotency_key\", \"level_id\" (malformed) or \"rule\" (neither field); NOT_FOUND \"level\".\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "EnrolmentRuleService_SaveEnrolmentRule",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "levelId": "\u003cid from a List... answer\u003e",
+                "student": "\u003ctrue or false: ask the person\u003e",
+                "guardians": "\u003ctrue or false: ask the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.SaveEnrolmentRuleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.SaveEnrolmentRuleResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Changes who enrols the students of one level (once per idempotency key): only the fields the request carries.",
+        "tags": [
+          "EnrolmentRuleService"
+        ],
+        "x-schulkern-action": "settings.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "School settings, rooms, subjects",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "idempotency_key",
+          "level_id",
+          "rule",
+          "level"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.epochs.v1.EvaluationService/GetCompletionProgress": {
       "post": {
         "description": "How far the completions of a student's epoch are and whether her guardians were told: for her coach, the coach's deputy during her period and the school admin; while the student is not enrolled (the summer) for those of the epoch's last day. Errors: INVALID_ARGUMENT \"student_id\" or \"epoch_id\" for a malformed ID; NOT_FOUND \"epoch\"; PERMISSION_DENIED \"coachee\" for another teacher.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Confirm an epoch plan, send it back, set the target band\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -52443,7 +52718,7 @@
     },
     "/api/v1/schulkern.epochs.v1.SelfModuleService/ProposeSelfModule": {
       "post": {
-        "description": "Proposes a self module for the epoch (empty epoch_id: the epoch being planned) in state PROPOSED. The coach is told; when the school admin proposes on the student's behalf, the student's circle is told too. INVALID_ARGUMENT \"title\" (empty or more than 120 characters), \"goals\" / \"commitments\" (more than 2000 characters), \"workload\" (a value other than 1, 1.5, 2 or 3 WS), \"window\" (a weekday and position the student's time grid does not have, or a fixed block), \"student_id\" (not a UUID), \"epoch_id\" (not a UUID), \"idempotency_key\"; NOT_FOUND \"epoch\" (no epoch with that ID, or none to plan); PERMISSION_DENIED \"student\" (the caller may not propose for that student); FAILED_PRECONDITION \"plan_confirmed\" when the student or a guardian proposes for a plan the coach confirmed (the school admin on her behalf is not refused), \"epoch_over\" for an epoch that has ended.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Proposes a self module for the epoch (empty epoch_id: the epoch being planned) in state PROPOSED. The coach is told; when the school admin proposes on the student's behalf, the student's circle is told too. A student whom only the coach enrols (EnrolledBy, issue #423) proposes nothing, nor do her guardians: her coach (and her deputy) or the school admin records the self module, and it is APPROVED at once. INVALID_ARGUMENT \"title\" (empty or more than 120 characters), \"goals\" / \"commitments\" (more than 2000 characters), \"workload\" (a value other than 1, 1.5, 2 or 3 WS), \"window\" (a weekday and position the student's time grid does not have, or a fixed block), \"student_id\" (not a UUID), \"epoch_id\" (not a UUID), \"idempotency_key\"; NOT_FOUND \"epoch\" (no epoch with that ID, or none to plan); PERMISSION_DENIED \"student\" (the caller may not propose for that student); FAILED_PRECONDITION \"plan_confirmed\" when the student or a guardian proposes for a plan the coach confirmed (the school admin on her behalf is not refused), \"epoch_over\" for an epoch that has ended.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "SelfModuleService_ProposeSelfModule",
         "parameters": [
           {
@@ -60808,6 +61083,10 @@
     {
       "description": "The RPCs of schulkern.epochs.v1.EnrolmentAdminService.",
       "name": "EnrolmentAdminService"
+    },
+    {
+      "description": "The RPCs of schulkern.epochs.v1.EnrolmentRuleService.",
+      "name": "EnrolmentRuleService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.EvaluationService.",

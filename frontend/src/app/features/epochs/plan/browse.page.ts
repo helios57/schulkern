@@ -1,3 +1,4 @@
+import { WhoEnrols } from './who-enrols';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -49,7 +50,6 @@ import {
   bound,
   confirmedHint,
   epochOver,
-  mayChange,
   planConfirmed,
   rejectedBy,
   undoOf,
@@ -120,7 +120,18 @@ interface Card {
  */
 @Component({
   selector: 'sk-browse-page',
-  imports: [EpochChoice, Chip, EnrolSheet, Icon, PrintButton, RequestSheet, RouterLink, TimetableView, UndoToast],
+  imports: [
+    EpochChoice,
+    Chip,
+    EnrolSheet,
+    Icon,
+    PrintButton,
+    RequestSheet,
+    RouterLink,
+    TimetableView,
+    UndoToast,
+    WhoEnrols,
+  ],
   providers: [TimetableApi],
   templateUrl: './browse.page.html',
   host: { class: 'sk-page' },
@@ -166,10 +177,13 @@ export class BrowsePage {
   protected readonly binding = computed(() => bound(this.answer()?.plan, this.api.behalf()));
   /** The hint shows only to someone who could otherwise change the plan (as on the planner). */
   protected readonly boundHint = computed(() => {
-    const child = this.api.children().find((c) => c.studentId === this.api.child());
-    return this.binding() && mayChange(child) && !epochOver(this.epoch()) ? confirmedHint(this.i18n, child) : '';
+    return this.binding() && this.canAct() && !epochOver(this.epoch()) ? confirmedHint(this.i18n, this.child()) : '';
   });
-  protected readonly canPick = computed(() => takesEnrolments(this.epoch()) && !this.binding());
+  /** The child a guardian looks at. */
+  protected readonly child = computed(() => this.api.children().find((c) => c.studentId === this.api.child()));
+  /** The caller may change the plan (the rule of the student's level, issue #423); until the answer is there nothing says otherwise. */
+  protected readonly canAct = computed(() => this.answer()?.canAct ?? true);
+  protected readonly canPick = computed(() => this.canAct() && takesEnrolments(this.epoch()) && !this.binding());
   /** The epochs of the school year for the epoch choice (slice 2D.21). */
   protected readonly epochs = computed(() => this.answer()?.epochs ?? []);
   /**
@@ -180,6 +194,7 @@ export class BrowsePage {
     const e = this.epoch();
     return (
       !!e &&
+      this.canAct() &&
       !this.binding() &&
       (e.state === EpochState.EPOCH_STATE_RUNNING || (e.state === EpochState.EPOCH_STATE_PLANNED && e.enrolmentClosed))
     );

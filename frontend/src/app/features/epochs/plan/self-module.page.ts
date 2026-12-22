@@ -1,3 +1,6 @@
+import { EnrolledBy } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
+import { Role } from '../../../../gen/schulkern/core/v1/session';
+import { SessionStore } from '../../../core/rpc/session.store';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -9,7 +12,8 @@ import { Chip } from '../../../ui/chip';
 import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { date } from '../teacher/offering-labels';
-import { PlanModel, bound, confirmedHint, epochOver, mayChange, planConfirmed, tenths } from './plan';
+import { PlanModel, bound, confirmedHint, epochOver, planConfirmed, tenths } from './plan';
+import { WhoEnrols } from './who-enrols';
 import { PlanApi } from './plan.api';
 import { TimeLogCard } from './time-log';
 import { NO_WINDOW, SELF_WORKLOADS, WindowChoice, selfWindows, windowKey, windowOf } from './self-module';
@@ -28,7 +32,7 @@ const stateOf = (s: SelfModule | undefined) => (s ? `${s.id}/${s.state}` : '');
  */
 @Component({
   selector: 'sk-self-module-page',
-  imports: [Chip, Field, Icon, Input, RouterLink, TimeLogCard],
+  imports: [Chip, Field, Icon, Input, RouterLink, TimeLogCard, WhoEnrols],
   templateUrl: './self-module.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,12 +43,21 @@ export class SelfModulePage {
   private readonly plan = inject(PlanApi);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly session = inject(SessionStore);
 
   /** The self module in the address; empty for a new proposal. */
   protected readonly id = toSignal(this.route.paramMap.pipe(map((p) => p.get('id') ?? '')), { initialValue: '' });
   protected readonly data = signal<GetSelfModuleResponse | undefined>(undefined);
   protected readonly model = signal<PlanModel | undefined>(undefined);
   protected readonly coach = signal('');
+  /** The caller may change the plan, who enrols the student, and her coach (issue #423). */
+  protected readonly canAct = signal(true);
+  protected readonly enrolledBy = signal(EnrolledBy.ENROLLED_BY_UNSPECIFIED);
+  protected readonly coachId = signal('');
+  /** The coach records it for a student whom only she enrols: it counts at once. */
+  protected readonly records = computed(() => this.plan.behalf() !== '');
+  protected readonly behalfParams = computed(() => (this.records() ? { student: this.plan.behalf() } : null));
+  protected readonly child = computed(() => this.plan.children().find((c) => c.studentId === this.plan.child()));
   protected readonly failed = signal(false);
   protected readonly error = signal(false);
   protected readonly busy = signal(false);
@@ -77,7 +90,7 @@ export class SelfModulePage {
   protected readonly editing = computed(
     () =>
       !this.binding() &&
-      (this.isNew() ||
+      ((this.isNew() && this.canAct()) ||
         // Only once the form is filled: what is typed before would be replaced.
         (this.revising() && this.filledFrom() === stateOf(this.sm()))),
   );
@@ -85,10 +98,9 @@ export class SelfModulePage {
   protected readonly binding = computed(() => bound(this.model()?.plan, this.plan.behalf()));
   /** The way forward on a confirmed plan: ask the coach. */
   protected readonly boundHint = computed(() => {
-    const child = this.plan.children().find((c) => c.studentId === this.plan.child());
-    if (!this.binding() || !mayChange(child) || epochOver(this.epoch())) return '';
+    if (!this.binding() || !this.canAct() || epochOver(this.epoch())) return '';
     if (!this.isNew() && !this.revising()) return '';
-    return confirmedHint(this.i18n, child);
+    return confirmedHint(this.i18n, this.child());
   });
   /** The proposal is for a child: the texts say *das Selbstmodul* instead of *dein Selbstmodul*. */
   protected readonly forChild = computed(() => !!this.plan.child());
@@ -96,7 +108,7 @@ export class SelfModulePage {
   protected readonly over = computed(() => this.i18n.t('plan.self.over', { n: this.epoch()?.number ?? '' }));
   protected readonly heading = computed(() =>
     this.isNew()
-      ? this.i18n.t('plan.self.title.new')
+      ? this.i18n.t(this.records() ? 'plan.self.record' : 'plan.self.title.new')
       : (this.sm()?.fields?.title ?? this.i18n.t('plan.self.title.new')),
   );
   protected readonly coachName = computed(() => this.data()?.coachName || this.coach());
@@ -201,7 +213,8 @@ export class SelfModulePage {
 
   constructor() {
     const student = this.route.snapshot.queryParamMap.get('student') ?? '';
-    if (student) this.plan.child.set(student);
+    if (student && this.session.view() === Role.ROLE_GUARDIAN) this.plan.child.set(student);
+    else if (student) this.plan.actFor(student);
     effect(() => {
       this.id();
       this.api.changes();
@@ -218,7 +231,7 @@ export class SelfModulePage {
     const id = this.id();
     try {
       await this.plan.ensureChildren();
-      let epochId = '';
+      let epochId = this.isNew() ? (this.route.snapshot.queryParamMap.get('epoch') ?? '') : '';
       if (id) {
         const answer = await this.api.get(id);
         this.data.set(answer);
@@ -230,6 +243,9 @@ export class SelfModulePage {
       const grid = await this.plan.grid(epochId);
       const answer = await this.plan.plan(grid.epoch?.id ?? '');
       this.coach.set(answer.coachName);
+      this.canAct.set(answer.canAct);
+      this.enrolledBy.set(answer.enrolledBy);
+      this.coachId.set(answer.coachUserId);
       if (answer.plan) this.model.set(new PlanModel(grid, answer.plan));
       this.fill();
       this.failed.set(false);
@@ -283,7 +299,11 @@ export class SelfModulePage {
       this.error.set(false);
       this.sent.set(true);
       if (done && this.isNew())
-        await this.router.navigate(['/plan/self-module', done.id], { replaceUrl: true, state: { sent: true } });
+        await this.router.navigate(['/plan/self-module', done.id], {
+          replaceUrl: true,
+          queryParams: this.behalfParams(),
+          state: { sent: true },
+        });
       else await this.load();
     } catch (e) {
       // The coach confirmed the plan meanwhile: the reload shows the hint instead of the form.

@@ -712,6 +712,13 @@ func CoachRenderers() map[string]notify.Renderer {
 			if v.Student.Sight.Own || v.Student.Sight.Guardian {
 				name = v.Student.FirstName
 			}
+			if key == i18n.NoticePlanConfirmed {
+				// The plan it is about: the epoch, and for a guardian the child.
+				t.Link = "/?epoch=" + v.Params.Before
+				if !v.Student.Sight.Own {
+					t.Link += "&student=" + v.Student.ID
+				}
+			}
 			k := key
 			if k == i18n.NoticePlanConfirmed && v.Params.Message != "" {
 				k = i18n.NoticePlanConfirmedNote

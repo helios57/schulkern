@@ -1,3 +1,5 @@
+import { EnrolledBy } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
+import { WhoEnrols } from './who-enrols';
 import { CoachingAppointmentsApi } from '../coaching/coaching.api';
 import { CoachingCard } from '../coaching/coaching-card';
 import { coachingFeed, overlappedOfferings, placedIn } from '../coaching/coaching';
@@ -101,6 +103,7 @@ interface Option {
     NoFixedBlock,
     RouterLink,
     UndoToast,
+    WhoEnrols,
   ],
   templateUrl: './planner.page.html',
   host: { class: 'sk-page' },
@@ -151,6 +154,14 @@ export class PlannerPage {
 
   /** The caller may change this plan: the student herself, or a guardian of a child without a login (slice 2B.7). */
   protected readonly canAct = signal(true);
+  /** Who enrols the student besides the staff, by the rule of her level (issue #423), and the account of her coach. */
+  protected readonly enrolledBy = signal(EnrolledBy.ENROLLED_BY_UNSPECIFIED);
+  protected readonly coachId = signal('');
+  /** Only the coach enrols her: the family hears of the plan when it is confirmed, not of each entry. */
+  protected readonly quiet = computed(
+    () =>
+      this.enrolledBy() === EnrolledBy.ENROLLED_BY_COACH && this.model()?.plan.state !== PlanState.PLAN_STATE_CONFIRMED,
+  );
   /** The name of the coach, who confirms the plan. */
   protected readonly coach = signal('');
   /** The name of the student whose plan staff change (empty for her own plan or a guardian's child). */
@@ -386,6 +397,8 @@ export class PlannerPage {
       const answer = await this.api.plan(grid.epoch?.id ?? '');
       if (mine !== this.loads) return;
       this.canAct.set(answer.canAct);
+      this.enrolledBy.set(answer.enrolledBy);
+      this.coachId.set(answer.coachUserId);
       this.coach.set(answer.coachName);
       this.behalfName.set(answer.onBehalf ? answer.studentName : '');
       this.decides.set(answer.decides);
@@ -642,9 +655,17 @@ export class PlannerPage {
     ].join(' · ');
   }
 
-  /** The caller may propose a self module: the student, or a guardian for a child without a login. */
-  protected readonly canPropose = computed(() => this.canAct() && !this.behalfName() && !this.binding());
-  protected readonly proposeParams = computed(() => (this.api.child() ? { student: this.api.child() } : null));
+  /** Whoever of the family enrols proposes a self module; where only the coach enrols, she records it. */
+  protected readonly canPropose = computed(
+    () =>
+      this.canAct() &&
+      !this.binding() &&
+      (!this.behalfName() || (this.decides() && this.enrolledBy() === EnrolledBy.ENROLLED_BY_COACH)),
+  );
+  protected readonly proposeParams = computed(() => {
+    const student = this.api.behalf() || this.api.child();
+    return student ? { student, epoch: this.api.behalf() ? (this.epoch()?.id ?? '') : null } : null;
+  });
 
   /** *Frei lassen*: removes every choice of the cell, but never one epoch of a whole-year series. */
   protected async free(cell: Cell): Promise<void> {

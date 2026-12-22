@@ -68,7 +68,7 @@ func RegisterTopic() {
 }
 
 // OpenJob is the handler of catalog.JobEnrolmentOpen: when the enrolment window of an epoch has
-// opened it tells the students with a login and the guardians of every student, once (the job is
+// opened it tells the students with a login and the guardians of every student, or her coach where only the coach enrols her, once (the job is
 // queued once per epoch and opening instant). A job for a window that was moved or has closed since
 // does nothing.
 func (s *Service) OpenJob(ctx context.Context, job jobs.Job) error {
@@ -98,11 +98,15 @@ func (s *Service) OpenJob(ctx context.Context, job jobs.Job) error {
 		today := now.In(clock.Zurich).Format(time.DateOnly)
 		rows, err := tx.Query(ctx, `
 			SELECT s.user_id::text FROM students s JOIN student_enrollments en ON en.student_id = s.student_id
-			WHERE s.user_id IS NOT NULL AND en.active_period @> $1::date
+			WHERE s.user_id IS NOT NULL AND en.active_period @> $1::date AND student_enrolled_by(s.student_id, $1::date) <> 'COACH'
 			UNION
 			SELECT g.user_id::text FROM guardians g
 			JOIN student_guardians sg ON sg.guardian_id = g.guardian_id AND sg.valid_period @> $1::date
 			JOIN student_enrollments en ON en.student_id = sg.student_id AND en.active_period @> $1::date
+			WHERE student_enrolled_by(sg.student_id, $1::date) <> 'COACH'
+			UNION
+			SELECT x.coach::text FROM (SELECT `+catalog.CoachSQL("en.student_id", "$1::date")+` AS coach FROM student_enrollments en
+			    WHERE en.active_period @> $1::date AND student_enrolled_by(en.student_id, $1::date) = 'COACH') x WHERE x.coach IS NOT NULL
 			ORDER BY 1`, today)
 		if err != nil {
 			return err
@@ -163,6 +167,7 @@ func DrawRenderers() map[string]notify.Renderer {
 		outcomeTrialRemoved:         {i18n.NoticeTrialRemovedOwn, i18n.NoticeTrialRemoved},
 		outcomeTrialBack:            {i18n.NoticeTrialBackOwn, i18n.NoticeTrialBack},
 		outcomeBehalfClash:          {i18n.NoticeStaffBehalfClashOwn, i18n.NoticeStaffBehalfClash},
+		outcomeBehalfSwapped:        {i18n.NoticeStaffSwappedOwn, i18n.NoticeStaffSwapped},
 	}
 	return map[string]notify.Renderer{
 		KindStaffEnrolment: {AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {

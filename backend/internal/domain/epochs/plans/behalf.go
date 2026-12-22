@@ -3,6 +3,7 @@ package plans
 import (
 	"context"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -31,6 +32,9 @@ const (
 	outcomeBehalfRequested = "behalf_requested"
 	outcomeBehalfRemoved   = "behalf_removed"
 	outcomeBehalfSubmitted = "behalf_submitted"
+	// outcomeBehalfSwapped tells the family of a student whom only the coach enrols of one change of the confirmed plan: Params.Subject are
+	// the modules that went, Params.After the one that came.
+	outcomeBehalfSwapped = "behalf_swapped"
 )
 
 // deciderOf tells whether the caller may decide about an enrolment of the student in the offering: the school
@@ -83,28 +87,68 @@ func (s *Service) onBehalf(ctx context.Context, tx pgx.Tx, p session.Principal, 
 	if e.pending {
 		outcome = outcomeBehalfPending
 	}
-	if err := s.tellBehalf(ctx, tx, p, now, student, offering, title, outcome); err != nil {
-		return err
-	}
-	for _, id := range replaced {
-		if err := s.onBehalfRemoved(ctx, tx, p, now, student, id); err != nil {
+	// The family of a student whom only the coach enrols hears of a swap in the confirmed plan once, old → new.
+	var swapped []string
+	if len(replaced) > 0 {
+		if swapped, err = s.hearsSwap(ctx, tx, now, student, offering); err != nil {
 			return err
 		}
 	}
-	return nil
+	if err := s.tellBehalf(ctx, tx, p, now, student, offering, title, outcome, swapped...); err != nil {
+		return err
+	}
+	var gone []string
+	for _, id := range replaced {
+		old, err := s.removedOnBehalf(ctx, tx, p, now, student, id, swapped)
+		if err != nil {
+			return err
+		}
+		gone = append(gone, old)
+	}
+	if len(swapped) == 0 {
+		return nil
+	}
+	params := notify.Params{Before: outcomeBehalfSwapped, After: title, Subject: strings.Join(gone, ", ")}
+	if err := tx.QueryRow(ctx, `SELECT first_name || ' ' || last_name FROM users WHERE user_id = $1::uuid`, p.UserID).Scan(&params.Message); err != nil {
+		return err
+	}
+	b := notify.NewBatch(p.UserID, now)
+	if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindStaffEnrolment, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: offering, Params: params}, swapped...); err != nil {
+		return err
+	}
+	return b.Close(ctx, tx)
+}
+
+// hearsSwap is the family of a student whom only the coach enrols, when the plan of the offering's epoch is confirmed; nobody else.
+func (s *Service) hearsSwap(ctx context.Context, tx pgx.Tx, now time.Time, student, offering string) ([]string, error) {
+	coach, err := onlyCoach(ctx, tx, now, student)
+	if err != nil || !coach {
+		return nil, err
+	}
+	confirmed, err := confirmedFor(ctx, tx, student, offering)
+	if err != nil || !confirmed {
+		return nil, err
+	}
+	return s.family(ctx, tx, now, student)
 }
 
 // onBehalfRemoved writes the audit row and the notices of an enrolment staff removed for a student; also are further people to tell.
 func (s *Service) onBehalfRemoved(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering string, also ...string) error {
+	_, err := s.removedOnBehalf(ctx, tx, p, now, student, offering, nil, also...)
+	return err
+}
+
+// removedOnBehalf is onBehalfRemoved without a notice to `skip`; it returns the title of what went.
+func (s *Service) removedOnBehalf(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering string, skip []string, also ...string) (string, error) {
 	title, err := titleOf(ctx, tx, offering)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.RemovedOnBehalf,
 		SubjectKind: audit.KindStudent, SubjectID: student, RelatedID: offering, Field: "offering", Before: title}); err != nil {
-		return err
+		return "", err
 	}
-	return s.tellCircle(ctx, tx, p, now, student, offering, KindStaffEnrolment, notify.Params{Before: outcomeBehalfRemoved, After: title}, nil, also...)
+	return title, s.tellCircle(ctx, tx, p, now, student, offering, KindStaffEnrolment, notify.Params{Before: outcomeBehalfRemoved, After: title}, skip, also...)
 }
 
 // onBehalfSubmitted writes the audit row and the notices of a plan staff submitted for a student (the epoch's
@@ -119,9 +163,9 @@ func (s *Service) onBehalfSubmitted(ctx context.Context, tx pgx.Tx, p session.Pr
 
 // tellBehalf writes the notice to the student's circle (herself, her guardians with custody or academic
 // view and not information only, her coach) and the offering's teachers (none for a plan), never to the
-// actor, and sends the live event of the plan to them and the office.
-func (s *Service) tellBehalf(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering, title, outcome string) error {
-	return s.tellCircle(ctx, tx, p, now, student, offering, KindStaffEnrolment, notify.Params{Before: outcome, After: title}, nil)
+// actor and never to `skip`, and sends the live event of the plan to them and the office.
+func (s *Service) tellBehalf(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, student, offering, title, outcome string, skip ...string) error {
+	return s.tellCircle(ctx, tx, p, now, student, offering, KindStaffEnrolment, notify.Params{Before: outcome, After: title}, skip)
 }
 
 // tellCircle writes a notice of the kind to the student's circle and the offering's teachers, never to the actor and never to
@@ -155,9 +199,13 @@ func (s *Service) tellCircle(ctx context.Context, tx pgx.Tx, p session.Principal
 			everyone = append(everyone, deputy)
 		}
 	}
+	quiet, err := s.quietFamily(ctx, tx, now, student, offering)
+	if err != nil {
+		return err
+	}
 	b := notify.NewBatch(p.UserID, now)
 	if _, err := b.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: offering, Params: params},
-		slices.DeleteFunc(slices.Clone(everyone), func(u string) bool { return slices.Contains(skip, u) })...); err != nil {
+		without(everyone, append(quiet, skip...))...); err != nil {
 		return err
 	}
 	if err := b.Close(ctx, tx); err != nil {

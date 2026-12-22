@@ -1,0 +1,40 @@
+<section class="sk-card sk-vstack" aria-labelledby="er-t" data-e2e="enrolRules">
+  <div>
+    <h2 class="sk-h3 sk-m0" id="er-t">{{ i18n.t('epochs.enrolBy.title') }}</h2>
+    <div class="sk-help">{{ i18n.t('epochs.enrolBy.help') }}</div>
+  </div>
+  @for (r of rules(); track r.levelId) {
+    <fieldset class="sk-er-level" data-e2e="enrolRules.level" [attr.data-level]="r.name">
+      <legend class="sk-label" data-e2e="enrolRules.name">{{ r.name }}</legend>
+      <select
+        class="sk-input"
+        [attr.aria-label]="i18n.t('epochs.enrolBy.who', { level: r.name })"
+        [disabled]="saving()"
+        (change)="save($event, r.levelId, { student: value($event) === 'student' })"
+        data-e2e="enrolRules.who"
+      >
+        <option value="student" [selected]="r.student">{{ i18n.t('epochs.enrolBy.student') }}</option>
+        <option value="coach" [selected]="!r.student">{{ i18n.t('epochs.enrolBy.coach') }}</option>
+      </select>
+      <label class="sk-check"
+        ><input
+          type="checkbox"
+          [checked]="r.guardians"
+          [disabled]="saving()"
+          (change)="save($event, r.levelId, { guardians: !r.guardians })"
+          data-e2e="enrolRules.guardians"
+        />{{ i18n.t('epochs.enrolBy.guardians') }}</label
+      >
+    </fieldset>
+  }
+  <div class="sk-xs sk-muted" role="status" data-e2e="enrolRules.status">
+    @if (saved()) {
+      {{ i18n.t('epochs.timetable.setting.saved') }}
+    }
+  </div>
+  @if (failed()) {
+    <div class="sk-error" role="alert" data-e2e="enrolRules.failed">
+      {{ i18n.t('epochs.timetable.setting.failed') }}
+    </div>
+  }
+</section>

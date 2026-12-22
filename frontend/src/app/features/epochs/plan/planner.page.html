@@ -144,18 +144,16 @@
   @if (behalfName()) {
     <div class="sk-notice-line" role="status" data-e2e="plan.behalf">
       <sk-icon name="people" /><span>{{
-        i18n.t('plan.behalf.banner', { name: behalfName(), actor: session.name(), first: behalfFirst() })
+        i18n.t(quiet() ? 'plan.behalf.banner.quiet' : 'plan.behalf.banner', {
+          name: behalfName(),
+          actor: session.name(),
+          first: behalfFirst(),
+        })
       }}</span>
     </div>
   }
   @if (readOnly()) {
-    <div class="sk-notice-line" role="status" data-e2e="plan.readonly">
-      <sk-icon name="info" /><span>{{
-        i18n.t(selected()?.infoOnly ? 'plan.readonly.info' : 'plan.readonly.login', {
-          name: selected()?.firstName ?? '',
-        })
-      }}</span>
-    </div>
+    <sk-who-enrols [by]="enrolledBy()" [coach]="coachId()" [child]="selected()" [behalf]="behalfName()" />
   }
   <sk-half-days-hint
     [outside]="m.plan.outsideHalfDays"
@@ -187,7 +185,7 @@
   @if (canPropose()) {
     <div class="sk-actions" data-e2e="plan.self.actions">
       <a routerLink="/plan/self-module" [queryParams]="proposeParams()" class="sk-btn" data-e2e="plan.self.propose">{{
-        i18n.t('plan.self.propose')
+        i18n.t(behalfName() ? 'plan.self.record' : 'plan.self.propose')
       }}</a>
     </div>
   }

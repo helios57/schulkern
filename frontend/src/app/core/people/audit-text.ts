@@ -741,6 +741,21 @@ export class AuditText {
     // Wish 356: whether students and guardians see the timetable of all offerings.
     if (entry.field === 'epoch_timetable_families')
       return this.i18n.t(entry.after === 'true' ? 'people.audit.timetable.on' : 'people.audit.timetable.off');
+    // Issue #423: who enrols the students of a level, as "<level>: true" or "<level>: false".
+    if (entry.field === 'epoch_enrol_student' || entry.field === 'epoch_enrol_guardians') {
+      const [, level, on] = /^(.*): (true|false)$/.exec(entry.after) ?? [];
+      const herself = entry.field === 'epoch_enrol_student';
+      return this.i18n.t(
+        herself
+          ? on === 'true'
+            ? 'people.audit.enrol.student.on'
+            : 'people.audit.enrol.student.off'
+          : on === 'true'
+            ? 'people.audit.enrol.guardians.on'
+            : 'people.audit.enrol.guardians.off',
+        { level: level ?? '' },
+      );
+    }
     // Slice 6B.2: a part of a template of the year report ("year_report:<part>:<level · site>"), the school's own words before and after.
     const report = /^year_report:([a-z_]+):(.*)$/.exec(entry.field);
     if (report) {

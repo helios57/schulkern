@@ -492,3 +492,13 @@
   padding: 0;
   list-style: none;
 }
+
+/* *Wer schreibt ein* (issue 423, board Epochs): one level with its choice and the tick for the parents. */
+.sk-er-level {
+  display: grid;
+  gap: var(--sk-space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

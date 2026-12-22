@@ -73,6 +73,9 @@
       </div>
     </section>
 
+    @if (!canAct() && !api.behalf() && answer(); as a) {
+      <sk-who-enrols [by]="a.enrolledBy" [coach]="a.coachUserId" [child]="child()" />
+    }
     @if (boundHint()) {
       <div class="sk-notice-line" role="status" data-e2e="browse.confirmed.hint">
         <sk-icon name="lock" /><span>{{ boundHint() }}</span>

@@ -188,3 +188,53 @@ func TestRemovalRequested_seriesEndsTheReportedEpochAsRemoved(t *testing.T) {
 		t.Errorf("the reported epoch and the later one: %v", got)
 	}
 }
+
+// UJ-16.E61: after the last day of the school year the plans of the year are read-only, but what a sheet reports in the summer the coach of
+// the year still takes out; the module without a completion stays on its teacher's list.
+func TestRemovalRequested_inTheSummer(t *testing.T) {
+	t.Parallel()
+	w := decideSite(t, 0)
+	student := w.as(w.studentUser)
+	held, err := w.enrol(student, w.offering, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	history := w.offer("Geschichte: Entdeckungen", 0, 0, 0, 0, true)
+	if _, err := w.enrol(student, history, ""); err != nil {
+		t.Fatal(err)
+	}
+	w.ask(held.Enrolment.Id, w.teacher, "Er war nie da.")
+	w.clock.Set(w.last().Add(3 * 24 * time.Hour))
+	if got := w.todo(w.coach); len(got) != 1 || got[0].EnrolmentId != held.Enrolment.Id {
+		t.Fatalf("the coach's list in the summer: %v", got)
+	}
+	open, err := plans.NewTeacherService(w.svc).GetTeacherWeek(w.as(w.id(`SELECT user_id::text FROM module_offering_teachers WHERE offering_id = $1::uuid`, history)), &epochsv1.GetTeacherWeekRequest{})
+	if err != nil || len(open.CompletionsToRecord) != 1 || open.CompletionsToRecord[0].OfferingId != history {
+		t.Errorf("the teacher's open completions in the summer: %v %v", open.GetCompletionsToRecord(), err)
+	}
+	take := func(who string) error {
+		return second(w.svc.Withdraw(w.as(who), &epochsv1.WithdrawRequest{IdempotencyKey: key(), StudentId: w.student, EnrolmentId: held.Enrolment.Id}))
+	}
+	if err := take(w.outsider); err == nil {
+		t.Error("a teacher who is not her coach took it out")
+	}
+	if err := take(w.coach); err != nil {
+		t.Fatalf("the coach in the summer: %v", err)
+	}
+	if n := w.count(`SELECT count(*)::integer FROM enrolments WHERE enrolment_id = $1::uuid AND status = 'CANCELLED' AND cancel_reason = 'REMOVED'`, held.Enrolment.Id); n != 1 {
+		t.Error("the enrolment is not removed")
+	}
+	if got := w.todo(w.coach); len(got) != 0 {
+		t.Errorf("still on the list: %v", got)
+	}
+}
+
+// last is the last day of the school year.
+func (w *decideWorld) last() time.Time {
+	w.t.Helper()
+	var day time.Time
+	if err := w.pool.QueryRow(context.Background(), `SELECT upper(period) - 1 FROM academic_years ORDER BY upper(period) DESC LIMIT 1`).Scan(&day); err != nil {
+		w.t.Fatal(err)
+	}
+	return day
+}

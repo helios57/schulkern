@@ -156,7 +156,7 @@ func TestSendPlanReminder(t *testing.T) {
 	if got := renderers[plans.KindPlanReminder].Render(i18n.DeCH, notify.View{}); got.What != "" || got.Topic == "" {
 		t.Errorf("no student: %+v", got)
 	}
-	if got := renderers[plans.KindPlansWaiting].Render(i18n.DeCH, notify.View{Params: notify.Params{Before: "2", After: "1"}}); got.Link != "/coachees" || got.What != "Pläne für Epoche 2 warten auf deine Bestätigung: 1." {
+	if got := renderers[plans.KindPlansWaiting].Render(i18n.DeCH, notify.View{Params: notify.Params{Before: "2", After: "1"}}); got.Link != "/coachees" || got.What != "Pläne für Epoche 2 warten auf dich, zum Einschreiben oder Bestätigen: 1." {
 		t.Errorf("coach: %+v", got)
 	}
 }

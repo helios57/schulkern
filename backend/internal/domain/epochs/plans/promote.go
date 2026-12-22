@@ -107,8 +107,12 @@ func (s *Service) promoteBy(ctx context.Context, tx pgx.Tx, now time.Time, actor
 		if err != nil {
 			return err
 		}
+		to, err := s.hearing(ctx, tx, now, student, offeringID, append(circle, teachers...))
+		if err != nil {
+			return err
+		}
 		if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindPromoted, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: offeringID,
-			Params: notify.Params{After: title}}, append(circle, teachers...)...); err != nil {
+			Params: notify.Params{After: title}}, to...); err != nil {
 			return err
 		}
 		if err := b.Close(ctx, tx); err != nil {

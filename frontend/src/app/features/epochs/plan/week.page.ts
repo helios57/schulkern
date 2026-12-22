@@ -108,6 +108,8 @@ export class MyWeekPage {
   protected readonly epochs = signal<readonly Epoch[]>([]);
   protected readonly failed = signal(false);
   protected readonly coach = signal('');
+  /** The number of the epoch in the address, 0 for none. */
+  private readonly wanted: number;
   /** The epoch on the screen: the one the person picked, else the running one. */
   private readonly picked = signal('');
   private readonly decimal = computed(() => (this.i18n.locale() === 'en' ? '.' : ','));
@@ -135,8 +137,8 @@ export class MyWeekPage {
       (!!this.child()?.custody || this.session.view() === Role.ROLE_STUDENT_OS) &&
       this.session.features().includes('health'),
   );
-  /** The planner changes a child's plan only for a guardian with full rights and a child without a login. */
-  protected readonly canPlan = computed(() => this.full() && !this.child()?.hasLogin);
+  /** The caller may change the plan (the rule of the student's level, issue #423): only then the page leads on to the planner. */
+  protected readonly canPlan = signal(false);
   protected readonly title = computed(() =>
     this.child()
       ? this.i18n.t('plan.week.title.child', { first: this.child()!.firstName })
@@ -251,8 +253,10 @@ export class MyWeekPage {
 
   constructor() {
     // A link to the week of a child (*Zur Woche von Leo*) opens with that child.
-    const student = inject(ActivatedRoute).snapshot.queryParamMap.get('student') ?? '';
+    const query = inject(ActivatedRoute).snapshot.queryParamMap;
+    const student = query.get('student') ?? '';
     if (student) this.api.child.set(student);
+    this.wanted = Number(query.get('epoch') ?? 0);
     effect(() => {
       this.api.changes();
       // An appointment may need, or leave, an extra window of the week.
@@ -281,11 +285,13 @@ export class MyWeekPage {
       this.epochs.set(grid.epochs);
       // The first look opens on the running epoch.
       if (!this.picked() && !this.model()) {
-        const start = defaultEpoch(grid.epochs);
+        // A notice about the plan of an epoch opens it.
+        const start = openEpochs(grid.epochs).find((e) => e.number === this.wanted) ?? defaultEpoch(grid.epochs);
         if (start && start.id !== grid.epoch?.id) grid = await this.api.grid(start.id);
       }
       const answer = await this.api.plan(grid.epoch?.id ?? '');
       this.coach.set(answer.coachName);
+      this.canPlan.set(answer.canAct);
       if (answer.plan) this.model.set(new PlanModel(grid, answer.plan));
       this.failed.set(false);
     } catch (e) {

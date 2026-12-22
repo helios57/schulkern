@@ -503,7 +503,10 @@ func (a *AdminService) tellRun(ctx context.Context, tx pgx.Tx, p session.Princip
 			prm.Before, prm.Subject = outcomeBehalfClash, pu.res.Overlap.Title
 		}
 		// A teacher of the offering has the one notice of the run, whatever else she is to the student.
-		family := slices.DeleteFunc(slices.Clone(circle), func(u string) bool { return slices.Contains(teachers, u) })
+		family, err := a.s.hearing(ctx, tx, now, pu.res.StudentId, l.id, without(circle, teachers))
+		if err != nil {
+			return err
+		}
 		if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindStaffEnrolment, SubjectKind: notify.SubjectStudent, SubjectID: pu.res.StudentId, RelatedID: l.id, Params: prm}, family...); err != nil {
 			return err
 		}

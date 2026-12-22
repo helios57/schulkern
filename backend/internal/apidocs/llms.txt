@@ -344,6 +344,11 @@
 - /api/v1/schulkern.epochs.v1.EnrolmentAdminService/MoveEnrolment  [roles SCHOOL_ADMIN]: Moves a confirmed student into another group of the module or another offering in the same window: the enrolment is CANCELLED (MOVED), she is CONFIRMED in the target (entered by the caller), a freed place goes to the ...
 - /api/v1/schulkern.epochs.v1.EnrolmentAdminService/SendPlanReminder  [roles SCHOOL_ADMIN]: The admin's reminder: every student enrolled today whose plan for the epoch is missing or a draft gets one neutral notice and email, her own account and her guardians with custody or academic view (never an info-only ...
 
+### EnrolmentRuleService
+
+- /api/v1/schulkern.epochs.v1.EnrolmentRuleService/ListEnrolmentRules  [read only; roles SCHOOL_ADMIN]: Every level of the school in the order of its grades with who enrols its students.
+- /api/v1/schulkern.epochs.v1.EnrolmentRuleService/SaveEnrolmentRule  [roles SCHOOL_ADMIN]: Changes who enrols the students of one level (once per idempotency key): only the fields the request carries.
+
 ### EvaluationService
 
 - /api/v1/schulkern.epochs.v1.EvaluationService/GetCompletionProgress  [read only; roles TEACHER,SCHOOL_ADMIN]: How far the completions of a student's epoch are and whether her guardians were told: for her coach, the coach's deputy during her period and the school admin; while the student is not enrolled (the summer) for those ...

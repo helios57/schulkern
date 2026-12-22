@@ -97,8 +97,8 @@ test.describe('UJ-02 who has no confirmed plan at window close', () => {
     // The submitted plans: Lukas is told once that plans wait; Nora, Jonas and the others get no reminder.
     await w.lukas.goto('/notifications');
     await expect(
-      w.lukas.getByTestId('notifications.entry.what').filter({ hasText: 'warten auf deine Bestätigung' }),
-    ).toHaveText(['Pläne für Epoche 2 warten auf deine Bestätigung: 2.']);
+      w.lukas.getByTestId('notifications.entry.what').filter({ hasText: 'warten auf dich, zum Einschreiben' }),
+    ).toHaveText(['Pläne für Epoche 2 warten auf dich, zum Einschreiben oder Bestätigen: 2.']);
     expect(await reminders(mail, seed.people.lukas.email)).toHaveLength(1);
     for (const email of [NORA.email, JONAS.email]) expect(await reminders(mail, email)).toHaveLength(0);
 

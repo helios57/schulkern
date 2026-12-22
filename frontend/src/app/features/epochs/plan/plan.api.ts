@@ -35,6 +35,8 @@ const OFFERING_EVENT = 'schulkern.epochs.v1.OfferingChanged';
 const TYPES_EVENT = 'schulkern.epochs.v1.OfferingTypesChanged';
 /** The live event of a plan the coach confirmed, returned or gave a new band (scope: the student's circle; slice 2C.1). */
 const PLAN_EVENT = 'schulkern.epochs.v1.PlanChanged';
+/** The live event of who enrols the students of a level (EnrolmentRuleService, issue #423). */
+const RULES_EVENT = 'schulkern.epochs.v1.EnrolmentRulesChanged';
 /** The live event of a change of the date of the year planning (scope school; slice 2D.21): the epoch choice and the plan change. */
 const YEAR_EVENT = 'schulkern.epochs.v1.YearPlanningChanged';
 
@@ -75,6 +77,7 @@ export class PlanApi {
     const halfDays = events?.of(HALF_DAYS_EVENT).subscribe(bump);
     const year = events?.of(YEAR_EVENT).subscribe(bump);
     const settings = events?.of(SETTINGS_CHANGED).subscribe(bump);
+    const rules = events?.of(RULES_EVENT).subscribe(bump);
     const snapshots = events?.snapshots.subscribe(bump);
     // A guardian's rights or links changed (UJ-17.S54): the children are read again and the pages load again.
     const kids = events?.of(CHILDREN_EVENT).subscribe(() => {
@@ -89,6 +92,7 @@ export class PlanApi {
       halfDays?.unsubscribe();
       year?.unsubscribe();
       settings?.unsubscribe();
+      rules?.unsubscribe();
       snapshots?.unsubscribe();
     });
   }

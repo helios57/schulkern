@@ -331,11 +331,6 @@ export function bound(plan: Plan | undefined, behalf: string): boolean {
   return plan?.state === PlanState.PLAN_STATE_CONFIRMED && !behalf;
 }
 
-/** A guardian changes the plan of a child without a login only with more than information rights; the student always does. */
-export function mayChange(child: { infoOnly: boolean; hasLogin: boolean } | undefined): boolean {
-  return !child || (!child.infoOnly && !child.hasLogin);
-}
-
 /** The epoch takes enrolments now: its window is open, or the date of the year planning opened it before (slice 2D.21). */
 export function takesEnrolments(epoch: Pick<Epoch, 'state' | 'yearPlanningOpen'> | undefined): boolean {
   return epoch?.state === EpochState.EPOCH_STATE_ENROLMENT_OPEN || !!epoch?.yearPlanningOpen;

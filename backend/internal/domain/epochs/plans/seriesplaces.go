@@ -227,9 +227,13 @@ func (s *Service) promoteStudent(ctx context.Context, tx pgx.Tx, now time.Time, 
 	if err != nil {
 		return err
 	}
+	to, err := s.hearing(ctx, tx, now, student, ids[0], append(circle, teachers...))
+	if err != nil {
+		return err
+	}
 	b := notify.NewBatch(actor, now)
 	if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindPromoted, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: ids[0],
-		Params: notify.Params{After: title}}, append(circle, teachers...)...); err != nil {
+		Params: notify.Params{After: title}}, to...); err != nil {
 		return err
 	}
 	return b.Close(ctx, tx)
@@ -356,11 +360,11 @@ func (s *Service) drawOneSeries(ctx context.Context, tx pgx.Tx, now time.Time, e
 				return err
 			}
 		case outcome == outcomeConfirmed:
-			if err := s.tellFamily(ctx, tx, b, now, st, outcome, title, ""); err != nil {
+			if err := s.tellFamily(ctx, tx, b, now, st, first.id, outcome, title, ""); err != nil {
 				return err
 			}
 		default:
-			if err := s.tellFamily(ctx, tx, b, now, st, outcome, title, ""); err != nil {
+			if err := s.tellFamily(ctx, tx, b, now, st, first.id, outcome, title, ""); err != nil {
 				return err
 			}
 			coach, err := coachOf(ctx, tx, st, now)
@@ -471,8 +475,12 @@ func (s *Service) JoinSeries(ctx context.Context, tx pgx.Tx, now time.Time, p se
 		if err != nil {
 			return err
 		}
+		to, err := s.hearing(ctx, tx, now, student, offeringID, circle)
+		if err != nil {
+			return err
+		}
 		if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindSeriesAdded, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: offeringID,
-			Params: notify.Params{Before: off.ModuleTitle, After: fmt.Sprint(number), Subject: when}}, circle...); err != nil {
+			Params: notify.Params{Before: off.ModuleTitle, After: fmt.Sprint(number), Subject: when}}, to...); err != nil {
 			return err
 		}
 		scopes := []string{events.ScopeOffice}

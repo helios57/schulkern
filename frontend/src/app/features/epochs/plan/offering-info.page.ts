@@ -1,3 +1,5 @@
+import { EnrolledBy } from '../../../../gen/schulkern/epochs/v1/enrolment_rules';
+import { WhoEnrols } from './who-enrols';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -19,7 +21,6 @@ import {
   bound,
   confirmedHint,
   epochOver,
-  mayChange,
   planConfirmed,
   rejectedBy,
   undoOf,
@@ -53,7 +54,7 @@ interface WeekView {
  */
 @Component({
   selector: 'sk-offering-info-page',
-  imports: [Chip, EnrolSheet, Icon, RouterLink, UndoToast],
+  imports: [Chip, EnrolSheet, Icon, RouterLink, UndoToast, WhoEnrols],
   templateUrl: './offering-info.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -98,6 +99,7 @@ export class OfferingInfoPage {
     const e = this.info()?.epoch;
     return (
       !!e &&
+      this.canAct() &&
       !this.binding() &&
       (takesEnrolments(e) ||
         e.state === EpochState.EPOCH_STATE_RUNNING ||
@@ -172,15 +174,16 @@ export class OfferingInfoPage {
   protected readonly goals = computed(() => this.info()?.learningGoals ?? []);
   protected readonly ownTime = computed(() => !!this.offering()?.fields?.ownStart);
   /**
-   * *Schnuppern*: before the pick, while choosing is open and the student has no enrolment in it. Staff who act
-   * for the student leave the trial, the alternative and the conversion of a trial to her and her guardians.
+   * *Schnuppern*: before the pick, while choosing is open and the student has no enrolment in it. Staff who act for the student leave
+   * the trial, the alternative and the conversion of a trial to her and her guardians, unless only the coach enrols her.
    */
   protected readonly canTrial = computed(
-    () => this.canPick() && !this.api.behalf() && !!this.info() && !this.info()?.enrolment && !this.info()?.rejected,
+    () => this.canPick() && this.forFamily() && !!this.info() && !this.info()?.enrolment && !this.info()?.rejected,
   );
   /** Taking the enrolment back: inside the window, and for one that waits for a decision at any time. */
   protected readonly canRemove = computed(
     () =>
+      this.canAct() &&
       !this.binding() &&
       !this.whole() &&
       !this.trial() &&
@@ -190,9 +193,18 @@ export class OfferingInfoPage {
   protected readonly binding = computed(() => bound(this.info()?.plan, this.api.behalf()));
   /** The hint shows only to someone who could otherwise change the plan (as on the planner). */
   protected readonly boundHint = computed(() => {
-    const child = this.api.children().find((c) => c.studentId === this.api.child());
-    return this.binding() && mayChange(child) && !epochOver(this.info()?.epoch) ? confirmedHint(this.i18n, child) : '';
+    return this.binding() && this.canAct() && !epochOver(this.info()?.epoch)
+      ? confirmedHint(this.i18n, this.child())
+      : '';
   });
+  /** The child a guardian looks at. */
+  protected readonly child = computed(() => this.api.children().find((c) => c.studentId === this.api.child()));
+  /** The caller may change the plan (the rule of the student's level, issue #423); until the answer is there nothing says otherwise. */
+  protected readonly canAct = computed(() => this.info()?.canAct ?? true);
+  /** What else the family alone does (a trial, an alternative) is hers: of the family, or of the coach where only she enrols. */
+  protected readonly forFamily = computed(
+    () => !this.api.behalf() || this.info()?.enrolledBy === EnrolledBy.ENROLLED_BY_COACH,
+  );
   /** The enrolment waits for a decision: its button reads *Einschreibung zurückziehen* (board OfferingInfo). */
   protected readonly waiting = computed(
     () => this.info()?.enrolment?.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING,
@@ -257,7 +269,8 @@ export class OfferingInfoPage {
     const st = i?.enrolment?.status;
     return (
       this.windowOpen() &&
-      !this.api.behalf() &&
+      this.canAct() &&
+      (this.forFamily() ? !this.api.behalf() || !i?.enrolment : false) &&
       !this.binding() &&
       this.alternatives().length > 0 &&
       (!i?.enrolment || st === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED)

@@ -160,12 +160,15 @@ func (r toRemind) coaches() []string {
 	return out
 }
 
-// remindable reads who a reminder of an epoch reaches today.
+// remindable reads who a reminder of an epoch reaches today. The missing plan of a student whom only the coach enrols waits for the coach
+// like a submitted one (REQ-CUST-ACAD-085).
 func remindable(ctx context.Context, tx querier, today time.Time, epochID string) (toRemind, error) {
 	out := toRemind{waiting: map[string][]string{}}
 	day := today.Format(time.DateOnly)
 	rows, err := tx.Query(ctx, `
-		SELECT e.student_id::text, coalesce(pl.state, ''), coalesce(coalesce(se.coach_user_id, c.class_teacher_user_id)::text, '')
+		SELECT e.student_id::text, CASE WHEN pl.state IS NULL OR pl.state = 'DRAFT' THEN
+		           CASE WHEN student_enrolled_by(e.student_id, $1::date) = 'COACH' THEN 'SUBMITTED' ELSE '' END ELSE pl.state END,
+		       coalesce(coalesce(se.coach_user_id, c.class_teacher_user_id)::text, '')
 		FROM (SELECT DISTINCT student_id FROM student_enrollments WHERE active_period @> $1::date) e
 		LEFT JOIN student_enrollments se ON se.student_id = e.student_id AND se.active_period @> $1::date
 		LEFT JOIN classes c ON c.class_id = se.class_id

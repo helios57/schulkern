@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { BehaviorSubject, Subject } from 'rxjs';
 import {
@@ -100,7 +100,10 @@ describe('messages', () => {
         provideRouter([]),
         MessagesApi,
         { provide: NG_GO_RPC_CLIENT, useValue: { createTransport: () => transport } },
-        { provide: ActivatedRoute, useValue: { paramMap: params } },
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: params, snapshot: { queryParamMap: convertToParamMap({}) } },
+        },
         {
           provide: SessionStore,
           useValue: { view, me: signal({ userId: 'u', today }), features: signal(['comm']) },

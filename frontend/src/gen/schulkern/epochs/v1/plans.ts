@@ -9,6 +9,7 @@ import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { LocalDate, StudentLevel } from "../../common/v1/types";
 import { Role, roleFromJSON, roleToJSON } from "../../core/v1/session";
 import { Epoch } from "./catalog";
+import { EnrolledBy, enrolledByFromJSON, enrolledByToJSON } from "./enrolment_rules";
 import { ExportFile } from "./exports";
 import { ModuleKind, moduleKindFromJSON, moduleKindToJSON, ModuleRule } from "./modules";
 import { Offering, OfferingType, ProgrammeWeek } from "./offerings";
@@ -554,9 +555,8 @@ export interface GetPlanResponse {
     | Plan
     | undefined;
   /**
-   * The caller may change this plan: the student herself, a guardian with custody or academic view
-   * (not information only) of a child without a login, or staff who may act on her behalf (then
-   * on_behalf is true). Otherwise the plan is read-only (slice 2B.7).
+   * The caller may change this plan: the student herself or a guardian with custody or academic view (not information only), when
+   * enrolled_by names her, or staff who may act on her behalf (then on_behalf is true). Otherwise the plan is read-only (slice 2B.7).
    */
   canAct: boolean;
   /** The coach of the student ("" for none), who confirms the plan. */
@@ -599,6 +599,10 @@ export interface GetPlanResponse {
    * deputy) and the school admin always.
    */
   canDecideTrial: boolean;
+  /** Who enrols the student besides the staff who act for her, by the rule of her level (issue #423; REQ-CUST-ACAD-085). */
+  enrolledBy: EnrolledBy;
+  /** The account of the coach (UUID), whom the family writes to about the plan; empty for none. */
+  coachUserId: string;
 }
 
 /** A time grid to switch to or to unlock for a student. */
@@ -1008,6 +1012,12 @@ export interface SearchOfferingsResponse {
   types: OfferingType[];
   /** The epochs of the school year of the epoch searched, by number, for the epoch choice (slice 2D.21). */
   epochs: Epoch[];
+  /** The caller may change this plan, as in GetPlanResponse. */
+  canAct: boolean;
+  /** Who enrols the student, as in GetPlanResponse. */
+  enrolledBy: EnrolledBy;
+  /** The account of the coach, as in GetPlanResponse. */
+  coachUserId: string;
 }
 
 /** Asks for the offering page of one released offering. */
@@ -1093,7 +1103,15 @@ export interface GetOfferingInfoResponse {
    */
   alternatives: Alternative[];
   /** The student's rejected enrolment in this offering (slice 2C.2); unset without one. */
-  rejected: Enrolment | undefined;
+  rejected:
+    | Enrolment
+    | undefined;
+  /** The caller may change the student's plan, as in GetPlanResponse. */
+  canAct: boolean;
+  /** Who enrols the student, as in GetPlanResponse. */
+  enrolledBy: EnrolledBy;
+  /** The account of the coach, as in GetPlanResponse. */
+  coachUserId: string;
 }
 
 /**
@@ -3973,6 +3991,8 @@ function createBaseGetPlanResponse(): GetPlanResponse {
     currentYear: false,
     yearPlanningFrom: undefined,
     canDecideTrial: false,
+    enrolledBy: 0,
+    coachUserId: "",
   };
 }
 
@@ -4010,6 +4030,12 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
     }
     if (message.canDecideTrial !== false) {
       writer.uint32(88).bool(message.canDecideTrial);
+    }
+    if (message.enrolledBy !== 0) {
+      writer.uint32(96).int32(message.enrolledBy);
+    }
+    if (message.coachUserId !== "") {
+      writer.uint32(106).string(message.coachUserId);
     }
     return writer;
   },
@@ -4115,6 +4141,22 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
             message.canDecideTrial = reader.bool();
             continue;
           }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.enrolledBy = reader.int32() as any;
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.coachUserId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4172,6 +4214,16 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
         : isSet(object.can_decide_trial)
         ? globalThis.Boolean(object.can_decide_trial)
         : false,
+      enrolledBy: isSet(object.enrolledBy)
+        ? enrolledByFromJSON(object.enrolledBy)
+        : isSet(object.enrolled_by)
+        ? enrolledByFromJSON(object.enrolled_by)
+        : 0,
+      coachUserId: isSet(object.coachUserId)
+        ? globalThis.String(object.coachUserId)
+        : isSet(object.coach_user_id)
+        ? globalThis.String(object.coach_user_id)
+        : "",
     };
   },
 
@@ -4210,6 +4262,12 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
     if (message.canDecideTrial !== false) {
       obj.canDecideTrial = message.canDecideTrial;
     }
+    if (message.enrolledBy !== 0) {
+      obj.enrolledBy = enrolledByToJSON(message.enrolledBy);
+    }
+    if (message.coachUserId !== "") {
+      obj.coachUserId = message.coachUserId;
+    }
     return obj;
   },
 
@@ -4235,6 +4293,8 @@ export const GetPlanResponse: MessageFns<GetPlanResponse> = {
       ? LocalDate.fromPartial(object.yearPlanningFrom)
       : undefined;
     message.canDecideTrial = object.canDecideTrial ?? false;
+    message.enrolledBy = object.enrolledBy ?? 0;
+    message.coachUserId = object.coachUserId ?? "";
     return message;
   },
 };
@@ -7341,7 +7401,18 @@ export const SearchHit: MessageFns<SearchHit> = {
 };
 
 function createBaseSearchOfferingsResponse(): SearchOfferingsResponse {
-  return { epoch: undefined, hits: [], total: 0, subjects: [], plan: undefined, types: [], epochs: [] };
+  return {
+    epoch: undefined,
+    hits: [],
+    total: 0,
+    subjects: [],
+    plan: undefined,
+    types: [],
+    epochs: [],
+    canAct: false,
+    enrolledBy: 0,
+    coachUserId: "",
+  };
 }
 
 export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
@@ -7366,6 +7437,15 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
     }
     for (const v of message.epochs) {
       Epoch.encode(v!, writer.uint32(58).fork()).join();
+    }
+    if (message.canAct !== false) {
+      writer.uint32(64).bool(message.canAct);
+    }
+    if (message.enrolledBy !== 0) {
+      writer.uint32(72).int32(message.enrolledBy);
+    }
+    if (message.coachUserId !== "") {
+      writer.uint32(82).string(message.coachUserId);
     }
     return writer;
   },
@@ -7439,6 +7519,30 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
             message.epochs.push(Epoch.decode(reader, reader.uint32()));
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.canAct = reader.bool();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.enrolledBy = reader.int32() as any;
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.coachUserId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -7460,6 +7564,21 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
       plan: isSet(object.plan) ? Plan.fromJSON(object.plan) : undefined,
       types: globalThis.Array.isArray(object?.types) ? object.types.map((e: any) => OfferingType.fromJSON(e)) : [],
       epochs: globalThis.Array.isArray(object?.epochs) ? object.epochs.map((e: any) => Epoch.fromJSON(e)) : [],
+      canAct: isSet(object.canAct)
+        ? globalThis.Boolean(object.canAct)
+        : isSet(object.can_act)
+        ? globalThis.Boolean(object.can_act)
+        : false,
+      enrolledBy: isSet(object.enrolledBy)
+        ? enrolledByFromJSON(object.enrolledBy)
+        : isSet(object.enrolled_by)
+        ? enrolledByFromJSON(object.enrolled_by)
+        : 0,
+      coachUserId: isSet(object.coachUserId)
+        ? globalThis.String(object.coachUserId)
+        : isSet(object.coach_user_id)
+        ? globalThis.String(object.coach_user_id)
+        : "",
     };
   },
 
@@ -7486,6 +7605,15 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
     if (message.epochs?.length) {
       obj.epochs = message.epochs.map((e) => Epoch.toJSON(e));
     }
+    if (message.canAct !== false) {
+      obj.canAct = message.canAct;
+    }
+    if (message.enrolledBy !== 0) {
+      obj.enrolledBy = enrolledByToJSON(message.enrolledBy);
+    }
+    if (message.coachUserId !== "") {
+      obj.coachUserId = message.coachUserId;
+    }
     return obj;
   },
 
@@ -7501,6 +7629,9 @@ export const SearchOfferingsResponse: MessageFns<SearchOfferingsResponse> = {
     message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
     message.types = object.types?.map((e) => OfferingType.fromPartial(e)) || [];
     message.epochs = object.epochs?.map((e) => Epoch.fromPartial(e)) || [];
+    message.canAct = object.canAct ?? false;
+    message.enrolledBy = object.enrolledBy ?? 0;
+    message.coachUserId = object.coachUserId ?? "";
     return message;
   },
 };
@@ -7866,6 +7997,9 @@ function createBaseGetOfferingInfoResponse(): GetOfferingInfoResponse {
     warnings: [],
     alternatives: [],
     rejected: undefined,
+    canAct: false,
+    enrolledBy: 0,
+    coachUserId: "",
   };
 }
 
@@ -7912,6 +8046,15 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
     }
     if (message.rejected !== undefined) {
       Enrolment.encode(message.rejected, writer.uint32(114).fork()).join();
+    }
+    if (message.canAct !== false) {
+      writer.uint32(120).bool(message.canAct);
+    }
+    if (message.enrolledBy !== 0) {
+      writer.uint32(128).int32(message.enrolledBy);
+    }
+    if (message.coachUserId !== "") {
+      writer.uint32(138).string(message.coachUserId);
     }
     return writer;
   },
@@ -8041,6 +8184,30 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
             message.rejected = Enrolment.decode(reader, reader.uint32());
             continue;
           }
+          case 15: {
+            if (tag !== 120) {
+              break;
+            }
+
+            message.canAct = reader.bool();
+            continue;
+          }
+          case 16: {
+            if (tag !== 128) {
+              break;
+            }
+
+            message.enrolledBy = reader.int32() as any;
+            continue;
+          }
+          case 17: {
+            if (tag !== 138) {
+              break;
+            }
+
+            message.coachUserId = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -8087,6 +8254,21 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
         ? object.alternatives.map((e: any) => Alternative.fromJSON(e))
         : [],
       rejected: isSet(object.rejected) ? Enrolment.fromJSON(object.rejected) : undefined,
+      canAct: isSet(object.canAct)
+        ? globalThis.Boolean(object.canAct)
+        : isSet(object.can_act)
+        ? globalThis.Boolean(object.can_act)
+        : false,
+      enrolledBy: isSet(object.enrolledBy)
+        ? enrolledByFromJSON(object.enrolledBy)
+        : isSet(object.enrolled_by)
+        ? enrolledByFromJSON(object.enrolled_by)
+        : 0,
+      coachUserId: isSet(object.coachUserId)
+        ? globalThis.String(object.coachUserId)
+        : isSet(object.coach_user_id)
+        ? globalThis.String(object.coach_user_id)
+        : "",
     };
   },
 
@@ -8134,6 +8316,15 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
     if (message.rejected !== undefined) {
       obj.rejected = Enrolment.toJSON(message.rejected);
     }
+    if (message.canAct !== false) {
+      obj.canAct = message.canAct;
+    }
+    if (message.enrolledBy !== 0) {
+      obj.enrolledBy = enrolledByToJSON(message.enrolledBy);
+    }
+    if (message.coachUserId !== "") {
+      obj.coachUserId = message.coachUserId;
+    }
     return obj;
   },
 
@@ -8162,6 +8353,9 @@ export const GetOfferingInfoResponse: MessageFns<GetOfferingInfoResponse> = {
     message.rejected = (object.rejected !== undefined && object.rejected !== null)
       ? Enrolment.fromPartial(object.rejected)
       : undefined;
+    message.canAct = object.canAct ?? false;
+    message.enrolledBy = object.enrolledBy ?? 0;
+    message.coachUserId = object.coachUserId ?? "";
     return message;
   },
 };

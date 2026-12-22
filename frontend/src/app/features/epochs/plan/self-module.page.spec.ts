@@ -1,3 +1,5 @@
+import { Role } from '../../../../gen/schulkern/core/v1/session';
+import { SessionStore } from '../../../core/rpc/session.store';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -40,6 +42,7 @@ describe('SelfModulePage', () => {
       providers: [
         provideRouter([]),
         { provide: PlanApi, useValue: plan },
+        { provide: SessionStore, useValue: { view: () => Role.ROLE_STUDENT_OS, features: () => [] } },
         { provide: SelfModuleApi, useValue: { changes, get: () => Promise.resolve(asked) } },
         {
           provide: ActivatedRoute,

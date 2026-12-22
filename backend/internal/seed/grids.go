@@ -65,6 +65,10 @@ const ClashGrid = "Spielhausen Blockzeit"
 // *Oberstufe*. The e2e fixture seed keeps the default levels.
 var DemoLevels = []GridLevel{{"Basisstufe", 0, 4}, {"Mittelstufe", 5, 8}, {"Oberstufe", 9, 12}}
 
+// DemoEnrolsHerself are the levels of the demo whose students enrol themselves; on the others only the coach does, and the guardians nowhere
+// (head of the partner school, 2026-12-22, issue #423; REQ-CUST-ACAD-085).
+var DemoEnrolsHerself = map[string]bool{"Oberstufe": true}
+
 // DemoEvaluations are the levels of the demo whose children get a feedback instead of a completion sheet (slice 2F.12; REQ-CUST-ACAD-051).
 var DemoEvaluations = map[string]string{"Basisstufe": evaluation.ModeFeedback, "Mittelstufe": evaluation.ModeYearReport}
 

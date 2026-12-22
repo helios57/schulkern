@@ -21,6 +21,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/evaluation"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/offerings"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 )
 
@@ -116,6 +117,12 @@ func (y *year) blocks(ctx context.Context, siteIDs map[string]string) error {
 	for name, mode := range DemoEvaluations {
 		if err := evaluation.SetLevel(ctx, y.tx, y.now, "", levelIDs[name], mode); err != nil {
 			return fmt.Errorf("evaluation of %s: %w", name, err)
+		}
+	}
+	// Who enrols (issue #423): the students of the *Oberstufe* themselves, else only the coach; the guardians nowhere.
+	for name, id := range levelIDs {
+		if err := plans.SetEnrolmentRule(ctx, y.tx, y.now, "", id, DemoEnrolsHerself[name], false); err != nil {
+			return fmt.Errorf("who enrols on %s: %w", name, err)
 		}
 	}
 	bands := catalog.NewServiceOn(y.tx, y.at(y.now), y.log)

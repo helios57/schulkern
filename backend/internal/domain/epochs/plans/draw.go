@@ -241,7 +241,7 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 				return err
 			}
 			if outcome == outcomeConfirmed {
-				if err := s.tellFamily(ctx, tx, b, now, st, outcome, o.title, ""); err != nil {
+				if err := s.tellFamily(ctx, tx, b, now, st, o.id, outcome, o.title, ""); err != nil {
 					return err
 				}
 			}
@@ -261,12 +261,12 @@ func (s *Service) draw(ctx context.Context, tx pgx.Tx, now time.Time, e catalog.
 		}
 		if moved {
 			movedTo[w.run] = append(movedTo[w.run], altTitle)
-			if err := s.tellFamily(ctx, tx, b, now, w.student, outcomeMoved, title, altTitle); err != nil {
+			if err := s.tellFamily(ctx, tx, b, now, w.student, w.offering, outcomeMoved, title, altTitle); err != nil {
 				return err
 			}
 			continue
 		}
-		if err := s.tellFamily(ctx, tx, b, now, w.student, outcomeWaitlisted, title, ""); err != nil {
+		if err := s.tellFamily(ctx, tx, b, now, w.student, w.offering, outcomeWaitlisted, title, ""); err != nil {
 			return err
 		}
 		coach, err := coachOf(ctx, tx, w.student, now)
@@ -343,10 +343,34 @@ func (s *Service) moveToAlternative(ctx context.Context, tx pgx.Tx, now time.Tim
 	return true, title, nil
 }
 
+// hearsResult are the people who hear what became of a request: the family, or the coach while only she enrols the student and has not
+// confirmed the plan (quietFamily).
+func (s *Service) hearsResult(ctx context.Context, tx pgx.Tx, now time.Time, student, offering string) ([]string, error) {
+	alone, err := onlyCoach(ctx, tx, now, student)
+	if err != nil {
+		return nil, err
+	}
+	if alone {
+		confirmed, err := confirmedFor(ctx, tx, student, offering)
+		if err != nil {
+			return nil, err
+		}
+		alone = !confirmed
+	}
+	if !alone {
+		return s.family(ctx, tx, now, student)
+	}
+	coach, err := coachOf(ctx, tx, student, now)
+	if err != nil || coach == "" {
+		return nil, err
+	}
+	return []string{coach}, nil
+}
+
 // tellFamily writes the result of the draw to the student (when she has an account) and her guardians
 // (custody or academic view, not info-only), one notice each; the neutral email follows with the batch.
-func (s *Service) tellFamily(ctx context.Context, tx pgx.Tx, b *notify.Batch, now time.Time, student, outcome, title, alt string) error {
-	people, err := s.family(ctx, tx, now, student)
+func (s *Service) tellFamily(ctx context.Context, tx pgx.Tx, b *notify.Batch, now time.Time, student, offering, outcome, title, alt string) error {
+	people, err := s.hearsResult(ctx, tx, now, student, offering)
 	if err != nil {
 		return err
 	}
@@ -358,7 +382,7 @@ func (s *Service) tellFamily(ctx context.Context, tx pgx.Tx, b *notify.Batch, no
 // tellFits tells the family that a request was confirmed without a draw: the plain confirmation notice of a
 // decision (KindEnrolmentAccepted), not a draw result.
 func (s *Service) tellFits(ctx context.Context, tx pgx.Tx, b *notify.Batch, now time.Time, student, offering, title string) error {
-	people, err := s.family(ctx, tx, now, student)
+	people, err := s.hearsResult(ctx, tx, now, student, offering)
 	if err != nil {
 		return err
 	}

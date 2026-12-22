@@ -134,9 +134,9 @@ func (s *Service) done(what string, err error) error {
 
 // studentFor is the student whose plan the call is about and whether the caller may change it. Without a
 // requested ID it is the caller's own record. A guardian names the child: she reads the plan of every
-// child she is linked to (also information only) and changes the plan of a child without a login when
-// she has custody or academic view and the link is not information only (PROFILES §3, "Epoch plan: build
-// and submit"). Staff act on a student's behalf (slice 2C.3): the student's coach, the secretary and the
+// child she is linked to (also information only). Who of the family changes it is the rule of the student's level
+// (enrolledByOf): the student herself, or a guardian with custody or academic view whose link is not information
+// only, or neither (PROFILES §3, "Epoch plan: build and submit"). Staff act on a student's behalf (slice 2C.3): the student's coach, the secretary and the
 // school admin; the answer says so (staff). Anyone else is PERMISSION_DENIED, as for a student who does
 // not exist.
 func studentFor(ctx context.Context, db interface {
@@ -151,7 +151,8 @@ func studentFor(ctx context.Context, db interface {
 		return "", false, false, err
 	}
 	if err == nil && (requested == "" || requested == id) {
-		return id, true, false, nil
+		by, err := enrolledByOf(ctx, db, now, id)
+		return id, by == epochsv1.EnrolledBy_ENROLLED_BY_STUDENT, false, err
 	}
 	if requested == "" {
 		return "", false, false, status.Error(codes.PermissionDenied, "student")
@@ -163,15 +164,15 @@ func studentFor(ctx context.Context, db interface {
 	// In her view as staff she is no guardian, also of her own child: she acts as the coach or the office, or not at all (UJ-11.S5).
 	guardian := p.Roles.Has(authz.RoleGuardian) && rel.GuardianOf(requested)
 	if guardian {
-		var login bool
-		if err := db.QueryRow(ctx, `SELECT user_id IS NOT NULL FROM students WHERE student_id = $1::uuid`, requested).Scan(&login); err != nil {
+		by, err := enrolledByOf(ctx, db, now, requested)
+		if err != nil {
 			return "", false, false, err
 		}
-		if rel.ActsFor(requested) && !login {
+		if rel.ActsFor(requested) && by == epochsv1.EnrolledBy_ENROLLED_BY_GUARDIAN {
 			return requested, true, false, nil
 		}
 	}
-	// A guardian who may only read, or whose child has a login, still has the rights she has as staff.
+	// A guardian who may only read still has the rights she has as staff.
 	ok, err := actsForStudent(ctx, db, now, p, requested, false)
 	if err != nil {
 		return "", false, false, err
@@ -447,6 +448,12 @@ func (s *Service) GetPlan(ctx context.Context, req *epochsv1.GetPlanRequest) (*e
 		return nil, s.done("reading the coach", err)
 	}
 	out := &epochsv1.GetPlanResponse{Plan: plan, CanAct: canAct, CoachName: coach, OnBehalf: staff}
+	if out.EnrolledBy, err = enrolledByOf(ctx, s.pool, now, student); err != nil {
+		return nil, s.done("reading who enrols", err)
+	}
+	if out.CoachUserId, err = coachOf(ctx, s.pool, student, now); err != nil {
+		return nil, s.done("reading the coach", err)
+	}
 	// The family decides a trial until the coach confirms the plan (slice 2F.8); staff's right is set with `decides` below.
 	out.CanDecideTrial = canAct && !staff && plan.State != epochsv1.PlanState_PLAN_STATE_CONFIRMED
 	if !e.YearPlanningFrom.IsZero() {
@@ -832,9 +839,13 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 	if err != nil {
 		return err
 	}
-	// A trial and an alternative stay with the student and her guardians (PROFILES §3, on behalf).
+	// A trial and an alternative stay with the student and her guardians, unless nobody of the family enrols (PROFILES §3, on behalf).
 	if staff && again == nil && (req.GetTrial() || req.GetAlternativeOfferingId() != "") {
-		return status.Error(codes.PermissionDenied, "on_behalf")
+		if coach, err := onlyCoach(ctx, tx, now, student); err != nil {
+			return err
+		} else if !coach {
+			return status.Error(codes.PermissionDenied, "on_behalf")
+		}
 	}
 	// An offering the student may not see does not exist for her: a draft, a cancelled one, a
 	// personal one of another student.

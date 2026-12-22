@@ -1,0 +1,213 @@
+package plans
+
+// Who enrols the students of each level (issue #423; REQ-CUST-ACAD-008, REQ-CUST-ACAD-085; UJ-02.S101, S102, E101): the
+// school sets per level whether the student enrols herself and whether her guardians may. Staff who act for her always may.
+
+import (
+	"context"
+	"slices"
+	"strconv"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
+
+	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+)
+
+// EnrolmentRulesEventType is the live event of a changed rule (scope school).
+const EnrolmentRulesEventType = "schulkern.epochs.v1.EnrolmentRulesChanged"
+
+// The fields of the audit rows of a change (action SETTINGS_CHANGED, subject the school): "<level>: true" or "<level>: false".
+const (
+	EnrolStudentAuditField   = "epoch_enrol_student"
+	EnrolGuardiansAuditField = "epoch_enrol_guardians"
+)
+
+// EnrolmentRuleService implements EnrolmentRuleService on the feature's plans.
+type EnrolmentRuleService struct {
+	epochsv1.UnimplementedEnrolmentRuleServiceServer
+	s *Service
+}
+
+// NewEnrolmentRuleService returns the service.
+func NewEnrolmentRuleService(s *Service) *EnrolmentRuleService { return &EnrolmentRuleService{s: s} }
+
+var enrolledBy = map[string]epochsv1.EnrolledBy{
+	"STUDENT": epochsv1.EnrolledBy_ENROLLED_BY_STUDENT, "GUARDIAN": epochsv1.EnrolledBy_ENROLLED_BY_GUARDIAN,
+	"COACH": epochsv1.EnrolledBy_ENROLLED_BY_COACH,
+}
+
+// enrolledByOf tells who enrols a student besides the staff who act for her (the SQL function student_enrolled_by).
+func enrolledByOf(ctx context.Context, db interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, now time.Time, student string) (epochsv1.EnrolledBy, error) {
+	var by string
+	err := db.QueryRow(ctx, `SELECT student_enrolled_by($1::uuid, $2::date)`, student, catalog.Day(now).Format(time.DateOnly)).Scan(&by)
+	return enrolledBy[by], err
+}
+
+// quietFamily are those of a student's circle who hear nothing of a single enrolment: while only the coach enrols her, her family gets one
+// notice when the coach confirms the plan and one for each change after that (PROFILES §3, "Changes and who is informed"). Nobody when the
+// family enrols, or once the plan of the offering's epoch is confirmed. An empty offering stands for a plan that is not confirmed yet.
+func (s *Service) quietFamily(ctx context.Context, tx pgx.Tx, now time.Time, student, offering string) ([]string, error) {
+	coach, err := onlyCoach(ctx, tx, now, student)
+	if err != nil || !coach {
+		return nil, err
+	}
+	if offering != "" {
+		if confirmed, err := confirmedFor(ctx, tx, student, offering); err != nil || confirmed {
+			return nil, err
+		}
+	}
+	return s.family(ctx, tx, now, student)
+}
+
+// onlyCoach tells whether nobody of the family enrols the student.
+func onlyCoach(ctx context.Context, db interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, now time.Time, student string) (bool, error) {
+	by, err := enrolledByOf(ctx, db, now, student)
+	return by == epochsv1.EnrolledBy_ENROLLED_BY_COACH, err
+}
+
+// confirmedFor tells whether the coach confirmed the student's plan of the epoch of an offering or a self module.
+func confirmedFor(ctx context.Context, tx pgx.Tx, student, id string) (confirmed bool, err error) {
+	err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM epoch_plans pl WHERE pl.student_id = $1::uuid AND pl.state = 'CONFIRMED'
+		AND pl.epoch_id IN (SELECT epoch_id FROM module_offerings WHERE offering_id = $2::uuid
+		                    UNION ALL SELECT epoch_id FROM self_modules WHERE self_module_id = $2::uuid))`, student, id).Scan(&confirmed)
+	return confirmed, err
+}
+
+// without are the accounts of a list that are not in another.
+func without(list, skip []string) []string {
+	return slices.DeleteFunc(slices.Clone(list), func(u string) bool { return slices.Contains(skip, u) })
+}
+
+// hearing are the accounts of a list who hear of one enrolment of the student (quietFamily).
+func (s *Service) hearing(ctx context.Context, tx pgx.Tx, now time.Time, student, offering string, list []string) ([]string, error) {
+	quiet, err := s.quietFamily(ctx, tx, now, student, offering)
+	return without(list, quiet), err
+}
+
+// ruleListOf is every level in the order of its grades with who enrols its students.
+func ruleListOf(ctx context.Context, db catalog.DB) ([]*epochsv1.EnrolmentRule, error) {
+	levels, err := settings.ReadLevels(ctx, db)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.Query(ctx, `SELECT level_id::text, student, guardians FROM level_enrolment_rules`)
+	if err != nil {
+		return nil, err
+	}
+	type rule struct{ student, guardians bool }
+	set := map[string]rule{}
+	var id string
+	var r rule
+	if _, err := pgx.ForEachRow(rows, []any{&id, &r.student, &r.guardians}, func() error { set[id] = r; return nil }); err != nil {
+		return nil, err
+	}
+	out := make([]*epochsv1.EnrolmentRule, 0, len(levels))
+	for _, l := range levels {
+		r, ok := set[l.ID]
+		if !ok {
+			r = rule{true, true}
+		}
+		out = append(out, &epochsv1.EnrolmentRule{LevelId: l.ID, Name: l.Name, Student: r.student, Guardians: r.guardians})
+	}
+	return out, nil
+}
+
+// ListEnrolmentRules lists the levels with who enrols their students. See the contract in enrolment_rules.proto.
+func (r *EnrolmentRuleService) ListEnrolmentRules(ctx context.Context, _ *epochsv1.ListEnrolmentRulesRequest) (*epochsv1.ListEnrolmentRulesResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := forAdmin(p); err != nil {
+		return nil, err
+	}
+	rules, err := ruleListOf(ctx, r.s.pool)
+	if err != nil {
+		return nil, r.s.done("listing who enrols", err)
+	}
+	return &epochsv1.ListEnrolmentRulesResponse{Rules: rules}, nil
+}
+
+// SaveEnrolmentRule changes who enrols the students of a level. See the contract in enrolment_rules.proto.
+func (r *EnrolmentRuleService) SaveEnrolmentRule(ctx context.Context, req *epochsv1.SaveEnrolmentRuleRequest) (*epochsv1.SaveEnrolmentRuleResponse, error) {
+	p, err := principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := forAdmin(p); err != nil {
+		return nil, err
+	}
+	if !isUUID(req.GetLevelId()) {
+		return nil, status.Error(codes.InvalidArgument, "level_id")
+	}
+	if req.Student == nil && req.Guardians == nil {
+		return nil, status.Error(codes.InvalidArgument, "rule")
+	}
+	out := &epochsv1.SaveEnrolmentRuleResponse{}
+	err = r.s.command(ctx, p, req.GetIdempotencyKey(), "SaveEnrolmentRule", out, func(tx pgx.Tx, now time.Time) error {
+		// Two saves run one after the other, so each changes only its own field and the audit row names the true value before.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('level_enrolment_rules'))`); err != nil {
+			return err
+		}
+		rules, err := ruleListOf(ctx, tx)
+		if err != nil {
+			return err
+		}
+		out.Rules = rules
+		at := slices.IndexFunc(rules, func(l *epochsv1.EnrolmentRule) bool { return l.LevelId == req.GetLevelId() })
+		if at < 0 {
+			return status.Error(codes.NotFound, "level")
+		}
+		rule, changed := rules[at], false
+		for _, f := range []struct {
+			field string
+			now   *bool
+			want  *bool
+		}{{EnrolStudentAuditField, &rule.Student, req.Student}, {EnrolGuardiansAuditField, &rule.Guardians, req.Guardians}} {
+			if f.want == nil || *f.want == *f.now {
+				continue
+			}
+			text := func(on bool) string { return rule.Name + ": " + strconv.FormatBool(on) }
+			if err := audit.Append(ctx, tx, now, audit.Entry{ActorUserID: p.UserID, ActorRoles: p.Roles, Action: audit.SettingsChanged,
+				SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID, Field: f.field, Before: text(*f.now), After: text(*f.want)}); err != nil {
+				return err
+			}
+			*f.now, changed = *f.want, true
+		}
+		if !changed {
+			return nil
+		}
+		if err := SetEnrolmentRule(ctx, tx, now, p.UserID, rule.LevelId, rule.Student, rule.Guardians); err != nil {
+			return err
+		}
+		// A message without fields always marshals.
+		payload, _ := proto.Marshal(&epochsv1.EnrolmentRulesChanged{})
+		return events.Append(ctx, tx, now, events.New{Scopes: []string{events.ScopeSchool}, Type: EnrolmentRulesEventType,
+			EntityID: audit.SchoolID, RowVersion: now.UnixMicro(), Payload: payload})
+	})
+	if err != nil {
+		return nil, r.s.done("saving who enrols", err)
+	}
+	return out, nil
+}
+
+// SetEnrolmentRule writes who enrols the students of a level, by a person or "" for the demo's seed.
+func SetEnrolmentRule(ctx context.Context, tx pgx.Tx, now time.Time, by, level string, student, guardians bool) error {
+	_, err := tx.Exec(ctx, `
+		INSERT INTO level_enrolment_rules (level_id, student, guardians, updated_by, updated_at) VALUES ($1::uuid, $2, $3, NULLIF($4, '')::uuid, $5)
+		ON CONFLICT (level_id) DO UPDATE SET student = EXCLUDED.student, guardians = EXCLUDED.guardians, updated_by = EXCLUDED.updated_by,
+		       updated_at = EXCLUDED.updated_at`, level, student, guardians, by, now)
+	return err
+}

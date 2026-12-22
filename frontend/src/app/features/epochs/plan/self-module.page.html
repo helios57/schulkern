@@ -1,5 +1,9 @@
 <div>
-  <a routerLink="/plan" class="sk-btn sk-btn--ghost sk-btn--flush sk-self-start" data-e2e="self.back"
+  <a
+    routerLink="/plan"
+    [queryParams]="behalfParams()"
+    class="sk-btn sk-btn--ghost sk-btn--flush sk-self-start"
+    data-e2e="self.back"
     ><sk-icon name="back" />{{ i18n.t('plan.self.back') }}</a
   >
 </div>
@@ -88,6 +92,9 @@
   }
 }
 
+@if (isNew() && !canAct()) {
+  <sk-who-enrols [by]="enrolledBy()" [coach]="coachId()" [child]="child()" />
+}
 @if (boundHint()) {
   <div class="sk-notice-line" role="status" data-e2e="self.confirmed.hint">
     <sk-icon name="lock" /><span>{{ boundHint() }}</span>
@@ -208,9 +215,9 @@
         <div class="sk-vstack sk-vstack--tight">
           <div class="sk-actions">
             <button type="submit" class="sk-btn sk-btn--primary" [disabled]="busy()" data-e2e="self.submit">
-              {{ i18n.t(isNew() ? 'plan.self.submit' : 'plan.self.resubmit') }}
+              {{ i18n.t(records() ? 'plan.self.save' : isNew() ? 'plan.self.submit' : 'plan.self.resubmit') }}
             </button>
-            <a routerLink="/plan" class="sk-btn sk-btn--ghost" data-e2e="self.cancel">{{
+            <a routerLink="/plan" [queryParams]="behalfParams()" class="sk-btn sk-btn--ghost" data-e2e="self.cancel">{{
               i18n.t('plan.self.cancel')
             }}</a>
           </div>

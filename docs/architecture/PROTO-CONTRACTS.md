@@ -116,6 +116,7 @@ Every RPC belongs to one row of [PROFILES §3](../user-profiles/PROFILES.md). Th
 | `CoachService.SetTargetBand`, `ConfirmPlan`, `ReturnPlan` | Confirm an epoch plan |
 | `TeacherService.FindStudents`, `GetStudentWeekPlan` | Week plan of any student, read-only |
 | `SelfModuleService` | Self modules: propose / decide |
+| `EnrolmentRuleService` (`enrolment_rules.proto`: `ListEnrolmentRules`, `SaveEnrolmentRule` for the school admin; `EnrolledBy` in the answers of the plan, the search and the offering page) | School settings (who enrols the students of each level) |
 | `TimetableService` (`timetable.proto`: `GetTimetable`, `GetTimetablePdf`, `GetTimetableSettings` for everyone who reads offerings, the view of a student without participants; `ListTimetableParticipants` for staff; `SaveTimetableSettings` for the school admin) | Timetable of all offerings of an epoch |
 | `CompletionService.RecordCompletions`, `GetCompletionSheet` | Module completion: record / view |
 | `CompletionService.GetMyCompletions` | Module completion: record / view (the student and her guardians) |

@@ -35,6 +35,7 @@ var visitorSettings = [][2]string{
 	{"epoch_year_settings", `INSERT INTO epoch_year_settings (academic_year_id, year_planning_from, updated_at) SELECT academic_year_id, '2000-01-01', now() FROM academic_years
 		ON CONFLICT (academic_year_id) DO UPDATE SET year_planning_from = excluded.year_planning_from`},
 	{"epoch_timetable_settings", `INSERT INTO epoch_timetable_settings (families) VALUES (false)`},
+	{"level_enrolment_rules", `UPDATE level_enrolment_rules SET student = NOT student, guardians = NOT guardians`},
 	{"reflection_catalogs", `INSERT INTO reflection_catalogs (version, payload, created_at) VALUES (1, '\x00', now())`},
 	{"completion_reminder_settings", `INSERT INTO completion_reminder_settings (count, first_days, second_days, third_days, updated_at) VALUES (1, 2, 3, 4, now())`},
 	{"level_evaluations", `UPDATE level_evaluations SET mode = 'COMPLETION_SHEET'`},

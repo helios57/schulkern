@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { GetThreadFormResponse, Recipient, RecipientKind } from '../../../gen/schulkern/comm/v1/messages';
 import { Role } from '../../../gen/schulkern/core/v1/session';
@@ -106,6 +106,11 @@ export class NewMessagePage {
   });
 
   constructor() {
+    // *Nachricht an den Coach* of another page (core/coach-message.ts) names the child and the teacher; what she typed before stays.
+    const asked = inject(ActivatedRoute).snapshot.queryParamMap;
+    const to = asked.get('to');
+    if (to)
+      this.set({ student: asked.get('student') ?? '', to: `${RecipientKind.RECIPIENT_KIND_TEACHER}:${to}`, co: '' });
     let latest = 0;
     let shown = this.session.view();
     effect(() => {

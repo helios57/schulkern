@@ -23,6 +23,7 @@ package schulkern.epochs.v1;
 import "schulkern/common/v1/types.proto";
 import "schulkern/core/v1/session.proto";
 import "schulkern/epochs/v1/catalog.proto";
+import "schulkern/epochs/v1/enrolment_rules.proto";
 import "schulkern/epochs/v1/exports.proto";
 import "schulkern/epochs/v1/modules.proto";
 import "schulkern/epochs/v1/offerings.proto";
@@ -570,9 +571,8 @@ message GetPlanRequest {
 message GetPlanResponse {
   // The plan with its enrolments and self modules.
   Plan plan = 1;
-  // The caller may change this plan: the student herself, a guardian with custody or academic view
-  // (not information only) of a child without a login, or staff who may act on her behalf (then
-  // on_behalf is true). Otherwise the plan is read-only (slice 2B.7).
+  // The caller may change this plan: the student herself or a guardian with custody or academic view (not information only), when
+  // enrolled_by names her, or staff who may act on her behalf (then on_behalf is true). Otherwise the plan is read-only (slice 2B.7).
   bool can_act = 2;
   // The coach of the student ("" for none), who confirms the plan.
   string coach_name = 3;
@@ -598,6 +598,10 @@ message GetPlanResponse {
   // the student and a guardian of a child without a login while the plan is not confirmed, the student's coach (also her
   // deputy) and the school admin always.
   bool can_decide_trial = 11;
+  // Who enrols the student besides the staff who act for her, by the rule of her level (issue #423; REQ-CUST-ACAD-085).
+  EnrolledBy enrolled_by = 12;
+  // The account of the coach (UUID), whom the family writes to about the plan; empty for none.
+  string coach_user_id = 13;
 }
 
 // A time grid to switch to or to unlock for a student.
@@ -941,6 +945,12 @@ message SearchOfferingsResponse {
   repeated OfferingType types = 6;
   // The epochs of the school year of the epoch searched, by number, for the epoch choice (slice 2D.21).
   repeated Epoch epochs = 7;
+  // The caller may change this plan, as in GetPlanResponse.
+  bool can_act = 8;
+  // Who enrols the student, as in GetPlanResponse.
+  EnrolledBy enrolled_by = 9;
+  // The account of the coach, as in GetPlanResponse.
+  string coach_user_id = 10;
 }
 
 // Asks for the offering page of one released offering.
@@ -1009,6 +1019,12 @@ message GetOfferingInfoResponse {
   repeated Alternative alternatives = 13;
   // The student's rejected enrolment in this offering (slice 2C.2); unset without one.
   Enrolment rejected = 14;
+  // The caller may change the student's plan, as in GetPlanResponse.
+  bool can_act = 15;
+  // Who enrols the student, as in GetPlanResponse.
+  EnrolledBy enrolled_by = 16;
+  // The account of the coach, as in GetPlanResponse.
+  string coach_user_id = 17;
 }
 
 // An enrolment waiting for a decision, or just decided, with what the decider needs (slice 2C.2; board

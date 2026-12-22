@@ -82,6 +82,8 @@ const (
 	NoticeStaffBehalfRequestedClashOwn Key = "notice.staff_behalf_requested_clash_own"
 	NoticeStaffBehalfRequestedClash    Key = "notice.staff_behalf_requested_clash"
 	NoticeStaffRemovedOwn              Key = "notice.staff_removed_own"
+	NoticeStaffSwapped                 Key = "notice.staff_swapped"
+	NoticeStaffSwappedOwn              Key = "notice.staff_swapped_own"
 	NoticeStaffRemoved                 Key = "notice.staff_removed"
 	NoticeStaffSubmittedOwn            Key = "notice.staff_submitted_own"
 	NoticeStaffSubmitted               Key = "notice.staff_submitted"
@@ -222,6 +224,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeStaffBehalfRequestedClashOwn: "{actor} hat dich für einen Platz in «{module}» angemeldet. Die Plätze werden bei der Ziehung vergeben. Die Zeit überschneidet sich mit «{other}».",
 		NoticeStaffBehalfRequestedClash:    "{actor} hat {student} für einen Platz in «{module}» angemeldet. Die Plätze werden bei der Ziehung vergeben. Die Zeit überschneidet sich mit «{other}».",
 		NoticeStaffRemovedOwn:              "{actor} hat dich aus «{module}» abgemeldet.",
+		NoticeStaffSwapped:                 "{actor} hat im bestätigten Plan von {student} «{other}» durch «{module}» ersetzt.",
+		NoticeStaffSwappedOwn:              "{actor} hat in deinem bestätigten Plan «{other}» durch «{module}» ersetzt.",
 		NoticeStaffRemoved:                 "{actor} hat {student} aus «{module}» abgemeldet.",
 		NoticeStaffSubmittedOwn:            "{actor} hat deinen Plan für Epoche {epoch} eingereicht.",
 		NoticeStaffSubmitted:               "{actor} hat den Plan von {student} für Epoche {epoch} eingereicht.",
@@ -238,7 +242,7 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeTopicPlanReminder:            "Erinnerung zum Epochenplan",
 		NoticePlanReminderOwn:              "Dein Plan für Epoche {epoch} fehlt noch oder ist ein Entwurf. Bitte reiche ihn ein, damit der Coach ihn bestätigen kann.",
 		NoticePlanReminder:                 "Der Plan von {student} für Epoche {epoch} fehlt noch oder ist ein Entwurf. Bitte reicht ihn ein, damit der Coach ihn bestätigen kann.",
-		NoticePlansWaiting:                 "Pläne für Epoche {epoch} warten auf deine Bestätigung: {n}.",
+		NoticePlansWaiting:                 "Pläne für Epoche {epoch} warten auf dich, zum Einschreiben oder Bestätigen: {n}.",
 		NoticeTrialUndecided:               "Schnuppern ohne Entscheid nach der ersten Woche von Epoche {epoch}: {list}",
 		NoticePlansUnconfirmed:             "Epoche {epoch} beginnt am {date}. Noch nicht bestätigt: {n} Pläne ({list}).",
 		NoticePlansUnconfirmedOne:          "Epoche {epoch} beginnt am {date}. Noch nicht bestätigt: 1 Plan ({list}).",
@@ -323,6 +327,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeStaffBehalfRequestedClashOwn: "{actor} a demandé une place pour toi à « {module} ». Les places sont attribuées au tirage. L'horaire chevauche « {other} ».",
 		NoticeStaffBehalfRequestedClash:    "{actor} a demandé une place pour {student} à « {module} ». Les places sont attribuées au tirage. L'horaire chevauche « {other} ».",
 		NoticeStaffRemovedOwn:              "{actor} t'a désinscrit de « {module} ».",
+		NoticeStaffSwapped:                 "{actor} a remplacé « {other} » par « {module} » dans le plan confirmé de {student}.",
+		NoticeStaffSwappedOwn:              "{actor} a remplacé « {other} » par « {module} » dans ton plan confirmé.",
 		NoticeStaffRemoved:                 "{actor} a désinscrit {student} de « {module} ».",
 		NoticeStaffSubmittedOwn:            "{actor} a envoyé ton plan de l'époque {epoch}.",
 		NoticeStaffSubmitted:               "{actor} a envoyé le plan de {student} pour l'époque {epoch}.",
@@ -339,7 +345,7 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeTopicPlanReminder:            "Rappel du plan d'époque",
 		NoticePlanReminderOwn:              "Ton plan pour l'époque {epoch} manque encore ou n'est qu'un brouillon. Merci de le soumettre, afin que le coach puisse le confirmer.",
 		NoticePlanReminder:                 "Le plan de {student} pour l'époque {epoch} manque encore ou n'est qu'un brouillon. Merci de le soumettre, afin que le coach puisse le confirmer.",
-		NoticePlansWaiting:                 "Des plans pour l'époque {epoch} attendent ta confirmation : {n}.",
+		NoticePlansWaiting:                 "Des plans pour l'époque {epoch} t'attendent, à remplir ou à confirmer : {n}.",
 		NoticeTrialUndecided:               "Essai sans décision après la première semaine de l'époque {epoch} : {list}",
 		NoticePlansUnconfirmed:             "L'époque {epoch} commence le {date}. Pas encore confirmés : {n} plans ({list}).",
 		NoticePlansUnconfirmedOne:          "L'époque {epoch} commence le {date}. Pas encore confirmé : 1 plan ({list}).",
@@ -424,6 +430,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeStaffBehalfRequestedClashOwn: "{actor} ha richiesto un posto per te in «{module}». I posti vengono assegnati con il sorteggio. L'orario si sovrappone a «{other}».",
 		NoticeStaffBehalfRequestedClash:    "{actor} ha richiesto un posto per {student} in «{module}». I posti vengono assegnati con il sorteggio. L'orario si sovrappone a «{other}».",
 		NoticeStaffRemovedOwn:              "{actor} ti ha cancellato da «{module}».",
+		NoticeStaffSwapped:                 "{actor} ha sostituito «{other}» con «{module}» nel piano confermato di {student}.",
+		NoticeStaffSwappedOwn:              "{actor} ha sostituito «{other}» con «{module}» nel tuo piano confermato.",
 		NoticeStaffRemoved:                 "{actor} ha cancellato {student} da «{module}».",
 		NoticeStaffSubmittedOwn:            "{actor} ha inviato il tuo piano dell'epoca {epoch}.",
 		NoticeStaffSubmitted:               "{actor} ha inviato il piano di {student} per l'epoca {epoch}.",
@@ -440,7 +448,7 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeTopicPlanReminder:            "Promemoria del piano dell'epoca",
 		NoticePlanReminderOwn:              "Il tuo piano per l'epoca {epoch} manca ancora o è solo una bozza. Invialo perché il coach possa confermarlo.",
 		NoticePlanReminder:                 "Il piano di {student} per l'epoca {epoch} manca ancora o è solo una bozza. Inviatelo perché il coach possa confermarlo.",
-		NoticePlansWaiting:                 "Dei piani per l'epoca {epoch} attendono la tua conferma: {n}.",
+		NoticePlansWaiting:                 "Dei piani per l'epoca {epoch} ti aspettano, da compilare o confermare: {n}.",
 		NoticeTrialUndecided:               "Prova senza decisione dopo la prima settimana dell'epoca {epoch}: {list}",
 		NoticePlansUnconfirmed:             "L'epoca {epoch} inizia il {date}. Non ancora confermati: {n} piani ({list}).",
 		NoticePlansUnconfirmedOne:          "L'epoca {epoch} inizia il {date}. Non ancora confermato: 1 piano ({list}).",
@@ -525,6 +533,8 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeStaffBehalfRequestedClashOwn: "{actor} asked for a place for you in “{module}”. The places are given by the draw. The time overlaps “{other}”.",
 		NoticeStaffBehalfRequestedClash:    "{actor} asked for a place for {student} in “{module}”. The places are given by the draw. The time overlaps “{other}”.",
 		NoticeStaffRemovedOwn:              "{actor} removed you from “{module}”.",
+		NoticeStaffSwapped:                 "{actor} replaced “{other}” with “{module}” in the confirmed plan of {student}.",
+		NoticeStaffSwappedOwn:              "{actor} replaced “{other}” with “{module}” in your confirmed plan.",
 		NoticeStaffRemoved:                 "{actor} removed {student} from “{module}”.",
 		NoticeStaffSubmittedOwn:            "{actor} submitted your plan for epoch {epoch}.",
 		NoticeStaffSubmitted:               "{actor} submitted the plan of {student} for epoch {epoch}.",
@@ -541,7 +551,7 @@ var epochsCatalogs = map[Locale]map[Key]string{
 		NoticeTopicPlanReminder:            "Epoch plan reminder",
 		NoticePlanReminderOwn:              "Your plan for epoch {epoch} is still missing or a draft. Please submit it so that the coach can confirm it.",
 		NoticePlanReminder:                 "The plan of {student} for epoch {epoch} is still missing or a draft. Please submit it so that the coach can confirm it.",
-		NoticePlansWaiting:                 "Plans for epoch {epoch} are waiting for your confirmation: {n}.",
+		NoticePlansWaiting:                 "Plans for epoch {epoch} are waiting for you to enrol or confirm: {n}.",
 		NoticeTrialUndecided:               "Trial without a decision after the first week of epoch {epoch}: {list}",
 		NoticePlansUnconfirmed:             "Epoch {epoch} starts on {date}. Not confirmed yet: {n} plans ({list}).",
 		NoticePlansUnconfirmedOne:          "Epoch {epoch} starts on {date}. Not confirmed yet: 1 plan ({list}).",

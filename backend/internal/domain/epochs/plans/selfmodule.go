@@ -183,20 +183,38 @@ func selfAsOffering(m *epochsv1.SelfModule) *epochsv1.Offering {
 }
 
 // selfActor is the student a proposal or a revision is for and checks that the caller may make it: the
-// student herself, a guardian with custody or academic view of a child without a login, and the school admin
-// (PROFILES §3); the coach and the secretary only decide or read.
+// student herself or a guardian with custody or academic view, by the rule of her level (enrolledByOf), the school admin, and
+// her coach where only the coach enrols her (PROFILES §3); the secretary only reads. `at once` is staff who decide in the same step:
+// the coach and the school admin for such a student.
 func selfActor(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, now time.Time, p session.Principal, requested string) (id string, staff bool, err error) {
+}, now time.Time, p session.Principal, requested string) (id string, staff, atOnce bool, err error) {
 	id, canAct, staff, err := studentFor(ctx, db, now, p, requested)
 	if err != nil {
-		return "", false, err
+		return "", false, false, err
 	}
-	if !canAct || staff && !p.Roles.Has(authz.RoleSchoolAdmin) {
-		return "", false, status.Error(codes.PermissionDenied, "student")
+	if canAct && staff {
+		if atOnce, err = decidesAlone(ctx, db, now, p, id); err != nil {
+			return "", false, false, err
+		}
 	}
-	return id, staff, nil
+	if !canAct || staff && !atOnce && !p.Roles.Has(authz.RoleSchoolAdmin) {
+		return "", false, false, status.Error(codes.PermissionDenied, "student")
+	}
+	return id, staff, atOnce, nil
+}
+
+// decidesAlone tells whether the caller decides the self modules of a student whom only the coach enrols.
+func decidesAlone(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, now time.Time, p session.Principal, student string) (bool, error) {
+	coach, err := onlyCoach(ctx, db, now, student)
+	if err != nil || !coach {
+		return false, err
+	}
+	return decidesFor(ctx, db, now, p, student)
 }
 
 // checkSelfFields validates a proposal's fields (the title, the texts, the weekly hours) and returns them
@@ -250,7 +268,7 @@ func (c *SelfModuleService) ProposeSelfModule(ctx context.Context, req *epochsv1
 	}
 	out := &epochsv1.ProposeSelfModuleResponse{}
 	err = c.s.command(ctx, p, req.GetIdempotencyKey(), "ProposeSelfModule", out, func(tx pgx.Tx, now time.Time) error {
-		student, staff, err := selfActor(ctx, tx, now, p, req.GetStudentId())
+		student, staff, atOnce, err := selfActor(ctx, tx, now, p, req.GetStudentId())
 		if err != nil {
 			return err
 		}
@@ -281,17 +299,22 @@ func (c *SelfModuleService) ProposeSelfModule(ctx context.Context, req *epochsv1
 		var id string
 		if err := tx.QueryRow(ctx, `
 			INSERT INTO self_modules (student_id, epoch_id, title, goals, commitments, workload_ws, weekday, window_position, state,
-			                          proposed_by, submitted_at, created_at, updated_at, grid_id)
-			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::numeric / 10, NULLIF($7, 0), NULLIF($8, 0), 'PROPOSED', $9::uuid, $10, $10, $10, $11::uuid)
+			                          proposed_by, submitted_at, created_at, updated_at, grid_id, decided_by, decided_at)
+			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::numeric / 10, NULLIF($7, 0), NULLIF($8, 0), CASE WHEN $12 THEN 'APPROVED' ELSE 'PROPOSED' END,
+			        $9::uuid, $10, $10, $10, $11::uuid, CASE WHEN $12 THEN $9::uuid END, CASE WHEN $12 THEN $10::timestamptz END)
 			RETURNING self_module_id::text`,
-			student, e.ID, title, goals, commitments, f.GetWorkloadTenths(), f.GetWeekday(), f.GetWindow(), p.UserID, now, gridID).Scan(&id); err != nil {
+			student, e.ID, title, goals, commitments, f.GetWorkloadTenths(), f.GetWeekday(), f.GetWindow(), p.UserID, now, gridID, atOnce).Scan(&id); err != nil {
 			return err
 		}
 		actor, err := actorName(ctx, tx, p, staff)
 		if err != nil {
 			return err
 		}
-		if err := c.tell(ctx, tx, p, now, student, id, KindSelfProposed, title, e.Number, actor, staff); err != nil {
+		kind := KindSelfProposed
+		if atOnce {
+			kind, actor = KindSelfApproved, ""
+		}
+		if err := c.tell(ctx, tx, p, now, student, id, kind, title, e.Number, actor, staff); err != nil {
 			return err
 		}
 		out.SelfModule, err = selfModuleOf(ctx, tx, id)
@@ -381,7 +404,7 @@ func (c *SelfModuleService) ResubmitSelfModule(ctx context.Context, req *epochsv
 		if err != nil {
 			return err
 		}
-		student, staff, err := selfActor(ctx, tx, now, p, owner)
+		student, staff, atOnce, err := selfActor(ctx, tx, now, p, owner)
 		if err != nil {
 			return err
 		}
@@ -411,16 +434,21 @@ func (c *SelfModuleService) ResubmitSelfModule(ctx context.Context, req *epochsv
 		f := req.GetFields()
 		if _, err := tx.Exec(ctx, `
 			UPDATE self_modules SET title = $2, goals = $3, commitments = $4, workload_ws = $5::numeric / 10, weekday = NULLIF($6, 0),
-			       window_position = NULLIF($7, 0), state = 'PROPOSED', submitted_at = $8, decided_by = NULL, decided_at = NULL,
+			       window_position = NULLIF($7, 0), state = CASE WHEN $9 THEN 'APPROVED' ELSE 'PROPOSED' END, submitted_at = $8,
+			       decided_by = CASE WHEN $9 THEN $10::uuid END, decided_at = CASE WHEN $9 THEN $8::timestamptz END,
 			       decision_comment = NULL, updated_at = $8, row_version = row_version + 1
-			WHERE self_module_id = $1::uuid`, req.GetId(), title, goals, commitments, f.GetWorkloadTenths(), f.GetWeekday(), f.GetWindow(), now); err != nil {
+			WHERE self_module_id = $1::uuid`, req.GetId(), title, goals, commitments, f.GetWorkloadTenths(), f.GetWeekday(), f.GetWindow(), now, atOnce, p.UserID); err != nil {
 			return err
 		}
 		actor, err := actorName(ctx, tx, p, staff)
 		if err != nil {
 			return err
 		}
-		if err := c.tell(ctx, tx, p, now, student, req.GetId(), KindSelfResubmitted, title, epoch, actor, staff); err != nil {
+		kind := KindSelfResubmitted
+		if atOnce {
+			kind, actor = KindSelfApproved, ""
+		}
+		if err := c.tell(ctx, tx, p, now, student, req.GetId(), kind, title, epoch, actor, staff); err != nil {
 			return err
 		}
 		out.SelfModule, err = selfModuleOf(ctx, tx, req.GetId())
@@ -535,6 +563,10 @@ func (c *SelfModuleService) tell(ctx context.Context, tx pgx.Tx, p session.Princ
 	n := notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: id,
 		Params: notify.Params{Before: title, After: strconv.Itoa(epoch), Message: comment}}
 	b := notify.NewBatch(p.UserID, now)
+	// While only the coach enrols her, the family hears of the plan when the coach confirms it, not of each part.
+	if to, err = c.s.hearing(ctx, tx, now, student, id, to); err != nil {
+		return err
+	}
 	if len(to) > 0 {
 		if _, err := b.Add(ctx, tx, n, to...); err != nil {
 			return err
@@ -586,6 +618,11 @@ func (c *SelfModuleService) GetSelfModule(ctx context.Context, req *epochsv1.Get
 	}
 	out := &epochsv1.GetSelfModuleResponse{SelfModule: m, Epoch: catalog.EpochProto(e, now),
 		CanAct: canAct && (!staff || p.Roles.Has(authz.RoleSchoolAdmin))}
+	if canAct && staff && !out.CanAct {
+		if out.CanAct, err = decidesAlone(ctx, s.pool, now, p, m.StudentId); err != nil {
+			return nil, s.done("reading who enrols", err)
+		}
+	}
 	if err := s.pool.QueryRow(ctx, `
 		SELECT st.first_name || ' ' || st.last_name, st.first_name, coalesce((
 		    SELECT c.name FROM student_enrollments se JOIN classes c ON c.class_id = se.class_id

@@ -231,6 +231,9 @@
       }
 
       <div class="sk-oi-act">
+        @if (!canAct() && !api.behalf()) {
+          <sk-who-enrols [by]="i.enrolledBy" [coach]="i.coachUserId" [child]="child()" />
+        }
         @if (boundHint()) {
           <div class="sk-notice-line" role="status" data-e2e="info.confirmed.hint">
             <sk-icon name="lock" /><span>{{ boundHint() }}</span>

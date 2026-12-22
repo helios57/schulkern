@@ -1,0 +1,74 @@
+// The messages of EnrolmentRuleService (PROTO-CONTRACTS §3, epochs.v1): who enrols the students of each level (issue #423;
+// REQ-CUST-ACAD-085; UJ-02.S101, S102, E101; board Epochs).
+syntax = "proto3";
+
+package schulkern.epochs.v1;
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1;epochsv1";
+
+// Who enrols the students of a level, as the school admin sets it. The student's coach (and her deputy), the secretary and the school
+// admin always enrol for a student; the setting is about the student herself and her guardians. A call without a session is
+// UNAUTHENTICATED "no session", every role but the school admin PERMISSION_DENIED "permission denied".
+service EnrolmentRuleService {
+  // Every level of the school in the order of its grades with who enrols its students. A level the school set nothing for has both.
+  // Errors: PERMISSION_DENIED "permission denied".
+  rpc ListEnrolmentRules(ListEnrolmentRulesRequest) returns (ListEnrolmentRulesResponse);
+  // Changes who enrols the students of one level (once per idempotency key): only the fields the request carries. It holds from now on;
+  // what is enrolled, asked for or waits stays as it is. A change is one audit row and a live event; nobody is told. Errors:
+  // INVALID_ARGUMENT "idempotency_key", "level_id" (malformed) or "rule" (neither field); NOT_FOUND "level".
+  rpc SaveEnrolmentRule(SaveEnrolmentRuleRequest) returns (SaveEnrolmentRuleResponse);
+}
+
+// Who enrols a student in her epoch plan, besides the staff who act for her.
+enum EnrolledBy {
+  // Not stated.
+  ENROLLED_BY_UNSPECIFIED = 0;
+  // The student herself, with her login.
+  ENROLLED_BY_STUDENT = 1;
+  // Her guardians with custody or academic view.
+  ENROLLED_BY_GUARDIAN = 2;
+  // Nobody of the family: the coach does.
+  ENROLLED_BY_COACH = 3;
+}
+
+// Who enrols the students of one level.
+message EnrolmentRule {
+  // The ID of the level (UUID).
+  string level_id = 1;
+  // The name of the level.
+  string name = 2;
+  // A student with a login enrols herself (*das Kind selbst und der Coach*); off, only the coach does.
+  bool student = 3;
+  // *Eltern dürfen einschreiben*: the guardians enrol a child who does not enrol herself.
+  bool guardians = 4;
+}
+
+// Asks for the rules of every level.
+message ListEnrolmentRulesRequest {}
+
+// The rules of every level.
+message ListEnrolmentRulesResponse {
+  // The levels in the order of their grades.
+  repeated EnrolmentRule rules = 1;
+}
+
+// Asks to change the rule of one level.
+message SaveEnrolmentRuleRequest {
+  // UUID that makes the command repeatable: a repeat with the same key returns the same result and changes nothing twice.
+  string idempotency_key = 1;
+  // The ID of the level (UUID).
+  string level_id = 2;
+  // Whether the student enrols herself; unset leaves it.
+  optional bool student = 3;
+  // Whether her guardians may enrol; unset leaves it.
+  optional bool guardians = 4;
+}
+
+// The rules after the call.
+message SaveEnrolmentRuleResponse {
+  // The levels in the order of their grades.
+  repeated EnrolmentRule rules = 1;
+}
+
+// The payload of the live event schulkern.epochs.v1.EnrolmentRulesChanged (scope school): the clients read again who enrols.
+message EnrolmentRulesChanged {}

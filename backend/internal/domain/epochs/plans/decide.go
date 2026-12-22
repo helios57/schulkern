@@ -461,9 +461,13 @@ func (s *Service) tellDecision(ctx context.Context, tx pgx.Tx, p session.Princip
 	case Waitlisted:
 		kind = KindEnrolmentWaitlisted
 	}
+	to, err := s.hearing(ctx, tx, now, student, offeringID, circle)
+	if err != nil {
+		return err
+	}
 	b := notify.NewBatch(p.UserID, now)
 	if _, err := b.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: offeringID,
-		Params: notify.Params{Before: title, Message: comment}}, circle...); err != nil {
+		Params: notify.Params{Before: title, Message: comment}}, to...); err != nil {
 		return err
 	}
 	if err := b.Close(ctx, tx); err != nil {

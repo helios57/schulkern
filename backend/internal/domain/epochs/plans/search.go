@@ -20,7 +20,7 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 		return nil, err
 	}
 	now := s.clock.Now()
-	student, err := readStudent(ctx, s.pool, now, p, req.GetStudentId())
+	student, canAct, _, err := studentFor(ctx, s.pool, now, p, req.GetStudentId())
 	if err != nil {
 		return nil, s.done("finding the student", err)
 	}
@@ -28,7 +28,13 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 	if err != nil {
 		return nil, s.done("finding the epoch", err)
 	}
-	out := &epochsv1.SearchOfferingsResponse{Epoch: catalog.EpochProto(e, now)}
+	out := &epochsv1.SearchOfferingsResponse{Epoch: catalog.EpochProto(e, now), CanAct: canAct}
+	if out.EnrolledBy, err = enrolledByOf(ctx, s.pool, now, student); err != nil {
+		return nil, s.done("reading who enrols", err)
+	}
+	if out.CoachUserId, err = coachOf(ctx, s.pool, student, now); err != nil {
+		return nil, s.done("reading the coach", err)
+	}
 	// The epochs of its school year, for the epoch choice (slice 2D.21).
 	year, err := catalog.List(ctx, s.pool, e.YearID)
 	if err != nil {

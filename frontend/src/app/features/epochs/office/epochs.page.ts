@@ -1,3 +1,4 @@
+import { EnrolmentRules } from './enrolment-rules';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
@@ -44,7 +45,7 @@ interface StatusLine {
  */
 @Component({
   selector: 'sk-epochs-page',
-  imports: [DateDots, RouterLink, Button, Chip, Field, Icon, Input, TimetableSetting],
+  imports: [DateDots, RouterLink, Button, Chip, Field, Icon, Input, EnrolmentRules, TimetableSetting],
   templateUrl: './epochs.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,

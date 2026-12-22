@@ -475,9 +475,13 @@ func (s *Service) tellSeriesRemoved(ctx context.Context, tx pgx.Tx, p session.Pr
 	if only {
 		kind = KindSeriesEpochRemoved
 	}
+	to, err := s.hearing(ctx, tx, now, student, ending[0].offering, everyone)
+	if err != nil {
+		return err
+	}
 	b := notify.NewBatch(p.UserID, now)
 	if _, err := b.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: ending[0].offering,
-		Params: notify.Params{Before: fmt.Sprint(ending[0].number), After: title, Subject: reason, Message: actor}}, everyone...); err != nil {
+		Params: notify.Params{Before: fmt.Sprint(ending[0].number), After: title, Subject: reason, Message: actor}}, to...); err != nil {
 		return err
 	}
 	if err := b.Close(ctx, tx); err != nil {

@@ -734,9 +734,13 @@ func (a *AdminService) tell(ctx context.Context, tx pgx.Tx, p session.Principal,
 	if err != nil {
 		return err
 	}
+	quiet, err := a.s.quietFamily(ctx, tx, now, student, l.id)
+	if err != nil {
+		return err
+	}
 	b := notify.NewBatch(p.UserID, now)
 	if _, err := b.Add(ctx, tx, notify.Notice{Kind: KindStaffEnrolment, SubjectKind: notify.SubjectStudent, SubjectID: student, RelatedID: l.id,
-		Params: notify.Params{Before: outcome, After: l.title}}, slices.DeleteFunc(append(circle, teachers...), func(u string) bool { return slices.Contains(skip, u) })...); err != nil {
+		Params: notify.Params{Before: outcome, After: l.title}}, without(append(circle, teachers...), append(skip, quiet...))...); err != nil {
 		return err
 	}
 	if err := b.Close(ctx, tx); err != nil {

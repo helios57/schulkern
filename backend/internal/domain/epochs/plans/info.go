@@ -25,12 +25,18 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 	if !isUUID(req.GetOfferingId()) {
 		return nil, status.Error(codes.InvalidArgument, "offering_id")
 	}
-	student, err := readStudent(ctx, s.pool, s.clock.Now(), p, req.GetStudentId())
+	student, canAct, _, err := studentFor(ctx, s.pool, s.clock.Now(), p, req.GetStudentId())
 	if err != nil {
 		return nil, s.done("finding the student", err)
 	}
 	var epochID, moduleID, room string
-	out := &epochsv1.GetOfferingInfoResponse{}
+	out := &epochsv1.GetOfferingInfoResponse{CanAct: canAct}
+	if out.EnrolledBy, err = enrolledByOf(ctx, s.pool, s.clock.Now(), student); err != nil {
+		return nil, s.done("reading who enrols", err)
+	}
+	if out.CoachUserId, err = coachOf(ctx, s.pool, student, s.clock.Now()); err != nil {
+		return nil, s.done("reading the coach", err)
+	}
 	err = s.pool.QueryRow(ctx, `
 		SELECT o.epoch_id::text, o.module_id::text, m.description, m.completion_criteria, m.learning_goals, m.additional_info,
 		       coalesce((SELECT r.name FROM rooms r WHERE r.room_id = o.room_id), '')

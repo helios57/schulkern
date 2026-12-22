@@ -43,9 +43,7 @@ test.describe('UJ-15 a guardian and a child with a login', () => {
 
     // Nora's plan: read-only, with her 19 WS, and no enrol, remove or submit action.
     await children.nth(1).click();
-    await expect(mirjam.getByTestId('plan.readonly')).toHaveText(
-      `Du siehst den Plan von ${nora.firstName}. Ändern können ihn nur ${nora.firstName} selbst und der Coach.`,
-    );
+    await expect(mirjam.getByTestId('plan.readonly')).toHaveText(`Das Einschreiben macht ${nora.firstName} selbst.`);
     await expect(mirjam.getByTestId('plan.ws')).toHaveText('19');
     await expect(mirjam.getByTestId('plan.submit')).toHaveCount(0);
     const options = mirjam.getByTestId('plan.option');

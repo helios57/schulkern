@@ -18,7 +18,6 @@ import {
   confirmedHint,
   epochOver,
   epochTag,
-  mayChange,
   planConfirmed,
   removalOver,
   toldOf,
@@ -301,13 +300,6 @@ describe('a confirmed plan', () => {
   it('names the way forward, with the child for a guardian', () => {
     expect(confirmedHint(i18n, undefined)).toBe('plan.confirmed.hint');
     expect(confirmedHint(i18n, { firstName: 'Leo' })).toBe('plan.confirmed.hint.guardian:{"name":"Leo"}');
-  });
-
-  it('shows the hint only to someone who could change the plan', () => {
-    expect(mayChange(undefined)).toBe(true);
-    expect(mayChange({ infoOnly: false, hasLogin: false })).toBe(true);
-    expect(mayChange({ infoOnly: true, hasLogin: false })).toBe(false);
-    expect(mayChange({ infoOnly: false, hasLogin: true })).toBe(false);
   });
 
   it('names no way forward once the epoch is over', () => {

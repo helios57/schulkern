@@ -53,7 +53,9 @@ type SelfModuleServiceClient interface {
 	// coach, the secretary and the school admin).
 	GetSelfModule(ctx context.Context, in *GetSelfModuleRequest, opts ...grpc.CallOption) (*GetSelfModuleResponse, error)
 	// Proposes a self module for the epoch (empty epoch_id: the epoch being planned) in state PROPOSED. The
-	// coach is told; when the school admin proposes on the student's behalf, the student's circle is told too.
+	// coach is told; when the school admin proposes on the student's behalf, the student's circle is told too. A student whom only the
+	// coach enrols (EnrolledBy, issue #423) proposes nothing, nor do her guardians: her coach (and her deputy) or the school admin records
+	// the self module, and it is APPROVED at once.
 	// INVALID_ARGUMENT "title" (empty or more than 120 characters), "goals" / "commitments" (more than 2000
 	// characters), "workload" (a value other than 1, 1.5, 2 or 3 WS), "window" (a weekday and position the
 	// student's time grid does not have, or a fixed block), "student_id" (not a UUID), "epoch_id" (not a UUID),
@@ -148,7 +150,9 @@ type SelfModuleServiceServer interface {
 	// coach, the secretary and the school admin).
 	GetSelfModule(context.Context, *GetSelfModuleRequest) (*GetSelfModuleResponse, error)
 	// Proposes a self module for the epoch (empty epoch_id: the epoch being planned) in state PROPOSED. The
-	// coach is told; when the school admin proposes on the student's behalf, the student's circle is told too.
+	// coach is told; when the school admin proposes on the student's behalf, the student's circle is told too. A student whom only the
+	// coach enrols (EnrolledBy, issue #423) proposes nothing, nor do her guardians: her coach (and her deputy) or the school admin records
+	// the self module, and it is APPROVED at once.
 	// INVALID_ARGUMENT "title" (empty or more than 120 characters), "goals" / "commitments" (more than 2000
 	// characters), "workload" (a value other than 1, 1.5, 2 or 3 WS), "window" (a weekday and position the
 	// student's time grid does not have, or a fixed block), "student_id" (not a UUID), "epoch_id" (not a UUID),
