@@ -8,7 +8,7 @@ The demo school can be tested at once after the nightly reset: the OS classes us
 
 ## 2026-12-22: boards and specs for phases 4 to 11
 
-Every phase up to v1.0 has its boards, and its journeys name them and have a *Phone* line; only the boards of `UJ-19` (milestones 1D and 2H) are still to be drawn. PLAN lists the 81 slices of phases 4 to 11 with their issues (250 steps, section 6b), and the step gate reads two-digit phases. 44 new steps:
+Every phase up to v1.0 has its boards, and its journeys name them and have a *Phone* line; only the boards of `UJ-19` (milestones 1D and 2H) and of slice 6C.0 (master data for bus, care and broadcasts, issue 363) are still to be drawn. PLAN lists the 82 slices of phases 4 to 11 with their issues (250 steps, section 6b), and the step gate reads two-digit phases. 44 new steps:
 
 - **Payroll, 4A and 4B** (issues 223, 224): `UJ-18.S40`, `S41`, `E40`. The salary certificate takes whole francs and is replaced after a late correction; the person's data for the certificate and the employer's address have a place.
 - **5B, 5C, 6A, 6B** (issues 226 to 229): 16 steps. The minimum of half-days is a setting of the school; a recovery can be declined, a planned exit changed or lifted; support plans need the health consent.

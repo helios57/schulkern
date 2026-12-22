@@ -53,7 +53,7 @@ flowchart LR
     P0["0 skeleton<br/>K1–K10"] --> P1["1 core<br/>1A · 1B · 1C · 1D"] --> P2["2 epochs<br/>2A–2G<br/>first test version<br/>(2H waits with 1D)"] --> P3["3 finance<br/>and meals"] --> P4["4 payroll"] --> P510["5–10 features<br/>in the owner's order"] --> P11["11 v1.0"]
 ```
 
-Phases 0–2 hold 585 steps (34 · 148 · 403) in 140 slices, Phase 3 holds 63 in 26 slices (§6a) and phases 4–11 hold 250 in 81 slices (§6b); six steps are in no phase. Phase 2 is accepted at the exit of milestone 2G, while 2H waits with milestone 1D (owner, 2026-12-12); the first slice of Phase 3 (finance and meals) follows that roll-out.
+Phases 0–2 hold 585 steps (34 · 148 · 403) in 140 slices, Phase 3 holds 63 in 26 slices (§6a) and phases 4–11 hold 250 in 82 slices (§6b); six steps are in no phase. Phase 2 is accepted at the exit of milestone 2G, while 2H waits with milestone 1D (owner, 2026-12-12); the first slice of Phase 3 (finance and meals) follows that roll-out.
 
 ## 1. How We Build
 
@@ -656,15 +656,16 @@ Milestone issue: [#229](https://github.com/helios57/schulkern/issues/229) (its s
 
 ### Milestone 6C: Absences, Bus, Care, Substitutes (29 Steps)
 
-Milestone issue: [#230](https://github.com/helios57/schulkern/issues/230) (its slices as sub-issues in the order of the board). No slice yet maintains bus routes, stops, bus subscriptions, care groups with prices and the broadcast templates; a settings slice for them is planned before 6C.3 and 7A.6 are built, until then they come from the seed.
+Milestone issue: [#230](https://github.com/helios57/schulkern/issues/230) (its slices as sub-issues in the order of the board).
 
 | Slice | Goal | Steps | Backend | Frontend (boards) | Extra | Needs |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **6C.0** Master data for bus, care and broadcasts: routes and stops, bus subscriptions, care groups with prices, broadcast templates | Story, acceptance criteria, tests and definition of done: [#363](https://github.com/helios57/schulkern/issues/363) | — (its steps in `UJ-07` and `UJ-09` and its boards are written with the slice) | — | — | — | 1B.1 |
 | **6C.1** Absence reported, lunch follows | Story, acceptance criteria, tests and definition of done: [#265](https://github.com/helios57/schulkern/issues/265) | `UJ-03.S2`, `E6`, `E8` | — | — | — | 3A.5, 2D.4 |
 | **6C.2** Absences read: teacher, day sheet, kitchen offline | Story, acceptance criteria, tests and definition of done: [#268](https://github.com/helios57/schulkern/issues/268) | `UJ-03.E15`, `UJ-17.E35`, `UJ-03.E4` | — | — | — | 6C.1, 2E.6 |
-| **6C.3** Bus trip: stops by custody, offline sync, trip PIN | Story, acceptance criteria, tests and definition of done: [#272](https://github.com/helios57/schulkern/issues/272) | `UJ-03.S3`, `E7`, `S31` | — | — | — | 6C.1, 1A.3 |
+| **6C.3** Bus trip: stops by custody, offline sync, trip PIN | Story, acceptance criteria, tests and definition of done: [#272](https://github.com/helios57/schulkern/issues/272) | `UJ-03.S3`, `E7`, `S31` | — | — | — | 6C.0, 6C.1, 1A.3 |
 | **6C.4** Bus delay, cancelled trip, another stop | Story, acceptance criteria, tests and definition of done: [#275](https://github.com/helios57/schulkern/issues/275) | `UJ-03.S6`, `E5`, `S33`, `E31` | — | — | — | 6C.3, 2D.4 |
-| **6C.5** Care: booking, waitlist, moving up, holiday care, settings | Story, acceptance criteria, tests and definition of done: [#279](https://github.com/helios57/schulkern/issues/279) | `UJ-03.S8`, `S10`, `E9`, `S32`, `E30` | — | — | — | 6C.1 |
+| **6C.5** Care: booking, waitlist, moving up, holiday care, settings | Story, acceptance criteria, tests and definition of done: [#279](https://github.com/helios57/schulkern/issues/279) | `UJ-03.S8`, `S10`, `E9`, `S32`, `E30` | — | — | — | 6C.0, 6C.1 |
 | **6C.6** Care: check-out with the pickup list | Story, acceptance criteria, tests and definition of done: [#282](https://github.com/helios57/schulkern/issues/282) | `UJ-03.S4`, `E3`, `S30` | — | — | — | 6C.5 |
 | **6C.7** Absence with its cascade to every feature | Story, acceptance criteria, tests and definition of done: [#286](https://github.com/helios57/schulkern/issues/286) | `UJ-03.S1`, `E2`, `E1` | — | — | — | 6C.4, 6C.6, 6C.2 |
 | **6C.8** Printouts for an emergency | Story, acceptance criteria, tests and definition of done: [#289](https://github.com/helios57/schulkern/issues/289) | `UJ-03.S7`, `E10` | — | — | — | 6C.7, 6A.1 |
@@ -681,7 +682,7 @@ Milestone issue: [#231](https://github.com/helios57/schulkern/issues/231) (its s
 | **7A.3** Attendance overview, frequent absences, settings of the roll call | Story, acceptance criteria, tests and definition of done: [#304](https://github.com/helios57/schulkern/issues/304) | `UJ-09.S10`, `S31` | — | — | — | 7A.1, 6C.5 |
 | **7A.4** Absence by phone, leave requests | Story, acceptance criteria, tests and definition of done: [#306](https://github.com/helios57/schulkern/issues/306) | `UJ-09.S3`, `S4`, `E2`, `E10`, `E8`, `S30` | — | — | — | 7A.1, 6C.2 |
 | **7A.5** Announced early pickup, pickup restriction | Story, acceptance criteria, tests and definition of done: [#309](https://github.com/helios57/schulkern/issues/309) | `UJ-09.S2`, `S8`, `E9`, `UJ-19.E21`, `UJ-09.S32` | — | — | — | 7A.1, 6C.6, 1D.5 |
-| **7A.6** School closure with broadcast and acknowledgement | Story, acceptance criteria, tests and definition of done: [#312](https://github.com/helios57/schulkern/issues/312) | `UJ-09.S5`, `E4` (`go`) | — | — | — | 7A.1 |
+| **7A.6** School closure with broadcast and acknowledgement | Story, acceptance criteria, tests and definition of done: [#312](https://github.com/helios57/schulkern/issues/312) | `UJ-09.S5`, `E4` (`go`) | — | — | — | 7A.1, 6C.0 |
 | **7A.7** Evacuation drill, counting offline | Story, acceptance criteria, tests and definition of done: [#313](https://github.com/helios57/schulkern/issues/313) | `UJ-09.S6` | — | — | — | 7A.1, 6C.3 |
 | **7A.8** Accident report | Story, acceptance criteria, tests and definition of done: [#315](https://github.com/helios57/schulkern/issues/315) | `UJ-09.S7`, `E6` | — | — | — | 7A.1, 6C.9 |
 | **7A.9** Excursion mode with an offline list | Story, acceptance criteria, tests and definition of done: [#317](https://github.com/helios57/schulkern/issues/317) | `UJ-09.S9` | — | — | — | 7A.7, 6A.1 |
@@ -956,6 +957,7 @@ Kind is `playwright` unless listed here as `go`: `UJ-01.E2`–`E5`; `UJ-02.E2`, 
 | 6B.1 | UJ-02.S6, UJ-02.E8, UJ-02.S31, UJ-02.S32, UJ-02.E33, UJ-02.E34 |
 | 6B.2 | UJ-02.S17, UJ-02.E17, UJ-02.E18 |
 | 6B.3 | UJ-02.S18, UJ-02.E16 |
+| 6C.0 | — |
 | 6C.1 | UJ-03.S2, UJ-03.E6, UJ-03.E8 |
 | 6C.2 | UJ-03.E15, UJ-17.E35, UJ-03.E4 |
 | 6C.3 | UJ-03.S3, UJ-03.E7, UJ-03.S31 |
@@ -1029,7 +1031,7 @@ Self-check (run after every change to this table or to the phase rows; must prin
 
 The slices of Phase 3 are in [§6a](#6a-phase-3-finance-and-meals-63-steps) (planning issue [#195](https://github.com/helios57/schulkern/issues/195)), those of phases 4–11 in [§6b](#6b-phases-411-250-steps).
 
-**Before a slice starts:** its boards are drawn ([design/README §6](../design/README.md)), and its journeys have a *Phone* line and `(screens: …)` on every step that shows a screen. That is done for phases 3–11; open are the boards of `UJ-19` (milestones 1D and 2H, *Boards to draw*).
+**Before a slice starts:** its boards are drawn ([design/README §6](../design/README.md)), and its journeys have a *Phone* line and `(screens: …)` on every step that shows a screen. That is done for phases 3–11; open are the boards of `UJ-19` (milestones 1D and 2H, *Boards to draw*) and those of slice 6C.0.
 
 **Open from phase 0, not yet in a slice:** pruning published events older than 7 days ([REALTIME §2](architecture/REALTIME-AND-TRANSPORT.md)); it belongs with the retention jobs and is planned with them.
 
