@@ -62,6 +62,18 @@ func TestOfferings_importDraft(t *testing.T) {
 	if err != nil || s.count(`SELECT count(*) FROM module_offering_teachers t JOIN module_offerings o USING (offering_id) WHERE o.external_id = 'O-4'`) != 1 {
 		t.Errorf("one teacher: %v", err)
 	}
+	// A write that fails aborts the import.
+	for _, f := range [][3]string{{"module_offerings", "INSERT", ""}, {"module_offering_teachers", "INSERT", "NOT NEW.lead"}, {"module_offerings", "UPDATE", ""}} {
+		undo := s.plant(f[0], f[1], f[2])
+		err := pgx.BeginFunc(context.Background(), s.pool, func(tx pgx.Tx) error {
+			_, err := offerings.ImportDraft(context.Background(), tx, s.clk.Now(), p, module, lukasID, ruthID, "catalog-csv", "O-5", &epochsv1.OfferingFields{EpochId: epoch3, NoFixedTime: true})
+			return err
+		})
+		undo()
+		if err == nil || s.count(`SELECT count(*) FROM module_offerings WHERE external_id = 'O-5'`) != 0 {
+			t.Errorf("%v failing: %v", f, err)
+		}
+	}
 	// An archived module takes no draft.
 	if _, err := s.pool.Exec(context.Background(), `UPDATE modules SET archived_at = $1 WHERE module_id = $2::uuid`, s.clk.Now(), module); err != nil {
 		t.Fatal(err)

@@ -159,6 +159,14 @@ export interface OfferingFields {
    * Art of another grid or kind is INVALID_ARGUMENT "type".
    */
   typeId: string;
+  /**
+   * The *Modulform* chosen for this offering alone (REQ-CUST-ACAD-088): the module is only the template. Unset, or the module's own,
+   * takes over the module's. The rules follow it: its weekly hours (workload_tenths, 0 takes the module's; a module without any needs
+   * them, INVALID_ARGUMENT "workload"), the fixed time of OFFER, the Arten to choose from. On a read it is set only when it was chosen
+   * here; Offering.module_kind is the one that holds. An unknown one is INVALID_ARGUMENT "kind", a change in an epoch that has ended
+   * FAILED_PRECONDITION "kind_fixed".
+   */
+  kind: ModuleKind;
 }
 
 /** An offering as its teachers, the office and (when released) everyone see it. */
@@ -260,7 +268,7 @@ export interface Offering {
     | OfferingSeries
     | undefined;
   /**
-   * Its epoch has ended and its module changed its kind or *Art* since: it keeps the kind, the weekly hours and the *Art* it
+   * Nobody chose its form here (fields.kind), its epoch has ended and its module changed its kind or *Art* since: it keeps the kind, the weekly hours and the *Art* it
    * was held with and takes nothing over from the module any more.
    */
   keepsPast: boolean;
@@ -446,6 +454,7 @@ function createBaseOfferingFields(): OfferingFields {
     personalForStudentId: "",
     gridId: "",
     typeId: "",
+    kind: 0,
   };
 }
 
@@ -504,6 +513,9 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     }
     if (message.typeId !== "") {
       writer.uint32(146).string(message.typeId);
+    }
+    if (message.kind !== 0) {
+      writer.uint32(152).int32(message.kind);
     }
     return writer;
   },
@@ -665,6 +677,14 @@ export const OfferingFields: MessageFns<OfferingFields> = {
             message.typeId = reader.string();
             continue;
           }
+          case 19: {
+            if (tag !== 152) {
+              break;
+            }
+
+            message.kind = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -761,6 +781,7 @@ export const OfferingFields: MessageFns<OfferingFields> = {
         : isSet(object.type_id)
         ? globalThis.String(object.type_id)
         : "",
+      kind: isSet(object.kind) ? moduleKindFromJSON(object.kind) : 0,
     };
   },
 
@@ -820,6 +841,9 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     if (message.typeId !== "") {
       obj.typeId = message.typeId;
     }
+    if (message.kind !== 0) {
+      obj.kind = moduleKindToJSON(message.kind);
+    }
     return obj;
   },
 
@@ -846,6 +870,7 @@ export const OfferingFields: MessageFns<OfferingFields> = {
     message.personalForStudentId = object.personalForStudentId ?? "";
     message.gridId = object.gridId ?? "";
     message.typeId = object.typeId ?? "";
+    message.kind = object.kind ?? 0;
     return message;
   },
 };

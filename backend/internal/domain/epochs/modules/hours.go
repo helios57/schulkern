@@ -20,14 +20,14 @@ import (
 // that has ended stays as it was lived: its offerings keep their Modulform (module_offerings.kind), their weekly hours and the Art
 // they showed. A change of the Modulform that takes weekly hours from confirmed plans is the soft rule WORKLOAD_LOSS (ADR-23).
 
-// LivedKind is the SQL expression of the Modulform of an offering o of the module m: its own once its epoch ended and the module
-// changed, else the module's. Every query over offerings reads the kind through it.
+// LivedKind is the SQL expression of the Modulform of an offering o of the module m: its own when one was chosen at the offering
+// (kind_chosen) or its epoch ended and the module changed since, else the module's. Every query over offerings reads the kind through it.
 const LivedKind = `coalesce(o.kind, m.kind)`
 
 // NamesArt is the SQL condition that the Art t is the one the module m names: by its label, or the one with the built-in label.
 const NamesArt = `(m.type_builtin AND t.label IS NULL OR coalesce(lower(t.label) = lower(m.type_label), false))`
 
-// TakesOver is the SQL condition that the offering o takes the Art t over from its module m; an offering that keeps the past
+// TakesOver is the SQL condition that the offering o takes the Art t over from its module m; an offering with a Modulform of its own
 // (LivedKind) names its own and takes over none.
 const TakesOver = `(o.kind IS NULL AND ` + NamesArt + `)`
 
@@ -62,7 +62,7 @@ type loss struct {
 }
 
 // hoursLost finds the students whose confirmed plan of an epoch that has not ended counts weekly hours of the module: none for one that does
-// not count in the evaluation, because its hours are in no total. The plans
+// not count in the evaluation, because its hours are in no total, and none in an offering with a Modulform of its own. The plans
 // with an enrolment in it are held, so a coach who confirms one at the same moment comes before or after this change.
 func hoursLost(ctx context.Context, tx pgx.Tx, today time.Time, moduleID string) (loss, error) {
 	day := today.Format(time.DateOnly)
@@ -80,7 +80,7 @@ func hoursLost(ctx context.Context, tx pgx.Tx, today time.Time, moduleID string)
 		FROM enrolments en JOIN epoch_plans pl ON pl.plan_id = en.plan_id
 		JOIN module_offerings o ON o.offering_id = en.offering_id JOIN epochs e ON e.epoch_id = o.epoch_id
 		JOIN modules m ON m.module_id = o.module_id AND NOT m.excluded_from_evaluation
-		WHERE o.module_id = $1::uuid AND upper(e.active_period) > $2::date AND pl.state = 'CONFIRMED'
+		WHERE o.module_id = $1::uuid AND o.kind IS NULL AND upper(e.active_period) > $2::date AND pl.state = 'CONFIRMED'
 		  AND en.status IN ('REQUESTED', 'CONFIRMED') AND NOT en.trial AND o.workload_ws IS NOT NULL`, moduleID, day).Scan(&l.students, &l.epochs, &l.hours)
 	sort.Strings(l.students)
 	slices.Sort(l.epochs)

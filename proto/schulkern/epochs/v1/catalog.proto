@@ -652,19 +652,37 @@ message UpdateOfferingRequest {
 message OfferingEffect {
   // The students enrolled (pending, requested, confirmed or waitlisted).
   int32 enrolments = 1;
-  // The change of time, room or teachers tells the families, coaches and teachers.
+  // The change of time, room, teachers or *Modulform* tells the families, coaches and teachers.
   bool notifies = 2;
   // The plans that hold a double-booked window through this change and did not before.
   int32 clash_plans = 3;
   // The confirmed students without trials.
   int32 confirmed = 4;
+  // Another *Modulform* changes the weekly hours: what it counted, in tenths; equal to hours_after when they stay.
+  int32 hours_before = 5;
+  // What it counts then, in tenths.
+  int32 hours_after = 6;
+  // The students whose plan counts these hours (confirmed or asked for, no trial), when they change.
+  int32 hours_students = 7;
+  // Of them, those whose plan falls below her target, or below its minimum, by name (WORKLOAD_LOW).
+  repeated ShortPlan short = 8;
+}
+
+// A student whose plan has fewer weekly hours than she should have.
+message ShortPlan {
+  // First and last name.
+  string name = 1;
+  // What her plan counts after the change, in tenths.
+  int32 total_tenths = 2;
+  // The hours it falls below: the from of her target, or the minimum of her level when she was below the target before.
+  int32 target_tenths = 3;
 }
 
 // The result of a change: the offering, warnings that held it back and its effect.
 message UpdateOfferingResponse {
   // The offering as it is now; as it was when a warning held the change back or for a preview.
   Offering offering = 1;
-  // Soft rules that held the change back ("CAPACITY"); empty when it was saved.
+  // Soft rules that held the change back ("CAPACITY", "WORKLOAD_LOW"); empty when it was saved. One reason answers both.
   repeated string warnings = 2;
   // Filled for a released offering with enrolments; unset otherwise.
   OfferingEffect effect = 3;

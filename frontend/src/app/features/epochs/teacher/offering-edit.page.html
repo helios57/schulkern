@@ -138,6 +138,14 @@
       />
     </sk-field>
 
+    <sk-field [label]="i18n.t('modules.kind')" [help]="i18n.t('modules.offer.form.help', { kind: moduleForm() })">
+      <select skInput [disabled]="formFixed()" (change)="setForm(+value($event))" data-e2e="offeringEdit.form">
+        @for (k of forms; track k.kind) {
+          <option [value]="k.kind" [selected]="kind() === k.kind">{{ i18n.t(k.name) }}</option>
+        }
+      </select>
+    </sk-field>
+
     <sk-field [label]="i18n.t('modules.offer.art')" [help]="i18n.t('modules.offer.art.help')">
       <select skInput (change)="setType(value($event))" data-e2e="offeringEdit.type">
         @for (t of typeOptions(); track t.id) {
@@ -393,14 +401,24 @@
       }
     </fieldset>
 
-    @if (released() && capacity()) {
+    @if (released() && needsReason()) {
       <div class="sk-banner" role="alert" data-e2e="offeringEdit.capacity">
         <sk-icon name="alert" />
         <div class="sk-ep-warn">
-          <span data-e2e="offeringEdit.capacity.text"
-            ><span class="sk-strong sk-num">{{ capacityText() }}</span></span
-          >
-          <span class="sk-sm">{{ i18n.t('modules.offer.capacity.help') }}</span>
+          @if (capacity()) {
+            <span data-e2e="offeringEdit.capacity.text"
+              ><span class="sk-strong sk-num">{{ capacityText() }}</span></span
+            >
+            <span class="sk-sm">{{ i18n.t('modules.offer.capacity.help') }}</span>
+          }
+          @if (low()) {
+            <span class="sk-strong" data-e2e="offeringEdit.low">{{ i18n.t('modules.offer.form.low') }}</span>
+            <ul class="sk-br-rules sk-sm sk-num">
+              @for (line of shortLines(); track line) {
+                <li data-e2e="offeringEdit.low.name">{{ line }}</li>
+              }
+            </ul>
+          }
           <sk-field
             [label]="i18n.t('modules.offer.capacity.reason')"
             [error]="
@@ -577,6 +595,11 @@
       </div>
     }
 
+    @if (released() && hoursLine()) {
+      <div class="sk-notice-line" role="note" data-e2e="offeringEdit.hours">
+        <sk-icon name="clock" /><span class="sk-num">{{ hoursLine() }}</span>
+      </div>
+    }
     @if (released() && effectLine()) {
       <div class="sk-notice-line" role="note" data-e2e="offeringEdit.effect">
         <sk-icon name="bell" /><span data-e2e="offeringEdit.effect.text">{{ effectLine() }}</span>
@@ -606,7 +629,9 @@
             i18n.t('modules.offer.cancel')
           }}</a>
           <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="offeringEdit.saveChange">
-            <sk-icon name="check" />{{ i18n.t(capacity() ? 'modules.offer.saveAnyway' : 'modules.offer.saveChange') }}
+            <sk-icon name="check" />{{
+              i18n.t(needsReason() ? 'modules.offer.saveAnyway' : 'modules.offer.saveChange')
+            }}
           </button>
         } @else {
           <button skButton type="submit" [disabled]="saving()" data-e2e="offeringEdit.saveDraft">

@@ -84,6 +84,12 @@ message OfferingFields {
   // read of the offering's own fields fills it with the chosen Art, never with the one shown by default. An
   // Art of another grid or kind is INVALID_ARGUMENT "type".
   string type_id = 18;
+  // The *Modulform* chosen for this offering alone (REQ-CUST-ACAD-088): the module is only the template. Unset, or the module's own,
+  // takes over the module's. The rules follow it: its weekly hours (workload_tenths, 0 takes the module's; a module without any needs
+  // them, INVALID_ARGUMENT "workload"), the fixed time of OFFER, the Arten to choose from. On a read it is set only when it was chosen
+  // here; Offering.module_kind is the one that holds. An unknown one is INVALID_ARGUMENT "kind", a change in an epoch that has ended
+  // FAILED_PRECONDITION "kind_fixed".
+  ModuleKind kind = 19;
 }
 
 // An offering as its teachers, the office and (when released) everyone see it.
@@ -164,7 +170,7 @@ message Offering {
   int32 type_colour = 30;
   // The series (*Reihe*) the offering belongs to (slice 2D.22; REQ-CUST-ACAD-046); unset for an offering in none.
   OfferingSeries series = 31;
-  // Its epoch has ended and its module changed its kind or *Art* since: it keeps the kind, the weekly hours and the *Art* it
+  // Nobody chose its form here (fields.kind), its epoch has ended and its module changed its kind or *Art* since: it keeps the kind, the weekly hours and the *Art* it
   // was held with and takes nothing over from the module any more.
   bool keeps_past = 32;
   // With keeps_past: nobody chose the *Art* in fields.type_id, it was the module's then; a copy takes the module's of today.

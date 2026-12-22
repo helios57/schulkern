@@ -143,6 +143,9 @@ type Places interface {
 	// the teachers of the series' offerings (series), once each and never p, that their enrolments stay as plain ones: the mark
 	// *Nur für alle Epochen* was cleared or the series dissolved (all), or these offerings left it (slice 2D.24).
 	SeriesLoosened(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, series, leaving []string, all bool) error
+	// Hours reads the plans that count the weekly hours of the offering (confirmed or asked for, no trial), by name, with what
+	// they count and should count in tenths (REQ-CUST-ACAD-088).
+	Hours(ctx context.Context, tx pgx.Tx, now time.Time, offeringID string) ([]PlanHours, error)
 }
 
 // NewService returns the service.
@@ -223,7 +226,7 @@ var selectOfferings = `
 	       coalesce(o.personal_for_student_id::text, ''), coalesce(ps.first_name || ' ' || ps.last_name, ''),
 	       -- the family of a personal offering: the student and her guardians (a guardian link that has an end is
 	       -- over); her coach and every other teacher read it as a teacher (question 11, slice 2D.9)
-	       o.grid_id::text, gr.name, o.kind IS NOT NULL, o.type_from_module, m.excluded_from_evaluation,
+	       o.grid_id::text, gr.name, o.kind IS NOT NULL AND NOT o.kind_chosen, CASE WHEN o.kind_chosen THEN coalesce(o.kind, '') ELSE '' END, o.type_from_module, m.excluded_from_evaluation,
 	       o.personal_for_student_id IS NOT NULL AND (ps.user_id = $1::uuid
 	         OR EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
 	                    WHERE sg.student_id = ps.student_id AND g.user_id = $1::uuid AND upper_inf(sg.valid_period)
@@ -270,15 +273,18 @@ func read(ctx context.Context, db querier, p session.Principal, where string, ar
 		o := &epochsv1.Offering{Fields: &epochsv1.OfferingFields{}}
 		f := o.Fields
 		var r row
-		var kind string
+		var kind, chosen string
 		if err := cr.Scan(&o.Id, &o.ModuleId, &o.ModuleTitle, &o.ModuleCode, &f.EpochId, &o.EpochNumber,
 			&f.Weekday, &f.FirstWindow, &f.LastWindow, &o.StartsAt, &o.EndsAt, &f.RoomId, &o.RoomName,
 			&f.MaxParticipants, &f.MinParticipants, &r.status, &o.WorkloadTenths, &o.RowVersion, &o.TeacherNames, &r.teaches,
 			&f.GroupLabel, &f.Topic, &f.PassPercent, &o.Overridden, &f.SecondTeacherId, &o.SubjectName, &kind, &f.OwnStart, &f.OwnEnd,
-			&o.PersonalStudentId, &o.PersonalStudentName, &f.GridId, &o.GridName, &o.KeepsPast, &o.TypeFromModule, &o.ExcludedFromEvaluation, &r.circle, &r.inSeries, &o.NoLead); err != nil {
+			&o.PersonalStudentId, &o.PersonalStudentName, &f.GridId, &o.GridName, &o.KeepsPast, &chosen, &o.TypeFromModule, &o.ExcludedFromEvaluation, &r.circle, &r.inSeries, &o.NoLead); err != nil {
 			return r, err
 		}
 		o.ModuleKind = modules.KindOf(kind)
+		if chosen != "" {
+			f.Kind = modules.KindOf(chosen)
+		}
 		f.WorkloadTenths = o.WorkloadTenths
 		f.NoFixedTime = f.Weekday == 0
 		o.Status = statuses[r.status]
@@ -450,6 +456,10 @@ type fields struct {
 	grid string
 	// typ is the chosen Art of the offering ("" none; slice 2D.11).
 	typ string
+	// kind is the offering's own Modulform ("": the module's); chosen says that somebody chose it here, else it is the one an ended
+	// epoch was held with.
+	kind   string
+	chosen bool
 }
 
 // check checks the fields of the form against the school's epochs, time windows, rooms and teachers,
@@ -505,7 +515,19 @@ func check(ctx context.Context, tx pgx.Tx, moduleID, lived string, in *epochsv1.
 	if err != nil {
 		return f, err
 	}
-	if lived != "" && lived != kind {
+	form := modules.Kinds[in.GetKind()]
+	if form == "" && in.GetKind() != epochsv1.ModuleKind_MODULE_KIND_UNSPECIFIED {
+		return f, status.Error(codes.InvalidArgument, "kind")
+	}
+	if form != "" && form != kind && form != lived {
+		// The module is only the template: this offering has a form of its own, with its hours, or the module's when it names none.
+		f.kind, f.chosen, kind = form, true, form
+		if modules.NoHours(in.GetKind()) {
+			f.workload = nil
+		} else if f.workload == nil && tenths == 0 {
+			return f, status.Error(codes.InvalidArgument, "workload")
+		}
+	} else if f.kind = lived; lived != "" && lived != kind {
 		// The module's hours belong to its new kind: the offering keeps the ones it was held with, which the form sends.
 		kind, f.workload = lived, nil
 		if tenths == 0 && !modules.NoHours(modules.KindOf(lived)) {
@@ -738,13 +760,13 @@ func insertDraft(ctx context.Context, tx pgx.Tx, now time.Time, moduleID, teache
 		WITH o AS (
 		    INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, room_id, workload_ws,
 		                                  max_participants, min_participants, created_at, updated_at, group_label, topic, pass_percent, starts_at, ends_at,
-		                                  personal_for_student_id, grid_id, type_id)
-		    VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::uuid, $7::numeric, $8, $11, $9, $9, $12, $13, $14, $15::time, $16::time, $17::uuid, $18::uuid, $19::uuid)
+		                                  personal_for_student_id, grid_id, type_id, kind, kind_chosen)
+		    VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::uuid, $7::numeric, $8, $11, $9, $9, $12, $13, $14, $15::time, $16::time, $17::uuid, $18::uuid, $19::uuid, $20, $21)
 		    RETURNING offering_id)
 		INSERT INTO module_offering_teachers (offering_id, user_id) SELECT offering_id, $10::uuid FROM o
 		RETURNING offering_id::text`,
 		moduleID, f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), f.workload,
-		orNull(f.max), now, teacher, orNull(f.min), orNull(f.group), orNull(f.topic), orNull(f.pass), orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal), f.grid, orNull(f.typ)).Scan(&id)
+		orNull(f.max), now, teacher, orNull(f.min), orNull(f.group), orNull(f.topic), orNull(f.pass), orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal), f.grid, orNull(f.typ), orNull(f.kind), f.chosen).Scan(&id)
 	return id, err
 }
 
@@ -855,9 +877,14 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 	out := &epochsv1.UpdateOfferingResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "UpdateOffering", out, func(tx pgx.Tx, now time.Time) error {
 		// A raised maximum promotes the waitlist, which rewrites enrolments of other plans: their plan rows come
-		// before the offering (DATA-MODEL §4, "Locks"). Only a caller who may edit it gets that far.
+		// before the offering (DATA-MODEL §4, "Locks"). Only a caller who may edit it gets that far. Another Modulform is judged
+		// against every plan that holds the offering, so all of them are held.
+		otherForm, err := wantsOtherForm(ctx, tx, req.GetOfferingId(), req.GetFields().GetKind())
+		if err != nil {
+			return err
+		}
 		if s.Places != nil && isUUID(req.GetOfferingId()) && (p.Roles.Has(authz.RoleSchoolAdmin) || p.Roles.Has(authz.RoleTeacher)) {
-			if err := s.Places.LockPlans(ctx, tx, req.GetOfferingId(), true); err != nil {
+			if err := s.Places.LockPlans(ctx, tx, req.GetOfferingId(), !otherForm); err != nil {
 				return err
 			}
 		}
@@ -883,8 +910,15 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 		// An offering of an ended epoch keeps the kind it was held with, unless a draft moves to another epoch.
 		lived := ""
 		if in.GetEpochId() == r.offering.Fields.EpochId {
-			if err := tx.QueryRow(ctx, `SELECT coalesce(kind, '') FROM module_offerings WHERE offering_id = $1::uuid`, r.offering.Id).Scan(&lived); err != nil {
+			var over bool
+			if err := tx.QueryRow(ctx, `SELECT CASE WHEN o.kind_chosen THEN '' ELSE coalesce(o.kind, '') END, upper(e.active_period) <= $2::date
+				FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id WHERE o.offering_id = $1::uuid`,
+				r.offering.Id, catalog.Day(now).Format(time.DateOnly)).Scan(&lived, &over); err != nil {
 				return err
+			}
+			// What was held is held: the form of an ended epoch does not change any more.
+			if k := in.GetKind(); over && k != r.offering.Fields.Kind && k != r.offering.ModuleKind {
+				return status.Error(codes.FailedPrecondition, "kind_fixed")
 			}
 		}
 		f, err := check(ctx, tx, r.offering.ModuleId, lived, in)
@@ -940,17 +974,23 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 				return err
 			}
 		}
+		var hours []PlanHours
+		if released && otherForm && s.Places != nil {
+			if hours, err = s.Places.Hours(ctx, tx, now, before.Id); err != nil {
+				return err
+			}
+		}
 		// A maximum lowered below the confirmed students: nobody loses a place, the change needs a reason.
 		capacity := released && f.max > 0 && f.max < confirmed && int32(f.max) != before.Fields.MaxParticipants
 		if _, err := tx.Exec(ctx, `
 			UPDATE module_offerings SET epoch_id = $2::uuid, weekday = $3, first_window = $4, last_window = $5,
 			       room_id = $6::uuid, max_participants = $7, min_participants = $9, updated_at = $8, row_version = row_version + 1,
 			       group_label = $10, topic = $11, pass_percent = $12, workload_ws = $13::numeric,
-			       starts_at = $14::time, ends_at = $15::time, personal_for_student_id = $16::uuid, grid_id = $17::uuid, type_id = $18::uuid, kind = nullif($19, ''),
+			       starts_at = $14::time, ends_at = $15::time, personal_for_student_id = $16::uuid, grid_id = $17::uuid, type_id = $18::uuid, kind = nullif($19, ''), kind_chosen = $20,
 			       type_from_module = type_from_module AND $19 <> '' AND type_id IS NOT DISTINCT FROM $18::uuid
 			WHERE offering_id = $1::uuid`,
 			before.Id, f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), orNull(f.max), now, orNull(f.min),
-			orNull(f.group), orNull(f.topic), orNull(f.pass), f.workload, orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal), f.grid, orNull(f.typ), lived); err != nil {
+			orNull(f.group), orNull(f.topic), orNull(f.pass), f.workload, orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal), f.grid, orNull(f.typ), f.kind, f.chosen); err != nil {
 			return err
 		}
 		// A whole-year series has one maximum for all its offerings: set on one, written on all (slice 2D.24; REQ-CUST-ACAD-047).
@@ -985,7 +1025,7 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 				return err
 			}
 			out.Effect = &epochsv1.OfferingEffect{Enrolments: int32(enrolled), Confirmed: int32(confirmed),
-				Notifies: len(diff(before, after.offering, "time", "room", "teachers")) > 0}
+				Notifies: len(told(before, after.offering)) > 0}
 			now2, err := clashingPlans(ctx, tx, before.Id)
 			if err != nil {
 				return err
@@ -995,10 +1035,17 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 					out.Effect.ClashPlans++
 				}
 			}
-			if capacity {
-				out.Warnings = []string{WarningCapacity}
+			if err := s.judgeForm(ctx, tx, now, before, after.offering, hours, out.Effect); err != nil {
+				return err
 			}
-			if capacity && reason == "" || req.GetPreview() {
+			low := len(out.Effect.Short) > 0
+			if capacity {
+				out.Warnings = append(out.Warnings, WarningCapacity)
+			}
+			if low {
+				out.Warnings = append(out.Warnings, WarningWorkloadLow)
+			}
+			if (capacity || low) && reason == "" || req.GetPreview() {
 				// Held back, or only computed: the offering as it was, nothing written.
 				out.Offering = before
 				return errHeld
@@ -1016,8 +1063,8 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 					capacity_override_at = $4 WHERE offering_id = $1::uuid`, before.Id, reason, p.UserID, now); err != nil {
 					return err
 				}
-				out.Warnings = nil
 			}
+			out.Warnings = nil
 			// Told of their own place instead: the former lead who stays as the second teacher, and the second
 			// teacher who becomes the lead.
 			placed := slices.Clone(switched)
@@ -1027,11 +1074,11 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 			if err := tellChange(ctx, tx, p, now, before, after.offering, wasTeachers, nowTeachers, placed, message); err != nil {
 				return err
 			}
-			capReason := ""
-			if capacity {
-				capReason = reason
+			overReason := ""
+			if capacity || low {
+				overReason = reason
 			}
-			if err := auditChange(ctx, tx, p, now, before, after.offering, capReason); err != nil {
+			if err := auditChange(ctx, tx, p, now, before, after.offering, overReason); err != nil {
 				return err
 			}
 			// A raised maximum (or none any more) gives the new places to the waitlist in lottery order, as a freed place
@@ -1399,6 +1446,10 @@ func (s *Service) CopyOffering(ctx context.Context, req *epochsv1.CopyOfferingRe
 // errNeedsTime refuses to copy an offering without a fixed time of an *Angebot*; a copy of an epoch leaves it out and names it.
 var errNeedsTime = status.Error(codes.InvalidArgument, "offer_needs_time")
 
+// keepsForm is the SQL condition that a copy of the offering o into the epoch $2 has its own Modulform too: beside it in the same epoch,
+// as a further group. In another epoch the module is the template again.
+const keepsForm = `(o.kind_chosen AND o.kind IS NOT NULL AND o.epoch_id = $2::uuid)`
+
 // copyInto copies an offering into an epoch as a draft of the module as it is today (an offering held with another kind takes the
 // module's hours; an Art nobody chose is not copied, so the module's of today is taken over) with its teachers who still teach (whoever
 // left stays behind: without a lead the draft is a to-do of the school admin, WarningNoLead) and its week programme (by
@@ -1409,8 +1460,9 @@ func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 	// An offering of an ended epoch, or a cancelled one, may be older than its module's change to an *Angebot*. The module is held, as
 	// in a save.
 	var untimed bool
-	err := tx.QueryRow(ctx, `SELECT m.kind = 'OFFER' AND o.weekday IS NULL FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
-		WHERE o.offering_id = $1::uuid FOR SHARE OF m`, offeringID).Scan(&untimed)
+	err := tx.QueryRow(ctx, `SELECT CASE WHEN `+keepsForm+` THEN o.kind ELSE m.kind END = 'OFFER' AND o.weekday IS NULL
+		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
+		WHERE o.offering_id = $1::uuid FOR SHARE OF m`, offeringID, epochID).Scan(&untimed)
 	if err == nil && untimed {
 		err = errNeedsTime
 	}
@@ -1421,11 +1473,12 @@ func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 	err = tx.QueryRow(ctx, `
 		INSERT INTO module_offerings (module_id, epoch_id, weekday, first_window, last_window, room_id, workload_ws,
 		                              max_participants, min_participants, group_label, pass_percent, created_at, updated_at, starts_at, ends_at,
-		                              personal_for_student_id, grid_id, type_id)
+		                              personal_for_student_id, grid_id, type_id, kind, kind_chosen)
 		SELECT o.module_id, e.epoch_id, o.weekday, o.first_window, o.last_window, o.room_id,
-		       CASE WHEN coalesce(o.kind, m.kind) = m.kind THEN o.workload_ws ELSE m.workload_ws END,
+		       CASE WHEN `+keepsForm+` OR coalesce(o.kind, m.kind) = m.kind THEN o.workload_ws ELSE m.workload_ws END,
 		       o.max_participants, o.min_participants, o.group_label, o.pass_percent, $3, $3, o.starts_at, o.ends_at,
-		       o.personal_for_student_id, o.grid_id, CASE WHEN coalesce(o.kind, m.kind) = m.kind AND NOT o.type_from_module THEN o.type_id END
+		       o.personal_for_student_id, o.grid_id, CASE WHEN `+keepsForm+` OR coalesce(o.kind, m.kind) = m.kind AND NOT o.type_from_module THEN o.type_id END,
+		       CASE WHEN `+keepsForm+` THEN o.kind END, `+keepsForm+`
 		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id, epochs e
 		WHERE o.offering_id = $1::uuid AND e.epoch_id = $2::uuid
 		RETURNING offering_id::text`, offeringID, epochID, now).Scan(&id)

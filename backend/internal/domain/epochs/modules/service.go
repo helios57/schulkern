@@ -611,7 +611,7 @@ func needsTime(ctx context.Context, tx pgx.Tx, now time.Time, moduleID, was stri
 	var untimed string
 	if err := tx.QueryRow(ctx, `
 		SELECT coalesce(string_agg(DISTINCT e.number::text, ','), '') FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id
-		WHERE o.module_id = $1::uuid AND o.weekday IS NULL AND o.status <> 'CANCELLED' AND upper(e.active_period) > $2::date`,
+		WHERE o.module_id = $1::uuid AND o.kind IS NULL AND o.weekday IS NULL AND o.status <> 'CANCELLED' AND upper(e.active_period) > $2::date`,
 		moduleID, catalog.Day(now).Format(time.DateOnly)).Scan(&untimed); err != nil {
 		return err
 	}
@@ -622,7 +622,7 @@ func needsTime(ctx context.Context, tx pgx.Tx, now time.Time, moduleID, was stri
 }
 
 // changeKind follows a changed Modulform in the module's offerings: a kind without weekly hours clears those of the offerings, and
-// a change back to one with weekly hours gives them the module's. Offerings of ended epochs stay as they were lived.
+// a change back to one with weekly hours gives them the module's. Offerings of ended epochs and those with a Modulform of their own stay as they are.
 func changeKind(ctx context.Context, tx pgx.Tx, now time.Time, moduleID, was string, f Fields) error {
 	if was == Kinds[f.Kind] {
 		return nil
@@ -633,7 +633,7 @@ func changeKind(ctx context.Context, tx pgx.Tx, now time.Time, moduleID, was str
 		return nil
 	}
 	_, err := tx.Exec(ctx, `UPDATE module_offerings o SET workload_ws = $2::numeric, updated_at = $3 FROM epochs e
-		WHERE e.epoch_id = o.epoch_id AND o.module_id = $1::uuid AND upper(e.active_period) > $4::date`, moduleID, workload(f.Workload), now, today)
+		WHERE e.epoch_id = o.epoch_id AND o.module_id = $1::uuid AND o.kind IS NULL AND upper(e.active_period) > $4::date`, moduleID, workload(f.Workload), now, today)
 	return err
 }
 

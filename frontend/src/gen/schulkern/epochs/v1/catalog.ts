@@ -534,12 +534,30 @@ export interface UpdateOfferingRequest {
 export interface OfferingEffect {
   /** The students enrolled (pending, requested, confirmed or waitlisted). */
   enrolments: number;
-  /** The change of time, room or teachers tells the families, coaches and teachers. */
+  /** The change of time, room, teachers or *Modulform* tells the families, coaches and teachers. */
   notifies: boolean;
   /** The plans that hold a double-booked window through this change and did not before. */
   clashPlans: number;
   /** The confirmed students without trials. */
   confirmed: number;
+  /** Another *Modulform* changes the weekly hours: what it counted, in tenths; equal to hours_after when they stay. */
+  hoursBefore: number;
+  /** What it counts then, in tenths. */
+  hoursAfter: number;
+  /** The students whose plan counts these hours (confirmed or asked for, no trial), when they change. */
+  hoursStudents: number;
+  /** Of them, those whose plan falls below her target, or below its minimum, by name (WORKLOAD_LOW). */
+  short: ShortPlan[];
+}
+
+/** A student whose plan has fewer weekly hours than she should have. */
+export interface ShortPlan {
+  /** First and last name. */
+  name: string;
+  /** What her plan counts after the change, in tenths. */
+  totalTenths: number;
+  /** The hours it falls below: the from of her target, or the minimum of her level when she was below the target before. */
+  targetTenths: number;
 }
 
 /** The result of a change: the offering, warnings that held it back and its effect. */
@@ -548,7 +566,7 @@ export interface UpdateOfferingResponse {
   offering:
     | Offering
     | undefined;
-  /** Soft rules that held the change back ("CAPACITY"); empty when it was saved. */
+  /** Soft rules that held the change back ("CAPACITY", "WORKLOAD_LOW"); empty when it was saved. One reason answers both. */
   warnings: string[];
   /** Filled for a released offering with enrolments; unset otherwise. */
   effect: OfferingEffect | undefined;
@@ -4940,7 +4958,16 @@ export const UpdateOfferingRequest: MessageFns<UpdateOfferingRequest> = {
 };
 
 function createBaseOfferingEffect(): OfferingEffect {
-  return { enrolments: 0, notifies: false, clashPlans: 0, confirmed: 0 };
+  return {
+    enrolments: 0,
+    notifies: false,
+    clashPlans: 0,
+    confirmed: 0,
+    hoursBefore: 0,
+    hoursAfter: 0,
+    hoursStudents: 0,
+    short: [],
+  };
 }
 
 export const OfferingEffect: MessageFns<OfferingEffect> = {
@@ -4956,6 +4983,18 @@ export const OfferingEffect: MessageFns<OfferingEffect> = {
     }
     if (message.confirmed !== 0) {
       writer.uint32(32).int32(message.confirmed);
+    }
+    if (message.hoursBefore !== 0) {
+      writer.uint32(40).int32(message.hoursBefore);
+    }
+    if (message.hoursAfter !== 0) {
+      writer.uint32(48).int32(message.hoursAfter);
+    }
+    if (message.hoursStudents !== 0) {
+      writer.uint32(56).int32(message.hoursStudents);
+    }
+    for (const v of message.short) {
+      ShortPlan.encode(v!, writer.uint32(66).fork()).join();
     }
     return writer;
   },
@@ -5005,6 +5044,38 @@ export const OfferingEffect: MessageFns<OfferingEffect> = {
             message.confirmed = reader.int32();
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.hoursBefore = reader.int32();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.hoursAfter = reader.int32();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.hoursStudents = reader.int32();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.short.push(ShortPlan.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5027,6 +5098,24 @@ export const OfferingEffect: MessageFns<OfferingEffect> = {
         ? globalThis.Number(object.clash_plans)
         : 0,
       confirmed: isSet(object.confirmed) ? globalThis.Number(object.confirmed) : 0,
+      hoursBefore: isSet(object.hoursBefore)
+        ? globalThis.Number(object.hoursBefore)
+        : isSet(object.hours_before)
+        ? globalThis.Number(object.hours_before)
+        : 0,
+      hoursAfter: isSet(object.hoursAfter)
+        ? globalThis.Number(object.hoursAfter)
+        : isSet(object.hours_after)
+        ? globalThis.Number(object.hours_after)
+        : 0,
+      hoursStudents: isSet(object.hoursStudents)
+        ? globalThis.Number(object.hoursStudents)
+        : isSet(object.hours_students)
+        ? globalThis.Number(object.hours_students)
+        : 0,
+      short: globalThis.Array.isArray(object?.short)
+        ? object.short.map((e: any) => ShortPlan.fromJSON(e))
+        : [],
     };
   },
 
@@ -5044,6 +5133,18 @@ export const OfferingEffect: MessageFns<OfferingEffect> = {
     if (message.confirmed !== 0) {
       obj.confirmed = Math.round(message.confirmed);
     }
+    if (message.hoursBefore !== 0) {
+      obj.hoursBefore = Math.round(message.hoursBefore);
+    }
+    if (message.hoursAfter !== 0) {
+      obj.hoursAfter = Math.round(message.hoursAfter);
+    }
+    if (message.hoursStudents !== 0) {
+      obj.hoursStudents = Math.round(message.hoursStudents);
+    }
+    if (message.short?.length) {
+      obj.short = message.short.map((e) => ShortPlan.toJSON(e));
+    }
     return obj;
   },
 
@@ -5056,6 +5157,119 @@ export const OfferingEffect: MessageFns<OfferingEffect> = {
     message.notifies = object.notifies ?? false;
     message.clashPlans = object.clashPlans ?? 0;
     message.confirmed = object.confirmed ?? 0;
+    message.hoursBefore = object.hoursBefore ?? 0;
+    message.hoursAfter = object.hoursAfter ?? 0;
+    message.hoursStudents = object.hoursStudents ?? 0;
+    message.short = object.short?.map((e) => ShortPlan.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseShortPlan(): ShortPlan {
+  return { name: "", totalTenths: 0, targetTenths: 0 };
+}
+
+export const ShortPlan: MessageFns<ShortPlan> = {
+  encode(message: ShortPlan, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.name !== "") {
+      writer.uint32(10).string(message.name);
+    }
+    if (message.totalTenths !== 0) {
+      writer.uint32(16).int32(message.totalTenths);
+    }
+    if (message.targetTenths !== 0) {
+      writer.uint32(24).int32(message.targetTenths);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ShortPlan {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseShortPlan();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.totalTenths = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.targetTenths = reader.int32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ShortPlan {
+    return {
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      totalTenths: isSet(object.totalTenths)
+        ? globalThis.Number(object.totalTenths)
+        : isSet(object.total_tenths)
+        ? globalThis.Number(object.total_tenths)
+        : 0,
+      targetTenths: isSet(object.targetTenths)
+        ? globalThis.Number(object.targetTenths)
+        : isSet(object.target_tenths)
+        ? globalThis.Number(object.target_tenths)
+        : 0,
+    };
+  },
+
+  toJSON(message: ShortPlan): unknown {
+    const obj: any = {};
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.totalTenths !== 0) {
+      obj.totalTenths = Math.round(message.totalTenths);
+    }
+    if (message.targetTenths !== 0) {
+      obj.targetTenths = Math.round(message.targetTenths);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<ShortPlan>): ShortPlan {
+    return ShortPlan.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<ShortPlan>): ShortPlan {
+    const message = createBaseShortPlan();
+    message.name = object.name ?? "";
+    message.totalTenths = object.totalTenths ?? 0;
+    message.targetTenths = object.targetTenths ?? 0;
     return message;
   },
 };

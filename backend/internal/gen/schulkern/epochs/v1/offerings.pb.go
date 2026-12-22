@@ -145,7 +145,13 @@ type OfferingFields struct {
 	// shows the first Art of its kind in the grid (else the built-in label). Only a
 	// read of the offering's own fields fills it with the chosen Art, never with the one shown by default. An
 	// Art of another grid or kind is INVALID_ARGUMENT "type".
-	TypeId        string `protobuf:"bytes,18,opt,name=type_id,json=typeId,proto3" json:"type_id,omitempty"`
+	TypeId string `protobuf:"bytes,18,opt,name=type_id,json=typeId,proto3" json:"type_id,omitempty"`
+	// The *Modulform* chosen for this offering alone (REQ-CUST-ACAD-088): the module is only the template. Unset, or the module's own,
+	// takes over the module's. The rules follow it: its weekly hours (workload_tenths, 0 takes the module's; a module without any needs
+	// them, INVALID_ARGUMENT "workload"), the fixed time of OFFER, the Arten to choose from. On a read it is set only when it was chosen
+	// here; Offering.module_kind is the one that holds. An unknown one is INVALID_ARGUMENT "kind", a change in an epoch that has ended
+	// FAILED_PRECONDITION "kind_fixed".
+	Kind          ModuleKind `protobuf:"varint,19,opt,name=kind,proto3,enum=schulkern.epochs.v1.ModuleKind" json:"kind,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -306,6 +312,13 @@ func (x *OfferingFields) GetTypeId() string {
 	return ""
 }
 
+func (x *OfferingFields) GetKind() ModuleKind {
+	if x != nil {
+		return x.Kind
+	}
+	return ModuleKind_MODULE_KIND_UNSPECIFIED
+}
+
 // An offering as its teachers, the office and (when released) everyone see it.
 type Offering struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -385,7 +398,7 @@ type Offering struct {
 	TypeColour int32 `protobuf:"varint,30,opt,name=type_colour,json=typeColour,proto3" json:"type_colour,omitempty"`
 	// The series (*Reihe*) the offering belongs to (slice 2D.22; REQ-CUST-ACAD-046); unset for an offering in none.
 	Series *OfferingSeries `protobuf:"bytes,31,opt,name=series,proto3" json:"series,omitempty"`
-	// Its epoch has ended and its module changed its kind or *Art* since: it keeps the kind, the weekly hours and the *Art* it
+	// Nobody chose its form here (fields.kind), its epoch has ended and its module changed its kind or *Art* since: it keeps the kind, the weekly hours and the *Art* it
 	// was held with and takes nothing over from the module any more.
 	KeepsPast bool `protobuf:"varint,32,opt,name=keeps_past,json=keepsPast,proto3" json:"keeps_past,omitempty"`
 	// With keeps_past: nobody chose the *Art* in fields.type_id, it was the module's then; a copy takes the module's of today.
@@ -1402,7 +1415,7 @@ var File_schulkern_epochs_v1_offerings_proto protoreflect.FileDescriptor
 
 const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\n" +
-	"#schulkern/epochs/v1/offerings.proto\x12\x13schulkern.epochs.v1\x1a!schulkern/epochs/v1/modules.proto\"\xea\x04\n" +
+	"#schulkern/epochs/v1/offerings.proto\x12\x13schulkern.epochs.v1\x1a!schulkern/epochs/v1/modules.proto\"\x9f\x05\n" +
 	"\x0eOfferingFields\x12\x19\n" +
 	"\bepoch_id\x18\x01 \x01(\tR\aepochId\x12\"\n" +
 	"\rno_fixed_time\x18\x02 \x01(\bR\vnoFixedTime\x12\x18\n" +
@@ -1424,7 +1437,8 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\aown_end\x18\x0f \x01(\tR\x06ownEnd\x125\n" +
 	"\x17personal_for_student_id\x18\x10 \x01(\tR\x14personalForStudentId\x12\x17\n" +
 	"\agrid_id\x18\x11 \x01(\tR\x06gridId\x12\x17\n" +
-	"\atype_id\x18\x12 \x01(\tR\x06typeId\"\xb8\n" +
+	"\atype_id\x18\x12 \x01(\tR\x06typeId\x123\n" +
+	"\x04kind\x18\x13 \x01(\x0e2\x1f.schulkern.epochs.v1.ModuleKindR\x04kind\"\xb8\n" +
 	"\n" +
 	"\bOffering\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
@@ -1571,18 +1585,19 @@ var file_schulkern_epochs_v1_offerings_proto_goTypes = []any{
 	(ModuleKind)(0),         // 12: schulkern.epochs.v1.ModuleKind
 }
 var file_schulkern_epochs_v1_offerings_proto_depIdxs = []int32{
-	1,  // 0: schulkern.epochs.v1.Offering.fields:type_name -> schulkern.epochs.v1.OfferingFields
-	0,  // 1: schulkern.epochs.v1.Offering.status:type_name -> schulkern.epochs.v1.OfferingStatus
-	12, // 2: schulkern.epochs.v1.Offering.module_kind:type_name -> schulkern.epochs.v1.ModuleKind
-	3,  // 3: schulkern.epochs.v1.Offering.series:type_name -> schulkern.epochs.v1.OfferingSeries
-	12, // 4: schulkern.epochs.v1.OfferingType.kind:type_name -> schulkern.epochs.v1.ModuleKind
-	6,  // 5: schulkern.epochs.v1.TeacherOption.last_grids:type_name -> schulkern.epochs.v1.ModuleGrid
-	9,  // 6: schulkern.epochs.v1.ProgrammeWeek.texts:type_name -> schulkern.epochs.v1.WeekTexts
-	7,  // [7:7] is the sub-list for method output_type
-	7,  // [7:7] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	12, // 0: schulkern.epochs.v1.OfferingFields.kind:type_name -> schulkern.epochs.v1.ModuleKind
+	1,  // 1: schulkern.epochs.v1.Offering.fields:type_name -> schulkern.epochs.v1.OfferingFields
+	0,  // 2: schulkern.epochs.v1.Offering.status:type_name -> schulkern.epochs.v1.OfferingStatus
+	12, // 3: schulkern.epochs.v1.Offering.module_kind:type_name -> schulkern.epochs.v1.ModuleKind
+	3,  // 4: schulkern.epochs.v1.Offering.series:type_name -> schulkern.epochs.v1.OfferingSeries
+	12, // 5: schulkern.epochs.v1.OfferingType.kind:type_name -> schulkern.epochs.v1.ModuleKind
+	6,  // 6: schulkern.epochs.v1.TeacherOption.last_grids:type_name -> schulkern.epochs.v1.ModuleGrid
+	9,  // 7: schulkern.epochs.v1.ProgrammeWeek.texts:type_name -> schulkern.epochs.v1.WeekTexts
+	8,  // [8:8] is the sub-list for method output_type
+	8,  // [8:8] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_schulkern_epochs_v1_offerings_proto_init() }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -14,6 +15,8 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/printouts"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -27,9 +30,20 @@ import (
 
 // KindOfferingChanged is the notice of such a change: subject the reader's own account, related the offering,
 // Params.Before the module's title, Params.After the changes as lines "key<US>old<US>new" joined by "\n" (key
-// time, room or teachers; a time is "weekday start end", empty without a fixed time), Params.Message the
+// time, room, teachers, kind or hours; a time is "weekday start end", empty without a fixed time, hours are tenths), Params.Message the
 // optional message of the person who made it.
 const KindOfferingChanged = "epochs.offering_changed"
+
+// WarningWorkloadLow is the soft rule of a Modulform that leaves plans below their target, as a removal does (plans.WarnWorkloadLow).
+const WarningWorkloadLow = "WORKLOAD_LOW"
+
+// PlanHours is what the plan of a student counts and should count, in tenths of a WS.
+type PlanHours struct {
+	Student, Name string
+	Total         int32
+	// Target is the from of her target, Minimum the least of her level or of her individual target.
+	Target, Minimum int32
+}
 
 // WarningCapacity is the soft rule of a maximum below the confirmed students of a released offering.
 const WarningCapacity = "CAPACITY"
@@ -54,7 +68,7 @@ func values(o *epochsv1.Offering) map[string]string {
 	}
 	return map[string]string{
 		"time": when, "room": o.RoomName, "teachers": strings.Join(o.TeacherNames, ", "),
-		"max": maxText(o.Fields.MaxParticipants),
+		"max": maxText(o.Fields.MaxParticipants), "kind": modules.Kinds[o.ModuleKind], "hours": fmt.Sprint(o.WorkloadTenths),
 	}
 }
 
@@ -75,6 +89,19 @@ func diff(before, after *epochsv1.Offering, keys ...string) []delta {
 		}
 	}
 	return out
+}
+
+// told lists the changes the families, coaches and teachers are told of: the time, the room, the teachers and the Modulform, with it the
+// weekly hours it changes. Other hours of the same form are no news of their own, as before.
+func told(before, after *epochsv1.Offering) []delta {
+	return append(diff(before, after, "time", "room", "teachers"), formOf(before, after)...)
+}
+
+func formOf(before, after *epochsv1.Offering) []delta {
+	if before.ModuleKind == after.ModuleKind {
+		return nil
+	}
+	return diff(before, after, "kind", "hours")
 }
 
 // auditLines writes the changes as the audit trail keeps them: "key=value" joined by "; ", before and after.
@@ -164,7 +191,7 @@ func tellChange(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Ti
 // larger change itself).
 func tellChanged(ctx context.Context, tx pgx.Tx, b *notify.Batch, now time.Time, before, after *epochsv1.Offering,
 	wasTeachers, nowTeachers, placed []string, message string, not ...string) error {
-	changes := diff(before, after, "time", "room", "teachers")
+	changes := told(before, after)
 	if len(changes) == 0 {
 		return nil
 	}
@@ -229,7 +256,7 @@ func tellChanged(ctx context.Context, tx pgx.Tx, b *notify.Batch, now time.Time,
 // auditChange writes the one audit row of a change of a released offering (nothing for a change of the other
 // fields); an override carries the reason.
 func auditChange(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, before, after *epochsv1.Offering, reason string) error {
-	changes := diff(before, after, "time", "room", "teachers", "max")
+	changes := append(diff(before, after, "time", "room", "teachers", "max"), formOf(before, after)...)
 	if len(changes) == 0 {
 		return nil
 	}
@@ -246,7 +273,8 @@ func changeText(l i18n.Locale, line string) string {
 	if len(parts) != 3 {
 		return ""
 	}
-	key := map[string]i18n.Key{"time": i18n.NoticeChangeTime, "room": i18n.NoticeChangeRoom, "teachers": i18n.NoticeChangeTeachers}[parts[0]]
+	key := map[string]i18n.Key{"time": i18n.NoticeChangeTime, "room": i18n.NoticeChangeRoom, "teachers": i18n.NoticeChangeTeachers,
+		"kind": i18n.NoticeChangeKind, "hours": i18n.NoticeChangeHours}[parts[0]]
 	if key == "" {
 		return ""
 	}
@@ -258,6 +286,11 @@ func changeText(l i18n.Locale, line string) string {
 			if v == "" {
 				return i18n.T(l, i18n.NoticeNoRoom, nil)
 			}
+		case "kind":
+			return printouts.Context{Locale: l}.KindName(modules.KindOf(v))
+		case "hours":
+			tenths, _ := strconv.Atoi(v)
+			return hoursText(l, tenths)
 		}
 		return v
 	}

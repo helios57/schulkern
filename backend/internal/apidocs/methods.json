@@ -14224,11 +14224,12 @@
      "ownStart": "\u003cown start\u003e",
      "ownEnd": "\u003cown end\u003e",
      "gridId": "\u003cid from a List... answer\u003e",
-     "typeId": "\u003cid from a List... answer\u003e"
+     "typeId": "\u003cid from a List... answer\u003e",
+     "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e"
     },
     "teacherId": "\u003cid from a List... answer\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"moduleId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"epochId\":\"\u003cid from a List... answer\u003e\",\"noFixedTime\":\"\u003ctrue or false: ask the person\u003e\",\"weekday\":\"\u003cnumber\u003e\",\"firstWindow\":\"\u003cnumber\u003e\",\"lastWindow\":\"\u003cnumber\u003e\",\"roomId\":\"\u003cid from a List... answer\u003e\",\"maxParticipants\":\"\u003cnumber\u003e\",\"minParticipants\":\"\u003cnumber\u003e\",\"groupLabel\":\"\u003cgroup label\u003e\",\"topic\":\"\u003ctopic\u003e\",\"passPercent\":\"\u003cnumber\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"secondTeacherId\":\"\u003cid from a List... answer\u003e\",\"ownStart\":\"\u003cown start\u003e\",\"ownEnd\":\"\u003cown end\u003e\",\"gridId\":\"\u003cid from a List... answer\u003e\",\"typeId\":\"\u003cid from a List... answer\u003e\"},\"teacherId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/CreateOffering"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"moduleId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"epochId\":\"\u003cid from a List... answer\u003e\",\"noFixedTime\":\"\u003ctrue or false: ask the person\u003e\",\"weekday\":\"\u003cnumber\u003e\",\"firstWindow\":\"\u003cnumber\u003e\",\"lastWindow\":\"\u003cnumber\u003e\",\"roomId\":\"\u003cid from a List... answer\u003e\",\"maxParticipants\":\"\u003cnumber\u003e\",\"minParticipants\":\"\u003cnumber\u003e\",\"groupLabel\":\"\u003cgroup label\u003e\",\"topic\":\"\u003ctopic\u003e\",\"passPercent\":\"\u003cnumber\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"secondTeacherId\":\"\u003cid from a List... answer\u003e\",\"ownStart\":\"\u003cown start\u003e\",\"ownEnd\":\"\u003cown end\u003e\",\"gridId\":\"\u003cid from a List... answer\u003e\",\"typeId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\"},\"teacherId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/CreateOffering"
   },
   {
    "service": "CatalogService",
@@ -16258,7 +16259,7 @@
       "name": "warnings",
       "json": "warnings",
       "type": "string[]",
-      "description": "Soft rules that held the change back (\"CAPACITY\"); empty when it was saved."
+      "description": "Soft rules that held the change back (\"CAPACITY\", \"WORKLOAD_LOW\"); empty when it was saved. One reason answers both."
      },
      {
       "name": "effect",
@@ -16288,13 +16289,14 @@
      "ownStart": "\u003cown start\u003e",
      "ownEnd": "\u003cown end\u003e",
      "gridId": "\u003cid from a List... answer\u003e",
-     "typeId": "\u003cid from a List... answer\u003e"
+     "typeId": "\u003cid from a List... answer\u003e",
+     "kind": "\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e"
     },
     "message": "\u003cfree text from the person\u003e",
     "preview": true,
     "teacherId": "\u003cid from a List... answer\u003e"
    },
-   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"epochId\":\"\u003cid from a List... answer\u003e\",\"noFixedTime\":\"\u003ctrue or false: ask the person\u003e\",\"weekday\":\"\u003cnumber\u003e\",\"firstWindow\":\"\u003cnumber\u003e\",\"lastWindow\":\"\u003cnumber\u003e\",\"roomId\":\"\u003cid from a List... answer\u003e\",\"maxParticipants\":\"\u003cnumber\u003e\",\"minParticipants\":\"\u003cnumber\u003e\",\"groupLabel\":\"\u003cgroup label\u003e\",\"topic\":\"\u003ctopic\u003e\",\"passPercent\":\"\u003cnumber\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"secondTeacherId\":\"\u003cid from a List... answer\u003e\",\"ownStart\":\"\u003cown start\u003e\",\"ownEnd\":\"\u003cown end\u003e\",\"gridId\":\"\u003cid from a List... answer\u003e\",\"typeId\":\"\u003cid from a List... answer\u003e\"},\"message\":\"\u003cfree text from the person\u003e\",\"preview\":true,\"teacherId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/UpdateOffering"
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"offeringId\":\"\u003cid from a List... answer\u003e\",\"fields\":{\"epochId\":\"\u003cid from a List... answer\u003e\",\"noFixedTime\":\"\u003ctrue or false: ask the person\u003e\",\"weekday\":\"\u003cnumber\u003e\",\"firstWindow\":\"\u003cnumber\u003e\",\"lastWindow\":\"\u003cnumber\u003e\",\"roomId\":\"\u003cid from a List... answer\u003e\",\"maxParticipants\":\"\u003cnumber\u003e\",\"minParticipants\":\"\u003cnumber\u003e\",\"groupLabel\":\"\u003cgroup label\u003e\",\"topic\":\"\u003ctopic\u003e\",\"passPercent\":\"\u003cnumber\u003e\",\"workloadTenths\":\"\u003cnumber\u003e\",\"secondTeacherId\":\"\u003cid from a List... answer\u003e\",\"ownStart\":\"\u003cown start\u003e\",\"ownEnd\":\"\u003cown end\u003e\",\"gridId\":\"\u003cid from a List... answer\u003e\",\"typeId\":\"\u003cid from a List... answer\u003e\",\"kind\":\"\u003cone of: MODULE_KIND_GUIDED, MODULE_KIND_GUIDED_TASKS, MODULE_KIND_TASKS, MODULE_KIND_SELF, MODULE_KIND_STUDY_TIME, MODULE_KIND_OFFER\u003e\"},\"message\":\"\u003cfree text from the person\u003e\",\"preview\":true,\"teacherId\":\"\u003cid from a List... answer\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.CatalogService/UpdateOffering"
   },
   {
    "service": "CoachService",

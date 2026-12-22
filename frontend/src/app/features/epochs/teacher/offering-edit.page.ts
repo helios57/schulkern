@@ -25,7 +25,7 @@ import { Icon } from '../../../ui/icon';
 import { CancelPanel } from '../office/cancel-panel';
 import { KindsApi } from '../office/kinds.api';
 import { artOf, copiedArt, gridsWithArt, movedArt, pickedArt, sameArt } from './arts';
-import { WORKLOADS, hours, kindName, meta, noHours } from './labels';
+import { KINDS, WORKLOADS, hours, kindName, meta, noHours } from './labels';
 import { ModulesApi } from './modules.api';
 import { SeriesForm } from './series-form';
 import {
@@ -144,8 +144,17 @@ export class OfferingEditPage {
     const o = this.offering();
     return !!o?.keepsPast && o.fields?.epochId === this.epochId();
   });
-  /** The Modulform of the offering: the module's; an offering of an ended epoch keeps the one it was held with. */
-  private readonly kind = computed(() => (this.keepsPast() ? this.offering()!.moduleKind : this.module()?.kind));
+  /** The Modulform chosen for this offering alone; UNSPECIFIED takes the module's, which is only the template (issue #427). */
+  protected readonly form = signal(ModuleKind.MODULE_KIND_UNSPECIFIED);
+  /** The Modulform of the offering: the chosen one, else the module's; an offering of an ended epoch keeps the one it was held with. */
+  protected readonly kind = computed(() =>
+    this.keepsPast() ? this.offering()!.moduleKind : this.form() || this.module()?.kind,
+  );
+  protected readonly forms = KINDS;
+  /** What was held is held: the Modulform of an epoch that has ended does not change any more. */
+  protected readonly formFixed = computed(
+    () => !!this.offering() && this.epoch()?.state === EpochState.EPOCH_STATE_DONE,
+  );
   /** The kinds (*Arten*) of every grid (slice 2D.11): the field *Art* offers those of the form's grid for the Modulform. */
   private readonly types = signal<readonly OfferingType[]>([]);
   /** False when the kinds did not load: a save then sends the Art the offering has. */
@@ -158,7 +167,7 @@ export class OfferingEditPage {
   /** The Art the module names; undefined when it names none, the grid has none of that name or the offering keeps the past. */
   private readonly moduleType = computed(() => {
     const m = this.module();
-    const art = m && !this.keepsPast() ? artOf(m) : '';
+    const art = m && !this.keepsPast() && !this.form() ? artOf(m) : '';
     return art
       ? this.typeOptions().find((t) => sameArt(artOf({ typeLabel: t.label, typeBuiltin: !t.label }), art))
       : undefined;
@@ -176,7 +185,7 @@ export class OfferingEditPage {
   protected readonly typeMissing = computed(() => {
     const m = this.module();
     const builtin = !!m?.typeBuiltin && this.typeOptions().length > 0;
-    const name = !m || this.keepsPast() ? '' : builtin ? this.kindLabel() : m.typeLabel;
+    const name = !m || this.keepsPast() || this.form() ? '' : builtin ? this.kindLabel() : m.typeLabel;
     return name && this.typesLoaded() && !this.moduleType() ? this.i18n.t('modules.offer.art.missing', { name }) : '';
   });
   /** The offering as saved; null while new. */
@@ -255,6 +264,9 @@ export class OfferingEditPage {
   private previewed = 0;
   /** The maximum is below the confirmed students: nothing is saved without a reason (CAPACITY, UJ-14.E13). */
   protected readonly capacity = signal(false);
+  /** The other Modulform leaves plans below their target: the reason is asked for too (WORKLOAD_LOW, UJ-02.S113). */
+  protected readonly low = signal(false);
+  protected readonly needsReason = computed(() => this.capacity() || this.low());
   protected readonly capacityReason = signal('');
   protected readonly triedCapacity = signal(false);
   /** Who the saved change told, for the line under the actions; "" when nobody was. */
@@ -476,6 +488,26 @@ export class OfferingEditPage {
     const o = this.offering();
     return o && this.released() ? effectText(this.i18n, this.effect(), o) : '';
   });
+  /** *Die Wochenstunden ändern sich von 1 auf 0: 2 Kinder sind betroffen.* */
+  protected readonly hoursLine = computed(() => {
+    const e = this.effect();
+    if (!e || e.hoursBefore === e.hoursAfter || e.hoursStudents === 0) return '';
+    return this.i18n.t(e.hoursStudents === 1 ? 'modules.offer.form.hours.one' : 'modules.offer.form.hours.many', {
+      old: hours(this.i18n, e.hoursBefore),
+      new: hours(this.i18n, e.hoursAfter),
+      n: e.hoursStudents,
+    });
+  });
+  /** *Nora Keller: neu 21 WS, Ziel ab 22 WS.* */
+  protected readonly shortLines = computed(() =>
+    (this.effect()?.short ?? []).map((s) =>
+      this.i18n.t('modules.offer.form.short', {
+        name: s.name,
+        n: hours(this.i18n, s.totalTenths),
+        target: hours(this.i18n, s.targetTenths),
+      }),
+    ),
+  );
   /** *11 / 6: Mehr bestätigte Einschreibungen als Plätze.* */
   protected readonly capacityText = computed(() =>
     this.i18n.t('modules.offer.capacity', { n: this.effect()?.confirmed ?? 0 }),
@@ -494,6 +526,8 @@ export class OfferingEditPage {
       f.roomId,
       f.maxParticipants,
       f.secondTeacherId,
+      f.kind,
+      f.kind || this.offering()?.fields?.kind ? f.workloadTenths : 0,
       this.handOver(),
     ]);
   });
@@ -512,6 +546,7 @@ export class OfferingEditPage {
           this.previewed++;
           this.effect.set(undefined);
           this.capacity.set(false);
+          this.low.set(false);
         }
       });
     });
@@ -527,11 +562,13 @@ export class OfferingEditPage {
       if (mine !== this.previewed) return;
       this.effect.set(answer.effect);
       this.capacity.set(answer.warnings.includes('CAPACITY'));
+      this.low.set(answer.warnings.includes('WORKLOAD_LOW'));
     } catch {
       // A form the server refuses (a time still to choose) has no effect to show; saving says what is wrong.
       if (mine === this.previewed) {
         this.effect.set(undefined);
         this.capacity.set(false);
+        this.low.set(false);
       }
     }
   }
@@ -577,14 +614,19 @@ export class OfferingEditPage {
           this.values(from);
           this.gridPicked = true;
           this.topic.set('');
-          if (module) {
-            this.typeId.set(copiedArt(from, module.kind));
-            if (from.moduleKind !== module.kind) this.workload.set(module.workloadTenths);
-            if (this.needsTime()) this.noFixedTime.set(false);
-          }
         }
         const asked = this.route.queryParamMap.get('epoch');
         this.epochId.set(mine.epochs.find((e) => e.id === asked)?.id ?? nextEpoch(mine.epochs)?.id ?? '');
+        if (from && module) {
+          // Beside it in the same epoch it has the Modulform of that offering; in another one the module is the template again.
+          const beside = from.fields?.epochId === this.epochId() && !!from.fields.kind;
+          if (!beside) {
+            this.form.set(ModuleKind.MODULE_KIND_UNSPECIFIED);
+            this.typeId.set(copiedArt(from, module.kind));
+            if (from.moduleKind !== module.kind) this.workload.set(module.workloadTenths);
+          }
+          if (this.needsTime()) this.noFixedTime.set(false);
+        }
         // *Weitere Gruppe anbieten*: the next group's label, and the offering of the module without one becomes G1.
         const group = this.route.queryParamMap.get('group');
         if (group && module) {
@@ -611,6 +653,7 @@ export class OfferingEditPage {
     this.module.set(m);
     this.workload.set(m.workloadTenths);
     this.typeId.set('');
+    this.form.set(ModuleKind.MODULE_KIND_UNSPECIFIED);
     if (this.needsTime()) this.noFixedTime.set(false);
     const owner = this.teachers().some((t) => t.userId === m.ownerUserId) ? m.ownerUserId : '';
     this.teacherId.set(owner);
@@ -666,6 +709,7 @@ export class OfferingEditPage {
     this.epochId.set(f.epochId);
     if (f.gridId && this.grids().some((g) => g.id === f.gridId)) this.gridId.set(f.gridId);
     this.typeId.set(f.typeId);
+    this.form.set(f.kind);
     this.noFixedTime.set(f.noFixedTime);
     this.weekday.set(f.weekday);
     this.ownTime.set(f.ownStart !== '');
@@ -790,6 +834,7 @@ export class OfferingEditPage {
     const own = !none && this.ownTime();
     return {
       epochId: this.epochId(),
+      kind: this.form(),
       gridId: this.manyGrids() ? this.gridId() : '',
       noFixedTime: none,
       weekday: none ? 0 : this.weekday(),
@@ -825,12 +870,28 @@ export class OfferingEditPage {
     this.status.set(null);
   }
 
+  /** *Modulform*: the form of this offering; the module's own is no choice of its own. The hours, the time and the Arten follow it. */
+  protected setForm(kind: ModuleKind): void {
+    const module = this.module();
+    this.form.set(kind === module?.kind ? ModuleKind.MODULE_KIND_UNSPECIFIED : kind);
+    this.typeId.set('');
+    if (this.noHours()) this.workload.set(0);
+    else if (this.workload() === 0) this.workload.set(module?.workloadTenths || WORKLOADS[0]!);
+    if (this.needsTime()) this.noFixedTime.set(false);
+    this.changed();
+  }
+
   /** The one choice of a grid without an Art of the Modulform: its built-in label; the offering's own label while the kinds are unknown. */
   protected typeFallback(): string {
     return (!this.typesLoaded() && this.offering()?.typeLabel) || this.kindLabel();
   }
 
-  /** The built-in label of the module's kind, for an Art without a label of its own. */
+  /** The Modulform of the module, the template. */
+  protected moduleForm(): string {
+    return kindName(this.i18n, this.module()?.kind ?? ModuleKind.MODULE_KIND_GUIDED);
+  }
+
+  /** The built-in label of the offering's Modulform, for an Art without a label of its own. */
   protected kindLabel(): string {
     return kindName(this.i18n, this.kind() ?? ModuleKind.MODULE_KIND_GUIDED);
   }
@@ -853,13 +914,15 @@ export class OfferingEditPage {
     if (current) {
       const answer = await this.api.changeOffering(this.key, current.id, this.fields(), {
         message: this.released() ? this.message().trim() : '',
-        overrideReason: this.capacity() ? this.capacityReason().trim() : '',
+        overrideReason: this.needsReason() ? this.capacityReason().trim() : '',
         teacherId: this.handOver(),
       });
       this.key = crypto.randomUUID();
-      if (answer.warnings.includes('CAPACITY')) {
+      if (answer.warnings.length > 0) {
         // Held back by the server: nothing was saved; the form asks for the reason.
-        this.capacity.set(true);
+        this.capacity.set(answer.warnings.includes('CAPACITY'));
+        this.low.set(answer.warnings.includes('WORKLOAD_LOW'));
+        this.effect.set(answer.effect);
         this.triedCapacity.set(true);
         return null;
       }
