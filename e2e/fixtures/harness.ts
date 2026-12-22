@@ -114,18 +114,26 @@ const NO_OPTIONS: ServerOptions = {
 };
 
 /**
+ * Whether the server of the running test has the lunch on. Its template holds the kitchen and finance signed in too; without the lunch they
+ * have never signed in (LUNCH_SESSIONS, login.ts). A worker runs one test at a time, and a test's servers have the same features.
+ */
+let lunch = false;
+
+/**
  * The run's session template and the field key all its servers share, so the TOTP secrets sealed
  * in the template open (fixtures/global-setup.ts sets both; no key is ever in the repository).
  */
 export function sessionTemplate(): string {
-  const name = process.env['SCHULKERN_E2E_SESSION_TEMPLATE'];
+  const name = process.env[lunch ? 'SCHULKERN_E2E_LUNCH_TEMPLATE' : 'SCHULKERN_E2E_SESSION_TEMPLATE'];
   if (!name) throw new Error('No session template: fixtures/global-setup.ts did not run.');
   return name;
 }
 /** Where the setup project keeps the storageState of each signed-in persona: one folder per run. */
-export const sessionDir = () => join(REPO, 'e2e', '.auth', sessionTemplate());
+export const sessionDirOf = (template: string) => join(REPO, 'e2e', '.auth', template);
+export const sessionDir = () => sessionDirOf(sessionTemplate());
 
-function sessionEnv(options: ServerOptions): Record<string, string> {
+function sessionEnv(features: string, options: ServerOptions): Record<string, string> {
+  lunch = features.split(',').includes('meals');
   if (options.saveSessions) return { SCHULKERN_E2E_SAVE_AS: sessionTemplate() };
   if (options.sessions) return { SCHULKERN_E2E_TEMPLATE: sessionTemplate() };
   return {};
@@ -246,7 +254,7 @@ async function start(
       SCHULKERN_DEMO_MAIL_DOMAIN: options.mailDomain,
       SCHULKERN_E2E_FRESH: options.fresh ? '1' : '',
       SCHULKERN_E2E_WITHOUT_LAST_EPOCH: options.withoutLastEpoch ? '1' : '',
-      ...sessionEnv(options),
+      ...sessionEnv(features, options),
       ...(smtpAddr ? { SCHULKERN_TEST_SMTP_ADDR: smtpAddr } : {}),
       ...(PROFILE_DIR ? { SCHULKERN_E2E_PROFILE_DIR: PROFILE_DIR + '/pprof' } : {}),
     },

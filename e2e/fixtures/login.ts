@@ -139,8 +139,10 @@ export const START = /^[^?#]*:\/\/[^/]+\/(overview|kitchen)?$/;
  * recovery codes with Argon2id: that is the auth journeys' to test, not every journey's to repeat
  * (AGENTS.md §6.8 Sessions). Guardians sign in with the link alone and keep doing it in the test.
  */
-export const STORED_SESSIONS = ['karin', 'andrea', 'lukas', 'thomas', 'elena'] as const;
-export type StoredSession = (typeof STORED_SESSIONS)[number];
+export const STORED_SESSIONS = ['karin', 'andrea', 'lukas'] as const;
+/** With the feature meals also finance and the kitchen; in every other suite they have never signed in. */
+export const LUNCH_SESSIONS = [...STORED_SESSIONS, 'thomas', 'elena'] as const;
+export type StoredSession = (typeof LUNCH_SESSIONS)[number];
 
 const statePath = (who: StoredSession) => join(sessionDir(), `${who}.json`);
 

@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { BINARY, DEMO_MAIL_DOMAINS, REPO, sessionDir } from './harness';
+import { BINARY, DEMO_MAIL_DOMAINS, REPO, sessionDirOf } from './harness';
 
 /**
  * Runs once before the tests of a run.
@@ -18,10 +18,10 @@ import { BINARY, DEMO_MAIL_DOMAINS, REPO, sessionDir } from './harness';
  *    Then it builds the demo templates (`schulkern-e2e demo-templates`, DEMO_MAIL_DOMAINS): the demo
  *    reset writes a whole school year through the services and takes seconds, so it runs once per
  *    build and domain here, and a demo test's server only clones its result.
- * 3. Names the run's session template and generates the field key of all its servers (AGENTS.md
+ * 3. Names the run's two session templates (the second for the servers with the lunch) and generates the field key of all its servers (AGENTS.md
  *    §6.8 Sessions): the setup project (setup/sessions.setup.ts) signs the staff personas in for
- *    real once and keeps that database under the name; every test's server clones it. The workers
- *    inherit both through the environment. The returned teardown drops the template and the
+ *    real once and keeps that database under the name; every test's server clones its one. The workers
+ *    inherit both through the environment. The returned teardown drops the templates and the
  *    stored browser states.
  */
 export default function globalSetup(): () => void {
@@ -43,13 +43,15 @@ export default function globalSetup(): () => void {
   const run = /^[0-9a-f]{8}$/.test(process.env['SCHULKERN_TEST_RUN_ID'] ?? '')
     ? process.env['SCHULKERN_TEST_RUN_ID']!
     : '';
-  const random = randomBytes(12).toString('hex');
-  const template = `schulkern_ss_${run}${random.slice(run.length)}`;
-  process.env['SCHULKERN_E2E_SESSION_TEMPLATE'] = template;
+  const named = () => `schulkern_ss_${run}${randomBytes(12).toString('hex').slice(run.length)}`;
+  const templates = [named(), named()] as const;
+  [process.env['SCHULKERN_E2E_SESSION_TEMPLATE'], process.env['SCHULKERN_E2E_LUNCH_TEMPLATE']] = templates;
   process.env['SCHULKERN_E2E_FIELD_KEYS'] = `v1:${randomBytes(32).toString('hex')}`;
 
   return () => {
-    rmSync(sessionDir(), { recursive: true, force: true });
-    execFileSync('go', ['run', './tools/dbsweep', '-drop', template], { cwd: backend, stdio: 'inherit' });
+    for (const template of templates) {
+      rmSync(sessionDirOf(template), { recursive: true, force: true });
+      execFileSync('go', ['run', './tools/dbsweep', '-drop', template], { cwd: backend, stdio: 'inherit' });
+    }
   };
 }

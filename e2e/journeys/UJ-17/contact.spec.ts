@@ -263,7 +263,7 @@ test.describe('UJ-17 the office: contact and statistics data', () => {
       os78,
       nora.coach,
       mirjam.name,
-      'Sorgerecht, Schulisches',
+      'Sorgerecht, Schulisches, Rechnungen',
       'Seefeldstrasse 42, 8008 Zürich',
       'Mobil +41 79 000 11 22, Geschäft +41 44 000 33 44',
       mirjam.email,

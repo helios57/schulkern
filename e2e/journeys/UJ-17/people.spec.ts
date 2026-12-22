@@ -269,9 +269,14 @@ test.describe('UJ-17 the office: people and dashboard', () => {
     const guardian = page.getByTestId('people.person.guardian');
     await expect(guardian).toHaveCount(1);
     await expect(guardian.getByTestId('people.person.guardian.name')).toHaveText(seed.people.mirjam.name);
-    await expect(guardian.getByTestId('people.person.guardian.right')).toHaveText(['Sorgerecht', 'Schulisches']);
+    // She pays for her children.
+    await expect(guardian.getByTestId('people.person.guardian.right')).toHaveText([
+      'Sorgerecht',
+      'Schulisches',
+      'Rechnungen',
+    ]);
     await expect(guardian.getByTestId('people.person.guardian.denied')).toHaveText(
-      'Nicht erteilt: Rechnungen, Abholen, Einwilligungen, Nur Information',
+      'Nicht erteilt: Abholen, Einwilligungen, Nur Information',
     );
     await shot('UJ-17.S4', 'PersonDetail');
 
