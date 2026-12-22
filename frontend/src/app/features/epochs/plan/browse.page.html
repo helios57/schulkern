@@ -318,7 +318,7 @@
 }
 
 @if (canPick() && removed(); as r) {
-  <sk-undo-toast [title]="r.title" [busy]="busy()" (undone)="undo()" />
+  <sk-undo-toast [undo]="r" [busy]="busy()" (undone)="undo()" />
 }
 
 @if (closing(); as c) {
@@ -357,6 +357,7 @@
   <sk-enrol-sheet
     [title]="c.title"
     [lines]="c.sheetLines"
+    [goes]="c.sheetGoes"
     [busy]="busy()"
     (confirmed)="confirm($event)"
     (cancelled)="sheet.set(undefined)"

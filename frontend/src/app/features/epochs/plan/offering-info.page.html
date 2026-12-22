@@ -366,8 +366,8 @@
     </aside>
   </div>
 
-  @if (!binding() && removed()) {
-    <sk-undo-toast [title]="removed()" [busy]="busy()" (undone)="undo()" />
+  @if (!binding() && removed(); as gone) {
+    <sk-undo-toast [undo]="gone" [busy]="busy()" (undone)="undo()" />
   }
 }
 
@@ -375,6 +375,7 @@
   <sk-enrol-sheet
     [title]="title()"
     [lines]="warnings()"
+    [goes]="goes()"
     [busy]="busy()"
     (confirmed)="enrol($event)"
     (cancelled)="sheet.set(false)"

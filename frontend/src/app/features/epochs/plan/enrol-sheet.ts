@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n';
 
 /** The longest note (the server refuses more). */
@@ -22,7 +22,7 @@ export const NOTE_MAX = 500;
         data-e2e="plan.sheet"
       >
         <h2 class="sk-h3" id="enrol-sheet-title">
-          {{ i18n.t('plan.sheet.title') }}
+          {{ i18n.t(swap() ? 'plan.search.act.enrol' : 'plan.sheet.title') }}
         </h2>
         <p class="sk-strong sk-m0">{{ title() }}</p>
         @if (lines().length > 0) {
@@ -32,22 +32,30 @@ export const NOTE_MAX = 500;
             }
           </ul>
         }
-        <p class="sk-sm sk-m0" data-e2e="plan.sheet.intro">
-          {{ intro() || i18n.t('plan.sheet.intro') }}
-        </p>
-        <div class="sk-field">
-          <label class="sk-label" for="enrol-note">{{ i18n.t('plan.sheet.note') }}</label>
-          <textarea
-            class="sk-input"
-            id="enrol-note"
-            rows="3"
-            [attr.maxlength]="max"
-            [value]="note()"
-            (input)="typed($event)"
-            data-e2e="plan.sheet.note"
-          ></textarea>
-          <div class="sk-help">{{ i18n.t('plan.sheet.note.help') }}</div>
-        </div>
+        @if (series()) {
+          <p class="sk-sm sk-m0" data-e2e="plan.sheet.series">{{ i18n.t('plan.sheet.series') }}</p>
+        }
+        @if (goes()) {
+          <p class="sk-sm sk-m0" data-e2e="plan.sheet.goes">{{ goes() }}</p>
+        }
+        @if (!swap()) {
+          <p class="sk-sm sk-m0" data-e2e="plan.sheet.intro">
+            {{ intro() || i18n.t('plan.sheet.intro') }}
+          </p>
+          <div class="sk-field">
+            <label class="sk-label" for="enrol-note">{{ i18n.t('plan.sheet.note') }}</label>
+            <textarea
+              class="sk-input"
+              id="enrol-note"
+              rows="3"
+              [attr.maxlength]="max"
+              [value]="note()"
+              (input)="typed($event)"
+              data-e2e="plan.sheet.note"
+            ></textarea>
+            <div class="sk-help">{{ i18n.t('plan.sheet.note.help') }}</div>
+          </div>
+        }
         <div class="sk-actions">
           <button type="button" class="sk-btn" (click)="cancelled.emit()" data-e2e="plan.sheet.cancel">
             {{ i18n.t('plan.sheet.cancel') }}
@@ -59,7 +67,7 @@ export const NOTE_MAX = 500;
             (click)="confirmed.emit(note().trim())"
             data-e2e="plan.sheet.confirm"
           >
-            {{ i18n.t('plan.sheet.confirm') }}
+            {{ i18n.t(swap() ? 'plan.search.act.enrol' : 'plan.sheet.confirm') }}
           </button>
         </div>
       </section>
@@ -73,6 +81,12 @@ export class EnrolSheet {
   readonly title = input.required<string>();
   readonly lines = input.required<readonly string[]>();
   readonly busy = input(false);
+  /** "Wird dafür entfernt: …": the choices the pick takes out of the plan (REQ-CUST-ACAD-008). */
+  readonly goes = input('');
+  /** A module for the whole year is involved: nothing is replaced, and the sheet says why. */
+  readonly series = input(false);
+  /** Nothing warns: the sheet only names what goes, and the pick counts at once. */
+  protected readonly swap = computed(() => this.lines().length === 0 && this.goes() !== '');
   /** Staff enrol on the student's behalf (slice 2C.3): what happens with the entry, instead of the student's text. */
   readonly intro = input('');
   protected readonly note = signal('');

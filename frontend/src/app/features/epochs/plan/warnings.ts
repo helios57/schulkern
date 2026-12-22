@@ -31,7 +31,12 @@ export function warningLines(
         lines.push(i18n.t('plan.warn.agreement'));
         break;
       case 'CLASH':
-        lines.push(`${i18n.t('plan.search.clash')} ${clashList(i18n, clashes)}`);
+        lines.push(
+          `${i18n.t('plan.search.clash')} ${clashList(
+            i18n,
+            clashes.filter((c) => !c.goes),
+          )}`,
+        );
         break;
       case 'WINDOW_CLOSED':
         lines.push(i18n.t('plan.warn.closed'));
@@ -42,15 +47,15 @@ export function warningLines(
 }
 
 /**
- * The warnings of a pick that replaces a choice: the choice it replaces is no clash, because the save takes
- * it out in the same step, so it leaves the list, and *CLASH* goes when nothing else is left.
+ * The warnings of a pick that takes choices out of the plan: they are no clash, because they leave in the same step, so they leave the
+ * list, and *CLASH* goes when nothing else is left.
  */
 export function withoutReplaced(
   warnings: readonly string[],
   clashes: readonly Clash[],
-  replaced: string,
+  goes: readonly string[],
 ): { warnings: string[]; clashes: Clash[] } {
-  const left = clashes.filter((c) => !replaced || c.enrolmentId !== replaced);
+  const left = clashes.filter((c) => !c.goes && !goes.includes(c.enrolmentId));
   return { warnings: warnings.filter((w) => w !== 'CLASH' || left.length > 0), clashes: left };
 }
 
@@ -61,4 +66,9 @@ export function clashList(i18n: I18n, clashes: readonly Clash[]): string {
       i18n.t('plan.clash.item', { title: c.title, day: i18n.t(DAYS[c.weekday - 1]), start: c.startsAt, end: c.endsAt }),
     )
     .join(', ');
+}
+
+/** "Wird dafür entfernt: Malen, Theater": the choices a pick takes out of the plan; "" for none. */
+export function goesLine(i18n: I18n, titles: readonly string[]): string {
+  return titles.length > 0 ? i18n.t('plan.sheet.goes', { titles: titles.join(', ') }) : '';
 }

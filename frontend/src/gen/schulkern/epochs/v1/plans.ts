@@ -234,6 +234,52 @@ export interface GetWeekGridResponse {
   extraWindows: GridWindow[];
 }
 
+/** Removes several enrolments of one plan. */
+export interface RemoveEnrolmentsRequest {
+  /** A UUID per tap: a retry removes once (PROTO-CONTRACTS §4). */
+  idempotencyKey: string;
+  /** Empty for the caller's own. */
+  studentId: string;
+  /** The enrolments to remove (UUIDs), 1 to 20 of one plan. */
+  enrolmentIds: string[];
+}
+
+/** The plan without the enrolments, or the warning that held the call back. */
+export interface RemoveEnrolmentsResponse {
+  /** The plan after the removal; unset when a warning held it back. */
+  plan:
+    | Plan
+    | undefined;
+  /** The enrolments that were removed: all of the request, or none. */
+  removedEnrolmentIds: string[];
+  /** WINDOW_CLOSED or WORKLOAD_LOW when nothing was removed, as Withdraw. */
+  warnings: string[];
+}
+
+/** Undoes a removal or a swap. */
+export interface RestoreEnrolmentsRequest {
+  /** A UUID per tap: a retry restores once (PROTO-CONTRACTS §4). */
+  idempotencyKey: string;
+  /** Empty for the caller's own. */
+  studentId: string;
+  /** The removed enrolments to bring back (UUIDs), 1 to 20 of one plan. */
+  enrolmentIds: string[];
+  /** The enrolment that replaced them, which goes; empty for the undo of a removal. */
+  insteadEnrolmentId: string;
+}
+
+/** The plan with the enrolments back. */
+export interface RestoreEnrolmentsResponse {
+  /** The plan after the undo; unset when nothing could be restored. */
+  plan:
+    | Plan
+    | undefined;
+  /** The enrolments that are back. */
+  restoredEnrolmentIds: string[];
+  /** The module titles (with the group) of the ones that could not come back. */
+  notRestoredTitles: string[];
+}
+
 /** Asks for the week plan of a student as a PDF. */
 export interface GetWeekPlanPdfRequest {
   /** The student; empty for the caller's own. */
@@ -627,6 +673,11 @@ export interface EnrolResponse {
    * no CLASH and no decision.
    */
   coaching: boolean;
+  /**
+   * The enrolments the pick took out of the plan: the one it replaces and, for an offering over two windows, a choice that stood alone
+   * in its second window. RestoreEnrolments brings them back.
+   */
+  removedEnrolmentIds: string[];
 }
 
 /** Names, changes or clears the alternative of a REQUESTED enrolment. */
@@ -767,6 +818,11 @@ export interface Clash {
   startsAt: string;
   /** The end of that choice, "HH:MM". */
   endsAt: string;
+  /**
+   * The pick takes this choice out of the plan instead of clashing with it: it stands alone in the second window of the offering.
+   * It does not make the warning CLASH, and the page names it before the tap.
+   */
+  goes: boolean;
 }
 
 /**
@@ -1541,6 +1597,466 @@ export const GetWeekGridResponse: MessageFns<GetWeekGridResponse> = {
     message.gridId = object.gridId ?? "";
     message.gridName = object.gridName ?? "";
     message.extraWindows = object.extraWindows?.map((e) => GridWindow.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseRemoveEnrolmentsRequest(): RemoveEnrolmentsRequest {
+  return { idempotencyKey: "", studentId: "", enrolmentIds: [] };
+}
+
+export const RemoveEnrolmentsRequest: MessageFns<RemoveEnrolmentsRequest> = {
+  encode(message: RemoveEnrolmentsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    for (const v of message.enrolmentIds) {
+      writer.uint32(26).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemoveEnrolmentsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemoveEnrolmentsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.enrolmentIds.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RemoveEnrolmentsRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      enrolmentIds: globalThis.Array.isArray(object?.enrolmentIds)
+        ? object.enrolmentIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.enrolment_ids)
+        ? object.enrolment_ids.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: RemoveEnrolmentsRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.enrolmentIds?.length) {
+      obj.enrolmentIds = message.enrolmentIds;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RemoveEnrolmentsRequest>): RemoveEnrolmentsRequest {
+    return RemoveEnrolmentsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RemoveEnrolmentsRequest>): RemoveEnrolmentsRequest {
+    const message = createBaseRemoveEnrolmentsRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.enrolmentIds = object.enrolmentIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseRemoveEnrolmentsResponse(): RemoveEnrolmentsResponse {
+  return { plan: undefined, removedEnrolmentIds: [], warnings: [] };
+}
+
+export const RemoveEnrolmentsResponse: MessageFns<RemoveEnrolmentsResponse> = {
+  encode(message: RemoveEnrolmentsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.plan !== undefined) {
+      Plan.encode(message.plan, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.removedEnrolmentIds) {
+      writer.uint32(18).string(v!);
+    }
+    for (const v of message.warnings) {
+      writer.uint32(26).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RemoveEnrolmentsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRemoveEnrolmentsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.plan = Plan.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.removedEnrolmentIds.push(reader.string());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.warnings.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RemoveEnrolmentsResponse {
+    return {
+      plan: isSet(object.plan) ? Plan.fromJSON(object.plan) : undefined,
+      removedEnrolmentIds: globalThis.Array.isArray(object?.removedEnrolmentIds)
+        ? object.removedEnrolmentIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.removed_enrolment_ids)
+        ? object.removed_enrolment_ids.map((e: any) => globalThis.String(e))
+        : [],
+      warnings: globalThis.Array.isArray(object?.warnings) ? object.warnings.map((e: any) => globalThis.String(e)) : [],
+    };
+  },
+
+  toJSON(message: RemoveEnrolmentsResponse): unknown {
+    const obj: any = {};
+    if (message.plan !== undefined) {
+      obj.plan = Plan.toJSON(message.plan);
+    }
+    if (message.removedEnrolmentIds?.length) {
+      obj.removedEnrolmentIds = message.removedEnrolmentIds;
+    }
+    if (message.warnings?.length) {
+      obj.warnings = message.warnings;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RemoveEnrolmentsResponse>): RemoveEnrolmentsResponse {
+    return RemoveEnrolmentsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RemoveEnrolmentsResponse>): RemoveEnrolmentsResponse {
+    const message = createBaseRemoveEnrolmentsResponse();
+    message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
+    message.removedEnrolmentIds = object.removedEnrolmentIds?.map((e) => e) || [];
+    message.warnings = object.warnings?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseRestoreEnrolmentsRequest(): RestoreEnrolmentsRequest {
+  return { idempotencyKey: "", studentId: "", enrolmentIds: [], insteadEnrolmentId: "" };
+}
+
+export const RestoreEnrolmentsRequest: MessageFns<RestoreEnrolmentsRequest> = {
+  encode(message: RestoreEnrolmentsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.idempotencyKey !== "") {
+      writer.uint32(10).string(message.idempotencyKey);
+    }
+    if (message.studentId !== "") {
+      writer.uint32(18).string(message.studentId);
+    }
+    for (const v of message.enrolmentIds) {
+      writer.uint32(26).string(v!);
+    }
+    if (message.insteadEnrolmentId !== "") {
+      writer.uint32(34).string(message.insteadEnrolmentId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RestoreEnrolmentsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRestoreEnrolmentsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.idempotencyKey = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.studentId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.enrolmentIds.push(reader.string());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.insteadEnrolmentId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RestoreEnrolmentsRequest {
+    return {
+      idempotencyKey: isSet(object.idempotencyKey)
+        ? globalThis.String(object.idempotencyKey)
+        : isSet(object.idempotency_key)
+        ? globalThis.String(object.idempotency_key)
+        : "",
+      studentId: isSet(object.studentId)
+        ? globalThis.String(object.studentId)
+        : isSet(object.student_id)
+        ? globalThis.String(object.student_id)
+        : "",
+      enrolmentIds: globalThis.Array.isArray(object?.enrolmentIds)
+        ? object.enrolmentIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.enrolment_ids)
+        ? object.enrolment_ids.map((e: any) => globalThis.String(e))
+        : [],
+      insteadEnrolmentId: isSet(object.insteadEnrolmentId)
+        ? globalThis.String(object.insteadEnrolmentId)
+        : isSet(object.instead_enrolment_id)
+        ? globalThis.String(object.instead_enrolment_id)
+        : "",
+    };
+  },
+
+  toJSON(message: RestoreEnrolmentsRequest): unknown {
+    const obj: any = {};
+    if (message.idempotencyKey !== "") {
+      obj.idempotencyKey = message.idempotencyKey;
+    }
+    if (message.studentId !== "") {
+      obj.studentId = message.studentId;
+    }
+    if (message.enrolmentIds?.length) {
+      obj.enrolmentIds = message.enrolmentIds;
+    }
+    if (message.insteadEnrolmentId !== "") {
+      obj.insteadEnrolmentId = message.insteadEnrolmentId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RestoreEnrolmentsRequest>): RestoreEnrolmentsRequest {
+    return RestoreEnrolmentsRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RestoreEnrolmentsRequest>): RestoreEnrolmentsRequest {
+    const message = createBaseRestoreEnrolmentsRequest();
+    message.idempotencyKey = object.idempotencyKey ?? "";
+    message.studentId = object.studentId ?? "";
+    message.enrolmentIds = object.enrolmentIds?.map((e) => e) || [];
+    message.insteadEnrolmentId = object.insteadEnrolmentId ?? "";
+    return message;
+  },
+};
+
+function createBaseRestoreEnrolmentsResponse(): RestoreEnrolmentsResponse {
+  return { plan: undefined, restoredEnrolmentIds: [], notRestoredTitles: [] };
+}
+
+export const RestoreEnrolmentsResponse: MessageFns<RestoreEnrolmentsResponse> = {
+  encode(message: RestoreEnrolmentsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.plan !== undefined) {
+      Plan.encode(message.plan, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.restoredEnrolmentIds) {
+      writer.uint32(18).string(v!);
+    }
+    for (const v of message.notRestoredTitles) {
+      writer.uint32(26).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RestoreEnrolmentsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRestoreEnrolmentsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.plan = Plan.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.restoredEnrolmentIds.push(reader.string());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.notRestoredTitles.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RestoreEnrolmentsResponse {
+    return {
+      plan: isSet(object.plan) ? Plan.fromJSON(object.plan) : undefined,
+      restoredEnrolmentIds: globalThis.Array.isArray(object?.restoredEnrolmentIds)
+        ? object.restoredEnrolmentIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.restored_enrolment_ids)
+        ? object.restored_enrolment_ids.map((e: any) => globalThis.String(e))
+        : [],
+      notRestoredTitles: globalThis.Array.isArray(object?.notRestoredTitles)
+        ? object.notRestoredTitles.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.not_restored_titles)
+        ? object.not_restored_titles.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: RestoreEnrolmentsResponse): unknown {
+    const obj: any = {};
+    if (message.plan !== undefined) {
+      obj.plan = Plan.toJSON(message.plan);
+    }
+    if (message.restoredEnrolmentIds?.length) {
+      obj.restoredEnrolmentIds = message.restoredEnrolmentIds;
+    }
+    if (message.notRestoredTitles?.length) {
+      obj.notRestoredTitles = message.notRestoredTitles;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<RestoreEnrolmentsResponse>): RestoreEnrolmentsResponse {
+    return RestoreEnrolmentsResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<RestoreEnrolmentsResponse>): RestoreEnrolmentsResponse {
+    const message = createBaseRestoreEnrolmentsResponse();
+    message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
+    message.restoredEnrolmentIds = object.restoredEnrolmentIds?.map((e) => e) || [];
+    message.notRestoredTitles = object.notRestoredTitles?.map((e) => e) || [];
     return message;
   },
 };
@@ -4569,7 +5085,7 @@ export const EnrolSeriesResponse: MessageFns<EnrolSeriesResponse> = {
 };
 
 function createBaseEnrolResponse(): EnrolResponse {
-  return { enrolment: undefined, plan: undefined, coaching: false };
+  return { enrolment: undefined, plan: undefined, coaching: false, removedEnrolmentIds: [] };
 }
 
 export const EnrolResponse: MessageFns<EnrolResponse> = {
@@ -4582,6 +5098,9 @@ export const EnrolResponse: MessageFns<EnrolResponse> = {
     }
     if (message.coaching !== false) {
       writer.uint32(24).bool(message.coaching);
+    }
+    for (const v of message.removedEnrolmentIds) {
+      writer.uint32(34).string(v!);
     }
     return writer;
   },
@@ -4623,6 +5142,14 @@ export const EnrolResponse: MessageFns<EnrolResponse> = {
             message.coaching = reader.bool();
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.removedEnrolmentIds.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4640,6 +5167,11 @@ export const EnrolResponse: MessageFns<EnrolResponse> = {
       enrolment: isSet(object.enrolment) ? Enrolment.fromJSON(object.enrolment) : undefined,
       plan: isSet(object.plan) ? Plan.fromJSON(object.plan) : undefined,
       coaching: isSet(object.coaching) ? globalThis.Boolean(object.coaching) : false,
+      removedEnrolmentIds: globalThis.Array.isArray(object?.removedEnrolmentIds)
+        ? object.removedEnrolmentIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.removed_enrolment_ids)
+        ? object.removed_enrolment_ids.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -4654,6 +5186,9 @@ export const EnrolResponse: MessageFns<EnrolResponse> = {
     if (message.coaching !== false) {
       obj.coaching = message.coaching;
     }
+    if (message.removedEnrolmentIds?.length) {
+      obj.removedEnrolmentIds = message.removedEnrolmentIds;
+    }
     return obj;
   },
 
@@ -4667,6 +5202,7 @@ export const EnrolResponse: MessageFns<EnrolResponse> = {
       : undefined;
     message.plan = (object.plan !== undefined && object.plan !== null) ? Plan.fromPartial(object.plan) : undefined;
     message.coaching = object.coaching ?? false;
+    message.removedEnrolmentIds = object.removedEnrolmentIds?.map((e) => e) || [];
     return message;
   },
 };
@@ -5660,7 +6196,7 @@ export const SearchOfferingsRequest: MessageFns<SearchOfferingsRequest> = {
 };
 
 function createBaseClash(): Clash {
-  return { enrolmentId: "", title: "", weekday: 0, startsAt: "", endsAt: "" };
+  return { enrolmentId: "", title: "", weekday: 0, startsAt: "", endsAt: "", goes: false };
 }
 
 export const Clash: MessageFns<Clash> = {
@@ -5679,6 +6215,9 @@ export const Clash: MessageFns<Clash> = {
     }
     if (message.endsAt !== "") {
       writer.uint32(42).string(message.endsAt);
+    }
+    if (message.goes !== false) {
+      writer.uint32(48).bool(message.goes);
     }
     return writer;
   },
@@ -5736,6 +6275,14 @@ export const Clash: MessageFns<Clash> = {
             message.endsAt = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.goes = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -5767,6 +6314,7 @@ export const Clash: MessageFns<Clash> = {
         : isSet(object.ends_at)
         ? globalThis.String(object.ends_at)
         : "",
+      goes: isSet(object.goes) ? globalThis.Boolean(object.goes) : false,
     };
   },
 
@@ -5787,6 +6335,9 @@ export const Clash: MessageFns<Clash> = {
     if (message.endsAt !== "") {
       obj.endsAt = message.endsAt;
     }
+    if (message.goes !== false) {
+      obj.goes = message.goes;
+    }
     return obj;
   },
 
@@ -5800,6 +6351,7 @@ export const Clash: MessageFns<Clash> = {
     message.weekday = object.weekday ?? 0;
     message.startsAt = object.startsAt ?? "";
     message.endsAt = object.endsAt ?? "";
+    message.goes = object.goes ?? false;
     return message;
   },
 };
@@ -8375,6 +8927,41 @@ export const PlanServiceDefinition = {
       requestType: WithdrawRequest as typeof WithdrawRequest,
       requestStream: false,
       responseType: WithdrawResponse as typeof WithdrawResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Removes several enrolments of one plan in one transaction, all or none, each with the rules, the notices and the refusals of
+     * Withdraw (REQ-CUST-ACAD-008: *Frei lassen* of a window that holds more than one). A warning holds the whole call back: nothing is
+     * removed and the answer lists it. INVALID_ARGUMENT "enrolment_ids" for none, more than 20 or a malformed ID, "student_id" and
+     * "idempotency_key"; NOT_FOUND "enrolment" when one is not in one and the same plan of the student or is cancelled;
+     * FAILED_PRECONDITION "series_whole_year", "rejected", "plan_confirmed" and "window_not_open", PERMISSION_DENIED "student" and
+     * "plan_confirmed" as Withdraw.
+     */
+    removeEnrolments: {
+      name: "RemoveEnrolments",
+      requestType: RemoveEnrolmentsRequest as typeof RemoveEnrolmentsRequest,
+      requestStream: false,
+      responseType: RemoveEnrolmentsResponse as typeof RemoveEnrolmentsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * Rückgängig* of a removal or a swap in the open window (REQ-CUST-ACAD-008): takes out what replaced the enrolments and restores each
+     * as it was, with its state, note, warnings and decision, in one transaction. A place that others hold by now becomes a free one, else
+     * the waitlist. Only what the caller removed herself in the last 24 hours, that nobody changed since, whose offering the student still
+     * sees and that overlaps no new choice comes back; the others are named, and when none comes back nothing changes at all.
+     * INVALID_ARGUMENT "enrolment_ids" (none, more than 20 or malformed), "instead_enrolment_id", "student_id" and "idempotency_key";
+     * NOT_FOUND "enrolment" when one is not in one and the same plan of the student; FAILED_PRECONDITION "window_closed",
+     * "window_not_open" and "plan_confirmed" (the student and her guardians), "workload_low" (a school admin would leave a confirmed plan below the minimum), and
+     * what Withdraw answers for the one to take out;
+     * PERMISSION_DENIED "student". The family is told of a change on her behalf as by Enrol and Withdraw.
+     */
+    restoreEnrolments: {
+      name: "RestoreEnrolments",
+      requestType: RestoreEnrolmentsRequest as typeof RestoreEnrolmentsRequest,
+      requestStream: false,
+      responseType: RestoreEnrolmentsResponse as typeof RestoreEnrolmentsResponse,
       responseStream: false,
       options: {},
     },

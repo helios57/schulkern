@@ -5,7 +5,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import { EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
-import { Enrolment, EnrolmentStatus, GridUnlocks, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
+import { Enrolment, EnrolmentStatus, GridUnlocks, Plan, PlanState } from '../../../../gen/schulkern/epochs/v1/plans';
 import { SelfModule } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
@@ -17,11 +17,12 @@ import { kindName } from '../teacher/labels';
 import { DAYS, artLabel, colourOf, date, slotText } from '../teacher/offering-labels';
 import { EnrolSheet } from './enrol-sheet';
 import { GridUnlockPanel } from './grid-unlock';
-import { warningLines, withoutReplaced } from './warnings';
+import { goesLine, warningLines, withoutReplaced } from './warnings';
 import {
   Cell,
   PlanModel,
-  Restore,
+  Swap,
+  Undo,
   WEEKDAYS,
   bound,
   confirmedHint,
@@ -30,10 +31,10 @@ import {
   isOwnTime,
   offeringTitle,
   planConfirmed,
-  restoreOf,
   rivals,
   takesEnrolments,
-  undoable,
+  swapOf,
+  undoOf,
   tenths,
   trialChip,
   waitsToOpen,
@@ -119,14 +120,9 @@ export class PlannerPage {
   protected readonly closedNow = signal(false);
   protected readonly busy = signal(false);
   /** A pick into a window another choice holds waits in the sheet *Trotzdem einschreiben*. */
-  protected readonly sheet = signal<{ offering: Offering; lines: string[]; replace: string } | undefined>(undefined);
-  /** The choice just removed, which the toast offers to bring back (UJ-15.S25). */
-  protected readonly removed = signal<readonly ({ id: string; title: string } & Restore)[]>([]);
-  protected readonly removedTitle = computed(() =>
-    this.removed()
-      .map((r) => r.title)
-      .join(', '),
-  );
+  protected readonly sheet = signal<{ offering: Offering; lines: string[]; swap: Swap } | undefined>(undefined);
+  /** What the last removal or swap took out of the plan, which the toast offers to bring back (UJ-15.S25). */
+  protected readonly removed = signal<Undo | undefined>(undefined);
   /** The whole-year series that *Frei lassen* or a tap on the chosen one left in place: the page says why. */
   protected readonly kept = signal('');
   /** The weekday the phone shows: today's, else Monday. */
@@ -312,7 +308,7 @@ export class PlannerPage {
     // The toast of a removal goes for good once the plan is bound or the window closed: a plan sent back or a
     // window opened again later shows no old *Rückgängig* (slice 2D.8).
     effect(() => {
-      if (!this.canPick()) untracked(() => this.removed.set([]));
+      if (!this.canPick()) untracked(() => this.removed.set(undefined));
     });
     effect(() => {
       this.api.changes();
@@ -339,15 +335,35 @@ export class PlannerPage {
   /** The epoch choice (slice 2D.21): the plan and the grid of another epoch of the school year. */
   protected async chooseEpoch(id: string): Promise<void> {
     if (id === this.epoch()?.id) return;
-    this.removed.set([]);
-    await this.load(id);
+    this.leave();
+    this.wanted = id;
+    await this.load();
   }
 
-  private async load(epochId?: string): Promise<void> {
+  /** Another child or another epoch: what the page said about the last one goes with it. */
+  private leave(): void {
+    this.place++;
+    this.removed.set(undefined);
+    this.kept.set('');
+    this.sheet.set(undefined);
+    this.closedNow.set(false);
+    this.error.set(false);
+  }
+
+  /** The epoch the epoch choice asked for; undefined for the one the page opened with. */
+  private wanted: string | undefined;
+  /** Counts the plans shown: a change that ends after the page went to another child or epoch says nothing about the new one. */
+  private place = 0;
+  /** Counts the loads: only the answer of the last one is shown. */
+  private loads = 0;
+
+  private async load(): Promise<void> {
+    const mine = ++this.loads;
     try {
       // A reload keeps the epoch on the screen: the window of the epoch to plan moves on when one closes.
-      const grid = await this.api.grid(epochId ?? this.model()?.grid.epoch?.id ?? this.epochParam);
+      const grid = await this.api.grid(this.wanted ?? this.model()?.grid.epoch?.id ?? this.epochParam);
       const answer = await this.api.plan(grid.epoch?.id ?? '');
+      if (mine !== this.loads) return;
       this.canAct.set(answer.canAct);
       this.coach.set(answer.coachName);
       this.behalfName.set(answer.onBehalf ? answer.studentName : '');
@@ -358,6 +374,7 @@ export class PlannerPage {
       this.notStudent.set(false);
       this.failed.set(false);
     } catch (e) {
+      if (mine !== this.loads) return;
       if (e instanceof GrpcError && e.code === GrpcStatus.PERMISSION_DENIED) this.notStudent.set(true);
       else this.failed.set(true);
     }
@@ -372,8 +389,9 @@ export class PlannerPage {
   protected selectChild(studentId: string): void {
     if (studentId === this.api.child()) return;
     this.api.child.set(studentId);
+    this.leave();
+    this.wanted = undefined;
     this.model.set(undefined);
-    this.removed.set([]);
     void this.load();
   }
 
@@ -385,7 +403,7 @@ export class PlannerPage {
     try {
       const answer = await this.api.submit(crypto.randomUUID(), m.grid.epoch?.id ?? '');
       if (answer.plan) this.model.set(new PlanModel(m.grid, answer.plan));
-      this.removed.set([]);
+      this.removed.set(undefined);
       this.error.set(false);
     } catch {
       this.error.set(true);
@@ -499,65 +517,63 @@ export class PlannerPage {
   }
 
   /**
-   * Picks the offering for the cell, or removes it when it is a chosen one. A cell with one choice swaps
-   * it (in an extra window only a choice whose time overlaps); a cell that holds more than one is double-booked, so the pick replaces neither and waits in the
-   * sheet with the warning (UJ-15.E14).
+   * Picks the offering for the cell, or removes it when it is a chosen one. A cell with one choice swaps it (in an extra window only a
+   * choice whose time overlaps). The sheet asks first when the pick clashes with something that stays, or takes more out of the plan
+   * than the one choice of the cell (UJ-15.E14, E20, E63, E64).
    */
   protected async pick(cell: Cell, o: Offering): Promise<void> {
-    if (!(this.canPick() || this.lateStaff()) || this.busy()) return;
+    const m = this.model();
+    if (!m || !(this.canPick() || this.lateStaff()) || this.busy()) return;
     const own = cell.held.find((h) => h.offering.id === o.id);
     // One epoch of a whole-year series is never removed alone: the way forward is the coach or the offering's teacher (the hint is on the card).
     if (own) {
       if (own.offering.series?.wholeYear) return this.kept.set(offeringTitle(own.offering));
       return this.canPick() ? this.drop([own]) : undefined;
     }
-    // An approved self module holds its window too (UJ-15.S21): the pick replaces neither.
-    const { held, selfs } = rivals(cell, o);
-    // Neither is one epoch of a whole-year series: a pick never ends it.
-    if (held.length > 1 || selfs.length > 0 || held[0]?.offering.series?.wholeYear) {
-      this.sheet.set({ offering: o, lines: [this.clashLine(held, selfs)], replace: '' });
-      return;
-    }
-    const replace = held[0]?.enrolment.id ?? '';
-    // An own time can overlap choices of other windows the swap does not free: warn before the tap (UJ-15.E20).
-    if (isOwnTime(o)) {
-      const swapped = new Set(held.map((h) => h.offering.id));
-      const clashing = new Map<string, Cell['held'][number]>();
-      for (const c of this.model()?.cells(o.fields?.weekday ?? 0) ?? [])
-        for (const h of c.held)
-          if (
-            h.offering.id !== o.id &&
-            !swapped.has(h.offering.id) &&
-            h.offering.startsAt < o.endsAt &&
-            o.startsAt < h.offering.endsAt
-          )
-            clashing.set(h.offering.id, h);
-      if (clashing.size > 0) {
-        this.sheet.set({
-          offering: o,
-          lines: [this.clashLine([...clashing.values()])],
-          replace,
-        });
-        return;
-      }
-    }
+    const swap = swapOf(m.cells(o.fields?.weekday ?? 0), cell, o, !this.canPick());
+    const lines = swap.held.length + swap.selfs.length > 0 ? [this.clashLine(swap.held, swap.selfs)] : [];
     // Staff see the warnings of the pick before it is saved: with a rule or a closed window the sheet asks
     // for the comment first (UJ-16.S25); the student's own pick is saved at once and waits for a decision.
     if (this.behalfName()) {
       const info = await this.api.offeringInfo(o.id);
-      // The choice the pick replaces is no clash: the save swaps it out in the same step.
-      const left = withoutReplaced(info.warnings, info.clashWith, replace);
-      const lines = warningLines(this.i18n, left.warnings, info.rules, left.clashes);
-      if (lines.length > 0) {
-        this.sheet.set({ offering: o, lines, replace });
-        return;
-      }
+      const left = withoutReplaced(
+        info.warnings,
+        info.clashWith,
+        swap.goes.map((h) => h.enrolment.id),
+      );
+      const more = lines.length > 0 ? left.warnings.filter((w) => w !== 'CLASH') : left.warnings;
+      lines.push(...warningLines(this.i18n, more, info.rules, left.clashes));
     }
+    if (lines.length > 0 || swap.goes.some((h) => h !== swap.replaces)) {
+      this.sheet.set({ offering: o, lines, swap });
+      return;
+    }
+    await this.save(o, swap, '');
+  }
+
+  /** Saves the pick; the toast offers to bring back what the server took out for it. */
+  private async save(o: Offering, swap: Swap, note: string): Promise<void> {
+    const student = this.api.child();
+    const title = this.titles();
     await this.change(async () => {
-      const answer = await this.api.enrol(crypto.randomUUID(), o.id, replace);
-      this.removed.set([]);
-      return answer.plan;
+      const got = await this.api.enrol(crypto.randomUUID(), o.id, swap.replaces?.enrolment.id ?? '', note);
+      return { plan: got.plan, undo: undoOf(student, got.removedEnrolmentIds, title, got.enrolment?.id) };
     });
+  }
+
+  /** The module titles of the plan on the screen by enrolment. */
+  private titles(): (enrolmentId: string) => string {
+    const m = this.model();
+    const by = new Map(m?.grid.offerings.map((o) => [o.id, offeringTitle(o)]));
+    return (id) => by.get(m?.plan.enrolments.find((e) => e.id === id)?.offeringId ?? '') ?? '';
+  }
+
+  /** "Wird dafür entfernt: Malen": what the pick of the sheet takes out of the plan. */
+  protected goesOf(swap: Swap): string {
+    return goesLine(
+      this.i18n,
+      swap.goes.map((h) => offeringTitle(h.offering)),
+    );
   }
 
   /** "Zeitfenster schon belegt: Schulgarten (Do 13:30–14:30), …": the choices a pick would clash with. */
@@ -587,11 +603,7 @@ export class PlannerPage {
   protected async confirm(note: string): Promise<void> {
     const pending = this.sheet();
     if (!pending || this.busy()) return;
-    await this.change(async () => {
-      const answer = await this.api.enrol(crypto.randomUUID(), pending.offering.id, pending.replace, note);
-      this.removed.set([]);
-      return answer.plan;
-    });
+    await this.save(pending.offering, pending.swap, note);
     this.sheet.set(undefined);
   }
 
@@ -629,52 +641,49 @@ export class PlannerPage {
   }
 
   private async drop(held: Cell['held']): Promise<void> {
+    const student = this.api.child();
+    const title = this.titles();
     await this.change(async () => {
-      let plan: import('../../../../gen/schulkern/epochs/v1/plans').Plan | undefined;
-      this.removed.set([]);
-      for (const h of held) {
-        const got = await this.api.withdraw(crypto.randomUUID(), h.enrolment.id);
-        plan = got.plan;
-        if (got.warnings.length > 0) {
-          // The window closed meanwhile: nothing of this one, nor of the next, was removed.
-          this.closedNow.set(true);
-          break;
-        }
-        // Each one counts once it is gone: when a later one fails, the toast still brings back the earlier ones.
-        const r = restoreOf(h.enrolment);
-        if (undoable(this.api.behalf(), r))
-          this.removed.update((list) => [...list, { id: h.offering.id, title: offeringTitle(h.offering), ...r }]);
-      }
-      return plan;
+      const got = await this.api.removeEnrolments(
+        crypto.randomUUID(),
+        held.map((h) => h.enrolment.id),
+      );
+      return {
+        plan: got.plan,
+        // The window closed meanwhile: nothing was removed.
+        closed: got.removedEnrolmentIds.length === 0,
+        undo: undoOf(student, got.removedEnrolmentIds, title),
+      };
     });
   }
 
-  /** *Rückgängig*: picks every removed offering again; what one failure leaves out stays in the toast. */
+  /** *Rückgängig*: the server brings back what went, as it was; the toast says what could not come back. */
   protected async undo(): Promise<void> {
-    if (this.removed().length === 0 || !this.canPick() || this.busy()) return;
+    const gone = this.removed();
+    if (!gone || !this.canPick() || this.busy()) return;
     await this.change(async () => {
-      let plan: import('../../../../gen/schulkern/epochs/v1/plans').Plan | undefined;
-      for (const gone of this.removed()) {
-        plan = (await this.api.restore(crypto.randomUUID(), gone.id, gone)).plan;
-        this.removed.update((list) => list.filter((r) => r.id !== gone.id));
-      }
-      return plan;
+      const got = await this.api.undo(gone);
+      return { plan: got.plan, undo: got.left };
     });
   }
 
-  private async change(
-    call: () => Promise<import('../../../../gen/schulkern/epochs/v1/plans').Plan | undefined>,
-  ): Promise<void> {
+  /** One change of the plan: the answer counts only while the page still shows the child and the epoch it was made for. */
+  private async change(call: () => Promise<{ plan: Plan | undefined; undo?: Undo; closed?: boolean }>): Promise<void> {
     const m = this.model();
     if (!m) return;
+    const place = this.place;
     this.busy.set(true);
     this.closedNow.set(false);
     this.kept.set('');
     try {
-      const plan = await call();
-      if (plan) this.model.set(new PlanModel(m.grid, plan));
+      const got = await call();
+      if (place !== this.place) return;
+      if (got.plan) this.model.set(new PlanModel(m.grid, got.plan));
+      this.removed.set(got.undo);
+      this.closedNow.set(got.closed ?? false);
       this.error.set(false);
     } catch (e) {
+      if (place !== this.place) return;
       // The coach confirmed the plan meanwhile: the reload shows it with the hint, which is the answer.
       this.error.set(!planConfirmed(e));
       await this.load();

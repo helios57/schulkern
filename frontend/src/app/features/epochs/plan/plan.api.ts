@@ -12,7 +12,9 @@ import {
   GetOfferingInfoResponse,
   GetPlanResponse,
   GetWeekGridResponse,
+  Plan,
   PlanServiceDefinition,
+  RemoveEnrolmentsResponse,
   SetAlternativeResponse,
   ConvertTrialResponse,
   SearchOfferingsRequest,
@@ -23,7 +25,7 @@ import {
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import { EventStream } from '../../../core/rpc/events';
 import { SETTINGS_CHANGED } from '../../../core/rpc/session.store';
-import { Restore, alternativeRefused, restoreFor } from './plan';
+import { Undo } from './plan';
 import { CHILDREN_EVENT } from '../../../core/shell/my-children';
 
 /** The live event of an offering (released offerings reach everyone, scope school). */
@@ -210,19 +212,35 @@ export class PlanApi {
     );
   }
 
+  /** *Frei lassen*: removes the enrolments in one step, all or none; a warning (WINDOW_CLOSED, WORKLOAD_LOW) holds all of them back. */
+  removeEnrolments(idempotencyKey: string, enrolmentIds: readonly string[]): Promise<RemoveEnrolmentsResponse> {
+    return firstValueFrom(
+      this.transport.request(this.service, this.service.methods.removeEnrolments, {
+        idempotencyKey,
+        studentId: this.child(),
+        enrolmentIds: [...enrolmentIds],
+      }),
+    );
+  }
+
   /**
-   * *Rückgängig* of a removal: enrols again with what the removed enrolment held (the server restores the cancelled
-   * row). On behalf of a student only the note comes back. An alternative that is no longer valid (released no
-   * more, no longer overlapping, already in the plan) is left out, and the choice still comes back.
+   * *Rückgängig* of a removal or a swap: the server takes out what replaced the enrolments and restores each as it was, in one step.
+   * `left` says in the toast what could not come back; undefined when all of it did.
    */
-  async restore(idempotencyKey: string, offeringId: string, held: Restore): Promise<EnrolResponse> {
-    const r = restoreFor(this.behalf(), held);
-    try {
-      return await this.enrol(idempotencyKey, offeringId, '', r.note, r.alternative, r.trial);
-    } catch (error) {
-      if (!r.alternative || !alternativeRefused(error)) throw error;
-      return this.enrol(crypto.randomUUID(), offeringId, '', r.note, '', r.trial);
-    }
+  async undo(u: Undo): Promise<{ plan: Plan | undefined; left: Undo | undefined }> {
+    const answer = await firstValueFrom(
+      this.transport.request(this.service, this.service.methods.restoreEnrolments, {
+        idempotencyKey: crypto.randomUUID(),
+        studentId: u.student,
+        enrolmentIds: u.enrolments.map((e) => e.id),
+        insteadEnrolmentId: u.instead,
+      }),
+    );
+    const lost = answer.notRestoredTitles;
+    return {
+      plan: answer.plan,
+      left: lost.length > 0 ? { student: u.student, enrolments: [], instead: '', lost } : undefined,
+    };
   }
 
   /** *Regulär einschreiben*: turns the trial into a regular enrolment (the normal rules apply). */

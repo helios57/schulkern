@@ -6072,6 +6072,10 @@
             "description": "The ID of the enrolment of the plan that holds the window.",
             "type": "string"
           },
+          "goes": {
+            "description": "The pick takes this choice out of the plan instead of clashing with it: it stands alone in the second window of the offering. It does not make the warning CLASH, and the page names it before the tap.",
+            "type": "boolean"
+          },
           "startsAt": {
             "description": "The start of that choice, \"HH:MM\".",
             "type": "string"
@@ -7399,6 +7403,13 @@
           "plan": {
             "$ref": "#/components/schemas/schulkern.epochs.v1.Plan",
             "description": "The plan after the pick."
+          },
+          "removedEnrolmentIds": {
+            "description": "The enrolments the pick took out of the plan: the one it replaces and, for an offering over two windows, a choice that stood alone in its second window. RestoreEnrolments brings them back.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -12369,6 +12380,51 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.RemoveEnrolmentsRequest": {
+        "description": "Removes several enrolments of one plan.",
+        "properties": {
+          "enrolmentIds": {
+            "description": "The enrolments to remove (UUIDs), 1 to 20 of one plan.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "idempotencyKey": {
+            "description": "A UUID per tap: a retry removes once (PROTO-CONTRACTS §4).",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "Empty for the caller's own.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.RemoveEnrolmentsResponse": {
+        "description": "The plan without the enrolments, or the warning that held the call back.",
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.Plan",
+            "description": "The plan after the removal; unset when a warning held it back."
+          },
+          "removedEnrolmentIds": {
+            "description": "The enrolments that were removed: all of the request, or none.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "warnings": {
+            "description": "WINDOW_CLOSED or WORKLOAD_LOW when nothing was removed, as Withdraw.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.RemoveFromSeriesRequest": {
         "description": "Removes a student from a whole-year series from an epoch on, or from one epoch only.",
         "properties": {
@@ -12408,6 +12464,55 @@
             "items": {
               "format": "int32",
               "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.RestoreEnrolmentsRequest": {
+        "description": "Undoes a removal or a swap.",
+        "properties": {
+          "enrolmentIds": {
+            "description": "The removed enrolments to bring back (UUIDs), 1 to 20 of one plan.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "idempotencyKey": {
+            "description": "A UUID per tap: a retry restores once (PROTO-CONTRACTS §4).",
+            "type": "string"
+          },
+          "insteadEnrolmentId": {
+            "description": "The enrolment that replaced them, which goes; empty for the undo of a removal.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "Empty for the caller's own.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.epochs.v1.RestoreEnrolmentsResponse": {
+        "description": "The plan with the enrolments back.",
+        "properties": {
+          "notRestoredTitles": {
+            "description": "The module titles (with the group) of the ones that could not come back.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/schulkern.epochs.v1.Plan",
+            "description": "The plan after the undo; unset when nothing could be restored."
+          },
+          "restoredEnrolmentIds": {
+            "description": "The enrolments that are back.",
+            "items": {
+              "type": "string"
             },
             "type": "array"
           }
@@ -29784,6 +29889,104 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.epochs.v1.PlanService/RemoveEnrolments": {
+      "post": {
+        "description": "Removes several enrolments of one plan in one transaction, all or none, each with the rules, the notices and the refusals of Withdraw (REQ-CUST-ACAD-008: *Frei lassen* of a window that holds more than one). A warning holds the whole call back: nothing is removed and the answer lists it. INVALID_ARGUMENT \"enrolment_ids\" for none, more than 20 or a malformed ID, \"student_id\" and \"idempotency_key\"; NOT_FOUND \"enrolment\" when one is not in one and the same plan of the student or is cancelled; FAILED_PRECONDITION \"series_whole_year\", \"rejected\", \"plan_confirmed\" and \"window_not_open\", PERMISSION_DENIED \"student\" and \"plan_confirmed\" as Withdraw.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "PlanService_RemoveEnrolments",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "enrolmentIds": [
+                  "\u003cid from a List... answer\u003e"
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.RemoveEnrolmentsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.RemoveEnrolmentsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Removes several enrolments of one plan in one transaction, all or none, each with the rules, the notices and the refusals of Withdraw (REQ-CUST-ACAD-008: *Frei lassen* of a window that holds more than one).",
+        "tags": [
+          "PlanService"
+        ],
+        "x-schulkern-action": "epochs.plan.build",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epoch plan: build and submit",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "enrolment_ids",
+          "student_id",
+          "idempotency_key",
+          "enrolment",
+          "series_whole_year",
+          "rejected",
+          "plan_confirmed",
+          "window_not_open",
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.epochs.v1.PlanService/RemoveFromSeries": {
       "post": {
         "description": "Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (*Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose epoch number is from_epoch_number or later and has not ended ends, in one transaction (with only_this_epoch, *Für diese Epoche abmelden*, only the one of epoch number from_epoch_number, for example for a camp, and the later epochs stay). The enrolment of an epoch that has not started becomes CANCELLED with cancel_reason REMOVED, the one of the running epoch WITHDRAWN when she held the place (CONFIRMED), else REMOVED as well (also after *Bitte abmelden*); the earlier epochs stay, and the plan keeps its state (a confirmed plan stays confirmed). One audit row (REMOVED_ON_BEHALF, with the reason) per enrolment. The places it frees move the series' waitlist up when a place is free in every offering whose epoch has not ended (a place freed in one epoch only stays free for that epoch). The student's family, her coach and the teachers of the offerings concerned are told once each, with who did it and why; the caller is not. The student's coach of the day (also her deputy), a teacher for the offerings she teaches, and the school admin. INVALID_ARGUMENT \"idempotency_key\", \"offering_id\", \"student_id\", \"from_epoch_number\" (below 1), \"reason\" (empty or over 500 characters), \"period\" (an epoch that has ended) and \"series\" for an offering in no whole-year series. NOT_FOUND \"offering\" and \"enrolment\" (the student holds nothing from that epoch on). PERMISSION_DENIED \"not_owner\" for anyone else.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Decide a pending enrolment\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
@@ -29873,6 +30076,106 @@
         ],
         "x-schulkern-roles": [
           "TEACHER",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.epochs.v1.PlanService/RestoreEnrolments": {
+      "post": {
+        "description": "*Rückgängig* of a removal or a swap in the open window: takes out what replaced the enrolments and restores each as it was, with its state, note, warnings and decision, in one transaction. A place that others hold by now becomes a free one, else the waitlist. Only what the caller removed herself in the last 24 hours, that nobody changed since, whose offering the student still sees and that overlaps no new choice comes back; the others are named, and when none comes back nothing changes at all. INVALID_ARGUMENT \"enrolment_ids\" (none, more than 20 or malformed), \"instead_enrolment_id\", \"student_id\" and \"idempotency_key\"; NOT_FOUND \"enrolment\" when one is not in one and the same plan of the student; FAILED_PRECONDITION \"window_closed\", \"window_not_open\" and \"plan_confirmed\" (the student and her guardians), \"workload_low\" (a school admin would leave a confirmed plan below the minimum), and what Withdraw answers for the one to take out; PERMISSION_DENIED \"student\". The family is told of a change on her behalf as by Enrol and Withdraw.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, SCHOOL_ADMIN (row \"Epoch plan: build and submit\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "operationId": "PlanService_RestoreEnrolments",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "enrolmentIds": [
+                  "\u003cid from a List... answer\u003e"
+                ],
+                "insteadEnrolmentId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.epochs.v1.RestoreEnrolmentsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.epochs.v1.RestoreEnrolmentsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "*Rückgängig* of a removal or a swap in the open window: takes out what replaced the enrolments and restores each as it was, with its state, note, warnings and decision, in one transaction.",
+        "tags": [
+          "PlanService"
+        ],
+        "x-schulkern-action": "epochs.plan.build",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "epochs",
+        "x-schulkern-profiles-row": "Epoch plan: build and submit",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "enrolment_ids",
+          "instead_enrolment_id",
+          "student_id",
+          "idempotency_key",
+          "enrolment",
+          "window_closed",
+          "window_not_open",
+          "plan_confirmed",
+          "workload_low",
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
           "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,

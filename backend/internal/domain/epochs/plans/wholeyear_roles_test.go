@@ -2,6 +2,7 @@ package plans_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -61,8 +62,8 @@ func (w *wholeWorld) otherTeacher() string {
 		int32(authz.RoleTeacher), int32(authz.RoleSchoolAdmin), w.teacherID, w.coachID)
 }
 
-// UJ-15.E30 (Go side): a pick that replaces an enrolment of a whole-year series, or a wider offering that would swallow a member of it,
-// answers series_whole_year and changes nothing: only RemoveFromSeries ends a member.
+// UJ-15.E30 UJ-15.E64 (Go side): a pick that names an enrolment of a whole-year series as the one to replace answers series_whole_year and
+// changes nothing; a wider offering over a member of it clashes and waits beside it: only RemoveFromSeries ends a member.
 func TestWholeYearSeries_replaceAndSubsume(t *testing.T) {
 	t.Parallel()
 	w := newWholeWorld(t)
@@ -71,12 +72,13 @@ func TestWholeYearSeries_replaceAndSubsume(t *testing.T) {
 	if _, err := w.enrol(w.nora, other, w.enrolmentIn(four)); code(err) != codes.FailedPrecondition || msg(err) != plans.ReasonSeriesWholeYear {
 		t.Fatalf("replace: %v", err)
 	}
-	// Töpfern over windows 2-3 on the weekday of Zeichnen (window 3) would take its place.
+	// Töpfern over windows 2-3 on the weekday of Zeichnen (window 3) lies over it.
 	wide := w.offerInEpoch(4, "Töpfern", 2, 2, 3, 0)
-	if _, err := w.enrol(w.nora, wide, ""); code(err) != codes.FailedPrecondition || msg(err) != plans.ReasonSeriesWholeYear {
-		t.Fatalf("subsume: %v", err)
+	got, err := w.enrol(w.nora, wide, "")
+	if err != nil || got.Enrolment.Status != epochsv1.EnrolmentStatus_ENROLMENT_STATUS_PENDING || !slices.Contains(got.Enrolment.Warnings, plans.WarnClash) || len(got.RemovedEnrolmentIds) != 0 {
+		t.Fatalf("over a member: %v %v", got, err)
 	}
-	if w.active() != 5 || enrolled(t, w.site, w.noraID, other, wide) != 0 {
+	if w.active() != 5 || enrolled(t, w.site, w.noraID, other) != 0 {
 		t.Fatal("a refusal changed an enrolment")
 	}
 }

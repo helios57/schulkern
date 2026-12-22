@@ -99,6 +99,25 @@ service PlanService {
   // student's coach (in the summer the one at the end of that year; also her deputy) and the school admin, also one of a
   // whole-year series; any other is NOT_FOUND "epoch".
   rpc Withdraw(WithdrawRequest) returns (WithdrawResponse);
+
+  // Removes several enrolments of one plan in one transaction, all or none, each with the rules, the notices and the refusals of
+  // Withdraw (REQ-CUST-ACAD-008: *Frei lassen* of a window that holds more than one). A warning holds the whole call back: nothing is
+  // removed and the answer lists it. INVALID_ARGUMENT "enrolment_ids" for none, more than 20 or a malformed ID, "student_id" and
+  // "idempotency_key"; NOT_FOUND "enrolment" when one is not in one and the same plan of the student or is cancelled;
+  // FAILED_PRECONDITION "series_whole_year", "rejected", "plan_confirmed" and "window_not_open", PERMISSION_DENIED "student" and
+  // "plan_confirmed" as Withdraw.
+  rpc RemoveEnrolments(RemoveEnrolmentsRequest) returns (RemoveEnrolmentsResponse);
+
+  // *Rückgängig* of a removal or a swap in the open window (REQ-CUST-ACAD-008): takes out what replaced the enrolments and restores each
+  // as it was, with its state, note, warnings and decision, in one transaction. A place that others hold by now becomes a free one, else
+  // the waitlist. Only what the caller removed herself in the last 24 hours, that nobody changed since, whose offering the student still
+  // sees and that overlaps no new choice comes back; the others are named, and when none comes back nothing changes at all.
+  // INVALID_ARGUMENT "enrolment_ids" (none, more than 20 or malformed), "instead_enrolment_id", "student_id" and "idempotency_key";
+  // NOT_FOUND "enrolment" when one is not in one and the same plan of the student; FAILED_PRECONDITION "window_closed",
+  // "window_not_open" and "plan_confirmed" (the student and her guardians), "workload_low" (a school admin would leave a confirmed plan below the minimum), and
+  // what Withdraw answers for the one to take out;
+  // PERMISSION_DENIED "student". The family is told of a change on her behalf as by Enrol and Withdraw.
+  rpc RestoreEnrolments(RestoreEnrolmentsRequest) returns (RestoreEnrolmentsResponse);
   // Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (slice 2D.23; REQ-CUST-ACAD-047;
   // ADR-27; *Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose
   // epoch number is from_epoch_number or later and has not ended ends, in one transaction (with only_this_epoch, slice
@@ -272,6 +291,48 @@ message GetWeekGridResponse {
   // appointment), with its real time; what overlaps each other shares one. Their position is 0. The settings of the grid do not hold
   // them. An appointment gives one only to a caller who reads the student's appointments.
   repeated GridWindow extra_windows = 9;
+}
+
+// Removes several enrolments of one plan.
+message RemoveEnrolmentsRequest {
+  // A UUID per tap: a retry removes once (PROTO-CONTRACTS §4).
+  string idempotency_key = 1;
+  // Empty for the caller's own.
+  string student_id = 2;
+  // The enrolments to remove (UUIDs), 1 to 20 of one plan.
+  repeated string enrolment_ids = 3;
+}
+
+// The plan without the enrolments, or the warning that held the call back.
+message RemoveEnrolmentsResponse {
+  // The plan after the removal; unset when a warning held it back.
+  Plan plan = 1;
+  // The enrolments that were removed: all of the request, or none.
+  repeated string removed_enrolment_ids = 2;
+  // WINDOW_CLOSED or WORKLOAD_LOW when nothing was removed, as Withdraw.
+  repeated string warnings = 3;
+}
+
+// Undoes a removal or a swap.
+message RestoreEnrolmentsRequest {
+  // A UUID per tap: a retry restores once (PROTO-CONTRACTS §4).
+  string idempotency_key = 1;
+  // Empty for the caller's own.
+  string student_id = 2;
+  // The removed enrolments to bring back (UUIDs), 1 to 20 of one plan.
+  repeated string enrolment_ids = 3;
+  // The enrolment that replaced them, which goes; empty for the undo of a removal.
+  string instead_enrolment_id = 4;
+}
+
+// The plan with the enrolments back.
+message RestoreEnrolmentsResponse {
+  // The plan after the undo; unset when nothing could be restored.
+  Plan plan = 1;
+  // The enrolments that are back.
+  repeated string restored_enrolment_ids = 2;
+  // The module titles (with the group) of the ones that could not come back.
+  repeated string not_restored_titles = 3;
 }
 
 // Asks for the week plan of a student as a PDF.
@@ -628,6 +689,9 @@ message EnrolResponse {
   // The offering lies at the time of a coaching appointment of the student (slice 2F.9d; REQ-CUST-ACAD-054): the hint *Coaching*,
   // no CLASH and no decision.
   bool coaching = 3;
+  // The enrolments the pick took out of the plan: the one it replaces and, for an offering over two windows, a choice that stood alone
+  // in its second window. RestoreEnrolments brings them back.
+  repeated string removed_enrolment_ids = 4;
 }
 
 // Names, changes or clears the alternative of a REQUESTED enrolment.
@@ -746,6 +810,9 @@ message Clash {
   string starts_at = 4;
   // The end of that choice, "HH:MM".
   string ends_at = 5;
+  // The pick takes this choice out of the plan instead of clashing with it: it stands alone in the second window of the offering.
+  // It does not make the warning CLASH, and the page names it before the tap.
+  bool goes = 6;
 }
 
 // An offering of the search list with the choices of the plan that hold one of its windows (the

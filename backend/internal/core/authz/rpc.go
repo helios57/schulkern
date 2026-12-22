@@ -180,15 +180,17 @@ var rpcRules = map[string]Action{
 	"/schulkern.epochs.v1.ReflectionCatalogService/SaveReflectionCatalog": ActionSettings,
 	// The week planner (slice 2B.1): the row "Epoch plan: build and submit"; the service decides whose plan. The
 	// grid of any student is read by every teacher as well (slice 2D.9, the service decides).
-	"/schulkern.epochs.v1.PlanService/GetWeekGrid":     ActionPlanBuild,
-	"/schulkern.epochs.v1.PlanService/GetPlan":         ActionPlanBuild,
-	"/schulkern.epochs.v1.PlanService/Enrol":           ActionPlanBuild,
-	"/schulkern.epochs.v1.PlanService/EnrolSeries":     ActionPlanBuild,
-	"/schulkern.epochs.v1.PlanService/Withdraw":        ActionPlanBuild,
-	"/schulkern.epochs.v1.PlanService/SearchOfferings": ActionPlanBuild,
-	"/schulkern.epochs.v1.PlanService/GetOfferingInfo": ActionPlanBuild,
-	"/schulkern.epochs.v1.PlanService/SetAlternative":  ActionPlanBuild,
-	"/schulkern.epochs.v1.PlanService/ConvertTrial":    ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanService/GetWeekGrid":       ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanService/GetPlan":           ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanService/Enrol":             ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanService/EnrolSeries":       ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanService/Withdraw":          ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanService/RemoveEnrolments":  ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanService/RestoreEnrolments": ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanService/SearchOfferings":   ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanService/GetOfferingInfo":   ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanService/SetAlternative":    ActionPlanBuild,
+	"/schulkern.epochs.v1.PlanService/ConvertTrial":      ActionPlanBuild,
 	// Submitting a plan (slice 2B.7): the same row; the service decides whose plan (the own one, or a
 	// child without a login for a guardian with custody or academic view).
 	"/schulkern.epochs.v1.PlanService/SubmitPlan": ActionPlanBuild,

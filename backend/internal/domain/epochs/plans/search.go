@@ -2,6 +2,7 @@ package plans
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"strings"
 
@@ -86,7 +87,7 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 		var clash []*epochsv1.Clash
 		for _, h := range held {
 			if h.id != o.Id && tm.overlap(h.offering, o) {
-				clash = append(clash, clashOf(h.enrolment, h.offering))
+				clash = append(clash, clashOf(h.enrolment, h.offering, o, !now.Before(closes)))
 			}
 		}
 		switch {
@@ -103,7 +104,7 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 		if hit.Rules, err = rulesFor(ctx, s.pool, student, o.ModuleId, e, catalog.Day(now)); err != nil {
 			return nil, s.done("evaluating the rules", err)
 		}
-		hit.Warnings = warningsOf(hit.Rules, len(clash) > 0, !now.Before(closes))
+		hit.Warnings = warningsOf(hit.Rules, anyStays(clash), !now.Before(closes))
 		out.Hits = append(out.Hits, hit)
 	}
 	for name := range subjects {
@@ -204,9 +205,18 @@ func (t travelMap) overlap(a, b *epochsv1.Offering) bool {
 	return need > 0 && gap < need
 }
 
-// clashOf names the choice of an enrolment that overlaps, with its real times.
-func clashOf(enrolmentID string, o *epochsv1.Offering) *epochsv1.Clash {
-	return &epochsv1.Clash{EnrolmentId: enrolmentID, Title: title(o), Weekday: o.Fields.Weekday, StartsAt: o.StartsAt, EndsAt: o.EndsAt}
+// clashOf names the choice of an enrolment that overlaps the offering of the pick, with its real times, and whether the pick takes it
+// out (the rule of enrolOne).
+func clashOf(enrolmentID string, o, pick *epochsv1.Offering, closed bool) *epochsv1.Clash {
+	f, p := o.Fields, pick.Fields
+	goes := enrolmentID != "" && !closed && !o.GetSeries().GetWholeYear() && !pick.GetSeries().GetWholeYear() && f.GridId == p.GridId &&
+		p.LastWindow > p.FirstWindow && f.FirstWindow > p.FirstWindow && f.LastWindow <= p.LastWindow
+	return &epochsv1.Clash{EnrolmentId: enrolmentID, Title: title(o), Weekday: f.Weekday, StartsAt: o.StartsAt, EndsAt: o.EndsAt, Goes: goes}
+}
+
+// anyStays tells whether a pick clashes with a choice that stays.
+func anyStays(with []*epochsv1.Clash) bool {
+	return slices.ContainsFunc(with, func(c *epochsv1.Clash) bool { return !c.Goes })
 }
 
 // title is the module title with its group.

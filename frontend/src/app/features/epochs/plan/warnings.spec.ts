@@ -9,7 +9,7 @@ import {
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import type { I18n } from '../../../core/i18n/i18n';
 import { PlanModel } from './plan';
-import { warningLines, withoutReplaced } from './warnings';
+import { goesLine, warningLines, withoutReplaced } from './warnings';
 
 const i18n = {
   t: (key: string, params?: Readonly<Record<string, string | number>>) =>
@@ -46,15 +46,21 @@ describe('the warnings of a pick', () => {
   it('leaves out the choice a swap replaces, and the clash with it when nothing else clashes', () => {
     const theater = Clash.fromPartial({ enrolmentId: 'e-theater', title: 'Theater' });
     const kurzfilm = Clash.fromPartial({ enrolmentId: 'e-kurzfilm', title: 'Kurzfilm' });
-    expect(withoutReplaced(['CLASH', 'WINDOW_CLOSED'], [theater], 'e-theater')).toEqual({
+    expect(withoutReplaced(['CLASH', 'WINDOW_CLOSED'], [theater], ['e-theater'])).toEqual({
       warnings: ['WINDOW_CLOSED'],
       clashes: [],
     });
-    expect(withoutReplaced(['CLASH'], [theater, kurzfilm], 'e-theater')).toEqual({
+    expect(withoutReplaced(['CLASH'], [theater, kurzfilm], ['e-theater'])).toEqual({
       warnings: ['CLASH'],
       clashes: [kurzfilm],
     });
-    expect(withoutReplaced(['CLASH'], [theater], '')).toEqual({ warnings: ['CLASH'], clashes: [theater] });
+    expect(withoutReplaced(['CLASH'], [theater], [])).toEqual({ warnings: ['CLASH'], clashes: [theater] });
+    // The server says of a choice in the second window that the pick takes it out.
+    const goes = Clash.fromPartial({ enrolmentId: 'e-malen', title: 'Malen', goes: true });
+    expect(withoutReplaced(['CLASH'], [goes], [])).toEqual({ warnings: [], clashes: [] });
+    expect(warningLines(i18n, ['CLASH'], [], [goes, theater])[0]).not.toContain('Malen');
+    expect(goesLine(i18n, ['Malen', 'Theater'])).toBe('plan.sheet.goes{"titles":"Malen, Theater"}');
+    expect(goesLine(i18n, [])).toBe('');
   });
 });
 

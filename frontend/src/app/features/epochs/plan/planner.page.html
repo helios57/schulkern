@@ -360,6 +360,8 @@
     <sk-enrol-sheet
       [title]="title(pending.offering)"
       [lines]="pending.lines"
+      [goes]="goesOf(pending.swap)"
+      [series]="pending.swap.series"
       [intro]="sheetIntro()"
       [busy]="busy()"
       (confirmed)="confirm($event)"
@@ -367,7 +369,7 @@
     />
   }
 
-  @if (canPick() && removed().length > 0) {
-    <sk-undo-toast [title]="removedTitle()" [busy]="busy()" (undone)="undo()" />
+  @if (canPick() && removed(); as gone) {
+    <sk-undo-toast [undo]="gone" [busy]="busy()" (undone)="undo()" />
   }
 }

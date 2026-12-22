@@ -84,19 +84,20 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 	if err != nil {
 		return nil, s.done("reading the travel times", err)
 	}
+	_, closes := e.Window()
 	for _, en := range out.Plan.Enrolments {
 		if en.OfferingId == req.GetOfferingId() {
 			out.Enrolment = en
 			continue
 		}
 		if o := byID[en.OfferingId]; o != nil && tm.overlap(o, out.Offering) {
-			out.ClashWith = append(out.ClashWith, clashOf(en.Id, o))
+			out.ClashWith = append(out.ClashWith, clashOf(en.Id, o, out.Offering, !now.Before(closes)))
 		}
 	}
 	for _, m := range out.Plan.SelfModules {
 		if m.State == epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED && m.Fields.Weekday != 0 {
 			if o := selfAsOffering(m); overlap(o, out.Offering) {
-				out.ClashWith = append(out.ClashWith, clashOf("", o))
+				out.ClashWith = append(out.ClashWith, clashOf("", o, out.Offering, false))
 			}
 		}
 	}
@@ -111,8 +112,7 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 	if out.Alternatives, err = alternativesFor(ctx, s.pool, catalog.Day(now), student, req.GetOfferingId()); err != nil {
 		return nil, s.done("listing the alternatives", err)
 	}
-	_, closes := e.Window()
-	out.Warnings = warningsOf(out.Rules, len(out.ClashWith) > 0, !now.Before(closes))
+	out.Warnings = warningsOf(out.Rules, anyStays(out.ClashWith), !now.Before(closes))
 	return out, nil
 }
 

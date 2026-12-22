@@ -43,6 +43,8 @@ const (
 	PlanService_Enrol_FullMethodName                 = "/schulkern.epochs.v1.PlanService/Enrol"
 	PlanService_EnrolSeries_FullMethodName           = "/schulkern.epochs.v1.PlanService/EnrolSeries"
 	PlanService_Withdraw_FullMethodName              = "/schulkern.epochs.v1.PlanService/Withdraw"
+	PlanService_RemoveEnrolments_FullMethodName      = "/schulkern.epochs.v1.PlanService/RemoveEnrolments"
+	PlanService_RestoreEnrolments_FullMethodName     = "/schulkern.epochs.v1.PlanService/RestoreEnrolments"
 	PlanService_RemoveFromSeries_FullMethodName      = "/schulkern.epochs.v1.PlanService/RemoveFromSeries"
 	PlanService_GetSeriesEnrolments_FullMethodName   = "/schulkern.epochs.v1.PlanService/GetSeriesEnrolments"
 	PlanService_SearchOfferings_FullMethodName       = "/schulkern.epochs.v1.PlanService/SearchOfferings"
@@ -132,6 +134,23 @@ type PlanServiceClient interface {
 	// student's coach (in the summer the one at the end of that year; also her deputy) and the school admin, also one of a
 	// whole-year series; any other is NOT_FOUND "epoch".
 	Withdraw(ctx context.Context, in *WithdrawRequest, opts ...grpc.CallOption) (*WithdrawResponse, error)
+	// Removes several enrolments of one plan in one transaction, all or none, each with the rules, the notices and the refusals of
+	// Withdraw (REQ-CUST-ACAD-008: *Frei lassen* of a window that holds more than one). A warning holds the whole call back: nothing is
+	// removed and the answer lists it. INVALID_ARGUMENT "enrolment_ids" for none, more than 20 or a malformed ID, "student_id" and
+	// "idempotency_key"; NOT_FOUND "enrolment" when one is not in one and the same plan of the student or is cancelled;
+	// FAILED_PRECONDITION "series_whole_year", "rejected", "plan_confirmed" and "window_not_open", PERMISSION_DENIED "student" and
+	// "plan_confirmed" as Withdraw.
+	RemoveEnrolments(ctx context.Context, in *RemoveEnrolmentsRequest, opts ...grpc.CallOption) (*RemoveEnrolmentsResponse, error)
+	// *Rückgängig* of a removal or a swap in the open window (REQ-CUST-ACAD-008): takes out what replaced the enrolments and restores each
+	// as it was, with its state, note, warnings and decision, in one transaction. A place that others hold by now becomes a free one, else
+	// the waitlist. Only what the caller removed herself in the last 24 hours, that nobody changed since, whose offering the student still
+	// sees and that overlaps no new choice comes back; the others are named, and when none comes back nothing changes at all.
+	// INVALID_ARGUMENT "enrolment_ids" (none, more than 20 or malformed), "instead_enrolment_id", "student_id" and "idempotency_key";
+	// NOT_FOUND "enrolment" when one is not in one and the same plan of the student; FAILED_PRECONDITION "window_closed",
+	// "window_not_open" and "plan_confirmed" (the student and her guardians), "workload_low" (a school admin would leave a confirmed plan below the minimum), and
+	// what Withdraw answers for the one to take out;
+	// PERMISSION_DENIED "student". The family is told of a change on her behalf as by Enrol and Withdraw.
+	RestoreEnrolments(ctx context.Context, in *RestoreEnrolmentsRequest, opts ...grpc.CallOption) (*RestoreEnrolmentsResponse, error)
 	// Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (slice 2D.23; REQ-CUST-ACAD-047;
 	// ADR-27; *Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose
 	// epoch number is from_epoch_number or later and has not ended ends, in one transaction (with only_this_epoch, slice
@@ -301,6 +320,26 @@ func (c *planServiceClient) Withdraw(ctx context.Context, in *WithdrawRequest, o
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(WithdrawResponse)
 	err := c.cc.Invoke(ctx, PlanService_Withdraw_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *planServiceClient) RemoveEnrolments(ctx context.Context, in *RemoveEnrolmentsRequest, opts ...grpc.CallOption) (*RemoveEnrolmentsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RemoveEnrolmentsResponse)
+	err := c.cc.Invoke(ctx, PlanService_RemoveEnrolments_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *planServiceClient) RestoreEnrolments(ctx context.Context, in *RestoreEnrolmentsRequest, opts ...grpc.CallOption) (*RestoreEnrolmentsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RestoreEnrolmentsResponse)
+	err := c.cc.Invoke(ctx, PlanService_RestoreEnrolments_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -511,6 +550,23 @@ type PlanServiceServer interface {
 	// student's coach (in the summer the one at the end of that year; also her deputy) and the school admin, also one of a
 	// whole-year series; any other is NOT_FOUND "epoch".
 	Withdraw(context.Context, *WithdrawRequest) (*WithdrawResponse, error)
+	// Removes several enrolments of one plan in one transaction, all or none, each with the rules, the notices and the refusals of
+	// Withdraw (REQ-CUST-ACAD-008: *Frei lassen* of a window that holds more than one). A warning holds the whole call back: nothing is
+	// removed and the answer lists it. INVALID_ARGUMENT "enrolment_ids" for none, more than 20 or a malformed ID, "student_id" and
+	// "idempotency_key"; NOT_FOUND "enrolment" when one is not in one and the same plan of the student or is cancelled;
+	// FAILED_PRECONDITION "series_whole_year", "rejected", "plan_confirmed" and "window_not_open", PERMISSION_DENIED "student" and
+	// "plan_confirmed" as Withdraw.
+	RemoveEnrolments(context.Context, *RemoveEnrolmentsRequest) (*RemoveEnrolmentsResponse, error)
+	// *Rückgängig* of a removal or a swap in the open window (REQ-CUST-ACAD-008): takes out what replaced the enrolments and restores each
+	// as it was, with its state, note, warnings and decision, in one transaction. A place that others hold by now becomes a free one, else
+	// the waitlist. Only what the caller removed herself in the last 24 hours, that nobody changed since, whose offering the student still
+	// sees and that overlaps no new choice comes back; the others are named, and when none comes back nothing changes at all.
+	// INVALID_ARGUMENT "enrolment_ids" (none, more than 20 or malformed), "instead_enrolment_id", "student_id" and "idempotency_key";
+	// NOT_FOUND "enrolment" when one is not in one and the same plan of the student; FAILED_PRECONDITION "window_closed",
+	// "window_not_open" and "plan_confirmed" (the student and her guardians), "workload_low" (a school admin would leave a confirmed plan below the minimum), and
+	// what Withdraw answers for the one to take out;
+	// PERMISSION_DENIED "student". The family is told of a change on her behalf as by Enrol and Withdraw.
+	RestoreEnrolments(context.Context, *RestoreEnrolmentsRequest) (*RestoreEnrolmentsResponse, error)
 	// Removes a student from a whole-year series (*Nur für alle Epochen*) from an epoch on (slice 2D.23; REQ-CUST-ACAD-047;
 	// ADR-27; *Aus der Reihe abmelden*): every active enrolment of hers in an offering of the series of offering_id whose
 	// epoch number is from_epoch_number or later and has not ended ends, in one transaction (with only_this_epoch, slice
@@ -650,6 +706,12 @@ func (UnimplementedPlanServiceServer) EnrolSeries(context.Context, *EnrolSeriesR
 }
 func (UnimplementedPlanServiceServer) Withdraw(context.Context, *WithdrawRequest) (*WithdrawResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Withdraw not implemented")
+}
+func (UnimplementedPlanServiceServer) RemoveEnrolments(context.Context, *RemoveEnrolmentsRequest) (*RemoveEnrolmentsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RemoveEnrolments not implemented")
+}
+func (UnimplementedPlanServiceServer) RestoreEnrolments(context.Context, *RestoreEnrolmentsRequest) (*RestoreEnrolmentsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RestoreEnrolments not implemented")
 }
 func (UnimplementedPlanServiceServer) RemoveFromSeries(context.Context, *RemoveFromSeriesRequest) (*RemoveFromSeriesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RemoveFromSeries not implemented")
@@ -797,6 +859,42 @@ func _PlanService_Withdraw_Handler(srv interface{}, ctx context.Context, dec fun
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(PlanServiceServer).Withdraw(ctx, req.(*WithdrawRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PlanService_RemoveEnrolments_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RemoveEnrolmentsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PlanServiceServer).RemoveEnrolments(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PlanService_RemoveEnrolments_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PlanServiceServer).RemoveEnrolments(ctx, req.(*RemoveEnrolmentsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PlanService_RestoreEnrolments_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RestoreEnrolmentsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PlanServiceServer).RestoreEnrolments(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PlanService_RestoreEnrolments_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PlanServiceServer).RestoreEnrolments(ctx, req.(*RestoreEnrolmentsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1061,6 +1159,14 @@ var PlanService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Withdraw",
 			Handler:    _PlanService_Withdraw_Handler,
+		},
+		{
+			MethodName: "RemoveEnrolments",
+			Handler:    _PlanService_RemoveEnrolments_Handler,
+		},
+		{
+			MethodName: "RestoreEnrolments",
+			Handler:    _PlanService_RestoreEnrolments_Handler,
 		},
 		{
 			MethodName: "RemoveFromSeries",

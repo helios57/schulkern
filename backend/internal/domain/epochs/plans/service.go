@@ -974,7 +974,12 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 			if err != nil {
 				return err
 			}
-			if same {
+			// One epoch of a whole-year series is never taken along, and a pick of a whole series takes nothing along: both clash.
+			_, whole, err := seriesFlag(ctx, tx, m.offeringID)
+			if err != nil {
+				return err
+			}
+			if same && !whole && series == nil {
 				remove[m.id] = true
 				continue
 			}
@@ -1016,11 +1021,10 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `
-			UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = $3, updated_at = $2,
-			       row_version = row_version + 1 WHERE enrolment_id = $1::uuid`, m.id, now, cause); err != nil {
+		if err := cancelEnrolment(ctx, tx, now, p.UserID, m.id, cause); err != nil {
 			return err
 		}
+		out.RemovedEnrolmentIds = append(out.RemovedEnrolmentIds, m.id)
 		touched = append(touched, m.offeringID)
 		if m.status == Confirmed {
 			freed = append(freed, m.offeringID)
@@ -1109,6 +1113,7 @@ func (s *Service) enrolOne(ctx context.Context, tx pgx.Tx, now time.Time, p sess
 		ON CONFLICT (plan_id, offering_id) DO UPDATE SET status = EXCLUDED.status, warnings = EXCLUDED.warnings, trial = EXCLUDED.trial,
 		       student_note = EXCLUDED.student_note, alternative_offering_id = EXCLUDED.alternative_offering_id,
 		       draw_position = EXCLUDED.draw_position, draw_run_id = NULL, cancelled_at = NULL, cancel_reason = NULL,
+		       undo_status = NULL, undo_version = NULL, undo_by = NULL, undo_beside = NULL,
 		       entered_by = EXCLUDED.entered_by,
 		       decided_by = CASE WHEN $10 THEN enrolments.decided_by ELSE EXCLUDED.decided_by END,
 		       decided_at = CASE WHEN $10 THEN enrolments.decided_at ELSE EXCLUDED.decided_at END,
@@ -1368,9 +1373,7 @@ func (s *Service) withdrawIn(ctx context.Context, tx pgx.Tx, now time.Time, p se
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `
-		UPDATE enrolments SET status = 'CANCELLED', cancelled_at = $2, cancel_reason = $3, updated_at = $2,
-		       row_version = row_version + 1 WHERE enrolment_id = $1::uuid`, req.GetEnrolmentId(), now, cause); err != nil {
+	if err := cancelEnrolment(ctx, tx, now, p.UserID, req.GetEnrolmentId(), cause); err != nil {
 		return err
 	}
 	if state == Confirmed && !trial {

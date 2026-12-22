@@ -174,15 +174,20 @@ a{color:inherit}
             <sc-if value="{{c.hasAsk}}" hint-placeholder-val="{{ false }}">
               <div class="sk-sheet" role="group" aria-label="{{c.askTitle}}" style="padding: 12px; display: flex; flex-direction: column; gap: 8px">
                 <div class="sk-strong sk-sm">{{c.askTitle}}</div>
-                <div class="sk-banner" style="padding: 8px 10px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>{{c.askWarn}}</span></div>
+                <sc-if value="{{c.hasWarn}}" hint-placeholder-val="{{ true }}">
+                  <div class="sk-banner" style="padding: 8px 10px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>{{c.askWarn}}</span></div>
+                </sc-if>
+                <sc-if value="{{c.hasGoes}}" hint-placeholder-val="{{ false }}"><div class="sk-sm">Wird dafür entfernt: {{c.askGoes}}</div></sc-if>
+                <sc-if value="{{c.hasWarn}}" hint-placeholder-val="{{ true }}">
                 <div class="sk-field">
                   <label class="sk-label" for="{{c.askId}}">Nachricht dazu (freiwillig)</label>
                   <textarea class="sk-input" id="{{c.askId}}" rows="2" style="min-height: 64px" placeholder="Warum möchtest du das Modul?"></textarea>
                 </div>
                 <div class="sk-xs sk-muted">Bis zum Entscheid zählt das Modul nicht zu deinen WS.</div>
+                </sc-if>
                 <div class="sk-actions">
                   <button type="button" class="sk-btn" onClick="{{c.askCancel}}">Abbrechen</button>
-                  <button type="button" class="sk-btn sk-btn--primary" onClick="{{c.askConfirm}}">Trotzdem einschreiben</button>
+                  <button type="button" class="sk-btn sk-btn--primary" onClick="{{c.askConfirm}}">{{c.askAct}}</button>
                 </div>
               </div>
             </sc-if>
@@ -311,6 +316,9 @@ class Component extends DCLogic {
     const selOf = (d, w) => sel[d + w] ? byId[sel[d + w]] : null;
     const coveredBy = (d, w) => { const p = w > 1 ? selOf(d, w - 1) : null; return p && p.len === 2 ? p : null; };
     const snapshot = (text) => ({ sel: base, trial: st.trial, text: text });
+    // An offering over two windows takes the module of the second one along: the sheet names every module that goes (REQ-CUST-ACAD-008)
+    const along = (o) => { const x = o.len === 2 && !o.own && base[o.d + (o.w + 1)] ? byId[base[o.d + (o.w + 1)]] : null; return x && !x.study ? x : null; };
+    const goes = (o) => along(o) ? [base[o.d + o.w] ? byId[base[o.d + o.w]] : null, along(o)].filter((x) => x && !x.study).map((x) => x.title).join(', ') : '';
     // choosing replaces the window's module; a module with a rule first opens the sheet «Trotzdem einschreiben»
     const choose = (o, confirmed) => () => {
       if (readonly) return;
@@ -318,7 +326,7 @@ class Component extends DCLogic {
       if (clash[o.id]) { const n2 = Object.assign({}, base); delete n2[key]; this.setState({ sel: n2, undo: snapshot(o.title + ' entfernt'), submitted: false, ask: null }); return; }
       if (base[key] === o.id) return;
       const clashes = o.own ? Object.keys(base).map((k) => byId[base[k]]).filter((x) => x.id !== o.id && !x.study && meets(x, o)) : [];
-      if ((o.noteKind === 'rule' || clashes.length) && !confirmed) { this.setState({ ask: o.id }); return; }
+      if ((o.noteKind === 'rule' || clashes.length || along(o)) && !confirmed) { this.setState({ ask: o.id }); return; }
       if (clashes.length) { const n3 = Object.assign({}, base); n3[o.d + (o.w + 1)] = o.id; this.setState({ sel: n3, pend: Object.assign({}, st.pend, { [o.id]: true }), ask: null, submitted: false, undo: snapshot(o.title + ' hinzugefügt') }); return; }
       const next = Object.assign({}, base);
       const trial = Object.assign({}, st.trial);
@@ -328,7 +336,7 @@ class Component extends DCLogic {
       next[key] = o.id;
       delete trial[o.id];
       if (o.len === 2) delete next[o.d + (o.w + 1)];
-      this.setState({ sel: next, trial: trial, ask: null, submitted: false, undo: prev ? snapshot(prev.title + ' ersetzt durch ' + o.title) : null });
+      this.setState({ sel: next, trial: trial, ask: null, submitted: false, undo: goes(o) ? snapshot(goes(o) + ' entfernt') : prev ? snapshot(prev.title + ' entfernt') : null });
     };
     const leaveFree = (d, w) => () => {
       if (readonly) return;
@@ -385,6 +393,8 @@ class Component extends DCLogic {
         fixed: false, choose: !cov || open,
         options: (!cov || open) ? opts.map(optionVm).concat(cov ? [] : [freeVm(d, w)]) : [],
         hasAsk: !!ask, askId: 'ask-' + key, askTitle: ask ? ask.title + ' wählen?' : '',
+        hasWarn: !!ask && (ask.noteKind === 'rule' || !along(ask)), hasGoes: !!ask && !!goes(ask), askGoes: ask ? goes(ask) : '',
+        askAct: ask && ask.noteKind !== 'rule' && along(ask) ? 'Einschreiben' : 'Trotzdem einschreiben',
         askWarn: ask ? (ask.noteKind === 'rule' ? 'Regel: ' + ask.note : clashText(ask)) + '. Du kannst dich trotzdem einschreiben; die Lehrperson oder dein Coach entscheidet.' : '',
         askCancel: () => this.setState({ ask: null }), askConfirm: ask ? choose(ask, true) : () => {}
       };

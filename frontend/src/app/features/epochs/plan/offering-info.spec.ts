@@ -28,7 +28,11 @@ describe('offering page', () => {
     expect(planLine(info({ enrolment }))).toBe('in');
     expect(planLine(info({}))).toBe('free');
     expect(
-      planLine(info({ clashWith: [{ enrolmentId: 'x', title: 'Theater', weekday: 1, startsAt: '', endsAt: '' }] })),
+      planLine(
+        info({
+          clashWith: [{ enrolmentId: 'x', title: 'Theater', weekday: 1, startsAt: '', endsAt: '', goes: false }],
+        }),
+      ),
     ).toBe('clash');
   });
 

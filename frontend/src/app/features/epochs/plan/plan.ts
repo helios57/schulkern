@@ -72,6 +72,73 @@ export function rivals(
   return { held: cell.held.filter((h) => meets(h.offering)), selfs: cell.selfs.filter(meets) };
 }
 
+/** What a pick does to the choices of the plan at its time. */
+export interface Swap {
+  /** The choice of the window that the pick replaces. */
+  replaces: Held | undefined;
+  /** Every choice that leaves the plan: the replaced one and, for a pick over two windows, one that stood alone in the second. */
+  goes: readonly Held[];
+  /** The choices and self modules that stay and clash with the pick: it waits for a decision beside them. */
+  held: readonly Held[];
+  selfs: readonly SelfModule[];
+  /** A module for the whole year is among them (the pick or a choice): it is never replaced and replaces nothing. */
+  series: boolean;
+}
+
+type Held = Cell['held'][number];
+
+/**
+ * What picking an offering in a cell does (REQ-CUST-ACAD-008, REQ-CUST-ACAD-064; the rule of the server's Enrol), so the page says it
+ * before the tap counts: one choice of the window is replaced, more than one or a self module clash; a pick over two windows takes a
+ * choice that stands alone in the second with it. A whole-year series replaces nothing and is never replaced, and after the window
+ * (`closed`) only a choice that waits for a decision goes.
+ */
+export function swapOf(day: readonly Cell[], cell: Cell, o: Offering, closed: boolean): Swap {
+  const whole = (h: Held) => !!h.offering.series?.wholeYear;
+  const may = (h: Held) =>
+    !o.series?.wholeYear && !whole(h) && (!closed || h.enrolment.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING);
+  const here = rivals(cell, o);
+  const only = here.held.length === 1 && here.selfs.length === 0 ? here.held[0] : undefined;
+  const replaces = only && may(only) ? only : undefined;
+  const at = o.fields;
+  const along = (h: Held) => {
+    const f = h.offering.fields;
+    return (
+      !closed &&
+      may(h) &&
+      !!at &&
+      !!f &&
+      f.gridId === at.gridId &&
+      at.lastWindow > at.firstWindow &&
+      f.firstWindow > at.firstWindow &&
+      f.lastWindow <= at.lastWindow
+    );
+  };
+  const meets = (x: { startsAt: string; endsAt: string }) => x.startsAt < o.endsAt && o.startsAt < x.endsAt;
+  const others = new Map<string, Held>();
+  const selfs = new Map<string, SelfModule>(here.selfs.map((m) => [m.id, m]));
+  for (const h of here.held) others.set(h.enrolment.id, h);
+  for (const c of day) {
+    for (const h of [...c.held, ...c.waiting]) if (meets(h.offering)) others.set(h.enrolment.id, h);
+    for (const m of c.selfs) if (meets(m)) selfs.set(m.id, m);
+  }
+  const rest = [...others.values()].filter(
+    (h) => h.offering.id !== o.id && h !== replaces && h.enrolment.id !== replaces?.enrolment.id,
+  );
+  const taken = rest.filter(along);
+  // A place on the waitlist holds no window, so nothing clashes with it.
+  const held = rest.filter(
+    (h) => !taken.includes(h) && h.enrolment.status !== EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED,
+  );
+  return {
+    replaces,
+    goes: [...(replaces ? [replaces] : []), ...taken],
+    held,
+    selfs: [...selfs.values()],
+    series: held.some(whole) || (!!o.series?.wholeYear && held.length + selfs.size > 0),
+  };
+}
+
 /** One card of a window: a module, a self module or a coaching appointment. */
 export interface WindowCard<M> {
   key: string;
@@ -322,50 +389,28 @@ export function planConfirmed(error: unknown): boolean {
 }
 
 /**
- * What the undo of a removal brings back: the trial flag, the student's note and the alternative of the removed
- * enrolment; `pending` tells that it waited for a decision.
+ * What a removal or a swap took out of a plan (REQ-CUST-ACAD-008): the server brings exactly that back, for the student it was taken
+ * from, also when a guardian looks at another child meanwhile.
  */
-export interface Restore {
-  trial: boolean;
-  note: string;
-  alternative: string;
-  pending?: boolean;
+export interface Undo {
+  student: string;
+  enrolments: readonly { id: string; title: string }[];
+  /** The enrolment that replaced them and goes with the undo; "" after a removal. */
+  instead: string;
+  /** The titles the last *Rückgängig* could not bring back: the toast says so and offers nothing any more. */
+  lost?: readonly string[];
 }
 
-/** The enrolment as the removal remembers it for *Rückgängig*. */
-export function restoreOf(en: Enrolment | undefined): Restore {
-  return {
-    trial: en?.trial ?? false,
-    note: en?.studentNote ?? '',
-    alternative: en?.alternativeOfferingId ?? '',
-    pending: en?.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING,
-  };
-}
-
-/**
- * What *Rückgängig* sends. A trial, the note and an alternative belong to the student and her guardians: the server
- * refuses them to staff or would store the note as the decision comment of the deciding staff member. On behalf
- * nothing of them is sent, and a removed trial offers no *Rückgängig* at all ({@link undoable}).
- */
-export function restoreFor(behalf: string, r: Restore): Restore {
-  return behalf ? { trial: false, note: '', alternative: '' } : r;
-}
-
-/**
- * *Rückgängig* is offered unless staff removed a trial or an enrolment that waited for a decision for the student: the
- * trial would come back as a regular enrolment, and a deciding coach or school admin who picks again accepts it.
- */
-export function undoable(behalf: string, r: Restore): boolean {
-  return !(behalf && (r.trial || r.pending));
-}
-
-/** The server refused the alternative (INVALID_ARGUMENT `alternative_offering_id`): it is released no more, no longer overlaps or is in the plan. */
-export function alternativeRefused(error: unknown): boolean {
-  return (
-    error instanceof GrpcError &&
-    error.code === GrpcStatus.INVALID_ARGUMENT &&
-    error.message === 'alternative_offering_id'
-  );
+/** The undo of a removal or a swap; none when nothing was taken out. */
+export function undoOf(
+  student: string,
+  removed: readonly string[],
+  titleOf: (enrolmentId: string) => string,
+  instead = '',
+): Undo | undefined {
+  return removed.length > 0
+    ? { student, enrolments: removed.map((id) => ({ id, title: titleOf(id) })), instead }
+    : undefined;
 }
 
 /** The module title with its group: "Geografie: Alpen · G2". */

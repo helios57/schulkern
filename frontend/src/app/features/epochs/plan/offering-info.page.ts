@@ -15,20 +15,19 @@ import { artLabel, colourOf, date, epochLabel, roomText, slotText, weekDates } f
 import { ruleText } from '../teacher/rules';
 import { EnrolSheet } from './enrol-sheet';
 import {
-  Restore,
+  Undo,
   bound,
   confirmedHint,
   epochOver,
   mayChange,
   planConfirmed,
   rejectedBy,
-  restoreOf,
+  undoOf,
   takesEnrolments,
-  undoable,
   tenths,
   trialChip,
 } from './plan';
-import { warningLines } from './warnings';
+import { goesLine, warningLines } from './warnings';
 import { PlanApi } from './plan.api';
 import { Action, actionOf, planLine, stateOf, weekRows } from './offering-info';
 import { UndoToast } from './undo-toast';
@@ -81,10 +80,8 @@ export class OfferingInfoPage {
   protected readonly sheet = signal(false);
   /** The page took the student's own action: the line under the title. */
   protected readonly done = signal<'' | 'enrolled'>('');
-  /** The title of the module just removed, for the toast. */
-  protected readonly removed = signal('');
-  /** What undo of a removal brings back: the trial flag, the note and the alternative of the removed enrolment. */
-  private restore: Restore = { trial: false, note: '', alternative: '' };
+  /** What a removal or a pick took out of the plan, which the toast offers to bring back. */
+  protected readonly removed = signal<Undo | undefined>(undefined);
   /** The alternative picked for the place asked for ('' for *Kein Ersatz*). */
   protected readonly alt = signal('');
   private asked = 0;
@@ -323,6 +320,16 @@ export class OfferingInfoPage {
       ? warningLines(this.i18n, i.warnings, i.rules, i.clashWith)
       : [];
   });
+  /** The choices the pick takes out of the plan, named in the sheet before it is saved; "" for none. */
+  protected readonly goes = computed(() => {
+    const i = this.info();
+    return i && !i.enrolment
+      ? goesLine(
+          this.i18n,
+          i.clashWith.filter((w) => w.goes).map((w) => w.title),
+        )
+      : '';
+  });
   /** The offering is in a series marked *Nur für alle Epochen* (slice 2D.23): one action enrols in all, no single epoch is removed. */
   protected readonly whole = computed(() => !!this.offering()?.series?.wholeYear);
   /** The epochs of the series from this offering's epoch on: the choices of *Für alle Epochen einschreiben* (slice 2D.22); all of a whole-year series. */
@@ -359,7 +366,7 @@ export class OfferingInfoPage {
     // The toast of a removal goes for good once the plan is bound or the window closed: a plan sent back or a
     // window opened again later shows no old *Rückgängig* (slice 2D.8).
     effect(() => {
-      if (this.binding() || !this.windowOpen()) untracked(() => this.removed.set(''));
+      if (this.binding() || !this.windowOpen()) untracked(() => this.removed.set(undefined));
     });
     effect(() => {
       const id = this.id();
@@ -395,15 +402,17 @@ export class OfferingInfoPage {
   protected async enrol(note = ''): Promise<void> {
     const i = this.info();
     if (!i || this.busy() || !this.action()) return;
-    if (this.action() === 'warn' && !this.sheet()) {
+    if ((this.action() === 'warn' || this.goes()) && !this.sheet()) {
       this.sheet.set(true);
       return;
     }
     const ask = (i.offering?.fields?.maxParticipants ?? 0) > 0 && i.warnings.length === 0;
     await this.change(async () => {
-      await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', note, ask ? this.alt() : '');
+      const student = this.api.child();
+      const got = await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', note, ask ? this.alt() : '');
       this.done.set(i.warnings.length > 0 || ask ? '' : 'enrolled');
-      this.removed.set('');
+      const title = (id: string) => i.clashWith.find((w) => w.enrolmentId === id)?.title ?? '';
+      this.removed.set(undoOf(student, got.removedEnrolmentIds, title, got.enrolment?.id));
     });
     this.sheet.set(false);
   }
@@ -427,7 +436,7 @@ export class OfferingInfoPage {
         }),
       );
       this.done.set('');
-      this.removed.set('');
+      this.removed.set(undefined);
     });
   }
 
@@ -439,7 +448,7 @@ export class OfferingInfoPage {
     await this.change(async () => {
       await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', '', '', true);
       this.done.set('');
-      this.removed.set('');
+      this.removed.set(undefined);
     });
   }
 
@@ -451,7 +460,7 @@ export class OfferingInfoPage {
     await this.change(async () => {
       await this.api.withdraw(crypto.randomUUID(), id);
       this.done.set('');
-      this.removed.set('');
+      this.removed.set(undefined);
     });
   }
 
@@ -471,14 +480,13 @@ export class OfferingInfoPage {
     const i = this.info();
     if (!i?.enrolment || this.busy() || !this.canPick()) return;
     const id = i.enrolment.id;
-    const en = i.enrolment;
+    const student = this.api.child();
     await this.change(async () => {
       const got = await this.api.withdraw(crypto.randomUUID(), id);
       this.closedNow.set(got.warnings.length > 0);
       if (got.warnings.length > 0) return;
-      this.restore = restoreOf(en);
       this.done.set('');
-      this.removed.set(undoable(this.api.behalf(), this.restore) ? this.title() : '');
+      this.removed.set(undoOf(student, [id], () => this.title()));
     });
   }
 
@@ -494,12 +502,10 @@ export class OfferingInfoPage {
   }
 
   protected async undo(): Promise<void> {
-    const i = this.info();
-    if (!i || this.busy()) return;
+    const gone = this.removed();
+    if (!gone || this.busy()) return;
     await this.change(async () => {
-      const r = this.restore;
-      await this.api.restore(crypto.randomUUID(), i.offering!.id, r);
-      this.removed.set('');
+      this.removed.set((await this.api.undo(gone)).left);
     });
   }
 

@@ -222,16 +222,18 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.CatalogService/DeleteOfferingType":              schoolAdmin,
 	// The week planner (slice 2B.1): guardians and students; the service decides whose plan. GetWeekGrid: every
 	// teacher also reads any student's grid (slice 2D.9, the service decides).
-	"/schulkern.epochs.v1.PlanService/GetWeekGrid":     planBuilders,
-	"/schulkern.epochs.v1.PlanService/GetPlan":         planBuilders,
-	"/schulkern.epochs.v1.PlanService/Enrol":           planBuilders,
-	"/schulkern.epochs.v1.PlanService/EnrolSeries":     planBuilders,
-	"/schulkern.epochs.v1.PlanService/Withdraw":        planBuilders,
-	"/schulkern.epochs.v1.PlanService/SearchOfferings": planBuilders,
-	"/schulkern.epochs.v1.PlanService/GetOfferingInfo": planBuilders,
-	"/schulkern.epochs.v1.PlanService/SetAlternative":  planBuilders,
-	"/schulkern.epochs.v1.PlanService/ConvertTrial":    planBuilders,
-	"/schulkern.epochs.v1.PlanService/SubmitPlan":      planBuilders,
+	"/schulkern.epochs.v1.PlanService/GetWeekGrid":       planBuilders,
+	"/schulkern.epochs.v1.PlanService/GetPlan":           planBuilders,
+	"/schulkern.epochs.v1.PlanService/Enrol":             planBuilders,
+	"/schulkern.epochs.v1.PlanService/EnrolSeries":       planBuilders,
+	"/schulkern.epochs.v1.PlanService/Withdraw":          planBuilders,
+	"/schulkern.epochs.v1.PlanService/RemoveEnrolments":  planBuilders,
+	"/schulkern.epochs.v1.PlanService/RestoreEnrolments": planBuilders,
+	"/schulkern.epochs.v1.PlanService/SearchOfferings":   planBuilders,
+	"/schulkern.epochs.v1.PlanService/GetOfferingInfo":   planBuilders,
+	"/schulkern.epochs.v1.PlanService/SetAlternative":    planBuilders,
+	"/schulkern.epochs.v1.PlanService/ConvertTrial":      planBuilders,
+	"/schulkern.epochs.v1.PlanService/SubmitPlan":        planBuilders,
 	// The coach's plans (slice 2C.1): UP-04 (own coachees, the service decides) and UP-09.
 	// The coaching appointments (slice 2F.9d): teachers and the school admin change (the service checks the coachee), the plan viewers read.
 	"/schulkern.epochs.v1.CoachingService/SaveCoachingAppointment":   moduleWriters,

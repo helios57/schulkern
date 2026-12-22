@@ -344,7 +344,7 @@ test.describe('UJ-15 remove and undo', () => {
     expect(back.warnings).toEqual(was.warnings);
   });
 
-  test('Rückgängig on behalf: the coach brings a removed regular choice back as it was; a removed pending one has no Rückgängig (UJ-15.S36, no second step test)', async ({
+  test('Rückgängig on behalf: the coach brings a removed choice back as it was, a confirmed one and one that waits (UJ-15.S36, no second step test)', async ({
     page,
     server,
     mail,
@@ -388,8 +388,7 @@ test.describe('UJ-15 remove and undo', () => {
     expect(pending.status).toBe(EnrolmentStatus.ENROLMENT_STATUS_PENDING);
     expect(pending.warnings).toEqual(['RULE_AGREEMENT']);
 
-    // Lukas, her coach, removes it for her: picked again by him it would be accepted at once, so there is
-    // nothing to bring back.
+    // Lukas, her coach, removes it for her and brings it back: it still waits for a decision, with her note.
     const lukas = await newPage();
     await useSession(lukas, 'lukas');
     const rpc = await rawRpc(lukas.request, server.url);
@@ -401,10 +400,16 @@ test.describe('UJ-15 remove and undo', () => {
     await row.getByTestId('nofixed.remove').click();
     await expect(row).toHaveCount(0);
     expect((await planFor(lukas, server, noraId)).enrolments.some((e) => e.offeringId === lesetagebuch)).toBe(false);
-    // The removal is finished once the page is idle again (the plan's buttons are enabled): only then is "no toast"
-    // a statement about the removal and not about a page that has not rendered it yet.
-    await expect(lukas.getByTestId('plan.submit')).toBeEnabled();
-    await expect(lukas.getByTestId('plan.undo')).toHaveCount(0);
+    await expect(lukas.getByTestId('plan.undo.text')).toHaveText('Lesetagebuch entfernt');
+    await lukas.getByTestId('plan.undo.act').click();
+    await expect(row.getByTestId('nofixed.title')).toHaveText(['Lesetagebuch']);
+    const waits = (await planFor(lukas, server, noraId)).enrolments.find((e) => e.offeringId === lesetagebuch)!;
+    expect(waits.status).toBe(EnrolmentStatus.ENROLMENT_STATUS_PENDING);
+    expect(waits.warnings).toEqual(['RULE_AGREEMENT']);
+    expect(waits.studentNote).toBe(pending.studentNote);
+    expect(waits.decisionComment).toBe('');
+    await row.getByTestId('nofixed.remove').click();
+    await expect(row).toHaveCount(0);
 
     // Without the rule her new pick is confirmed at once (a note goes only with a warning).
     await rules(false);
@@ -412,8 +417,7 @@ test.describe('UJ-15 remove and undo', () => {
     expect(was.status).toBe(EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED);
     expect(was.trial).toBe(false);
 
-    // Lukas removes it for her and brings it back as it was: confirmed, without a note, trial or alternative of hers
-    // (Rückgängig on behalf sends none of them).
+    // Lukas removes it for her and brings it back as it was: confirmed, without a note, trial or alternative.
     await expect(row.getByTestId('nofixed.title')).toHaveText(['Lesetagebuch']);
     await row.getByTestId('nofixed.remove').click();
     await expect(lukas.getByTestId('plan.undo.text')).toHaveText('Lesetagebuch entfernt');
@@ -431,7 +435,7 @@ test.describe('UJ-15 remove and undo', () => {
     expect(back.decisionComment).toBe('');
   });
 
-  test('on behalf the coach removes a trial of a coachee without a Rückgängig: it would come back as a regular enrolment (UJ-15.S36, no second step test)', async ({
+  test('on behalf the coach removes a trial of a coachee and Rückgängig brings it back as a trial (UJ-15.S36, no second step test)', async ({
     page,
     server,
     mail,
@@ -455,9 +459,11 @@ test.describe('UJ-15 remove and undo', () => {
     await row.getByTestId('nofixed.remove').click();
     await expect(row).toHaveCount(0);
     expect((await planFor(lukas, server, noraId)).enrolments.some((e) => e.offeringId === lesetagebuch)).toBe(false);
-    await expect(lukas.getByTestId('plan.submit')).toBeEnabled();
-    // Removed, but nothing to bring back.
-    await expect(lukas.getByTestId('plan.undo')).toHaveCount(0);
+    await lukas.getByTestId('plan.undo.act').click();
+    await expect(row.getByTestId('nofixed.chip')).toHaveText('Schnuppern');
+    const back = (await planFor(lukas, server, noraId)).enrolments.find((e) => e.offeringId === lesetagebuch)!;
+    expect(back.trial).toBe(true);
+    expect(back.status).toBe(EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED);
   });
 
   test('Rückgängig brings the choice back without its alternative when the alternative is released no more (UJ-15.S25, no second step test)', async ({
