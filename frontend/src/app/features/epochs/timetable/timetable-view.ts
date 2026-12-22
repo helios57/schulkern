@@ -82,6 +82,9 @@ export class TimetableView {
   protected readonly open = signal('');
   protected readonly names = signal<readonly TimetableParticipant[] | null>(null);
   protected readonly namesFailed = signal(false);
+  /** The offering whose names are shown or asked for, and the number of the question. */
+  private named = '';
+  private asked = 0;
 
   private readonly request = computed(() => ({
     epochId: this.epochId(),
@@ -111,6 +114,9 @@ export class TimetableView {
       this.answer.set(answer);
       this.grids.set(answer.grids);
       this.failed.set(false);
+      // The names somebody looks at follow the numbers beside them.
+      const shown = answer.offerings.find((o) => o.id === this.named);
+      if (shown) void this.showNames(shown);
     } catch (error) {
       if (request !== this.request()) return;
       if (request.gridId && error instanceof GrpcError && error.code === GrpcStatus.NOT_FOUND) {
@@ -138,6 +144,7 @@ export class TimetableView {
   }
 
   protected pickGrid(id: string): void {
+    this.named = '';
     this.open.set('');
     this.gridPicked.emit(id);
   }
@@ -174,20 +181,28 @@ export class TimetableView {
   }
 
   protected toggle(key: string): void {
+    this.named = '';
     this.names.set(null);
     this.namesFailed.set(false);
     this.open.set(this.open() === key ? '' : key);
   }
 
-  /** *Namen zeigen*: the participants of the open offering. */
+  /** *Namen zeigen*: the participants of the open offering, read again when the timetable loads again. */
   protected async showNames(o: Offering): Promise<void> {
-    const key = this.open();
+    this.named = o.id;
+    const ask = ++this.asked;
+    // A late answer is dropped: another offering is open, or a newer question is on its way.
+    const late = () => ask !== this.asked || this.named !== o.id;
     try {
       const names = await this.api.participants(o.id);
-      if (key === this.open()) this.names.set(names);
+      if (late()) return;
+      this.names.set(names);
+      this.namesFailed.set(false);
     } catch (error) {
+      if (late()) return;
       console.warn('the participants did not load', error);
-      if (key === this.open()) this.namesFailed.set(true);
+      this.names.set(null);
+      this.namesFailed.set(true);
     }
   }
 }

@@ -67,6 +67,8 @@ test('Lukas reads every offering per window, opens an offering with its number a
     await expect(slots(page, 2, window).getByTestId('timetable.slot.title')).toHaveText(['Holzwerkstatt II']);
   await expect(page.getByTestId('timetable.slot.title').filter({ hasText: 'Töpfern' })).toHaveCount(0);
   await expect(page.getByTestId('timetable.unplaced.row')).toContainText(['Zeichnen']);
+  const link = await page.getByTestId('timetable.unplaced.row').getByRole('link').first().boundingBox();
+  expect(link!.height).toBeGreaterThanOrEqual(44);
   const geo = slots(page, 2, 3).filter({ hasText: GEO });
   await expect(geo.getByTestId('timetable.slot.where')).toHaveText('Petra Lang');
   await expect(geo.getByTestId('timetable.slot.kind')).toHaveText('1,5 WS · Treffpunkt mit Aufträgen');

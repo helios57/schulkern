@@ -2,7 +2,11 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
-import { GetTimetableRequest, GetTimetableResponse } from '../../../../gen/schulkern/epochs/v1/timetable';
+import {
+  GetTimetableRequest,
+  GetTimetableResponse,
+  TimetableParticipant,
+} from '../../../../gen/schulkern/epochs/v1/timetable';
 import { I18n } from '../../../core/i18n/i18n';
 import { planDictionary } from '../plan/plan.i18n';
 import { TimetableApi } from './timetable.api';
@@ -85,5 +89,85 @@ describe('the timetable: a grid that does not load', () => {
     await t.pick('own');
     expect(t.failed()).toBe(false);
     expect(t.grid()!.value).toBe('own');
+  });
+});
+
+// REQ-CUST-ACAD-059, UJ-16.S67: the open names follow a live enrolment like the number beside them.
+describe('the timetable: the names of an open offering', () => {
+  it('reads them again when the timetable loads again, and drops an answer that is late', async () => {
+    const changes = signal(0);
+    let enrolled = ['Nora Keller'];
+    const asked: { id: string; answer: (names: string[]) => void }[] = [];
+    const offering = (id: string, moduleTitle: string) => ({
+      id,
+      moduleTitle,
+      enrolled: enrolled.length,
+      fields: { weekday: 1 },
+    });
+    const api = {
+      changes,
+      get: () =>
+        Promise.resolve(
+          GetTimetableResponse.fromPartial({
+            gridId: 'own',
+            participants: true,
+            offerings: [offering('clay', 'Töpfern'), offering('wood', 'Holzwerkstatt')],
+            slots: [{ weekday: 1, position: 1, startsAt: '08:30', endsAt: '09:30', offeringIds: ['clay', 'wood'] }],
+          }),
+        ),
+      participants: (id: string) =>
+        new Promise((resolve) =>
+          asked.push({
+            id,
+            answer: (names) => resolve(names.map((name) => TimetableParticipant.fromPartial({ name }))),
+          }),
+        ),
+    };
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.overrideComponent(TimetableView, { set: { providers: [{ provide: TimetableApi, useValue: api }] } });
+    const i18n = TestBed.inject(I18n);
+    await i18n.use('de-CH');
+    await i18n.register('plan', planDictionary);
+    const fixture = TestBed.createComponent(TimetableView);
+    fixture.componentRef.setInput('link', '/modules/offerings');
+    const settle = async () => {
+      for (let round = 0; round < 6; round++) {
+        fixture.detectChanges();
+        await fixture.whenStable();
+        for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+      }
+    };
+    await settle();
+    const all = (id: string) => [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(`[data-e2e="timetable.${id}"]`),
+    ];
+    const names = () => all('detail.name').map((e) => e.textContent!.trim());
+    all('slot')[0]!.click();
+    await settle();
+    all('detail.showNames')[0]!.click();
+    asked[0]!.answer(enrolled);
+    await settle();
+    expect(names()).toEqual(['Nora Keller']);
+
+    // Two students enrol, one after the other; the first answer comes last.
+    enrolled = ['Nora Keller', 'Tim Aebi'];
+    changes.update((n) => n + 1);
+    await settle();
+    enrolled = ['Nora Keller', 'Tim Aebi', 'Leo Keller'];
+    changes.update((n) => n + 1);
+    await settle();
+    expect(asked.map((a) => a.id)).toEqual(['clay', 'clay', 'clay']);
+    asked[2]!.answer(enrolled);
+    await settle();
+    asked[1]!.answer(['Nora Keller', 'Tim Aebi']);
+    await settle();
+    expect(names()).toEqual(enrolled);
+
+    // Another offering is open: nobody asks for its names before the click, and those of the first are gone.
+    all('slot')[1]!.click();
+    changes.update((n) => n + 1);
+    await settle();
+    expect(asked).toHaveLength(3);
+    expect(names()).toEqual([]);
   });
 });

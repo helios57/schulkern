@@ -141,7 +141,9 @@
         <ul class="sk-tt-names">
           @for (o of unplaced(); track o.id) {
             <li data-e2e="timetable.unplaced.row">
-              <a [routerLink]="[link(), o.id]" queryParamsHandling="preserve" lang="de">{{ title(o) }}</a>
+              <a class="sk-cat-link" [routerLink]="[link(), o.id]" queryParamsHandling="preserve" lang="de">{{
+                title(o)
+              }}</a>
               <span class="sk-xs sk-muted sk-block">{{ unplacedLine(o) }}</span>
             </li>
           }
