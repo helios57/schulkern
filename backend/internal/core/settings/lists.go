@@ -644,8 +644,8 @@ func GridJSON(ws []TimeWindow) string {
 }
 
 // LockWindows locks the windows of a time grid ("" is the default grid) before their uses are counted: whoever puts something into a
-// window holds it FOR SHARE, so what is counted cannot change before the save commits. FOR NO KEY UPDATE lets a row that only
-// refers to a window be written.
+// window holds it FOR SHARE (HoldWindows; a coaching appointment its one window), so what is counted cannot change before the save
+// commits. FOR NO KEY UPDATE lets a row that only refers to a window be written.
 func LockWindows(ctx context.Context, tx Querier, gridID string) error {
 	rows, err := tx.Query(ctx, `SELECT 1 FROM time_windows WHERE grid_id = coalesce(nullif($1, '')::uuid, default_time_grid_id())
 		ORDER BY time_window_id FOR NO KEY UPDATE`, gridID)
@@ -655,6 +655,22 @@ func LockWindows(ctx context.Context, tx Querier, gridID string) error {
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return fmt.Errorf("settings: locking the time windows: %w", err)
+	}
+	return nil
+}
+
+// HoldWindows holds a time grid and its windows until the commit, for an offering or a self module that takes a window by its weekday
+// and position: a save of the windows or a removal of the grid at the same time waits and then counts it, or has committed first and
+// the caller's next read finds the windows as they are then. The grid comes first, as in its removal, then all its windows in the
+// order of LockWindows, so two transactions never wait for each other over them.
+func HoldWindows(ctx context.Context, tx Querier, gridID string) error {
+	for _, sql := range []string{
+		`SELECT 1 FROM time_grids WHERE time_grid_id = $1::uuid FOR KEY SHARE`,
+		`SELECT 1 FROM time_windows WHERE grid_id = $1::uuid ORDER BY time_window_id FOR SHARE`,
+	} {
+		if _, err := tx.Exec(ctx, sql, gridID); err != nil {
+			return fmt.Errorf("settings: holding the time windows: %w", err)
+		}
 	}
 	return nil
 }

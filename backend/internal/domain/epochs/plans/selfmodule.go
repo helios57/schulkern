@@ -17,6 +17,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
@@ -221,15 +222,16 @@ func checkSelfFields(f *epochsv1.SelfModuleFields) (title, goals, commitments st
 }
 
 // checkSelfWindow checks that the window a proposal names exists and is no fixed block; no window at all
-// (*Ohne feste Zeit*) is weekday 0 and window 0.
-func checkSelfWindow(ctx context.Context, db interface {
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, f *epochsv1.SelfModuleFields, gridID string) error {
+// (*Ohne feste Zeit*) is weekday 0 and window 0. The grid and its windows are held until the commit (settings.HoldWindows).
+func checkSelfWindow(ctx context.Context, tx pgx.Tx, f *epochsv1.SelfModuleFields, gridID string) error {
 	if f.GetWeekday() == 0 && f.GetWindow() == 0 {
 		return nil
 	}
+	if err := settings.HoldWindows(ctx, tx, gridID); err != nil {
+		return err
+	}
 	var free bool
-	err := db.QueryRow(ctx, `SELECT kind <> 'FIXED' FROM time_windows WHERE grid_id = $3::uuid AND weekday = $1 AND position = $2`, f.GetWeekday(), f.GetWindow(), gridID).Scan(&free)
+	err := tx.QueryRow(ctx, `SELECT kind <> 'FIXED' FROM time_windows WHERE grid_id = $3::uuid AND weekday = $1 AND position = $2`, f.GetWeekday(), f.GetWindow(), gridID).Scan(&free)
 	if errors.Is(err, pgx.ErrNoRows) || err == nil && !free {
 		return status.Error(codes.InvalidArgument, "window")
 	}

@@ -205,3 +205,46 @@ func TestOfferings_aGridRemovedWhileAnOfferingIsWritten(t *testing.T) {
 		t.Fatalf("an offering on a grid removed at the same time: %v", created)
 	}
 }
+
+// A window that is removed at the same moment an offering takes it: the write waits for the save of the windows and
+// then finds the window gone. Without the lock both would commit, and the offering would stand in a window that does not exist.
+func TestOfferings_aWindowRemovedWhileAnOfferingIsWritten(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	lukas := s.as(s.id(`SELECT owner_user_id::text FROM modules WHERE title = 'Holzwerkstatt I'`))
+	epoch3 := s.id(`SELECT epoch_id::text FROM epochs WHERE number = 3`)
+	holz3 := s.id(`SELECT module_id::text FROM modules WHERE title = 'Holzwerkstatt III'`)
+	// The save of the windows as the settings do it, still open.
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if err := settings.LockWindows(ctx, tx, ""); err != nil {
+		t.Fatal(err)
+	}
+	var created error
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_, created = s.svc.CreateOffering(lukas, &epochsv1.CreateOfferingRequest{IdempotencyKey: key(), ModuleId: holz3,
+			Fields: &epochsv1.OfferingFields{EpochId: epoch3, Weekday: 4, FirstWindow: 5, LastWindow: 5}})
+	}()
+	testfx.Eventually(t, "the write waits for the windows", func() bool {
+		var n int
+		if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n > 0
+	})
+	if _, err := tx.Exec(ctx, `DELETE FROM time_windows WHERE grid_id = default_time_grid_id() AND weekday = 4 AND position = 5`); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	<-done
+	if code(created) != codes.InvalidArgument || !strings.Contains(created.Error(), "time") {
+		t.Fatalf("an offering in a window removed at the same time: %v", created)
+	}
+}

@@ -11,9 +11,11 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/plans"
 	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	"github.com/helios57/schulkern/backend/internal/i18n"
+	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 // Self modules (slice 2D.1; UJ-02.S3, UJ-15.S21, S23, E10, UJ-16.E5) against a clone of the fixtures: the
@@ -702,5 +704,51 @@ func TestSelfModule_moduleCountCountsOnlyApproved(t *testing.T) {
 	}
 	if n := count(); n != 1 {
 		t.Fatalf("the approved one counts, the proposed one does not: %d", n)
+	}
+}
+
+// A window made a fixed block at the same moment a self module takes it: the proposal and the revision wait for the save of the
+// windows and then refuse the window.
+func TestSelfModule_aWindowFixedWhileItIsProposed(t *testing.T) {
+	w := newSelfWorld(t)
+	ctx := context.Background()
+	m, err := w.propose(w.noraCtx, w.nora, fields("Buchprojekt", 10, 0, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.decide(w.lukasCtx, m.Id, false, "Bitte mit einem Zeitfenster."); err != nil {
+		t.Fatal(err)
+	}
+	for name, c := range map[string]struct {
+		window int32
+		take   func(window int32) error
+	}{
+		"the proposal": {4, func(n int32) error { return second(w.propose(w.noraCtx, w.nora, fields("Podcast", 10, 4, n))) }},
+		"the revision": {5, func(n int32) error {
+			return second(w.self.ResubmitSelfModule(w.noraCtx, &epochsv1.ResubmitSelfModuleRequest{IdempotencyKey: key(), Id: m.Id, Fields: fields("Buchprojekt", 10, 4, n)}))
+		}},
+	} {
+		tx, err := w.pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback(ctx) //nolint:errcheck
+		if err := settings.LockWindows(ctx, tx, ""); err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan error, 1)
+		go func() { done <- c.take(c.window) }()
+		testfx.Eventually(t, name+" waits for the windows", func() bool {
+			return w.count(`SELECT count(*)::integer FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()`) > 0
+		})
+		if _, err := tx.Exec(ctx, `UPDATE time_windows SET kind = 'FIXED', label = 'Mittag' WHERE grid_id = default_time_grid_id() AND weekday = 4 AND position = $1`, c.window); err != nil {
+			t.Fatal(err)
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if err := <-done; code(err) != codes.InvalidArgument || !strings.Contains(err.Error(), "window") {
+			t.Errorf("%s in a window made a fixed block at the same time: %v", name, err)
+		}
 	}
 }

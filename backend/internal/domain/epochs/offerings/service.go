@@ -41,6 +41,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/override"
 	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/core/settings"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/kinds"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/modules"
@@ -529,6 +530,12 @@ func check(ctx context.Context, tx pgx.Tx, moduleID, lived string, in *epochsv1.
 	// The Art is one of this grid for the module's kind (slice 2D.11).
 	if err := kinds.Check(ctx, tx, f.typ, f.grid, moduleID, kind); err != nil {
 		return f, err
+	}
+	// Its windows are held too: one that is removed or made a fixed block at the same moment is found below, or its save finds the offering.
+	if f.first != 0 {
+		if err := settings.HoldWindows(ctx, tx, f.grid); err != nil {
+			return f, err
+		}
 	}
 	var epoch, room, windows, teacher, student bool
 	if err := tx.QueryRow(ctx, `
