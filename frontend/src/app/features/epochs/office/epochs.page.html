@@ -395,7 +395,11 @@
           {{ i18n.t('epochs.copy.text', { epoch: i18n.t('epochs.name', { n: number() }) }) }}
         </div>
         <sk-field [label]="i18n.t('epochs.copy.source')" [help]="i18n.t('epochs.copy.source.help')">
-          <select skInput (change)="copySource.set(value($event)); copyStatus.set(null)" data-e2e="epochs.copy.source">
+          <select
+            skInput
+            (change)="copySource.set(value($event)); copyStatus.set(null); copyLeft.set([])"
+            data-e2e="epochs.copy.source"
+          >
             @for (src of sources(); track src.id) {
               <option [value]="src.id" [selected]="source()?.id === src.id">
                 {{ i18n.t('epochs.copy.option', { n: src.number, count: src.offeringCount }) }}
@@ -423,6 +427,19 @@
             {{ i18n.t(s.key, s.params) }}
           }
         </div>
+        @if (copyLeft().length > 0) {
+          <div class="sk-notice-line" role="alert" data-e2e="epochs.copy.left">
+            <sk-icon name="alert" />
+            <div>
+              {{ i18n.t('epochs.copy.left') }}
+              <ul class="sk-tt-names">
+                @for (o of copyLeft(); track $index) {
+                  <li lang="de" data-e2e="epochs.copy.left.row">{{ o }}</li>
+                }
+              </ul>
+            </div>
+          </div>
+        }
       </section>
 
       <section class="sk-card sk-ep-legend" aria-labelledby="ep-legend-title" data-e2e="epochs.legend">

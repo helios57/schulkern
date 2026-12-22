@@ -532,6 +532,10 @@ func (s *Service) UpdateModule(ctx context.Context, req *epochsv1.UpdateModuleRe
 				return err
 			}
 		}
+		// Before the warning, so that nobody writes a reason for a change that is refused anyway.
+		if err := needsTime(ctx, tx, now, req.GetModuleId(), wasKind, f); err != nil {
+			return err
+		}
 		var lost loss
 		if !NoHours(kindOf(wasKind)) && NoHours(f.Kind) {
 			if lost, err = hoursLost(ctx, tx, catalog.Day(now), req.GetModuleId()); err != nil {
@@ -581,27 +585,33 @@ func (s *Service) UpdateModule(ctx context.Context, req *epochsv1.UpdateModuleRe
 	return out, nil
 }
 
-// changeKind follows a changed Modulform in the module's offerings (the module row is locked, and a save of an offering reads
-// it FOR SHARE, so neither overtakes the other): OFFER needs a fixed time in every offering that is not cancelled
-// (FAILED_PRECONDITION "offer_needs_time:<epoch numbers>"), a kind without weekly hours clears those of the offerings, and a
-// change back to one with weekly hours gives them the module's. Offerings of ended epochs stay as they were lived.
+// needsTime refuses a change to OFFER while an offering of an epoch that has not ended, not cancelled, has no fixed time
+// (FAILED_PRECONDITION "offer_needs_time:<epoch numbers>"). The module row is locked, and a save of an offering reads it FOR SHARE,
+// so neither overtakes the other.
+func needsTime(ctx context.Context, tx pgx.Tx, now time.Time, moduleID, was string, f Fields) error {
+	if was == Kinds[f.Kind] || f.Kind != epochsv1.ModuleKind_MODULE_KIND_OFFER {
+		return nil
+	}
+	var untimed string
+	if err := tx.QueryRow(ctx, `
+		SELECT coalesce(string_agg(DISTINCT e.number::text, ','), '') FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id
+		WHERE o.module_id = $1::uuid AND o.weekday IS NULL AND o.status <> 'CANCELLED' AND upper(e.active_period) > $2::date`,
+		moduleID, catalog.Day(now).Format(time.DateOnly)).Scan(&untimed); err != nil {
+		return err
+	}
+	if untimed != "" {
+		return status.Error(codes.FailedPrecondition, "offer_needs_time:"+untimed)
+	}
+	return nil
+}
+
+// changeKind follows a changed Modulform in the module's offerings: a kind without weekly hours clears those of the offerings, and
+// a change back to one with weekly hours gives them the module's. Offerings of ended epochs stay as they were lived.
 func changeKind(ctx context.Context, tx pgx.Tx, now time.Time, moduleID, was string, f Fields) error {
 	if was == Kinds[f.Kind] {
 		return nil
 	}
 	today := catalog.Day(now).Format(time.DateOnly)
-	if f.Kind == epochsv1.ModuleKind_MODULE_KIND_OFFER {
-		var untimed string
-		if err := tx.QueryRow(ctx, `
-			SELECT coalesce(string_agg(DISTINCT e.number::text, ','), '') FROM module_offerings o JOIN epochs e ON e.epoch_id = o.epoch_id
-			WHERE o.module_id = $1::uuid AND o.weekday IS NULL AND o.status <> 'CANCELLED' AND upper(e.active_period) > $2::date`,
-			moduleID, today).Scan(&untimed); err != nil {
-			return err
-		}
-		if untimed != "" {
-			return status.Error(codes.FailedPrecondition, "offer_needs_time:"+untimed)
-		}
-	}
 	hadNone := NoHours(kindOf(was))
 	if hadNone == NoHours(f.Kind) {
 		return nil

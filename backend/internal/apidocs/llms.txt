@@ -148,7 +148,7 @@
 
 - /api/v1/schulkern.epochs.v1.CatalogService/CancelOffering  [roles TEACHER,SCHOOL_ADMIN]: Cancels a released offering (*Angebot absagen*).
 - /api/v1/schulkern.epochs.v1.CatalogService/CopyEpochOfferings  [roles SCHOOL_ADMIN]: Copies every offering of one epoch that is not cancelled and whose module is not archived into another as DRAFTs, as CopyOffering copies one: no topic, no enrolments.
-- /api/v1/schulkern.epochs.v1.CatalogService/CopyOffering  [roles TEACHER,SCHOOL_ADMIN]: Copies an offering into another epoch as a DRAFT: group, time, room, teachers (with the lead), time grid and Art, weekly hours, pass mark, places and the week programme (weeks beyond the target epoch are dropped and n...
+- /api/v1/schulkern.epochs.v1.CatalogService/CopyOffering  [roles TEACHER,SCHOOL_ADMIN]: Copies an offering into another epoch as a DRAFT: group, time, room, teachers (with the lead), time grid, its own *Art* (else the module's of today is taken over), weekly hours, pass mark, places and the week programm...
 - /api/v1/schulkern.epochs.v1.CatalogService/CreateOffering  [roles TEACHER,SCHOOL_ADMIN]: Creates a DRAFT of a module with the caller as its teacher (or, for the school admin, the teacher named), with the module's weekly hours unless the fields give others.
 - /api/v1/schulkern.epochs.v1.CatalogService/DeleteOfferingType  [roles SCHOOL_ADMIN]: Removes an unused Art at once (the kind then shows its built-in label again).
 - /api/v1/schulkern.epochs.v1.CatalogService/DissolveOfferingSeries  [roles TEACHER,SCHOOL_ADMIN]: Dissolves the series an offering is in: every offering of it is unlinked, and nobody's enrolments change.

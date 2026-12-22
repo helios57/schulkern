@@ -212,6 +212,8 @@ a{color:inherit}
           <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Lehrpersonen der kopierten Angebote werden informiert und geben ihre Entwürfe selbst frei.</span></div>
           <button type="button" class="sk-btn sk-btn--block" onClick="{{copy}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15V4h11"/></svg>{{copyLabel}}</button>
           <div class="sk-xs sk-muted" role="status">{{copyStatus}}</div>
+          <!-- Ohne feste Zeit gehalten, das Modul ist seither ein «Angebot»: nicht kopiert, mit Grund und Weg (UJ-17.E97). -->
+          <sc-if value="{{copyLeft}}" hint-placeholder-val="{{ false }}"><div class="sk-notice-line" role="alert"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 20h18zM12 10v4M12 17h.01"/></svg><div>Nicht kopiert, weil sie keine feste Zeit hatten und ein Modul der Modulform «Angebot» eine braucht. Biete sie in der neuen Epoche mit einer Zeit an:<br>Holzwerkstatt III (Lukas Meier)</div></div></sc-if>
         </section>
 
         <section class="sk-card" aria-labelledby="ep-legend-title" style="display: flex; flex-direction: column; gap: 8px">
@@ -366,7 +368,7 @@ class Component extends DCLogic {
       setCopySrc: (ev) => up({ copySrc: ev.target.value, copyStatus: '' }),
       copyLabel: src ? src.offers + ' Angebote kopieren' : 'Angebote kopieren',
       copy: copy,
-      copyStatus: st.copyStatus,
+      copyStatus: st.copyStatus, copyLeft: st.copyStatus.indexOf(' kopiert.') > 0 && !!src && src.n === 1,
       legend: [
         { state: labels.planned, chipCls: chips.planned, icon: icons.planned, text: 'Vor dem Einschreibefenster.' },
         { state: labels.open, chipCls: chips.open, icon: icons.open, text: 'Lernende bauen ihren Plan.' },

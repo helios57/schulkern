@@ -79,6 +79,7 @@
   "copy.saveFirst": "Prima salva l’epoca, poi copia.",
   "copy.noSource": "Nessun’altra epoca con offerte.",
   "copy.done": "{n} offerte dell’epoca {from} copiate come bozze nell’epoca {to}.",
+  "copy.left": "Non copiati, perché non avevano un orario fisso e un modulo della forma «Attività» ne richiede uno. Offrili nella nuova epoca con un orario:",
   "copy.failed": "Non copiato: il server non ha risposto. Riprova.",
   "catalog.year": "Anno scolastico {year}",
   "catalog.title": "Offerte",

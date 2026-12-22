@@ -155,6 +155,7 @@
   "offer.copy": "Aus Epoche {n} übernehmen",
   "offer.copyOther": "Mit anderer Zeit anbieten",
   "offer.copy.hint": "Übernimmt Zeit, Raum und Plätze, das Thema nicht.",
+  "offer.copy.needsTime": "Nicht übernommen: «{title}» hatte in Epoche {n} keine feste Zeit, und die Modulform «Angebot» braucht eine. Wähle «Mit anderer Zeit anbieten» und gib ihm eine Zeit.",
   "offer.copied": "«{title}» als Entwurf aus Epoche {n} übernommen. Prüfen und freigeben.",
   "offer.releasedToast": "«{title}» ist freigegeben. Schülerinnen und Schüler können sich einschreiben.",
   "offer.seats.min": "mindestens {n}",

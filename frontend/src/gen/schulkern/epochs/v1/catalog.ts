@@ -328,6 +328,25 @@ export interface CopyEpochOfferingsRequest {
 export interface CopyEpochOfferingsResponse {
   /** The number of drafts made. */
   copied: number;
+  /** The offerings of the source that could not be copied, in the order of the source; empty when all were. */
+  leftOut: LeftOutOffering[];
+}
+
+/** An offering a copy of an epoch left out. */
+export interface LeftOutOffering {
+  /** The ID of the source offering (UUID). */
+  offeringId: string;
+  /** The title of its module. */
+  moduleTitle: string;
+  /** Its parallel group ("G1"), empty for none. */
+  groupLabel: string;
+  /** Its teachers, by last name. */
+  teacherNames: string[];
+  /**
+   * Why: "offer_needs_time" (it had no fixed time, and its module has become an *Angebot*, which needs one; the way
+   * forward is to offer the module in the target epoch with a time).
+   */
+  reason: string;
 }
 
 /** Asks for the offerings the caller teaches. */
@@ -3253,13 +3272,16 @@ export const CopyEpochOfferingsRequest: MessageFns<CopyEpochOfferingsRequest> = 
 };
 
 function createBaseCopyEpochOfferingsResponse(): CopyEpochOfferingsResponse {
-  return { copied: 0 };
+  return { copied: 0, leftOut: [] };
 }
 
 export const CopyEpochOfferingsResponse: MessageFns<CopyEpochOfferingsResponse> = {
   encode(message: CopyEpochOfferingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.copied !== 0) {
       writer.uint32(8).int32(message.copied);
+    }
+    for (const v of message.leftOut) {
+      LeftOutOffering.encode(v!, writer.uint32(18).fork()).join();
     }
     return writer;
   },
@@ -3285,6 +3307,14 @@ export const CopyEpochOfferingsResponse: MessageFns<CopyEpochOfferingsResponse> 
             message.copied = reader.int32();
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.leftOut.push(LeftOutOffering.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3298,13 +3328,23 @@ export const CopyEpochOfferingsResponse: MessageFns<CopyEpochOfferingsResponse> 
   },
 
   fromJSON(object: any): CopyEpochOfferingsResponse {
-    return { copied: isSet(object.copied) ? globalThis.Number(object.copied) : 0 };
+    return {
+      copied: isSet(object.copied) ? globalThis.Number(object.copied) : 0,
+      leftOut: globalThis.Array.isArray(object?.leftOut)
+        ? object.leftOut.map((e: any) => LeftOutOffering.fromJSON(e))
+        : globalThis.Array.isArray(object?.left_out)
+        ? object.left_out.map((e: any) => LeftOutOffering.fromJSON(e))
+        : [],
+    };
   },
 
   toJSON(message: CopyEpochOfferingsResponse): unknown {
     const obj: any = {};
     if (message.copied !== 0) {
       obj.copied = Math.round(message.copied);
+    }
+    if (message.leftOut?.length) {
+      obj.leftOut = message.leftOut.map((e) => LeftOutOffering.toJSON(e));
     }
     return obj;
   },
@@ -3315,6 +3355,156 @@ export const CopyEpochOfferingsResponse: MessageFns<CopyEpochOfferingsResponse> 
   fromPartial(object: DeepPartial<CopyEpochOfferingsResponse>): CopyEpochOfferingsResponse {
     const message = createBaseCopyEpochOfferingsResponse();
     message.copied = object.copied ?? 0;
+    message.leftOut = object.leftOut?.map((e) => LeftOutOffering.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseLeftOutOffering(): LeftOutOffering {
+  return { offeringId: "", moduleTitle: "", groupLabel: "", teacherNames: [], reason: "" };
+}
+
+export const LeftOutOffering: MessageFns<LeftOutOffering> = {
+  encode(message: LeftOutOffering, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.offeringId !== "") {
+      writer.uint32(10).string(message.offeringId);
+    }
+    if (message.moduleTitle !== "") {
+      writer.uint32(18).string(message.moduleTitle);
+    }
+    if (message.groupLabel !== "") {
+      writer.uint32(26).string(message.groupLabel);
+    }
+    for (const v of message.teacherNames) {
+      writer.uint32(34).string(v!);
+    }
+    if (message.reason !== "") {
+      writer.uint32(42).string(message.reason);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LeftOutOffering {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLeftOutOffering();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.offeringId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.moduleTitle = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.groupLabel = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.teacherNames.push(reader.string());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.reason = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): LeftOutOffering {
+    return {
+      offeringId: isSet(object.offeringId)
+        ? globalThis.String(object.offeringId)
+        : isSet(object.offering_id)
+        ? globalThis.String(object.offering_id)
+        : "",
+      moduleTitle: isSet(object.moduleTitle)
+        ? globalThis.String(object.moduleTitle)
+        : isSet(object.module_title)
+        ? globalThis.String(object.module_title)
+        : "",
+      groupLabel: isSet(object.groupLabel)
+        ? globalThis.String(object.groupLabel)
+        : isSet(object.group_label)
+        ? globalThis.String(object.group_label)
+        : "",
+      teacherNames: globalThis.Array.isArray(object?.teacherNames)
+        ? object.teacherNames.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.teacher_names)
+        ? object.teacher_names.map((e: any) => globalThis.String(e))
+        : [],
+      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
+    };
+  },
+
+  toJSON(message: LeftOutOffering): unknown {
+    const obj: any = {};
+    if (message.offeringId !== "") {
+      obj.offeringId = message.offeringId;
+    }
+    if (message.moduleTitle !== "") {
+      obj.moduleTitle = message.moduleTitle;
+    }
+    if (message.groupLabel !== "") {
+      obj.groupLabel = message.groupLabel;
+    }
+    if (message.teacherNames?.length) {
+      obj.teacherNames = message.teacherNames;
+    }
+    if (message.reason !== "") {
+      obj.reason = message.reason;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<LeftOutOffering>): LeftOutOffering {
+    return LeftOutOffering.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<LeftOutOffering>): LeftOutOffering {
+    const message = createBaseLeftOutOffering();
+    message.offeringId = object.offeringId ?? "";
+    message.moduleTitle = object.moduleTitle ?? "";
+    message.groupLabel = object.groupLabel ?? "";
+    message.teacherNames = object.teacherNames?.map((e) => e) || [];
+    message.reason = object.reason ?? "";
     return message;
   },
 };
@@ -8302,11 +8492,12 @@ export const CatalogServiceDefinition = {
     },
     /**
      * Copies an offering into another epoch as a DRAFT (slice 2A.6, UJ-14.S10): group, time, room,
-     * teachers (with the lead), time grid and Art, weekly hours, pass mark, places and the week programme
+     * teachers (with the lead), time grid, its own *Art* (else the module's of today is taken over), weekly hours, pass mark, places and the week programme
      * (weeks beyond the target epoch are dropped and named); not the topic and no enrolments. A cancelled
      * source can be copied. Every teacher of the copy is told. The teachers of the source and the school
      * admin. INVALID_ARGUMENT "epoch" (no UUID or no such epoch), "offering_id", "idempotency_key",
-     * "offer_needs_time" (a source without a fixed time of a module that has become an *Angebot*).
+     * "offer_needs_time" (a source without a fixed time of a module that has become an *Angebot*: it is offered
+     * anew with a time instead).
      * NOT_FOUND "offering" as for GetOffering; PERMISSION_DENIED "not_teacher" for a teacher who does not
      * teach it; FAILED_PRECONDITION "module_archived" for an archived module.
      */
@@ -8457,7 +8648,8 @@ export const CatalogServiceDefinition = {
     /**
      * Copies every offering of one epoch that is not cancelled and whose module is not archived into
      * another as DRAFTs, as CopyOffering copies one (slice 2A.7, UJ-17.S30): no topic, no enrolments.
-     * Each teacher of the copies gets one notice for the run. The school admin alone (PROTO-CONTRACTS §5).
+     * One without a fixed time whose module has become an *Angebot* is left out and named in left_out; the
+     * others are copied. Each teacher of the copies gets one notice for the run. The school admin alone (PROTO-CONTRACTS §5).
      * INVALID_ARGUMENT "source_epoch_id" (not a UUID or no such epoch), "target_epoch_id" (not a UUID, no
      * such epoch, or the same as the source) and "idempotency_key"; FAILED_PRECONDITION "no_offerings" for
      * a source without any offering to copy.
@@ -8491,7 +8683,7 @@ export const CatalogServiceDefinition = {
      * and tells nobody.
      *
      * The stored Arten of one grid, by position; an empty grid_id lists those of every grid. uses counts the
-     * offerings that name an Art, for the school admin only (0 for everyone else). INVALID_ARGUMENT "grid"
+     * offerings that name an Art or take it over from their module, for the school admin only (0 for everyone else). INVALID_ARGUMENT "grid"
      * for a grid_id that is no UUID; an unknown grid lists none.
      */
     listOfferingTypes: {
@@ -8521,7 +8713,7 @@ export const CatalogServiceDefinition = {
     },
     /**
      * Removes an unused Art at once (the kind then shows its built-in label again). INVALID_ARGUMENT "id"
-     * (no UUID), "idempotency_key", "type_in_use:<label>:<n>" while n offerings name it; NOT_FOUND "type" for
+     * (no UUID), "idempotency_key", "type_in_use:<label>:<n>" while n offerings name it or take it over from their module; NOT_FOUND "type" for
      * an unknown one.
      */
     deleteOfferingType: {

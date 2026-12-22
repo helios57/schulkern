@@ -42,12 +42,13 @@ const KindHoursGone = "epochs.module_hours_gone"
 const unit = "\x1f"
 
 // keepThePast writes into the offerings of ended epochs what they showed before the module changes: the Modulform, and the Art they
-// took over from the module.
+// took over from the module (type_from_module: nobody chose it).
 func keepThePast(ctx context.Context, tx pgx.Tx, today time.Time, moduleID string) error {
 	_, err := tx.Exec(ctx, `
 		UPDATE module_offerings o
 		SET kind = `+LivedKind+`,
-		    type_id = coalesce(o.type_id, (SELECT t.type_id FROM offering_types t WHERE t.grid_id = o.grid_id AND t.kind = `+LivedKind+` AND `+TakesOver+` LIMIT 1))
+		    type_id = coalesce(o.type_id, (SELECT t.type_id FROM offering_types t WHERE t.grid_id = o.grid_id AND t.kind = `+LivedKind+` AND `+TakesOver+` LIMIT 1)),
+		    type_from_module = o.type_from_module OR (o.kind IS NULL AND o.type_id IS NULL)
 		FROM modules m, epochs e
 		WHERE m.module_id = o.module_id AND e.epoch_id = o.epoch_id AND o.module_id = $1::uuid AND upper(e.active_period) <= $2::date`,
 		moduleID, today.Format(time.DateOnly))

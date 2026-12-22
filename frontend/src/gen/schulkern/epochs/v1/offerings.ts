@@ -256,7 +256,16 @@ export interface Offering {
   /** The colour 1-12 of the offering's Art, 0 for none; see type_id. */
   typeColour: number;
   /** The series (*Reihe*) the offering belongs to (slice 2D.22; REQ-CUST-ACAD-046); unset for an offering in none. */
-  series: OfferingSeries | undefined;
+  series:
+    | OfferingSeries
+    | undefined;
+  /**
+   * Its epoch has ended and its module changed its kind or *Art* since: it keeps the kind, the weekly hours and the *Art* it
+   * was held with and takes nothing over from the module any more.
+   */
+  keepsPast: boolean;
+  /** With keeps_past: nobody chose the *Art* in fields.type_id, it was the module's then; a copy takes the module's of today. */
+  typeFromModule: boolean;
 }
 
 /**
@@ -842,6 +851,8 @@ function createBaseOffering(): Offering {
     typeLabel: "",
     typeColour: 0,
     series: undefined,
+    keepsPast: false,
+    typeFromModule: false,
   };
 }
 
@@ -942,6 +953,12 @@ export const Offering: MessageFns<Offering> = {
     }
     if (message.series !== undefined) {
       OfferingSeries.encode(message.series, writer.uint32(250).fork()).join();
+    }
+    if (message.keepsPast !== false) {
+      writer.uint32(256).bool(message.keepsPast);
+    }
+    if (message.typeFromModule !== false) {
+      writer.uint32(264).bool(message.typeFromModule);
     }
     return writer;
   },
@@ -1207,6 +1224,22 @@ export const Offering: MessageFns<Offering> = {
             message.series = OfferingSeries.decode(reader, reader.uint32());
             continue;
           }
+          case 32: {
+            if (tag !== 256) {
+              break;
+            }
+
+            message.keepsPast = reader.bool();
+            continue;
+          }
+          case 33: {
+            if (tag !== 264) {
+              break;
+            }
+
+            message.typeFromModule = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1332,6 +1365,16 @@ export const Offering: MessageFns<Offering> = {
         ? globalThis.Number(object.type_colour)
         : 0,
       series: isSet(object.series) ? OfferingSeries.fromJSON(object.series) : undefined,
+      keepsPast: isSet(object.keepsPast)
+        ? globalThis.Boolean(object.keepsPast)
+        : isSet(object.keeps_past)
+        ? globalThis.Boolean(object.keeps_past)
+        : false,
+      typeFromModule: isSet(object.typeFromModule)
+        ? globalThis.Boolean(object.typeFromModule)
+        : isSet(object.type_from_module)
+        ? globalThis.Boolean(object.type_from_module)
+        : false,
     };
   },
 
@@ -1430,6 +1473,12 @@ export const Offering: MessageFns<Offering> = {
     if (message.series !== undefined) {
       obj.series = OfferingSeries.toJSON(message.series);
     }
+    if (message.keepsPast !== false) {
+      obj.keepsPast = message.keepsPast;
+    }
+    if (message.typeFromModule !== false) {
+      obj.typeFromModule = message.typeFromModule;
+    }
     return obj;
   },
 
@@ -1475,6 +1524,8 @@ export const Offering: MessageFns<Offering> = {
     message.series = (object.series !== undefined && object.series !== null)
       ? OfferingSeries.fromPartial(object.series)
       : undefined;
+    message.keepsPast = object.keepsPast ?? false;
+    message.typeFromModule = object.typeFromModule ?? false;
     return message;
   },
 };

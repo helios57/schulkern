@@ -6328,6 +6328,13 @@
             "description": "The number of drafts made.",
             "format": "int32",
             "type": "integer"
+          },
+          "leftOut": {
+            "description": "The offerings of the source that could not be copied, in the order of the source; empty when all were.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.epochs.v1.LeftOutOffering"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -9021,6 +9028,35 @@
         },
         "type": "object"
       },
+      "schulkern.epochs.v1.LeftOutOffering": {
+        "description": "An offering a copy of an epoch left out.",
+        "properties": {
+          "groupLabel": {
+            "description": "Its parallel group (\"G1\"), empty for none.",
+            "type": "string"
+          },
+          "moduleTitle": {
+            "description": "The title of its module.",
+            "type": "string"
+          },
+          "offeringId": {
+            "description": "The ID of the source offering (UUID).",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why: \"offer_needs_time\" (it had no fixed time, and its module has become an *Angebot*, which needs one; the way forward is to offer the module in the target epoch with a time).",
+            "type": "string"
+          },
+          "teacherNames": {
+            "description": "Its teachers, by last name.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.epochs.v1.LevelBand": {
         "description": "One workload band of a level: from-to weekly hours in tenths of a WS (22-24 WS is 220 and 240); a fixed value has both the same.",
         "properties": {
@@ -10026,6 +10062,10 @@
             "description": "The id of the offering (UUID).",
             "type": "string"
           },
+          "keepsPast": {
+            "description": "Its epoch has ended and its module changed its kind or *Art* since: it keeps the kind, the weekly hours and the *Art* it was held with and takes nothing over from the module any more.",
+            "type": "boolean"
+          },
           "lottery": {
             "description": "A draw run decided the places (a lottery happened); false when everyone fitted. Office and teachers only.",
             "type": "boolean"
@@ -10127,6 +10167,10 @@
             "description": "The colour 1-12 of the offering's Art, 0 for none; see type_id.",
             "format": "int32",
             "type": "integer"
+          },
+          "typeFromModule": {
+            "description": "With keeps_past: nobody chose the *Art* in fields.type_id, it was the module's then; a copy takes the module's of today.",
+            "type": "boolean"
           },
           "typeId": {
             "description": "The Art it shows: the chosen one, else the Art of its grid with the label of its module (Module.type_label), else the first Art of its kind in its grid; all empty/0 when the grid has none of that kind (the built-in label of module_kind stands). type_label replaces the kind's built-in label wherever the kind shows; type_colour 1-12, when set, replaces the subject's colour; 0 for none.",
@@ -19473,7 +19517,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/CopyEpochOfferings": {
       "post": {
-        "description": "Copies every offering of one epoch that is not cancelled and whose module is not archived into another as DRAFTs, as CopyOffering copies one: no topic, no enrolments. Each teacher of the copies gets one notice for the run. The school admin alone (PROTO-CONTRACTS §5). INVALID_ARGUMENT \"source_epoch_id\" (not a UUID or no such epoch), \"target_epoch_id\" (not a UUID, no such epoch, or the same as the source) and \"idempotency_key\"; FAILED_PRECONDITION \"no_offerings\" for a source without any offering to copy.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Copies every offering of one epoch that is not cancelled and whose module is not archived into another as DRAFTs, as CopyOffering copies one: no topic, no enrolments. One without a fixed time whose module has become an *Angebot* is left out and named in left_out; the others are copied. Each teacher of the copies gets one notice for the run. The school admin alone (PROTO-CONTRACTS §5). INVALID_ARGUMENT \"source_epoch_id\" (not a UUID or no such epoch), \"target_epoch_id\" (not a UUID, no such epoch, or the same as the source) and \"idempotency_key\"; FAILED_PRECONDITION \"no_offerings\" for a source without any offering to copy.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_CopyEpochOfferings",
         "parameters": [
           {
@@ -19558,7 +19602,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/CopyOffering": {
       "post": {
-        "description": "Copies an offering into another epoch as a DRAFT: group, time, room, teachers (with the lead), time grid and Art, weekly hours, pass mark, places and the week programme (weeks beyond the target epoch are dropped and named); not the topic and no enrolments. A cancelled source can be copied. Every teacher of the copy is told. The teachers of the source and the school admin. INVALID_ARGUMENT \"epoch\" (no UUID or no such epoch), \"offering_id\", \"idempotency_key\", \"offer_needs_time\" (a source without a fixed time of a module that has become an *Angebot*). NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for a teacher who does not teach it; FAILED_PRECONDITION \"module_archived\" for an archived module.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Copies an offering into another epoch as a DRAFT: group, time, room, teachers (with the lead), time grid, its own *Art* (else the module's of today is taken over), weekly hours, pass mark, places and the week programme (weeks beyond the target epoch are dropped and named); not the topic and no enrolments. A cancelled source can be copied. Every teacher of the copy is told. The teachers of the source and the school admin. INVALID_ARGUMENT \"epoch\" (no UUID or no such epoch), \"offering_id\", \"idempotency_key\", \"offer_needs_time\" (a source without a fixed time of a module that has become an *Angebot*: it is offered anew with a time instead). NOT_FOUND \"offering\" as for GetOffering; PERMISSION_DENIED \"not_teacher\" for a teacher who does not teach it; FAILED_PRECONDITION \"module_archived\" for an archived module.\n\nRights: roles TEACHER, SCHOOL_ADMIN (row \"Epochs: catalog and offerings\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_CopyOffering",
         "parameters": [
           {
@@ -19613,7 +19657,7 @@
             "bearerKey": []
           }
         ],
-        "summary": "Copies an offering into another epoch as a DRAFT: group, time, room, teachers (with the lead), time grid and Art, weekly hours, pass mark, places and the week programme (weeks beyond the target epoch are dropped and named); not the topic and no enrolments.",
+        "summary": "Copies an offering into another epoch as a DRAFT: group, time, room, teachers (with the lead), time grid, its own *Art* (else the module's of today is taken over), weekly hours, pass mark, places and the week programme (weeks beyond the target epoch are dropped and named); not the topic and no enrolments.",
         "tags": [
           "CatalogService"
         ],
@@ -19772,7 +19816,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/DeleteOfferingType": {
       "post": {
-        "description": "Removes an unused Art at once (the kind then shows its built-in label again). INVALID_ARGUMENT \"id\" (no UUID), \"idempotency_key\", \"type_in_use:\u003clabel\u003e:\u003cn\u003e\" while n offerings name it; NOT_FOUND \"type\" for an unknown one.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "Removes an unused Art at once (the kind then shows its built-in label again). INVALID_ARGUMENT \"id\" (no UUID), \"idempotency_key\", \"type_in_use:\u003clabel\u003e:\u003cn\u003e\" while n offerings name it or take it over from their module; NOT_FOUND \"type\" for an unknown one.\n\nRights: roles SCHOOL_ADMIN (row \"School settings, rooms, subjects\" of PROFILES §3). Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_DeleteOfferingType",
         "parameters": [
           {
@@ -20503,7 +20547,7 @@
     },
     "/api/v1/schulkern.epochs.v1.CatalogService/ListOfferingTypes": {
       "post": {
-        "description": "The kinds (*Arten*) of the time grids: every signed-in role reads them, the school admin alone saves and removes them. An Art changes only how an offering is shown, never a rule. A change is audited (field offering_type), reaches open clients live (OfferingTypesChanged) and tells nobody. The stored Arten of one grid, by position; an empty grid_id lists those of every grid. uses counts the offerings that name an Art, for the school admin only (0 for everyone else). INVALID_ARGUMENT \"grid\" for a grid_id that is no UUID; an unknown grid lists none.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"School settings, rooms, subjects\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
+        "description": "The kinds (*Arten*) of the time grids: every signed-in role reads them, the school admin alone saves and removes them. An Art changes only how an offering is shown, never a rule. A change is audited (field offering_type), reaches open clients live (OfferingTypesChanged) and tells nobody. The stored Arten of one grid, by position; an empty grid_id lists those of every grid. uses counts the offerings that name an Art or take it over from their module, for the school admin only (0 for everyone else). INVALID_ARGUMENT \"grid\" for a grid_id that is no UUID; an unknown grid lists none.\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"School settings, rooms, subjects\" of PROFILES §3); a read-only key may call it. Only while the feature epochs is on; otherwise UNIMPLEMENTED.",
         "operationId": "CatalogService_ListOfferingTypes",
         "requestBody": {
           "content": {

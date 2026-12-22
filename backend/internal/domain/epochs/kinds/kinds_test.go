@@ -815,7 +815,16 @@ func TestKinds_aRenameKeepsTheLink(t *testing.T) {
 	if of("Holzwerkstatt I") != "Raum" || of("Holzwerkstatt II") != "Atelier" || shows() != "Raum" {
 		t.Errorf("a swap: %s, %s, the offering %s", of("Holzwerkstatt I"), of("Holzwerkstatt II"), shows())
 	}
+	rename("RAUM", "Atelier") // only upper and lower case
+	if of("Holzwerkstatt I") != "RAUM" || shows() != "RAUM" {
+		t.Errorf("upper case: %s, the offering %s", of("Holzwerkstatt I"), shows())
+	}
+	rename("Raum", "Atelier")
 	save(other, &epochsv1.OfferingType{Label: "Raum", Kind: guided})
+	rename("raum", "Atelier") // Mittelstufe writes it as before: the module stays, and the offering still takes the Art over
+	if of("Holzwerkstatt III") != "Raum" || shows() != "raum" || s.id(`SELECT coalesce(type_id::text, '') FROM module_offerings WHERE offering_id = $1::uuid`, offering) != "" {
+		t.Errorf("lower case beside another grid: %s, the offering %s", of("Holzwerkstatt III"), shows())
+	}
 	rename("Studio", "Atelier") // Mittelstufe keeps Raum: the module stays, its offering here names the Art itself
 	if of("Holzwerkstatt III") != "Raum" || shows() != "Studio" {
 		t.Errorf("another grid keeps the label: %s, the offering %s", of("Holzwerkstatt III"), shows())

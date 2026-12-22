@@ -129,6 +129,8 @@ export class EpochsPage {
   );
   protected readonly copying = signal(false);
   protected readonly copyStatus = signal<StatusLine | null>(null);
+  /** What the last copy left out (UJ-17.E97): "Holzwerkstatt III · G1 (Lukas Meier)". */
+  protected readonly copyLeft = signal<readonly string[]>([]);
 
   protected readonly check = computed(() => checkDraft(this.draft(), this.epochs(), this.selected()));
   /** The number of the epoch in the form (the next one for a new epoch). */
@@ -176,6 +178,7 @@ export class EpochsPage {
    */
   protected async copy(): Promise<void> {
     if (this.copying()) return;
+    this.copyLeft.set([]);
     if (this.isNew()) {
       this.copyStatus.set({ key: 'epochs.copy.saveFirst' });
       return;
@@ -193,6 +196,11 @@ export class EpochsPage {
         key: 'epochs.copy.done',
         params: { n: String(answer.copied), from: String(src.number), to: String(this.number()) },
       });
+      this.copyLeft.set(
+        answer.leftOut.map(
+          (o) => `${[o.moduleTitle, o.groupLabel].filter((x) => x).join(' · ')} (${o.teacherNames.join(', ')})`,
+        ),
+      );
     } catch (error) {
       console.warn('copying the offerings failed', error);
       this.copyStatus.set({ key: 'epochs.copy.failed' });
@@ -293,6 +301,7 @@ export class EpochsPage {
 
   private fresh(): void {
     this.copyStatus.set(null);
+    this.copyLeft.set([]);
     this.copySource.set('');
     this.reason.set('');
     this.message.set('');

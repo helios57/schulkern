@@ -153,11 +153,12 @@ type CatalogServiceClient interface {
 	// one reason covers both. Saving a draft is never held back.
 	ReleaseOffering(ctx context.Context, in *ReleaseOfferingRequest, opts ...grpc.CallOption) (*ReleaseOfferingResponse, error)
 	// Copies an offering into another epoch as a DRAFT (slice 2A.6, UJ-14.S10): group, time, room,
-	// teachers (with the lead), time grid and Art, weekly hours, pass mark, places and the week programme
+	// teachers (with the lead), time grid, its own *Art* (else the module's of today is taken over), weekly hours, pass mark, places and the week programme
 	// (weeks beyond the target epoch are dropped and named); not the topic and no enrolments. A cancelled
 	// source can be copied. Every teacher of the copy is told. The teachers of the source and the school
 	// admin. INVALID_ARGUMENT "epoch" (no UUID or no such epoch), "offering_id", "idempotency_key",
-	// "offer_needs_time" (a source without a fixed time of a module that has become an *Angebot*).
+	// "offer_needs_time" (a source without a fixed time of a module that has become an *Angebot*: it is offered
+	// anew with a time instead).
 	// NOT_FOUND "offering" as for GetOffering; PERMISSION_DENIED "not_teacher" for a teacher who does not
 	// teach it; FAILED_PRECONDITION "module_archived" for an archived module.
 	CopyOffering(ctx context.Context, in *CopyOfferingRequest, opts ...grpc.CallOption) (*CopyOfferingResponse, error)
@@ -236,7 +237,8 @@ type CatalogServiceClient interface {
 	SetCatalogScope(ctx context.Context, in *SetCatalogScopeRequest, opts ...grpc.CallOption) (*SetCatalogScopeResponse, error)
 	// Copies every offering of one epoch that is not cancelled and whose module is not archived into
 	// another as DRAFTs, as CopyOffering copies one (slice 2A.7, UJ-17.S30): no topic, no enrolments.
-	// Each teacher of the copies gets one notice for the run. The school admin alone (PROTO-CONTRACTS §5).
+	// One without a fixed time whose module has become an *Angebot* is left out and named in left_out; the
+	// others are copied. Each teacher of the copies gets one notice for the run. The school admin alone (PROTO-CONTRACTS §5).
 	// INVALID_ARGUMENT "source_epoch_id" (not a UUID or no such epoch), "target_epoch_id" (not a UUID, no
 	// such epoch, or the same as the source) and "idempotency_key"; FAILED_PRECONDITION "no_offerings" for
 	// a source without any offering to copy.
@@ -252,7 +254,7 @@ type CatalogServiceClient interface {
 	// and tells nobody.
 	//
 	// The stored Arten of one grid, by position; an empty grid_id lists those of every grid. uses counts the
-	// offerings that name an Art, for the school admin only (0 for everyone else). INVALID_ARGUMENT "grid"
+	// offerings that name an Art or take it over from their module, for the school admin only (0 for everyone else). INVALID_ARGUMENT "grid"
 	// for a grid_id that is no UUID; an unknown grid lists none.
 	ListOfferingTypes(ctx context.Context, in *ListOfferingTypesRequest, opts ...grpc.CallOption) (*ListOfferingTypesResponse, error)
 	// Saves the given Arten of a grid: one with an id changes its label and colour (its kind stays), one
@@ -264,7 +266,7 @@ type CatalogServiceClient interface {
 	// stored one of an Art with an id), "type" (an id that is no UUID or not an Art of the grid).
 	SaveOfferingTypes(ctx context.Context, in *SaveOfferingTypesRequest, opts ...grpc.CallOption) (*SaveOfferingTypesResponse, error)
 	// Removes an unused Art at once (the kind then shows its built-in label again). INVALID_ARGUMENT "id"
-	// (no UUID), "idempotency_key", "type_in_use:<label>:<n>" while n offerings name it; NOT_FOUND "type" for
+	// (no UUID), "idempotency_key", "type_in_use:<label>:<n>" while n offerings name it or take it over from their module; NOT_FOUND "type" for
 	// an unknown one.
 	DeleteOfferingType(ctx context.Context, in *DeleteOfferingTypeRequest, opts ...grpc.CallOption) (*DeleteOfferingTypeResponse, error)
 	// The grades that also see the offerings of a time grid, *Auch sichtbar für* (slice 2D.17; REQ-CUST-ACAD-043; UJ-17.S79):
@@ -676,11 +678,12 @@ type CatalogServiceServer interface {
 	// one reason covers both. Saving a draft is never held back.
 	ReleaseOffering(context.Context, *ReleaseOfferingRequest) (*ReleaseOfferingResponse, error)
 	// Copies an offering into another epoch as a DRAFT (slice 2A.6, UJ-14.S10): group, time, room,
-	// teachers (with the lead), time grid and Art, weekly hours, pass mark, places and the week programme
+	// teachers (with the lead), time grid, its own *Art* (else the module's of today is taken over), weekly hours, pass mark, places and the week programme
 	// (weeks beyond the target epoch are dropped and named); not the topic and no enrolments. A cancelled
 	// source can be copied. Every teacher of the copy is told. The teachers of the source and the school
 	// admin. INVALID_ARGUMENT "epoch" (no UUID or no such epoch), "offering_id", "idempotency_key",
-	// "offer_needs_time" (a source without a fixed time of a module that has become an *Angebot*).
+	// "offer_needs_time" (a source without a fixed time of a module that has become an *Angebot*: it is offered
+	// anew with a time instead).
 	// NOT_FOUND "offering" as for GetOffering; PERMISSION_DENIED "not_teacher" for a teacher who does not
 	// teach it; FAILED_PRECONDITION "module_archived" for an archived module.
 	CopyOffering(context.Context, *CopyOfferingRequest) (*CopyOfferingResponse, error)
@@ -759,7 +762,8 @@ type CatalogServiceServer interface {
 	SetCatalogScope(context.Context, *SetCatalogScopeRequest) (*SetCatalogScopeResponse, error)
 	// Copies every offering of one epoch that is not cancelled and whose module is not archived into
 	// another as DRAFTs, as CopyOffering copies one (slice 2A.7, UJ-17.S30): no topic, no enrolments.
-	// Each teacher of the copies gets one notice for the run. The school admin alone (PROTO-CONTRACTS §5).
+	// One without a fixed time whose module has become an *Angebot* is left out and named in left_out; the
+	// others are copied. Each teacher of the copies gets one notice for the run. The school admin alone (PROTO-CONTRACTS §5).
 	// INVALID_ARGUMENT "source_epoch_id" (not a UUID or no such epoch), "target_epoch_id" (not a UUID, no
 	// such epoch, or the same as the source) and "idempotency_key"; FAILED_PRECONDITION "no_offerings" for
 	// a source without any offering to copy.
@@ -775,7 +779,7 @@ type CatalogServiceServer interface {
 	// and tells nobody.
 	//
 	// The stored Arten of one grid, by position; an empty grid_id lists those of every grid. uses counts the
-	// offerings that name an Art, for the school admin only (0 for everyone else). INVALID_ARGUMENT "grid"
+	// offerings that name an Art or take it over from their module, for the school admin only (0 for everyone else). INVALID_ARGUMENT "grid"
 	// for a grid_id that is no UUID; an unknown grid lists none.
 	ListOfferingTypes(context.Context, *ListOfferingTypesRequest) (*ListOfferingTypesResponse, error)
 	// Saves the given Arten of a grid: one with an id changes its label and colour (its kind stays), one
@@ -787,7 +791,7 @@ type CatalogServiceServer interface {
 	// stored one of an Art with an id), "type" (an id that is no UUID or not an Art of the grid).
 	SaveOfferingTypes(context.Context, *SaveOfferingTypesRequest) (*SaveOfferingTypesResponse, error)
 	// Removes an unused Art at once (the kind then shows its built-in label again). INVALID_ARGUMENT "id"
-	// (no UUID), "idempotency_key", "type_in_use:<label>:<n>" while n offerings name it; NOT_FOUND "type" for
+	// (no UUID), "idempotency_key", "type_in_use:<label>:<n>" while n offerings name it or take it over from their module; NOT_FOUND "type" for
 	// an unknown one.
 	DeleteOfferingType(context.Context, *DeleteOfferingTypeRequest) (*DeleteOfferingTypeResponse, error)
 	// The grades that also see the offerings of a time grid, *Auch sichtbar für* (slice 2D.17; REQ-CUST-ACAD-043; UJ-17.S79):

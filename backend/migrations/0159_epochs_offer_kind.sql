@@ -19,6 +19,8 @@ ALTER TABLE modules ADD CONSTRAINT modules_type_check CHECK (NOT type_builtin OR
 -- it follows the module.
 ALTER TABLE module_offerings ADD COLUMN kind text
     CONSTRAINT module_offerings_kind_check CHECK (kind IN ('GUIDED', 'GUIDED_TASKS', 'TASKS', 'SELF', 'STUDY_TIME', 'OFFER'));
+-- The Art such an offering names was taken over from its module, not chosen: a copy takes the module's Art of today.
+ALTER TABLE module_offerings ADD COLUMN type_from_module boolean NOT NULL DEFAULT false;
 
 ALTER TABLE offering_types DROP CONSTRAINT offering_types_kind_check;
 ALTER TABLE offering_types ADD CONSTRAINT offering_types_kind_check

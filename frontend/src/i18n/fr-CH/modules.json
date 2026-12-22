@@ -155,6 +155,7 @@
   "offer.copy": "Reprendre de l'époque {n}",
   "offer.copyOther": "Proposer à un autre horaire",
   "offer.copy.hint": "Reprend l'horaire, la salle et les places, pas le thème.",
+  "offer.copy.needsTime": "Non repris : « {title} » n’avait pas d’horaire fixe dans l’époque {n}, et la forme «Activité» en demande un. Choisis « Proposer à un autre horaire » et donne-lui un horaire.",
   "offer.copied": "« {title} » repris de l'époque {n} comme brouillon. Vérifier et publier.",
   "offer.releasedToast": "« {title} » est publiée. Les élèves peuvent s'inscrire.",
   "offer.seats.min": "au moins {n}",

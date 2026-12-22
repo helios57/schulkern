@@ -164,6 +164,11 @@ message Offering {
   int32 type_colour = 30;
   // The series (*Reihe*) the offering belongs to (slice 2D.22; REQ-CUST-ACAD-046); unset for an offering in none.
   OfferingSeries series = 31;
+  // Its epoch has ended and its module changed its kind or *Art* since: it keeps the kind, the weekly hours and the *Art* it
+  // was held with and takes nothing over from the module any more.
+  bool keeps_past = 32;
+  // With keeps_past: nobody chose the *Art* in fields.type_id, it was the module's then; a copy takes the module's of today.
+  bool type_from_module = 33;
 }
 
 // The series (*Reihe*) of the offerings of one module in several epochs of one school year (slice 2D.22; REQ-CUST-ACAD-046;

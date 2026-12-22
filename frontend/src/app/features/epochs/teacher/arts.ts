@@ -1,5 +1,5 @@
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
-import { OfferingType } from '../../../../gen/schulkern/epochs/v1/offerings';
+import { Offering, OfferingType } from '../../../../gen/schulkern/epochs/v1/offerings';
 
 /**
  * The choice *Art* of a module (UJ-14.S34, REQ-CUST-ACAD-039): empty for none, "b" for the Art that keeps the built-in label of the
@@ -22,6 +22,19 @@ export function artOf(m: { typeLabel: string; typeBuiltin: boolean }): ArtChoice
 
 export function artFields(art: ArtChoice): { typeLabel: string; typeBuiltin: boolean } {
   return { typeLabel: art.startsWith(LABEL) ? art.slice(LABEL.length) : '', typeBuiltin: art === BUILTIN };
+}
+
+/**
+ * The Art a new offering names when it starts from an earlier one (*Mit anderer Zeit anbieten*), as a copy does on the server: the one
+ * a teacher chose there, else none, so it takes over the module's of today.
+ */
+export function copiedArt(from: Offering, kind: ModuleKind): string {
+  return from.moduleKind === kind && !from.typeFromModule ? (from.fields?.typeId ?? '') : '';
+}
+
+/** What an offering saves for the picked Art: none for the one it takes over; one that keeps the past takes over nothing. */
+export function pickedArt(id: string, taken: string, keepsPast: boolean): string {
+  return id === taken && !keepsPast ? '' : id;
 }
 
 export function sameArt(a: ArtChoice, b: ArtChoice): boolean {

@@ -79,6 +79,7 @@
   "copy.saveFirst": "Save the epoch first, then copy.",
   "copy.noSource": "No other epoch has offerings.",
   "copy.done": "{n} offerings of epoch {from} copied as drafts into epoch {to}.",
+  "copy.left": "Not copied, because they had no fixed time and a module of the format \"Activity\" needs one. Offer them in the new epoch with a time:",
   "copy.failed": "Not copied: the server did not answer. Please try again.",
   "catalog.year": "School year {year}",
   "catalog.title": "Offerings",

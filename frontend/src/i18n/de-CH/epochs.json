@@ -79,6 +79,7 @@
   "copy.saveFirst": "Zuerst die Epoche speichern, dann kopieren.",
   "copy.noSource": "Keine andere Epoche mit Angeboten vorhanden.",
   "copy.done": "{n} Angebote aus Epoche {from} als Entwürfe nach Epoche {to} kopiert.",
+  "copy.left": "Nicht kopiert, weil sie keine feste Zeit hatten und ein Modul der Modulform «Angebot» eine braucht. Biete sie in der neuen Epoche mit einer Zeit an:",
   "copy.failed": "Nicht kopiert: Der Server hat nicht geantwortet. Bitte nochmals versuchen.",
   "catalog.year": "Schuljahr {year}",
   "catalog.title": "Angebote",

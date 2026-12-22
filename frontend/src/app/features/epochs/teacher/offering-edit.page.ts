@@ -24,7 +24,7 @@ import { Field, Input } from '../../../ui/field';
 import { Icon } from '../../../ui/icon';
 import { CancelPanel } from '../office/cancel-panel';
 import { KindsApi } from '../office/kinds.api';
-import { artOf, sameArt } from './arts';
+import { artOf, copiedArt, pickedArt, sameArt } from './arts';
 import { WORKLOADS, hours, kindName, meta, noHours } from './labels';
 import { ModulesApi } from './modules.api';
 import { SeriesForm } from './series-form';
@@ -131,11 +131,13 @@ export class OfferingEditPage {
   protected readonly windows = computed(() =>
     this.manyGrids() ? this.allWindows().filter((w) => w.gridId === this.gridId()) : this.allWindows(),
   );
-  /** The Modulform of the offering: the module's; an offering of an ended epoch keeps the one it was held with. */
-  private readonly kind = computed(() => {
+  /** The offering is of an ended epoch and its module changed since: it takes nothing over any more. */
+  private readonly keepsPast = computed(() => {
     const o = this.offering();
-    return o && o.fields?.epochId === this.epochId() ? o.moduleKind : this.module()?.kind;
+    return !!o?.keepsPast && o.fields?.epochId === this.epochId();
   });
+  /** The Modulform of the offering: the module's; an offering of an ended epoch keeps the one it was held with. */
+  private readonly kind = computed(() => (this.keepsPast() ? this.offering()!.moduleKind : this.module()?.kind));
   /** The kinds (*Arten*) of every grid (slice 2D.11): the field *Art* offers those of the form's grid for the Modulform. */
   private readonly types = signal<readonly OfferingType[]>([]);
   /** False when the kinds did not load: a save then sends the Art the offering has. */
@@ -148,7 +150,7 @@ export class OfferingEditPage {
   /** The Art the module names; undefined when it names none, the grid has none of that name or the offering keeps the past. */
   private readonly moduleType = computed(() => {
     const m = this.module();
-    const art = m && m.kind === this.kind() ? artOf(m) : '';
+    const art = m && !this.keepsPast() ? artOf(m) : '';
     return art
       ? this.typeOptions().find((t) => sameArt(artOf({ typeLabel: t.label, typeBuiltin: !t.label }), art))
       : undefined;
@@ -166,7 +168,7 @@ export class OfferingEditPage {
   protected readonly typeMissing = computed(() => {
     const m = this.module();
     const builtin = !!m?.typeBuiltin && this.typeOptions().length > 0;
-    const name = !m || m.kind !== this.kind() ? '' : builtin ? this.kindLabel() : m.typeLabel;
+    const name = !m || this.keepsPast() ? '' : builtin ? this.kindLabel() : m.typeLabel;
     return name && this.typesLoaded() && !this.moduleType() ? this.i18n.t('modules.offer.art.missing', { name }) : '';
   });
   /** The offering as saved; null while new. */
@@ -562,6 +564,11 @@ export class OfferingEditPage {
         if (from) {
           this.values(from);
           this.topic.set('');
+          if (module) {
+            this.typeId.set(copiedArt(from, module.kind));
+            if (from.moduleKind !== module.kind) this.workload.set(module.workloadTenths);
+            if (this.needsTime()) this.noFixedTime.set(false);
+          }
         }
         const asked = this.route.queryParamMap.get('epoch');
         this.epochId.set(mine.epochs.find((e) => e.id === asked)?.id ?? nextEpoch(mine.epochs)?.id ?? '');
@@ -772,7 +779,7 @@ export class OfferingEditPage {
 
   /** *Art*: the one taken over stands for no choice, so a later change of the module or the list reaches the offering. */
   protected setType(id: string): void {
-    this.typeId.set(id === this.taken() ? '' : id);
+    this.typeId.set(pickedArt(id, this.taken(), this.keepsPast()));
     this.changed();
   }
 

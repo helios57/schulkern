@@ -384,9 +384,14 @@ type Offering struct {
 	// The colour 1-12 of the offering's Art, 0 for none; see type_id.
 	TypeColour int32 `protobuf:"varint,30,opt,name=type_colour,json=typeColour,proto3" json:"type_colour,omitempty"`
 	// The series (*Reihe*) the offering belongs to (slice 2D.22; REQ-CUST-ACAD-046); unset for an offering in none.
-	Series        *OfferingSeries `protobuf:"bytes,31,opt,name=series,proto3" json:"series,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Series *OfferingSeries `protobuf:"bytes,31,opt,name=series,proto3" json:"series,omitempty"`
+	// Its epoch has ended and its module changed its kind or *Art* since: it keeps the kind, the weekly hours and the *Art* it
+	// was held with and takes nothing over from the module any more.
+	KeepsPast bool `protobuf:"varint,32,opt,name=keeps_past,json=keepsPast,proto3" json:"keeps_past,omitempty"`
+	// With keeps_past: nobody chose the *Art* in fields.type_id, it was the module's then; a copy takes the module's of today.
+	TypeFromModule bool `protobuf:"varint,33,opt,name=type_from_module,json=typeFromModule,proto3" json:"type_from_module,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Offering) Reset() {
@@ -634,6 +639,20 @@ func (x *Offering) GetSeries() *OfferingSeries {
 		return x.Series
 	}
 	return nil
+}
+
+func (x *Offering) GetKeepsPast() bool {
+	if x != nil {
+		return x.KeepsPast
+	}
+	return false
+}
+
+func (x *Offering) GetTypeFromModule() bool {
+	if x != nil {
+		return x.TypeFromModule
+	}
+	return false
 }
 
 // The series (*Reihe*) of the offerings of one module in several epochs of one school year (slice 2D.22; REQ-CUST-ACAD-046;
@@ -1283,7 +1302,7 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"\aown_end\x18\x0f \x01(\tR\x06ownEnd\x125\n" +
 	"\x17personal_for_student_id\x18\x10 \x01(\tR\x14personalForStudentId\x12\x17\n" +
 	"\agrid_id\x18\x11 \x01(\tR\x06gridId\x12\x17\n" +
-	"\atype_id\x18\x12 \x01(\tR\x06typeId\"\xe2\b\n" +
+	"\atype_id\x18\x12 \x01(\tR\x06typeId\"\xab\t\n" +
 	"\bOffering\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tmodule_id\x18\x02 \x01(\tR\bmoduleId\x12!\n" +
@@ -1326,7 +1345,10 @@ const file_schulkern_epochs_v1_offerings_proto_rawDesc = "" +
 	"type_label\x18\x1d \x01(\tR\ttypeLabel\x12\x1f\n" +
 	"\vtype_colour\x18\x1e \x01(\x05R\n" +
 	"typeColour\x12;\n" +
-	"\x06series\x18\x1f \x01(\v2#.schulkern.epochs.v1.OfferingSeriesR\x06series\"\xe7\x01\n" +
+	"\x06series\x18\x1f \x01(\v2#.schulkern.epochs.v1.OfferingSeriesR\x06series\x12\x1d\n" +
+	"\n" +
+	"keeps_past\x18  \x01(\bR\tkeepsPast\x12(\n" +
+	"\x10type_from_module\x18! \x01(\bR\x0etypeFromModule\"\xe7\x01\n" +
 	"\x0eOfferingSeries\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\vfirst_epoch\x18\x02 \x01(\x05R\n" +

@@ -155,6 +155,7 @@
   "offer.copy": "Riprendere dall'epoca {n}",
   "offer.copyOther": "Proporre con un altro orario",
   "offer.copy.hint": "Riprende orario, aula e posti, non il tema.",
+  "offer.copy.needsTime": "Non ripreso: «{title}» non aveva un orario fisso nell’epoca {n}, e la forma «Attività» ne richiede uno. Scegli «Proporre con un altro orario» e dagli un orario.",
   "offer.copied": "«{title}» ripreso dall'epoca {n} come bozza. Verificare e pubblicare.",
   "offer.releasedToast": "«{title}» è pubblicata. Le allieve e gli allievi possono iscriversi.",
   "offer.seats.min": "almeno {n}",

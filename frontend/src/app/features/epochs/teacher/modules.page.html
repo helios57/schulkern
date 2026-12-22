@@ -46,7 +46,9 @@
     }
   }
   @if (failedAction()) {
-    <div class="sk-error" role="alert" data-e2e="modules.failed">{{ i18n.t('modules.form.saveFailed') }}</div>
+    <div class="sk-error" role="alert" data-e2e="modules.failed">
+      {{ failedText() || i18n.t('modules.form.saveFailed') }}
+    </div>
   }
   @if (mine(); as mods) {
     @if (mods.length === 0) {

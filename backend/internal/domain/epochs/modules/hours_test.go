@@ -136,6 +136,12 @@ func TestModules_confirmedPlansLoseHours(t *testing.T) {
 	if got := s.lived(second); got != "GUIDED 1.5 -" || s.count(`SELECT count(*) FROM notifications WHERE kind = $1`, modules.KindHoursGone) != 0 {
 		t.Fatalf("a change held back wrote something: %s", got)
 	}
+	// An offering without a fixed time refuses the change before anyone is asked for a reason.
+	s.exec(`UPDATE module_offerings SET weekday = NULL, first_window = NULL, last_window = NULL WHERE offering_id = $1::uuid`, second)
+	if out, err := update(key(), "", offer, 0); code(err) != codes.FailedPrecondition || message(err) != "offer_needs_time:2" {
+		t.Errorf("an offering without a fixed time comes before the warning: %v %v", out, err)
+	}
+	s.exec(`UPDATE module_offerings SET weekday = 1, first_window = 1, last_window = 1 WHERE offering_id = $1::uuid`, second)
 	if _, err := update(k, strings.Repeat("ü", modules.MaxReason+1), offer, 0); code(err) != codes.InvalidArgument || message(err) != "override_reason" {
 		t.Errorf("a reason too long: %v", err)
 	}

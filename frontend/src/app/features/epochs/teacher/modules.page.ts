@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { GrpcError } from 'nggorpc';
 import { Epoch, EpochState } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { SessionStore } from '../../../core/rpc/session.store';
@@ -142,6 +143,8 @@ export class ModulesPage {
   private readonly counts = signal<ReadonlyMap<string, { places: string; waiting: string }>>(new Map());
   protected readonly countsOf = (o: Offering) => this.counts().get(o.id);
 
+  /** Why the last action failed, when there is more to say than that it was not saved. */
+  protected readonly failedText = signal('');
   /** The line after a copy or a release on a card (slice 2A.6). */
   protected readonly toast = signal('');
   /** Under the toast of a copy: the weeks of the week programme the target epoch has no room for (UJ-14.E16). */
@@ -180,7 +183,12 @@ export class ModulesPage {
   /** *Aus Epoche n übernehmen*: a draft for the next epoch with the same values but the topic. */
   protected async copy(m: Module, from: Offering, into: Epoch): Promise<void> {
     await this.act(async () => {
-      const answer = await this.api.copyOffering(crypto.randomUUID(), from.id, into.id);
+      const answer = await this.api.copyOffering(crypto.randomUUID(), from.id, into.id).catch((error: unknown) => {
+        // The module has become an *Angebot* since, which needs a time (UJ-14.E38).
+        if (error instanceof GrpcError && error.message === 'offer_needs_time')
+          this.failedText.set(this.i18n.t('modules.offer.copy.needsTime', { title: m.title, n: from.epochNumber }));
+        throw error;
+      });
       const copied = answer.offering;
       if (copied) {
         this.offerings.update((list) => [...list, copied]);
@@ -210,6 +218,7 @@ export class ModulesPage {
     this.toast.set('');
     this.hint.set('');
     this.failedAction.set(false);
+    this.failedText.set('');
     try {
       await action();
     } catch (error) {

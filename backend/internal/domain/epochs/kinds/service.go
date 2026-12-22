@@ -258,7 +258,7 @@ func (s *Service) SaveOfferingTypes(ctx context.Context, req *epochsv1.SaveOffer
 		}
 		renames := renamed{}
 		for _, w := range writes {
-			if !w.add && !strings.EqualFold(w.was, w.label) {
+			if !w.add && w.was != w.label {
 				renames.ids, renames.kinds = append(renames.ids, w.id), append(renames.kinds, w.kind)
 				renames.old, renames.new = append(renames.old, w.was), append(renames.new, w.label)
 			}
@@ -301,7 +301,8 @@ const oldLabel = `m.kind = r.kind AND (r.old = '' AND m.type_builtin OR r.old <>
 
 // follow keeps the link of the modules and offerings to the Arten a save of this grid renamed, all renames at once, so chains and
 // swaps of labels go right. A module names its Art by the label: it takes the new one, unless another grid keeps the old label;
-// then its offerings of this grid that took the Art over name it themselves from now on.
+// then its offerings of this grid that took the Art over name it themselves from now on, unless only upper and lower case changed
+// (labels are compared without it).
 func follow(ctx context.Context, tx pgx.Tx, grid string, r renamed) error {
 	if len(r.ids) == 0 {
 		return nil
@@ -310,9 +311,9 @@ func follow(ctx context.Context, tx pgx.Tx, grid string, r renamed) error {
 		AND (r.old = '' AND t.label IS NULL OR r.old <> '' AND lower(t.label) = lower(r.old)))`
 	if _, err := tx.Exec(ctx, `
 		UPDATE module_offerings o SET type_id = r.id
-		FROM modules m, unnest($2::uuid[], $3::text[], $4::text[]) r(id, kind, old)
-		WHERE m.module_id = o.module_id AND o.grid_id = $1::uuid AND o.type_id IS NULL AND o.kind IS NULL AND `+oldLabel+` AND `+elsewhere,
-		grid, r.ids, r.kinds, r.old); err != nil {
+		FROM modules m, unnest($2::uuid[], $3::text[], $4::text[], $5::text[]) r(id, kind, old, new)
+		WHERE m.module_id = o.module_id AND o.grid_id = $1::uuid AND o.type_id IS NULL AND o.kind IS NULL AND lower(r.old) <> lower(r.new) AND `+oldLabel+` AND `+elsewhere,
+		grid, r.ids, r.kinds, r.old, r.new); err != nil {
 		return err
 	}
 	_, err := tx.Exec(ctx, `

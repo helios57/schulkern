@@ -218,7 +218,7 @@ var selectOfferings = `
 	       coalesce(o.personal_for_student_id::text, ''), coalesce(ps.first_name || ' ' || ps.last_name, ''),
 	       -- the family of a personal offering: the student and her guardians (a guardian link that has an end is
 	       -- over); her coach and every other teacher read it as a teacher (question 11, slice 2D.9)
-	       o.grid_id::text, gr.name,
+	       o.grid_id::text, gr.name, o.kind IS NOT NULL, o.type_from_module,
 	       o.personal_for_student_id IS NOT NULL AND (ps.user_id = $1::uuid
 	         OR EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.guardian_id = sg.guardian_id
 	                    WHERE sg.student_id = ps.student_id AND g.user_id = $1::uuid AND upper_inf(sg.valid_period)
@@ -270,7 +270,7 @@ func read(ctx context.Context, db querier, p session.Principal, where string, ar
 			&f.Weekday, &f.FirstWindow, &f.LastWindow, &o.StartsAt, &o.EndsAt, &f.RoomId, &o.RoomName,
 			&f.MaxParticipants, &f.MinParticipants, &r.status, &o.WorkloadTenths, &o.RowVersion, &o.TeacherNames, &r.teaches,
 			&f.GroupLabel, &f.Topic, &f.PassPercent, &o.Overridden, &f.SecondTeacherId, &o.SubjectName, &kind, &f.OwnStart, &f.OwnEnd,
-			&o.PersonalStudentId, &o.PersonalStudentName, &f.GridId, &o.GridName, &r.circle, &r.inSeries); err != nil {
+			&o.PersonalStudentId, &o.PersonalStudentName, &f.GridId, &o.GridName, &o.KeepsPast, &o.TypeFromModule, &r.circle, &r.inSeries); err != nil {
 			return r, err
 		}
 		o.ModuleKind = modules.KindOf(kind)
@@ -860,6 +860,11 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 				in.TypeId = ""
 			}
 		}
+		// A draft of an ended epoch that moves to another one follows its module again: also its Art, when nobody chose it.
+		if r.offering.TypeFromModule && in.GetEpochId() != r.offering.Fields.EpochId && in.GetTypeId() == r.offering.Fields.TypeId {
+			in = proto.Clone(in).(*epochsv1.OfferingFields)
+			in.TypeId = ""
+		}
 		// An offering of an ended epoch keeps the kind it was held with, unless a draft moves to another epoch.
 		lived := ""
 		if in.GetEpochId() == r.offering.Fields.EpochId {
@@ -925,7 +930,8 @@ func (s *Service) UpdateOffering(ctx context.Context, req *epochsv1.UpdateOfferi
 			UPDATE module_offerings SET epoch_id = $2::uuid, weekday = $3, first_window = $4, last_window = $5,
 			       room_id = $6::uuid, max_participants = $7, min_participants = $9, updated_at = $8, row_version = row_version + 1,
 			       group_label = $10, topic = $11, pass_percent = $12, workload_ws = $13::numeric,
-			       starts_at = $14::time, ends_at = $15::time, personal_for_student_id = $16::uuid, grid_id = $17::uuid, type_id = $18::uuid, kind = nullif($19, '')
+			       starts_at = $14::time, ends_at = $15::time, personal_for_student_id = $16::uuid, grid_id = $17::uuid, type_id = $18::uuid, kind = nullif($19, ''),
+			       type_from_module = type_from_module AND $19 <> '' AND type_id IS NOT DISTINCT FROM $18::uuid
 			WHERE offering_id = $1::uuid`,
 			before.Id, f.epoch, orNull(f.weekday), orNull(f.first), orNull(f.last), orNull(f.room), orNull(f.max), now, orNull(f.min),
 			orNull(f.group), orNull(f.topic), orNull(f.pass), f.workload, orNull(f.ownStart), orNull(f.ownEnd), orNull(f.personal), f.grid, orNull(f.typ), lived); err != nil {
@@ -1371,18 +1377,22 @@ func (s *Service) CopyOffering(ctx context.Context, req *epochsv1.CopyOfferingRe
 	return out, nil
 }
 
+// errNeedsTime refuses to copy an offering without a fixed time of an *Angebot*; a copy of an epoch leaves it out and names it.
+var errNeedsTime = status.Error(codes.InvalidArgument, "offer_needs_time")
+
 // copyInto copies an offering into an epoch as a draft of the module as it is today (an offering held with another kind takes the
-// module's hours and no Art of its own) with its teachers and its week programme (by
-// position) and writes its live event; pgx.ErrNoRows when there is no such epoch. It returns the
+// module's hours; an Art nobody chose is not copied, so the module's of today is taken over) with its teachers and its week programme (by
+// position) and writes its live event; pgx.ErrNoRows when there is no such epoch, errNeedsTime when the offering has no fixed time and
+// its module has become an *Angebot*. It returns the
 // draft, its teachers, the programme weeks that did not fit and the number of weeks of the epoch.
 func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time, offeringID, epochID string) (string, []string, []*epochsv1.DroppedWeek, int, error) {
-	// A cancelled offering without a fixed time may be older than its module's change to an *Angebot*, which needs one. The module is
-	// held, as in a save.
+	// An offering of an ended epoch, or a cancelled one, may be older than its module's change to an *Angebot*. The module is held, as
+	// in a save.
 	var untimed bool
 	err := tx.QueryRow(ctx, `SELECT m.kind = 'OFFER' AND o.weekday IS NULL FROM module_offerings o JOIN modules m ON m.module_id = o.module_id
 		WHERE o.offering_id = $1::uuid FOR SHARE OF m`, offeringID).Scan(&untimed)
 	if err == nil && untimed {
-		err = status.Error(codes.InvalidArgument, "offer_needs_time")
+		err = errNeedsTime
 	}
 	if err != nil {
 		return "", nil, nil, 0, err
@@ -1395,7 +1405,7 @@ func copyInto(ctx context.Context, tx pgx.Tx, p session.Principal, now time.Time
 		SELECT o.module_id, e.epoch_id, o.weekday, o.first_window, o.last_window, o.room_id,
 		       CASE WHEN coalesce(o.kind, m.kind) = m.kind THEN o.workload_ws ELSE m.workload_ws END,
 		       o.max_participants, o.min_participants, o.group_label, o.pass_percent, $3, $3, o.starts_at, o.ends_at,
-		       o.personal_for_student_id, o.grid_id, CASE WHEN coalesce(o.kind, m.kind) = m.kind THEN o.type_id END
+		       o.personal_for_student_id, o.grid_id, CASE WHEN coalesce(o.kind, m.kind) = m.kind AND NOT o.type_from_module THEN o.type_id END
 		FROM module_offerings o JOIN modules m ON m.module_id = o.module_id, epochs e
 		WHERE o.offering_id = $1::uuid AND e.epoch_id = $2::uuid
 		RETURNING offering_id::text`, offeringID, epochID, now).Scan(&id)
@@ -1555,6 +1565,15 @@ func (s *Service) CopyEpochOfferings(ctx context.Context, req *epochsv1.CopyEpoc
 		counts := map[string]int{}
 		for _, id := range ids {
 			_, teachers, _, _, err := copyInto(ctx, tx, p, now, id, target)
+			if errors.Is(err, errNeedsTime) {
+				r, err := one(ctx, tx, p, id)
+				if err != nil {
+					return err
+				}
+				out.LeftOut = append(out.LeftOut, &epochsv1.LeftOutOffering{OfferingId: id, ModuleTitle: r.offering.ModuleTitle,
+					GroupLabel: r.offering.Fields.GroupLabel, TeacherNames: r.offering.TeacherNames, Reason: "offer_needs_time"})
+				continue
+			}
 			if err != nil {
 				return err
 			}
@@ -1562,7 +1581,7 @@ func (s *Service) CopyEpochOfferings(ctx context.Context, req *epochsv1.CopyEpoc
 				counts[t]++
 			}
 		}
-		out.Copied = int32(len(ids))
+		out.Copied = int32(len(ids) - len(out.LeftOut))
 		return made(ctx, tx, p, now, KindOfferingsCopied, target, strconv.Itoa(number), counts)
 	})
 	if err != nil {

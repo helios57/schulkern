@@ -11,11 +11,12 @@ import { setUpGrids } from '../../fixtures/grids';
 import { ANGEBOTE, saveArten } from '../../fixtures/kinds';
 import { useSession } from '../../fixtures/login';
 import { JOURNEY_DAY } from '../../fixtures/planner';
+import { HOLIDAYS, heldWithoutATime } from '../../fixtures/past-offering';
 import { seed } from '../../fixtures/seed';
 import { createModule, epochOf, moduleId, myPlan, offer } from '../../fixtures/warnings';
 
-// UJ-14.E36, E37: a Modulform that takes weekly hours from a confirmed plan, and an Art the school renamed while the form was open
-// (feature epochs, board ModuleEdit; REQ-CUST-ACAD-007, -039, ADR-23).
+// UJ-14.E36, E37, E38: a Modulform that takes weekly hours from a confirmed plan, an Art the school renamed while the form was open,
+// and the copy of an offering held without a fixed time (feature epochs, boards ModuleEdit, Modules and OfferingEdit; REQ-CUST-ACAD-007, -039, ADR-23).
 
 const catalog = CatalogServiceDefinition;
 
@@ -46,7 +47,7 @@ test.describe('UJ-14 a changed Modulform and a renamed Art', () => {
     });
     expect(await withRpc(w.lukas, server, (rpc) => confirmPlan(rpc, w.studentIds.nora, epoch2))).toBe('ok');
     // The autumn holidays: Epoch 1 is over, Epoch 2 is ahead.
-    await server.clock.set('2026-10-14T09:00:00+02:00');
+    await server.clock.set(HOLIDAYS);
     await server.quiesce();
     const plan = () => withRpc(w.nora, server, (rpc) => myPlan(rpc, epoch2));
     const before = await plan();
@@ -146,5 +147,39 @@ test.describe('UJ-14 a changed Modulform and a renamed Art', () => {
     await page.reload();
     await expect(page.getByTestId('moduleEdit.description')).toHaveValue(description);
     await expect(art.locator('option:checked')).toHaveText('Küche');
+  });
+
+  test('Holzwerkstatt III of Epoch 1 had no fixed time and is an Angebot now: the copy says why, the other way takes a time @UJ-14.E38', async ({
+    page,
+    server,
+    newPage,
+    shot,
+  }) => {
+    await server.clock.set(JOURNEY_DAY);
+    await server.quiesce();
+    const office = await newPage();
+    await useSession(office, 'karin');
+    await useSession(page, 'lukas');
+    await withRpc(office, server, (admin) => heldWithoutATime(admin, server));
+    await page.goto('/modules');
+    const card = page
+      .getByTestId('modules.card')
+      .filter({ has: page.getByTestId('modules.card.title').getByText('Holzwerkstatt III', { exact: true }) });
+    await card.getByTestId('modules.card.copy').click();
+    await expect(page.getByTestId('modules.failed')).toHaveText(
+      'Nicht übernommen: «Holzwerkstatt III» hatte in Epoche 1 keine feste Zeit, und die Modulform «Angebot» braucht eine. Wähle «Mit anderer Zeit anbieten» und gib ihm eine Zeit.',
+    );
+    await expect(page.getByTestId('modules.toast')).toHaveCount(0);
+    await shot('UJ-14.E38', 'Modules');
+
+    await card.getByTestId('modules.card.copyOther').click();
+    await expect(page.getByTestId('offeringEdit.epoch').locator('option:checked')).toContainText('Epoche 2');
+    await expect(page.getByTestId('offeringEdit.noFixedTime')).toHaveCount(0);
+    await page.getByTestId('offeringEdit.cell.1.1').click();
+    await shot('UJ-14.E38', 'OfferingEdit');
+    await page.getByTestId('offeringEdit.saveDraft').click();
+    await expect(page.getByTestId('offeringEdit.status')).toContainText('Als Entwurf gespeichert.');
+    await page.goto('/modules');
+    await expect(card.getByTestId('modules.card.time')).toHaveText('Mo 08:30–09:30');
   });
 });
