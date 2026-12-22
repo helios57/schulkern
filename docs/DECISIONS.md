@@ -81,7 +81,7 @@ Sections: Platform (01–06, 09, 24) · Security & Privacy (07, 08, 10, 18, 19, 
 
 ### ADR-18 · Paired shared devices
 - **Facts:** kitchen, care and bus tablets are shared and mounted. Personal TOTP per duty shift is impractical, and staff would share credentials instead.
-- **Decision:** an admin pairs a device once (code on the device + step-up). It holds a long-lived, role-limited session (e.g. *kitchen view*), listed and revocable like any session. Anything beyond that view needs a personal login.
+- **Decision:** an admin pairs a device once (code on the device + step-up). It holds a long-lived, role-limited session (e.g. *kitchen view*), listed and revocable like any session. Anything beyond that view needs a personal login. **One exception** (2026-12-22): on the care tablet *Notfall* on a child's card opens her emergency card without a sign-in, because a second factor costs minutes that an allergic reaction does not leave. It works only for a child on the day's roster and only with the health consent; 144 stands first, then the hint, the place of the printed card and the contacts, never the parents' note. The access is logged with the device and the purpose *Notfall*, every school admin is told that a card was opened, and the person enters her name afterwards; a missing name is a to-do of the school admin. The parents read this where they give the consent.
 - **Consequences:** relationship fact `device_scope` in `authz`; pairings are in the admin audit trail.
 
 ### ADR-19 · Public endpoints: honeypot and rate limits
@@ -279,6 +279,7 @@ Sections: Platform (01–06, 09, 24) · Security & Privacy (07, 08, 10, 18, 19, 
 ### ADR-12 · Email is guaranteed, Web Push is a bonus
 - **Facts:** on iOS/iPadOS, Web Push works only for Home Screen web apps (16.4+; Declarative Web Push since 18.4), and permission needs a user gesture. [WebKit](https://webkit.org/?p=13878)
 - **Decision:** notifications are core (ADR-24): every one goes to the portal + email (instant or digest). The portal text is rendered on the server from the same Go catalogs as the email, through a renderer each feature registers, so the shell's notification list loads no feature code. Web Push is opt-in per device with neutral payloads that never name a child; onboarding explains "Add to Home Screen" on iOS. A hard bounce is a synchronous SMTP rejection.
+- **Order** (2026-12-22): Web Push is built before the roll call (phase 7), as soon as the bus alerts exist, because an email alone reaches a parent or a school admin too late when a child is missing. No flow relies on it: the call stays the safe way (`REQ-CUST-SAFE-002`), and iPhones get push only from the home screen.
 - **Consequences:** critical alerts never rely on push alone.
 
 ### ADR-13 · Offline only for trips; paper for everything else

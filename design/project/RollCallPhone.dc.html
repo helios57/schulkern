@@ -19,7 +19,7 @@ a{color:inherit}
 <dc-import name="RollCall" frame="phone" ansicht="{{ ansicht }}" hue="{{ hue }}" scheme="{{ scheme }}" hint-size="390px,844px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Erfassen","options":["Erfassen","Leo fehlt","Abgeschickt","Niemand im Büro","Verspätet","Verspätung erfasst","Frühe Abholung","Nicht auf der Liste","Abgeholt","Ohne Netz","Zwei Einträge","Frist vorbei","Abholverbot"],"section":"Board state"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Erfassen","options":["Erfassen","Leo fehlt","Abgeschickt","Kind fehlt seither","Vermisst gemeldet","Niemand im Büro","Verspätet","Verspätung erfasst","Frühe Abholung","Nicht auf der Liste","Abgeholt","Ohne Netz","Zwei Einträge","Frist vorbei","Abholverbot"],"section":"Board state"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
     return { hue: this.props.hue ?? 220, scheme: this.props.scheme ?? 'light', ansicht: this.props.ansicht ?? "Erfassen" };

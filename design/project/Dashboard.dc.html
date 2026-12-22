@@ -78,8 +78,9 @@ a{color:inherit}
             </a>
           </li>
           </sc-if>
+          <sc-for list="{{soft}}" as="u" hint-placeholder-count="0"><li><a class="sk-row" href="{{u.href}}" style="padding: 12px; text-decoration: none"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block">{{u.what}}</span><span class="sk-xs sk-muted" style="display: block">{{u.text}}</span></span><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li></sc-for>
           <sc-for list="{{urgentCalls}}" as="u" hint-placeholder-count="0">
-          <li><div class="sk-card" role="alert" style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block; font-size: var(--sk-fs-md); color: var(--sk-danger)">{{u.what}}</span><span class="sk-sm" style="display: block">{{u.text}}</span></span><span class="sk-live" role="img" aria-label="Live"></span></div><div class="sk-actions sk-actions--fill"><sc-for list="{{u.calls}}" as="c" hint-placeholder-count="2"><a class="sk-btn" href="tel:{{c.num}}" aria-label="{{c.name}} anrufen, {{c.num}}" style="min-height: 56px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><span>{{c.name}} <span class="sk-num" style="white-space: nowrap">{{c.num}}</span></span></a></sc-for><button type="button" class="sk-btn sk-btn--primary" style="min-height: 56px">Ich übernehme</button></div></div></li>
+          <li><div class="sk-card" role="alert" style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 2px solid var(--sk-danger); background: var(--sk-danger-soft)"><div style="display: flex; align-items: flex-start; gap: 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: var(--sk-danger)"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block; font-size: var(--sk-fs-md); color: var(--sk-danger)">{{u.what}}</span><span class="sk-sm" style="display: block">{{u.text}}</span></span><span class="sk-live" role="img" aria-label="Live"></span></div><div class="sk-actions sk-actions--fill"><sc-for list="{{u.calls}}" as="c" hint-placeholder-count="2"><a class="sk-btn" href="tel:{{c.num}}" aria-label="{{c.name}} anrufen, {{c.num}}" style="min-height: 56px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg><span>{{c.name}} <span class="sk-num" style="white-space: nowrap">{{c.num}}</span></span></a></sc-for><button type="button" class="sk-btn sk-btn--primary" style="min-height: 56px">{{u.act}}</button></div></div></li>
           </sc-for>
           <sc-for list="{{urgent}}" as="u" hint-placeholder-count="0">
           <li>
@@ -255,7 +256,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"aufgaben":{"editor":"enum","default":"Einschreibung","options":["Einschreibung","Halbtage, Wiederherstellung, Gesundheit","Familienänderungen","Nach der Wiedereinschreibung","Nach dem Schuljahreswechsel","Speicher fast voll"],"section":"Board state"},"alltag":{"editor":"enum","default":"aus","options":["aus","Präsenzkontrolle fehlt","Kind vermisst","Abholung bewilligen","Niemand erreicht","Kind nicht im Bus","Kind noch im Bus","Kind im Hort nicht abgeholt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1240}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"aufgaben":{"editor":"enum","default":"Einschreibung","options":["Einschreibung","Halbtage, Wiederherstellung, Gesundheit","Familienänderungen","Nach der Wiedereinschreibung","Nach dem Schuljahreswechsel","Speicher fast voll"],"section":"Board state"},"alltag":{"editor":"enum","default":"aus","options":["aus","Präsenzkontrolle fehlt","Kind vermisst","Abholung bewilligen","Niemand erreicht","Kind nicht im Bus","Kind noch im Bus","Kind im Hort nicht abgeholt","Kein Eintrag nach der Übernahme","Fahrt nicht beendet","Gabe nicht geklärt","Notfallkarte geöffnet","Name fehlt im Zugriffsprotokoll","Kein Gerät mit Push"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1240}}'>
 class Component extends DCLogic {
   renderVals() {
     const mode = this.props.scheme ?? 'light';
@@ -268,9 +269,18 @@ class Component extends DCLogic {
     };
     const CALLS = {
       'Kind nicht im Bus': ['Mael Wyss ist nicht in den Bus gestiegen', 'Route Nord, Rückfahrt, 15:48. Reto und Sandra Wyss sind informiert.', [['Reto Wyss', '079 000 41 42'], ['Sandra Wyss', '079 000 43 44']]],
+      'Kein Eintrag nach der Übernahme': ['Leo Keller fehlt: wieder offen', 'Andrea Brunner hat um 08:26 übernommen, seither kein Eintrag.', [['Mirjam Keller', '079 000 11 22'], ['Ruth Keller', '044 000 33 44']]],
+      'Fahrt nicht beendet': ['Route Nord: Fahrt nicht beendet, Bus kontrollieren', 'Letzter Halt 16:10, jetzt 16:25. Ruf den Fahrer an: Ist der Bus leer?', [['Beat Zimmermann', '079 000 45 46']], 'Bus ist leer: nachtragen'],
+      'Gabe nicht geklärt': ['Hort: eine Gabe ist nicht geklärt', 'Seit 16:15 erinnert, um 16:20 noch keine Antwort. Die Eltern sind gebeten, den Hort anzurufen.', [['Hort', '044 000 33 88']]],
+      'Notfallkarte geöffnet': ['Im Hort ist ein Notfall', 'Um 16:03 wurde auf dem Horttablet eine Notfallkarte geöffnet. Frag nach, ob es Hilfe braucht.', [['Hort', '044 000 33 88']]],
       'Kind noch im Bus': ['Mael Wyss ist noch im Bus', 'An der Hofmatt Abzweigung war um 16:10 niemand. Beat Zimmermann fährt zur Schule zurück.', [['Reto Wyss', '079 000 41 42'], ['Sandra Wyss', '079 000 43 44']]],
       'Kind im Hort nicht abgeholt': ['Leo Keller ist noch im Hort', 'Der Hort endete um 17:30. Claudia Schmid erreicht die Familie nicht.', [['Mirjam Keller', '079 000 11 22'], ['Ruth Keller', '044 000 33 44']]]
     };
+    const SOFT = {
+      'Name fehlt im Zugriffsprotokoll': ['Wer hat gestern die Notfallkarte geöffnet?', 'Horttablet, 17.11.2026, 16:03. Frag nach und trag den Namen ein.', 'CareRoster.dc.html'],
+      'Kein Gerät mit Push': ['Dringendes erreicht dich nur per E-Mail', 'Schalte auf deinem Telefon Push ein, damit dich ein Alarm sofort erreicht.', 'Account.dc.html']
+    };
+    const so = SOFT[this.props.alltag ?? 'aus'];
     const uc = CALLS[this.props.alltag ?? 'aus'];
     const u = URGENT[this.props.alltag ?? 'aus'];
     const au = (what, who, when, reason, override) => ({ what: what, who: who, when: when, reason: reason || 'keine', override: !!override });
@@ -285,7 +295,8 @@ class Component extends DCLogic {
       tOld: ['Einschreibung', 'Halbtage, Wiederherstellung, Gesundheit', 'Speicher fast voll'].includes(this.props.aufgaben ?? 'Einschreibung'),
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1240px',
       more: this.props.aufgaben === 'Halbtage, Wiederherstellung, Gesundheit',
-      urgentCalls: uc ? [{ what: uc[0], text: uc[1], calls: uc[2].map((c) => ({ name: c[0], num: c[1] })) }] : [],
+      soft: so ? [{ what: so[0], text: so[1], href: so[2] }] : [],
+      urgentCalls: uc ? [{ what: uc[0], text: uc[1], act: uc[3] || 'Ich übernehme', calls: uc[2].map((c) => ({ name: c[0], num: c[1] })) }] : [],
       urgent: u ? [{ what: u[0], text: u[1], href: u[2] }] : [],
       today: { 'Familienänderungen': 'Freitag, 15.01.2027', 'Nach der Wiedereinschreibung': 'Montag, 03.05.2027', 'Nach dem Schuljahreswechsel': 'Montag, 14.06.2027' }[this.props.aufgaben] ?? 'Mittwoch, 07.10.2026',
       audit: [

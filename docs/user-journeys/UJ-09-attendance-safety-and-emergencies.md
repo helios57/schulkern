@@ -2,12 +2,12 @@
 
 - **Actors:** `UP-04` (Teacher Lukas), `UP-11` (Substitute Sarah), `UP-12` (Secretary Andrea), `UP-01` (Parent Mirjam), `UP-02` (Separated Parents Reto & Sandra), `UP-14` (Anna & Daniel Graf), `UP-07` (Care Claudia), `UP-09` (School Admin)
 - **Requirements:** `REQ-CUST-ACAD-015`, `REQ-CUST-OPS-007`, `REQ-CUST-OPS-016`, `REQ-CUST-COMM-011`, `REQ-CUST-GOV-003`, `REQ-CUST-GOV-010`, `REQ-CUST-ADM-009`, `REQ-CUST-SAFE-001`–`REQ-CUST-SAFE-012`, `REQ-TECH-SYS-007`, `REQ-TECH-RPC-010`, `REQ-TECH-DB-004`, `REQ-TECH-SEC-009`, `REQ-TECH-SEC-013`, `REQ-TECH-QA-004`, `REQ-TECH-QA-010`
-- **Features:** `safety`: S1, S2, S5, S6, S8–S11, S31, S32, S41, S42, E1, E3–E5, E7, E9, E30, E41–E43, E45, E46. `absences` (proxy absences, leave requests): S3, S4, E2, E8, E10. `safety` + `absences`: S30. `safety` + `health`: S7, S12, S33, S43, S44, E6, E44. Cascades reach `meals`, `bus`, `care` when on.
+- **Features:** `safety`: S1, S2, S5, S6, S8–S11, S31, S32, S41, S42, S47, S50, S52, S54, E1, E3–E5, E7, E9, E30, E41–E43, E45–E49, E51. `safety` + `care`: S49, S51. `absences` (proxy absences, leave requests): S3, S4, E2, E8, E10. `safety` + `absences`: S30. `safety` + `health`: S7, S12, S33, S43, S48, S53, E6, E44, E50; with `care`: S44. Cascades reach `meals`, `bus`, `care` when on.
 - **Preconditions:**
   1. `UP-04`'s class *3./4. Klasse*: 9 students, Nina Schär reported absent for Wednesday morning, 8 expected; Leo's absence unreported. Deadline `08:30`; guardian window 15 min; take-over time 5 min; duty number `044 000 33 99`.
   2. Lina Graf: active KESB pickup restriction for Daniel (recorded in S32, there not yet active). Leo has 1 approved leave day this year.
-- **Phone (390 px):** S1–S7, S9–S12, S30, S32, S33 and S41–S44 also run in the phone project (boards `RollCall`, `MissingCase`, `PickupAnnounce`, `Absences`, `LeaveRequest`, `LeaveQueue`, `Broadcast`, `BroadcastStatus`, `Evacuation`, `IncidentReport`, `Excursion`, `AttendanceOverview`, `PickupRestrictions`, `Medication`).
-- **Push:** Web Push is built later (`UJ-04.S11`); until then the steps assert the portal and the email, and its slice adds the push to them.
+- **Phone (390 px):** S1–S7, S9–S12, S30, S32, S33, S41–S44, S47, S49–S51 and S54 also run in the phone project (boards `RollCall`, `MissingCase`, `PickupAnnounce`, `Absences`, `LeaveRequest`, `LeaveQueue`, `Broadcast`, `BroadcastStatus`, `Evacuation`, `IncidentReport`, `Excursion`, `AttendanceOverview`, `PickupRestrictions`, `Medication`).
+- **Push:** the urgent alerts go to the portal, by email and as Web Push from `UJ-03.S46` on, which is built before the roll call; other notices get push with `UJ-04.S11`.
 
 "Live" means within 2 s without reload (AGENTS.md §6).
 
@@ -60,8 +60,8 @@
 2. **Expected:** The open missing-child case closes with the outcome *verspätet angekommen*; the guardians' alert banner disappears live; no escalation task is created.
 
 ### `UJ-09.S12` — Medication Administration
-1. **Action:** With consent and a medication plan (antihistamine `15:45`), `UP-07`, signed in personally on the care tablet (a paired device never shows health data), records Leo's dose at `15:45`. Another day the dose is not recorded by `16:15` (`clock.Clock`) (screens: `Medication`).
-2. **Expected:** The administration log shows drug, dose, time and `UP-07`; health tier (encrypted, each access via `audit.append`); `UP-01` sees it. The unrecorded dose reminds `UP-07` after 30 min and is then clarified (S43); the notice and the email name neither the child nor the drug.
+1. **Action:** With consent and a medication plan (antihistamine `15:45`), `UP-07`, signed in personally on the care tablet (a paired device records no dose), records Leo's dose at `15:45`. Another day the dose is not recorded by `16:15` (`clock.Clock`) (screens: `Medication`).
+2. **Expected:** The administration log shows drug, dose, time and `UP-07`; health tier (encrypted, each access via `audit.append`); `UP-01` sees it. The unrecorded dose reminds `UP-07` after 30 min and is then clarified (S43, S53); after 5 more minutes others are told (S48); the notice and the email name neither the child nor the drug.
 
 ### `UJ-09.S30` — A Closed Case Becomes an Absence
 1. **Action:** On the case that `UJ-09.S1` closed as *krank, vergessen zu melden*, `UP-12` taps *Absenz erfassen* and saves (screens: `MissingCase`, `Absences`).
@@ -85,21 +85,53 @@
 
 ### `UJ-09.S42` — A Real Evacuation, Started by a Teacher, Ended with a Child Missing
 1. **Action:** Thursday `13:40`, `UP-09` is out of the house. `UP-04` taps *Präsenz → Evakuation → Ernstfall starten*. Petra Lang's phone is dead; Ruth Ammann counts her group *OS 7/8* with *Selbst zählen*. Julia Widmer is not found; `UP-04` taps *Beenden, 1 Kind fehlt*, enters *Einsatzleitung Feuerwehr* and confirms (screens: `Evacuation`, `MissingCase`).
-2. **Expected:** Everyone who supervises children gets the list at once, headed *Ernstfall*, `UP-09` a notice; the page offers 118 and 144. Ruth's marks count live, with her name. Before the end the page names Julia, her group and who was told; the log holds *50 von 51*, the duration, who ended it, and Julia as missing. Her missing-child case is open with her emergency contacts, for the office and every school admin. When Petra's phone comes back, its marks add nothing twice and reopen nothing.
+2. **Expected:** Everyone who supervises children gets the list at once, headed *Ernstfall*, `UP-09` a notice; the page offers 118 and 144. Ruth's marks count live, with her name. Before the end the page names Julia, her group and who was told; the log holds *50 von 51*, the duration, who ended it, and Julia as missing. Her missing-child case is open at once, without a guardian window, with her emergency contacts, for the office, every school admin and `UP-04` (E48). When Petra's phone comes back, its marks add nothing twice and reopen nothing.
 
 ### `UJ-09.S43` — An Overdue Dose Is Clarified First
-1. **Action:** Thursday `16:15`, Leo's dose of `15:45` is not recorded. `UP-07` answers *Hat Leo die Dosis schon bekommen?* with *Ja* and enters `15:50`. Another day she answers *Ich weiss es nicht*, calls Mirjam, who says to give it, and records `16:22`; a third day nobody answers (screens: `Medication`).
-2. **Expected:** The page never offers to give the dose before the question. *Ja* stores the real time and who gave it, not the time of the entry. *Nein* and *Ich weiss es nicht* say *Noch nichts geben: Familie anrufen* with the numbers of the guardians with `custody`, 144 and Tox Info 145. Without an answer the entry is *Nicht gegeben*. `UP-01` sees every entry live and gets a notice, without the drug, when a dose was late or not given. Health tier like S12.
+1. **Action:** Thursday `16:15`, Leo's dose of `15:45` is not recorded. `UP-07` answers *Hat Leo die Dosis schon bekommen?* with *Ja* and enters `15:50` (screens: `Medication`).
+2. **Expected:** The page never offers to give the dose before the question. *Ja* stores the real time and who gave it, not the time of the entry, and `UP-01` sees it live. Health tier like S12.
 
 ### `UJ-09.S44` — The Emergency Medicine Is Given
-1. **Action:** `16:03`, Leo reacts to a snack in the *Hort*. `UP-07` opens his emergency card (`UJ-06.S26`), calls 144, gives the EpiPen and records it at `16:05` under *Notfallmedikament* (screens: `CareRoster`, `Medication`).
+1. **Action:** `16:03`, Leo reacts to a snack in the *Hort*. `UP-07` taps *Notfall* (`UJ-06.S30`), calls 144, gives the EpiPen and, signed in, records it at `16:05` under *Notfallmedikament* (screens: `CareRoster`, `Medication`).
 2. **Expected:** The page puts 144 before the record. The log shows the medicine, the time and `UP-07`. `UP-01` and every school admin are told at once to open the portal and call the school; notice and email name neither the medicine nor the reason. Health tier like S12.
+
+### `UJ-09.S47` — Taken, but Nothing Happens
+1. **Action:** In S1 `UP-12` takes the case at `08:26` and is called away. At `08:31` `UP-09` opens it and takes it over (screens: `MissingCase`, `Dashboard`).
+2. **Expected:** At `08:31` the case is open for all again, live and by a notice: *seither kein Eintrag*. `UP-09` reads who had it and calls; `UP-12` sees that she has it. An entry (a call, *Nicht erreicht*, a note) starts the 5 minutes anew. Without waiting, too, anybody entitled can take a case over from another. *(Go)* The same holds for a pickup request, a bus case, a child not collected and a dose.
+
+### `UJ-09.S48` — A Reminder Nobody Answers
+1. **Action:** `16:15` Leo's dose of `15:45` is not recorded and `UP-07` is reminded; `16:20` still no entry (screens: `Dashboard`, `Medication`).
+2. **Expected:** Every school admin reads *Hort: eine Gabe ist nicht geklärt* with the number of the *Hort*, and Mirjam gets a notice to call it; neither names the medicine nor, outside the portal, the child. The page of `UP-07` said so beforehand. An entry of S43, S53 or E50 ends it for all, live.
+
+### `UJ-09.S49` — *Ein Kind fehlt* in Care, Alone at `17:10`
+1. **Action:** `UP-07` is alone with six children; Lea Pfister is gone. On the paired tablet she taps *Ein Kind fehlt*, chooses Lea and reports; nobody takes the case (screens: `CareRoster`, `MissingCase`).
+2. **Expected:** The office, every school admin and Lea's mother are told at once, without the guardian window. The tablet shows her mother's number, the duty number and 117 from the first second and not to leave the others alone; each try is stored with *Horttablet*. *Lea ist wieder da* closes the case and tells everyone. Children who were booked and never came to care are on the same list.
+
+### `UJ-09.S50` — A Child Is Gone After the Roll Call
+1. **Action:** `10:20`, after the break Lea is not back; `UP-04` opens the submitted roll call, taps *Ein Kind fehlt seither* and chooses her (screens: `RollCall`, `MissingCase`).
+2. **Expected:** The same as S49 for his class: a case at once, with `10:20` as the time she was missed; the roll call of `08:10` keeps *da*. He may call from the first second, and the office sees his calls.
+
+### `UJ-09.S51` — Evacuation from the Care Tablet, a Child Missing After a Drill
+1. **Action:** `17:10`, `UP-07` taps *Evakuation* on the paired tablet and starts a drill. After it Samuel is not there; she ends it with him missing (screens: `CareRoster`, `Evacuation`, `MissingCase`).
+2. **Expected:** The start page puts 118 first. The tablet starts it as *Horttablet*, and its list holds the children in care. Ending names Samuel, says that a missing child is searched after a drill too, and opens his case at once with the contacts for her, the office and every school admin.
+
+### `UJ-09.S52` — The Office Calls Before the Window Ends
+1. **Action:** `08:12`, two minutes after the alert, `UP-12` opens Leo's case and calls Mirjam (screens: `MissingCase`).
+2. **Expected:** The page shows the contacts at once and says that she may call now and when the case becomes urgent. Her call is stored; Mirjam's answer on the phone closes the case like in S1, and nothing escalates at `08:25`.
+
+### `UJ-09.S53` — An Overdue Dose Nobody Knows About
+1. **Action:** Another day `UP-07` answers *Ich weiss es nicht*, calls Mirjam, who says to give it, and records `16:22` (screens: `Medication`).
+2. **Expected:** *Nein* and *Ich weiss es nicht* say *Noch nichts geben: Familie anrufen* with the numbers of the guardians with `custody`, 144 and Tox Info 145. The entry holds the real time and that the family agreed. `UP-01` sees it live and gets a notice, without the drug, that a dose was late.
+
+### `UJ-09.S54` — Found: the Police Is Called Off
+1. **Action:** In S41, before the police finds him, Ruth brings Leo at `08:50`; `UP-12` taps *Kind gefunden* (screens: `MissingCase`).
+2. **Expected:** Before the outcome the page asks to call 117 and say that he is there; the case closes with *Polizei weiss es, 08:52*, and the timeline holds it. Mirjam and the school admins are told that the alert is over; her alert no longer says that the police is searching.
 
 ## Edge Cases
 
 | Case | Trigger | Expected |
 | :--- | :--- | :--- |
-| `UJ-09.E1` | A roll call is not submitted by `08:30` (screens: `RollCall`, `MissingCase`, `Dashboard`). | Task *Präsenzkontrolle fehlt* to `UP-12` and the teacher, live on both screens; no parent alerts until recorded. When Lukas Meier does not answer his phone, `UP-12` asks in the class and takes the roll call herself (*Präsenz selbst erfassen*). |
+| `UJ-09.E1` | A roll call is not submitted by `08:30` (screens: `RollCall`, `MissingCase`, `Dashboard`). | Task *Präsenzkontrolle fehlt* to `UP-12` and the teacher, live on both screens, and after 5 minutes without an entry to every school admin; no parent alerts until recorded. When Lukas Meier does not answer his phone, `UP-12` asks in the class and takes the roll call herself (*Präsenz selbst erfassen*). |
 | `UJ-09.E2` | Info-only Daniel reports Lina absent or requests leave. | `PERMISSION_DENIED`. Missing-child alerts for info-only parents only if enabled (default off). |
 | `UJ-09.E3` | A guardian answers *Leo ist bei mir* during escalation (screens: `MissingCase`). | Case closes with that outcome; `UP-12` reads *Nicht mehr anrufen* live; the guardian is offered to report the absence. |
 | `UJ-09.E4` | Emergency broadcast while SMTP is down (a Go test; the state is on `BroadcastStatus`). | Portal and push at once; email retries; *E-Mail verzögert* per household; acknowledgements still count. |
@@ -111,8 +143,13 @@
 | `UJ-09.E10` | `UP-04` records a proxy absence for Lina (Kindergarten, not his class) via raw RPC. | `PERMISSION_DENIED`; proxy absences are recorded by the office. |
 | `UJ-09.E30` | Asked by the alert of S1, `UP-01` answers *Ich weiss nicht, wo Leo ist* at `08:14` (screens: `MissingCase`, `Dashboard`). | The case escalates at once, without waiting for `08:25`: `UP-12` reads *Bitte sofort anrufen* with the emergency contacts; `UP-01` sees that the school is searching, with the numbers of the school and the police. |
 | `UJ-09.E41` | Afternoon roll call, the secretary's office is closed: Leo's case escalates at `13:55`, and nobody in the office takes it (screens: `RollCall`, `MissingCase`). | At `14:00` `UP-04`, who submitted the roll call, reads *Im Büro übernimmt niemand* with the emergency contacts and the duty number, opens the case and calls; his calls are stored like the office's. When `UP-09` signs in she takes the case over from him, with every entry so far. |
-| `UJ-09.E42` | The alert to info-only guardians is on. Tobias Suter is missing; his father Rolf (info-only for this step) answers *Tobias ist bei mir*. On another day Lina Graf is missing (screens: `MissingCase`). | The case stays open: the office reads the answer as a hint and whom to ask (Anita Suter, `custody`), and the escalation runs as set. For Lina only Anna is alerted; Daniel, whom the pickup restriction names, gets nothing and reads nothing. *(Go)* When no guardian may be alerted, the case escalates at once. |
-| `UJ-09.E43` | During the drill of S6 smoke is seen: `UP-04` taps *Es ist ein Ernstfall*, and `UP-11` taps *Ernstfall starten* at the same moment; Simon Hunziker opens *Evakuation* without a network (screens: `Evacuation`). | One evacuation: the marks stay, every list is headed *Ernstfall* live, `UP-11`'s start joins it, and the log holds both starts. Simon reads *Kein Netz: Klassenliste auf Papier nehmen*; a colleague counts his group with *Selbst zählen*. |
+| `UJ-09.E42` | The alert to info-only guardians is on. Tobias Suter is missing; his father Rolf (info-only for this step) answers *Tobias ist bei mir* (screens: `MissingCase`). | The case stays open: the office reads the answer as a hint and whom to ask (Anita Suter, `custody`), and the escalation runs as set. |
+| `UJ-09.E43` | During the drill of S6 smoke is seen: `UP-04` taps *Es ist ein Ernstfall*, and `UP-11` taps *Ernstfall starten* at the same moment (screens: `Evacuation`). | One evacuation: the marks stay, every list is headed *Ernstfall* live, `UP-11`'s start joins it, and the log holds both starts. |
 | `UJ-09.E44` | Claudia Schmid records Leo's dose at `15:45`; a colleague with the page still open records it at `15:46` (screens: `Medication`). | The second record is refused (`ALREADY_EXISTS`): *Schon erfasst: 15:45, Claudia Schmid*, please do not give it again. One entry in the log. |
 | `UJ-09.E45` | `UP-04` marks Alina Tanner *Fehlt* and submits without a network (screens: `RollCall`). | The page says in red that the alert has not gone out and shows the duty number to call. Back online the mark is sent once, and the guardian window starts then. |
 | `UJ-09.E46` | On the way back of the excursion of S9 Lea Pfister is not there; `UP-04` taps *Ein Kind fehlt* (*Ausflug beenden* with an uncounted child asks the same) (screens: `Excursion`, `MissingCase`, `Dashboard`). | He chooses Lea and taps *Schule alarmieren*: a missing-child case for the office and every school admin, without the guardian window; her guardians are told; the page shows 117, the duty number and her mother's number. Without a network it says that the message has not gone out. The excursion stays open and its lists readable after `15:00` until Lea is found; *Von der Familie abgeholt* ends it without a case. |
+| `UJ-09.E47` | Daniel had put his brother Urs on Lina's pickup list before `UP-09` records the restriction of S32 (screens: `PickupRestrictions`). | After saving, the page lists the persons Daniel had entered. Until `UP-09` confirms Urs he counts as not on the list (the card in the *Hort* says so); she removes him. Anna is told by phone, not by the app. |
+| `UJ-09.E48` | After S42 the office is empty; `UP-04`, who ended the evacuation, opens Julia's case (screens: `Evacuation`, `MissingCase`). | He gets her contacts, the duty number and 117, and his calls are stored. A teacher who neither reported nor ended anything: `PERMISSION_DENIED` until nobody has taken the case for 5 minutes *(Go)*. |
+| `UJ-09.E49` | Simon Hunziker smells smoke and opens *Evakuation* without a network (screens: `Evacuation`). | 118 stands above the start and works without the app. The page says *Kein Netz: Klassenliste auf Papier nehmen*; when a colleague has started, she counts his group with *Selbst zählen* from his paper list. |
+| `UJ-09.E50` | In S53 nobody of Leo's family answers (screens: `Medication`). | *Niemand erreicht: nicht geben*; the entry is *Nicht gegeben* with the reason, and `UP-01` gets a notice, without the drug. The page never offers to give it all the same. |
+| `UJ-09.E51` | Lina Graf is missing, the alert to info-only guardians is on (screens: `MissingCase`). | Only Anna is alerted. Daniel, whom the pickup restriction names, gets nothing, reads nothing and is not in the call list. *(Go)* When no guardian may be alerted, the case escalates at once. |
