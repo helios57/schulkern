@@ -30,7 +30,7 @@ const (
 // Units lists her offerings, her open completion sheets and her modules.
 func (Handover) Units(ctx context.Context, db people.Querier, userID string, lastDay time.Time) ([]people.HandoverUnit, error) {
 	rows, err := db.Query(ctx, `
-		SELECT kind, id, name, '{}'::text[] FROM (
+		SELECT kind, id, name, '{}'::text[], true FROM (
 			SELECT CASE WHEN upper(e.active_period) > $2::date THEN 1 ELSE 2 END AS n,
 			       CASE WHEN upper(e.active_period) > $2::date THEN 'offerings' ELSE 'sheets' END AS kind, o.offering_id::text AS id,
 			       CASE WHEN upper(e.active_period) > $2::date THEN '' ELSE m.title END AS name

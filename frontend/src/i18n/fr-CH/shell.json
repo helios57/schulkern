@@ -109,5 +109,6 @@
   "stepUp.action.recoveryOpen": "Ouvrir une récupération",
   "stepUp.action.exit": "Planifier un départ",
   "stepUp.action.exitLift": "Annuler un départ",
+  "stepUp.action.handover": "Terminer la transmission",
   "stepUp.action.factor": "Configurer le deuxième facteur"
 }

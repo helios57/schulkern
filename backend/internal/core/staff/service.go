@@ -3,6 +3,7 @@ package staff
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -10,7 +11,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
@@ -57,9 +57,10 @@ func principal(ctx context.Context) (session.Principal, people.Actor, error) {
 }
 
 // command runs a command once per idempotency key (PROTO-CONTRACTS §4): the answer is stored in the command's own
-// transaction, so a repeated request gets the first answer and a refused one can be sent again with the same key. The
+// transaction, so a repeated request does nothing twice and a refused one can be sent again with the same key. What it stores holds no
+// answer, which names people and their reasons: a repeated request reads the answer again (again, nil for an empty one). The
 // notices of the batch are mailed after the commit.
-func (s *Service) command(ctx context.Context, p session.Principal, key, method string, out proto.Message, do func(pgx.Tx, time.Time, *notify.Batch) error) error {
+func (s *Service) command(ctx context.Context, p session.Principal, key, method string, do func(pgx.Tx, time.Time, *notify.Batch) error, again func(pgx.Tx) error) error {
 	if !isUUID(key) {
 		return status.Error(codes.InvalidArgument, "idempotency_key")
 	}
@@ -68,15 +69,17 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('command:' || $1))`, key); err != nil {
 			return err
 		}
-		var stored []byte
 		var owner, storedMethod string
-		err := tx.QueryRow(ctx, `SELECT response, user_id::text, method FROM processed_commands WHERE idempotency_key = $1::uuid`, key).
-			Scan(&stored, &owner, &storedMethod)
+		err := tx.QueryRow(ctx, `SELECT user_id::text, method FROM processed_commands WHERE idempotency_key = $1::uuid`, key).
+			Scan(&owner, &storedMethod)
 		if err == nil {
 			if owner != p.UserID || storedMethod != method {
 				return status.Error(codes.InvalidArgument, "idempotency_key")
 			}
-			return proto.Unmarshal(stored, out)
+			if again == nil {
+				return nil
+			}
+			return again(tx)
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return err
@@ -88,13 +91,9 @@ func (s *Service) command(ctx context.Context, p session.Principal, key, method 
 		if err := batch.Close(ctx, tx); err != nil {
 			return err
 		}
-		response, err := proto.Marshal(out)
-		if err != nil {
-			return err
-		}
 		_, err = tx.Exec(ctx, `
 			INSERT INTO processed_commands (idempotency_key, user_id, method, response, created_at)
-			VALUES ($1::uuid, $2::uuid, $3, $4, $5)`, key, p.UserID, method, response, now)
+			VALUES ($1::uuid, $2::uuid, $3, '\x', $4)`, key, p.UserID, method, now)
 		return err
 	})
 	if err != nil {
@@ -190,15 +189,22 @@ func (s *Service) GetStaffStanding(ctx context.Context, req *corev1.GetStaffStan
 	if err != nil {
 		return nil, s.fail(err, "GetStaffStanding")
 	}
-	out.Exit = exitProto(x)
-	if x != nil && x.State == Ended {
-		items, err := s.people.Open(ctx, s.pool, x.UserID, x.LastDay)
-		if err != nil {
-			return nil, s.fail(err, "GetStaffStanding")
-		}
-		out.Exit.Open = itemsProto(items)
+	if out.Exit, err = s.exitAnswer(ctx, s.pool, x); err != nil {
+		return nil, s.fail(err, "GetStaffStanding")
 	}
 	return out, nil
+}
+
+// recoveryAnswer reads a recovery again for a repeated command.
+func recoveryAnswer(ctx context.Context, tx pgx.Tx, readerID, where, id string) (*corev1.StaffRecovery, error) {
+	r, err := scanRecovery(tx.QueryRow(ctx, recoveryQuery+where, id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("staff: reading a recovery: %w", err)
+	}
+	return recoveryProto(r, readerID), nil
 }
 
 // OpenStaffRecovery opens a recovery. See the contract in staff.proto.
@@ -208,7 +214,7 @@ func (s *Service) OpenStaffRecovery(ctx context.Context, req *corev1.OpenStaffRe
 		return nil, err
 	}
 	out := &corev1.OpenStaffRecoveryResponse{}
-	return out, s.command(ctx, p, req.GetIdempotencyKey(), "OpenStaffRecovery", out, func(tx pgx.Tx, now time.Time, batch *notify.Batch) error {
+	return out, s.command(ctx, p, req.GetIdempotencyKey(), "OpenStaffRecovery", func(tx pgx.Tx, now time.Time, batch *notify.Batch) error {
 		if err := checkDemo(ctx, tx, s.domain, p.SessionID, req.GetUserId()); err != nil {
 			return err
 		}
@@ -218,6 +224,9 @@ func (s *Service) OpenStaffRecovery(ctx context.Context, req *corev1.OpenStaffRe
 		}
 		out.Recovery = recoveryProto(r, p.UserID)
 		return people.Announce(ctx, tx, now, r.UserID)
+	}, func(tx pgx.Tx) (err error) {
+		out.Recovery, err = recoveryAnswer(ctx, tx, p.UserID, `WHERE r.user_id = $1::uuid ORDER BY r.opened_at DESC, r.recovery_id DESC LIMIT 1`, req.GetUserId())
+		return err
 	})
 }
 
@@ -229,7 +238,7 @@ func (s *Service) ApproveStaffRecovery(ctx context.Context, req *corev1.ApproveS
 	}
 	var ended []string
 	out := &corev1.ApproveStaffRecoveryResponse{}
-	if err := s.command(ctx, p, req.GetIdempotencyKey(), "ApproveStaffRecovery", out, func(tx pgx.Tx, now time.Time, batch *notify.Batch) error {
+	if err := s.command(ctx, p, req.GetIdempotencyKey(), "ApproveStaffRecovery", func(tx pgx.Tx, now time.Time, batch *notify.Batch) error {
 		r, sessions, err := ApproveRecovery(ctx, tx, now, actor, p.SessionID, req.GetRecoveryId(), batch)
 		if err != nil {
 			return err
@@ -240,6 +249,9 @@ func (s *Service) ApproveStaffRecovery(ctx context.Context, req *corev1.ApproveS
 		ended = sessions
 		out.Recovery = recoveryProto(r, p.UserID)
 		return people.Announce(ctx, tx, now, r.UserID)
+	}, func(tx pgx.Tx) (err error) {
+		out.Recovery, err = recoveryAnswer(ctx, tx, p.UserID, `WHERE r.recovery_id = $1::uuid`, req.GetRecoveryId())
+		return err
 	}); err != nil {
 		return nil, err
 	}
@@ -254,13 +266,16 @@ func (s *Service) DeclineStaffRecovery(ctx context.Context, req *corev1.DeclineS
 		return nil, err
 	}
 	out := &corev1.DeclineStaffRecoveryResponse{}
-	return out, s.command(ctx, p, req.GetIdempotencyKey(), "DeclineStaffRecovery", out, func(tx pgx.Tx, now time.Time, batch *notify.Batch) error {
+	return out, s.command(ctx, p, req.GetIdempotencyKey(), "DeclineStaffRecovery", func(tx pgx.Tx, now time.Time, batch *notify.Batch) error {
 		r, err := DeclineRecovery(ctx, tx, now, actor, req.GetRecoveryId(), req.GetReason(), batch)
 		if err != nil {
 			return err
 		}
 		out.Recovery = recoveryProto(r, p.UserID)
 		return people.Announce(ctx, tx, now, r.UserID)
+	}, func(tx pgx.Tx) (err error) {
+		out.Recovery, err = recoveryAnswer(ctx, tx, p.UserID, `WHERE r.recovery_id = $1::uuid`, req.GetRecoveryId())
+		return err
 	})
 }
 
@@ -284,11 +299,11 @@ func (s *Service) WithdrawStaffRecovery(ctx context.Context, req *corev1.Withdra
 		return nil, err
 	}
 	out := &corev1.WithdrawStaffRecoveryResponse{}
-	return out, s.command(ctx, p, req.GetIdempotencyKey(), "WithdrawStaffRecovery", out, func(tx pgx.Tx, now time.Time, batch *notify.Batch) error {
+	return out, s.command(ctx, p, req.GetIdempotencyKey(), "WithdrawStaffRecovery", func(tx pgx.Tx, now time.Time, batch *notify.Batch) error {
 		r, err := WithdrawRecovery(ctx, tx, now, actor, req.GetRecoveryId(), batch)
 		if err != nil {
 			return err
 		}
 		return people.Announce(ctx, tx, now, r.UserID)
-	})
+	}, nil)
 }

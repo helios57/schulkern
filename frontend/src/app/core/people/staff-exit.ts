@@ -24,7 +24,7 @@ import { Icon } from '../../ui/icon';
 import { StepUpCancelled } from '../auth/step-up';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { ROLE_KEYS } from '../shell/shell';
-import { itemText } from './exit-items';
+import { itemText, itemsText } from './exit-items';
 import { numericDate, parseDate } from './labels';
 import { PeopleApi } from './people.api';
 import { StaffApi } from './staff.api';
@@ -68,6 +68,8 @@ export class StaffExitPanel {
   readonly admin = input(false);
   /** Whether the staff member is a teacher: then the successor needs the role too, or a reason. */
   readonly teacher = input(false);
+  /** Whether her account is active: only then she reads the notice of the plan now. */
+  readonly active = input(true);
 
   protected readonly states = StaffExitState;
   protected readonly dayText = numericDate;
@@ -103,12 +105,28 @@ export class StaffExitPanel {
     const row = this.chosen()?.roles.includes(Role.ROLE_TEACHER) && other ? other : this.chosen();
     return row ? `${row.firstName} ${row.lastName}` : '';
   });
-  protected readonly open = computed(() =>
-    (this.api.exit()?.open ?? [])
-      .map((item) => itemText(this.i18n, item))
-      .filter((text) => text !== '')
-      .join(' · '),
+  protected readonly open = computed(() => itemsText(this.i18n, this.api.exit()?.open ?? []));
+  /** Who took over what, one line for each. */
+  protected readonly handed = computed(() =>
+    (this.api.exit()?.handed ?? []).map((h) => ({ name: h.name, items: itemsText(this.i18n, h.items) })),
   );
+  /** Who takes over what is open has no teacher role: then she needs a reason. */
+  protected readonly takerWithoutRole = computed(
+    () => !!this.chosen() && (this.reasonAsked() || !this.chosen()!.roles.includes(Role.ROLE_TEACHER)),
+  );
+  /** Whether each of the two reads the notice now: an account that is not active yet reads it after the first sign-in. */
+  protected readonly effect = computed((): { key: I18nKey; params: Record<string, string> } => {
+    const row = this.chosen();
+    if (!row) return { key: 'people.exit.effect.nobody', params: { name: this.name() } };
+    const successor = `${row.firstName} ${row.lastName}`;
+    const reads = row.status === PersonStatus.PERSON_STATUS_ACTIVE;
+    if (reads && this.active()) return { key: 'people.exit.effect', params: { name: this.name(), successor } };
+    if (!reads && !this.active()) return { key: 'people.exit.effect.later', params: { name: this.name(), successor } };
+    return {
+      key: 'people.exit.effect.one',
+      params: reads ? { reads: successor, waits: this.name() } : { reads: this.name(), waits: successor },
+    };
+  });
   protected readonly items = computed(() =>
     (this.preview()?.items ?? []).map((item) => itemText(this.i18n, item)).filter((text) => text !== ''),
   );
@@ -253,9 +271,24 @@ export class StaffExitPanel {
       this.missing.set('successor');
       return Promise.resolve();
     }
+    if (this.takerWithoutRole() && this.reason().trim() === '') {
+      this.missing.set('reason');
+      return Promise.resolve();
+    }
     return this.act(async () => {
-      await this.api.completeHandover(this.userId(), this.successor(), exit.version);
+      const warnings = await this.api.completeHandover({
+        userId: this.userId(),
+        successorUserId: this.successor(),
+        overrideReason: this.takerWithoutRole() ? this.reason().trim() : '',
+        version: exit.version,
+      });
+      if (warnings.length > 0) {
+        this.reasonAsked.set(true);
+        this.missing.set('reason');
+        return;
+      }
       this.successor.set('');
+      this.reason.set('');
     });
   }
 

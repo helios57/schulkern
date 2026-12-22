@@ -3,6 +3,7 @@ import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { LocalDate } from '../../../gen/schulkern/common/v1/types';
 import {
+  CompleteStaffHandoverRequest,
   PlanStaffExitRequest,
   PlanStaffExitResponse,
   PreviewStaffExitResponse,
@@ -113,13 +114,18 @@ export class StaffApi {
     return answer;
   }
 
-  /** Übergeben: what is still open goes to the one named; what she cannot take stays open. */
-  async completeHandover(userId: string, successorUserId: string, version: bigint): Promise<void> {
-    const request = { idempotencyKey: crypto.randomUUID(), userId, successorUserId, version };
-    const answer = await firstValueFrom(
-      this.transport.request(this.service, this.service.methods.completeStaffHandover, request),
+  /**
+   * Übergeben, with the step-up: what is still open goes to the one named; what she cannot take stays open. An answer with warnings
+   * has handed over nothing.
+   */
+  async completeHandover(handover: Omit<CompleteStaffHandoverRequest, 'idempotencyKey'>): Promise<string[]> {
+    const request = { ...handover, idempotencyKey: crypto.randomUUID() };
+    const answer = await this.stepUp.run(
+      () => firstValueFrom(this.transport.request(this.service, this.service.methods.completeStaffHandover, request)),
+      'shell.stepUp.action.handover',
     );
-    this.exit.set(answer.exit ?? null);
+    if (answer.warnings.length === 0) this.exit.set(answer.exit ?? null);
+    return answer.warnings;
   }
 
   /** Austritt aufheben, with the step-up. */

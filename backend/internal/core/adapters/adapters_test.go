@@ -1304,6 +1304,34 @@ func TestRoster_somebodyWhoLeft(t *testing.T) {
 	}
 }
 
+// UJ-17.E51 (Go): a class that students.csv brings back comes without a class teacher who has left since, and the report says so.
+func TestRoster_restoredClassWithoutATeacherWhoLeft(t *testing.T) {
+	s := newSite(t)
+	ctx, bg := s.as("UP-09"), context.Background()
+	students, staff := seed.RosterFiles()
+	s.saveClass(people.ClassSave{Name: "Werkgruppe"})
+	for _, sql := range []string{
+		`UPDATE classes SET archived_at = '2027-01-10T08:00:00Z', class_teacher_user_id = (SELECT user_id FROM users WHERE email = 'ruth.ammann@example.ch') WHERE name = 'Werkgruppe'`,
+		`UPDATE users SET roles = 0, status = 'LOCKED' WHERE email = 'ruth.ammann@example.ch'`,
+	} {
+		if _, err := s.pool.Exec(bg, sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	moved := []byte(strings.Replace(string(students), "S-1036;Tim;Aebi;2013-09-22;9;OS 7/8;", "S-1036;Tim;Aebi;2013-09-22;9;Werkgruppe;", 1))
+	dry := s.dryRun(ctx, moved, staff)
+	if change(dry, "Ruth Ammann", "class_teacher_unavailable") == nil || change(dry, "Werkgruppe", "class_restored") == nil {
+		t.Fatalf("the report: %v", dry.GetChanges())
+	}
+	if s.num(`SELECT count(*) FROM classes WHERE name = 'Werkgruppe' AND class_teacher_user_id IS NULL`) != 0 {
+		t.Fatal("a dry run changed the class")
+	}
+	sameNumbers(t, dry, s.apply(ctx, dry.GetId()))
+	if s.num(`SELECT count(*) FROM classes WHERE name = 'Werkgruppe' AND archived_at IS NULL AND class_teacher_user_id IS NULL`) != 1 {
+		t.Fatal("the class came back with somebody who left")
+	}
+}
+
 // sameNumbers: the dry run and its commit report the same counts and the same changes.
 func sameNumbers(t *testing.T, dry, done *corev1.SyncRun) {
 	t.Helper()

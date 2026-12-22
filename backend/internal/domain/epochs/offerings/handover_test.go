@@ -79,8 +79,17 @@ func TestHandover_offeringsAndModules(t *testing.T) {
 	if items := holds(last); len(items) != 3 || items[1].Kind != "sheets" || items[1].Count != 1 || items[1].Names[0] != "Töpfern" {
 		t.Fatalf("with an open sheet she holds %+v", items)
 	}
-	if items := holds(last.AddDate(1, 0, 0)); slices.ContainsFunc(items, func(i people.HandoverItem) bool { return i.Kind == "sheets" }) && s.count(`SELECT count(*) FROM academic_years`) > 1 {
-		t.Fatalf("a year later she holds %+v", items)
+	// In the next school year the sheet is one of an earlier year and stays; the last day before it, it still goes over.
+	s.exec(`INSERT INTO academic_years (name, period) SELECT 'danach', daterange(upper(period), upper(period) + 300) FROM academic_years WHERE period @> '2026-10-06'::date`)
+	begins, err := time.Parse(time.DateOnly, s.id(`SELECT lower(period)::text FROM academic_years WHERE name = 'danach'`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sheets := func(day time.Time) bool {
+		return slices.ContainsFunc(holds(day), func(i people.HandoverItem) bool { return i.Kind == "sheets" })
+	}
+	if !sheets(begins.AddDate(0, 0, -1)) || sheets(begins) {
+		t.Fatalf("the open sheet on the last day of its year: %v, on the first of the next: %v", sheets(begins.AddDate(0, 0, -1)), sheets(begins))
 	}
 	s.exec(`UPDATE enrolments SET trial = true WHERE offering_id = $1::uuid`, past)
 	if items := holds(last); len(items) != 2 {

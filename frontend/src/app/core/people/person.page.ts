@@ -167,12 +167,16 @@ export class PersonPage {
       this.admin() &&
       this.staff() &&
       !this.own() &&
-      (this.person()?.roles.length ?? 0) > 0 &&
-      this.staffApi.exit() === null &&
+      !this.left() &&
+      (this.staffApi.exit() === null || !this.staffApi.exitPlanned()) &&
       this.staffApi.form() === null,
   );
-  /** Whether her account can be unlocked: whoever left without another role gets one first. */
-  protected readonly left = computed(() => this.staff() && (this.person()?.roles.length ?? 0) === 0);
+  /** She was of the staff and has no staff role now, also when she is a guardian here: she can be hired again. */
+  protected readonly left = computed(
+    () =>
+      this.staff() && !(this.person()?.roles ?? []).some((r) => r !== Role.ROLE_GUARDIAN && r !== Role.ROLE_STUDENT_OS),
+  );
+  protected readonly active = computed(() => this.person()?.account?.status === PersonStatus.PERSON_STATUS_ACTIVE);
 
   /** A teacher's page leads to her coachees (Coachees ansehen, slice 1A.8). */
   protected readonly teacher = computed(() => this.staff() && (this.person()?.roles ?? []).includes(Role.ROLE_TEACHER));

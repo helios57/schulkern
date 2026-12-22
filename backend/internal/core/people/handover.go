@@ -37,6 +37,8 @@ type HandoverUnit struct {
 	Name string
 	// Students are the coachees that go over with it.
 	Students []string
+	// Teaching: only somebody with the role as a teacher takes it, or somebody it was given to with a reason.
+	Teaching bool
 }
 
 // HandoverItem is one kind of what goes over, with how many there are and, for some kinds, their names.
@@ -77,8 +79,12 @@ func HandoverItems(units []HandoverUnit) []HandoverItem {
 	return out
 }
 
-// Taker is somebody things go to; no ID is nobody.
-type Taker struct{ ID, Name string }
+// Taker is somebody things go to; no ID is nobody. Teaches is whether she takes what a teacher does: she has the role, or a reason was
+// given why it is right without.
+type Taker struct {
+	ID, Name string
+	Teaches  bool
+}
 
 // Handover is what one taker gets of a leaver.
 type Handover struct {
@@ -116,7 +122,7 @@ const ledClasses = `classes c JOIN academic_years y USING (academic_year_id)
 // Units lists what goes over after the person's last day, of core and of every enabled feature.
 func (h *Hooks) Units(ctx context.Context, db Querier, userID string, lastDay time.Time) ([]HandoverUnit, error) {
 	rows, err := db.Query(ctx, `
-		SELECT kind, id, name, students FROM (
+		SELECT kind, id, name, students, kind <> 'own_deputies' FROM (
 			SELECT 1 AS n, 'classes' AS kind, c.class_id::text AS id, c.name, ARRAY(SELECT e.student_id::text FROM student_enrollments e
 			       WHERE e.class_id = c.class_id AND e.coach_user_id IS NULL AND `+goesOn+` ORDER BY 1) AS students
 			FROM `+ledClasses+`
@@ -164,6 +170,12 @@ func (s *Service) Open(ctx context.Context, db Querier, userID string, lastDay t
 	return HandoverItems(units), err
 }
 
+// OpenForTeacher is whether something of it takes the role as a teacher.
+func (s *Service) OpenForTeacher(ctx context.Context, db Querier, userID string, lastDay time.Time) (bool, error) {
+	units, err := s.hooks.Units(ctx, db, userID, lastDay)
+	return slices.ContainsFunc(units, func(u HandoverUnit) bool { return u.Teaching }), err
+}
+
 // HandoverPlan is a handover with who takes over, and who takes what she cannot (no ID for nobody).
 type HandoverPlan struct {
 	From, FromName      string
@@ -195,7 +207,7 @@ func (s *Service) HandOver(ctx context.Context, tx pgx.Tx, now time.Time, p Hand
 		h := Handover{From: p.From, FromName: p.FromName, LastDay: p.LastDay, Actor: p.Actor}
 		done := false
 		for i, to := range []Taker{p.Successor, p.Fallback} {
-			if to.ID == "" || u.Kind == ownDeputies {
+			if to.ID == "" || u.Kind == ownDeputies || (u.Teaching && !to.Teaches) {
 				continue
 			}
 			h.To = to
@@ -285,6 +297,22 @@ func (s *Service) handUnit(ctx context.Context, tx pgx.Tx, now time.Time, h Hand
 		}
 	}
 	return nil, nil // it went with another unit
+}
+
+// DeputyAccounts are the others of the periods as a deputy that go on after her last day: a handover holds their accounts with the
+// rest, in one order.
+func DeputyAccounts(ctx context.Context, tx pgx.Tx, userID string, lastDay time.Time) ([]string, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT DISTINCT CASE WHEN coach_user_id = $1::uuid THEN deputy_user_id ELSE coach_user_id END::text FROM coach_deputies
+		WHERE $1::uuid IN (coach_user_id, deputy_user_id) AND upper(period) > $2::date`, userID, lastDay.Format(time.DateOnly))
+	if err != nil {
+		return nil, fmt.Errorf("people: reading the deputies: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("people: reading the deputies: %w", err)
+	}
+	return ids, nil
 }
 
 // LockHandover takes the locks of a handover that come before the accounts (the lock order of SaveClass): the led classes,

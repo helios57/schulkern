@@ -3,6 +3,7 @@ package people_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -95,8 +96,8 @@ func newExit(t *testing.T) *exit {
 	s := newSite(t)
 	x := &exit{site: s, lukas: s.user("Lukas", "Meier"), petra: s.user("Petra", "Lang"), miriam: s.user("Miriam", "Hofer"), karin: s.user("Karin", "Tobler"),
 		last: time.Date(2027, 1, 15, 0, 0, 0, 0, time.UTC)}
-	x.plan = people.HandoverPlan{From: x.lukas, FromName: "Lukas Meier", Successor: people.Taker{ID: x.petra, Name: "Petra Lang"},
-		Fallback: people.Taker{ID: x.karin, Name: "Karin Tobler"}, LastDay: x.last, Actor: people.Actor{UserID: x.karin, Roles: authz.RoleSchoolAdmin}}
+	x.plan = people.HandoverPlan{From: x.lukas, FromName: "Lukas Meier", Successor: people.Taker{ID: x.petra, Name: "Petra Lang", Teaches: true},
+		Fallback: people.Taker{ID: x.karin, Name: "Karin Tobler", Teaches: true}, LastDay: x.last, Actor: people.Actor{UserID: x.karin, Roles: authz.RoleSchoolAdmin}}
 	return x
 }
 
@@ -494,6 +495,14 @@ func TestAssignments_waitForAnExit(t *testing.T) {
 				notify.NewBatch("", x.clock.Now()))
 			return err
 		}},
+		"a new student": {"coach_user_id", func(x *exit, _ pgx.Tx) error {
+			_, err := x.svc.CreateStudent(x.as("UP-09"), &corev1.CreateStudentRequest{IdempotencyKey: key(1), FirstName: "Mia", LastName: "Neu", Locale: string(i18n.DeCH), Grade: 1,
+				ClassId: x.id(`SELECT class_id::text FROM classes WHERE name = 'Basisstufe'`), CoachUserId: x.petra})
+			if code(err) == codes.InvalidArgument {
+				return fmt.Errorf("%w: %s", people.ErrInvalid, status.Convert(err).Message())
+			}
+			return err
+		}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			x := newExit(t)
@@ -520,13 +529,64 @@ func TestAssignments_waitForAnExit(t *testing.T) {
 	}
 }
 
-// A new student cannot get a coach who left either.
-func TestCreateStudent_aCoachWhoLeft(t *testing.T) {
+// The other way round: whoever is given a coachee first is waited for, so the exit finds the coachee and hands her over.
+func TestExit_waitsForAnAssignment(t *testing.T) {
+	bg := context.Background()
 	x := newExit(t)
-	x.leave(x.petra, "DONE")
-	_, err := x.svc.CreateStudent(x.as("UP-09"), &corev1.CreateStudentRequest{IdempotencyKey: key(1), FirstName: "Mia", LastName: "Neu", Locale: string(i18n.DeCH), Grade: 1,
-		ClassId: x.id(`SELECT class_id::text FROM classes WHERE name = 'Basisstufe'`), CoachUserId: x.petra})
-	if code(err) != codes.InvalidArgument || status.Convert(err).Message() != "coach_user_id" {
-		t.Fatalf("%v", err)
+	lara := x.student("Lara", "Wenger")
+	x.exec(`UPDATE student_enrollments SET coach_user_id = $2::uuid WHERE student_id = $1::uuid`, lara, x.miriam)
+	first, err := x.pool.Begin(bg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = first.Rollback(bg) }()
+	day := time.Date(2027, 1, 11, 0, 0, 0, 0, time.UTC)
+	if _, err := people.MoveCoachees(bg, first, x.clock.Now(), day, x.plan.Actor, []string{lara}, x.lukas, "", notify.NewBatch("", x.clock.Now())); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		done <- pgx.BeginFunc(bg, x.pool, func(tx pgx.Tx) error {
+			_, err := people.EndStaffAccess(bg, tx, x.clock.Now(), x.karin, x.lukas)
+			return err
+		})
+	}()
+	testfx.Eventually(t, "the exit waits for the assignment", func() bool {
+		return x.count(`SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`) == 1
+	})
+	if err := first.Commit(bg); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	x.mustRun()
+	if got := x.id(`SELECT coalesce(e.coach_user_id, c.class_teacher_user_id)::text FROM student_enrollments e JOIN classes c USING (class_id) WHERE e.student_id = $1::uuid`, lara); got != x.petra {
+		t.Errorf("Lara's coach: %s", got)
+	}
+}
+
+// A class comes back from the archive without a class teacher who has left meanwhile, and with one who has not.
+func TestRestoreClass_checksItsTeacher(t *testing.T) {
+	x := newExit(t)
+	ctx := x.as("UP-09")
+	for i, gone := range []bool{false, true} {
+		name := []string{"Werkgruppe", "Chor"}[i]
+		class := x.mustSaveClass(ctx, 10*i+1, &corev1.SaveClassRequest{Name: name, ClassTeacherId: x.petra})
+		if _, err := x.svc.ArchiveClass(ctx, &corev1.ArchiveClassRequest{IdempotencyKey: key(10*i + 2), ClassId: class.GetId()}); err != nil {
+			t.Fatal(err)
+		}
+		if gone {
+			x.leave(x.petra, "DONE")
+		}
+		if _, err := x.svc.RestoreClass(ctx, &corev1.RestoreClassRequest{IdempotencyKey: key(10*i + 3), ClassId: class.GetId()}); err != nil {
+			t.Fatal(err)
+		}
+		if got := x.count(`SELECT count(*) FROM classes WHERE class_id = $1::uuid AND archived_at IS NULL AND class_teacher_user_id IS NULL`, class.GetId()); (got == 1) != gone {
+			t.Errorf("%s: without a class teacher %v, want %v", name, got == 1, gone)
+		}
+		if got := x.count(`SELECT count(*) FROM admin_audit_log WHERE field = 'class_teacher' AND before_value LIKE $1`, "%"+name+"%"); (got == 1) != gone {
+			t.Errorf("%s: %d rows in the trail", name, got)
+		}
 	}
 }

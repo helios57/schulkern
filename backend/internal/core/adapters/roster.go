@@ -677,6 +677,20 @@ func (r *rosterRun) classID(name string) (string, error) {
 		if c.archived {
 			c.archived, c.restored = false, true
 			r.change(c.name, "", "class_restored", "", c.name, corev1.RosterResult_ROSTER_RESULT_NOTE, "")
+			// Her class teacher of then may have left since: the class comes back without one, and the report says so.
+			gone, err := people.GoneTeacher(r.ctx, r.tx, c.id)
+			if err != nil {
+				return "", err
+			}
+			if gone {
+				r.change(c.teacherName, "", "class_teacher_unavailable", "", c.name, corev1.RosterResult_ROSTER_RESULT_NOTE, "")
+				c.teacherID, c.teacherName = "", ""
+				if r.write {
+					if _, err := people.DropGoneTeacher(r.ctx, r.tx, r.now, people.Actor{UserID: r.actor.UserID, Roles: r.actor.Roles}, c.id); err != nil {
+						return "", err
+					}
+				}
+			}
 			if r.write {
 				if _, err := r.tx.Exec(r.ctx, `UPDATE classes SET archived_at = NULL WHERE class_id = $1::uuid`, c.id); err != nil {
 					return "", fmt.Errorf("adapters: restoring a class: %w", err)

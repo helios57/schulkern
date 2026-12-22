@@ -1,0 +1,200 @@
+package app
+
+import (
+	"context"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+	"uuid"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/grpc/codes"
+	grpcstatus "google.golang.org/grpc/status"
+
+	"github.com/helios57/schulkern/backend/internal/clock/clocktest"
+	"github.com/helios57/schulkern/backend/internal/core/account"
+	"github.com/helios57/schulkern/backend/internal/core/adapters"
+	"github.com/helios57/schulkern/backend/internal/core/auth"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/people"
+	"github.com/helios57/schulkern/backend/internal/core/session"
+	"github.com/helios57/schulkern/backend/internal/core/staff"
+	"github.com/helios57/schulkern/backend/internal/crypto"
+	"github.com/helios57/schulkern/backend/internal/domain/epochs/importer"
+	accountv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1"
+	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
+	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	epochsv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
+	"github.com/helios57/schulkern/backend/internal/testfx"
+)
+
+// Every RPC that the documentation marks as a sensitive action (authz.StepUpRPCs; REQ-TECH-SEC-010) really refuses a session whose second
+// factor is older than ten minutes, and a call with an API key; with a fresh factor the same request is not held back by it. A
+// marked RPC without a request here fails: whoever marks one adds it.
+func TestStepUp_everyMarkedRPCRefuses(t *testing.T) {
+	const ruth = "ruth.ammann@example.ch"
+	calls := map[string]func(ctx context.Context, w *stepUpWorld) error{
+		"/schulkern.core.v1.MasterDataService/CreateStaff": func(ctx context.Context, w *stepUpWorld) error {
+			_, err := w.people.CreateStaff(ctx, &corev1.CreateStaffRequest{IdempotencyKey: newKey(), FirstName: "Nadia", LastName: "Neu", Email: "nadia.neu@example.ch",
+				Locale: "de-CH", Roles: []corev1.Role{corev1.Role_ROLE_TEACHER}})
+			return err
+		},
+		"/schulkern.core.v1.MasterDataService/SetRoles": func(ctx context.Context, w *stepUpWorld) error {
+			_, err := w.people.SetRoles(ctx, &corev1.SetRolesRequest{IdempotencyKey: newKey(), Id: w.user(ruth), Roles: []corev1.Role{corev1.Role_ROLE_SECRETARY}})
+			return err
+		},
+		"/schulkern.core.v1.StaffService/OpenStaffRecovery": func(ctx context.Context, w *stepUpWorld) error {
+			_, err := w.staff.OpenStaffRecovery(ctx, &corev1.OpenStaffRecoveryRequest{IdempotencyKey: newKey(), UserId: w.user(ruth), CheckedInPerson: true, Reason: "geprüft"})
+			return err
+		},
+		"/schulkern.core.v1.StaffService/ApproveStaffRecovery": func(ctx context.Context, w *stepUpWorld) error {
+			id := w.text(`INSERT INTO recovery_requests (user_id, opened_by, opened_at, reason) SELECT $1::uuid, user_id, $2, 'geprüft' FROM users
+				WHERE email = 'andrea.brunner@example.ch' RETURNING recovery_id::text`, w.user(ruth), w.clock.Now())
+			_, err := w.staff.ApproveStaffRecovery(ctx, &corev1.ApproveStaffRecoveryRequest{IdempotencyKey: newKey(), RecoveryId: id})
+			return err
+		},
+		"/schulkern.core.v1.StaffService/PlanStaffExit": func(ctx context.Context, w *stepUpWorld) error {
+			_, err := w.staff.PlanStaffExit(ctx, &corev1.PlanStaffExitRequest{IdempotencyKey: newKey(), UserId: w.user(ruth), SuccessorUserId: w.user("lukas.meier@example.ch"),
+				LastDay: &commonv1.LocalDate{Year: 2027, Month: 1, Day: 29}})
+			return err
+		},
+		"/schulkern.core.v1.StaffService/LiftStaffExit": func(ctx context.Context, w *stepUpWorld) error {
+			w.exit(ruth, "PLANNED")
+			_, err := w.staff.LiftStaffExit(ctx, &corev1.LiftStaffExitRequest{IdempotencyKey: newKey(), UserId: w.user(ruth), Version: 1})
+			return err
+		},
+		"/schulkern.core.v1.StaffService/CompleteStaffHandover": func(ctx context.Context, w *stepUpWorld) error {
+			w.exit(ruth, "ENDED")
+			_, err := w.staff.CompleteStaffHandover(ctx, &corev1.CompleteStaffHandoverRequest{IdempotencyKey: newKey(), UserId: w.user(ruth),
+				SuccessorUserId: w.user("lukas.meier@example.ch"), Version: 1})
+			return err
+		},
+		"/schulkern.core.v1.AdapterService/ApplyRoster": func(ctx context.Context, w *stepUpWorld) error {
+			_, err := w.adapters.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: newKey()})
+			return err
+		},
+		"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport": func(ctx context.Context, w *stepUpWorld) error {
+			_, err := w.importer.ApplyCatalogImport(ctx, &epochsv1.ApplyCatalogImportRequest{RunId: newKey()})
+			return err
+		},
+		"/schulkern.account.v1.AccountService/EndAllSessions": func(ctx context.Context, w *stepUpWorld) error {
+			_, err := w.account.EndAllSessions(ctx, &accountv1.EndAllSessionsRequest{IdempotencyKey: newKey()})
+			return err
+		},
+		"/schulkern.account.v1.AccountService/RemovePasskey": func(ctx context.Context, w *stepUpWorld) error {
+			id := w.text(`INSERT INTO auth_passkeys (user_id, credential_id, public_key, sign_count, backup_eligible, backup_state, label, created_at)
+				SELECT user_id, sha256(gen_random_uuid()::text::bytea), '\x00', 0, false, false, 'Laptop', $1
+				FROM users WHERE email = 'karin.tobler@example.ch' RETURNING passkey_id::text`, w.clock.Now())
+			_, err := w.account.RemovePasskey(ctx, &accountv1.RemovePasskeyRequest{IdempotencyKey: newKey(), PasskeyId: id})
+			return err
+		},
+		"/schulkern.account.v1.AccountService/CreateApiKey": func(ctx context.Context, w *stepUpWorld) error {
+			_, err := w.account.CreateApiKey(ctx, &accountv1.CreateApiKeyRequest{IdempotencyKey: newKey(), Name: "Werkzeug", Mode: corev1.ApiKeyMode_API_KEY_MODE_READ})
+			return err
+		},
+	}
+	marked := authz.StepUpRPCs()
+	slices.Sort(marked)
+	for _, rpc := range marked {
+		t.Run(rpc[strings.LastIndex(rpc, "/")+1:], func(t *testing.T) {
+			call := calls[rpc]
+			if call == nil {
+				t.Fatalf("%s is marked as a sensitive action (authz/docs.go): add a request to this test", rpc)
+			}
+			w := newStepUpWorld(t)
+			if err := call(w.karin(t, 11*time.Minute), w); grpcstatus.Code(err) != codes.FailedPrecondition || grpcstatus.Convert(err).Message() != auth.StepUpRequired {
+				t.Errorf("a second factor of eleven minutes ago: %v", err)
+			}
+			w = newStepUpWorld(t)
+			if err := call(w.karin(t, time.Minute), w); grpcstatus.Convert(err).Message() == auth.StepUpRequired {
+				t.Errorf("a fresh second factor is refused: %v", err)
+			}
+			if authz.BrowserOnlyRPC(rpc) {
+				return // the API refuses a key before the service is asked
+			}
+			w = newStepUpWorld(t)
+			key := session.WithPrincipal(context.Background(), session.Principal{UserID: w.user("karin.tobler@example.ch"), Roles: authz.RoleSchoolAdmin, APIKeyID: newKey(), APIKeyName: "Werkzeug"})
+			if err := call(key, w); grpcstatus.Convert(err).Message() != auth.StepUpRequired {
+				t.Errorf("an API key: %v", err)
+			}
+		})
+	}
+	for rpc := range calls {
+		if !slices.Contains(marked, rpc) {
+			t.Errorf("%s asks for a second factor here and is not marked in authz/docs.go", rpc)
+		}
+	}
+}
+
+func newKey() string { return uuid.New().String() }
+
+type stepUpWorld struct {
+	t        *testing.T
+	pool     *pgxpool.Pool
+	clock    *clocktest.FakeClock
+	people   *people.Service
+	staff    *staff.Service
+	account  *account.Service
+	adapters *adapters.Service
+	importer *importer.Service
+}
+
+func newStepUpWorld(t *testing.T) *stepUpWorld {
+	t.Helper()
+	w := &stepUpWorld{t: t, pool: testfx.NewPool(t), clock: clocktest.NewFakeClock(testfx.FixtureStart())}
+	keys, err := crypto.ParseKeys(crypto.NewKeySpec())
+	if err != nil {
+		t.Fatal(err)
+	}
+	log := quiet()
+	w.people = people.NewService(w.pool, w.clock, log, "").WithFieldKeys(keys)
+	w.staff = staff.NewService(w.pool, w.clock, log, "", func() {}, func([]string) {}).WithPeople(w.people)
+	sessions := auth.New(auth.Options{Pool: w.pool, Clock: w.clock, Log: log, BaseURL: "https://schule.example.ch", FieldKeys: keys})
+	w.account = account.NewService(w.pool, w.clock, log).WithSessions(sessions)
+	w.adapters = adapters.NewService(w.pool, w.clock, log, "", nil)
+	w.importer = importer.NewService(w.pool, w.clock, log)
+	// Another school admin, so nothing is refused for want of one.
+	w.exec(`UPDATE users SET roles = roles | $1 WHERE email = 'petra.lang@example.ch'`, int32(authz.RoleSchoolAdmin))
+	w.exec(`UPDATE school_settings SET api_access = 'staff'`)
+	return w
+}
+
+func (w *stepUpWorld) exec(sql string, args ...any) {
+	w.t.Helper()
+	if _, err := w.pool.Exec(context.Background(), sql, args...); err != nil {
+		w.t.Fatalf("%s: %v", sql, err)
+	}
+}
+
+func (w *stepUpWorld) text(sql string, args ...any) string {
+	w.t.Helper()
+	var out string
+	if err := w.pool.QueryRow(context.Background(), sql, args...).Scan(&out); err != nil {
+		w.t.Fatalf("%s: %v", sql, err)
+	}
+	return out
+}
+
+func (w *stepUpWorld) user(email string) string {
+	w.t.Helper()
+	return w.text(`SELECT user_id::text FROM users WHERE email = $1`, email)
+}
+
+func (w *stepUpWorld) exit(email, state string) {
+	w.t.Helper()
+	w.exec(`INSERT INTO staff_exits (user_id, last_day, state, planned_at, ended_at, row_version)
+		VALUES ($1::uuid, '2027-01-29', $2::text, $3::timestamptz, CASE WHEN $2::text = 'PLANNED' THEN NULL ELSE $3::timestamptz END, 1)`, w.user(email), state, w.clock.Now())
+}
+
+// karin is a call of the school admin whose second factor is of that long ago.
+func (w *stepUpWorld) karin(t *testing.T, ago time.Duration) context.Context {
+	t.Helper()
+	id, now := w.user("karin.tobler@example.ch"), w.clock.Now()
+	w.exec(`INSERT INTO auth_totp (user_id, secret, created_at, confirmed_at) VALUES ($1::uuid, '\x00', $2, $2) ON CONFLICT DO NOTHING`, id, now.Add(-ago))
+	sid := w.text(`
+		INSERT INTO auth_sessions (user_id, session_hash, session_expires_at, refresh_hash, refresh_expires_at, generation, method, created_at, last_seen_at, second_factor_at)
+		VALUES ($1::uuid, sha256(gen_random_uuid()::text::bytea), $2::timestamptz + interval '15 minutes', sha256(gen_random_uuid()::text::bytea),
+		        $2::timestamptz + interval '7 days', 1, 'MAGIC_LINK', $3, $2, $3) RETURNING session_id::text`, id, now, now.Add(-ago))
+	return session.WithPrincipal(context.Background(), session.Principal{UserID: id, SessionID: sid, Roles: authz.RoleSchoolAdmin})
+}

@@ -10,15 +10,13 @@ export interface FeatureEntry {
   loadChildren: () => Promise<Routes>;
   /** Its path where another entry of the catalog has the same one; the first that matches the view wins. */
   path?: string;
-  /** The view it is for, where another entry with the same path serves another view. */
+  /** The view its pages belong to, when it is one alone, or where another entry with the same path serves another view. */
   view?: CanMatchFn;
 }
 
 /** The lunch lines leave as a CSV (slice 3A.6): the lunch is on, and no feature turns the lines into invoices. */
 export function mealExportOn(features: readonly string[]): boolean {
   return features.includes('meals') && !features.includes('finance');
-  /** The view its pages belong to, when it is one alone. */
-  view?: CanMatchFn;
 }
 
 /**

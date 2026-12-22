@@ -23,13 +23,21 @@ describe('StaffExitPanel', () => {
     overrideReason: '',
     version,
     open: [],
+    handed: [],
+    accessOpen: false,
   });
-  const row = (id: string, firstName: string, lastName: string, role: Role) => ({
+  const row = (
+    id: string,
+    firstName: string,
+    lastName: string,
+    role: Role,
+    status = PersonStatus.PERSON_STATUS_ACTIVE,
+  ) => ({
     id,
     firstName,
     lastName,
     roles: [role],
-    status: PersonStatus.PERSON_STATUS_ACTIVE,
+    status,
   });
 
   async function render(answers: Record<string, (request: Record<string, unknown>) => Observable<unknown>>) {
@@ -44,6 +52,7 @@ describe('StaffExitPanel', () => {
       row('petra', 'Petra', 'Lang', Role.ROLE_TEACHER),
       row('andrea', 'Andrea', 'Brunner', Role.ROLE_SECRETARY),
       row('lukas', 'Lukas', 'Meier', Role.ROLE_TEACHER),
+      row('simon', 'Simon', 'Hunziker', Role.ROLE_TEACHER, PersonStatus.PERSON_STATUS_INVITED),
     ];
     TestBed.configureTestingModule({
       providers: [
@@ -109,7 +118,12 @@ describe('StaffExitPanel', () => {
     });
     await open();
     // She cannot be her own successor.
-    expect([...at('successor')!.querySelectorAll('option')].map((o) => o.value)).toEqual(['', 'petra', 'andrea']);
+    expect([...at('successor')!.querySelectorAll('option')].map((o) => o.value)).toEqual([
+      '',
+      'petra',
+      'andrea',
+      'simon',
+    ]);
     await save();
     expect(el.querySelector('.sk-error')!.textContent).toContain('Bitte einen Tag ab heute');
     await type('lastDay', '15.01.2027');
@@ -207,25 +221,60 @@ describe('StaffExitPanel', () => {
       ...exit(version),
       state,
       open: count > 0 ? [{ kind: 'coachees', count, names: [] }] : [],
+      handed: [{ name: 'Simon Hunziker', items: [{ kind: 'modules', count: 2, names: [] }] }],
     });
+    const answers = [
+      { warnings: ['SUCCESSOR_NO_TEACHER'] },
+      { exit: open(5n, StaffExitState.STAFF_EXIT_STATE_DONE, 0), warnings: [] },
+    ];
     const { api, at, type, sent, settle } = await render({
       GetStaffStanding: () => of({ exit: open(4n, StaffExitState.STAFF_EXIT_STATE_ENDED, 3) }),
-      CompleteStaffHandover: () => of({ exit: open(5n, StaffExitState.STAFF_EXIT_STATE_DONE, 0) }),
+      CompleteStaffHandover: () => of(answers.shift()),
     });
     await api.load('lukas');
     await settle();
     expect(at('openHandover.items')!.textContent!.trim()).toBe('3 Coachees');
+    expect(at('handed')!.textContent!.trim()).toBe('Bei Simon Hunziker: 2 Module');
     at('openHandover.save')!.click();
     await settle();
     expect(at('openHandover')!.querySelector('.sk-error')!.textContent).toContain('Bitte wählen, wer übernimmt.');
+    // Somebody without the teacher role needs a reason, also when only the server knows that she lost it.
+    const asked = sent.length;
+    await type('openHandover.successor', 'andrea', 'change');
+    at('openHandover.save')!.click();
+    await settle();
+    expect(sent).toHaveLength(asked);
+    expect(at('openHandover.warning')!.textContent).toContain('Andrea Brunner hat die Rolle Lehrperson nicht.');
     await type('openHandover.successor', 'petra', 'change');
+    expect(at('openHandover.warning')).toBeNull();
+    at('openHandover.save')!.click();
+    await settle();
+    await type('openHandover.reason', 'Übernimmt ab Montag');
     at('openHandover.save')!.click();
     await settle();
     expect(sent.at(-1)).toMatchObject([
       'CompleteStaffHandover',
-      { userId: 'lukas', successorUserId: 'petra', version: 4n },
+      { userId: 'lukas', successorUserId: 'petra', overrideReason: 'Übernimmt ab Montag', version: 4n },
     ]);
     expect(at('openHandover')).toBeNull();
     expect(at('done')).not.toBeNull();
+  });
+
+  it('says who reads the plan now, and that an access which did not end is locked by hand', async () => {
+    const { api, at, open, type, settle } = await render({
+      GetStaffStanding: () => of({ exit: { ...exit(2n), accessOpen: true } }),
+    });
+    await open();
+    expect(at('effect')!.textContent).toContain('Lukas Meier und die Nachfolge werden informiert.');
+    await type('successor', 'petra', 'change');
+    expect(at('effect')!.textContent).toContain('Lukas Meier und Petra Lang werden jetzt informiert.');
+    await type('successor', 'simon', 'change');
+    expect(at('effect')!.textContent).toContain(
+      'Lukas Meier wird jetzt informiert; Simon Hunziker liest es, sobald das Konto aktiv ist.',
+    );
+    api.form.set(null);
+    await api.load('lukas');
+    await settle();
+    expect(at('accessOpen')!.textContent).toContain('konnte am 15.01.2027 um 23:59 nicht beendet werden');
   });
 });

@@ -260,6 +260,18 @@ export interface StaffExit {
   version: bigint;
   /** What is still open; empty unless the state is ENDED. */
   open: HandoverItem[];
+  /** Who took over what; empty before the day. */
+  handed: HandedOver[];
+  /** Her last day is over and her access could not be ended: a school admin locks the account by hand and plans the exit again. */
+  accessOpen: boolean;
+}
+
+/** What one person took over of somebody who left. */
+export interface HandedOver {
+  /** Her name. */
+  name: string;
+  /** What she took over. */
+  items: HandoverItem[];
 }
 
 /** The handover of somebody who left that is still open, for the dashboard. */
@@ -270,6 +282,8 @@ export interface StaffHandover {
   name: string;
   /** What is still open. */
   open: HandoverItem[];
+  /** Not the handover but the access is open: it could not be ended at the end of her last day. */
+  accessOpen: boolean;
 }
 
 /** One kind of what goes to the successor. */
@@ -361,12 +375,18 @@ export interface CompleteStaffHandoverRequest {
   successorUserId: string;
   /** The version of the exit the page shows. */
   version: bigint;
+  /** Why somebody without the role as a teacher takes over classes, coachees, offerings and modules; at most 500 characters. */
+  overrideReason: string;
 }
 
 /** The handover after the attempt. */
 export interface CompleteStaffHandoverResponse {
-  /** The exit: DONE, or ENDED with what is still open. */
-  exit: StaffExit | undefined;
+  /** The exit: DONE, or ENDED with what is still open; unset while a warning holds it back. */
+  exit:
+    | StaffExit
+    | undefined;
+  /** SUCCESSOR_NO_TEACHER: nothing goes over until the request comes with a reason. */
+  warnings: string[];
 }
 
 function createBaseStaffRecovery(): StaffRecovery {
@@ -1491,6 +1511,8 @@ function createBaseStaffExit(): StaffExit {
     overrideReason: "",
     version: 0n,
     open: [],
+    handed: [],
+    accessOpen: false,
   };
 }
 
@@ -1522,6 +1544,12 @@ export const StaffExit: MessageFns<StaffExit> = {
     }
     for (const v of message.open) {
       HandoverItem.encode(v!, writer.uint32(66).fork()).join();
+    }
+    for (const v of message.handed) {
+      HandedOver.encode(v!, writer.uint32(74).fork()).join();
+    }
+    if (message.accessOpen !== false) {
+      writer.uint32(80).bool(message.accessOpen);
     }
     return writer;
   },
@@ -1603,6 +1631,22 @@ export const StaffExit: MessageFns<StaffExit> = {
             message.open.push(HandoverItem.decode(reader, reader.uint32()));
             continue;
           }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.handed.push(HandedOver.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.accessOpen = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1643,6 +1687,14 @@ export const StaffExit: MessageFns<StaffExit> = {
       open: globalThis.Array.isArray(object?.open)
         ? object.open.map((e: any) => HandoverItem.fromJSON(e))
         : [],
+      handed: globalThis.Array.isArray(object?.handed)
+        ? object.handed.map((e: any) => HandedOver.fromJSON(e))
+        : [],
+      accessOpen: isSet(object.accessOpen)
+        ? globalThis.Boolean(object.accessOpen)
+        : isSet(object.access_open)
+        ? globalThis.Boolean(object.access_open)
+        : false,
     };
   },
 
@@ -1672,6 +1724,12 @@ export const StaffExit: MessageFns<StaffExit> = {
     if (message.open?.length) {
       obj.open = message.open.map((e) => HandoverItem.toJSON(e));
     }
+    if (message.handed?.length) {
+      obj.handed = message.handed.map((e) => HandedOver.toJSON(e));
+    }
+    if (message.accessOpen !== false) {
+      obj.accessOpen = message.accessOpen;
+    }
     return obj;
   },
 
@@ -1690,12 +1748,99 @@ export const StaffExit: MessageFns<StaffExit> = {
     message.overrideReason = object.overrideReason ?? "";
     message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
     message.open = object.open?.map((e) => HandoverItem.fromPartial(e)) || [];
+    message.handed = object.handed?.map((e) => HandedOver.fromPartial(e)) || [];
+    message.accessOpen = object.accessOpen ?? false;
+    return message;
+  },
+};
+
+function createBaseHandedOver(): HandedOver {
+  return { name: "", items: [] };
+}
+
+export const HandedOver: MessageFns<HandedOver> = {
+  encode(message: HandedOver, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.name !== "") {
+      writer.uint32(10).string(message.name);
+    }
+    for (const v of message.items) {
+      HandoverItem.encode(v!, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): HandedOver {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseHandedOver();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.items.push(HandoverItem.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): HandedOver {
+    return {
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      items: globalThis.Array.isArray(object?.items) ? object.items.map((e: any) => HandoverItem.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: HandedOver): unknown {
+    const obj: any = {};
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.items?.length) {
+      obj.items = message.items.map((e) => HandoverItem.toJSON(e));
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<HandedOver>): HandedOver {
+    return HandedOver.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<HandedOver>): HandedOver {
+    const message = createBaseHandedOver();
+    message.name = object.name ?? "";
+    message.items = object.items?.map((e) => HandoverItem.fromPartial(e)) || [];
     return message;
   },
 };
 
 function createBaseStaffHandover(): StaffHandover {
-  return { userId: "", name: "", open: [] };
+  return { userId: "", name: "", open: [], accessOpen: false };
 }
 
 export const StaffHandover: MessageFns<StaffHandover> = {
@@ -1708,6 +1853,9 @@ export const StaffHandover: MessageFns<StaffHandover> = {
     }
     for (const v of message.open) {
       HandoverItem.encode(v!, writer.uint32(26).fork()).join();
+    }
+    if (message.accessOpen !== false) {
+      writer.uint32(32).bool(message.accessOpen);
     }
     return writer;
   },
@@ -1749,6 +1897,14 @@ export const StaffHandover: MessageFns<StaffHandover> = {
             message.open.push(HandoverItem.decode(reader, reader.uint32()));
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.accessOpen = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1770,6 +1926,11 @@ export const StaffHandover: MessageFns<StaffHandover> = {
         : "",
       name: isSet(object.name) ? globalThis.String(object.name) : "",
       open: globalThis.Array.isArray(object?.open) ? object.open.map((e: any) => HandoverItem.fromJSON(e)) : [],
+      accessOpen: isSet(object.accessOpen)
+        ? globalThis.Boolean(object.accessOpen)
+        : isSet(object.access_open)
+        ? globalThis.Boolean(object.access_open)
+        : false,
     };
   },
 
@@ -1784,6 +1945,9 @@ export const StaffHandover: MessageFns<StaffHandover> = {
     if (message.open?.length) {
       obj.open = message.open.map((e) => HandoverItem.toJSON(e));
     }
+    if (message.accessOpen !== false) {
+      obj.accessOpen = message.accessOpen;
+    }
     return obj;
   },
 
@@ -1795,6 +1959,7 @@ export const StaffHandover: MessageFns<StaffHandover> = {
     message.userId = object.userId ?? "";
     message.name = object.name ?? "";
     message.open = object.open?.map((e) => HandoverItem.fromPartial(e)) || [];
+    message.accessOpen = object.accessOpen ?? false;
     return message;
   },
 };
@@ -2603,7 +2768,7 @@ export const LiftStaffExitResponse: MessageFns<LiftStaffExitResponse> = {
 };
 
 function createBaseCompleteStaffHandoverRequest(): CompleteStaffHandoverRequest {
-  return { idempotencyKey: "", userId: "", successorUserId: "", version: 0n };
+  return { idempotencyKey: "", userId: "", successorUserId: "", version: 0n, overrideReason: "" };
 }
 
 export const CompleteStaffHandoverRequest: MessageFns<CompleteStaffHandoverRequest> = {
@@ -2622,6 +2787,9 @@ export const CompleteStaffHandoverRequest: MessageFns<CompleteStaffHandoverReque
         throw new globalThis.Error("value provided for field message.version of type int64 too large");
       }
       writer.uint32(32).int64(message.version);
+    }
+    if (message.overrideReason !== "") {
+      writer.uint32(42).string(message.overrideReason);
     }
     return writer;
   },
@@ -2671,6 +2839,14 @@ export const CompleteStaffHandoverRequest: MessageFns<CompleteStaffHandoverReque
             message.version = reader.int64() as bigint;
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.overrideReason = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2701,6 +2877,11 @@ export const CompleteStaffHandoverRequest: MessageFns<CompleteStaffHandoverReque
         ? globalThis.String(object.successor_user_id)
         : "",
       version: isSet(object.version) ? BigInt(object.version) : 0n,
+      overrideReason: isSet(object.overrideReason)
+        ? globalThis.String(object.overrideReason)
+        : isSet(object.override_reason)
+        ? globalThis.String(object.override_reason)
+        : "",
     };
   },
 
@@ -2718,6 +2899,9 @@ export const CompleteStaffHandoverRequest: MessageFns<CompleteStaffHandoverReque
     if (message.version !== 0n) {
       obj.version = message.version.toString();
     }
+    if (message.overrideReason !== "") {
+      obj.overrideReason = message.overrideReason;
+    }
     return obj;
   },
 
@@ -2730,18 +2914,22 @@ export const CompleteStaffHandoverRequest: MessageFns<CompleteStaffHandoverReque
     message.userId = object.userId ?? "";
     message.successorUserId = object.successorUserId ?? "";
     message.version = (object.version !== undefined && object.version !== null) ? BigInt(object.version) : 0n;
+    message.overrideReason = object.overrideReason ?? "";
     return message;
   },
 };
 
 function createBaseCompleteStaffHandoverResponse(): CompleteStaffHandoverResponse {
-  return { exit: undefined };
+  return { exit: undefined, warnings: [] };
 }
 
 export const CompleteStaffHandoverResponse: MessageFns<CompleteStaffHandoverResponse> = {
   encode(message: CompleteStaffHandoverResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.exit !== undefined) {
       StaffExit.encode(message.exit, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.warnings) {
+      writer.uint32(18).string(v!);
     }
     return writer;
   },
@@ -2767,6 +2955,14 @@ export const CompleteStaffHandoverResponse: MessageFns<CompleteStaffHandoverResp
             message.exit = StaffExit.decode(reader, reader.uint32());
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.warnings.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2780,13 +2976,19 @@ export const CompleteStaffHandoverResponse: MessageFns<CompleteStaffHandoverResp
   },
 
   fromJSON(object: any): CompleteStaffHandoverResponse {
-    return { exit: isSet(object.exit) ? StaffExit.fromJSON(object.exit) : undefined };
+    return {
+      exit: isSet(object.exit) ? StaffExit.fromJSON(object.exit) : undefined,
+      warnings: globalThis.Array.isArray(object?.warnings) ? object.warnings.map((e: any) => globalThis.String(e)) : [],
+    };
   },
 
   toJSON(message: CompleteStaffHandoverResponse): unknown {
     const obj: any = {};
     if (message.exit !== undefined) {
       obj.exit = StaffExit.toJSON(message.exit);
+    }
+    if (message.warnings?.length) {
+      obj.warnings = message.warnings;
     }
     return obj;
   },
@@ -2797,6 +2999,7 @@ export const CompleteStaffHandoverResponse: MessageFns<CompleteStaffHandoverResp
   fromPartial(object: DeepPartial<CompleteStaffHandoverResponse>): CompleteStaffHandoverResponse {
     const message = createBaseCompleteStaffHandoverResponse();
     message.exit = (object.exit !== undefined && object.exit !== null) ? StaffExit.fromPartial(object.exit) : undefined;
+    message.warnings = object.warnings?.map((e) => e) || [];
     return message;
   },
 };
@@ -2910,8 +3113,8 @@ export const StaffServiceDefinition = {
      * else changes until 23:59 of that day; then her staff roles, sessions, sign-in links and API keys end, and after that,
      * independently of it, the classes she leads, her coachees, what every feature keeps in her name (offerings, open
      * completion sheets, modules) and her periods as a deputy go to the successor, and everyone concerned is told once. What
-     * the successor cannot take goes to the school admin who planned it, and what nobody can take stays open
-     * (CompleteStaffHandover). An account with another role (a guardian) stays with it, any other is locked. The day of the
+     * the successor cannot take goes to the school admin who planned it if she is a teacher, and what nobody can take stays
+     * open (CompleteStaffHandover). An account with another role (a guardian) stays with it, any other is locked. The day of the
      * only school admin who can act moves on by one. She and the successor get a notice of each change with the message.
      * Two warnings hold the plan back: SUCCESSOR_NO_TEACHER (the successor of a teacher has no teacher role) until
      * override_reason is given (audited), and IS_SUCCESSOR (she is the successor of somebody who leaves on that day or
@@ -2946,9 +3149,10 @@ export const StaffServiceDefinition = {
     },
     /**
      * Hands over what is still open after somebody left (UJ-11.E49): everything the named successor can take goes to her, and
-     * everyone concerned is told; the answer shows what is open now. INVALID_ARGUMENT "successor" (none, no staff member or a
-     * locked account), "idempotency_key" (not a UUID, or already used for another command). FAILED_PRECONDITION "no_handover"
-     * when none is open, "demo" as for PlanStaffExit. ABORTED "stale" when the exit changed since version was read. NOT_FOUND
+     * everyone concerned is told; the answer shows what is open now. SUCCESSOR_NO_TEACHER in the warnings holds it back until
+     * override_reason is given (audited). INVALID_ARGUMENT "successor" (none, no staff member or a locked account), "reason"
+     * (longer than 500 characters), "idempotency_key" (not a UUID, or already used for another command). FAILED_PRECONDITION "no_handover"
+     * when none is open, "STEP_UP_REQUIRED" and "demo" as for PlanStaffExit. ABORTED "stale" when the exit changed since version was read. NOT_FOUND
      * "not found".
      */
     completeStaffHandover: {

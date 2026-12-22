@@ -21,7 +21,7 @@
             ><sk-icon name="edit" />{{ i18n.t('people.source.manual') }}</span
           >
         }
-        @if (staffApi.exit(); as x) {
+        @if (staffApi.exitPlanned() || left() ? staffApi.exit() : null; as x) {
           <span skChip [tone]="staffApi.exitPlanned() ? 'warn' : 'neutral'" data-e2e="people.exit.chip"
             ><sk-icon [name]="staffApi.exitPlanned() ? 'clock' : 'close'" />{{
               i18n.t(staffApi.exitPlanned() ? 'people.exit.chip.planned' : 'people.exit.chip.done', {
@@ -99,7 +99,13 @@
     />
   }
   @if (staff()) {
-    <sk-staff-exit [userId]="p.id" [name]="`${p.firstName} ${p.lastName}`" [admin]="admin()" [teacher]="teacher()" />
+    <sk-staff-exit
+      [userId]="p.id"
+      [name]="`${p.firstName} ${p.lastName}`"
+      [admin]="admin()"
+      [teacher]="teacher()"
+      [active]="active()"
+    />
   }
   @if (p.missingSince) {
     <p class="sk-note" role="note" data-e2e="people.person.missingImport.hint">
@@ -583,7 +589,7 @@
       </button>
     </section>
   }
-  @if (admin() && p.account?.hasAccount && !left()) {
+  @if (admin() && p.account?.hasAccount && p.roles.length > 0) {
     <section class="sk-pd-lock" [attr.aria-label]="i18n.t(locked() ? 'people.person.unlock' : 'people.person.lock')">
       <div class="sk-sm sk-muted sk-pd-lock-text">
         {{ i18n.t(locked() ? 'people.person.unlockText' : 'people.person.lockText') }}

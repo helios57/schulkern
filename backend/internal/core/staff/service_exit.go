@@ -23,6 +23,48 @@ func exitProto(x *Exit) *corev1.StaffExit {
 		OverrideReason: x.OverrideNote, Version: x.Version, State: corev1.StaffExitState(corev1.StaffExitState_value["STAFF_EXIT_STATE_"+x.State])}
 }
 
+// exitAnswer is an exit with what is open and who took over what. A handover with nothing left is done, also when everything went to
+// somebody by hand.
+func (s *Service) exitAnswer(ctx context.Context, db people.Querier, x *Exit) (*corev1.StaffExit, error) {
+	out := exitProto(x)
+	if x == nil {
+		return nil, nil
+	}
+	if x.State == Planned {
+		out.AccessOpen = x.ToldOpen
+		return out, nil
+	}
+	if x.State == Ended {
+		items, err := s.people.Open(ctx, db, x.UserID, x.LastDay)
+		if err != nil {
+			return nil, err
+		}
+		if out.Open = itemsProto(items); len(items) == 0 {
+			out.State = corev1.StaffExitState_STAFF_EXIT_STATE_DONE
+		}
+	}
+	rows, err := db.Query(ctx, `
+		SELECT u.first_name || ' ' || u.last_name, p.taker_id::text, p.kind, p.count, p.names FROM staff_exit_parts p JOIN users u ON u.user_id = p.taker_id
+		WHERE p.exit_id = $1::uuid ORDER BY min(p.taken_at) OVER (PARTITION BY p.taker_id), p.taker_id,
+		      array_position(ARRAY['classes', 'coachees', 'deputies', 'offerings', 'sheets', 'modules'], p.kind), p.kind`, x.ID)
+	if err != nil {
+		return nil, fmt.Errorf("staff: reading a handover: %w", err)
+	}
+	var name, taker, last string
+	var item corev1.HandoverItem
+	if _, err := pgx.ForEachRow(rows, []any{&name, &taker, &item.Kind, &item.Count, &item.Names}, func() error {
+		if taker != last {
+			out.Handed, last = append(out.Handed, &corev1.HandedOver{Name: name}), taker
+		}
+		to := out.Handed[len(out.Handed)-1]
+		to.Items = append(to.Items, &corev1.HandoverItem{Kind: item.Kind, Count: item.Count, Names: item.Names})
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("staff: reading a handover: %w", err)
+	}
+	return out, nil
+}
+
 func itemsProto(items []people.HandoverItem) []*corev1.HandoverItem {
 	var out []*corev1.HandoverItem
 	for _, i := range items {
@@ -98,7 +140,7 @@ func (s *Service) PlanStaffExit(ctx context.Context, req *corev1.PlanStaffExitRe
 		OverrideNote: req.GetOverrideReason(), Version: req.GetVersion(), ReplacementID: req.GetReplacementUserId()}
 	out := &corev1.PlanStaffExitResponse{}
 	var warnings Warnings
-	err = s.command(ctx, p, req.GetIdempotencyKey(), "PlanStaffExit", out, func(tx pgx.Tx, now time.Time, batch *notify.Batch) error {
+	err = s.command(ctx, p, req.GetIdempotencyKey(), "PlanStaffExit", func(tx pgx.Tx, now time.Time, batch *notify.Batch) error {
 		// A visitor of the demo sends no mail to a person who is no persona of it.
 		for _, id := range []string{in.UserID, in.SuccessorID, in.ReplacementID} {
 			if err := checkDemo(ctx, tx, s.domain, p.SessionID, id); err != nil {
@@ -110,8 +152,17 @@ func (s *Service) PlanStaffExit(ctx context.Context, req *corev1.PlanStaffExitRe
 			warnings = warned
 			return err
 		}
-		out.Exit = exitProto(x)
+		if out.Exit, err = s.exitAnswer(ctx, tx, x); err != nil {
+			return err
+		}
 		return people.Announce(ctx, tx, now, x.UserID)
+	}, func(tx pgx.Tx) error {
+		x, err := CurrentExit(ctx, tx, req.GetUserId())
+		if err != nil {
+			return err
+		}
+		out.Exit, err = s.exitAnswer(ctx, tx, x)
+		return err
 	})
 	if len(warnings.Codes) > 0 {
 		// Nothing is stored: the same command with what the warnings ask for goes through.
@@ -127,7 +178,7 @@ func (s *Service) LiftStaffExit(ctx context.Context, req *corev1.LiftStaffExitRe
 		return nil, err
 	}
 	out := &corev1.LiftStaffExitResponse{}
-	return out, s.command(ctx, p, req.GetIdempotencyKey(), "LiftStaffExit", out, func(tx pgx.Tx, now time.Time, batch *notify.Batch) error {
+	return out, s.command(ctx, p, req.GetIdempotencyKey(), "LiftStaffExit", func(tx pgx.Tx, now time.Time, batch *notify.Batch) error {
 		if err := checkDemo(ctx, tx, s.domain, p.SessionID, req.GetUserId()); err != nil {
 			return err
 		}
@@ -136,7 +187,7 @@ func (s *Service) LiftStaffExit(ctx context.Context, req *corev1.LiftStaffExitRe
 			return err
 		}
 		return people.Announce(ctx, tx, now, x.UserID)
-	})
+	}, nil)
 }
 
 // CompleteStaffHandover hands over what stayed open. See the contract in staff.proto.
@@ -147,25 +198,31 @@ func (s *Service) CompleteStaffHandover(ctx context.Context, req *corev1.Complet
 	}
 	var handed people.HandedOver
 	out := &corev1.CompleteStaffHandoverResponse{}
-	if err := s.command(ctx, p, req.GetIdempotencyKey(), "CompleteStaffHandover", out, func(tx pgx.Tx, now time.Time, batch *notify.Batch) error {
+	if err := s.command(ctx, p, req.GetIdempotencyKey(), "CompleteStaffHandover", func(tx pgx.Tx, now time.Time, batch *notify.Batch) error {
 		for _, id := range []string{req.GetUserId(), req.GetSuccessorUserId()} {
 			if err := checkDemo(ctx, tx, s.domain, p.SessionID, id); err != nil {
 				return err
 			}
 		}
-		x, h, err := s.CompleteHandover(ctx, tx, now, actor, req.GetUserId(), req.GetSuccessorUserId(), req.GetVersion(), batch)
+		x, h, err := s.CompleteHandover(ctx, tx, now, actor, p.SessionID, Completion{UserID: req.GetUserId(), SuccessorID: req.GetSuccessorUserId(),
+			OverrideNote: req.GetOverrideReason(), Version: req.GetVersion()}, batch)
 		if err != nil {
 			return err
 		}
 		handed = h
-		out.Exit = exitProto(x)
-		if len(h.Open) > 0 {
-			items, err := s.people.Open(ctx, tx, x.UserID, x.LastDay)
-			out.Exit.Open = itemsProto(items)
+		out.Exit, err = s.exitAnswer(ctx, tx, x)
+		return err
+	}, func(tx pgx.Tx) error {
+		x, err := CurrentExit(ctx, tx, req.GetUserId())
+		if err != nil {
 			return err
 		}
-		return nil
-	}); err != nil {
+		out.Exit, err = s.exitAnswer(ctx, tx, x)
+		return err
+	}); errors.Is(err, errWarned) {
+		// Nothing went over: the same command with a reason goes through.
+		return &corev1.CompleteStaffHandoverResponse{Warnings: []string{WarningSuccessorNoTeacher}}, nil
+	} else if err != nil {
 		return nil, err
 	}
 	if len(handed.Facts) > 0 {

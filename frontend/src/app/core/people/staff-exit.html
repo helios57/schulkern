@@ -112,11 +112,7 @@
         </dl>
       </div>
     }
-    <sk-effect-line>{{
-      chosen()
-        ? i18n.t('people.exit.effect', { name: name(), successor: `${chosen()!.firstName} ${chosen()!.lastName}` })
-        : i18n.t('people.exit.effect.nobody', { name: name() })
-    }}</sk-effect-line>
+    <sk-effect-line data-e2e="people.exit.effect">{{ i18n.t(effect().key, effect().params) }}</sk-effect-line>
     <sk-field [label]="i18n.t('people.exit.message')" [error]="undefined">
       <input
         skInput
@@ -157,6 +153,14 @@
   </form>
 } @else if (api.exit(); as x) {
   @if (x.state === states.STAFF_EXIT_STATE_PLANNED) {
+    @if (x.accessOpen) {
+      <div class="sk-banner" role="alert" data-e2e="people.exit.accessOpen">
+        <sk-icon name="alert" />
+        <p class="sk-sm sk-m0">
+          {{ i18n.t('people.exit.accessOpen', { name: name(), day: dayText(x.lastDay) }) }}
+        </p>
+      </div>
+    }
     <section class="sk-card sk-staff-exit" aria-labelledby="pd-xp" data-e2e="people.exit.planned">
       <div class="sk-grow sk-min0">
         <h2 class="sk-h3 sk-m0" id="pd-xp">{{ i18n.t('people.exit.planned') }}</h2>
@@ -189,6 +193,11 @@
           open() || i18n.t('people.exit.nothing')
         }}</span>
       </p>
+      @for (h of handed(); track h.name) {
+        <p class="sk-sm sk-muted sk-m0" data-e2e="people.exit.handed">
+          {{ i18n.t('people.exit.handed', { name: h.name, items: h.items }) }}
+        </p>
+      }
       @if (admin()) {
         <sk-field
           [label]="i18n.t('people.exit.open.successor')"
@@ -203,6 +212,29 @@
             }
           </select>
         </sk-field>
+        @if (takerWithoutRole()) {
+          <div class="sk-banner sk-vstack" role="alert" data-e2e="people.exit.openHandover.warning">
+            <p class="sk-sm sk-m0">
+              <span class="sk-strong">{{ i18n.t('people.exit.noTeacher', { name: withoutRole() }) }}</span>
+              {{ i18n.t('people.exit.noTeacher.text') }}
+            </p>
+            <sk-field
+              [label]="i18n.t('people.exit.reason')"
+              [error]="missing() === 'reason' ? i18n.t('people.exit.reason.missing') : undefined"
+            >
+              <input
+                skInput
+                type="text"
+                name="taker-reason"
+                autocomplete="off"
+                maxlength="500"
+                [value]="reason()"
+                (input)="reason.set(text($event))"
+                data-e2e="people.exit.openHandover.reason"
+              />
+            </sk-field>
+          </div>
+        }
         <div class="sk-actions">
           <button
             skButton
@@ -224,9 +256,16 @@
   } @else {
     <div class="sk-note" role="status" data-e2e="people.exit.done">
       <sk-icon name="info" />
-      <span>{{
-        i18n.t('people.exit.done', { day: dayText(x.lastDay), successor: x.successorName, name: name() })
-      }}</span>
+      <span
+        >{{ i18n.t('people.exit.done', { day: dayText(x.lastDay), name: name() }) }}
+        @if (handed().length > 0) {
+          <span class="sk-block" data-e2e="people.exit.handed">
+            @for (h of handed(); track h.name) {
+              <span class="sk-block">{{ i18n.t('people.exit.handed', { name: h.name, items: h.items }) }}</span>
+            }
+          </span>
+        }
+      </span>
     </div>
   }
 }

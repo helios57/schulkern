@@ -19,6 +19,8 @@ const (
 	KindStaffHandover = "core.staff_handover"
 	// ExitOnlyAdmin as Params.From: the exit of the only school admin who can act was moved on by a day.
 	ExitOnlyAdmin = "\x1fonly_admin"
+	// ExitAccessOpen as Params.From: the access of the leaver could not be ended at the end of her last day, Params.After.
+	ExitAccessOpen = "\x1faccess_open"
 	// Why something did not go to the successor: she has no working account, she is not of the staff any more, or it could
 	// not be given to her.
 	HandoverLocked = "LOCKED"
@@ -55,6 +57,8 @@ func renderExit(l i18n.Locale, v View) Text {
 	}
 	key := pick(i18n.NoticeExitPlanned, i18n.NoticeExitChanged, i18n.NoticeExitLifted)
 	switch {
+	case p.From == ExitAccessOpen:
+		return Text{Topic: i18n.T(l, i18n.NoticeTopicExit, params), Link: "/people/" + v.RelatedID, What: i18n.T(l, i18n.NoticeExitAccessOpen, params)}
 	case p.From == ExitOnlyAdmin:
 		return Text{Topic: i18n.T(l, i18n.NoticeTopicExit, params), Link: "/people/" + v.RelatedID, What: i18n.T(l, i18n.NoticeExitOnlyAdminOther, params)}
 	case p.After == ExitReplaced:

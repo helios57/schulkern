@@ -33,6 +33,8 @@ const (
 	NoticeHandoverOpenAll Key = "notice.handover_open_all"
 	// NoticeExitOnlyAdminOther takes {name} and {day}: the other school admins read why the exit moved.
 	NoticeExitOnlyAdminOther Key = "notice.exit_only_admin_other"
+	// NoticeExitAccessOpen takes {day}: the school admins read that the access still works.
+	NoticeExitAccessOpen Key = "notice.exit_access_open"
 	// RoleNone stands for no role in a change of roles.
 	RoleNone            Key = "role.NONE"
 	NoticePartSheet     Key = "notice.part.sheet"
@@ -77,6 +79,7 @@ var exitCatalogs = map[Locale]map[Key]string{
 		NoticeHandover:           "Du übernimmst {items}",
 		NoticeHandoverNothing:    "Du bist die Nachfolge. Es war nichts zu übergeben",
 		NoticeHandoverAnd:        " und ",
+		NoticeExitAccessOpen:     "Der Zugang konnte am {day} um 23:59 nicht beendet werden. Sperre das Konto jetzt auf der Personenseite und plane den Austritt neu",
 		NoticeHandoverLocked:     "Du übernimmst {items}, weil {successor} kein aktives Konto hat",
 		NoticeHandoverGone:       "Du übernimmst {items}, weil {successor} nicht mehr zum Team gehört",
 		NoticeHandoverFailed:     "Du übernimmst {items}, weil es nicht an {successor} übergeben werden konnte",
@@ -114,6 +117,7 @@ var exitCatalogs = map[Locale]map[Key]string{
 		NoticeHandover:           "Tu reprends {items}",
 		NoticeHandoverNothing:    "Tu prends la relève. Il n’y avait rien à transmettre",
 		NoticeHandoverAnd:        " et ",
+		NoticeExitAccessOpen:     "L’accès n’a pas pu être terminé le {day} à 23:59. Bloque maintenant le compte sur la page de la personne et planifie de nouveau le départ",
 		NoticeHandoverLocked:     "Tu reprends {items}, car {successor} n’a pas de compte actif",
 		NoticeHandoverGone:       "Tu reprends {items}, car {successor} ne fait plus partie de l’équipe",
 		NoticeHandoverFailed:     "Tu reprends {items}, car la transmission à {successor} n’a pas été possible",
@@ -151,6 +155,7 @@ var exitCatalogs = map[Locale]map[Key]string{
 		NoticeHandover:           "Assumi {items}",
 		NoticeHandoverNothing:    "Subentri tu. Non c’era nulla da consegnare",
 		NoticeHandoverAnd:        " e ",
+		NoticeExitAccessOpen:     "Non è stato possibile terminare l’accesso il {day} alle 23:59. Blocca ora l’account nella pagina della persona e pianifica di nuovo la partenza",
 		NoticeHandoverLocked:     "Assumi {items}, perché {successor} non ha un account attivo",
 		NoticeHandoverGone:       "Assumi {items}, perché {successor} non fa più parte del team",
 		NoticeHandoverFailed:     "Assumi {items}, perché non è stato possibile passarlo a {successor}",
@@ -188,6 +193,7 @@ var exitCatalogs = map[Locale]map[Key]string{
 		NoticeHandover:           "You take over {items}",
 		NoticeHandoverNothing:    "You are the successor. There was nothing to hand over",
 		NoticeHandoverAnd:        " and ",
+		NoticeExitAccessOpen:     "The access could not be ended on {day} at 23:59. Lock the account on the person’s page now and plan the exit again",
 		NoticeHandoverLocked:     "You take over {items}, because {successor} has no active account",
 		NoticeHandoverGone:       "You take over {items}, because {successor} is not on the team any more",
 		NoticeHandoverFailed:     "You take over {items}, because it could not be handed to {successor}",

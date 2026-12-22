@@ -86,8 +86,8 @@ type StaffServiceClient interface {
 	// else changes until 23:59 of that day; then her staff roles, sessions, sign-in links and API keys end, and after that,
 	// independently of it, the classes she leads, her coachees, what every feature keeps in her name (offerings, open
 	// completion sheets, modules) and her periods as a deputy go to the successor, and everyone concerned is told once. What
-	// the successor cannot take goes to the school admin who planned it, and what nobody can take stays open
-	// (CompleteStaffHandover). An account with another role (a guardian) stays with it, any other is locked. The day of the
+	// the successor cannot take goes to the school admin who planned it if she is a teacher, and what nobody can take stays
+	// open (CompleteStaffHandover). An account with another role (a guardian) stays with it, any other is locked. The day of the
 	// only school admin who can act moves on by one. She and the successor get a notice of each change with the message.
 	// Two warnings hold the plan back: SUCCESSOR_NO_TEACHER (the successor of a teacher has no teacher role) until
 	// override_reason is given (audited), and IS_SUCCESSOR (she is the successor of somebody who leaves on that day or
@@ -104,9 +104,10 @@ type StaffServiceClient interface {
 	// NOT_FOUND "not found". INVALID_ARGUMENT "idempotency_key" (not a UUID, or already used for another command).
 	LiftStaffExit(ctx context.Context, in *LiftStaffExitRequest, opts ...grpc.CallOption) (*LiftStaffExitResponse, error)
 	// Hands over what is still open after somebody left (UJ-11.E49): everything the named successor can take goes to her, and
-	// everyone concerned is told; the answer shows what is open now. INVALID_ARGUMENT "successor" (none, no staff member or a
-	// locked account), "idempotency_key" (not a UUID, or already used for another command). FAILED_PRECONDITION "no_handover"
-	// when none is open, "demo" as for PlanStaffExit. ABORTED "stale" when the exit changed since version was read. NOT_FOUND
+	// everyone concerned is told; the answer shows what is open now. SUCCESSOR_NO_TEACHER in the warnings holds it back until
+	// override_reason is given (audited). INVALID_ARGUMENT "successor" (none, no staff member or a locked account), "reason"
+	// (longer than 500 characters), "idempotency_key" (not a UUID, or already used for another command). FAILED_PRECONDITION "no_handover"
+	// when none is open, "STEP_UP_REQUIRED" and "demo" as for PlanStaffExit. ABORTED "stale" when the exit changed since version was read. NOT_FOUND
 	// "not found".
 	CompleteStaffHandover(ctx context.Context, in *CompleteStaffHandoverRequest, opts ...grpc.CallOption) (*CompleteStaffHandoverResponse, error)
 }
@@ -261,8 +262,8 @@ type StaffServiceServer interface {
 	// else changes until 23:59 of that day; then her staff roles, sessions, sign-in links and API keys end, and after that,
 	// independently of it, the classes she leads, her coachees, what every feature keeps in her name (offerings, open
 	// completion sheets, modules) and her periods as a deputy go to the successor, and everyone concerned is told once. What
-	// the successor cannot take goes to the school admin who planned it, and what nobody can take stays open
-	// (CompleteStaffHandover). An account with another role (a guardian) stays with it, any other is locked. The day of the
+	// the successor cannot take goes to the school admin who planned it if she is a teacher, and what nobody can take stays
+	// open (CompleteStaffHandover). An account with another role (a guardian) stays with it, any other is locked. The day of the
 	// only school admin who can act moves on by one. She and the successor get a notice of each change with the message.
 	// Two warnings hold the plan back: SUCCESSOR_NO_TEACHER (the successor of a teacher has no teacher role) until
 	// override_reason is given (audited), and IS_SUCCESSOR (she is the successor of somebody who leaves on that day or
@@ -279,9 +280,10 @@ type StaffServiceServer interface {
 	// NOT_FOUND "not found". INVALID_ARGUMENT "idempotency_key" (not a UUID, or already used for another command).
 	LiftStaffExit(context.Context, *LiftStaffExitRequest) (*LiftStaffExitResponse, error)
 	// Hands over what is still open after somebody left (UJ-11.E49): everything the named successor can take goes to her, and
-	// everyone concerned is told; the answer shows what is open now. INVALID_ARGUMENT "successor" (none, no staff member or a
-	// locked account), "idempotency_key" (not a UUID, or already used for another command). FAILED_PRECONDITION "no_handover"
-	// when none is open, "demo" as for PlanStaffExit. ABORTED "stale" when the exit changed since version was read. NOT_FOUND
+	// everyone concerned is told; the answer shows what is open now. SUCCESSOR_NO_TEACHER in the warnings holds it back until
+	// override_reason is given (audited). INVALID_ARGUMENT "successor" (none, no staff member or a locked account), "reason"
+	// (longer than 500 characters), "idempotency_key" (not a UUID, or already used for another command). FAILED_PRECONDITION "no_handover"
+	// when none is open, "STEP_UP_REQUIRED" and "demo" as for PlanStaffExit. ABORTED "stale" when the exit changed since version was read. NOT_FOUND
 	// "not found".
 	CompleteStaffHandover(context.Context, *CompleteStaffHandoverRequest) (*CompleteStaffHandoverResponse, error)
 	mustEmbedUnimplementedStaffServiceServer()

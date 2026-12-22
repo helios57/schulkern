@@ -17,3 +17,11 @@ export function itemText(i18n: Pick<I18n, 't'>, item: HandoverItem): string {
   const text = keys ? i18n.t(keys[item.count === 1 ? 0 : 1], { n: item.count }) : '';
   return item.kind === 'sheets' && item.names.length > 0 ? `${text} (${item.names.join(', ')})` : text;
 }
+
+/** The items in one line: "Klassenleitung 3./4. Klasse · 10 Coachees". */
+export function itemsText(i18n: Pick<I18n, 't'>, items: readonly HandoverItem[]): string {
+  return items
+    .map((item) => itemText(i18n, item))
+    .filter((text) => text !== '')
+    .join(' · ');
+}

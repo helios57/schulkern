@@ -259,6 +259,18 @@ func removeDeputy(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 	if !isUUID(id) {
 		return DeputyChange{}, ErrNotFound
 	}
+	// The two accounts before the period, as in SetCoachDeputy and in a handover.
+	var coach, deputy string
+	err := db.QueryRow(ctx, `SELECT coach_user_id::text, deputy_user_id::text FROM coach_deputies WHERE deputy_id = $1::uuid`, id).Scan(&coach, &deputy)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return DeputyChange{}, ErrNotFound
+	}
+	if err != nil {
+		return DeputyChange{}, fmt.Errorf("people: reading the deputy: %w", err)
+	}
+	if err := holdAccounts(ctx, db, coach, deputy); err != nil {
+		return DeputyChange{}, err
+	}
 	d, err := lockDeputy(ctx, db, today, id)
 	if err != nil {
 		return DeputyChange{}, err

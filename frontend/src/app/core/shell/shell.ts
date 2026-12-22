@@ -112,9 +112,10 @@ export class Shell {
     // list that needs its place restores .sk-main.scrollTop itself (FRONTEND-AND-UX).
     const navigated = this.router.events.subscribe((event) => {
       if (!(event instanceof NavigationEnd)) return;
+      const address = event.urlAfterRedirects.split(/[?#]/)[0];
+      this.address.set(address);
       // The start page of another view is another page at the same address (UJ-11.S5).
-      const path = `${this.session.view()} ${event.urlAfterRedirects.split(/[?#]/)[0]}`;
-      this.address.set(path);
+      const path = `${this.session.view()} ${address}`;
       if (path === this.path) return;
       this.path = path;
       const main = this.main()?.nativeElement;

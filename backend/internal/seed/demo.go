@@ -325,6 +325,12 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if err := writeTwoRoles(ctx, tx, now, accounts); err != nil {
 			return fmt.Errorf("two roles: %w", err)
 		}
+		// Recoveries and exits go for everybody, a tester too: a plan somebody made on the demo never runs on the day after the reset.
+		for _, table := range []string{"recovery_requests", "staff_exits"} {
+			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
+				return err
+			}
+		}
 		// The anonymous demo visitors' feedback goes after a week; the testers' stays.
 		_, images, err := feedback.DeleteOldDemoItems(ctx, tx, now.Add(-feedback.DemoRetention))
 		if err != nil {
@@ -335,8 +341,7 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		}
 		// Everyone but the testers starts signed out, without a second factor and without a password.
 		// The visitors' notices go too (slice 1A.8).
-		for _, table := range []string{"auth_sessions", "auth_email_tokens", "auth_totp", "auth_recovery_codes", "auth_passkeys", "auth_passwords", "notifications",
-			"recovery_requests", "staff_exits"} {
+		for _, table := range []string{"auth_sessions", "auth_email_tokens", "auth_totp", "auth_recovery_codes", "auth_passkeys", "auth_passwords", "notifications"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table+` WHERE NOT (user_id = ANY($1::uuid[]))`, bound); err != nil {
 				return err
 			}

@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/helios57/schulkern/backend/internal/core/audit"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/settings"
 )
@@ -510,8 +511,36 @@ func RestoreClass(ctx context.Context, db TxDB, now time.Time, actor Actor, clas
 	if err != nil {
 		return fmt.Errorf("people: restoring a class: %w", err)
 	}
+	if _, err := DropGoneTeacher(ctx, db, now, actor, classID); err != nil {
+		return err
+	}
 	return audit.Append(ctx, db, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.SettingsChanged,
 		SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID, Field: "class_restored", After: name})
+}
+
+// GoneTeacher is whether the class has a class teacher who cannot be one any more: she left, is locked or has no role as a teacher.
+func GoneTeacher(ctx context.Context, db Querier, classID string) (gone bool, err error) {
+	if err := db.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM classes c JOIN users u ON u.user_id = c.class_teacher_user_id
+		               WHERE c.class_id = $1::uuid AND (u.roles & $2 = 0 OR u.status = 'LOCKED'))`, classID, int32(authz.RoleTeacher)).Scan(&gone); err != nil {
+		return false, fmt.Errorf("people: reading a class teacher: %w", err)
+	}
+	return gone, nil
+}
+
+// DropGoneTeacher takes such a class teacher from a class that comes back from the archive, where no exit looked for it.
+func DropGoneTeacher(ctx context.Context, db TxDB, now time.Time, actor Actor, classID string) (bool, error) {
+	if gone, err := GoneTeacher(ctx, db, classID); err != nil || !gone {
+		return false, err
+	}
+	var class, teacher string
+	if err := db.QueryRow(ctx, `
+		UPDATE classes c SET class_teacher_user_id = NULL FROM users u WHERE c.class_id = $1::uuid AND u.user_id = c.class_teacher_user_id
+		RETURNING c.name, u.first_name || ' ' || u.last_name`, classID).Scan(&class, &teacher); err != nil {
+		return false, fmt.Errorf("people: changing a class teacher: %w", err)
+	}
+	return true, audit.Append(ctx, db, now, audit.Entry{ActorUserID: actor.UserID, ActorRoles: actor.Roles, Action: audit.SettingsChanged,
+		SubjectKind: audit.KindSchool, SubjectID: audit.SchoolID, Field: "class_teacher", Before: teacherJSON(class, teacher), After: teacherJSON(class, "")})
 }
 
 // siteJSON and teacherJSON are how the audit trail stores a class's site and class teacher (the trail

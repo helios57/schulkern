@@ -4,10 +4,11 @@ import { Role } from '../../../frontend/src/gen/schulkern/core/v1/session';
 import { StaffServiceDefinition } from '../../../frontend/src/gen/schulkern/core/v1/staff';
 import { expect, test } from '../../fixtures';
 import { PETRA, openStaffPage, planExit } from '../../fixtures/exit';
-import { renewFactor, signIn, useSession } from '../../fixtures/login';
+import { factorOf, renewFactor, signIn, useSession } from '../../fixtures/login';
 import { JOURNEY_DAY } from '../../fixtures/planner';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
+import { totpCode } from '../../fixtures/totp';
 
 // UJ-11.S49, E49: after an exit (slice 5C.3, feature epochs like the exit itself): somebody who left is hired again, and a
 // handover nobody could take is completed. The last day is Friday, 2026-10-09.
@@ -152,7 +153,15 @@ test.describe('UJ-11 after a staff member has left', () => {
     await petra.getByTestId('people.exit.openHandover.successor').selectOption({ label: `${simon.name} · Lehrperson` });
     await shot('UJ-11.E49', 'PersonDetail', petra);
     await petra.getByTestId('people.exit.openHandover.save').click();
-    await expect(petra.getByTestId('people.exit.done')).toContainText(`sind bei ${simon.name}`);
+    // Her second factor is days old: the handover goes on after the code, without another click.
+    await expect(petra.getByTestId('shell.stepUp.action')).toContainText('Übergabe abschliessen');
+    const now = await server.clock.now();
+    await petra.getByTestId('shell.stepUp.code').fill(totpCode(factorOf(server, PETRA.email)!.secret, now));
+    await petra.getByTestId('shell.stepUp.submit').click();
+    await expect(petra.getByTestId('people.exit.done')).toContainText('Ausgetreten am 09.10.2026.');
+    await expect(petra.getByTestId('people.exit.handed')).toContainText(
+      `Bei ${simon.name}: Klassenleitung 3./4. Klasse · 10 Coachees · `,
+    );
     await petra.goto('/overview');
     await expect(petra.getByTestId('people.dashboard.invitations')).toBeVisible();
     await expect(petra.getByTestId('people.dashboard.handover')).toHaveCount(0);

@@ -68,18 +68,20 @@ type Exit struct {
 	LastDay                      time.Time
 	State, Message, OverrideNote string
 	Version                      int64
+	// ToldOpen: the school admins were told that something is open: the access while PLANNED, the handover while ENDED.
+	ToldOpen bool
 }
 
 const exitQuery = `
 	SELECT x.exit_id::text, x.user_id::text, u.first_name || ' ' || u.last_name, coalesce(x.successor_id::text, ''),
 	       coalesce(s.first_name || ' ' || s.last_name, ''), coalesce(x.planned_by::text, ''), x.last_day, x.state,
-	       coalesce(x.message, ''), coalesce(x.override_reason, ''), x.row_version
+	       coalesce(x.message, ''), coalesce(x.override_reason, ''), x.row_version, x.told_open_at IS NOT NULL
 	FROM staff_exits x JOIN users u ON u.user_id = x.user_id LEFT JOIN users s ON s.user_id = x.successor_id `
 
 func scanExit(row pgx.Row) (*Exit, error) {
 	var x Exit
 	err := row.Scan(&x.ID, &x.UserID, &x.Name, &x.SuccessorID, &x.SuccessorName, &x.PlannedBy, &x.LastDay, &x.State, &x.Message,
-		&x.OverrideNote, &x.Version)
+		&x.OverrideNote, &x.Version, &x.ToldOpen)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -89,11 +91,12 @@ func scanExit(row pgx.Row) (*Exit, error) {
 	return &x, nil
 }
 
-// CurrentExit is the planned exit of a person, or the one carried out while she has no staff role since; nil without one.
+// CurrentExit is the planned exit of a person, else the one whose handover is open, else the one carried out while she has no staff role
+// since; nil without one.
 func CurrentExit(ctx context.Context, db people.Querier, userID string) (*Exit, error) {
 	return scanExit(db.QueryRow(ctx, exitQuery+`
-		WHERE x.user_id = $1::uuid AND (x.state = 'PLANNED' OR (x.state IN ('ENDED', 'DONE') AND u.roles & $2 = 0))
-		ORDER BY x.state = 'PLANNED' DESC, x.last_day DESC, x.exit_id DESC LIMIT 1`, userID, int32(authz.StaffRoles)))
+		WHERE x.user_id = $1::uuid AND (x.state IN ('PLANNED', 'ENDED') OR (x.state = 'DONE' AND u.roles & $2 = 0))
+		ORDER BY x.state = 'PLANNED' DESC, x.state = 'ENDED' DESC, x.last_day DESC, x.exit_id DESC LIMIT 1`, userID, int32(authz.StaffRoles)))
 }
 
 func lockPlanned(ctx context.Context, tx pgx.Tx, userID string) (*Exit, error) {
@@ -301,7 +304,7 @@ func PlanExit(ctx context.Context, tx pgx.Tx, now time.Time, actor people.Actor,
 	} else {
 		_, err = tx.Exec(ctx, `
 			UPDATE staff_exits SET last_day = $2::date, successor_id = $3::uuid, message = NULLIF($4, ''), override_reason = NULLIF($5, ''),
-			       planned_by = $6::uuid, planned_at = $7, row_version = row_version + 1 WHERE exit_id = $1::uuid`,
+			       planned_by = $6::uuid, planned_at = $7, told_open_at = NULL, row_version = row_version + 1 WHERE exit_id = $1::uuid`,
 			old.ID, dayText(in.LastDay), in.SuccessorID, in.Message, in.OverrideNote, actor.UserID, now)
 	}
 	if err != nil {
@@ -386,6 +389,9 @@ func tellExit(ctx context.Context, tx pgx.Tx, batch *notify.Batch, was, is *Exit
 		x = was
 	}
 	add := func(kind, to string, p notify.Params) error {
+		if to == "" {
+			return nil // the account of the successor was deleted since
+		}
 		_, err := batch.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectAccount, SubjectID: to, RelatedID: x.UserID, Params: p}, to)
 		return err
 	}

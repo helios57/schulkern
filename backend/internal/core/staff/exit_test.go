@@ -345,9 +345,10 @@ func TestExit_neverTheLastAdmin(t *testing.T) {
 	}
 }
 
-// A successor who is locked or gone on the day: whoever planned the exit takes over, so nothing stays without anybody.
+// A successor who is locked or gone on the day: whoever planned the exit takes over when she is a teacher.
 func TestExit_theSuccessorIsGone(t *testing.T) {
 	f := setup(t)
+	f.exec(t, `UPDATE users SET roles = roles | $2 WHERE email = $1`, seed.Karin.Email, int32(authz.RoleTeacher))
 	karin, karinID, _ := f.signIn(t, seed.Karin.Email)
 	lukas, petra := f.id(t, seed.Lukas.Email), f.id(t, petraEmail)
 	if _, _, err := f.plan(karin, 1, &corev1.PlanStaffExitRequest{UserId: lukas, SuccessorUserId: petra}); err != nil {

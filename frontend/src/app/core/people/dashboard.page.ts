@@ -20,7 +20,7 @@ import { OfficeTodos } from './office-todos';
 import { PeopleApi } from './people.api';
 import { ownerText } from '../requests/request';
 import { RosterApi, problemKey } from './roster.api';
-import { itemText } from './exit-items';
+import { itemsText } from './exit-items';
 
 /**
  * The office's dashboard (board Dashboard, UJ-17.S1): what needs attention (open invitations, people
@@ -52,12 +52,7 @@ export class DashboardPage {
   protected readonly sync = signal<SyncRun | null>(null);
   /** What nobody took over of somebody who left, for its row. */
   protected handoverItems(h: StaffHandover): string {
-    return (
-      h.open
-        .map((item) => itemText(this.i18n, item))
-        .filter((text) => text !== '')
-        .join(' · ') || this.i18n.t('people.exit.nothing')
-    );
+    return itemsText(this.i18n, h.open);
   }
 
   /** When a recovery was opened, for its row. */

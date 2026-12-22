@@ -37,6 +37,8 @@ func TestRenderExit(t *testing.T) {
 			"Verschoben auf 16.01.2027: Du bist die einzige Person mit der Rolle Schuladministration. Gib die Rolle zuerst jemand anderem"},
 		{exit("karin", Params{Before: old, After: "2027-01-16", From: ExitOnlyAdmin}).What,
 			"Verschoben auf 16.01.2027: Lukas Meier ist die einzige Person mit der Rolle Schuladministration, die im Moment handeln kann"},
+		{exit("karin", Params{After: old, From: ExitAccessOpen}).What,
+			"Der Zugang konnte am 15.01.2027 um 23:59 nicht beendet werden. Sperre das Konto jetzt auf der Personenseite und plane den Austritt neu"},
 		{exit("petra", Params{After: old}).What, "Geplant auf 15.01.2027. Du bist die Nachfolge"},
 		{exit("petra", Params{Before: old, After: old}).What, "Geplant auf 15.01.2027. Du bist die Nachfolge"},
 		{exit("petra", Params{Before: old, After: new}).What, "Geplant auf 15.01.2027 → 29.01.2027. Du bist die Nachfolge"},

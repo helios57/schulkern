@@ -112,7 +112,7 @@ func keepAnAdmin(ctx context.Context, db TxDB, targetID string) error {
 // SetRoles gives a staff member the office roles want (a mask of ManagedRoles, not empty); her
 // other roles stay. Nothing changes, and the change is nil, when she holds exactly these already.
 // Somebody who had left is hired again: an account the exit locked opens as it was before, and a
-// handover still open ends, because she keeps what she holds. Without the role as a teacher she
+// handover still open ends when she is a teacher again, because she keeps what she holds; in another role it stays a to-do. Without the role as a teacher she
 // stands in for nobody any more, and nobody for her.
 func SetRoles(ctx context.Context, db TxDB, now time.Time, actor Actor, id string, want authz.Role) (*RoleChange, error) {
 	if want == 0 || want&^ManagedRoles != 0 {
@@ -147,7 +147,7 @@ func SetRoles(ctx context.Context, db TxDB, now time.Time, actor Actor, id strin
 		WHERE user_id = $1::uuid`, userID, int32(after), now); err != nil {
 		return nil, fmt.Errorf("people: changing roles: %w", err)
 	}
-	if !before.Staff() {
+	if !before.Staff() && after.Has(authz.RoleTeacher) {
 		if _, err := db.Exec(ctx, `UPDATE staff_exits SET state = 'DONE', row_version = row_version + 1 WHERE user_id = $1::uuid AND state = 'ENDED'`, userID); err != nil {
 			return nil, fmt.Errorf("people: ending an open handover: %w", err)
 		}
