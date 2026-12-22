@@ -184,11 +184,12 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 		if _, err := tx.Exec(ctx, `DELETE FROM time_grids WHERE NOT is_default`); err != nil {
 			return err
 		}
-		// The default grid stays, but not what a visitor made of it: its name, its Arten and its coaching settings.
+		// The default grid stays, but not what a visitor made of it: its name, its Arten and its coaching settings. The questions of the
+		// reflection a visitor wrote go too (their answers went with the students): without a row the built-in set holds again.
 		if _, err := tx.Exec(ctx, `UPDATE time_grids SET name = $1 WHERE is_default`, DefaultGridName); err != nil {
 			return err
 		}
-		for _, table := range []string{"offering_types", "coaching_grid_settings"} {
+		for _, table := range []string{"offering_types", "coaching_grid_settings", "reflection_catalogs"} {
 			if _, err := tx.Exec(ctx, `DELETE FROM `+table); err != nil {
 				return err
 			}

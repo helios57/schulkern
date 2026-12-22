@@ -152,11 +152,13 @@ func TestReset_afterSelfModulesAndEnrolmentsOnEveryGrid(t *testing.T) {
 		SELECT d.user_id, (SELECT level_id FROM school_levels LIMIT 1), now() FROM demo_personas d WHERE d.persona = $1`, seed.Lukas.Persona); err != nil {
 		t.Fatal(err)
 	}
-	// A visitor renames the default grid, adds an Art to it and switches its coaching appointments on.
+	// A visitor renames the default grid, adds an Art to it, switches its coaching appointments on and writes a question of the
+	// reflection, which a student answers.
 	for _, sql := range []string{
 		`UPDATE time_grids SET name = 'Raster der Besucher' WHERE is_default`,
 		`INSERT INTO offering_types (grid_id, label, kind, colour, position) SELECT time_grid_id, 'Eigene Art', 'GUIDED', 1, 9 FROM time_grids WHERE is_default`,
 		`INSERT INTO coaching_grid_settings (grid_id, enabled, updated_at) SELECT time_grid_id, true, now() FROM time_grids WHERE is_default`,
+		`INSERT INTO reflection_catalogs (version, payload, created_at) VALUES (1, '\x00', now())`,
 	} {
 		if _, err := pool.Exec(ctx, sql); err != nil {
 			t.Fatal(err)
@@ -168,7 +170,14 @@ func TestReset_afterSelfModulesAndEnrolmentsOnEveryGrid(t *testing.T) {
 	if n := scalar[int](t, pool, `SELECT count(*) FROM self_modules WHERE grid_id IN (SELECT time_grid_id FROM time_grids WHERE name = 'Mittelstufe Spielhausen')`); n != 1 {
 		t.Fatalf("%d self modules on the town grid", n)
 	}
+	if _, err := pool.Exec(ctx, `INSERT INTO plan_reflections (student_id, epoch_id, payload, updated_at, catalog_id)
+		SELECT $1::uuid, $2::uuid, '\x00', now(), catalog_id FROM reflection_catalogs`, student, epoch); err != nil {
+		t.Fatal(err)
+	}
 	resetAt(t, pool, townsDay)
+	if n := scalar[int](t, pool, `SELECT count(*) FROM reflection_catalogs`); n != 0 {
+		t.Errorf("%d versions of a visitor's questions survived the reset", n)
+	}
 	if n := scalar[int](t, pool, `SELECT count(*) FROM catalog_scopes`); n != 0 {
 		t.Errorf("%d saved choices survived the reset", n)
 	}
