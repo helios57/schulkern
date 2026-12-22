@@ -228,7 +228,10 @@ test.describe('UJ-14 delete and archive a module', () => {
     await page.getByTestId('moduleEdit.restore').click();
     await expect(page.getByTestId('moduleEdit.offeredLine')).toBeVisible();
     await expect(page.getByTestId('moduleEdit.offer')).toHaveCount(1);
+    // The arrow leads back to the archived ones she came from; it is among the others again.
     await page.getByTestId('moduleEdit.back').click();
+    await expect(archived).toHaveCount(0);
+    await page.getByTestId('modules.filter.archived').click();
     await expect(card(page, 'Holzwerkstatt I').getByTestId('modules.card.copy')).toHaveText('Aus Epoche 1 übernehmen');
   });
 });

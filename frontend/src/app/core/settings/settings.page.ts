@@ -25,6 +25,7 @@ import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { zurichTime } from '../format/zurich-time';
 import { I18n, I18nKey } from '../i18n/i18n';
+import { WayBack } from '../way-back';
 import { checked, gradePick, value } from '../people/labels';
 import { CalendarDraft, CalendarErrors, checkCalendar, draftOf, holidayDates, yearDates, yearLabel } from './calendar';
 import {
@@ -295,6 +296,7 @@ export class SettingsPage {
   protected readonly calendarErrors = computed<CalendarErrors>(() => this.calendarCheck().errors);
 
   constructor() {
+    inject(WayBack).keep('settings.year', this.yearView);
     this.api.load().catch((error: unknown) => {
       console.warn('the settings did not load', error);
       this.failed.set(true);
@@ -345,7 +347,7 @@ export class SettingsPage {
     });
     // The next year is gone (or none was made): the card shows the current year again.
     effect(() => {
-      if (!this.hasNext() && !this.creatingNext()) untracked(() => this.yearView.set('current'));
+      if (this.settings() && !this.hasNext() && !this.creatingNext()) untracked(() => this.yearView.set('current'));
     });
     // The classes and their sites: again whenever the settings change (a site save moves classes) and whenever a class does
     // (the card *Klassen* moves one without a new version of the settings), so *Standorte* opens with the sites of now.

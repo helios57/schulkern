@@ -16,6 +16,7 @@ import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { PeopleTabs } from '../lists/people-tabs';
 import { I18n, I18nKey } from '../i18n/i18n';
+import { WayBack } from '../way-back';
 import { ROLE_KEYS } from '../shell/shell';
 import { STATUS, STATUS_FILTER, Text, flagKeys, gradeText, value } from './labels';
 import { PeopleApi } from './people.api';
@@ -176,6 +177,13 @@ export class PeoplePage {
     const fromAddress = GROUPS.find((g) => g.param === params.get('kind'));
     if (fromAddress) this.group.set(fromAddress);
     this.statusFilter.set(STATUS_PARAMS[params.get('status') ?? ''] ?? PersonStatus.PERSON_STATUS_UNSPECIFIED);
+    const wayBack = inject(WayBack);
+    wayBack.keep('people.group', this.group);
+    wayBack.keep('people.query', this.query);
+    wayBack.keep('people.class', this.classId);
+    wayBack.keep('people.site', this.siteId);
+    wayBack.keep('people.status', this.statusFilter);
+    wayBack.keep('people.limit', this.limit);
 
     void this.api.classes().then(
       (answer) => {

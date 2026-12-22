@@ -14,6 +14,7 @@ import { GrpcError, GrpcStatus } from 'nggorpc';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { GetTimetableResponse, TimetableParticipant } from '../../../../gen/schulkern/epochs/v1/timetable';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { WayBack } from '../../../core/way-back';
 import { value } from '../../../core/people/labels';
 import { SingleFlight } from '../../../core/rpc/single-flight';
 import { Button } from '../../../ui/button';
@@ -94,6 +95,8 @@ export class TimetableView {
     this.api.pdf({ ...this.request(), gridId: this.answer()?.gridId ?? this.gridId() });
 
   constructor() {
+    const wayBack = inject(WayBack);
+    wayBack.keep('timetable.day', this.picked);
     effect(() => {
       this.request();
       this.changes();

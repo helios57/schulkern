@@ -258,7 +258,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-RPC-005` | MUST | Lossless resume | `UJ-03.E4`, `UJ-12.S2`, `UJ-12.E2` |
 | `REQ-TECH-RPC-006` | MUST | Zoneless signals | CI check: no `zone.js` in bundle; Vitest browser suite |
 | `REQ-TECH-RPC-007` | MUST | Graceful shutdown | `UJ-12.S2` + Go integration test (SIGTERM drain) |
-| `REQ-TECH-RPC-008` | MUST | UX baseline | `UJ-07.S1`, `UJ-01.S12`, `UJ-11.S8` + `axe-core` on every E2E page + the 390 px runs of `REQ-TECH-QA-003`, `UJ-02.S109` |
+| `REQ-TECH-RPC-008` | MUST | UX baseline | `UJ-07.S1`, `UJ-01.S12`, `UJ-11.S8` + `axe-core` on every E2E page + the 390 px runs of `REQ-TECH-QA-003`, `UJ-02.S109`, `UJ-02.S110`, `UJ-02.E105` |
 | `REQ-TECH-RPC-009` | SHOULD | Web Push | `UJ-04.S11`, `UJ-04.E6`, `UJ-11.S1`, `UJ-03.S46` |
 | `REQ-TECH-RPC-010` | SHOULD | Offline vault | `UJ-09.S6`, `UJ-09.S9`, `UJ-03.S3`, `UJ-09.S42`, `UJ-09.E43`, `UJ-09.E46`, `UJ-09.S55`, `UJ-11.E51` |
 | `REQ-TECH-RPC-011` | SHOULD | New-version reload | `UJ-12.S7` |

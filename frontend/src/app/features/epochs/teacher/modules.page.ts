@@ -8,6 +8,7 @@ import { SingleFlight } from '../../../core/rpc/single-flight';
 import { CatalogScope, Module, ModuleKind, OfferingLink } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering, OfferingStatus } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
+import { WayBack } from '../../../core/way-back';
 import { value } from '../../../core/people/labels';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
@@ -230,6 +231,13 @@ export class ModulesPage {
   }
 
   constructor() {
+    const wayBack = inject(WayBack);
+    wayBack.keep('modules.view', this.view);
+    wayBack.keep('modules.archived', this.archived);
+    wayBack.keep('modules.query', this.query);
+    wayBack.keep('modules.subject', this.subject);
+    wayBack.keep('modules.kind', this.kind);
+    wayBack.keep('modules.epoch', this.epochChoice);
     void this.load();
     // The offerings load again with every OfferingChanged event (live).
     // The subjects with their colours and the school's modules too (slice 2A.11: a colour restyles live).

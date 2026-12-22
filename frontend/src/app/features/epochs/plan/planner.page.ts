@@ -21,6 +21,7 @@ import { SelfModule } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { ModuleKind } from '../../../../gen/schulkern/epochs/v1/modules';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { WayBack } from '../../../core/way-back';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { Chip } from '../../../ui/chip';
 import { Icon } from '../../../ui/icon';
@@ -340,6 +341,9 @@ export class PlannerPage {
   });
 
   constructor() {
+    const wayBack = inject(WayBack);
+    wayBack.keep('planner.epoch', this.wanted);
+    wayBack.keep('planner.day', this.day);
     this.api.actFor(this.studentParam);
     inject(PlanTexts).follow(
       () => {
@@ -379,7 +383,7 @@ export class PlannerPage {
   protected async chooseEpoch(id: string): Promise<void> {
     if (id === this.epoch()?.id) return;
     this.leave();
-    this.wanted = id;
+    this.wanted.set(id);
     await this.load();
   }
 
@@ -395,7 +399,7 @@ export class PlannerPage {
   }
 
   /** The epoch the epoch choice asked for; undefined for the one the page opened with. */
-  private wanted: string | undefined;
+  private readonly wanted = signal<string | undefined>(undefined);
   /** Counts the plans shown: a change that ends after the page went to another child or epoch says nothing about the new one. */
   private place = 0;
   /** Counts the loads: only the answer of the last one is shown. */
@@ -405,7 +409,7 @@ export class PlannerPage {
     const mine = ++this.loads;
     try {
       // A reload keeps the epoch on the screen: the window of the epoch to plan moves on when one closes.
-      const grid = await this.api.grid(this.wanted ?? this.model()?.grid.epoch?.id ?? this.epochParam);
+      const grid = await this.api.grid(this.wanted() ?? this.model()?.grid.epoch?.id ?? this.epochParam);
       const answer = await this.api.plan(grid.epoch?.id ?? '');
       if (mine !== this.loads) return;
       this.canAct.set(answer.canAct);
@@ -436,7 +440,7 @@ export class PlannerPage {
     if (studentId === this.api.child()) return;
     this.api.child.set(studentId);
     this.leave();
-    this.wanted = undefined;
+    this.wanted.set(undefined);
     this.model.set(undefined);
     void this.load();
   }

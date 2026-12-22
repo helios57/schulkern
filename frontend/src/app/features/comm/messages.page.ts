@@ -6,6 +6,7 @@ import { ListThreadsResponse, Recipient, ThreadRow } from '../../../gen/schulker
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { zurichTime } from '../../core/format/zurich-time';
 import { I18n } from '../../core/i18n/i18n';
+import { WayBack } from '../../core/way-back';
 import { numericDate, zurichDay } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
 import { Button } from '../../ui/button';
@@ -58,6 +59,7 @@ export class MessagesPage {
   protected readonly withName = (r: ThreadRow) => withName(this.i18n, r);
 
   constructor() {
+    inject(WayBack).keep('messages.limit', this.limit);
     let latest = 0;
     let shown = this.session.view();
     effect(() => {

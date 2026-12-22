@@ -48,6 +48,7 @@ import { NavigationNote } from '../navigation-note';
 import { NotOpened } from '../not-opened';
 import { SessionEnd } from '../session-end';
 import { Unsaved } from '../unsaved';
+import { WayBack } from '../way-back';
 import { OtherAccount } from './other-account';
 import { StepUpSheet } from './step-up.sheet';
 
@@ -142,6 +143,7 @@ export class Shell {
   /** The pages of the signed-in area. */
   private readonly pages = inject(ActivatedRoute).routeConfig?.children ?? [];
   private readonly moreButton = viewChild<ElementRef<HTMLButtonElement>>('moreButton');
+  private readonly wayBack = inject(WayBack);
   /** The address of the open page without its query, for *Mehr*. */
   private readonly address = signal('');
 
@@ -153,7 +155,13 @@ export class Shell {
     void this.push.renew().catch((error: unknown) => console.warn('the pushes were not renewed', error));
     // A new page starts at the top of the content and takes the keyboard focus (so the arrow and page
     // keys scroll it, also after a reload or a deep link: the first navigation counts); a change of query parameters only (search, filters) keeps scroll and focus, and a
-    // list that needs its place restores .sk-main.scrollTop itself (FRONTEND-AND-UX).
+    // page she comes back to is where she left it (core/way-back.ts).
+    inject(DestroyRef).onDestroy(
+      this.wayBack.begin(
+        () => this.main()?.nativeElement,
+        () => this.session.view(),
+      ),
+    );
     const navigated = this.router.events.subscribe((event) => {
       if (!(event instanceof NavigationEnd)) return;
       // The sign-in page too: whoever signs out without a network gets to it.
@@ -164,6 +172,7 @@ export class Shell {
       const path = `${this.session.view()} ${address}`;
       if (path === this.path) return;
       this.path = path;
+      this.more.set(false);
       // At the first navigation the frame is not drawn yet: its content stands under a condition (sessionEnd).
       if (this.main()) this.land();
       else afterNextRender({ mixedReadWrite: () => this.land() }, { injector });
@@ -371,7 +380,7 @@ export class Shell {
    */
   private land(): void {
     const main = this.main()?.nativeElement;
-    main?.scrollTo(0, 0);
+    if (main) this.wayBack.land(main);
     if (main && !main.contains(this.document.activeElement)) main.focus({ preventScroll: true });
   }
 

@@ -11,6 +11,7 @@ import { SelfModule } from '../../../../gen/schulkern/epochs/v1/self_modules';
 import { longDate } from '../../../core/format/local-date';
 import { numericDate } from '../../../core/people/labels';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { WayBack } from '../../../core/way-back';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { CalendarKind } from '../../../../gen/schulkern/account/v1/calendar';
 import { CalendarExport } from '../../../core/account/calendar-export';
@@ -259,6 +260,8 @@ export class MyWeekPage {
   protected readonly hasCompletions = signal(true);
 
   constructor() {
+    const wayBack = inject(WayBack);
+    wayBack.keep('myWeek.epoch', this.picked);
     // A link to the week of a child (*Zur Woche von Leo*) opens with that child.
     const query = inject(ActivatedRoute).snapshot.queryParamMap;
     const student = query.get('student') ?? '';

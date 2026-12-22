@@ -7,6 +7,7 @@ import { GetTeacherWeekResponse } from '../../../../gen/schulkern/epochs/v1/teac
 import { CalendarExport } from '../../../core/account/calendar-export';
 import { longDate } from '../../../core/format/local-date';
 import { I18n, I18nKey } from '../../../core/i18n/i18n';
+import { WayBack } from '../../../core/way-back';
 import { value } from '../../../core/people/labels';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { Chip } from '../../../ui/chip';
@@ -216,6 +217,8 @@ export class TeacherWeekPage {
   );
 
   constructor() {
+    const wayBack = inject(WayBack);
+    wayBack.keep('week.grid', this.chosenGrid);
     effect(() => {
       this.api.changes();
       // An appointment may need, or leave, an extra window of the week.

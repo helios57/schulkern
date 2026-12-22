@@ -17,6 +17,7 @@ import { Role } from '../../../../gen/schulkern/core/v1/session';
 import { ExportFile } from '../../../../gen/schulkern/epochs/v1/exports';
 import { GetCoachStatisticsResponse, ReportState } from '../../../../gen/schulkern/epochs/v1/reports';
 import { I18n } from '../../../core/i18n/i18n';
+import { WayBack } from '../../../core/way-back';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { Unsaved } from '../../../core/unsaved';
 import { Chip } from '../../../ui/chip';
@@ -135,6 +136,11 @@ export class CoachReportsPage {
     this.coach.set(query.get('coach') ?? '');
     this.opened.set(query.get('student') ?? '');
     this.school.set(query.get('view') === 'school');
+    const wayBack = inject(WayBack);
+    wayBack.keep('coachReports.coach', this.coach);
+    wayBack.keep('coachReports.epoch', this.epoch);
+    wayBack.keep('coachReports.year', this.wantYear);
+    wayBack.keep('coachReports.school', this.school);
     effect(() => {
       this.api.changes();
       untracked(() => void this.load());

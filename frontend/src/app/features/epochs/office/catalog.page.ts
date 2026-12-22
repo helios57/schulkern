@@ -6,6 +6,7 @@ import { Epoch } from '../../../../gen/schulkern/epochs/v1/catalog';
 import { CatalogScope } from '../../../../gen/schulkern/epochs/v1/modules';
 import { Offering } from '../../../../gen/schulkern/epochs/v1/offerings';
 import { I18n } from '../../../core/i18n/i18n';
+import { WayBack } from '../../../core/way-back';
 import { numericDate, value } from '../../../core/people/labels';
 import { SessionStore } from '../../../core/rpc/session.store';
 import { Button } from '../../../ui/button';
@@ -157,6 +158,10 @@ export class CatalogPage {
   });
 
   constructor() {
+    const wayBack = inject(WayBack);
+    wayBack.keep('catalog.filter', this.filter);
+    wayBack.keep('catalog.limit', this.limit);
+    wayBack.keep('catalog.grid', this.pickedGrid);
     // An offering changed somewhere (live): the list follows.
     effect(() => {
       this.modules.changes();

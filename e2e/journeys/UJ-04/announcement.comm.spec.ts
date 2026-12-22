@@ -141,8 +141,10 @@ test.describe('UJ-04 announcement with registration', () => {
     expect(await events(sandra)).toEqual(has(`${MAEL.firstName}: ${EXCURSION}`));
     expect(await calendarOf(teacher, server, CalendarKind.CALENDAR_KIND_TEACHER)).toEqual(has(EXCURSION));
 
-    // Nothing is to do any more.
+    // Nothing is to do any more: the arrow leads back to the open ones she came from, and there is none left.
     await page.getByTestId('comm.back').click();
+    await expect(page.getByTestId('comm.todo.empty')).toBeVisible();
+    await page.getByTestId('comm.all').click();
     await expect(page.getByTestId('comm.received.row')).toContainText(`${LEO.firstName} ist angemeldet`);
     await expect(page.getByTestId('comm.todo')).toHaveCount(0);
     expect(await noticeList(page)).toEqual([`Neuer Anlass am 06.10.2026: «${EXCURSION}». Anmelden bis 02.10.2026.`]);

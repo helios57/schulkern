@@ -17,6 +17,7 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { I18n, I18nKey } from '../i18n/i18n';
+import { WayBack } from '../way-back';
 import { countryName } from '../people/contact';
 import { numericDate, value } from '../people/labels';
 import { officeView } from '../people/office';
@@ -122,6 +123,10 @@ export class PhonesPage {
   });
 
   constructor() {
+    const wayBack = inject(WayBack);
+    wayBack.keep('phones.text', this.text);
+    wayBack.keep('phones.column', this.column);
+    wayBack.keep('phones.order', this.order);
     const load = oneAtATime(async () => {
       try {
         const list = await this.api.phones();

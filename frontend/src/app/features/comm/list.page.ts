@@ -10,6 +10,7 @@ import {
   RegistrationState,
 } from '../../../gen/schulkern/comm/v1/announcements';
 import { I18n } from '../../core/i18n/i18n';
+import { WayBack } from '../../core/way-back';
 import { numericDate, zurichDay } from '../../core/people/labels';
 import { SessionStore } from '../../core/rpc/session.store';
 import { Button } from '../../ui/button';
@@ -55,6 +56,8 @@ export class AnnouncementsPage {
   protected readonly loading = signal(false);
 
   constructor() {
+    const wayBack = inject(WayBack);
+    wayBack.keep('announcements.limit', this.limit);
     let latest = 0;
     effect(() => {
       this.api.changes();

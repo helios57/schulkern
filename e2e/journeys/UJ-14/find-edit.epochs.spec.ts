@@ -72,7 +72,7 @@ test.describe('UJ-14 find an offering and edit it', () => {
     await expect(page.getByTestId('offeringEdit.status')).toHaveText('Gespeichert.');
     await expect(page.getByTestId('offeringEdit.back')).toHaveText('Angebote der Epoche');
     await page.getByTestId('offeringEdit.back').click();
-    await expect(page).toHaveURL(/\/modules\/catalog\?epoch=/);
+    await expect(page).toHaveURL(/\/modules\/catalog/);
     await expect(row(page, HOLZ).getByTestId('catalog.row.places')).toHaveText('max. 14');
 
     // The page of his offering has Bearbeiten too, and the form leads back to it.

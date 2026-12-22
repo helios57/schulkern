@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { RouterLink } from '@angular/router';
 import type { EmergencyCardRow, ListEmergencyCardsResponse } from '../../../gen/schulkern/health/v1/health';
 import { I18n } from '../../core/i18n/i18n';
+import { WayBack } from '../../core/way-back';
 import { gradeLabel, value } from '../../core/people/labels';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
@@ -101,6 +102,7 @@ export class EmergencyCardsPage {
   );
 
   constructor() {
+    inject(WayBack).keep('cards.search', this.search);
     let latest = 0;
     effect(() => {
       this.api.health();
