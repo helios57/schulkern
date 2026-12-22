@@ -21,6 +21,7 @@ const (
 	planLead      = 8.2
 	planPad       = 3.0
 	planTimeSize  = 6.0
+	planFrame     = 1.5 // the frame around an offering of another grid, inside its cell
 	// planTextTop is where the text of a block begins below the top of its row: one line under the time of the window.
 	planTextTop = planPad + planTimeSize + planLead - planBodySize
 )
@@ -75,6 +76,7 @@ type planBlock struct {
 	info              []string
 	fill              pdf.RGB
 	tinted, fixed     bool
+	other             bool // an offering of another grid: the frame
 	lane              int
 }
 
@@ -193,6 +195,7 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 		if o == nil {
 			continue
 		}
+		// The name of its grid is the last line of an offering of another grid.
 		info := []string{c.artOf(o)}
 		if ws := o.GetWorkloadTenths(); ws > 0 {
 			info[0] += " · " + c.t(i18n.PrintWS, map[string]string{"n": c.tenths(ws)})
@@ -235,6 +238,9 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 		if status != "" {
 			info = append(info, status)
 		}
+		if o.GetOtherGrid() {
+			info = append(info, o.GetGridName())
+		}
 		if f.GetWeekday() == 0 {
 			out.outside = append(out.outside, titleOf(o)+" · "+strings.Join(info, " · "))
 			continue
@@ -247,7 +253,7 @@ func (c Context) layoutPlan(v *epochsv1.GetCoacheePlanResponse) plan {
 		if own {
 			when = f.GetOwnStart() + "–" + f.GetOwnEnd()
 		}
-		b := &planBlock{weekday: int(f.GetWeekday()), from: from, to: to, lead: titleOf(o), when: when, info: info}
+		b := &planBlock{weekday: int(f.GetWeekday()), from: from, to: to, lead: titleOf(o), when: when, info: info, other: o.GetOtherGrid()}
 		b.fill, b.tinted = colourOf(o)
 		out.blocks = append(out.blocks, b)
 	}
@@ -411,6 +417,9 @@ func (c Context) drawWeekPlan(p *pdf.Page, e catalog.Epoch, v *epochsv1.GetCoach
 			p.Fill(b.fill, x, bottom, w, top-bottom)
 		}
 		p.Box(x, bottom, w, top-bottom, 0.5)
+		if b.other {
+			p.Frame(OtherGrid(c.ThemeCSS), x+planFrame/2+0.25, bottom+planFrame/2+0.25, w-planFrame-0.5, top-bottom-planFrame-0.5, planFrame)
+		}
 		ty := top - planTextTop - planBodySize
 		for _, l := range b.lines(w - 2*planPad) {
 			p.TextIn(l.bold, planBodySize, x+planPad, ty, w-2*planPad, l.text)

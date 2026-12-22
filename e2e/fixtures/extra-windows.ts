@@ -131,3 +131,19 @@ export const timesOf = (page: Page, cell: 'plan.cell' | 'week.cell' | 'coach.cel
 /** The extra window of a weekday. */
 export const extraCell = (page: Page, cell: 'plan.cell' | 'week.cell' | 'coach.cell', weekday: number): Locator =>
   page.locator(`[data-e2e="${cell}"][data-day="${weekday}"][data-window="extra"]`);
+
+/** The offering stands in the frame of another grid: two points in the dark accent colour of the theme on all four sides. */
+export async function framed(card: Locator, yes: boolean): Promise<void> {
+  const accent = await card.page().evaluate(() => {
+    const probe = document.createElement('i');
+    probe.style.setProperty('color', 'var(--sk-accent-text)');
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  });
+  if (yes) {
+    await expect(card).toHaveCSS('border-top-color', accent);
+    await expect(card).toHaveCSS('border-left-width', '2px');
+  } else await expect(card).not.toHaveCSS('border-top-color', accent);
+}

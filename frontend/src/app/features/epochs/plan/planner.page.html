@@ -244,6 +244,7 @@
                   type="button"
                   role="radio"
                   class="sk-row sk-pl-option"
+                  [class.sk-pl-other]="o.offering.otherGrid"
                   [attr.aria-checked]="o.on"
                   [attr.aria-disabled]="canPick() || lateStaff() ? null : 'true'"
                   (click)="pick(x.cell, o.offering)"
@@ -253,6 +254,9 @@
                   <span class="sk-pl-dot" aria-hidden="true"></span>
                   <span class="sk-pl-text">
                     <span class="sk-strong sk-pl-title" lang="de" data-e2e="plan.option.title">{{ o.title }}</span>
+                    @if (o.offering.otherGrid) {
+                      <span class="sk-xs sk-strong" data-e2e="plan.option.grid">{{ o.offering.gridName }}</span>
+                    }
                     @if (o.topic) {
                       <span class="sk-xs">{{ o.topic }}</span>
                     }

@@ -20,6 +20,8 @@ export interface NoFixedCard {
   kind: string;
   teachers: string;
   colour: number;
+  /** The name of its time grid when it is another one than the student's (REQ-CUST-ACAD-065): the frame. */
+  grid?: string;
   chip?: { key: I18nKey; tone: 'ok' | 'warn' };
   /** The enrolment a card can remove; none for a self module. */
   held?: { enrolment: Enrolment; offering: Offering };
@@ -74,6 +76,7 @@ export class NoFixedBlock {
         kind: n.offering.typeLabel || kindName(this.i18n, n.offering.moduleKind),
         teachers: n.offering.teacherNames.join(', '),
         colour: colourOf(n.offering),
+        grid: n.offering.otherGrid ? n.offering.gridName : '',
         chip:
           trialChip(n.enrolment) ??
           (n.enrolment.status === EnrolmentStatus.ENROLMENT_STATUS_PENDING

@@ -158,11 +158,15 @@
               <div
                 class="sk-slot sk-pl-slot"
                 [class.sk-slot--pending]="!!c.state && c.state !== 'trial'"
+                [class.sk-pl-other]="o.otherGrid"
                 [attr.data-colour]="colourOf(o) || null"
                 data-e2e="week.cell.slot"
               >
                 <span class="sk-xs sk-num" data-e2e="week.cell.code">{{ o.moduleCode }}</span>
                 <span class="sk-strong" lang="de" data-e2e="week.cell.title">{{ title0(o) }}</span>
+                @if (o.otherGrid) {
+                  <span class="sk-xs sk-strong" data-e2e="week.cell.grid">{{ o.gridName }}</span>
+                }
                 @if (o.typeLabel || o.typeColour) {
                   <span class="sk-xs sk-strong" data-e2e="week.cell.art">{{ o.typeLabel || kindText(o) }}</span>
                 }

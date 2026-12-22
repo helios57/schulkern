@@ -44,6 +44,13 @@ func placeByGrid(list []*epochsv1.Offering, gridID string) {
 	}
 }
 
+// markOtherGrid marks the offerings of a student's view that are not of her grid (REQ-CUST-ACAD-065), also those without a fixed time.
+func markOtherGrid(list []*epochsv1.Offering, gridID string) {
+	for _, o := range list {
+		o.OtherGrid = o.GetFields().GetGridId() != gridID
+	}
+}
+
 // windowsOfGrid lists the windows of one grid by weekday and position.
 func windowsOfGrid(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
@@ -73,6 +80,7 @@ func drawStudentGrid(ctx context.Context, db catalog.DB, now time.Time, out *epo
 	if out.Offerings, err = releasedOfferings(ctx, db, e.ID, student, catalog.Day(now)); err != nil {
 		return err
 	}
+	markOtherGrid(out.Offerings, out.GridId)
 	placeByGrid(out.Offerings, out.GridId)
 	selfs, err := selfModulesOf(ctx, db, student, e.ID)
 	if err != nil {

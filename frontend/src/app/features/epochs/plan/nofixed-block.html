@@ -3,11 +3,19 @@
     <h2 class="sk-h3">{{ i18n.t('plan.nofixed.title') }}</h2>
     <div class="sk-pl-nf-cards">
       @for (c of cards(); track c.id) {
-        <div class="sk-slot sk-pl-slot" [attr.data-colour]="c.colour || null" data-e2e="nofixed.item">
+        <div
+          class="sk-slot sk-pl-slot"
+          [class.sk-pl-other]="!!c.grid"
+          [attr.data-colour]="c.colour || null"
+          data-e2e="nofixed.item"
+        >
           @if (editable()) {
             <a [routerLink]="c.link" class="sk-strong" lang="de" data-e2e="nofixed.title">{{ c.title }}</a>
           } @else {
             <span class="sk-strong" lang="de" data-e2e="nofixed.title">{{ c.title }}</span>
+          }
+          @if (c.grid) {
+            <span class="sk-xs sk-strong" data-e2e="nofixed.grid">{{ c.grid }}</span>
           }
           <span class="sk-xs sk-strong" data-e2e="nofixed.kind">{{ c.kind }}</span>
           <span class="sk-xs sk-pl-light sk-num" data-e2e="nofixed.ws">{{ c.ws }}</span>

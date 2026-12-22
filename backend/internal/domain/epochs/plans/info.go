@@ -63,6 +63,11 @@ func (s *Service) GetOfferingInfo(ctx context.Context, req *epochsv1.GetOffering
 		return nil, status.Error(codes.NotFound, "offering")
 	}
 	out.Offering.RoomName = room
+	gridID, _, err := studentGrid(ctx, s.pool, student, e, now)
+	if err != nil {
+		return nil, s.done("reading the grid", err)
+	}
+	markOtherGrid([]*epochsv1.Offering{out.Offering}, gridID)
 	weeks, err := offerings.Programme(ctx, s.pool, req.GetOfferingId(), epochID, catalog.Day(now))
 	if err != nil {
 		return nil, s.done("reading the week programme", err)

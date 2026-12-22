@@ -150,10 +150,12 @@ a{color:inherit}
             <div role="radiogroup" aria-label="{{c.label}}" style="display: flex; flex-direction: column; gap: 4px">
               <sc-for list="{{c.options}}" as="o" hint-placeholder-count="3">
                 <div style="display: flex; align-items: stretch; gap: 2px">
-                  <button type="button" role="radio" aria-checked="{{o.on}}" aria-disabled="{{o.locked}}" class="sk-row" onClick="{{o.pick}}" style="flex: 1 1 0; min-width: 0; width: auto; align-items: flex-start; gap: 8px; padding: 6px 8px">
+                  <button type="button" role="radio" aria-checked="{{o.on}}" aria-disabled="{{o.locked}}" class="sk-row" onClick="{{o.pick}}" style="flex: 1 1 0; min-width: 0; width: auto; align-items: flex-start; gap: 8px; padding: 6px 8px; {{o.frame}}">
                     <span aria-hidden="true" style="{{o.dot}}"></span>
                     <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
                       <span class="{{o.titleCls}}" lang="de" style="line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 10 4 4">{{o.title}}</span>
+                      <!-- an offering of another time grid: the frame and the name of its grid -->
+                      <sc-if value="{{o.hasOther}}" hint-placeholder-val="{{ false }}"><span class="sk-xs sk-strong">{{o.other}}</span></sc-if>
                       <sc-if value="{{o.hasTopic}}" hint-placeholder-val="{{ false }}"><span class="sk-xs">Thema: {{o.topic}}</span></sc-if>
                       <span class="sk-xs sk-strong sk-num">{{o.when}}</span>
                       <sc-if value="{{o.hasMeta}}" hint-placeholder-val="{{ true }}"><span class="sk-xs sk-muted">{{o.meta}}</span></sc-if>
@@ -356,7 +358,7 @@ class Component extends DCLogic {
       if (on && st.pend[o.id]) { cls = 'sk-chip sk-chip--accent'; icon = CLOCK; chip = 'Wartet auf Entscheid'; plain = clashText(o) + ' · zählt noch nicht'; }
       const lead = o.own ? 'eigene Zeit ' + o.own + (o.ws ? ' · ' + fmt(o.ws) + ' WS' : '') : (o.len === 2 ? 'bis ' + until : '') + (o.len === 2 && o.ws ? ' · ' : '') + (o.ws ? fmt(o.ws) + ' WS' : '');
       return {
-        title: o.title, when: o.d + ' ' + rangeOf(o).join('–'), titleCls: 'sk-strong', on: on, locked: readonly, pick: choose(o, false), dot: dotStyle(on),
+        hasOther: false, other: '', frame: '', title: o.title, when: o.d + ' ' + rangeOf(o).join('–'), titleCls: 'sk-strong', on: on, locked: readonly, pick: choose(o, false), dot: dotStyle(on),
         hasMeta: true, meta: (lead ? lead + ' · ' : '') + o.kind, isSeries: o.title === 'Töpfern', isWhole: o.title === 'Theater' && on,
         hasChip: !!chip, chip: chip, chipCls: cls, chipIcon: icon, hasPlain: !!plain, plain: plain,
         hasTopic: !!o.topic, topic: o.topic || '', hasInfo: !o.study, infoLabel: 'Details zu ' + o.title
@@ -364,7 +366,7 @@ class Component extends DCLogic {
     };
     const freeVm = (d, w) => {
       const on = !sel[d + w];
-      return { title: 'Frei lassen', titleCls: 'sk-muted', on: on, locked: readonly, pick: leaveFree(d, w), dot: dotStyle(on), hasMeta: false, meta: '', hasChip: false, chip: '', chipCls: '', chipIcon: '', hasPlain: false, plain: '', hasTopic: false, topic: '', hasInfo: false, infoLabel: '' };
+      return { hasOther: false, other: '', frame: '', title: 'Frei lassen', titleCls: 'sk-muted', on: on, locked: readonly, pick: leaveFree(d, w), dot: dotStyle(on), hasMeta: false, meta: '', hasChip: false, chip: '', chipCls: '', chipIcon: '', hasPlain: false, plain: '', hasTopic: false, topic: '', hasInfo: false, infoLabel: '' };
     };
     const cellVm = (d, i) => {
       const w = i + 1;
@@ -393,9 +395,9 @@ class Component extends DCLogic {
     // window of its own with its real time, before she chooses it; the time grid of the settings stays as it is
     const extraVm = () => {
       const on = !!st.extra;
-      const plain = { locked: readonly, chip: '', chipCls: '', chipIcon: '', plain: '', topic: '', hasChip: false, hasPlain: false, hasTopic: false };
+      const plain = { hasOther: false, other: '', frame: '', isSeries: false, isWhole: false, locked: readonly, chip: '', chipCls: '', chipIcon: '', plain: '', topic: '', hasChip: false, hasPlain: false, hasTopic: false };
       return { cls: 'pl-cell' + (st.day === 'Di' ? '' : ' sk-only-wide'), style: '--c: 2; --r: 5', time: '12:15–13:15', label: 'Dienstag 12:15', covered: false, hasMore: false, fixed: false, choose: true, hasAsk: false, options: [
-        Object.assign({}, plain, { title: 'Kochen Mittelstufe', titleCls: 'sk-strong', when: 'Di 12:15–13:15', on: on, pick: () => { if (!readonly) this.setState({ extra: true }); }, dot: dotStyle(on), hasMeta: true, meta: '1 WS · ' + TP, hasInfo: true, infoLabel: 'Details zu Kochen Mittelstufe' }),
+        Object.assign({}, plain, { title: 'Kochen Mittelstufe', titleCls: 'sk-strong', hasOther: true, other: 'Mittelstufe Lernwil', frame: 'border: 2px solid var(--sk-accent-text)', when: 'Di 12:15–13:15', on: on, pick: () => { if (!readonly) this.setState({ extra: true }); }, dot: dotStyle(on), hasMeta: true, meta: '1 WS · ' + TP, hasInfo: true, infoLabel: 'Details zu Kochen Mittelstufe' }),
         Object.assign({}, plain, { title: 'Frei lassen', titleCls: 'sk-muted', on: !on, pick: () => { if (!readonly) this.setState({ extra: false }); }, dot: dotStyle(!on), hasMeta: false, meta: '', hasInfo: false, infoLabel: '' })
       ] };
     };

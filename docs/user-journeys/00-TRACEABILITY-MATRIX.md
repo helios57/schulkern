@@ -100,6 +100,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-OPS-009` | MUST | Trip-bound emergency numbers | `UP-06`, `UP-11` | `UJ-03.S3`, `UJ-07.E4`, `UJ-03.S31`, `UJ-03.S7`, `UJ-03.E37`, `UJ-03.S45` |
 | `REQ-CUST-OPS-010` | MUST | Care booking | `UP-01`, `UP-07` | `UJ-03.S8`, `UJ-03.E9`, `UJ-03.E30`, `UJ-03.S32` |
 | `REQ-CUST-OPS-011` | MUST | Pickup verification | `UP-07`, `UP-09` | `UJ-03.S4`, `UJ-03.E3`, `UJ-03.S30`, `UJ-09.E9`, `UJ-03.E38`, `UJ-03.E39`, `UJ-03.E46`, `UJ-03.S47`, `UJ-03.S48`, `UJ-09.E47`, `UJ-09.S46`, `UJ-09.S55`, `UJ-09.E56` |
+| `REQ-CUST-ACAD-065` | MUST | Offerings of another time grid are marked | `UP-01`, `UP-04`, `UP-09` | `UJ-15.S62`, `UJ-15.E62`, `UJ-16.S71` |
 | `REQ-CUST-OPS-012` | MUST | Substitution (*Stellvertretung*) | `UP-09`, `UP-04`, `UP-11` | `UJ-07.S2`, `UJ-07.E2`, `UJ-07.E4` |
 | `REQ-CUST-OPS-013` | SHOULD | Menu & allergens | `UP-05`, `UP-01` | `UJ-03.S5` |
 | `REQ-CUST-OPS-014` | SHOULD | Staff & guest meals | `UP-05`, `UP-04`, `UP-08`, `UP-12` | `UJ-03.S9`, `UJ-05.S19`, `UJ-05.E20`, `UJ-03.E11`, `UJ-03.E17`, `UJ-05.S41`, `UJ-03.S40`, `UJ-03.E40` |

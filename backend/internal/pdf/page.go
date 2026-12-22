@@ -71,6 +71,11 @@ func (p *Page) Box(x, y, w, h, line float64) {
 	fmt.Fprintf(p.b, "%s w %s %s %s %s re S\n", num(line), num(x), num(y), num(w), num(h))
 }
 
+// Frame strokes a rectangle in a colour; the strokes that follow are black again.
+func (p *Page) Frame(c RGB, x, y, w, h, line float64) {
+	fmt.Fprintf(p.b, "%s %s %s RG %s w %s %s %s %s re S 0 G\n", num3(c.R), num3(c.G), num3(c.B), num(line), num(x), num(y), num(w), num(h))
+}
+
 // Line strokes a line in black.
 func (p *Page) Line(x1, y1, x2, y2, line float64) {
 	fmt.Fprintf(p.b, "%s w %s %s m %s %s l S\n", num(line), num(x1), num(y1), num(x2), num(y2))

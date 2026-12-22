@@ -49,6 +49,7 @@ func (s *Service) SearchOfferings(ctx context.Context, req *epochsv1.SearchOffer
 	if err != nil {
 		return nil, s.done("reading the grid", err)
 	}
+	markOtherGrid(all, gridID)
 	if out.Types, err = kinds.List(ctx, s.pool, gridID, false); err != nil {
 		return nil, s.done("listing the kinds", err)
 	}

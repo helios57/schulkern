@@ -852,3 +852,16 @@
   border-style: solid;
   border-color: var(--sk-warn);
 }
+
+/* An offering of another time grid than the student's (REQ-CUST-ACAD-065): a frame in the theme's accent colour, the name of its grid as
+   a line on it. The colour of its Art or subject stays; the frame wins over the borders of a chosen, pending or plain card. */
+.sk-pl-other,
+.sk-row.sk-pl-other[aria-checked],
+.sk-oi-other {
+  border: 2px solid var(--sk-accent-text);
+}
+
+.sk-oi-other {
+  padding: 12px;
+  border-radius: var(--sk-r);
+}

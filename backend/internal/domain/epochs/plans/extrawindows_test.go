@@ -99,7 +99,7 @@ func TestExtraWindows_everyViewOfAStudent(t *testing.T) {
 	}
 }
 
-// An offering of an unlocked grid gives a window while she sees it, and an approved self module of her former grid one of its real time.
+// UJ-15.S61 UJ-15.S62: an offering of an unlocked grid gives a window while she sees it, and an approved self module of her former grid one of its real time.
 func TestExtraWindows_anotherGrid(t *testing.T) {
 	t.Parallel()
 	c := newCoachSite(t)
@@ -134,13 +134,47 @@ func TestExtraWindows_anotherGrid(t *testing.T) {
 	if got := ask(); got != "2 12:15-13:15" {
 		t.Errorf("unlocked: %q", got)
 	}
+	// UJ-15.S62: it is marked as one of another grid in every view of hers, an offering of her own grid is not.
+	free := c.offer("Geschichte: Entdeckungen", 0, 0, 0, 0, true)
+	other := func(where string, o *epochsv1.Offering) {
+		t.Helper()
+		if want := o.Id == made.Offering.Id; o.OtherGrid != want || want && o.GridName != "Mittelstufe" {
+			t.Errorf("%s, %s: other grid %v (%s)", where, o.ModuleTitle, o.OtherGrid, o.GridName)
+		}
+	}
+	week, err := c.site.svc.GetWeekGrid(c.noraCtx, &epochsv1.GetWeekGridRequest{})
+	if err != nil || len(week.Offerings) != 2 {
+		t.Fatalf("the grid: %d offerings, %v", len(week.GetOfferings()), err)
+	}
+	for _, o := range week.Offerings {
+		other("the grid", o)
+	}
+	found, err := c.site.svc.SearchOfferings(c.noraCtx, &epochsv1.SearchOfferingsRequest{})
+	if err != nil || len(found.Hits) != 2 {
+		t.Fatalf("the search: %d hits, %v", len(found.GetHits()), err)
+	}
+	for _, h := range found.Hits {
+		other("the search", h.Offering)
+	}
+	for _, id := range []string{free, made.Offering.Id} {
+		info, err := c.site.svc.GetOfferingInfo(c.noraCtx, &epochsv1.GetOfferingInfoRequest{OfferingId: id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		other("the page", info.Offering)
+	}
+	// The teacher's own week marks nothing: it is no view of a student.
+	mine, err := plans.NewTeacherService(c.site.svc).GetTeacherWeek(c.as(c.id(`SELECT owner_user_id::text FROM modules WHERE module_id = $1::uuid`, module)), &epochsv1.GetTeacherWeekRequest{})
+	if err != nil || len(mine.Offerings) != 1 || mine.Offerings[0].OtherGrid {
+		t.Errorf("the teacher's week: %v %v", mine.GetOfferings(), err)
+	}
 	c.exec(`DELETE FROM student_grid_unlocks`)
 	c.exec(`INSERT INTO self_modules (student_id, epoch_id, title, goals, commitments, workload_ws, weekday, window_position, grid_id, state, submitted_at, created_at, updated_at)
 		VALUES ($1::uuid, $2::uuid, 'Kurzfilm', '', '', 1, 2, 1, $3::uuid, 'PROPOSED', $4, $4, $4)`, c.nora, epoch, grid, c.clock.Now())
 	if got := ask(); got != "" {
 		t.Errorf("a proposed self module: %q", got)
 	}
-	c.exec(`UPDATE self_modules SET state = 'APPROVED'`)
+	c.exec(`UPDATE self_modules SET state = 'APPROVED', decided_by = $1::uuid, decided_at = $2`, c.lukasID, c.clock.Now())
 	if got := ask(); got != "2 12:15-13:15" {
 		t.Errorf("an approved self module: %q", got)
 	}

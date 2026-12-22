@@ -1,5 +1,5 @@
 <header class="sk-pagehead">
-  <div class="sk-oi-head">
+  <div class="sk-oi-head" [class.sk-oi-other]="offering()?.otherGrid">
     <a
       routerLink="/plan/search"
       [queryParams]="api.lastSearch"
@@ -11,6 +11,9 @@
       <div class="sk-over" data-e2e="info.over">{{ over() }}</div>
     }
     <h1 class="sk-h1" lang="de" data-e2e="info.title">{{ title() }}</h1>
+    @if (offering()?.otherGrid) {
+      <div class="sk-xs sk-strong" data-e2e="info.grid">{{ offering()?.gridName }}</div>
+    }
     @if (offering()?.fields?.topic; as topic) {
       <div class="sk-strong" data-e2e="info.topic">{{ i18n.t('plan.search.topic') }} {{ topic }}</div>
     }

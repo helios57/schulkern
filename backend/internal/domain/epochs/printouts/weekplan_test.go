@@ -135,7 +135,9 @@ func TestWeekPlan_extraWindows(t *testing.T) {
 		return &epochsv1.Offering{Id: id, ModuleTitle: title, StartsAt: start, EndsAt: end, ModuleKind: epochsv1.ModuleKind_MODULE_KIND_GUIDED,
 			Fields: &epochsv1.OfferingFields{Weekday: weekday, OwnStart: start, OwnEnd: end}}
 	}
-	v.Grid.Offerings = append(v.Grid.Offerings, own("x1", "Mittagstisch", 2, "12:15", "13:30"), own("x2", "Schach", 1, "12:00", "13:00"))
+	lunch := own("x1", "Mittagstisch", 2, "12:15", "13:30")
+	lunch.OtherGrid, lunch.GridName, lunch.TypeColour = true, "Mittelstufe Lernwil", 4
+	v.Grid.Offerings = append(v.Grid.Offerings, lunch, own("x2", "Schach", 1, "12:00", "13:00"))
 	v.Plan.Enrolments = append(v.Plan.Enrolments, enrol("x1", epochsv1.EnrolmentStatus_ENROLMENT_STATUS_CONFIRMED, false))
 	v.Plan.SelfModules = append(v.Plan.SelfModules, &epochsv1.SelfModule{State: epochsv1.SelfModuleState_SELF_MODULE_STATE_APPROVED, StartsAt: "12:30", EndsAt: "13:15",
 		Fields: &epochsv1.SelfModuleFields{Title: "Kurzfilm", WorkloadTenths: 10, Weekday: 5, Window: 9}})
@@ -170,6 +172,12 @@ func TestWeekPlan_extraWindows(t *testing.T) {
 		if strings.Contains(text, no) {
 			t.Errorf("the plan shows %q", no)
 		}
+	}
+	// UJ-15.S62: the offering of another grid keeps its colour and carries the frame and the name of its grid; no other module does.
+	c4 := printouts.OtherGrid(c.ThemeCSS)
+	frame := []byte(fmt.Sprintf("%.3f %.3f %.3f RG 1.5 w", c4.R, c4.G, c4.B))
+	if bytes.Count(got, frame) != 1 || !bytes.Contains(got, fillOf(t, 4)) || strings.Count(text, "Mittelstufe Lernwil") != 1 {
+		t.Errorf("%d frames", bytes.Count(got, frame))
 	}
 	if !strings.Contains(text, "11:15–11:30") {
 		t.Error("the appointment beside the fixed block is missing")

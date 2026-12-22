@@ -99,6 +99,7 @@ func Initials(s settings.School) string {
 var (
 	hueRe    = regexp.MustCompile(`--sk-h:\s*([0-9.]+)`)
 	chromaRe = regexp.MustCompile(`--sk-c:\s*([0-9.]+)`)
+	accentRe = regexp.MustCompile(`--sk-ah:\s*([0-9.]+)`)
 )
 
 // Accent is the theme's primary colour (OKLCH lightness .5, the theme's chroma and hue) as sRGB.
@@ -111,6 +112,16 @@ func Accent(css string) pdf.RGB {
 		c, _ = strconv.ParseFloat(m[1], 64)
 	}
 	return oklch(0.5, c, h)
+}
+
+// OtherGrid is the colour of the frame around an offering of another time grid (REQ-CUST-ACAD-065): the dark accent colour of the
+// theme (--sk-accent-text: OKLCH lightness .4, chroma .09, the theme's accent hue) as sRGB.
+func OtherGrid(css string) pdf.RGB {
+	h := 70.0
+	if m := accentRe.FindStringSubmatch(css); m != nil {
+		h, _ = strconv.ParseFloat(m[1], 64)
+	}
+	return oklch(0.4, 0.09, h)
 }
 
 // subjectHues are the hues of the 12 colours of the palette (--sk-subject-1 … -12 of design/project/sk.css: lightness .92,

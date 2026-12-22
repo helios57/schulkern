@@ -549,6 +549,10 @@ func indexOf(all []string, want string) int {
 }
 
 func TestTintAndAccent(t *testing.T) {
+	// The frame of another grid follows the accent hue of the theme.
+	if d, a := printouts.OtherGrid(""), printouts.OtherGrid("--sk-ah: 70;"); d != a || a == printouts.OtherGrid("--sk-ah:200;") {
+		t.Errorf("the frame does not follow the theme: %v %v", d, a)
+	}
 	if _, ok := printouts.Tint(0); ok {
 		t.Error("no colour is neutral")
 	}

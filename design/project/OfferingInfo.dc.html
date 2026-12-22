@@ -38,9 +38,11 @@ a{color:inherit}
     </div>
 
     <header class="sk-pagehead">
-      <div>
+      <!-- an offering of another time grid than the student's: the frame and the name of its grid -->
+      <div style="{{otherFrame}}">
         <div class="sk-over">Epoche 2 · {{over}}</div>
         <h1 class="sk-h1">{{title}}</h1>
+        <sc-if value="{{hasOther}}" hint-placeholder-val="{{ false }}"><div class="sk-xs sk-strong">{{other}}</div></sc-if>
         <sc-if value="{{hasTopic}}" hint-placeholder-val="{{ true }}">
           <div class="sk-strong">Thema dieser Epoche: {{topic}}</div>
         </sc-if>
@@ -259,7 +261,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"example":{"editor":"enum","default":"Platz anfragen","options":["Platz anfragen","Einschreiben","Regel nicht erfüllt","Zeitfenster belegt","Eigene Zeit belegt","Fenster geschlossen","Zurückgewiesen","Schnuppern","Eigene Zeit","Plan bestätigt","Zählt nicht","In Microsoft Teams"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1060}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"example":{"editor":"enum","default":"Platz anfragen","options":["Platz anfragen","Einschreiben","Regel nicht erfüllt","Zeitfenster belegt","Eigene Zeit belegt","Fenster geschlossen","Zurückgewiesen","Schnuppern","Eigene Zeit","Plan bestätigt","Zählt nicht","In Microsoft Teams","Anderes Zeitraster"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1060}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -313,9 +315,16 @@ class Component extends DCLogic {
         win: 'Donnerstag, 13:45–15:15 (eigene Zeit)', room: 'Werkraum', teacher: 'Lukas Meier',
         desc: 'Du baust ein Werkstück nach eigenem Entwurf und lernst die Maschinen der Werkstatt kennen.',
         rules: [], max: 8, count: 3
+      },
+      kochms: {
+        title: 'Kochen Mittelstufe', over: 'Dienstag, 12:15–13:15', subject: 'Hauswirtschaft', ws: 1, other: 'Mittelstufe Lernwil',
+        win: 'Dienstag, 12:15–13:15', room: 'Schulküche', teacher: 'Ruth Ammann',
+        desc: 'Ihr plant ein Mittagessen, kauft ein und kocht zusammen.',
+        rules: [], max: 0, count: 6
       }
     };
     const cases = {
+      'Anderes Zeitraster': { o: 'kochms', warn: '' },
       'Platz anfragen': { o: 'holz', warn: '' },
       'Einschreiben': { o: 'toepf', warn: '' },
       'Regel nicht erfüllt': { o: 'holz', warn: 'rule' },
@@ -389,6 +398,7 @@ class Component extends DCLogic {
       title: o.title, over: o.over, subject: o.subject, kind: 'Treffpunkt',
       kindText: 'Die Lehrperson leitet das Modul. Ihr trefft euch jede Woche im Zeitfenster.',
       notCounted: !!o.excluded, wsText: o.excluded ? 'Zählt nicht in der Auswertung' : 'zählen zu deinem Ziel von 22–24 WS',
+      hasOther: !!o.other, other: o.other || '', otherFrame: o.other ? 'border: 2px solid var(--sk-accent-text); border-radius: var(--sk-r); padding: 12px' : '',
       isOwn: !!o.own, wsLabel: fmt(o.ws) + ' WS', win: o.win, room: o.room, teacher: o.teacher, desc: o.desc,
       hasRules: o.rules.length > 0, noRules: o.rules.length === 0,
       rules: o.rules.map((r) => {

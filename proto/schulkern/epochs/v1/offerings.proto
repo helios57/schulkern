@@ -169,6 +169,10 @@ message Offering {
   bool keeps_past = 32;
   // With keeps_past: nobody chose the *Art* in fields.type_id, it was the module's then; a copy takes the module's of today.
   bool type_from_module = 33;
+  // The offering belongs to another time grid than the student's (#214; REQ-CUST-ACAD-065): grid_name then stands on it with a frame
+  // in the accent colour of the school's theme. Set only in the views of one student (her week grid, search list, offering page and
+  // plan); false elsewhere.
+  bool other_grid = 34;
 }
 
 // The series (*Reihe*) of the offerings of one module in several epochs of one school year (slice 2D.22; REQ-CUST-ACAD-046;
