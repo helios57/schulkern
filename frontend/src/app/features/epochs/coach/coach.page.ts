@@ -199,9 +199,9 @@ export class CoachPage {
   /** The coaches she stands in for today with their coachees (slice 2D.19): *In Stellvertretung für … · bis …*. */
   protected readonly deputyFor = computed(() => this.list()?.deputyFor ?? []);
   protected readonly epochs = computed(() => this.list()?.epochs ?? []);
-  /** The plan takes no action: an earlier school year, or a student the caller does not coach. */
   /** True while the open plan is the coach's view (GetCoacheePlan), also read-only for a past school year; false for a teacher who only reads. */
   protected readonly asCoach = signal(false);
+  /** The plan takes no action: an earlier school year, or a student the caller does not coach. */
   protected readonly readOnly = computed(() => !!this.detail()?.readOnly);
   /** The epoch of the list has not opened its window yet: *Noch kein Plan*. */
   protected readonly notYet = computed(() => notYet(this.list()?.epoch));

@@ -105,7 +105,6 @@ interface Card {
   full: boolean;
   /** The coach's request for a place over the maximum was sent. */
   asked: boolean;
-  /** What undo of a removal brings back: the trial flag, the note and the alternative. */
   /** The enrolment was rejected (slice 2C.2): who decided and the comment, "Lukas Meier: «nächstes Jahr»". */
   rejected: string | undefined;
 }
