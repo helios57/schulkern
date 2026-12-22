@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Finanzen: Einstellungen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Thomas Frei"><span class="sk-avatar" aria-hidden="true">TF</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="BillingRun.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg>Rechnungen</a>
+    <a href="Payments.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 12h.5M17.500 12h.5"/></svg>Zahlungen</a>
+    <a href="Dunning.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg>Mahnungen</a>
+    <a href="Tariffs.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h8l8 8-8 8-8-8zM8 8h.5"/></svg>Tarife</a>
+    <a href="FinanceExport.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Export</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">TF</span><span><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <a href="Tariffs.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Tarife</a>
+        <h1 class="sk-h1">Einstellungen der Finanzen</h1>
+        <p class="sk-sm sk-muted" style="margin: 0">Gelten für die ganze Schule. Jede Änderung steht im Protokoll.</p>
+      </div>
+    </header>
+
+    <div class="sk-cols">
+      <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+        <section class="sk-card sk-vstack" aria-labelledby="fs-t-year">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px"><h2 class="sk-h3" id="fs-t-year" style="flex: 1">Geschäftsjahr</h2><sc-if value="{{v_year}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Geschäftsjahr bearbeiten" onClick="{{open_year}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button></sc-if></div>
+          <sc-if value="{{v_year}}" hint-placeholder-val="{{ true }}"><dl class="sk-kv"><dt>Geschäftsjahresende</dt><dd class="sk-num sk-strong">{{year}}</dd></dl></sc-if>
+          <sc-if value="{{e_year}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-form">
+              <div class="sk-field" style="max-width: 200px"><label class="sk-label" for="fs-year">Geschäftsjahresende</label><input class="sk-input sk-num" id="fs-year" type="text" inputmode="numeric" autocomplete="off" placeholder="TT.MM." value="{{year}}" onChange="{{setYear}}"></div>
+              <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{save_year}}">Speichern</button></div>
+            </div>
+          </sc-if>
+          <p class="sk-help" style="margin: 0">Schlägt den Stichtag im Jahresabschluss vor.</p>
+          <div class="sk-xs sk-strong" role="status">{{s_year}}</div>
+        </section>
+
+        <section class="sk-card sk-vstack" aria-labelledby="fs-t-age">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 44px"><h2 class="sk-h3" id="fs-t-age" style="flex: 1; min-width: 0">Bescheinigung der Betreuungs&shy;kosten</h2><sc-if value="{{v_age}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Altersgrenze bearbeiten" onClick="{{open_age}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button></sc-if></div>
+          <sc-if value="{{v_age}}" hint-placeholder-val="{{ true }}"><dl class="sk-kv"><dt>Altersgrenze</dt><dd class="sk-num sk-strong">bis zum {{age}}. Geburtstag</dd></dl></sc-if>
+          <sc-if value="{{e_age}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-form">
+              <div class="sk-field" style="max-width: 200px"><label class="sk-label" for="fs-age">Altersgrenze in Jahren</label><input class="sk-input sk-num" id="fs-age" type="text" inputmode="numeric" autocomplete="off" value="{{age}}" onChange="{{setAge}}"></div>
+              <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{save_age}}">Speichern</button></div>
+            </div>
+          </sc-if>
+          <p class="sk-help" style="margin: 0">Was für ein Kind ab diesem Geburtstag bezahlt wird, steht auf keiner Bescheinigung. Den Betreuungsanteil am Schulgeld setzt du auf jedem Vertrag unter <a href="Tariffs.dc.html">Tarife</a>.</p>
+          <div class="sk-xs sk-strong" role="status">{{s_age}}</div>
+        </section>
+      </div>
+
+      <section class="sk-card sk-vstack" aria-labelledby="fs-t-bands" style="flex: 1 1 340px">
+        <div style="display: flex; align-items: center; gap: 8px; min-height: 44px"><h2 class="sk-h3" id="fs-t-bands" style="flex: 1; min-width: 0">Einkommens&shy;stufen</h2><sc-if value="{{v_bands}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn sk-btn--ghost" style="padding: 0 4px" aria-label="Einkommensstufen bearbeiten" onClick="{{open_bands}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Bearbeiten</button></sc-if></div>
+        <sc-if value="{{v_bands}}" hint-placeholder-val="{{ true }}">
+          <ul style="list-style: none; margin: 0; padding: 0">
+            <sc-for list="{{bands}}" as="b" hint-placeholder-count="4"><li class="sk-sm" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--sk-border)"><span class="sk-list-main"><span class="sk-strong">{{b.name}}</span><span class="sk-xs sk-muted sk-num">{{b.range}}</span></span><span class="sk-num sk-strong">{{b.pct}} %</span></li></sc-for>
+          </ul>
+        </sc-if>
+        <sc-if value="{{e_bands}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-form">
+            <sc-for list="{{bands}}" as="b" hint-placeholder-count="4">
+              <fieldset style="margin: 0; padding: 0 0 12px; border: 0; border-bottom: 1px solid var(--sk-border); min-width: 0">
+                <legend class="sk-label" style="padding: 0">{{b.name}}</legend>
+                <div style="display: flex; align-items: flex-end; gap: 8px 12px">
+                  <sc-if value="{{b.hasTo}}" hint-placeholder-val="{{ true }}"><div class="sk-field" style="flex: 3 1 0"><label class="sk-xs sk-muted" for="{{b.idTo}}">bis CHF pro Jahr</label><input class="sk-input sk-num" id="{{b.idTo}}" type="text" inputmode="numeric" autocomplete="off" value="{{b.to}}" onChange="{{b.setTo}}"></div></sc-if>
+                  <sc-if value="{{b.isLast}}" hint-placeholder-val="{{ false }}"><div class="sk-sm sk-num" style="flex: 3 1 0; min-height: 44px; display: flex; align-items: center">{{b.range}}</div></sc-if>
+                  <div class="sk-field" style="flex: 2 1 0"><label class="sk-xs sk-muted" for="{{b.idPct}}">% des Tarifs</label><input class="sk-input sk-num" id="{{b.idPct}}" type="text" inputmode="numeric" autocomplete="off" value="{{b.pct}}" onChange="{{b.setPct}}"></div>
+                  <span style="flex: none; width: 44px"><sc-if value="{{b.hasTo}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="{{b.removeLabel}}" onClick="{{b.remove}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></sc-if></span>
+                </div>
+              </fieldset>
+            </sc-for>
+            <div><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{add}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Stufe hinzufügen</button></div>
+            <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{save_bands}}">Speichern</button></div>
+          </div>
+        </sc-if>
+        <p class="sk-help" style="margin: 0">Eltern wählen ihre Stufe in der jährlichen Erklärung. Eine Änderung gilt für neue Erklärungen; gesetzte Stufen bleiben.</p>
+        <div class="sk-xs sk-strong" role="status">{{s_bands}}</div>
+      </section>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Ansehen","options":["Ansehen","Geschäftsjahr bearbeiten","Altersgrenze bearbeiten","Einkommensstufen bearbeiten"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1040}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { edit: '', saved: '', year: '31.12.', age: '14', bands: [['50000', '40'], ['80000', '60'], ['110000', '80'], ['', '100']] };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const P = { 'Ansehen': '', 'Geschäftsjahr bearbeiten': 'year', 'Altersgrenze bearbeiten': 'age', 'Einkommensstufen bearbeiten': 'bands' }[this.props.stand ?? 'Ansehen'];
+    if (this._p !== P) { this._p = P; Object.assign(st, { edit: P, saved: '' }); }
+    const th = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, "'");
+    const v = {};
+    ['year', 'age', 'bands'].forEach((k) => {
+      v['v_' + k] = st.edit !== k; v['e_' + k] = st.edit === k; v['s_' + k] = st.saved === k ? 'Gespeichert um 14:02.' : '';
+      v['open_' + k] = () => this.setState({ edit: k, saved: '' }); v['save_' + k] = () => this.setState({ edit: '', saved: k });
+    });
+    const low = (i) => Number(st.bands[i - 1][0]);
+    const setBand = (i, j, val) => this.setState({ bands: st.bands.map((x, n) => (n === i ? (j ? [x[0], val] : [val, x[1]]) : x)) });
+    return Object.assign(v, {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1040px',
+      cancel: () => this.setState({ edit: '' }),
+      year: st.year, setYear: (e) => this.setState({ year: e.target.value }),
+      age: st.age, setAge: (e) => this.setState({ age: e.target.value }),
+      bands: st.bands.map((b, i) => ({
+        name: 'Stufe ' + (i + 1), idTo: 'fs-to-' + i, idPct: 'fs-pct-' + i, pct: b[1], to: b[0] ? th(b[0]) : '', hasTo: !!b[0], isLast: !b[0],
+        range: !b[0] ? 'über CHF ' + th(low(i)) : (i ? 'CHF ' + th(low(i) + 1) + ' bis ' + th(b[0]) : 'bis CHF ' + th(b[0])),
+        removeLabel: 'Stufe ' + (i + 1) + ' entfernen',
+        setTo: (e) => setBand(i, 0, e.target.value.replace(/\D/g, '')), setPct: (e) => setBand(i, 1, e.target.value),
+        remove: () => this.setState({ bands: st.bands.filter((x, n) => n !== i) })
+      })),
+      add: () => this.setState({ bands: st.bands.slice(0, -1).concat([[String(low(st.bands.length - 1) + 30000), '90']], st.bands.slice(-1)) })
+    });
+  }
+}
+</script>
+</body>
+</html>

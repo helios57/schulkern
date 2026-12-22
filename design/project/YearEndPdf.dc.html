@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Jahresabschluss (PDF, A4)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk" data-scheme="light" style="--sk-h: {{hue}}; width: 794px; height: 1123px; overflow: hidden; display: flex; flex-direction: column; padding: 48px 52px 40px; background: #fff; color: #000; font-family: Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.3">
+
+  <header style="display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--sk-primary)">
+    <div class="sk-logo" role="img" aria-label="Logo der Spiel-Schule" style="width: 30px; height: 30px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <div style="flex: 1; font-size: 12pt; font-weight: 700">Spiel-Schule</div>
+    <div style="font-size: 9pt">Geschäftsjahresende 31.12.</div>
+  </header>
+
+  <div style="display: flex; align-items: flex-start; gap: 16px; margin-top: 14px">
+    <div style="flex: 1">
+      <h1 style="margin: 0; font-size: 17pt; font-weight: 700; line-height: 1.15">Jahresabschluss zum {{date}}</h1>
+      <div style="margin-top: 3px">Schulgeld und Mittagstisch · Beträge in CHF · Stand 12.01.2027</div>
+    </div>
+    <sc-if value="{{prelim}}" hint-placeholder-val="{{ false }}"><div style="padding: 3px 10px; border: 2px solid #000; font-size: 12pt; font-weight: 700">vorläufig</div></sc-if>
+  </div>
+  <sc-if value="{{prelim}}" hint-placeholder-val="{{ false }}">
+    <div style="margin-top: 10px">Der Stichtag liegt in der Zukunft. Der Bericht enthält, was bis am 12.01.2027 verrechnet und bezahlt ist.</div>
+  </sc-if>
+
+  <section aria-labelledby="yep-1" style="margin-top: 18px">
+    <h2 id="yep-1" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Pro Schuldner</h2>
+    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt">
+      <thead><tr style="vertical-align: bottom"><th scope="col" style="width: 26%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Schuldner</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">Geschuldet<br>bis Stichtag</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">Bezahlt<br>bis Stichtag</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">davon für<br>später</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">Offen</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">Überzahlt</th></tr></thead>
+      <tbody>
+        <sc-for list="{{debtors}}" as="d" hint-placeholder-count="3"><tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{d.name}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{d.due}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{d.paid}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{d.later}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{d.open}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{d.over}}</td></tr></sc-for>
+        <tr><td style="padding: 4px 6px 4px 0; font-weight: 700">Total</td><td style="padding: 4px 6px 4px 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums">{{t.due}}</td><td style="padding: 4px 6px 4px 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums">{{t.paid}}</td><td style="padding: 4px 6px 4px 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums">{{t.later}}</td><td style="padding: 4px 6px 4px 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums">{{t.open}}</td><td style="padding: 4px 6px 4px 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums">{{t.over}}</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top: 4px; font-size: 9pt">Geschuldet: Leistungsmonate bis zum Stichtag. Bezahlt: nach Zahlungsdatum.</div>
+  </section>
+
+  <section aria-labelledby="yep-2" style="margin-top: 20px">
+    <h2 id="yep-2" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Abgrenzung: erhalten für spätere Leistungsmonate</h2>
+    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt">
+      <thead><tr><th scope="col" style="width: 22%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Leistungsmonat</th><th scope="col" style="width: 20%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Standort</th><th scope="col" style="width: 22%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Stufe</th><th scope="col" style="width: 18%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Art</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">Betrag</th></tr></thead>
+      <tbody>
+        <sc-for list="{{received}}" as="x" hint-placeholder-count="1"><tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{x.month}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{x.site}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{x.level}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{x.kind}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{x.amount}}</td></tr></sc-for>
+        <sc-if value="{{noReceived}}" hint-placeholder-val="{{ false }}"><tr><td colspan="5" style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">Nichts erhalten für Monate nach dem Stichtag.</td></tr></sc-if>
+        <tr><td colspan="4" style="padding: 4px 6px 4px 0; font-weight: 700">Total</td><td style="padding: 4px 6px 4px 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums">{{tReceived}}</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section aria-labelledby="yep-3" style="margin-top: 20px">
+    <h2 id="yep-3" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Abgrenzung: noch unbezahlt für Leistungsmonate bis zum Stichtag</h2>
+    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt">
+      <thead><tr><th scope="col" style="width: 22%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Leistungsmonat</th><th scope="col" style="width: 20%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Standort</th><th scope="col" style="width: 22%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Stufe</th><th scope="col" style="width: 18%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Art</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">Betrag</th></tr></thead>
+      <tbody>
+        <sc-for list="{{unpaid}}" as="x" hint-placeholder-count="1"><tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{x.month}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{x.site}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{x.level}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{x.kind}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{x.amount}}</td></tr></sc-for>
+        <tr><td colspan="4" style="padding: 4px 6px 4px 0; font-weight: 700">Total</td><td style="padding: 4px 6px 4px 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums">{{tUnpaid}}</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top: 4px; font-size: 9pt">Guthaben ohne Leistungsmonat stehen nur in der Liste pro Schuldner.</div>
+  </section>
+
+  <footer style="margin-top: auto; display: flex; justify-content: space-between; padding-top: 6px; border-top: 1px solid #000; font-size: 9pt"><span>Spiel-Schule · Jahresabschluss zum {{date}}<sc-if value="{{prelim}}" hint-placeholder-val="{{ false }}"> · <strong>vorläufig</strong></sc-if></span><span>Erstellt am 12.01.2027 · Seite 1 von 1</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"stichtag":{"editor":"enum","default":"31.12.2026","options":["31.12.2026","31.12.2027 (vorläufig)"],"section":"Board state"},"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const prelim = (this.props.stichtag ?? '').indexOf('vorl') > 0;
+    const d = (name, due, paid, later, open, over) => ({ name: name, due: due, paid: paid, later: later, open: open, over: over });
+    const l = (month, site, level, kind, amount) => ({ month: month, site: site, level: level, kind: kind, amount: amount });
+    return Object.assign({ hue: this.props.hue ?? 220, prelim: prelim }, prelim ? {
+      date: '31.12.2027',
+      debtors: [d('Anna Graf', "5'400.00", "4'500.00", '0.00', '900.00', '0.00'), d('Lukas Meier', "6'004.75", "5'004.75", '0.00', "1'000.00", '0.00'), d('Mirjam Keller', "7'033.00", "5'933.00", '0.00', "1'100.00", '0.00')],
+      t: d('', "18'437.75", "15'437.75", '0.00', "3'000.00", '0.00'),
+      received: [], noReceived: true, tReceived: '0.00', tUnpaid: "3'000.00",
+      unpaid: [l('Dezember 2026', 'Lernwil', 'Kindergarten', 'Schulgeld', '900.00'), l('Januar 2027', '–', 'Personal', 'Schulgeld', "1'000.00"), l('Januar 2027', 'Spielhausen', 'Primarschule', 'Schulgeld', "1'100.00")]
+    } : {
+      date: '31.12.2026',
+      debtors: [d('Anna Graf', "4'500.00", "4'500.00", '900.00', '900.00', '0.00'), d('Lukas Meier', "5'004.75", "5'004.75", '0.00', '0.00', '0.00'), d('Mirjam Keller', "5'883.00", "5'933.00", '0.00', '0.00', '50.00')],
+      t: d('', "15'387.75", "15'437.75", '900.00', '900.00', '50.00'),
+      received: [l('Januar 2027', 'Lernwil', 'Kindergarten', 'Schulgeld', '900.00')], noReceived: false, tReceived: '900.00', tUnpaid: '900.00',
+      unpaid: [l('Dezember 2026', 'Lernwil', 'Kindergarten', 'Schulgeld', '900.00')]
+    });
+  }
+}
+</script>
+</body>
+</html>

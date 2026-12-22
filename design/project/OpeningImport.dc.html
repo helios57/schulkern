@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Offene Posten importieren</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Thomas Frei"><span class="sk-avatar" aria-hidden="true">TF</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="BillingRun.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg>Rechnungen</a>
+    <a href="Payments.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 12h.5M17.500 12h.5"/></svg>Zahlungen</a>
+    <a href="Dunning.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg>Mahnungen</a>
+    <a href="Tariffs.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h8l8 8-8 8-8-8zM8 8h.5"/></svg>Tarife</a>
+    <a href="FinanceExport.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Export</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">TF</span><span><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></span></div>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <a href="Debtor.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Schuldner</a>
+        <h1 class="sk-h1">Offene Posten importieren</h1>
+        <p class="sk-sm sk-muted" style="margin: 0">Einmalig: die Posten des laufenden Schuljahrs aus den bisherigen Datenbanken für Schulgeld und Mittagstisch.</p>
+      </div>
+    </header>
+
+    <ol class="sk-steps" aria-label="Schritte des Imports">
+      <sc-for list="{{steps}}" as="s" hint-placeholder-count="3">
+        <sc-if value="{{s.done}}" hint-placeholder-val="{{ false }}">
+          <li data-done="true"><button type="button" aria-label="{{s.aria}}" onClick="{{s.go}}" style="min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer">{{s.label}}</button></li>
+        </sc-if>
+        <sc-if value="{{s.open}}" hint-placeholder-val="{{ true }}">
+          <li aria-current="{{s.cur}}"><button type="button" aria-label="{{s.aria}}" onClick="{{s.go}}" style="min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer">{{s.label}}</button></li>
+        </sc-if>
+      </sc-for>
+    </ol>
+
+    <sc-if value="{{is1}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-vstack" aria-labelledby="oi-s1" style="max-width: 720px; gap: 14px">
+        <div>
+          <h2 class="sk-h2" id="oi-s1">Datei wählen</h2>
+          <p class="sk-sm sk-muted" style="margin: 4px 0 0">Eine Zeile pro Posten. UTF-8 · Semikolon oder Komma als Trennzeichen · Monat JJJJ-MM · Datum JJJJ-MM-TT · Betrag mit Punkt, ein Guthaben mit Minus. Der Schuldner wird nur über seine externe Nummer zugeordnet.</p>
+        </div>
+        <section class="sk-card" aria-labelledby="oi-f" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+            <h3 class="sk-h3" id="oi-f" style="flex: 1 1 180px">opening_balances.csv</h3>
+            <sc-if value="{{chosen}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gelesen</span></sc-if>
+            <sc-if value="{{empty}}" hint-placeholder-val="{{ true }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Fehlt noch</span></sc-if>
+          </div>
+          <sc-if value="{{empty}}" hint-placeholder-val="{{ true }}">
+            <div class="sk-drop">
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>
+              <div>opening_balances.csv hierher ziehen</div>
+              <button type="button" class="sk-btn" onClick="{{choose}}">Datei wählen</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{chosen}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-row" style="padding: 6px 4px 6px 12px">
+              <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>
+              <span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block; overflow-wrap: anywhere">opening_balances.csv</span><span class="sk-xs sk-muted sk-num" style="display: block">3 Zeilen · 1 KB · Trennzeichen ;</span></span>
+              <button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="opening_balances.csv entfernen" onClick="{{remove}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            </div>
+          </sc-if>
+          <div>
+            <div class="sk-over" id="oi-c">Erwartete Spalten</div>
+            <ul aria-labelledby="oi-c" style="list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{cols}}" as="c" hint-placeholder-count="6"><li class="sk-chip">{{c.name}}</li></sc-for></ul>
+          </div>
+          <div><a class="sk-btn sk-btn--ghost sk-btn--flush" href="#vorlage"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Vorlage opening_balances.csv</a></div>
+        </section>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px">
+          <div class="sk-sm sk-muted" role="status" style="flex: 1 1 200px; min-width: 0">{{s1Hint}}</div>
+          <div class="sk-actions"><button type="button" class="sk-btn sk-btn--primary" onClick="{{run}}">Probelauf starten</button></div>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{is2}}" hint-placeholder-val="{{ true }}">
+      <section class="sk-vstack" aria-labelledby="oi-s2" style="gap: 16px">
+        <div>
+          <h2 class="sk-h2" id="oi-s2">Probelauf prüfen</h2>
+          <p class="sk-sm sk-muted sk-num" style="margin: 4px 0 0">{{dryMeta}}</p>
+          <p class="sk-strong" role="status" style="margin: 8px 0 0">{{summary}}</p>
+        </div>
+
+        <ul aria-label="Ergebnis in Zahlen" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; max-width: 640px">
+          <li class="sk-card" style="padding: 12px 14px"><div class="sk-sm sk-muted" style="display: flex; align-items: center; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neu</div><div class="sk-num" style="font-size: var(--sk-fs-2xl); font-weight: 700; line-height: 1.2">{{nNew}}</div></li>
+          <li class="sk-card" style="padding: 12px 14px"><div class="sk-sm sk-muted" style="display: flex; align-items: center; gap: 6px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Vorhanden</div><div class="sk-num" style="font-size: var(--sk-fs-2xl); font-weight: 700; line-height: 1.2">{{nOld}}</div></li>
+          <li class="sk-card" style="{{errStyle}}"><div class="sk-sm" style="{{errColor}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Fehler</div><div class="sk-num" style="font-size: var(--sk-fs-2xl); font-weight: 700; line-height: 1.2">{{nErr}}</div></li>
+        </ul>
+
+        <sc-if value="{{hasErr}}" hint-placeholder-val="{{ false }}">
+          <section class="sk-vstack" aria-labelledby="oi-err" style="gap: 8px">
+            <h3 class="sk-h3" id="oi-err">Fehler · 3 Zeilen werden nicht übernommen</h3>
+            <table class="sk-table sk-table--cards">
+              <thead><tr><th scope="col">Problem</th><th scope="col">Datei</th><th scope="col">Zeile</th><th scope="col">Spalte</th><th scope="col">Wert</th><th scope="col">Was tun</th></tr></thead>
+              <tbody>
+                <sc-for list="{{errors}}" as="e" hint-placeholder-count="3">
+                  <tr>
+                    <td><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span class="sk-chip sk-chip--danger"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Fehler</span><span>{{e.what}}</span></span></td>
+                    <td data-label="Datei"><span>opening_<wbr>balances.csv</span></td>
+                    <td data-label="Zeile" class="sk-num">{{e.line}}</td>
+                    <td data-label="Spalte"><span style="white-space: nowrap">{{e.col}}</span></td>
+                    <td data-label="Wert" class="sk-num"><span style="white-space: nowrap">{{e.value}}</span></td>
+                    <td data-label="Was tun">{{e.todo}}</td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{hasRows}}" hint-placeholder-val="{{ true }}">
+          <section class="sk-vstack" aria-labelledby="oi-rows" style="gap: 8px">
+            <h3 class="sk-h3" id="oi-rows">{{rowsTitle}}</h3>
+            <table class="sk-table sk-table--cards">
+              <thead><tr><th scope="col">Schuldner</th><th scope="col">Leistungsmonat</th><th scope="col">Text</th><th scope="col">Betrag</th><th scope="col">Schon bezahlt</th><th scope="col">Ergebnis</th></tr></thead>
+              <tbody>
+                <sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+                  <tr>
+                    <td><span><span style="display: block; font-weight: 650">{{r.who}}</span><span class="sk-xs sk-muted sk-num" style="display: block; font-weight: 400">{{r.ext}} · Zeile {{r.n}}</span></span></td>
+                    <td data-label="Leistungsmonat">{{r.month}}</td>
+                    <td data-label="Text">{{r.text}}</td>
+                    <td data-label="Betrag" class="sk-num"><span style="white-space: nowrap">{{r.amount}}</span></td>
+                    <td data-label="Schon bezahlt" class="sk-num">{{r.paid}}</td>
+                    <td data-label="Ergebnis">
+                      <sc-if value="{{r.isNew}}" hint-placeholder-val="{{ true }}"><span class="sk-stack"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neu</span><span class="sk-xs sk-muted sk-num">{{r.effect}}</span></span></sc-if>
+                      <sc-if value="{{r.isOld}}" hint-placeholder-val="{{ false }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Schon vorhanden</span></sc-if>
+                    </td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{cannotGo}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex: 1; min-width: 0">{{nothing}}</span></div>
+        </sc-if>
+        <div class="sk-actions" style="justify-content: flex-end">
+          <button type="button" class="sk-btn" onClick="{{to1}}">Zurück zur Datei</button>
+          <sc-if value="{{canGo}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn sk-btn--primary" onClick="{{to3}}">Weiter zum Übernehmen</button></sc-if>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{is3}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-vstack" aria-labelledby="oi-s3" style="max-width: 720px; gap: 16px">
+        <h2 class="sk-h2" id="oi-s3">{{s3Title}}</h2>
+        <sc-if value="{{pending}}" hint-placeholder-val="{{ true }}">
+          <div class="sk-card sk-vstack" style="gap: 10px">
+            <div class="sk-strong">Das passiert beim Übernehmen</div>
+            <ul class="sk-sm" style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px">
+              <li>3 Posten kommen auf die Konten von 2 Schuldnern, bezeichnet als «Eröffnungssaldo».</li>
+              <li>Sie zählen in Auszügen, Berichten und Mahnungen wie jede Rechnung. Ein unbezahlter Posten ist heute fällig.</li>
+              <li>Übernommene Posten lassen sich nicht bearbeiten. Ein Fehler wird mit einer Gutschrift korrigiert.</li>
+              <li>Niemand erhält eine Mitteilung.</li>
+            </ul>
+          </div>
+          <div class="sk-actions" style="justify-content: flex-end">
+            <button type="button" class="sk-btn" onClick="{{to2}}">Zurück zur Prüfung</button>
+            <button type="button" class="sk-btn sk-btn--primary" onClick="{{commit}}">3 Posten übernehmen</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+          <div class="sk-card sk-vstack" role="status" style="gap: 10px; border-color: var(--sk-ok)">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Übernommen</span><span class="sk-sm sk-muted sk-num">23.11.2026, 09:07 · Thomas Frei</span></div>
+            <ul style="list-style: none; margin: 0; padding: 0">
+              <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--sk-border)"><span class="sk-list-main" style="flex: 1 1 200px"><span class="sk-strong sk-sm">Petra und Marc Odermatt</span><span class="sk-xs sk-muted">Eröffnungssaldo Oktober 2026 offen, November 2026 bezahlt</span></span><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>CHF 1'265.00 offen</span></li>
+              <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--sk-border)"><span class="sk-list-main" style="flex: 1 1 200px"><span class="sk-strong sk-sm">Anna Graf</span><span class="sk-xs sk-muted">Eröffnungssaldo November 2026</span></span><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>CHF 40.00 Guthaben</span></li>
+            </ul>
+            <p class="sk-sm sk-muted" style="margin: 0">Der Bericht ist gespeichert und bleibt hier abrufbar.</p>
+          </div>
+          <div class="sk-actions"><button type="button" class="sk-btn sk-btn--ghost sk-btn--flush" onClick="{{restart}}">Weitere Datei importieren</button></div>
+        </sc-if>
+      </section>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"datei":{"editor":"enum","default":"Drei neue Zeilen","options":["Drei neue Zeilen","Zeilen mit Fehlern","Zum zweiten Mal"],"section":"Board state"},"schritt":{"editor":"enum","default":"2 Prüfen","options":["2 Prüfen","1 Datei","3 Übernehmen","Übernommen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1160}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { step: 2, chosen: true, done: false };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const file = this.props.datei ?? 'Drei neue Zeilen';
+    const key = file + '|' + (this.props.schritt ?? '2 Prüfen');
+    if (this._k !== key) { this._k = key; const s = key.split('|')[1]; Object.assign(st, { step: s[0] === '1' ? 1 : (s[0] === '2' ? 2 : 3), chosen: s[0] !== '1', done: s === 'Übernommen' }); }
+    const bad = file === 'Zeilen mit Fehlern';
+    const again = file === 'Zum zweiten Mal';
+    const row = (n, who, ext, month, amount, paid, text, effect) => ({ n: n, who: who, ext: ext, month: month, amount: amount, paid: paid, text: text, effect: effect, isNew: !again, isOld: again });
+    const ROWS = [
+      row(2, 'Petra und Marc Odermatt', 'E-2104', 'Oktober 2026', "CHF 1'265.00", 'nichts', 'Schulgeld Oktober', "CHF 1'265.00 offen"),
+      row(3, 'Petra und Marc Odermatt', 'E-2104', 'November 2026', "CHF 1'265.00", "CHF 1'265.00 am 20.11.2026", 'Schulgeld November', 'bezahlt'),
+      row(4, 'Anna Graf', 'E-2077', 'November 2026', '−CHF 40.00', 'nichts', 'Guthaben Mittagstisch', 'CHF 40.00 Guthaben')
+    ];
+    const err = (line, col, value, what, todo) => ({ line: line, col: col, value: value, what: what, todo: todo });
+    const nNew = bad || again ? 0 : 3;
+    const nOld = again ? 3 : 0;
+    const nErr = bad ? 3 : 0;
+    const names = ['Datei', 'Prüfen', 'Übernehmen'];
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1160px',
+      steps: names.map((n, i) => {
+        const cur = i + 1 === st.step; const done = i + 1 < st.step || (i === 2 && st.done);
+        return { label: (i + 1) + ' ' + n, done: done && !cur, open: !done || cur, cur: cur ? 'step' : 'false', aria: 'Schritt ' + (i + 1) + ' von 3: ' + n + (done && !cur ? ' (erledigt)' : ''), go: () => { if (i === 0 || (st.chosen && (i === 1 || nNew))) this.setState({ step: i + 1 }); } };
+      }),
+      is1: st.step === 1, is2: st.step === 2, is3: st.step === 3,
+      chosen: st.chosen, empty: !st.chosen,
+      choose: () => this.setState({ chosen: true }), remove: () => this.setState({ chosen: false, done: false }),
+      cols: ['debtor_external_id', 'service_month', 'amount', 'paid_amount', 'paid_on (freiwillig)', 'text'].map((c) => ({ name: c })),
+      run: () => { if (st.chosen) this.setState({ step: 2, done: false }); },
+      s1Hint: st.chosen ? 'Der Probelauf ändert nichts.' : 'Wähle zuerst eine Datei.',
+      dryMeta: 'Probelauf vom ' + (again ? '23.11.2026, 09:20' : '23.11.2026, 09:05') + ' · opening_balances.csv, 3 Zeilen. Es wurde noch nichts übernommen.',
+      nNew: nNew, nOld: nOld, nErr: nErr, errStyle: 'padding: 12px 14px' + (nErr ? '; border-color: var(--sk-danger)' : ''), errColor: 'display: flex; align-items: center; gap: 6px; color: ' + (nErr ? 'var(--sk-danger)' : 'var(--sk-muted)'),
+      summary: nNew + ' neu, ' + nOld + ' schon vorhanden, ' + nErr + ' Fehler',
+      hasErr: bad, hasRows: !bad, canGo: nNew > 0, cannotGo: nNew === 0,
+      nothing: bad ? 'Keine Zeile kann übernommen werden. Korrigiere die Datei und lade sie nochmals hoch.' : 'Alle Posten sind schon vorhanden. Es gibt nichts zu übernehmen.',
+      rowsTitle: again ? 'Schon vorhanden · 3 Zeilen werden übersprungen' : 'Neue Posten · 3 Zeilen',
+      rows: ROWS,
+      errors: [
+        err(2, 'debtor_external_id', 'E-9999', 'Schuldner unbekannt', 'Externe Nummer beim Schuldner prüfen.'),
+        err(3, 'amount', "1'265,00", 'Betrag ungültig', 'Als 1265.00 schreiben: Punkt, ohne Tausenderzeichen.'),
+        err(4, 'service_month', '2026-06', 'Monat ausserhalb des offenen Jahres', 'Nur Monate des Schuljahrs 2026/27, ab 2026-08.')
+      ],
+      to1: () => this.setState({ step: 1 }), to2: () => this.setState({ step: 2 }), to3: () => this.setState({ step: 3 }),
+      pending: !st.done, done: st.done, s3Title: st.done ? 'Offene Posten übernommen' : 'Übernehmen',
+      commit: () => this.setState({ done: true }), restart: () => this.setState({ step: 1, chosen: false, done: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

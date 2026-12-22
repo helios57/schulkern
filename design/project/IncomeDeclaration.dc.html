@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Einkommensabhängiges Schulgeld</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <sc-if value="{{isFin}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Thomas Frei"><span class="sk-avatar" aria-hidden="true">TF</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="BillingRun.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg>Rechnungen</a>
+    <a href="Payments.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 12h.5M17.500 12h.5"/></svg>Zahlungen</a>
+    <a href="Dunning.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg>Mahnungen</a>
+    <a href="Tariffs.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h8l8 8-8 8-8-8zM8 8h.5"/></svg>Tarife</a>
+    <a href="FinanceExport.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Export</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">TF</span><span><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></span></div>
+  </sc-if>
+  <sc-if value="{{notFin}}" hint-placeholder-val="{{ false }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Sandra Wyss"><span class="sk-avatar" aria-hidden="true">SW</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Sandra Wyss</strong><span class="sk-xs sk-muted">Elternteil</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="MyWeek.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Start</a>
+    <a href="Planner.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="FamilyFinance.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span class="sk-only-desk">Rechnungen</span><span class="sk-only-phone">Rechnung</span></a>
+    <a href="Account.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.500-4 4.500-6 8-6s6.500 2 8 6"/></svg>Konto</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">SW</span><span><strong>Sandra Wyss</strong><span class="sk-xs sk-muted">Elternteil</span></span></div>
+  </sc-if>
+
+  <main class="sk-main">
+    <sc-if value="{{notFin}}" hint-placeholder-val="{{ true }}">
+      <header class="sk-pagehead">
+        <div>
+          <a href="FamilyFinance.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Rechnungen</a>
+          <h1 class="sk-h1" style="hyphens: auto">Einkommens&shy;abhängiges Schulgeld</h1>
+          <p class="sk-sm sk-muted" style="margin: 0">Schuljahr 2027/28 · dein Anteil am Schulgeld von Mael</p>
+        </div>
+      </header>
+      <div class="sk-row sk-row--info" role="note" style="align-items: flex-start; padding: 10px 12px; max-width: 720px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg><span style="flex: 1; min-width: 0">Nur du und die Finanzstelle der Schule sehen diese Angaben. Der andere Elternteil, Lehrpersonen und Schulleitung sehen sie nicht.</span></div>
+
+      <sc-if value="{{fill}}" hint-placeholder-val="{{ true }}">
+        <form class="sk-form" style="max-width: 720px">
+          <p style="margin: 0">Dein Schulgeld kann sich nach deinem Einkommen richten. Lade deine letzte Steuerveranlagung hoch und wähle deine Stufe. Die Schule prüft beides und setzt deinen Anteil für das nächste Schuljahr.</p>
+          <section class="sk-card sk-vstack" aria-labelledby="id-t-doc">
+            <h2 class="sk-h3" id="id-t-doc">Steuerveranlagung</h2>
+            <sc-if value="{{noFile}}" hint-placeholder-val="{{ true }}">
+              <div class="sk-drop"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg><div>PDF oder Foto (JPG, PNG)</div><button type="button" class="sk-btn" onClick="{{choose}}">Datei wählen</button></div>
+            </sc-if>
+            <sc-if value="{{hasFile}}" hint-placeholder-val="{{ false }}">
+              <div class="sk-row" style="padding: 6px 4px 6px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg><span style="flex: 1; min-width: 0"><span class="sk-strong" style="display: block; overflow-wrap: anywhere">Steuerveranlagung-2026.pdf</span><span class="sk-xs sk-muted sk-num" style="display: block">820 KB</span></span><button type="button" class="sk-btn sk-btn--ghost sk-btn--icon" aria-label="Steuerveranlagung-2026.pdf entfernen" onClick="{{removeFile}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+            </sc-if>
+          </section>
+          <section class="sk-card sk-vstack" role="radiogroup" aria-labelledby="id-t-band" style="gap: 8px">
+            <h2 class="sk-h3" id="id-t-band">Steuerbares Einkommen pro Jahr</h2>
+            <sc-for list="{{bands}}" as="b" hint-placeholder-count="4">
+              <button type="button" class="sk-row" role="radio" aria-checked="{{b.on}}" onClick="{{b.pick}}" style="padding: 8px 12px">
+                <span style="flex: 1; min-width: 0"><span class="sk-strong sk-num" style="display: block">{{b.range}}</span><span class="sk-xs sk-muted" style="display: block">{{b.name}} · {{b.pct}}</span></span>
+                <sc-if value="{{b.on}}" hint-placeholder-val="{{ false }}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--sk-primary-text)"><path d="M5 12l5 5 9-10"/></svg></sc-if>
+              </button>
+            </sc-for>
+          </section>
+          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Die Finanzstelle der Schule wird informiert.</span></div>
+          <button type="button" class="sk-btn sk-btn--primary sk-btn--block" onClick="{{submit}}">Erklärung einreichen</button>
+        </form>
+      </sc-if>
+
+      <sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-card sk-vstack" aria-labelledby="id-t-sent" style="max-width: 720px">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="id-t-sent" style="flex: 1 1 200px">Deine Erklärung 2027/28</h2><span class="sk-chip sk-chip--primary"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Wird geprüft</span></div>
+          <dl class="sk-kv"><dt>Eingereicht</dt><dd class="sk-num">12.04.2027, 19:40</dd><dt>Deine Stufe</dt><dd class="sk-num">Stufe 2 · CHF 50'001 bis 80'000</dd><dt>Dokument</dt><dd><a href="#dokument" class="sk-strong" style="display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere">Steuerveranlagung-2026.pdf</a></dd></dl>
+          <p class="sk-sm sk-muted" style="margin: 0">Du bekommst eine Mitteilung, sobald die Schule entschieden hat. Bis dahin gilt dein bisheriger Anteil.</p>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{decided}}" hint-placeholder-val="{{ false }}">
+        <section class="sk-card sk-vstack" aria-labelledby="id-t-dec" style="max-width: 720px">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h3" id="id-t-dec" style="flex: 1 1 200px">Deine Stufe ab 16.08.2027</h2><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Entschieden am 15.04.2027</span></div>
+          <div><div class="sk-stat-value">60 % des vollen Tarifs</div><div class="sk-sm sk-muted sk-num">Dein Anteil pro Monat: bisher CHF 575.00, ab August 2027 CHF 345.00</div></div>
+          <dl class="sk-kv"><dt>Dokument</dt><dd><a href="#dokument" class="sk-strong" style="display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere">Steuerveranlagung-2026.pdf</a></dd><dt>Aufbewahrung</dt><dd class="sk-num">Erklärung und Dokument werden ein Jahr nach Ende des Schuljahrs 2027/28 gelöscht.</dd></dl>
+        </section>
+      </sc-if>
+    </sc-if>
+
+    <sc-if value="{{isFin}}" hint-placeholder-val="{{ false }}">
+      <header class="sk-pagehead">
+        <div>
+          <a href="Tariffs.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush" style="align-self: flex-start"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Tarife</a>
+          <h1 class="sk-h1">Einkommens&shy;erklärungen 2027/28</h1>
+          <p class="sk-sm sk-muted" style="margin: 0">Sichtbar nur für die Finanzstelle und die Person, die erklärt.</p>
+        </div>
+        <a href="FinanceSettings.dc.html" class="sk-btn sk-btn--ghost sk-btn--flush">Einkommensstufen bearbeiten</a>
+      </header>
+
+      <div class="sk-split" style="row-gap: 20px">
+        <ul class="sk-list" aria-label="Erklärungen" style="margin-bottom: 16px">
+          <sc-for list="{{list}}" as="x" hint-placeholder-count="2">
+            <a href="#erklaerung" aria-current="{{x.cur}}">
+              <span class="sk-list-main"><span class="sk-list-title">{{x.name}}</span><span class="sk-list-meta sk-num">{{x.meta}}</span></span>
+              <sc-if value="{{x.wait}}" hint-placeholder-val="{{ true }}"><span class="sk-chip sk-chip--accent"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Zu prüfen</span></sc-if>
+              <sc-if value="{{x.ok}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{x.state}}</span></sc-if>
+            </a>
+          </sc-for>
+        </ul>
+
+        <section class="sk-sheet" aria-labelledby="id-t-rev" style="display: flex; flex-direction: column; gap: 16px; padding: clamp(12px, 4cqw, 20px); min-width: 0">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 class="sk-h2" id="id-t-rev" style="flex: 1 1 200px">Sandra Wyss</h2>
+            <sc-if value="{{set}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>60 % ab 16.08.2027</span></sc-if></div>
+          <dl class="sk-kv"><dt>Kind</dt><dd>Mael Wyss, Anteil 50 %</dd><dt>Erklärt</dt><dd class="sk-num">Stufe 2 · CHF 50'001 bis 80'000</dd><dt>Eingereicht</dt><dd class="sk-num">12.04.2027, 19:40</dd><dt>Dokument</dt><dd><a href="#dokument" class="sk-strong" style="display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere">Steuerveranlagung-2026.pdf</a></dd></dl>
+
+          <sc-if value="{{openForm}}" hint-placeholder-val="{{ true }}">
+            <div class="sk-fieldrow">
+              <div class="sk-field"><label class="sk-label" for="id-pct">Prozentsatz des vollen Tarifs</label><select class="sk-input" id="id-pct" value="{{pct}}" onChange="{{setPct}}"><sc-for list="{{pcts}}" as="p" hint-placeholder-count="4"><option value="{{p.v}}">{{p.v}} %</option></sc-for></select><div class="sk-help">Vorgeschlagen aus der erklärten Stufe 2.</div></div>
+              <div class="sk-field"><label class="sk-label" for="id-from">Gültig ab</label><input class="sk-input sk-num" id="id-from" type="text" inputmode="numeric" autocomplete="off" value="16.08.2027"><div class="sk-help">Erster Tag des Schuljahrs 2027/28</div></div>
+            </div>
+          </sc-if>
+
+          <section aria-labelledby="id-t-prev">
+            <h3 class="sk-h3" id="id-t-prev" style="margin-bottom: 6px">Vorschau 2027/28, pro Monat</h3>
+            <table class="sk-table sk-table--cards">
+              <thead><tr><th scope="col">Schuldner</th><th scope="col" style="text-align: right">Voller Tarif</th><th scope="col" style="text-align: right">Neu</th><th scope="col">Änderung</th></tr></thead>
+              <tbody>
+                <tr><td>Sandra Wyss</td><td data-label="Voller Tarif" class="sk-num" style="text-align: right">CHF 575.00</td><td data-label="Neu" class="sk-num sk-strong" style="text-align: right">{{share}}</td><td data-label="Änderung"><span class="sk-chip sk-chip--primary sk-num">{{pct}} % des Tarifs</span></td></tr>
+                <tr><td>Reto Wyss</td><td data-label="Voller Tarif" class="sk-num" style="text-align: right">CHF 575.00</td><td data-label="Neu" class="sk-num" style="text-align: right">CHF 575.00</td><td data-label="Änderung"><span class="sk-muted">unverändert</span></td></tr>
+                <tr><td class="sk-strong">Total</td><td data-label="Voller Tarif" class="sk-num sk-strong" style="text-align: right">CHF 1'150.00</td><td data-label="Neu" class="sk-num sk-strong" style="text-align: right">{{total}}</td><td></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <sc-if value="{{review}}" hint-placeholder-val="{{ true }}">
+            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Reto Wyss erfährt weder von der Erklärung noch von der Stufe. Nur Sandra Wyss wird informiert.</span></div>
+            <div class="sk-field"><label class="sk-label" for="id-msg">Nachricht dazu (freiwillig)</label><textarea class="sk-input" id="id-msg" style="min-height: 64px"></textarea></div>
+            <div class="sk-actions" style="justify-content: flex-end"><button type="button" class="sk-btn sk-btn--primary" onClick="{{save}}">Stufe setzen</button></div>
+          </sc-if>
+          <sc-if value="{{stepUp}}" hint-placeholder-val="{{ false }}">
+            <section class="sk-sheet" role="dialog" aria-labelledby="id-t-su" style="display: flex; flex-direction: column; gap: 12px; border-color: var(--sk-primary)">
+              <h3 class="sk-h3" id="id-t-su">Bestätige, dass du es bist</h3>
+              <p class="sk-sm sk-muted" style="margin: 0">Für diese Aktion brauchst du deinen zweiten Faktor. Deine Eingaben bleiben erhalten.</p>
+              <div class="sk-field" style="max-width: 240px"><label class="sk-label" for="id-code">6-stelliger Code</label><input class="sk-input sk-num" id="id-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
+              <div class="sk-actions"><button type="button" class="sk-btn" onClick="{{cancel}}">Abbrechen</button><button type="button" class="sk-btn sk-btn--primary" onClick="{{confirm}}">Bestätigen und fortfahren</button></div>
+            </section>
+          </sc-if>
+          <sc-if value="{{set}}" hint-placeholder-val="{{ false }}">
+            <div class="sk-row sk-row--info" role="status" style="align-items: flex-start; padding: 10px 12px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1; min-width: 0">Gesetzt am 15.04.2027 von Thomas Frei. Sandra Wyss wurde informiert. Das Protokoll hält den Entscheid ohne Einkommen fest.</span></div>
+            <p class="sk-xs sk-muted" style="margin: 0">Erklärung und Dokument werden ein Jahr nach Ende des Schuljahrs 2027/28 gelöscht.</p>
+          </sc-if>
+        </section>
+      </div>
+    </sc-if>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Eltern: ausfüllen","options":["Eltern: ausfüllen","Eltern: eingereicht","Eltern: entschieden","Finanzen: prüfen","Finanzen: zweiter Faktor","Finanzen: gesetzt"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1060}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: '', file: false, band: '', pct: '60' };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const P = this.props.ansicht ?? 'Eltern: ausfüllen';
+    if (this._p !== P) { this._p = P; Object.assign(st, { view: P, file: false, band: '', pct: '60' }); }
+    const fin = st.view.indexOf('Finanzen') === 0;
+    const V = st.view.split(': ')[1];
+    const go = (v) => () => this.setState({ view: v });
+    const BANDS = [['1', "bis CHF 50'000", '40'], ['2', "CHF 50'001 bis 80'000", '60'], ['3', "CHF 80'001 bis 110'000", '80'], ['4', "über CHF 110'000", '100']];
+    const chf = (r) => 'CHF ' + String(Math.floor(r / 100)).replace(/\B(?=(\d{3})+$)/g, "'") + '.' + ('0' + (r % 100)).slice(-2);
+    const share = Math.round(57500 * Number(st.pct) / 500) * 5; // 5 Rappen
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1060px',
+      isFin: fin, notFin: !fin,
+      fill: V === 'ausfüllen', sent: V === 'eingereicht', decided: V === 'entschieden',
+      review: V === 'prüfen', stepUp: V === 'zweiter Faktor', set: V === 'gesetzt', openForm: V !== 'gesetzt',
+      hasFile: st.file, noFile: !st.file,
+      choose: () => this.setState({ file: true }), removeFile: () => this.setState({ file: false }),
+      bands: BANDS.map((b) => ({ name: 'Stufe ' + b[0], range: b[1], pct: b[2] + ' % des Tarifs', on: st.band === b[0], pick: () => this.setState({ band: b[0] }) })),
+      submit: go('Eltern: eingereicht'),
+      list: [
+        { name: 'Sandra Wyss', meta: 'Mael Wyss · Stufe 2 · eingereicht 12.04.2027', wait: V !== 'gesetzt', ok: V === 'gesetzt', state: '60 %', cur: 'true' },
+        { name: 'Carla Bianchi', meta: 'Luca Bianchi · Stufe 3 · eingereicht 06.04.2027', wait: false, ok: true, state: '80 %', cur: 'false' }
+      ],
+      pct: st.pct, setPct: (e) => this.setState({ pct: e.target.value }), pcts: ['100', '80', '60', '40'].map((p) => ({ v: p })),
+      share: chf(share), total: chf(57500 + share),
+      save: go('Finanzen: zweiter Faktor'), cancel: go('Finanzen: prüfen'), confirm: go('Finanzen: gesetzt')
+    };
+  }
+}
+</script>
+</body>
+</html>

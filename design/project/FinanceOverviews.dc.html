@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Finanzen: Übersichten</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk sk-frame" data-scheme="{{scheme}}" data-contrast="{{contrast}}" style="--sk-h: {{hue}}; {{frame}}">
+<div class="sk-app">
+
+  <sc-if value="{{isFin}}" hint-placeholder-val="{{ true }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Thomas Frei"><span class="sk-avatar" aria-hidden="true">TF</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="BillingRun.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg>Rechnungen</a>
+    <a href="Payments.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 12h.5M17.500 12h.5"/></svg>Zahlungen</a>
+    <a href="Dunning.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"/></svg>Mahnungen</a>
+    <a href="Tariffs.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h8l8 8-8 8-8-8zM8 8h.5"/></svg>Tarife</a>
+    <a href="FinanceExport.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Export</a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">TF</span><span><strong>Thomas Frei</strong><span class="sk-xs sk-muted">Finanzen</span></span></div>
+  </sc-if>
+  <sc-if value="{{notFin}}" hint-placeholder-val="{{ false }}">
+  <header class="sk-brand">
+    <div class="sk-logo"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <span style="flex: 1">Spiel-Schule</span>
+    <a href="Notifications.dc.html" class="sk-btn sk-btn--ghost sk-btn--icon sk-bell" aria-label="Mitteilungen, 3 ungelesen"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span class="sk-bell-count" aria-hidden="true">3</span></a>
+    <details class="sk-acct"><summary aria-label="Konto von Karin Tobler"><span class="sk-avatar" aria-hidden="true">KT</span></summary><div class="sk-account"><div class="sk-account-head"><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></div><a href="Account.dc.html">Konto</a><a href="Appearance.dc.html">Darstellung</a><a href="Login.dc.html">Abmelden</a></div></details>
+    <div class="sk-vh" role="status" aria-live="polite"></div>
+  </header>
+  <nav class="sk-menu" aria-label="Hauptnavigation">
+    <a href="Dashboard.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Übersicht</a>
+    <a href="People.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c1-3.500 3.500-5 6.500-5s5.500 1.500 6.500 5M16 5a3.500 3.500 0 0 1 0 6.500M18 15c2 .600 3.200 2.300 3.800 5"/></svg>Personen</a>
+    <a href="Catalog.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Module</a>
+    <a href="Exports.dc.html" aria-current="page"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Exporte</a>
+    <a href="SettingsSchool.dc.html"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sk-only-desk">Einstellungen</span><span class="sk-only-phone">Schule</span></a>
+  </nav>
+  <div class="sk-me" aria-hidden="true"><span class="sk-avatar" aria-hidden="true">KT</span><span><strong>Karin Tobler</strong><span class="sk-xs sk-muted">Schulleitung</span></span></div>
+  </sc-if>
+
+  <main class="sk-main">
+    <header class="sk-pagehead">
+      <div>
+        <div class="sk-over">Finanzen</div>
+        <h1 class="sk-h1">Übersichten</h1>
+        <p class="sk-sm sk-muted" style="margin: 0">Zahlungen und Schulgeld nach Standort und Stufe.</p>
+      </div>
+      <nav class="sk-seg" aria-label="Bereich Export" style="flex-wrap: wrap">
+        <sc-if value="{{isFin}}" hint-placeholder-val="{{ true }}"><a href="FinanceExport.dc.html">Buchhaltung</a></sc-if>
+        <a href="FinanceOverviews.dc.html" aria-current="page">Übersichten</a>
+        <a href="YearEnd.dc.html">Jahresabschluss</a>
+      </nav>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px">
+      <div class="sk-seg" role="group" aria-label="Übersicht nach" style="flex: 1 1 280px; max-width: 520px; min-width: 0; flex-wrap: wrap">
+        <sc-for list="{{views}}" as="v" hint-placeholder-count="3">
+          <button type="button" aria-pressed="{{v.on}}" onClick="{{v.pick}}" style="padding: 4px 6px">{{v.short}}</button>
+        </sc-for>
+      </div>
+      <sc-if value="{{notPlan}}" hint-placeholder-val="{{ true }}">
+        <div class="sk-field" style="flex: 1 1 200px; max-width: 280px">
+          <label class="sk-label" for="fo-month">Bezahlt im</label>
+          <select class="sk-input" id="fo-month" value="{{month}}" onChange="{{setMonth}}">
+            <option value="2026-12">Dezember 2026</option>
+            <option value="2026-08">August 2026</option>
+          </select>
+        </div>
+      </sc-if>
+      <sc-if value="{{isPlan}}" hint-placeholder-val="{{ false }}">
+        <div class="sk-field" style="flex: 1 1 200px; max-width: 280px">
+          <label class="sk-label" for="fo-year">Schuljahr</label>
+          <select class="sk-input" id="fo-year"><option>2026/27</option></select>
+        </div>
+      </sc-if>
+    </div>
+    <div class="sk-actions">
+      <button type="button" class="sk-btn" onClick="{{csv}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>CSV</button>
+      <button type="button" class="sk-btn" onClick="{{pdf}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>PDF (A4 hoch)</button>
+    </div>
+    <div class="sk-sm sk-strong" role="status">{{note}}</div>
+
+    <sc-if value="{{warnSite}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-banner" role="note">
+        <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+        <div style="flex: 1; min-width: 0"><span class="sk-strong">1 Person ohne Standort.</span> Nico Steffen hat noch keine Klasse und steht unter «ohne Standort». Die Totale enthalten seine Zahlung. Sobald das Sekretariat die Klasse einträgt, zählt sie zum Standort der Klasse.</div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isPay}}" hint-placeholder-val="{{ true }}">
+      <section class="sk-vstack" aria-labelledby="fo-t-pay">
+        <h2 class="sk-h2" id="fo-t-pay">Bezahlt im {{monthName}}</h2>
+        <table class="sk-table sk-table--cards">
+          <thead><tr><th scope="col">Stufe</th><th scope="col">Standort</th><th scope="col" style="text-align: right">Zahlungen</th><th scope="col" style="text-align: right">Betrag</th></tr></thead>
+          <tbody>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+              <tr>
+                <td>{{r.level}}</td>
+                <td data-label="Standort"><sc-if value="{{r.plain}}" hint-placeholder-val="{{ true }}"><span>{{r.site}}</span></sc-if><sc-if value="{{r.missing}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>{{r.site}}</span></sc-if></td>
+                <td data-label="Zahlungen" class="sk-num" style="text-align: right">{{r.n}}</td>
+                <td data-label="Betrag" class="sk-num" style="text-align: right">{{r.amount}}</td>
+              </tr>
+            </sc-for>
+            <tr>
+              <td class="sk-strong">Total</td>
+              <td></td>
+              <td data-label="Zahlungen" class="sk-num sk-strong" style="text-align: right">{{count}}</td>
+              <td data-label="Betrag" class="sk-num sk-strong" style="text-align: right">{{total}}</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isService}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-vstack" aria-labelledby="fo-t-srv" style="gap: 20px">
+        <div>
+          <h2 class="sk-h2" id="fo-t-srv">Für welchen Monat bezahlt wurde</h2>
+          <p class="sk-sm sk-muted" style="margin: 4px 0 0">Zahlungen im {{monthName}}, aufgeteilt nach Leistungsmonat · Total <span class="sk-strong sk-num">{{total}}</span></p>
+        </div>
+        <sc-for list="{{months}}" as="m" hint-placeholder-count="2">
+          <section aria-labelledby="{{m.id}}">
+            <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px">
+              <h3 class="sk-h3" id="{{m.id}}" style="flex: 1">{{m.name}}</h3>
+              <span class="sk-strong sk-num">{{m.total}}</span>
+            </div>
+            <table class="sk-table sk-table--cards">
+              <thead><tr><th scope="col" style="width: 34%">Stufe</th><th scope="col" style="width: 30%">Standort</th><th scope="col" style="text-align: right">Zahlungen</th><th scope="col" style="text-align: right">Betrag</th></tr></thead>
+              <tbody>
+                <sc-for list="{{m.rows}}" as="r" hint-placeholder-count="2">
+                  <tr>
+                    <td>{{r.level}}</td>
+                    <td data-label="Standort"><sc-if value="{{r.plain}}" hint-placeholder-val="{{ true }}"><span>{{r.site}}</span></sc-if><sc-if value="{{r.missing}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>{{r.site}}</span></sc-if></td>
+                    <td data-label="Zahlungen" class="sk-num" style="text-align: right">{{r.n}}</td>
+                    <td data-label="Betrag" class="sk-num" style="text-align: right">{{r.amount}}</td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </section>
+        </sc-for>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isPlan}}" hint-placeholder-val="{{ false }}">
+      <section class="sk-vstack" aria-labelledby="fo-t-plan">
+        <div>
+          <h2 class="sk-h2" id="fo-t-plan">Geplantes Jahresschulgeld pro Stufe</h2>
+          <p class="sk-sm sk-muted" style="margin: 4px 0 0">Vertragsbetrag × verrechenbare Monate (elf im Schuljahr 2026/27), Stand 11.01.2027</p>
+        </div>
+        <div class="sk-legend" aria-hidden="true"><span><span class="sk-key"></span>bezahlt</span><span><span class="sk-key sk-key--tick"></span>verrechnet</span><span><span class="sk-key sk-key--track"></span>geplant</span></div>
+        <table class="sk-table sk-table--cards">
+          <thead><tr><th scope="col">Stufe</th><th scope="col">Verträge</th><th scope="col" style="width: 24%">Stand</th><th scope="col" style="text-align: right">Geplant</th><th scope="col" style="text-align: right">Verrechnet</th><th scope="col" style="text-align: right">Bezahlt</th></tr></thead>
+          <tbody>
+            <sc-for list="{{levels}}" as="l" hint-placeholder-count="3">
+              <tr>
+                <td>{{l.level}}</td>
+                <td data-label="Verträge">{{l.children}}</td>
+                <td data-label="Stand"><span class="sk-bar" aria-hidden="true" style="flex: 1; max-width: 220px"><span class="sk-bar-track"><span class="sk-bar-fill" style="{{l.fill}}"></span></span><span class="sk-bar-tick" style="{{l.tick}}"></span></span></td>
+                <td data-label="Geplant" class="sk-num" style="text-align: right">{{l.plan}}</td>
+                <td data-label="Verrechnet" class="sk-num" style="text-align: right">{{l.billed}}</td>
+                <td data-label="Bezahlt" class="sk-num" style="text-align: right">{{l.paid}}</td>
+              </tr>
+            </sc-for>
+            <tr>
+              <td class="sk-strong">Total</td>
+              <td></td>
+              <td></td>
+              <td data-label="Geplant" class="sk-num sk-strong" style="text-align: right">{{planTotal}}</td>
+              <td data-label="Verrechnet" class="sk-num sk-strong" style="text-align: right">{{billedTotal}}</td>
+              <td data-label="Bezahlt" class="sk-num sk-strong" style="text-align: right">{{paidTotal}}</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+      <div class="sk-empty sk-card">
+        <svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px"><path d="M3 7h18v11H3zM3 11h18M7 15h3"/></svg>
+        <div class="sk-strong">Keine Zahlungen in diesem Monat.</div>
+        <div>Wähle einen anderen Monat.</div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{hasList}}" hint-placeholder-val="{{ true }}">
+      <section class="sk-vstack" aria-labelledby="fo-t-list">
+        <h2 class="sk-h3" id="fo-t-list">Zahlungen im Einzelnen</h2>
+        <table class="sk-table sk-table--cards">
+          <thead><tr><th scope="col">Schuldner</th><th scope="col">Kind</th><th scope="col">Bezahlt am</th><th scope="col">Für</th><th scope="col">Stufe · Standort</th><th scope="col" style="text-align: right">Betrag</th></tr></thead>
+          <tbody>
+            <sc-for list="{{payments}}" as="p" hint-placeholder-count="3">
+              <tr>
+                <td>{{p.debtor}}</td>
+                <td data-label="Kind">{{p.child}}</td>
+                <td data-label="Bezahlt am" class="sk-num">{{p.date}}</td>
+                <td data-label="Für">{{p.month}}</td>
+                <td data-label="Stufe · Standort">{{p.levelSite}}</td>
+                <td data-label="Betrag" class="sk-num" style="text-align: right">{{p.amount}}</td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </section>
+    </sc-if>
+
+    <p class="sk-xs sk-muted" style="margin: 0; max-width: 720px">Wechselt ein Kind unter dem Jahr die Stufe, zählt jeder Monat zur Stufe am ersten Tag des Monats. Eltern, die an der Schule arbeiten, stehen unter «Personal». Jeder Download steht im Protokoll.</p>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"ansicht":{"editor":"enum","default":"Nach Zahlungsmonat","options":["Nach Zahlungsmonat","Nach Leistungsmonat","Geplantes Jahresschulgeld"],"section":"Board state"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Ohne Standort","Keine Zahlungen"],"section":"Board state"},"viewer":{"editor":"enum","default":"Finanzen","options":["Finanzen","Schulleitung"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1200}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: '', month: '2026-12', note: '' };
+  }
+  renderVals() {
+    const mode = this.props.scheme ?? 'light';
+    const phone = this.props.frame === 'phone';
+    const st = this.state;
+    const VIEWS = ['Nach Zahlungsmonat', 'Nach Leistungsmonat', 'Geplantes Jahresschulgeld'];
+    if (this._a !== this.props.ansicht || this._s !== this.props.stand) {
+      this._a = this.props.ansicht; this._s = this.props.stand;
+      Object.assign(st, { view: this.props.ansicht ?? VIEWS[0], month: this.props.stand === 'Keine Zahlungen' ? '2026-08' : '2026-12', note: '' });
+    }
+    const fin = (this.props.viewer ?? 'Finanzen') === 'Finanzen';
+    const noSite = this.props.stand === 'Ohne Standort';
+    const chf = (r) => 'CHF ' + String(Math.floor(r / 100)).replace(/\B(?=(\d{3})+$)/g, "'") + '.' + ('0' + (r % 100)).slice(-2);
+    // payments received, amounts in Rappen; the level is the one of the service month
+    const pay = (date, debtor, child, level, site, month, r) => ({ date: date, debtor: debtor, child: child, level: level, site: site, month: month, r: r, amount: chf(r), levelSite: site ? level + ' · ' + site : level });
+    const DEC = [
+      pay('28.12.2026', 'Anna Graf', 'Lina Graf', 'Kindergarten', 'Lernwil', 'Januar 2027', 90000),
+      pay('15.12.2026', 'Lukas Meier', 'Mia Meier', 'Personal', '', 'Dezember 2026', 100000),
+      pay('03.12.2026', 'Mirjam Keller', 'Leo Keller', 'Primarschule', 'Spielhausen', 'Dezember 2026', 115000)
+    ];
+    if (noSite) DEC.splice(1, 0, pay('18.12.2026', 'Eva Steffen', 'Nico Steffen', 'Kindergarten', 'ohne Standort', 'Januar 2027', 90000));
+    const list = st.month === '2026-12' ? DEC : [];
+    const ORDER = ['Spielgruppe', 'Kindergarten', 'Primarschule', 'Orientierungsschule', 'Personal'];
+    const group = (ps) => {
+      const g = {};
+      ps.forEach((p) => { const k = p.level + '|' + p.site; g[k] = g[k] || { level: p.level, site: p.site || '–', n: 0, r: 0 }; g[k].n += 1; g[k].r += p.r; });
+      return Object.keys(g).map((k) => g[k]).sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level) || (a.site === 'ohne Standort' ? 1 : a.site.localeCompare(b.site)))
+        .map((x) => ({ level: x.level, site: x.site, n: x.n, amount: chf(x.r), missing: x.site === 'ohne Standort', plain: x.site !== 'ohne Standort', staff: x.level === 'Personal' }));
+    };
+    const sum = (ps) => ps.reduce((s, p) => s + p.r, 0);
+    const months = ['Dezember 2026', 'Januar 2027'].map((m) => { const ps = list.filter((p) => p.month === m); return { name: m, total: chf(sum(ps)), rows: group(ps), id: 'fo-m-' + m.slice(0, 3) }; }).filter((m) => m.rows.length);
+    const yr = (level, children, plan, billed, paid) => ({ level: level, children: children, plan: chf(plan), billed: chf(billed), paid: chf(paid), fill: 'width: ' + (100 * paid / plan).toFixed(1) + '%', tick: 'left: ' + (100 * billed / plan).toFixed(1) + '%' });
+    const V = st.view;
+    const isPlan = V === VIEWS[2];
+    const monthName = st.month === '2026-12' ? 'Dezember 2026' : 'August 2026';
+    const what = isPlan ? 'Geplantes Jahresschulgeld 2026/27' : 'Übersichten ' + monthName;
+    return {
+      hue: this.props.hue ?? 220,
+      scheme: mode === 'dark' ? 'dark' : 'light',
+      contrast: mode === 'high contrast' ? 'high' : 'normal',
+      frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1200px',
+      isFin: fin, notFin: !fin,
+      views: VIEWS.map((v) => ({ short: v.split(' ').pop(), on: V === v, pick: () => this.setState({ view: v, note: '' }) })),
+      month: st.month, setMonth: (e) => this.setState({ month: e.target.value, note: '' }), monthName: monthName,
+      isPay: V === VIEWS[0] && list.length > 0, isService: V === VIEWS[1] && list.length > 0, isPlan: isPlan, notPlan: !isPlan,
+      isEmpty: !isPlan && !list.length, hasList: !isPlan && list.length > 0,
+      warnSite: noSite && !isPlan && list.length > 0,
+      rows: group(list), count: list.length, total: chf(sum(list)), months: months, payments: list,
+      levels: [yr('Kindergarten', '1 Vertrag', 990000, 540000, 450000), yr('Primarschule', '1 Vertrag', 1265000, 690000, 575000), yr('Personal', '1 Vertrag', 1100000, 600000, 500000)],
+      planTotal: chf(3355000), billedTotal: chf(1830000), paidTotal: chf(1525000),
+      csv: () => this.setState({ note: what + ' als CSV heruntergeladen.' }),
+      pdf: () => this.setState({ note: what + ' als PDF heruntergeladen.' }),
+      note: st.note
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -14,14 +14,16 @@ SECTIONS = [
         ('Main', 'Design system'), ('ThemeStudio', 'School theme (admin)'), ('Appearance', 'Personal appearance')]),
     ('Sign-in and account', [
         ('Login', 'Login'), ('LoginSent', 'Login: link sent and confirm'), ('Invite', 'Invitation'),
-        ('Totp', 'Second factor'), ('Home', 'Start without modules (core)'), ('Account', 'Account and calendar export'), ('Notifications', 'Notifications'), ('Feedback', 'Test build: feedback')]),
+        ('Totp', 'Second factor'), ('Home', 'Start without modules (core)'), ('Account', 'Account and calendar export'), ('Notifications', 'Notifications'), ('Feedback', 'Test build: feedback'),
+        ('Demo', 'Public demo: choose a person'), ('ApiAccess', 'API access'), ('ApiDocs', 'API documentation')]),
     ('Students and guardians: find modules and enrol', [
         ('Browse', 'Find modules and enrol'), ('OfferingInfo', 'Module details'), ('Planner', 'Epoch plan (week planner)'),
         ('MyWeek', 'My week and calendar export'), ('SelfModule', 'Propose a self module'), ('Completions', 'Module completions'), ('SelfReflection', 'Self-reflection'),
-        ('Reports', 'Epoch and year report'), ('ReportPdf', 'PDF: epoch report (A4)'), ('ReportYearPdf', 'PDF: year report (A4)')]),
+        ('Reports', 'Epoch and year report'), ('ReportPdf', 'PDF: epoch report (A4)'), ('ReportYearPdf', 'PDF: year report (A4)'),
+        ('WeekPlanPdf', 'PDF: week plan (A4)'), ('CataloguePdf', 'PDF: module catalogue (A4)')]),
     ('Teachers and coaches: create, release, decide', [
         ('Modules', 'My modules'), ('ModuleEdit', 'Create a module'), ('OfferingEdit', 'Offer for an epoch and release'),
-        ('TeacherWeek', 'Teacher: my week'), ('TeacherModule', 'Participants and completion'),
+        ('TeacherWeek', 'Teacher: my week'), ('TeacherModule', 'Participants and completion'), ('ControlSheetPdf', 'PDF: control sheet (A4)'),
         ('CoachPlans', 'Coach: plans of my coachees'), ('SelfModuleReview', 'Coach: review a self module'),
         ('CoachReports', 'Coach and school: statistics and reports'), ('StatisticsPdf', 'PDF: group overview and school statistics (A4)')]),
     ('Office: people and import', [
@@ -29,7 +31,11 @@ SECTIONS = [
         ('RosterImport', 'Roster import (CSV)'), ('Invitations', 'Invitations'), ('Classes', 'Classes and coaches')]),
     ('Office: epochs and offerings', [
         ('Epochs', 'Epochs of the year'), ('Catalog', 'Offerings of an epoch'), ('OfferingDetail', 'Offering'),
-        ('Enrolments', 'Enrolments and draw'), ('ModuleImport', 'Catalog import (CSV)')]),
+        ('Enrolments', 'Enrolments and draw'), ('ModuleImport', 'Catalog import (CSV)'),
+        ('DaySheet', 'Day sheet (Blockzeiten)'), ('DaySheetPdf', 'PDF: day sheet (A4)'), ('WeekOverviewPdf', 'PDF: week overview (A4)')]),
+    ('Finance: reports, import and income', [
+        ('FinanceOverviews', 'Finance overviews'), ('FinanceOverviewPdf', 'PDF: finance overviews (A4)'), ('YearEnd', 'Year-end report'), ('YearEndPdf', 'PDF: year-end report (A4)'),
+        ('OpeningImport', 'Import of the open items (CSV)'), ('IncomeDeclaration', 'Income declaration'), ('FinanceSettings', 'Finance settings'), ('ChildcareCertificatePdf', 'PDF: childcare certificate (A4)')]),
     ('Office: settings and governance', [
         ('SettingsSchool', 'School settings'), ('TimeWindows', 'Time windows'), ('AuditTrail', 'Audit trail'),
         ('Requests', 'Requests'), ('Exports', 'Exports')]),

@@ -99,11 +99,14 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Emergency broadcast / evacuation | R ack | R ack | R ack | ◐ headcount | ◐ headcount | ✓ call list | R ack | ◐ route | ◐ headcount | R ack | ✓ start | – | – | – |
 | Invoices, QR-bills, payments | ◐ billing flag | – | – | – | – | – | – | – | – | ✓ | R | – | ◐ deposit | – |
 | Tariffs, contracts, bank import, manual payments, refunds, finance reports, opening balances | – | – | – | – | – | – | – | – | – | ✓ | R | – | – | – |
+| Finance settings (end of the fiscal year, age limit of the childcare certificate, income bands) and the care share on a contract | – | – | – | – | – | – | – | – | – | ✓ | R | – | – | – |
+| Income declaration, its tax assessment and the level set from it (`REQ-CUST-FIN-014`; the reduced amount on the contract is visible without its reason) | ◐ own declaration (never the other debtor's) | – | – | – | – | – | – | – | – | ✓ step-up to set the level | – | – | – | – |
+| Childcare cost certificate (`REQ-CUST-FIN-016`) | ◐ own children, with `billing` | – | – | – | – | – | – | – | – | ✓ | R | – | – | – |
 | Payroll: rates, pay profiles (also their one-time import), runs (prepare, recompute), correction runs, payment files, withholding tax lists, salary certificates and AHV list of all staff (`payroll`) | – | – | – | – | – | – | – | – | – | ✓ | ✓ | – | – | – |
 | Approve a payroll run or a correction run (step-up) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Own payslips and salary certificates (`payroll`) | – | – | – | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | ◐ own | – | – |
 | Applicant pipeline | – | – | – | ◐ trial feedback | – | ✓ | – | – | – | R deposit | ✓ offer | – | ◐ own | – |
-| Documents & learning reports | ◐ | ◐ | ◐ own (OS) | ◐ author; R every student's released learning reports | – | ◐ confirmations | – | – | – | ◐ finance docs | ✓ | – | ◐ contract | – |
+| Documents & learning reports (never a tax assessment: its own row) | ◐ | ◐ | ◐ own (OS) | ◐ author; R every student's released learning reports | – | ◐ confirmations | – | – | – | ◐ finance docs | ✓ | – | ◐ contract | – |
 | Roster import/sync, exports, pupil lists | – | – | – | – | – | ✓ | – | – | – | ◐ billing export | ✓ | – | – | – |
 | Catalog import (modules and offerings from two files) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | People list, manual entry, local corrections, editing addresses and phone numbers and the statistics data (AHV number only here and in the statistics export), class list export, coach assignment, invitation waves | – | – | – | – | – | ✓ | – | – | – | – | ✓ | – | – | – |
@@ -236,7 +239,10 @@ Every change, decision, cancellation or override that affects other people write
 | Invoice, credit note, dunning stage, statement of account, payment plan, refund, address confirmed | Guardians with `billing` of that debtor share only (a staff member who is the debtor of her staff meals: herself); a statement sent by email with the PDF attached goes to each of them |
 | Manual payment entered; carry-over at the year change | Live only (the family's finance view follows; the next invoice or statement shows it) |
 | Opening balances or meal subscriptions imported | Nobody (the office reads the import report, like a roster sync) |
-| Tuition level, a contract's monthly amount or its first or last billed month set by finance | Guardians with `billing` of that contract |
+| A contract's monthly amount or its first or last billed month set by finance | Guardians with `billing` of that contract |
+| Income declaration submitted (`REQ-CUST-FIN-014`) | Finance: to-do list live and a notice; nobody else |
+| Level set from an income declaration (`REQ-CUST-FIN-014`) | The declaring guardian only, without the income; the other debtor is not told and sees nothing of it |
+| Finance settings or the care share on a contract changed | Nobody (audit row) |
 | Offer made or extended, application decided, withdrawal confirmed | The applicant's or custodial guardians; on a withdrawal also the class teacher and the coach |
 | Learning report released; incident recorded | Guardians with `custody` or `academic_view` (a report also the OS student); an incident notice has no details |
 | Consent revoked; deletion, rectification or data request decided | The requester (and the guardian told what stays visible, `REQ-CUST-GOV-004`) |

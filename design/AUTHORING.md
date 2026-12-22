@@ -135,6 +135,7 @@ Synthetic only: *Spiel-Schule*, the personas in [PROFILES.md](../docs/user-profi
 | Sofia Berisha (OS 9), Valentin Sigrist (OS 8), Olivia Nyffeler (OS 8), Kevin Imhof (OS 9), Robin Portmann (OS 9, locked): coach Simon Hunziker | Participants, people states |
 | Ben Kaufmann (6. Klasse) and Levin Kaufmann (5. Klasse): coach Daniel Ryser | Rule decision by the office (Ben), roster sync (Levin) |
 | Milan Kovac (OS 9, guest, added by hand; guardian Jana Kovac) | Manual person, requests |
+| Lina Graf (Kindergarten, *Lernwil*, mother Anna Graf; `UP-14`), Mia Meier (daughter of the teacher Lukas Meier), Nico Steffen (Kindergarten, no class yet, mother Eva Steffen), household of Petra and Marc Odermatt | Finance reports, import of the open items |
 
 Guardians on the boards belong to a student of the cast (Ursula Aebi, Carla Bianchi, Stefan Bucher, Hélène Favre, Martin and Petra Gerber, Besim Berisha, Thomas Zaugg). The full roster is in `People.dc.html` and `Classes.dc.html` (identical lists); a new name goes there first. Module → teacher follows the staff table. Nora's plan: see `Planner.dc.html`.
 

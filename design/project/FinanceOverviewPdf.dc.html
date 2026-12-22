@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Finanzübersichten (PDF, A4)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./sk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div class="sk" data-scheme="light" style="--sk-h: {{hue}}; width: 794px; height: 1123px; overflow: hidden; display: flex; flex-direction: column; padding: 48px 52px 40px; background: #fff; color: #000; font-family: Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.3">
+
+  <header style="display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--sk-primary)">
+    <div class="sk-logo" role="img" aria-label="Logo der Spiel-Schule" style="width: 30px; height: 30px"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/></svg></div>
+    <div style="flex: 1; font-size: 12pt; font-weight: 700">Spiel-Schule</div>
+    <div style="font-size: 9pt">Schuljahr 2026/27</div>
+  </header>
+
+  <div style="margin-top: 14px">
+    <h1 style="margin: 0; font-size: 17pt; font-weight: 700; line-height: 1.15">Finanzübersichten Dezember 2026</h1>
+    <div style="margin-top: 3px">Zahlungen vom 01.12. bis 31.12.2026 · Beträge in CHF · Stand 11.01.2027</div>
+  </div>
+  <sc-if value="{{noSite}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; align-items: center; gap: 6px; margin-top: 12px; padding: 6px 10px; border: 1px solid #000"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span><strong>1 Person ohne Standort:</strong> Nico Steffen (noch ohne Klasse). Die Totale enthalten seine Zahlung.</span></div>
+  </sc-if>
+
+  <section aria-labelledby="fop-1" style="margin-top: 18px">
+    <h2 id="fop-1" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Nach Zahlungsmonat: bezahlt im Dezember 2026</h2>
+    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt">
+      <thead><tr><th scope="col" style="width: 38%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Stufe</th><th scope="col" style="width: 30%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Standort</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">Zahlungen</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">Betrag</th></tr></thead>
+      <tbody>
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="3"><tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{r.level}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{r.site}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{r.n}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{r.amount}}</td></tr></sc-for>
+        <tr><td style="padding: 4px 6px 4px 0; font-weight: 700">Total</td><td style="padding: 4px 6px 4px 0; font-weight: 700"></td><td style="padding: 4px 6px 4px 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums">{{count}}</td><td style="padding: 4px 6px 4px 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums">{{total}}</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section aria-labelledby="fop-2" style="margin-top: 16px">
+    <h2 id="fop-2" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Nach Leistungsmonat: wofür im Dezember bezahlt wurde</h2>
+    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt">
+      <thead><tr><th scope="col" style="width: 38%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Stufe</th><th scope="col" style="width: 30%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Standort</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">Zahlungen</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">Betrag</th></tr></thead>
+      <tbody>
+        <sc-for list="{{months}}" as="m" hint-placeholder-count="2">
+          <tr><td colspan="3" style="padding: 7px 6px 4px 0; border-bottom: 1px solid #000; font-weight: 700">{{m.name}}</td><td style="padding: 7px 6px 4px 0; border-bottom: 1px solid #000; font-weight: 700; text-align: right">{{m.total}}</td></tr>
+          <sc-for list="{{m.rows}}" as="r" hint-placeholder-count="2"><tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{r.level}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{r.site}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{r.n}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{r.amount}}</td></tr></sc-for>
+        </sc-for>
+      </tbody>
+    </table>
+  </section>
+
+  <section aria-labelledby="fop-3" style="margin-top: 16px">
+    <h2 id="fop-3" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Geplantes Jahresschulgeld 2026/27 pro Stufe</h2>
+    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt">
+      <thead><tr><th scope="col" style="width: 38%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Stufe</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">Geplant</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">Verrechnet</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">Bezahlt</th></tr></thead>
+      <tbody>
+        <sc-for list="{{levels}}" as="l" hint-placeholder-count="3"><tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{l.level}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{l.plan}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{l.billed}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{l.paid}}</td></tr></sc-for>
+        <tr><td style="padding: 4px 6px 4px 0; font-weight: 700">Total</td><td style="padding: 4px 6px 4px 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums">33'550.00</td><td style="padding: 4px 6px 4px 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums">18'300.00</td><td style="padding: 4px 6px 4px 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums">15'250.00</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top: 4px; font-size: 9pt">Geplant: Vertragsbetrag × elf verrechenbare Monate.</div>
+  </section>
+
+  <section aria-labelledby="fop-4" style="margin-top: 16px">
+    <h2 id="fop-4" style="margin: 0 0 4px; font-size: 10.5pt; font-weight: 700">Zahlungen im Einzelnen</h2>
+    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt">
+      <thead><tr><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Schuldner</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Kind</th><th scope="col" style="width: 12%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Bezahlt am</th><th scope="col" style="padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Für</th><th scope="col" style="width: 27%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: left">Stufe · Standort</th><th scope="col" style="width: 11%; padding: 2px 6px 3px 0; border-bottom: 1px solid #000; text-align: right">Betrag</th></tr></thead>
+      <tbody>
+        <sc-for list="{{list}}" as="p" hint-placeholder-count="3"><tr><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{p.debtor}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{p.child}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{p.date}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{p.month}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3)">{{p.where}}</td><td style="padding: 4px 6px 4px 0; border-bottom: 1px solid rgb(0 0 0 / .3); text-align: right; font-variant-numeric: tabular-nums">{{p.amount}}</td></tr></sc-for>
+      </tbody>
+    </table>
+  </section>
+
+  <footer style="margin-top: auto; display: flex; justify-content: space-between; padding-top: 6px; border-top: 1px solid #000; font-size: 9pt"><span>Spiel-Schule · Finanzübersichten Dezember 2026</span><span>Erstellt am 11.01.2027 · Seite 1 von 1</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"stand":{"editor":"enum","default":"Normal","options":["Normal","Ohne Standort"],"section":"Board state"},"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const noSite = this.props.stand === 'Ohne Standort';
+    const row = (level, site, n, amount) => ({ level: level, site: site, n: n, amount: amount });
+    const nico = row('Kindergarten', 'ohne Standort', 1, '900.00');
+    const kg = row('Kindergarten', 'Lernwil', 1, '900.00'), ps = row('Primarschule', 'Spielhausen', 1, "1'150.00"), st = row('Personal', '–', 1, "1'000.00");
+    const p = (debtor, child, date, month, where, amount) => ({ debtor: debtor, child: child, date: date, month: month, where: where, amount: amount });
+    const list = [p('Anna Graf', 'Lina Graf', '28.12.2026', 'Januar 2027', 'Kindergarten · Lernwil', '900.00'), p('Lukas Meier', 'Mia Meier', '15.12.2026', 'Dezember 2026', 'Personal', "1'000.00"), p('Mirjam Keller', 'Leo Keller', '03.12.2026', 'Dezember 2026', 'Primarschule · Spielhausen', "1'150.00")];
+    if (noSite) list.splice(1, 0, p('Eva Steffen', 'Nico Steffen', '18.12.2026', 'Januar 2027', 'Kindergarten · ohne Standort', '900.00'));
+    return {
+      hue: this.props.hue ?? 220, noSite: noSite,
+      rows: noSite ? [kg, nico, ps, st] : [kg, ps, st], count: noSite ? 4 : 3, total: noSite ? "3'950.00" : "3'050.00",
+      months: [{ name: 'Dezember 2026', total: "2'150.00", rows: [ps, st] }, { name: 'Januar 2027', total: noSite ? "1'800.00" : '900.00', rows: noSite ? [kg, nico] : [kg] }],
+      levels: [{ level: 'Kindergarten', plan: "9'900.00", billed: "5'400.00", paid: "4'500.00" }, { level: 'Primarschule', plan: "12'650.00", billed: "6'900.00", paid: "5'750.00" }, { level: 'Personal', plan: "11'000.00", billed: "6'000.00", paid: "5'000.00" }],
+      list: list
+    };
+  }
+}
+</script>
+</body>
+</html>

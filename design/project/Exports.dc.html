@@ -151,8 +151,8 @@ a{color:inherit}
             <input class="sk-input" id="ex-q" type="search" autocomplete="off" value="{{q}}" onChange="{{setQ}}">
             <div class="sk-help sk-num">{{feedCount}}</div>
           </div>
+          <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>{{renewText}}</span></div>
           <ul style="list-style: none; margin: 0; padding: 0">
-            <div class="sk-notice-line" role="note"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>Wird ein Link erneuert, wird die Person informiert: ihr alter Kalender-Link gilt nicht mehr.</span></div>
             <sc-for list="{{feeds}}" as="f" hint-placeholder-count="6">
               <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 0; border-top: 1px solid var(--sk-border)">
                 <span style="flex: 1 1 100px; min-width: 0">
@@ -169,7 +169,7 @@ a{color:inherit}
                     <div class="sk-sm sk-num" style="padding: 10px 12px; border: 1px solid var(--sk-border-strong); border-radius: var(--sk-r); background: var(--sk-surface); overflow-wrap: anywhere">{{f.link}}</div>
                     <div class="sk-actions">
                       <button type="button" class="sk-btn" onClick="{{f.copyLink}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Link kopieren</button>
-                      <button type="button" class="sk-btn" onClick="{{f.renew}}" title="Die Person wird informiert: ihr alter Link gilt nicht mehr"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/></svg>Link erneuern</button>
+                      <button type="button" class="sk-btn" onClick="{{f.renew}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/></svg>Link erneuern</button>
                     </div>
                   </div>
                 </sc-if>
@@ -177,7 +177,7 @@ a{color:inherit}
                   <div style="flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--sk-r); background: var(--sk-sunken)">
                     <div class="sk-sm"><span class="sk-strong">{{f.sinceText}}</span> Aus Sicherheitsgründen zeigen wir ihn nicht noch einmal an. Ist er verloren oder in falsche Hände geraten, erneuere ihn: Der bisherige Link funktioniert dann nicht mehr.</div>
                     <div class="sk-actions">
-                      <button type="button" class="sk-btn" onClick="{{f.renew}}" title="Die Person wird informiert: ihr alter Link gilt nicht mehr"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/></svg>Link erneuern</button>
+                      <button type="button" class="sk-btn" onClick="{{f.renew}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/></svg>Link erneuern</button>
                     </div>
                   </div>
                 </sc-if>
@@ -185,7 +185,7 @@ a{color:inherit}
                   <div style="flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--sk-r); background: var(--sk-sunken)">
                     <div class="sk-sm">Noch kein Abo-Link. Mit einem Abo-Link bleibt der Kalender in der Kalender-App von selbst aktuell.</div>
                     <div class="sk-actions">
-                      <button type="button" class="sk-btn" onClick="{{f.renew}}" title="Die Person wird informiert: ihr alter Link gilt nicht mehr"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Abo-Link erstellen</button>
+                      <button type="button" class="sk-btn" onClick="{{f.renew}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Abo-Link erstellen</button>
                     </div>
                   </div>
                 </sc-if>
@@ -205,6 +205,15 @@ a{color:inherit}
 
       </div>
     </div>
+
+    <section class="sk-card" aria-labelledby="ex-t-fin" style="display: flex; flex-direction: column; gap: 10px">
+      <h2 class="sk-h3" id="ex-t-fin">Finanzberichte</h2>
+      <p class="sk-help" style="margin: 0">Nur für die Schulleitung und nur zum Lesen: Zahlungen nach Standort und Stufe und der Jahresabschluss, mit CSV und PDF.</p>
+      <div class="sk-actions">
+        <a class="sk-btn" href="FinanceOverviews.dc.html">Übersichten</a>
+        <a class="sk-btn" href="YearEnd.dc.html">Jahresabschluss</a>
+      </div>
+    </section>
 
     <section aria-labelledby="ex-t-hist" style="display: flex; flex-direction: column; gap: 8px">
       <h2 class="sk-h3" id="ex-t-hist">Verlauf</h2>
@@ -236,7 +245,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"mittagstisch":{"editor":"enum","default":"5 neue Positionen","options":["5 neue Positionen","0 neue Positionen"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"mittagstisch":{"editor":"enum","default":"5 neue Positionen","options":["5 neue Positionen","0 neue Positionen"],"section":"Board state"},"kalender":{"editor":"enum","default":"Lehrpersonen","options":["Lehrpersonen","Kind mit neuem Link"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1800}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -262,6 +271,11 @@ class Component extends DCLogic {
     const mode = this.props.scheme ?? 'light';
     const phone = this.props.frame === 'phone';
     const st = this.state;
+    const kKey = this.props.kalender ?? 'Lehrpersonen';
+    if (this._k !== kKey) {
+      this._k = kKey;
+      if (kKey !== 'Lehrpersonen') Object.assign(st, { group: 'students', q: 'leo', openFeed: 'lk', feeds: Object.assign({}, st.feeds, { lk: { since: '27.10.2026', link: 'https://demo.schulkern.test/ical/k7q4mxd2p9.ics' } }), noteAt: 'cal', noteId: 'lk', note: 'Abo-Link für Leo Keller erstellt.' });
+    }
     const NOW = '27.10.2026, 14:05';
     const mealNew = this.props.mittagstisch === '0 neue Positionen' || st.mealsDone ? 0 : 5;
     const EP = {
@@ -383,6 +397,7 @@ class Component extends DCLogic {
         { name: 'Lehrpersonen', on: st.group === 'teachers', pick: () => this.setState({ group: 'teachers', q: '', openFeed: '', note: '' }) },
         { name: 'Schülerinnen und Schüler', on: st.group === 'students', pick: () => this.setState({ group: 'students', q: '', openFeed: '', note: '' }) }
       ],
+      renewText: st.group === 'teachers' ? 'Nach dem Erneuern gilt der alte Link nicht mehr. Die Person wird informiert.' : 'Nach dem Erneuern gilt der alte Link nicht mehr. Die Schülerin oder der Schüler und die Eltern werden informiert.',
       q: st.q,
       setQ: (e) => this.setState({ q: e.target.value }),
       clearQ: () => this.setState({ q: '' }),
