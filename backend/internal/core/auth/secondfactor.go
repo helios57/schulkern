@@ -542,11 +542,11 @@ func storeRecoveryCodes(ctx context.Context, tx dbtx, userID string, hashes []st
 
 // passSession marks a session as having passed its second factor at now: it is full from here
 // on, and the instant is what a later step-up compares with (REQ-TECH-SEC-010). When she was signed in in this browser already, that session
-// is renewed with it (OneSession). It returns the ID of the session that is full now. The account is locked.
+// is renewed with it (OneSession), at the first factor only: a step-up later joins nothing. It returns the ID of the session that is full now. The account is locked.
 func passSession(ctx context.Context, tx dbtx, sessionID string, now time.Time) (string, error) {
 	var former string
 	err := tx.QueryRow(ctx, `UPDATE auth_sessions s SET second_factor_at = $2 WHERE s.session_id = $1::uuid
-		RETURNING coalesce((SELECT f.session_id::text FROM auth_sessions f WHERE f.session_id = s.former_session_id AND f.user_id = s.user_id AND f.refresh_expires_at > $2), '')`,
+		RETURNING coalesce((SELECT f.session_id::text FROM auth_sessions f WHERE old.second_factor_at IS NULL AND f.session_id = s.former_session_id AND f.user_id = s.user_id AND f.refresh_expires_at > $2), '')`,
 		sessionID, now).Scan(&former)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):

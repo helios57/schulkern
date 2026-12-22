@@ -141,11 +141,19 @@ func (s *Service) Refresh(ctx context.Context, refresh string) (Identity, Tokens
 		var sessionID string
 		var generation int
 		var sessionExpires, refreshExpires time.Time
-		err := tx.QueryRow(ctx, `
-			SELECT session_id::text, generation, session_expires_at, refresh_expires_at
-			FROM auth_sessions
-			WHERE refresh_hash = $1 AND refresh_expires_at > $2
-			FOR NO KEY UPDATE`, hashToken(refresh), now).Scan(&sessionID, &generation, &sessionExpires, &refreshExpires)
+		var err error
+		// Twice: whoever waited for the row of a sign-in that was joined to the session it renews (renewSession) finds that row gone, and
+		// her token at the renewed session. The answer "no session" would clear the cookies that hold it.
+		for range 2 {
+			err = tx.QueryRow(ctx, `
+				SELECT session_id::text, generation, session_expires_at, refresh_expires_at
+				FROM auth_sessions
+				WHERE refresh_hash = $1 AND refresh_expires_at > $2
+				FOR NO KEY UPDATE`, hashToken(refresh), now).Scan(&sessionID, &generation, &sessionExpires, &refreshExpires)
+			if !errors.Is(err, pgx.ErrNoRows) {
+				break
+			}
+		}
 		if err != nil {
 			return err
 		}

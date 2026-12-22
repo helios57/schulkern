@@ -1810,10 +1810,13 @@ must_pass "image check on a binary with other text in it" image_with 'other text
 must_fail "image: openapi.json as text in the binary (no gzip in the Dockerfile)" 'the binary holds openapi.json as text' image_with '  "$ref": "#/components/schemas/Error"'
 must_fail "image: methods.json as text in the binary (no gzip in the Dockerfile)" 'the binary holds methods.json as text' image_with '   "service": "AccountService",'
 must_fail "image: a build without the tag of the release" 'the binary was built without -tags=grpcnotrace' image_with '' '/-tags=/d'
+# The tree has no build output, and go list wants a file where the web app is embedded.
+mkdir -p "$T/backend/web/dist" && : > "$T/backend/web/dist/placeholder"
 must_pass "release binary without a template package" sh "$T/ci/check-release-templates.sh"
 printf 'package apidocs\n\nimport _ "text/template"\n' > "$T/backend/internal/apidocs/selftest_planted.go"
 must_fail "release binary: a package that imports text/template" 'the release binary links the template packages above' sh "$T/ci/check-release-templates.sh"
 restore backend/internal/apidocs/selftest_planted.go
+rm -r "$T/backend/web/dist"
 printf '{"methods": []}\n' > "$T/backend/internal/apidocs/methods.json"
 must_fail "image: the text the check looks for is not in the source" 'not measured: methods.json does not hold the text' image_with ''
 restore backend/internal/apidocs/methods.json

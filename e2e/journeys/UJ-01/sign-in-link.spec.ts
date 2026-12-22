@@ -149,13 +149,20 @@ test.describe('UJ-01 sign-in link', () => {
     expect(await sessionCookies(device)).toEqual([]);
     expect(await sessionStatus(device)).toBe(401);
 
-    // Two people on one computer: Sandra signs in in a second tab of a browser in which Mirjam is signed in. The tab shows her own start
-    // page, and nothing of Mirjam stays in the other one.
+    // Mirjam signs in again in a second tab: her first one goes on with what she has typed. (An hour later: she has had her links.)
+    await server.clock.advance('61m');
     await page.goto(await signInByLink(page, server, mail, mirjam.email));
-    await page.getByTestId('shell.account.open').click();
-    await expect(page.getByTestId('shell.account.name')).toHaveText(mirjam.name);
-    const sandra = seed.roster.guardians.find((g) => g.name === 'Sandra Wyss')!;
+    await page.goto('/account');
+    await page.getByTestId('account.signin.password.open').click();
+    await page.getByTestId('account.password.input').fill('Halb getippt');
     const second = await newTab();
+    await second.goto(await signInByLink(second, server, mail, mirjam.email));
+    await expect(second.getByTestId('shell.start.title')).toHaveText(`Hallo ${mirjam.name}`);
+    await expect(page.getByTestId('account.password.input')).toHaveValue('Halb getippt');
+    await expect(page.getByTestId('shell.connection.lost')).toHaveCount(0);
+
+    // Two people on one computer: Sandra signs in there. The tab shows her own start page, and nothing of Mirjam stays in the other one.
+    const sandra = seed.roster.guardians.find((g) => g.name === 'Sandra Wyss')!;
     await second.goto(await signInByLink(second, server, mail, sandra.email));
     await second.getByTestId('shell.account.open').click();
     await expect(second.getByTestId('shell.account.name')).toHaveText(sandra.name);
@@ -174,6 +181,7 @@ test.describe('UJ-01 sign-in link', () => {
     const sandra = seed.roster.guardians.find((g) => g.name === 'Sandra Wyss')!;
     await page.goto(await signInByLink(page, server, mail, mirjam.email));
     await page.goto('/account');
+    await page.getByTestId('account.signin.password.open').click();
     await page.getByTestId('account.password.input').fill('Halb getippt');
     const second = await newTab();
     await second.goto(await signInByLink(second, server, mail, mirjam.email));

@@ -1,11 +1,13 @@
 package comm_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -18,6 +20,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/domain/comm"
 	commv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/comm/v1"
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
+	"github.com/helios57/schulkern/backend/internal/testfx"
 )
 
 const (
@@ -383,6 +386,57 @@ func TestPhotos_neverBecomeFiles(t *testing.T) {
 	s.want("a hidden photo as a file", err, codes.InvalidArgument, "pictures")
 	if s.fetch(sandra, c.AttachmentIds[0]) != http.StatusNotFound {
 		t.Error("it is out")
+	}
+}
+
+// A family agrees in the moment in which the school gives the audience another text: the school admin is asked first, because the consent is one
+// for the old text, and nobody's consent ends without a word.
+func TestSettings_aConsentInTheSameMoment(t *testing.T) {
+	s := newSite(t)
+	s.authority()
+	ctx := context.Background()
+	leo := s.student("Leo", "Keller")
+	got, err := s.settings.GetCommSettings(s.as(karin), &commv1.GetCommSettingsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.exec(`CREATE FUNCTION hold() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_advisory_xact_lock(1); RETURN NEW; END $$`)
+	s.exec(`CREATE TRIGGER hold BEFORE INSERT ON photo_consents FOR EACH ROW EXECUTE FUNCTION hold()`)
+	conn, err := s.pool.Acquire(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Release()
+	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock(1)`); err != nil {
+		t.Fatal(err)
+	}
+	waiting := func(n int) func() bool {
+		return func() bool {
+			return get[int](s, `SELECT count(*)::int FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()`) == n
+		}
+	}
+	request := s.photoRequest(leo, forClass, true)
+	mother, office := s.as(mirjam), s.as(karin)
+	var agreed, saved error
+	var out *commv1.SaveCommSettingsResponse
+	var wg sync.WaitGroup
+	wg.Go(func() { _, agreed = s.consents.SetPhotoConsent(mother, request) })
+	testfx.Eventually(t, "the consent is on its way", waiting(1))
+	next := got.Settings
+	next.PhotoAudiences[0].Name = "Lerngruppe"
+	wg.Go(func() {
+		out, saved = s.settings.SaveCommSettings(office, &commv1.SaveCommSettingsRequest{IdempotencyKey: key(), Settings: next})
+	})
+	testfx.Eventually(t, "the settings wait for it", waiting(2))
+	if _, err := conn.Exec(ctx, `SELECT pg_advisory_unlock(1)`); err != nil {
+		t.Fatal(err)
+	}
+	wg.Wait()
+	if agreed != nil || saved != nil || out.GetEnding() != 1 {
+		t.Fatalf("the consent %v, the settings %v, %d children", agreed, saved, out.GetEnding())
+	}
+	if name := get[string](s, `SELECT name FROM photo_audiences WHERE reach = 'CLASS'`); name != "Klasse" {
+		t.Errorf("saved as %s before she knew", name)
 	}
 }
 

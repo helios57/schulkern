@@ -12,6 +12,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/auth/oidc"
 	"github.com/helios57/schulkern/backend/internal/seed"
+	"github.com/helios57/schulkern/backend/internal/testfx"
 	"github.com/helios57/schulkern/backend/internal/testfx/oidctest"
 )
 
@@ -173,6 +174,54 @@ func TestAuth_aSignInWithoutItsSecondFactorLeavesTheFullSession(t *testing.T) {
 		if n := s.sessionsOf(seed.Karin); n != others || s.sessionOf(full) != "" {
 			t.Errorf("%s: %d sessions, want %d", what, n, others)
 		}
+	}
+}
+
+// A refresh that waits while the code joins the new sign-in to the full session: its token opens the renewed one, so it is answered with it and
+// the cookies are not cleared.
+func TestAuth_aRefreshThatWaitedForTheRenewalKeepsTheCookies(t *testing.T) {
+	s := newSite(t)
+	ctx := context.Background()
+	karin := s.fullStaff(seed.Karin)
+	session := s.sessionOf(karin.cookies)
+	s.clock.Advance(time.Minute)
+	pending := s.signInWith(seed.Karin, karin.cookies)
+	// The renewal stops after it deleted the row of the new sign-in, until the test lets it go on.
+	if _, err := s.pool.Exec(ctx, `
+		CREATE FUNCTION hold() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_advisory_xact_lock(1); RETURN NEW; END $$;
+		CREATE TRIGGER hold BEFORE UPDATE ON auth_sessions FOR EACH ROW WHEN (OLD.refresh_hash <> NEW.refresh_hash) EXECUTE FUNCTION hold()`); err != nil {
+		t.Fatal(err)
+	}
+	conn, err := s.pool.Acquire(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Release()
+	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock(1)`); err != nil {
+		t.Fatal(err)
+	}
+	waiting := func(n int) func() bool {
+		return func() bool {
+			return s.count(`SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()`) == n
+		}
+	}
+	var verified, refreshed *http.Response
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		verified = s.do("POST", "/auth/totp/verify", `{"code":"`+s.code(karin.secret)+`"}`, pending)
+	})
+	testfx.Eventually(t, "the renewal waits", waiting(1))
+	wg.Go(func() { refreshed = s.do("POST", "/auth/refresh", "", pending) })
+	testfx.Eventually(t, "the refresh waits for it", waiting(2))
+	if _, err := conn.Exec(ctx, `SELECT pg_advisory_unlock(1)`); err != nil {
+		t.Fatal(err)
+	}
+	wg.Wait()
+	if verified.StatusCode != http.StatusOK || refreshed.StatusCode != http.StatusOK {
+		t.Fatalf("the code %d, the refresh %d", verified.StatusCode, refreshed.StatusCode)
+	}
+	if got := s.sessionOf(keep(pending, refreshed)); got != session {
+		t.Errorf("the cookies open %q, want the renewed session %s", got, session)
 	}
 }
 
