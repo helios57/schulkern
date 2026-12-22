@@ -299,10 +299,27 @@ func hashOf(token string) []byte {
 	return h[:]
 }
 
+// notDemo refuses a link to the session of a demo visitor (FAILED_PRECONDITION "demo"): the visitors share the persona's account, so
+// one would renew the link another one uses.
+func (s *Service) notDemo(ctx context.Context, p session.Principal) error {
+	var demo bool
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM auth_sessions WHERE session_id = NULLIF($1, '')::uuid AND method = 'DEMO')`,
+		p.SessionID).Scan(&demo); err != nil {
+		return s.internal("reading the session")
+	}
+	if demo {
+		return status.Error(codes.FailedPrecondition, "demo")
+	}
+	return nil
+}
+
 // CreateCalendarFeed creates the subscription of a kind.
 func (s *Service) CreateCalendarFeed(ctx context.Context, req *accountv1.CreateCalendarFeedRequest) (*accountv1.CreateCalendarFeedResponse, error) {
 	p, sc, err := s.have(ctx, req.GetKind())
 	if err != nil {
+		return nil, err
+	}
+	if err := s.notDemo(ctx, p); err != nil {
 		return nil, err
 	}
 	token, hash, err := newToken()
@@ -326,6 +343,9 @@ func (s *Service) CreateCalendarFeed(ctx context.Context, req *accountv1.CreateC
 func (s *Service) RenewCalendarFeed(ctx context.Context, req *accountv1.RenewCalendarFeedRequest) (*accountv1.RenewCalendarFeedResponse, error) {
 	p, sc, err := s.have(ctx, req.GetKind())
 	if err != nil {
+		return nil, err
+	}
+	if err := s.notDemo(ctx, p); err != nil {
 		return nil, err
 	}
 	token, hash, err := newToken()

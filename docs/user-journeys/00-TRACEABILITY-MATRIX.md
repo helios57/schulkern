@@ -114,7 +114,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-CUST-COMM-006` | MUST | Conference booking | `UP-01`, `UP-04` | `UJ-04.S3`, `UJ-04.E1` |
 | `REQ-CUST-COMM-007` | MUST | Separated parents | `UP-02`, `UP-04` | `UJ-04.S10`, `UJ-04.E9` |
 | `REQ-CUST-COMM-008` | MUST | Child calendar | `UP-01`, `UP-03` | `UJ-04.S4`, `UJ-03.S1`, `UJ-15.S16`, `UJ-15.E7` |
-| `REQ-CUST-COMM-009` | MUST | Calendar export (iCal) | `UP-01`, `UP-03`, `UP-04` | `UJ-04.S4`, `UJ-11.S11`, `UJ-15.S18`, `UJ-15.S19`, `UJ-16.S14`, `UJ-17.S44`, `UJ-04.E2`, `UJ-15.E9` |
+| `REQ-CUST-COMM-009` | MUST | Calendar export (iCal) | `UP-01`, `UP-03`, `UP-04` | `UJ-04.S4`, `UJ-11.S11`, `UJ-15.S18`, `UJ-15.S19`, `UJ-16.S14`, `UJ-17.S44`, `UJ-04.E2`, `UJ-15.E9`, `UJ-15.E67` |
 | `REQ-CUST-COMM-010` | MUST | Languages & bounces | `UP-02`, `UP-09` | `UJ-05.S4`, `UJ-05.S11`, `UJ-05.S14`, `UJ-05.S20`, `UJ-07.S1`, `UJ-11.S13`, `UJ-17.S14`, `UJ-17.S16`, `UJ-17.E22`, `UJ-19.S10`, `UJ-05.S7`, `UJ-17.S21`, `UJ-17.E9` |
 | `REQ-CUST-COMM-011` | MUST | Notification preferences | `UP-01` | `UJ-04.S7`, `UJ-09.S1`, `UJ-11.S10`, `UJ-11.E10` |
 | `REQ-CUST-COMM-012` | SHOULD | Web Push (opt-in per device) | `UP-01` | `UJ-04.S11`, `UJ-04.E6`, `UJ-11.S1` |
@@ -279,7 +279,7 @@ Every requirement maps to at least one journey step, every step appears in at le
 | `REQ-TECH-QA-009` | SHOULD | Release benchmark | Per-release benchmark with 1 vCPU / 1 GB limits |
 | `REQ-TECH-QA-010` | MUST | Time travel | `UJ-09.S1`, `UJ-10.S5`, `UJ-04.E5` |
 | `REQ-TECH-QA-011` | MUST | Test instance & feedback | `UJ-13.S4`, `UJ-13.S5`, `UJ-13.S6`, `UJ-13.S7`, `UJ-13.E4`, `UJ-13.E5`, `UJ-13.E6`, `UJ-13.S8`, `UJ-13.S9`, `UJ-13.S10` |
-| `REQ-TECH-QA-012` | MUST | Demo mode | `UJ-13.S11`, `UJ-13.S12`, `UJ-13.S17`, `UJ-13.S6`, `UJ-13.E7`, `UJ-13.E8` |
+| `REQ-TECH-QA-012` | MUST | Demo mode | `UJ-13.S11`, `UJ-13.S12`, `UJ-13.S17`, `UJ-13.S6`, `UJ-13.E7`, `UJ-13.E8`, `UJ-15.E67` |
 | `REQ-TECH-OPS-001` | MUST | Install | `UJ-12.S1`, `UJ-12.E1` |
 | `REQ-TECH-OPS-002` | MUST | Upgrade & rollback | `UJ-12.S2`, `UJ-12.S3` |
 | `REQ-TECH-OPS-003` | MUST | School init | `UJ-12.S1`, `UJ-12.E7` |

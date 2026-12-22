@@ -923,7 +923,8 @@ export const CalendarServiceDefinition = {
     },
     /**
      * Creates the subscription of the kind and returns its link once. ALREADY_EXISTS "feed" when the caller has one
-     * (renew it instead); PERMISSION_DENIED "calendar" for a kind she does not have; INVALID_ARGUMENT "kind". Nobody is told.
+     * (renew it instead); PERMISSION_DENIED "calendar" for a kind she does not have; INVALID_ARGUMENT "kind";
+     * FAILED_PRECONDITION "demo" for a visitor of a demo instance, who shares the account with the others. Nobody is told.
      */
     createCalendarFeed: {
       name: "CreateCalendarFeed",
@@ -936,7 +937,8 @@ export const CalendarServiceDefinition = {
     /**
      * Replaces the secret of the subscription at once: the old link answers 404 from this call on and the new link is
      * returned once. NOT_FOUND "feed" when the caller has no subscription of the kind; PERMISSION_DENIED "calendar" for a
-     * kind she does not have; INVALID_ARGUMENT "kind". Nobody is told (PROFILES §3: no notice when the person renews her own).
+     * kind she does not have; INVALID_ARGUMENT "kind"; FAILED_PRECONDITION "demo" as for CreateCalendarFeed. Nobody is told
+     * (PROFILES §3: no notice when the person renews her own).
      */
     renewCalendarFeed: {
       name: "RenewCalendarFeed",

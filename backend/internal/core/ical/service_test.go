@@ -84,13 +84,16 @@ func (s *site) exec(sql string, args ...any) {
 	}
 }
 
+// noSession is the session of a principal the tests make without a sign-in: an ID that no session has.
+const noSession = "00000000-0000-7000-8000-000000000001"
+
 func (s *site) as(userID string) context.Context {
 	s.t.Helper()
 	var roles int32
 	if err := s.pool.QueryRow(context.Background(), `SELECT roles FROM users WHERE user_id = $1::uuid`, userID).Scan(&roles); err != nil {
 		s.t.Fatal(err)
 	}
-	return session.WithPrincipal(context.Background(), session.Principal{UserID: userID, SessionID: "s", Roles: authz.Role(roles)})
+	return session.WithPrincipal(context.Background(), session.Principal{UserID: userID, SessionID: noSession, Roles: authz.Role(roles)})
 }
 
 // guardian is a guardian user with the students she is linked to today, by first name.
@@ -377,5 +380,41 @@ func TestSources_aFailureIsNeverAHalfCalendar(t *testing.T) {
 		if body, found, err := svc.Fetch(context.Background(), fileOf(made.Path)); err == nil || found || body != nil {
 			t.Errorf("%s fetch: %v %v", name, found, err)
 		}
+	}
+}
+
+// REQ-TECH-QA-012: the visitors of a demo instance share the persona's account, so a demo session neither creates nor renews her link
+// (FAILED_PRECONDITION "demo") and the one that exists keeps working; the one-time file stays open to her.
+func TestFeed_aDemoVisitorHasNoLink(t *testing.T) {
+	s := newSite(t, true)
+	kind := accountv1.CalendarKind_CALENDAR_KIND_STUDENT
+	student := s.id(`SELECT s.user_id::text FROM students s JOIN users u USING (user_id) WHERE u.status = 'ACTIVE' ORDER BY s.user_id LIMIT 1`)
+	visit := s.id(`INSERT INTO auth_sessions (user_id, session_hash, session_expires_at, refresh_hash, refresh_expires_at, generation, method, created_at, last_seen_at)
+		VALUES ($1::uuid, '\x01', '2026-10-07', '\x02', '2026-10-07', 1, 'DEMO', '2026-10-06', '2026-10-06') RETURNING session_id::text`, student)
+	demo := session.WithPrincipal(context.Background(), session.Principal{UserID: student, SessionID: visit, Roles: authz.RoleStudentOS})
+	refused := func(what string, err error) {
+		t.Helper()
+		if code(err) != codes.FailedPrecondition || status.Convert(err).Message() != "demo" {
+			t.Fatalf("%s in a demo session: %v", what, err)
+		}
+	}
+	_, err := s.svc.CreateCalendarFeed(demo, &accountv1.CreateCalendarFeedRequest{Kind: kind})
+	refused("a new link", err)
+	made, err := s.svc.CreateCalendarFeed(s.as(student), &accountv1.CreateCalendarFeedRequest{Kind: kind})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = s.svc.RenewCalendarFeed(demo, &accountv1.RenewCalendarFeedRequest{Kind: kind})
+	refused("a renewed link", err)
+	if _, found, err := s.svc.Fetch(context.Background(), fileOf(made.Path)); err != nil || !found {
+		t.Fatalf("the link that exists: found %v, %v", found, err)
+	}
+	if _, err := s.svc.ExportCalendar(demo, &accountv1.ExportCalendarRequest{Kind: kind}); err != nil {
+		t.Fatalf("the one-time file: %v", err)
+	}
+	// A session the database cannot tell about is refused, never taken for a normal one.
+	s.exec(`ALTER TABLE auth_sessions RENAME TO gone_auth_sessions`)
+	if _, err := s.svc.RenewCalendarFeed(s.as(student), &accountv1.RenewCalendarFeedRequest{Kind: kind}); code(err) != codes.Internal {
+		t.Fatalf("without the sessions: %v", err)
 	}
 }

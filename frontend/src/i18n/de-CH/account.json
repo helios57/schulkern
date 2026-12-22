@@ -202,6 +202,7 @@
   "calendar.renewed": "Neuer Link erstellt. Der alte Link gilt nicht mehr.",
   "calendar.private": "Der Link ist privat: Wer ihn kennt, sieht den Kalender. Nach dem Erneuern gilt nur noch der neue Link.",
   "calendar.failed": "Der Kalender konnte nicht geladen werden. Versuche es später noch einmal.",
+  "calendar.demo": "In der Demo teilen alle Besucher dasselbe Konto, darum gibt es hier keinen Abo-Link. Die .ics-Datei kannst du herunterladen.",
   "notify.title": "Benachrichtigungen",
   "notify.text": "Im Portal siehst du jede Mitteilung sofort. Hier wählst du, wann du dazu eine E-Mail bekommst.",
   "notify.choice.IMMEDIATE": "Sofort",

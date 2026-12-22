@@ -45,6 +45,9 @@
       </div>
     }
     <div class="sk-xs sk-muted" role="status" data-e2e="cal.status">{{ status() }}</div>
+    @if (demo()) {
+      <p class="sk-help sk-m0" role="alert" data-e2e="cal.demo">{{ i18n.t('account.calendar.demo') }}</p>
+    }
     @if (failed()) {
       <p class="sk-error sk-m0" role="alert" data-e2e="cal.failed">
         <sk-icon name="alert" />{{ i18n.t('account.calendar.failed') }}

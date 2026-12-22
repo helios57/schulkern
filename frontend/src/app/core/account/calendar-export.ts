@@ -7,6 +7,7 @@ import { zurichDay } from '../format/zurich-time';
 import { I18n } from '../i18n/i18n';
 import { accountDictionary } from './account.i18n';
 import { CalendarApi } from './calendar.api';
+import { isDemoRefusal } from './notification-choice';
 
 /** The id of a section's heading per kind, so the three boards can have several sections on one page. */
 const KIND_NAME: Readonly<Record<number, string>> = {
@@ -40,6 +41,8 @@ export class CalendarExport implements OnInit {
   protected readonly link = signal('');
   protected readonly status = signal('');
   protected readonly failed = signal(false);
+  /** A demo visitor asked for a link: the visitors share the persona's account, so there is none (REQ-TECH-QA-012). */
+  protected readonly demo = signal(false);
   protected readonly busy = signal(false);
 
   protected readonly name = computed(() => KIND_NAME[this.kind()] ?? 'student');
@@ -116,14 +119,16 @@ export class CalendarExport implements OnInit {
     this.status.set(this.i18n.t(message));
   }
 
-  /** Runs a call with the buttons off; a failure shows the one message of the section. */
+  /** Runs a call with the buttons off; a failure shows the one message of the section, a demo refusal says why. */
   private async run(call: () => Promise<void>): Promise<void> {
     this.busy.set(true);
     this.failed.set(false);
+    this.demo.set(false);
     try {
       await call();
-    } catch {
-      this.failed.set(true);
+    } catch (error) {
+      if (isDemoRefusal(error)) this.demo.set(true);
+      else this.failed.set(true);
     } finally {
       this.busy.set(false);
     }
