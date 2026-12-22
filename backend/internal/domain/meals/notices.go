@@ -16,7 +16,7 @@ import (
 const (
 	// KindSubscribed: staff subscribed the child (After the weekdays "2,4", Subject the first day).
 	KindSubscribed = "meals.subscribed"
-	// KindCancelled: staff cancelled a meal (After the day).
+	// KindCancelled: staff cancelled a meal, or a new day of the school year took a single one away (After the day).
 	KindCancelled = "meals.cancelled"
 	// KindChanged: staff changed the subscription (After the weekdays, Subject the first day of the change).
 	KindChanged = "meals.changed"
@@ -24,7 +24,7 @@ const (
 	KindEnded = "meals.ended"
 	// KindReduced: finance set, changed or removed the reduction (Before and After the percentages, Subject the day it holds from).
 	KindReduced = "meals.reduced"
-	// KindAdded: staff signed the child in for a single day (After the day).
+	// KindAdded: staff signed the child in for a single day, or the school year holds that day again (After the day).
 	KindAdded = "meals.added"
 	// KindWaived: a cancelled meal is not billed (After the day).
 	KindWaived = "meals.waived"

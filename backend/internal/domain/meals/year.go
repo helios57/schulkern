@@ -103,21 +103,25 @@ func moveLunch(ctx context.Context, tx pgx.Tx, m people.YearMove, on bool) error
 		if err := settleStudent(ctx, tx, m.At, id, r, m.ActorID); err != nil {
 			return err
 		}
-		for _, n := range y.tells(lunches[id], moved[id]) {
-			// The family of a child who left has nothing to plan any more.
-			if !slices.Contains(here, id) {
-				continue
-			}
-			if err := tell(ctx, tx, m.At, m.ActorID, id, n.kind, notify.Params{After: iso(n.day)}, false); err != nil {
-				return err
-			}
-		}
 		// The page and the kitchen draw the days that came or went again, also when nothing was billed for them.
 		for _, days := range []Span{first, last} {
 			if !days.From.Equal(days.To) {
 				if err := announce(ctx, tx, m.At, id, days.From, days.To); err != nil {
 					return err
 				}
+			}
+		}
+		if !slices.Contains(here, id) {
+			// The family of a child who left has nothing to plan any more.
+			continue
+		}
+		single, err := y.singles(ctx, tx, id, r, dayOf(m.At), append(slices.Clone(lunches[id]), moved[id]...))
+		if err != nil {
+			return err
+		}
+		for _, n := range append(y.tells(lunches[id], moved[id]), single...) {
+			if err := tell(ctx, tx, m.At, m.ActorID, id, n.kind, notify.Params{After: iso(n.day)}, false); err != nil {
+				return err
 			}
 		}
 	}
@@ -195,6 +199,28 @@ func (y yearMove) tells(old, now []subscription) (out []news) {
 		out = append(out, news{KindYear, is.To})
 	}
 	return out
+}
+
+// singles are the coming single meals of a child that a new day of the year takes away, and those it gives back. list are her subscriptions, before and
+// after: a day one of them holds is told with it.
+func (y yearMove) singles(ctx context.Context, db querier, studentID string, r rules, today time.Time, list []subscription) (out []news, err error) {
+	st, err := readState(ctx, db, studentID, r, today)
+	if err != nil {
+		return nil, err
+	}
+	for _, o := range st.overrides {
+		_, off := st.calendar.holiday(o.Day)
+		switch {
+		case !o.Extra || o.CancelledAt != nil || o.Day.Before(today) || off || !r.served(o.Site, o.Day).Has(o.Day),
+			slices.ContainsFunc(list, func(s subscription) bool { return s.span(o.Day).Holds(o.Day) && s.Weekdays.Has(o.Day) }):
+		case y.Was.Holds(o.Day) && !y.Is.Holds(o.Day):
+			out = append(out, news{KindCancelled, o.Day})
+		case !y.Was.Holds(o.Day) && st.lunch(o.Site, o.Day):
+			out = append(out, news{KindAdded, o.Day})
+		}
+	}
+	slices.SortFunc(out, func(a, b news) int { return a.day.Compare(b.day) })
+	return out, nil
 }
 
 // within are the first and the last day of the lunch now within the days of the year; ok is false when there is none. A monthly or quarterly one goes on

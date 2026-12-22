@@ -196,7 +196,7 @@ func (st *state) endDays(s subscription, open time.Time) (out []*commonv1.LocalD
 	return out
 }
 
-// wireLines are the lines of the school year that holds the day (or the last one before it) and later, with their sum.
+// wireLines are the lines since the school year before the one of today ended, with their sum.
 func (st *state) wireLines(today time.Time) (out []*mealsv1.MealLine, total int64) {
 	floor := st.floor(today)
 	for _, l := range st.lines {

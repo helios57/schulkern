@@ -306,16 +306,28 @@ func (st *state) whole(a account, span Span, s subscription) (n int) {
 	return len(st.days(s, span))
 }
 
+// billedFrom reports whether a line of the account names a day from the day on.
+func (st *state) billedFrom(a account, from time.Time) bool {
+	key := a.String()
+	return slices.ContainsFunc(st.lines, func(l line) bool { return l.Account == key && !l.Service.To.Before(from) })
+}
+
 // accounts are those settle looks at: of every subscription what has begun and the first period in advance, of the single meals their days,
 // and of the lines what they bill. One that ended before the floor is closed. early are those that only lines are left of: a period billed in
 // advance for a planned subscription that was taken back.
 func (st *state) accounts() (list []account, early map[account]bool) {
-	floor := st.floor(st.today)
+	floor, begin := st.floor(st.today), st.yearNow(st.today).From
 	set := map[string]account{}
 	put := func(a account, ok bool) {
-		if span, known := st.calendar.span(a); ok && known && !span.To.Before(floor) {
-			set[a.String()] = a
+		span, known := st.calendar.span(a)
+		if !ok || !known || span.To.Before(floor) {
+			return
 		}
+		// A month that began in the finished year and ends before the running one is that year's, unless something was billed after it.
+		if span.From.Before(floor) && span.To.Before(begin) && !st.billedFrom(a, floor) {
+			return
+		}
+		set[a.String()] = a
 	}
 	for _, s := range st.subscriptions {
 		if !Rolling(s.Kind) {

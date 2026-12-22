@@ -28,7 +28,8 @@ func (s *Service) settleJob(ctx context.Context, _ jobs.Job) error {
 		return jobs.Classify("database", err)
 	}
 	rows, err := s.pool.Query(ctx, `
-		WITH floor AS (SELECT coalesce(max(lower(period)), $1::date) AS day FROM academic_years WHERE lower(period) <= $1::date)
+		WITH running AS (SELECT coalesce(max(lower(period)), '-infinity') AS day FROM academic_years WHERE lower(period) <= $1::date),
+		floor AS (SELECT coalesce(max(upper(period)), '-infinity') AS day FROM academic_years, running WHERE upper(period) <= running.day)
 		SELECT student_id::text FROM meal_subscriptions, floor WHERE last_day IS NULL OR last_day >= floor.day
 		UNION SELECT student_id::text FROM meal_day_overrides, floor WHERE extra AND meal_date >= floor.day ORDER BY 1`, iso(dayOf(now)))
 	if err != nil {

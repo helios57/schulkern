@@ -328,12 +328,16 @@ func TestFeature_theSchoolYearKeepsASingleMeal(t *testing.T) {
 		if c.exported {
 			y.exec(`UPDATE billable_lines SET consumed_at = '2026-11-02 09:00+01'`)
 		}
+		y.exec(`DELETE FROM notifications`)
 		const meal = "Lara DAY:2027-06-24 1 950"
 		if y.billed() != meal || y.count(day(2027, 6, 24)) != 1 {
 			t.Fatalf("booked: %s", y.billed())
 		}
 		if err := y.move("2026-08-17", "2027-06-18", c.on); err != nil {
 			t.Fatal(err)
+		}
+		if got := y.told(meals.KindCancelled); (got != "") != c.on {
+			t.Errorf("%+v: cut off, told %q", c, got)
 		}
 		if c.night {
 			y.settle()
@@ -344,11 +348,80 @@ func TestFeature_theSchoolYearKeepsASingleMeal(t *testing.T) {
 		if err := y.move("2026-08-17", "2027-07-02", c.on); err != nil {
 			t.Fatal(err)
 		}
+		if got := y.told(meals.KindAdded); (got != "") != c.on {
+			t.Errorf("%+v: corrected, told %q", c, got)
+		}
 		if c.night {
 			y.settle()
 		}
 		if y.billed() != meal || y.count(day(2027, 6, 24)) != 1 {
 			t.Errorf("%+v: corrected, billed %q", c, y.billed())
+		}
+	}
+}
+
+// The first day moved by a month, or past the month in which the lunch began, and back: a monthly lunch and a single meal are billed for the days as they are,
+// also in a month that ends before the year begins now, whether a night passed, the lines were exported or the lunch was switched off.
+func TestFeature_theFirstDayMovesPastAMonth(t *testing.T) {
+	const before = "Anna MONTH:2026-08 4 3800, Anna MONTH:2026-09 9 8550, Anna MONTH:2026-10 5 4750, Lara DAY:2026-08-18 1 950, Leo MONTH:2026-09 8 7600"
+	for _, how := range []string{"billed", "exported", "off"} {
+		for _, c := range []struct{ first, billed, finished string }{
+			{"2026-07-17", strings.Replace(before, "Anna MONTH:2026-08 4 3800", "Anna MONTH:2026-07 4 3800, Anna MONTH:2026-08 8 7600", 1), "2026-06-30"},
+			{"2026-09-01", "Anna MONTH:2026-09 9 8550, Anna MONTH:2026-10 5 4750, Leo MONTH:2026-09 8 7600", "2026-07-02"},
+		} {
+			t.Run(c.first+", "+how, func(t *testing.T) {
+				t.Parallel()
+				y := newSchoolYear(t)
+				y.exec(`INSERT INTO academic_years (name, period) VALUES ('2025/26', '[2025-08-18,2026-07-04)')`)
+				y.exec(`UPDATE meal_settings SET periods = ARRAY['YEAR', 'MONTH']`)
+				y.clock.Set(at(2026, 8, 10, 10, 0))
+				staff := y.as(thomas)
+				anna := y.student("Anna", "Nussbaum")
+				y.subscribe(staff, anna, tueThu(month, day(2026, 8, 17)))
+				y.subscribe(staff, y.leo, tueThu(month, day(2026, 9, 2)))
+				if _, err := y.end(thomas, y.leo, 2026, 9, 30); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := y.svc.AddMeal(staff, &mealsv1.AddMealRequest{IdempotencyKey: key(), StudentId: y.student("Lara", "Wenger"), Day: day(2026, 8, 18), Menu: veg}); err != nil {
+					t.Fatal(err)
+				}
+				y.clock.Set(at(2026, 10, 30, 10, 0))
+				y.settle()
+				// A bill of the finished year, which nothing changes any more.
+				y.exec(`INSERT INTO billable_lines (kind, student_id, period_from, period_to, service_from, service_to, quantity, unit_rappen, amount_rappen, text, calculation, created_at, account_key, service_days)
+					VALUES ('meals.subscription', $1::uuid, $2::date, $2::date, $2::date, $2::date, 1, 950, 950, 'x', '1', '2026-07-01', 'MONTH:' || left($2::text, 7), ARRAY[$2::date])`, y.leo, c.finished)
+				if how == "exported" {
+					y.exec(`UPDATE billable_lines SET consumed_at = '2026-10-30 09:00+01'`)
+				}
+				taken := y.taken()
+				with := func(billed string) string {
+					return strings.Replace(billed, "Leo ", "Leo MONTH:"+c.finished[:7]+" 1 950, Leo ", 1)
+				}
+				if got := y.billed(); got != with(before) {
+					t.Fatalf("billed %s", got)
+				}
+				for _, s := range []struct{ first, billed string }{{c.first, c.billed}, {"2026-08-17", before}, {c.first, c.billed}, {"2026-08-17", before}} {
+					if err := y.move(s.first, "2027-07-02", how != "off"); err != nil {
+						t.Fatal(err)
+					}
+					for _, night := range []bool{false, true} {
+						if night {
+							y.settle()
+						} else if how == "off" {
+							continue
+						}
+						if got := y.billed(); got != with(s.billed) {
+							t.Errorf("from %s, night %t: billed\n     %s\nwant %s", s.first, night, got, with(s.billed))
+						}
+						if got := y.scratch(); got != s.billed {
+							t.Errorf("from %s: from the beginning\n     %s\nwant %s", s.first, got, s.billed)
+						}
+					}
+				}
+				if y.taken() != taken {
+					t.Error("an exported line changed")
+				}
+			})
 		}
 	}
 }

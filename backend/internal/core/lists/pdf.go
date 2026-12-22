@@ -1,11 +1,9 @@
 package lists
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"image"
-	"image/png"
 	"slices"
 	"strconv"
 	"strings"
@@ -22,9 +20,10 @@ import (
 type Look struct {
 	Locale i18n.Locale
 	School settings.School
-	Colour string
-	Logo   image.Image
-	Now    time.Time
+	// ThemeCSS is the school's theme.
+	ThemeCSS string
+	Logo     image.Image
+	Now      time.Time
 }
 
 func readLook(ctx context.Context, db settings.DB, now time.Time, userID string) (Look, error) {
@@ -38,19 +37,11 @@ func readLook(ctx context.Context, db settings.DB, now time.Time, userID string)
 	if l.School, err = settings.ReadSchool(ctx, db); err != nil {
 		return l, err
 	}
-	theme, err := settings.ReadTheme(ctx, db)
-	if err != nil {
+	if l.ThemeCSS, err = settings.ThemeCSS(ctx, db); err != nil {
 		return l, err
 	}
-	l.Colour = settings.PrimaryHex(theme.GetTheme())
-	logo, err := settings.ReadLogo(ctx, db)
-	if err != nil || len(logo) == 0 {
-		return l, err
-	}
-	if l.Logo, err = png.Decode(bytes.NewReader(logo)); err != nil {
-		return l, fmt.Errorf("lists: reading the logo: %w", err)
-	}
-	return l, nil
+	l.Logo, err = settings.LogoImage(ctx, db)
+	return l, err
 }
 
 func (l Look) t(text i18n.Key, params map[string]string) string {
@@ -64,18 +55,8 @@ func (l Look) phonesName() string {
 }
 
 func (l Look) letterhead() pdf.Letterhead {
-	var mark []rune
-	for _, w := range strings.Fields(l.School.ShortName) {
-		if len(mark) < 2 {
-			mark = append(mark, []rune(w)[0])
-		}
-	}
-	var rgb uint64
-	if hex := strings.TrimPrefix(l.Colour, "#"); hex != "" {
-		rgb, _ = strconv.ParseUint(hex, 16, 32)
-	}
-	part := func(shift uint) float64 { return float64(rgb>>shift&0xff) / 255 }
-	return pdf.Letterhead{Accent: pdf.RGB{R: part(16), G: part(8), B: part(0)}, Mark: strings.ToUpper(string(mark)), Logo: l.Logo,
+	r, g, b := settings.PrimaryRGB(l.ThemeCSS)
+	return pdf.Letterhead{Accent: pdf.RGB{R: r, G: g, B: b}, Mark: settings.Initials(l.School), Logo: l.Logo,
 		Footer: l.t(i18n.ExportPrinted, map[string]string{"date": l.day(), "time": l.Now.Format("15:04")}),
 		PageOf: l.t(i18n.ExportPage, map[string]string{"n": "{n}", "m": "{m}"})}
 }

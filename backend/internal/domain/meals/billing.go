@@ -167,12 +167,23 @@ func dropLine(ctx context.Context, tx pgx.Tx, now time.Time, id, actor string) e
 	return err
 }
 
-// floor is the first day settle still touches: the start of the school year of today, or of the last one before it.
-func (c child) floor(today time.Time) time.Time {
-	out := today
+// yearNow is the school year of today, or the last one before it; zero before the first one.
+func (c child) yearNow(today time.Time) (out Span) {
 	for _, y := range c.calendar.Years {
 		if !y.From.After(today) {
-			out = y.From
+			out = y
+		}
+	}
+	return out
+}
+
+// floor is the first day settle still touches: the one after the school year before the running one, not the first day of the running one, which may
+// have moved past what was billed. It is zero without a year before.
+func (c child) floor(today time.Time) (out time.Time) {
+	from := c.yearNow(today).From
+	for _, y := range c.calendar.Years {
+		if y.To.Before(from) {
+			out = y.To.AddDate(0, 0, 1)
 		}
 	}
 	return out
