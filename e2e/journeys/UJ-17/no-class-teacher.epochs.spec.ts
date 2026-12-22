@@ -173,6 +173,10 @@ test.describe('UJ-17 a school without class teachers', () => {
         .map((name) => (name === '3./4. Klasse' ? 'Lukas Meier' : 'keine')),
     );
     await shot('UJ-17.E72', 'Classes');
+    // The classes of the other site have no class teacher, the school has one: the column stays.
+    await page.getByTestId('people.classes.site').selectOption({ label: 'Lernwil' });
+    await expect(classRows(page).filter({ hasText: '3./4. Klasse' })).toHaveCount(0);
+    await expect(page.getByTestId('people.classes.class.teacher').first()).toHaveText('keine');
     await openPerson(page, LEO.name);
     await expect(page.getByTestId('people.person.class')).toHaveText('3./4. Klasse · Klassenlehrperson Lukas Meier');
     await shot('UJ-17.E72', 'PersonDetail');

@@ -87,8 +87,11 @@ export class ClassesPage {
 
   protected readonly data = signal<GetCoachingResponse | null>(null);
   protected readonly failed = signal(false);
-  /** A school without class teachers never sees the term: the column and the sentences about it appear with the first one (REQ-CUST-GOV-029). */
-  protected readonly hasClassTeacher = computed(() => this.data()?.classes.some((c) => !!c.classTeacherName) ?? false);
+  /**
+   * A school without class teachers never sees the term: the column and the sentences about it appear with the first one
+   * (REQ-CUST-GOV-029). The list of one site cannot tell that the school has none, only that it has one.
+   */
+  protected readonly hasClassTeacher = signal(false);
   protected readonly siteId = signal('');
   /** The chosen coach ('' until the list has loaded: then the one of the address, else the first). */
   protected readonly coachId = signal('');
@@ -158,6 +161,8 @@ export class ClassesPage {
           (answer) => {
             if (call !== latest) return;
             this.data.set(answer);
+            const shown = answer.classes.some((c) => !!c.classTeacherName);
+            if (shown || site === '') this.hasClassTeacher.set(shown);
             this.failed.set(false);
             if (first) {
               first = false;
