@@ -128,7 +128,8 @@ type CoachingAppointment struct {
 	InHolidays bool `protobuf:"varint,19,opt,name=in_holidays,json=inHolidays,proto3" json:"in_holidays,omitempty"`
 	// In a list of an epoch: it begins after the first week of the epoch (the card says *ab* and the first day).
 	StartsInEpoch bool `protobuf:"varint,20,opt,name=starts_in_epoch,json=startsInEpoch,proto3" json:"starts_in_epoch,omitempty"`
-	// In a list of an epoch: it ends before the last week of the epoch, and is no one-off (the card says *bis* and the last day).
+	// In a list of an epoch: it ends while the epoch runs, so that a further day of it in the epoch falls away, and is no one-off (the
+	// card says *bis* and the last day).
 	EndsInEpoch   bool `protobuf:"varint,21,opt,name=ends_in_epoch,json=endsInEpoch,proto3" json:"ends_in_epoch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -578,7 +579,7 @@ type SaveCoachingAppointmentRequest struct {
 	CheckOnly bool `protobuf:"varint,3,opt,name=check_only,json=checkOnly,proto3" json:"check_only,omitempty"`
 	// The reason to save over warnings, at most 500 characters; empty without one.
 	OverrideReason string `protobuf:"bytes,4,opt,name=override_reason,json=overrideReason,proto3" json:"override_reason,omitempty"`
-	// The day the change begins (*ab*): the weeks before stay as they were; unset changes all days. Only with appointment.id,
+	// The day the change begins (*ab*): the weeks before stay as they were; unset for today. Only with appointment.id,
 	// not before the Monday of the current week and not after the stored last day (a one-off: its day).
 	FromDay       *v1.LocalDate `protobuf:"bytes,5,opt,name=from_day,json=fromDay,proto3" json:"from_day,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -712,7 +713,7 @@ type DeleteCoachingAppointmentRequest struct {
 	AppointmentId string `protobuf:"bytes,1,opt,name=appointment_id,json=appointmentId,proto3" json:"appointment_id,omitempty"`
 	// A UUID per command.
 	IdempotencyKey string `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	// The day the removal begins (*ab*): the weeks before stay as they were; unset removes all days. Not before the
+	// The day the removal begins (*ab*): the weeks before stay as they were; unset for today. Not before the
 	// Monday of the current week, and the appointment has a day on or after it.
 	FromDay       *v1.LocalDate `protobuf:"bytes,3,opt,name=from_day,json=fromDay,proto3" json:"from_day,omitempty"`
 	unknownFields protoimpl.UnknownFields

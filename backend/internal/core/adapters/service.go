@@ -44,6 +44,8 @@ type Service struct {
 	wake func()
 	// keys seal the AHV numbers of the optional column (SCHULKERN_FIELD_KEYS; WithFieldKeys).
 	keys *crypto.Keys
+	// hooks let the enabled features follow a coach that changed with a class or a class teacher.
+	hooks *people.Hooks
 }
 
 // WithFieldKeys gives the service the field keys that seal the stored files of a dry run and the
@@ -84,9 +86,9 @@ func (s *Service) expireFiles(ctx context.Context, job jobs.Job) error {
 	return jobs.Classify("database", err)
 }
 
-// NewService returns the service.
-func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, domain notify.MailDomain) *Service {
-	return &Service{pool: pool, clock: c, log: log, domain: domain, factsChanged: func([]string) {}, wake: func() {}}
+// NewService returns the service. hooks are those of the people service (nil: no feature follows a coach change).
+func NewService(pool *pgxpool.Pool, c clock.Clock, log *slog.Logger, domain notify.MailDomain, hooks *people.Hooks) *Service {
+	return &Service{pool: pool, clock: c, log: log, domain: domain, hooks: hooks, factsChanged: func([]string) {}, wake: func() {}}
 }
 
 // OnFactsChanged sets what runs after a commit changed classes, class teachers or guardian links:
@@ -178,7 +180,7 @@ func (s *Service) ApplyRoster(ctx context.Context, req *corev1.ApplyRosterReques
 	var facts []string
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
-		facts, err = applyRun(ctx, tx, req.GetRunId(), Actor{UserID: p.UserID, Roles: p.Roles}, s.domain, s.keys, now, today)
+		facts, err = applyRun(ctx, tx, req.GetRunId(), Actor{UserID: p.UserID, Roles: p.Roles}, s.domain, s.keys, s.hooks, now, today)
 		if err != nil {
 			return err
 		}
@@ -262,7 +264,7 @@ func dryRun(ctx context.Context, tx pgx.Tx, req *corev1.DryRunRosterRequest, fil
 
 // applyRun commits a dry run in the transaction: compared again with the people as they are now
 // (locked), written, the run marked committed, the open pages told. A committed run is left as it is.
-func applyRun(ctx context.Context, tx pgx.Tx, id string, actor Actor, domain notify.MailDomain, keys *crypto.Keys, now, today time.Time) (facts []string, err error) {
+func applyRun(ctx context.Context, tx pgx.Tx, id string, actor Actor, domain notify.MailDomain, keys *crypto.Keys, hooks *people.Hooks, now, today time.Time) (facts []string, err error) {
 	// One sync at a time: two commits never interleave their writes.
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('sync:' || $1))`, KindRoster); err != nil {
 		return nil, err
@@ -304,11 +306,19 @@ func applyRun(ctx context.Context, tx pgx.Tx, id string, actor Actor, domain not
 	if err != nil {
 		return nil, err
 	}
+	coaches, err := people.CoachesOf(ctx, tx, today)
+	if err != nil {
+		return nil, err
+	}
 	run := &rosterRun{ctx: ctx, tx: tx, write: true, now: now, actor: actor, domain: domain, keys: keys, snap: snap}
 	if err := runRoster(run, in.GetStudentsCsv(), in.GetStaffCsv()); err != nil {
 		return nil, err
 	}
 	if err := commitRun(ctx, tx, id, run.report, run.issues, actor.UserID, now); err != nil {
+		return nil, err
+	}
+	// A new class or class teacher may change a student's coach: the features follow, as after a move.
+	if err := hooks.CoachesChanged(ctx, tx, now, today, coaches); err != nil {
 		return nil, err
 	}
 	// The office's pages and the families' start pages follow live; nobody is told personally.

@@ -51,7 +51,7 @@ func newSite(t *testing.T) *site {
 	}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	runner := jobs.NewRunner(pool, clk, log)
-	svc := adapters.NewService(pool, clk, log, "").WithFieldKeys(keys).Attach(runner)
+	svc := adapters.NewService(pool, clk, log, "", nil).WithFieldKeys(keys).Attach(runner)
 	return &site{t: t, pool: pool, clock: clk, svc: svc, keys: keys, runner: runner}
 }
 
@@ -313,7 +313,7 @@ func TestRoster_applyWithoutFieldKeys(t *testing.T) {
 	students, staff := seed.RosterFiles()
 	run := s.dryRun(ctx, students, staff)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	bare := adapters.NewService(s.pool, s.clock, log, "")
+	bare := adapters.NewService(s.pool, s.clock, log, "", nil)
 	if _, err := bare.ApplyRoster(ctx, &corev1.ApplyRosterRequest{RunId: run.GetId()}); status.Code(err) != codes.FailedPrecondition || status.Convert(err).Message() != "no_field_keys" {
 		t.Fatalf("apply without keys: %v", err)
 	}
@@ -609,7 +609,7 @@ func TestRoster_concurrentCommits(t *testing.T) {
 // On the public demo every address of the files must be on the demo's mail domain.
 func TestRoster_demoMailDomain(t *testing.T) {
 	s := newSite(t)
-	svc := adapters.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)), "demo.example.org").WithFieldKeys(s.keys)
+	svc := adapters.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)), "demo.example.org", nil).WithFieldKeys(s.keys)
 	students, staff := seed.RosterFiles()
 	got, err := svc.DryRunRoster(s.as("UP-09"), &corev1.DryRunRosterRequest{StudentsCsv: students, StaffCsv: staff})
 	if err != nil {
@@ -628,7 +628,7 @@ func TestRoster_demoMailDomain(t *testing.T) {
 func TestRoster_databaseDown(t *testing.T) {
 	s := newSite(t)
 	var log bytes.Buffer
-	s.svc = adapters.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(&log, nil)), "")
+	s.svc = adapters.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(&log, nil)), "", nil)
 	ctx := s.as("UP-09")
 	students, staff := seed.RosterFiles()
 	s.pool.Close()

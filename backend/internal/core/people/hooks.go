@@ -2,7 +2,11 @@ package people
 
 import (
 	"context"
+	"fmt"
+	"slices"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	corev1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 )
@@ -16,8 +20,9 @@ type PlanFacts interface {
 	Enrolment(ctx context.Context, db Querier, now time.Time) (*corev1.EnrolmentStanding, error)
 	// Plan is a student's plan of the current epoch with its target band; nil when there is no epoch.
 	Plan(ctx context.Context, db Querier, now time.Time, studentID string) (*corev1.PlanStanding, error)
-	// CoachChanged runs in the transaction of a coach move: the plans of the moved students follow their new
-	// coach, so the lists of the old and the new coach reload (cross-feature effect, AGENTS.md §5).
+	// CoachChanged runs in the transaction of every change of a student's coach in effect (a move, another class teacher, the
+	// roster sync): the plans of the moved students follow their new coach, so the lists of the old and the new coach reload
+	// (cross-feature effect, AGENTS.md §5). The caller holds the students' rows (LockStudents) before their enrolments.
 	CoachChanged(ctx context.Context, tx Querier, now time.Time, students, coaches []string) error
 	// LevelChanged runs in the transaction of a level set by hand or reset (slice 2D.15): the student's plan views, and
 	// those of her family (the accounts in circle), draw her new grid.
@@ -84,6 +89,67 @@ func (h *Hooks) coachChanged(ctx context.Context, tx Querier, now time.Time, stu
 		if err := x.CoachChanged(ctx, tx, now, students, coaches); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// CoachesOf is the coach in effect of every student on the day ("" without one): what the roster sync compares before and after
+// its writes.
+func CoachesOf(ctx context.Context, db Querier, day time.Time) (map[string]string, error) {
+	rows, err := db.Query(ctx, `
+		SELECT s.student_id::text, coalesce((SELECT coalesce(e.coach_user_id, c.class_teacher_user_id) FROM student_enrollments e
+		       JOIN classes c ON c.class_id = e.class_id WHERE e.student_id = s.student_id AND e.active_period @> $1::date)::text, '')
+		FROM students s`, day.Format(time.DateOnly))
+	if err != nil {
+		return nil, fmt.Errorf("people: reading the coaches: %w", err)
+	}
+	out := map[string]string{}
+	var student, coach string
+	if _, err := pgx.ForEachRow(rows, []any{&student, &coach}, func() error { out[student] = coach; return nil }); err != nil {
+		return nil, fmt.Errorf("people: reading the coaches: %w", err)
+	}
+	return out, nil
+}
+
+// CoachesChanged lets every registered feature follow the students whose coach in effect is another one than before (CoachesOf, read
+// before the writes of the same transaction). Students that are new since then have no coach they leave. One call per old and new
+// coach, so a student is never taken from a coach she did not leave.
+func (h *Hooks) CoachesChanged(ctx context.Context, tx Querier, now, today time.Time, before map[string]string) error {
+	if !h.Plans() {
+		return nil
+	}
+	after, err := CoachesOf(ctx, tx, today)
+	if err != nil {
+		return err
+	}
+	moved := map[[2]string][]string{}
+	for student, old := range before {
+		if coach := after[student]; coach != old {
+			pair := [2]string{old, coach}
+			moved[pair] = append(moved[pair], student)
+		}
+	}
+	pairs := make([][2]string, 0, len(moved))
+	for pair := range moved {
+		pairs = append(pairs, pair)
+	}
+	slices.SortFunc(pairs, func(a, b [2]string) int { return slices.Compare(a[:], b[:]) })
+	for _, pair := range pairs {
+		slices.Sort(moved[pair])
+		if err := h.coachChanged(ctx, tx, now, moved[pair], nonEmpty(pair[0], pair[1])); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// LockStudents locks the students' rows in the order of their IDs, before their enrolments and anything a feature keeps of them:
+// the lock order of every change of a student's coach. It is the lock a coaching appointment is saved under, so the coach a save
+// checked stays the coach until it commits. FOR NO KEY UPDATE, like every lock of a student: a row that only refers to the student
+// (a level, an unlocked grid) is written without waiting.
+func LockStudents(ctx context.Context, db Querier, ids []string) error {
+	if err := lockRows(ctx, db, `SELECT 1 FROM students WHERE student_id = ANY($1::uuid[]) ORDER BY student_id FOR NO KEY UPDATE`, ids); err != nil {
+		return fmt.Errorf("people: locking the students: %w", err)
 	}
 	return nil
 }

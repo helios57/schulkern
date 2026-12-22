@@ -131,6 +131,8 @@ type Coachee struct {
 	// The grid takes coaching appointments and the coachee has none from the current week to the end of the school year (*Coaching nicht
 	// eingetragen*, filter *ohne Coaching*; slice 2F.9e, REQ-CUST-ACAD-054).
 	CoachingMissing bool `protobuf:"varint,17,opt,name=coaching_missing,json=coachingMissing,proto3" json:"coaching_missing,omitempty"`
+	// The grid takes coaching appointments (*Coaching-Termine* on): the list offers *Coaching eintragen* for the chosen coachees only then.
+	CoachingEnabled bool `protobuf:"varint,18,opt,name=coaching_enabled,json=coachingEnabled,proto3" json:"coaching_enabled,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -280,6 +282,13 @@ func (x *Coachee) GetGridId() string {
 func (x *Coachee) GetCoachingMissing() bool {
 	if x != nil {
 		return x.CoachingMissing
+	}
+	return false
+}
+
+func (x *Coachee) GetCoachingEnabled() bool {
+	if x != nil {
+		return x.CoachingEnabled
 	}
 	return false
 }
@@ -1419,7 +1428,7 @@ const file_schulkern_epochs_v1_coach_proto_rawDesc = "" +
 	"\n" +
 	"min_tenths\x18\x02 \x01(\x05R\tminTenths\x12\x1d\n" +
 	"\n" +
-	"max_tenths\x18\x03 \x01(\x05R\tmaxTenths\"\xf4\x04\n" +
+	"max_tenths\x18\x03 \x01(\x05R\tmaxTenths\"\x9f\x05\n" +
 	"\aCoachee\x12\x1d\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\tR\tstudentId\x12\x12\n" +
@@ -1440,7 +1449,8 @@ const file_schulkern_epochs_v1_coach_proto_rawDesc = "" +
 	"\x0eminimum_tenths\x18\x0e \x01(\x05R\rminimumTenths\x12+\n" +
 	"\x11target_individual\x18\x0f \x01(\bR\x10targetIndividual\x12\x17\n" +
 	"\agrid_id\x18\x10 \x01(\tR\x06gridId\x12)\n" +
-	"\x10coaching_missing\x18\x11 \x01(\bR\x0fcoachingMissing\"0\n" +
+	"\x10coaching_missing\x18\x11 \x01(\bR\x0fcoachingMissing\x12)\n" +
+	"\x10coaching_enabled\x18\x12 \x01(\bR\x0fcoachingEnabled\"0\n" +
 	"\x13ListCoacheesRequest\x12\x19\n" +
 	"\bepoch_id\x18\x01 \x01(\tR\aepochId\"\xe0\x02\n" +
 	"\x14ListCoacheesResponse\x120\n" +

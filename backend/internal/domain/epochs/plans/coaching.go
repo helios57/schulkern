@@ -176,6 +176,16 @@ func (a *appt) takesPlaceIn(off []span, e catalog.Epoch) bool {
 	return slices.ContainsFunc(a.days(off), func(d time.Time) bool { return !d.Before(e.First) && !d.After(e.Last) })
 }
 
+// endsIn tells whether the appointment ends while the epoch runs: without its last day it would have a further day in the epoch.
+func (a *appt) endsIn(off []span, e catalog.Epoch) bool {
+	if a.repeat == repeatOnce || !a.last.Before(e.Last) {
+		return false
+	}
+	on := *a
+	on.last = e.Last
+	return slices.ContainsFunc(on.days(off), func(d time.Time) bool { return d.After(a.last) })
+}
+
 // meets tells whether two appointments, or an appointment and an item, share a day: some day of a is in the days of b.
 func share(a, b []time.Time) bool {
 	for _, d := range a {
@@ -302,7 +312,7 @@ func (c *CoachingService) ListCoachingAppointments(ctx context.Context, req *epo
 		}
 		pa := a.proto(reason || a.coach == p.UserID)
 		pa.StartsInEpoch = !a.first.Before(e.First.AddDate(0, 0, 7))
-		pa.EndsInEpoch = a.repeat != repeatOnce && a.last.Before(e.Last.AddDate(0, 0, -6))
+		pa.EndsInEpoch = a.endsIn(off, e)
 		if held {
 			pa.InHolidays = true
 			out.Appointments = append(out.Appointments, pa)

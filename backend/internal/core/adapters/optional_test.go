@@ -214,7 +214,7 @@ func TestRoster_storedFilesSealedAndExpired(t *testing.T) {
 		t.Fatal("the expiry touched a committed run")
 	}
 	// Without field keys no dry run is stored.
-	bare := adapters.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)), "")
+	bare := adapters.NewService(s.pool, s.clock, slog.New(slog.NewTextHandler(io.Discard, nil)), "", nil)
 	if _, err := bare.DryRunRoster(ctx, &corev1.DryRunRosterRequest{StudentsCsv: students, StaffCsv: staff}); status.Code(err) != codes.FailedPrecondition {
 		t.Fatalf("without field keys: %v", err)
 	}

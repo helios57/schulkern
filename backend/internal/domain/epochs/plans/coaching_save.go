@@ -17,6 +17,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs/catalog"
 	commonv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/common/v1"
@@ -42,7 +43,7 @@ type draft struct {
 	weekday                                       int
 	first                                         time.Time
 	last                                          *time.Time
-	// from is the day a change begins (*ab*); with it first is worked out from the stored appointment.
+	// from is the day a change of a stored appointment begins (*ab*); with it first is worked out from the stored appointment.
 	from *time.Time
 }
 
@@ -52,8 +53,9 @@ func hhmm(s string) bool {
 	return err == nil && t.Format("15:04") == s
 }
 
-// draftOf checks the form of the appointment of a request: INVALID_ARGUMENT names the field.
-func draftOf(in *epochsv1.CoachingAppointment, from *commonv1.LocalDate) (draft, error) {
+// draftOf checks the form of the appointment of a request: INVALID_ARGUMENT names the field. A change of a stored appointment
+// begins on from, today when it is not set, so no call rewrites the weeks before.
+func draftOf(in *epochsv1.CoachingAppointment, from *commonv1.LocalDate, today time.Time) (draft, error) {
 	bad := func(field string) (draft, error) { return draft{}, status.Error(codes.InvalidArgument, field) }
 	d := draft{id: in.GetId(), coach: in.GetCoachUserId(), window: in.GetWindowId(), starts: in.GetStartsAt(), ends: in.GetEndsAt(),
 		repeat: repeatOf[in.GetRepeat()], note: in.GetNote(), weekday: int(in.GetWeekday())}
@@ -84,7 +86,9 @@ func draftOf(in *epochsv1.CoachingAppointment, from *commonv1.LocalDate) (draft,
 	if d.repeat == "" {
 		return bad("repeat")
 	}
-	if from != nil {
+	if d.id != "" && from == nil {
+		d.from = &today
+	} else if from != nil {
 		// A change from a day on names the stored appointment, and its first day follows from that day.
 		day, ok := catalogDay(from)
 		if !ok || d.id == "" {
@@ -149,31 +153,28 @@ type resolved struct {
 }
 
 // resolve checks the request against the data in the caller's transaction: the stored appointment, the students and the caller's
-// right to change them, the grid and its settings (coaching_off), the window. The students' rows are locked, so two saves of
-// the maximum run one after the other.
+// right to change them, the grid and its settings (coaching_off), the window. The students' rows are locked first, so two saves of
+// the maximum run one after the other, and so do a save and a coach move.
 func (c *CoachingService) resolve(ctx context.Context, tx querier, now time.Time, p session.Principal, d draft) (resolved, error) {
 	var r resolved
 	if d.id != "" {
-		found, err := loadAppts(ctx, tx, `a.appointment_id = $1::uuid`, true, d.id)
-		if err != nil {
+		var err error
+		if r.prev, err = lockAppointment(ctx, tx, d.id, d.students); err != nil {
 			return r, err
 		}
-		if len(found) == 0 {
-			return r, status.Error(codes.NotFound, "appointment")
-		}
-		r.prev = found[0]
 		for _, s := range r.prev.students {
 			if err := c.mayChange(ctx, tx, now, p, s); err != nil {
 				return r, err
 			}
 		}
-		if d.from != nil {
-			if err := r.fromDay(&d, now); err != nil {
-				return r, err
-			}
+		if err := r.fromDay(&d, now); err != nil {
+			return r, err
 		}
+	} else if err := people.LockStudents(ctx, tx, d.students); err != nil {
+		return r, err
 	}
-	rows, err := tx.Query(ctx, `SELECT student_id::text, first_name || ' ' || last_name FROM students WHERE student_id = ANY($1::uuid[]) ORDER BY student_id FOR UPDATE`, d.students)
+	// The coach is read after the lock: a coach move that ran meanwhile is seen.
+	rows, err := tx.Query(ctx, `SELECT student_id::text, first_name || ' ' || last_name FROM students WHERE student_id = ANY($1::uuid[])`, d.students)
 	if err != nil {
 		return r, err
 	}
@@ -299,17 +300,17 @@ func (r resolved) before() *appt {
 	return r.prev
 }
 
-// fromDay works out the first day of a change from a day on: the first day of the new weekday on or after the day (never before the
-// stored first day), keeping the rhythm of a stored appointment every second week when weekday and repetition stay. It decides
-// whether the stored appointment is split (the change begins after its first day). INVALID_ARGUMENT "from_day": a day before the
-// Monday of the current week, after the stored last day or after the day of a one-off; "first_day": a one-off whose own date is not
-// on its weekday or lies before the day the change begins.
+// fromDay works out the first day of a change from a day on: the first day of the new weekday on or after the day; an appointment that
+// has not begun keeps its first week, in which the new weekday may lie before the stored one. It keeps the rhythm of a stored
+// appointment every second week when weekday and repetition stay, and decides whether the stored appointment is split (the change
+// begins after its first day). INVALID_ARGUMENT "from_day": a day before the Monday of the current week, after the stored last day or
+// after the day of a one-off; "first_day": a one-off whose own date is not on its weekday or lies before the day the change begins.
 func (r *resolved) fromDay(d *draft, now time.Time) error {
 	prev, from := r.prev, *d.from
 	if from.Before(weekOf(catalog.Day(now))) || from.After(prev.last) || (prev.repeat == repeatOnce && from.After(prev.first)) {
 		return status.Error(codes.InvalidArgument, "from_day")
 	}
-	lower := laterDay(from, prev.first)
+	lower := laterDay(from, weekOf(prev.first))
 	switch {
 	case d.repeat == repeatOnce:
 		// A one-off names its own date (it may move), on its weekday and not before the day the change begins.
@@ -333,15 +334,39 @@ func (r *resolved) fromDay(d *draft, now time.Time) error {
 
 // onlyFewer tells whether the change only takes students out of the stored appointment and changes nothing else.
 func (r resolved) onlyFewer() bool {
-	base := r.prev
-	if r.split {
-		base = r.view
-	}
-	if r.next == nil || base == nil || r.next.grid != base.grid || r.next.window != base.window || r.next.note != base.note || !r.next.sameTime(base) ||
-		len(r.next.students) >= len(base.students) {
+	base := r.base()
+	if base == nil || !r.sameSlot() || r.next.note != base.note || len(r.next.students) >= len(base.students) {
 		return false
 	}
 	return !slices.ContainsFunc(r.next.students, func(s string) bool { return !slices.Contains(base.students, s) })
+}
+
+// base is the stored appointment as it goes on from the day the change begins; nil for a new one.
+func (r resolved) base() *appt {
+	if r.split {
+		return r.view
+	}
+	return r.prev
+}
+
+// sameSlot tells whether the change leaves the appointment itself as it is: its grid, window, time, repetition, days and coach (only
+// the note or the students change).
+func (r resolved) sameSlot() bool {
+	b := r.base()
+	return b != nil && r.next.grid == b.grid && r.next.window == b.window && r.next.sameTime(b)
+}
+
+// warnings lists the warnings the change creates. Where the appointment itself stays, only the students it adds are checked: the
+// warnings of the others were answered when it was entered, and a note or a student taken out creates none.
+func (c *CoachingService) warnings(ctx context.Context, tx querier, r resolved) ([]*epochsv1.CoachingWarning, error) {
+	a := *r.next
+	if r.sameSlot() {
+		a.students = slices.DeleteFunc(slices.Clone(a.students), func(s string) bool { return slices.Contains(r.base().students, s) })
+		if len(a.students) == 0 {
+			return nil, nil
+		}
+	}
+	return c.warningsOf(ctx, tx, &a, r.grid, r.names, r.off)
 }
 
 // weekOf is the Monday of the week of a day: a change from a day on never reaches before the current week.
@@ -388,7 +413,7 @@ func (c *CoachingService) SaveCoachingAppointment(ctx context.Context, req *epoc
 		return nil, err
 	}
 	s := c.s
-	d, err := draftOf(req.GetAppointment(), req.GetFromDay())
+	d, err := draftOf(req.GetAppointment(), req.GetFromDay(), catalog.Day(s.clock.Now()))
 	if err != nil {
 		return nil, err
 	}
@@ -399,7 +424,7 @@ func (c *CoachingService) SaveCoachingAppointment(ctx context.Context, req *epoc
 	out := &epochsv1.SaveCoachingAppointmentResponse{}
 	if req.GetCheckOnly() {
 		now := s.clock.Now()
-		err := func() error {
+		err := catalog.Retried(func() error {
 			tx, err := s.pool.Begin(ctx)
 			if err != nil {
 				return err
@@ -412,11 +437,9 @@ func (c *CoachingService) SaveCoachingAppointment(ctx context.Context, req *epoc
 			if err := c.endStored(ctx, tx, now, r); err != nil {
 				return err
 			}
-			if out.Warnings, err = c.warningsOf(ctx, tx, r.next, r.grid, r.names, r.off); err == nil && r.fewer {
-				out.Warnings = nil
-			}
+			out.Warnings, err = c.warnings(ctx, tx, r)
 			return err
-		}()
+		})
 		if err != nil {
 			return nil, s.done("checking an appointment", err)
 		}
@@ -431,23 +454,21 @@ func (c *CoachingService) SaveCoachingAppointment(ctx context.Context, req *epoc
 		if err := c.endStored(ctx, tx, now, r); err != nil {
 			return err
 		}
-		if out.Warnings, err = c.warningsOf(ctx, tx, r.next, r.grid, r.names, r.off); err != nil {
+		if out.Warnings, err = c.warnings(ctx, tx, r); err != nil {
 			return err
-		}
-		if r.fewer {
-			out.Warnings = nil // taking students out creates no warning (those of the rest were answered when it was entered)
 		}
 		if len(out.Warnings) > 0 && reason == "" {
 			return status.Error(codes.FailedPrecondition, "coaching_warnings")
 		}
-		if len(out.Warnings) == 0 {
-			reason = ""
-			if r.fewer {
-				reason = r.prev.reason
-			}
-		}
 		next := r.next
 		next.version, next.reason = now.UnixMicro(), reason
+		if len(out.Warnings) == 0 {
+			// No override now; an appointment that stays as it is keeps the reason of the one it was entered with.
+			reason, next.reason = "", ""
+			if r.sameSlot() {
+				next.reason = r.prev.reason
+			}
+		}
 		before := r.before()
 		if err := c.store(ctx, tx, now, p, next, splitPrev(r)); err != nil {
 			return err
@@ -576,7 +597,8 @@ func (c *CoachingService) store(ctx context.Context, tx pgx.Tx, now time.Time, p
 	return err
 }
 
-// audited writes one row per student concerned, the removed ones included: before and after as text.
+// audited writes one row per student concerned, the removed ones included: before and after as text. A student whose appointment stays
+// as it was (another one joins or leaves the group) gets none.
 func (c *CoachingService) audited(ctx context.Context, tx pgx.Tx, now time.Time, p session.Principal, a, prev *appt, reason string) error {
 	all := slices.Clone(a.students)
 	if prev != nil {
@@ -589,6 +611,9 @@ func (c *CoachingService) audited(ctx context.Context, tx pgx.Tx, now time.Time,
 	for _, s := range all {
 		var before, after string
 		if prev != nil && slices.Contains(prev.students, s) {
+			if slices.Contains(a.students, s) && a.sameTime(prev) && a.note == prev.note {
+				continue
+			}
 			before = prev.text()
 		}
 		if slices.Contains(a.students, s) {
@@ -612,7 +637,7 @@ func (a *appt) text() string {
 	return strings.TrimSpace(string(rune('0'+a.weekday)) + " " + a.starts + "-" + a.ends + " " + a.repeat + " " + a.first.Format(time.DateOnly) + ".." + last + " " + a.note)
 }
 
-// DeleteCoachingAppointment removes an appointment with all its days, once per idempotency key.
+// DeleteCoachingAppointment removes an appointment from a day on (today when none is named), once per idempotency key.
 func (c *CoachingService) DeleteCoachingAppointment(ctx context.Context, req *epochsv1.DeleteCoachingAppointmentRequest) (*epochsv1.DeleteCoachingAppointmentResponse, error) {
 	p, err := principal(ctx)
 	if err != nil {
@@ -622,24 +647,19 @@ func (c *CoachingService) DeleteCoachingAppointment(ctx context.Context, req *ep
 	if !isUUID(req.GetAppointmentId()) {
 		return nil, status.Error(codes.InvalidArgument, "appointment_id")
 	}
-	var from *time.Time
+	from := catalog.Day(s.clock.Now())
 	if req.GetFromDay() != nil {
-		day, ok := catalogDay(req.GetFromDay())
-		if !ok {
+		var ok bool
+		if from, ok = catalogDay(req.GetFromDay()); !ok {
 			return nil, status.Error(codes.InvalidArgument, "from_day")
 		}
-		from = &day
 	}
 	out := &epochsv1.DeleteCoachingAppointmentResponse{}
 	err = s.command(ctx, p, req.GetIdempotencyKey(), "DeleteCoachingAppointment", out, func(tx pgx.Tx, now time.Time) error {
-		found, err := loadAppts(ctx, tx, `a.appointment_id = $1::uuid`, true, req.GetAppointmentId())
+		prev, err := lockAppointment(ctx, tx, req.GetAppointmentId(), nil)
 		if err != nil {
 			return err
 		}
-		if len(found) == 0 {
-			return status.Error(codes.NotFound, "appointment")
-		}
-		prev := found[0]
 		for _, st := range prev.students {
 			if err := c.mayChange(ctx, tx, now, p, st); err != nil {
 				return err
@@ -652,11 +672,11 @@ func (c *CoachingService) DeleteCoachingAppointment(ctx context.Context, req *ep
 		// From a day on: an appointment that began before the day ends the day before (a one-off goes whole). A day with no day of
 		// the appointment on or after it would remove nothing and is refused.
 		view := prev
-		if from != nil && (from.Before(weekOf(catalog.Day(now))) || prev.over(*from)) {
+		if from.Before(weekOf(catalog.Day(now))) || prev.over(from) {
 			return status.Error(codes.InvalidArgument, "from_day")
 		}
-		if from != nil && prev.repeat != repeatOnce && from.After(prev.first) {
-			view = prev.from(*from)
+		if prev.repeat != repeatOnce && from.After(prev.first) {
+			view = prev.from(from)
 			if err := endAppointment(ctx, tx, now, prev, view.first); err != nil {
 				return err
 			}

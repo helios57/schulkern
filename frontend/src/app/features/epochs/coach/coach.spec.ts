@@ -35,6 +35,7 @@ const coachee = (extra: Partial<Coachee>): Coachee => ({
   targetIndividual: false,
   gridId: 'g',
   coachingMissing: false,
+  coachingEnabled: true,
   ...extra,
 });
 

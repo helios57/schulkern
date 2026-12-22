@@ -314,7 +314,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	corev1.RegisterChoreServiceServer(rpc, chores.NewService(a.pool, a.clock, a.log, a.jobs.Wake))
 	// The roster sync (slice 1A.4): dry run, commit and report of the two roster files.
 	// A commit that changes classes or guardian links revises the live streams concerned.
-	corev1.RegisterAdapterServiceServer(rpc, adapters.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain).OnFactsChanged(func(userIDs []string) {
+	corev1.RegisterAdapterServiceServer(rpc, adapters.NewService(a.pool, a.clock, a.log, cfg.DemoMailDomain, peopleHooks).OnFactsChanged(func(userIDs []string) {
 		eventService.FactsChanged(context.WithoutCancel(ctx), userIDs)
 	}).WithFieldKeys(cfg.FieldKeys).Attach(a.jobs))
 

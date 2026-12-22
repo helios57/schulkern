@@ -217,7 +217,10 @@ func MoveCoachees(ctx context.Context, db TxDB, now, today time.Time, actor Acto
 		return Move{}, fmt.Errorf("people: reading the coach: %w", err)
 	}
 	day := today.Format(time.DateOnly)
-	// Lock the enrolments first, in one order, and read the coaches in a second statement: under
+	if err := LockStudents(ctx, db, ids); err != nil {
+		return Move{}, err
+	}
+	// Then lock the enrolments, in one order, and read the coaches in a second statement: under
 	// READ COMMITTED a move that waited for another one re-checks only the locked rows, so a join in
 	// the locking statement would come back with the coach as it was before the other move.
 	rows, err := db.Query(ctx, `

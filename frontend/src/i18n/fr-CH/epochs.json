@@ -875,5 +875,7 @@
   "coaching.error.failed": "Cela n'a pas fonctionné. Veuillez réessayer.",
   "coach.row.nocoaching": "Coaching non saisi",
   "coach.filter.nocoaching": "sans coaching ({n})",
-  "coach.select.coaching": "Saisir un coaching ({n})"
+  "coach.select.coaching": "Saisir un coaching ({n})",
+  "coach.filter.empty": "Tous les coachés ont un coaching.",
+  "coach.select.coaches": "Les coachés choisis n’ont pas le même coach."
 }
