@@ -164,7 +164,6 @@ Each design board is built by exactly one slice, the one that first creates the 
 | 3A.5 | `Devices`, `DevicePairing` |
 | 3A.7 | `MealImport` |
 | 3B.1 | `BillingRun`, `Tariffs`, `FamilyFinance`, `QrBillPdf` |
-| 3B.2 | `FamilyFinance` |
 | 3B.6 | `Debtor`, `CreditNotePdf` |
 | 3B.7 | `Payments` |
 | 3B.10 | `Dunning`, `StatementPdf` |
@@ -173,7 +172,7 @@ Each design board is built by exactly one slice, the one that first creates the 
 | 3C.2 | `YearEnd`, `YearEndPdf`, `FinanceSettings` |
 | 3C.3 | `OpeningImport` |
 | 3C.5 | `IncomeDeclaration` |
-| 3C.6 | `ChildcareCertificatePdf`, `FinanceSettings` |
+| 3C.6 | `ChildcareCertificatePdf` |
 | 4A.1 | `PayrollSettings`, `StaffPay`, `MyPayslips` |
 | 4A.3 | `PayrollRuns`, `PayrollRun` |
 | 4A.4 | `PayslipPdf` |
