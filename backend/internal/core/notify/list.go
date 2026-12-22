@@ -89,7 +89,9 @@ func load(ctx context.Context, db DB, userID string, today time.Time, ids []stri
 		       coalesce(st.user_id = n.user_id, false),
 		       EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id)
 		               WHERE sg.student_id = st.student_id AND g.user_id = n.user_id AND sg.valid_period @> $2::date),
-		       EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = st.student_id AND e.active_period @> (`+schoolDaySQL+`))
+		       EXISTS (SELECT 1 FROM student_enrollments e WHERE e.student_id = st.student_id AND e.active_period @> (`+schoolDaySQL+`)),
+		       EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g USING (guardian_id)
+		               WHERE sg.student_id = st.student_id AND g.user_id = n.user_id AND sg.valid_period @> $2::date AND (sg.custody OR sg.academic_view) AND NOT sg.info_only)
 		FROM notifications n
 		LEFT JOIN users a ON a.user_id = n.actor_user_id
 		LEFT JOIN students st ON st.student_id = CASE WHEN n.subject_kind = 'STUDENT' THEN n.subject_id ELSE n.related_id END
@@ -102,7 +104,7 @@ func load(ctx context.Context, db DB, userID string, today time.Time, ids []stri
 	var r row
 	_, err = pgx.ForEachRow(rows, []any{&r.id, &r.kind, &r.subjectKind, &r.subjectID, &r.relatedID, &r.createdAt, &r.read, &r.payload,
 		&r.actorFirst, &r.actorLast, &r.actorRoles, &r.hasStudent, &r.student.ID, &r.student.FirstName, &r.student.LastName,
-		&r.student.Sight.Own, &r.student.Sight.Guardian, &r.student.Sight.Enrolled}, func() error {
+		&r.student.Sight.Own, &r.student.Sight.Guardian, &r.student.Sight.Enrolled, &r.student.Keeps}, func() error {
 		out = append(out, r)
 		return nil
 	})

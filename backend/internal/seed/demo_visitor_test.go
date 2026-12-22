@@ -41,6 +41,11 @@ var visitorSettings = [][2]string{
 	{"surveys", `INSERT INTO surveys (kind, epoch_id, opens_on, closes_on, created_at) SELECT 'OFFERING', epoch_id, '2026-12-14', '2026-12-18', now() FROM epochs WHERE number = 2`},
 	{"survey_offerings", `INSERT INTO survey_offerings (survey_id, offering_id) SELECT s.survey_id, o.offering_id FROM surveys s JOIN module_offerings o ON o.epoch_id = s.epoch_id LIMIT 1`},
 	{"catalog_scopes", `INSERT INTO catalog_scopes (user_id, updated_at) SELECT user_id, now() FROM demo_personas LIMIT 1`},
+	{"meal_settings", `UPDATE meal_settings SET cutoff = '07:00', cost_centre = 'x'`},
+	{"meal_prices", `INSERT INTO meal_prices VALUES ('2026-12-01', 1200, 600)`},
+	{"meal_weekdays", `INSERT INTO meal_weekdays (weekdays) VALUES (1)`},
+	{"menu_dishes", `WITH m AS (INSERT INTO menus (week_start, updated_at) VALUES ('2026-11-02', now()) RETURNING week_start)
+		INSERT INTO menu_dishes (week_start, meal_date, menu, dish) SELECT week_start, week_start, 'VEGAN', 'x' FROM m`},
 	{"schedule_settings", `UPDATE schedule_settings SET min_halfdays = 3, notice_days = 28, epoch_start_only = true, row_version = row_version + 1`},
 	{"schedule_level_halfdays", `INSERT INTO schedule_level_halfdays (level_id, mandatory_mask) SELECT level_id, B'1000000000' FROM school_levels LIMIT 1`},
 	{"comm_settings", `UPDATE comm_settings SET attachment_types = '{image/png}', attachment_max_mb = 1, separate_conferences = false, phone_list = false, row_version = row_version + 1`},

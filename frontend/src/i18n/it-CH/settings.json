@@ -295,6 +295,8 @@
   "sites.travel.help": "Se due offerte dello stesso giorno sono in sedi diverse e l’intervallo è più breve del tempo di viaggio, compare l’avviso di una fascia oraria occupata. 0 significa nessun tempo di viaggio. Vale anche per i docenti: la pubblicazione avvisa di un intervallo più breve del tempo di viaggio.",
   "audit.title": "Registro",
   "audit.hint": "Chi ha modificato cosa e quando",
+  "devices.title": "Dispositivi",
+  "devices.hint": "Associare e revocare i tablet comuni",
   "subjects.colour": "Colore per {name}",
   "subjects.colour.failed": "Il colore non è stato salvato. Riprova.",
   "tw.changed": "Modificato",
@@ -375,5 +377,7 @@
   "api.keys.empty": "Nessuno ha ancora creato una chiave API.",
   "api.keys.failed": "Al momento le chiavi non si possono caricare.",
   "api.revokeQuestion": "Revocare la chiave «{name}» di {owner}? La persona riceve una notifica e un’e-mail.",
-  "tw.coaching.mark": "Coaching selezionabile"
+  "tw.coaching.mark": "Coaching selezionabile",
+  "loadNew": "Carica il nuovo stato",
+  "toEntry": "Vai al dato"
 }

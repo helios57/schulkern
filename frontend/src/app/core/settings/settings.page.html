@@ -31,6 +31,14 @@
       </span>
       <sk-icon name="chevron" />
     </a>
+    <a class="sk-row sk-st-link" routerLink="/settings/devices" data-e2e="settings.devices">
+      <sk-icon name="phone" />
+      <span class="sk-grow">
+        <span class="sk-strong sk-block">{{ i18n.t('settings.devices.title') }}</span>
+        <span class="sk-xs sk-muted sk-block">{{ i18n.t('settings.devices.hint') }}</span>
+      </span>
+      <sk-icon name="chevron" />
+    </a>
     <a class="sk-row sk-st-link" routerLink="/audit" data-e2e="settings.audit">
       <sk-icon name="file" />
       <span class="sk-grow">
@@ -894,6 +902,11 @@
       }
       <!-- Kommunikation (slice 8A.1): the card of the feature comm, only while it is on -->
       @if (commPanel(); as panel) {
+        <ng-container [ngComponentOutlet]="panel" />
+      }
+
+      <!-- Mittagstisch (slice 3A.2): the card of the feature meals, only while it is on -->
+      @if (mealsPanel(); as panel) {
         <ng-container [ngComponentOutlet]="panel" />
       }
     </div>

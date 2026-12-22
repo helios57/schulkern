@@ -105,7 +105,7 @@ func (d *demoAPI) signIn(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		d.internalError(w, r, "demo-sign-in")
 	default:
-		setAuthCookies(w, tokens, now)
+		d.setPerson(w, r, &id, tokens)
 		writeJSON(w, http.StatusOK, personOf(id))
 	}
 }

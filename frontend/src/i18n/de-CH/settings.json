@@ -295,6 +295,8 @@
   "sites.travel.help": "Liegen zwei Angebote am selben Tag an verschiedenen Standorten und ist die Lücke dazwischen kürzer als die Fahrzeit, gibt es den Hinweis auf ein belegtes Zeitfenster. 0 heisst keine Fahrzeit. Gilt auch für Lehrpersonen: Die Freigabe warnt vor einer Lücke unter der Fahrzeit.",
   "audit.title": "Protokoll",
   "audit.hint": "Wer hat was wann geändert",
+  "devices.title": "Geräte",
+  "devices.hint": "Gemeinsame Tablets koppeln und widerrufen",
   "subjects.colour": "Farbe für {name}",
   "subjects.colour.failed": "Die Farbe wurde nicht gespeichert. Bitte versuche es noch einmal.",
   "tw.changed": "Geändert",
@@ -375,5 +377,7 @@
   "api.keys.empty": "Noch niemand hat einen API-Schlüssel erstellt.",
   "api.keys.failed": "Die Schlüssel lassen sich gerade nicht laden.",
   "api.revokeQuestion": "Schlüssel «{name}» von {owner} widerrufen? Die Person erhält eine Mitteilung und eine E-Mail.",
-  "tw.coaching.mark": "Coaching wählbar"
+  "tw.coaching.mark": "Coaching wählbar",
+  "loadNew": "Neuen Stand laden",
+  "toEntry": "Zur Eingabe"
 }

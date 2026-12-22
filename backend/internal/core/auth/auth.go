@@ -77,6 +77,8 @@ type Identity struct {
 	// Demo is whether the session is a demo session (SCHULKERN_DEMO=1): it shares the persona's
 	// account with other visitors and never sets up a second factor for it.
 	Demo bool
+	// IdleMinutes are the minutes without use after which the session ends: a person on a shared tablet; 0 on her own device.
+	IdleMinutes int
 }
 
 // DisplayName is the name as the person is addressed on a page: "Mirjam Keller".

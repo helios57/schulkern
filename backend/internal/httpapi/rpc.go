@@ -105,6 +105,9 @@ func principalOf(raw any) (session.Principal, bool) {
 	if !ok || claims == nil || claims.SessionID == "" {
 		return session.Principal{}, false
 	}
+	if view, ok := auth.DeviceScope(claims); ok {
+		return session.Principal{SessionID: claims.SessionID, Device: view}, true
+	}
 	return session.Principal{UserID: claims.Subject, SessionID: claims.SessionID, Roles: authz.ParseRoles(claims.Roles)}, true
 }
 
@@ -121,7 +124,7 @@ func decide(ctx context.Context, raw any, fullMethod string) (context.Context, e
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "no session")
 	}
-	if !authz.AllowRPC(authz.Subject{UserID: p.UserID, Roles: p.Roles}, fullMethod) {
+	if !authz.AllowRPC(authz.Subject{UserID: p.UserID, Roles: p.Roles, Device: p.Device}, fullMethod) {
 		return nil, status.Error(codes.PermissionDenied, "permission denied")
 	}
 	return session.WithPrincipal(ctx, p), nil
@@ -158,7 +161,7 @@ func (a *authAPI) wsTicket(w http.ResponseWriter, r *http.Request) {
 	id, err := a.authenticate(r.Context(), r)
 	switch {
 	case errors.Is(err, auth.ErrNoSession):
-		writeJSON(w, http.StatusUnauthorized, problem{Error: "no_session"})
+		a.deviceTicket(w, r)
 		return
 	case err != nil:
 		a.internalError(w, r, "ws-ticket")

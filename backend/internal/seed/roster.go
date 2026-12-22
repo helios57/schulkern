@@ -9,6 +9,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/diet"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/core/people"
 	"github.com/helios57/schulkern/backend/internal/i18n"
@@ -61,6 +62,8 @@ type Parent struct {
 	// Bounced: the mail server refused the address of the invitation of wave 1 (UJ-17 preconditions,
 	// slice 1A.7); the guardian is invited and "E-Mail unzustellbar".
 	Bounced bool
+	// Billing: the guardian has the right billing for the child besides the default rights (she pays, slice 3A.1).
+	Billing bool
 }
 
 // Pupil is a student of the roster. Grade is HarmoS 1–11; Coach is a teacher's last name; Status is
@@ -76,7 +79,9 @@ type Pupil struct {
 	Status     auth.Status
 	Locale     i18n.Locale
 	BirthDay   [2]int // day, month
-	Parents    []Parent
+	// Tags are the allergen tags the parents consented to (slice 3A.4; PROFILES: Leo's peanut anaphylaxis).
+	Tags    []diet.Tag
+	Parents []Parent
 }
 
 const (
@@ -102,10 +107,10 @@ var Pupils = []Pupil{
 	{FirstName: "Ida", LastName: "Kälin", Grade: 3, Class: "Basisstufe", Coach: "Hofer", ExternalID: "S-1008", Parents: []Parent{p("Simone", active), p("Matthias", active)}},
 	{FirstName: "Max", LastName: "Lauber", Grade: 4, Class: "Basisstufe", Coach: "Hofer", ExternalID: "S-1009", Parents: []Parent{p("Franziska", active), p("Adrian", active)}},
 	{FirstName: "Ella", LastName: "Mathys", Grade: 2, Class: "Basisstufe", Coach: "Hofer", ExternalID: "S-1010", Parents: []Parent{p("Jacqueline", active)}},
-	{FirstName: "Leo", LastName: "Keller", Grade: 5, Class: "3./4. Klasse", Coach: "Meier", ExternalID: "S-1011", Parents: []Parent{{Persona: "UP-01"}}},
+	{FirstName: "Leo", LastName: "Keller", Grade: 5, Class: "3./4. Klasse", Coach: "Meier", ExternalID: "S-1011", Tags: []diet.Tag{{Allergen: diet.Peanuts, LifeThreatening: true}}, Parents: []Parent{{Persona: "UP-01", Billing: true}}},
 	{FirstName: "Mael", LastName: "Wyss", Grade: 6, Class: "3./4. Klasse", Coach: "Meier", ExternalID: "S-1012",
 		// Reto is invited: he accepts and connects his Google account (UJ-01.S2, slice 1C.4).
-		Parents: []Parent{{FirstName: "Reto", Email: "reto@example.ch", Status: invited}, {FirstName: "Sandra", Email: "sandra@example.ch", Status: active}}},
+		Parents: []Parent{{FirstName: "Reto", Email: "reto@example.ch", Status: invited, Billing: true}, {FirstName: "Sandra", Email: "sandra@example.ch", Status: active, Billing: true}}},
 	{FirstName: "Anna", LastName: "Nussbaum", Grade: 5, Class: "3./4. Klasse", Coach: "Ammann", ExternalID: "S-1013", Parents: []Parent{p("Esther", active), p("Bruno", active)}},
 	{FirstName: "Rafael", LastName: "Oberli", Grade: 6, Class: "3./4. Klasse", Coach: "Ammann", ExternalID: "S-1014", Parents: []Parent{p("Heidi", active)}},
 	{FirstName: "Lea", LastName: "Pfister", Grade: 5, Class: "3./4. Klasse", Coach: "Ammann", ExternalID: "S-1015", Parents: []Parent{p("Irene", active), p("Michael", active)}},
@@ -117,7 +122,7 @@ var Pupils = []Pupil{
 	{FirstName: "Levin", LastName: "Kaufmann", Grade: 7, Class: "5./6. Klasse", Coach: "Ryser", ExternalID: "S-1019", Parents: []Parent{p("Nicole", active), p("Peter", active)}},
 	{FirstName: "Julia", LastName: "Widmer", Grade: 8, Class: "5./6. Klasse", Coach: "Ryser", ExternalID: "S-1022", Parents: []Parent{p("Katrin", active)}},
 	{FirstName: "Dario", LastName: "Zaugg", Grade: 7, Class: "5./6. Klasse", Coach: "Ryser", ExternalID: "S-1023", Parents: []Parent{bounced("Thomas"), p("Simone", active)}},
-	{FirstName: "Ben", LastName: "Kaufmann", Grade: 8, Class: "5./6. Klasse", Coach: "Ryser", ExternalID: "S-1024", Parents: []Parent{p("Nicole", active), p("Peter", active)}},
+	{FirstName: "Ben", LastName: "Kaufmann", Grade: 8, Class: "5./6. Klasse", Coach: "Ryser", ExternalID: "S-1024", Tags: []diet.Tag{{Allergen: diet.Milk}}, Parents: []Parent{p("Nicole", active), p("Peter", active)}},
 	{FirstName: "Marco", LastName: "Bieri", Grade: 7, Class: "5./6. Klasse", Coach: "Ryser", ExternalID: "S-1025", Parents: []Parent{p("Doris", active), p("Walter", active)}},
 	{FirstName: "Laura", LastName: "Dubach", Grade: 8, Class: "5./6. Klasse", Coach: "Ryser", ExternalID: "S-1026", Parents: []Parent{p("Gabriela", active)}},
 	{FirstName: "Simon", LastName: "Eggenberger", Grade: 7, Class: "5./6. Klasse", Coach: "Ryser", ExternalID: "S-1027", Parents: []Parent{p("Tamara", active), p("Christian", active)}},
@@ -126,7 +131,7 @@ var Pupils = []Pupil{
 	// The roster spells Nora's first name "Norah"; the office corrects it locally (UJ-17.S5). Her
 	// account (the persona) is "Nora".
 	{Persona: "UP-03", FirstName: "Norah", LastName: "Keller", Grade: 10, Class: "OS 7/8", Coach: "Meier", ExternalID: "S-1042", BirthDay: [2]int{14, 3},
-		Parents: []Parent{{Persona: "UP-01"}}},
+		Parents: []Parent{{Persona: "UP-01", Billing: true}}},
 	{FirstName: "Jonas", LastName: "Flury", Grade: 11, Class: "OS 8/9", Coach: "Meier", ExternalID: "S-1030", Status: active, Parents: []Parent{p("Cornelia", active), p("Roger", invited)}},
 	{FirstName: "Luca", LastName: "Bianchi", Grade: 10, Class: "OS 7/8", Coach: "Meier", ExternalID: "S-1031", Status: invited, Parents: []Parent{p("Carla", invited)}},
 	{FirstName: "Elin", LastName: "Bucher", Grade: 9, Class: "OS 7/8", Coach: "Meier", ExternalID: "S-1032", Status: active,
@@ -293,6 +298,11 @@ func writeRoster(ctx context.Context, db people.DB, now time.Time, accounts map[
 		if err != nil {
 			return fmt.Errorf("pupil %s: %w", pupil.ExternalID, err)
 		}
+		for _, tag := range pupil.Tags {
+			if err := diet.Set(ctx, db, now, studentID, tag); err != nil {
+				return fmt.Errorf("pupil %s: %w", pupil.ExternalID, err)
+			}
+		}
 		for _, g := range pupil.Parents {
 			first, last := g.name(pupil)
 			glocale := g.Locale
@@ -303,6 +313,7 @@ func writeRoster(ctx context.Context, db people.DB, now time.Time, accounts map[
 				UserID: accounts[g.Persona], FirstName: first, LastName: last, Email: onDomain(g.Address(pupil), domain), Locale: glocale,
 				Status: g.Status, Flags: people.DefaultFlags,
 			}
+			ng.Flags.Billing = g.Billing
 			if g.Persona != "" {
 				ng.Email = ""
 				ng.External = imported(onDomain(strings.ToLower(personaEmail(g.Persona)), domain))

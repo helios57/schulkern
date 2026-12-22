@@ -391,6 +391,9 @@ func (s *Service) ApproveScheduleChange(ctx context.Context, req *schedulesv1.Ap
 		if err := tellDecided(ctx, tx, now, p, r); err != nil {
 			return err
 		}
+		if err := s.hooks.HalfDaysChanged(ctx, tx, now, p.UserID, changeOf(r.student, pieces)); err != nil {
+			return err
+		}
 		return changed(ctx, tx, now, r, true)
 	})
 	if err != nil {

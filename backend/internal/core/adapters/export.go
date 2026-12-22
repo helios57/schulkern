@@ -6,6 +6,8 @@ import (
 	"encoding/csv"
 	"errors"
 	"fmt"
+	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -25,6 +27,8 @@ const (
 	ExportParticipantsPDF = "PARTICIPANTS_PDF"
 	ExportEnrolmentsCSV   = "ENROLMENTS_CSV"
 	ExportTeacherYearCSV  = "TEACHER_YEAR_CSV"
+	// ExportMealLinesCSV are the lunch lines of a month for the school's accounting (slice 3A.6); its label is the month, "2026-11".
+	ExportMealLinesCSV = "MEAL_LINES_CSV"
 )
 
 // ExportRun is one row of the history. Subject is the offering or epoch ID, Label its title as the history
@@ -53,27 +57,41 @@ var ErrExportRun = errors.New("adapters: an export run needs a kind and a label,
 
 // RecordExport writes one row of the history in the caller's transaction. now is the instant of the injected clock.
 func RecordExport(ctx context.Context, db ExportDB, now time.Time, r ExportRun) error {
-	if r.Kind == "" || r.Label == "" || r.Override != (r.Reason != "") {
-		return ErrExportRun
-	}
-	_, err := db.Exec(ctx, `
-		INSERT INTO export_runs (kind, subject_id, subject_label, row_count, exported_by, exported_at, override, override_reason)
-		VALUES ($1, NULLIF($2, '')::uuid, $3, $4, NULLIF($5, '')::uuid, $6, $7, NULLIF($8, ''))`,
-		r.Kind, r.Subject, r.Label, r.Rows, r.By, now, r.Override, r.Reason)
-	if err != nil {
-		return fmt.Errorf("adapters: recording an export: %w", err)
-	}
-	return nil
+	_, err := RecordExportID(ctx, db, now, r)
+	return err
 }
 
-// ExportHistory lists the newest downloads first.
-func ExportHistory(ctx context.Context, db ExportDB, limit int) ([]ExportRun, error) {
+// RecordExportID is RecordExport for an export whose lines name it: it returns the ID of the run.
+func RecordExportID(ctx context.Context, db ExportDB, now time.Time, r ExportRun) (string, error) {
+	if r.Kind == "" || r.Label == "" || r.Override != (r.Reason != "") {
+		return "", ErrExportRun
+	}
+	rows, err := db.Query(ctx, `
+		INSERT INTO export_runs (kind, subject_id, subject_label, row_count, exported_by, exported_at, override, override_reason)
+		VALUES ($1, NULLIF($2, '')::uuid, $3, $4, NULLIF($5, '')::uuid, $6, $7, NULLIF($8, '')) RETURNING export_id::text`,
+		r.Kind, r.Subject, r.Label, r.Rows, r.By, now, r.Override, r.Reason)
+	if err != nil {
+		return "", fmt.Errorf("adapters: recording an export: %w", err)
+	}
+	id, err := pgx.CollectExactlyOneRow(rows, pgx.RowTo[string])
+	if err != nil {
+		return "", fmt.Errorf("adapters: recording an export: %w", err)
+	}
+	return id, nil
+}
+
+// ExportHistory lists the newest downloads first, those of the given kinds or, without one, all.
+func ExportHistory(ctx context.Context, db ExportDB, limit int, kinds ...string) ([]ExportRun, error) {
+	if kinds == nil {
+		kinds = []string{}
+	}
 	rows, err := db.Query(ctx, `
 		SELECT x.export_id::text, x.kind, coalesce(x.subject_id::text, ''), x.subject_label, x.row_count,
 		       coalesce(x.exported_by::text, ''), coalesce(u.first_name || ' ' || u.last_name, ''), x.exported_at,
 		       x.override, coalesce(x.override_reason, '')
 		FROM export_runs x LEFT JOIN users u ON u.user_id = x.exported_by
-		ORDER BY x.exported_at DESC, x.export_id DESC LIMIT $1`, limit)
+		WHERE cardinality($2::text[]) = 0 OR x.kind = ANY($2::text[])
+		ORDER BY x.exported_at DESC, x.export_id DESC LIMIT $1`, limit, kinds)
 	if err != nil {
 		return nil, fmt.Errorf("adapters: reading the export history: %w", err)
 	}
@@ -95,8 +113,8 @@ const IDColumn = "external_id"
 // roster files and every tool read it, and a quoted cell survives a spreadsheet's own locale) and a line feed (RFC 4180
 // quoting). A cell that a spreadsheet would read as a formula (after leading blanks it starts with =, + , - or @, or it
 // starts with a tab or a carriage return) gets a leading apostrophe, so a name cannot run as one; the column external_id
-// is left as it is.
-func WriteCSV(header []string, rows [][]string) ([]byte, error) {
+// is left as it is, and so is a plain number in one of the columns that the caller names as numbers (a credit of "-9.50" is an amount).
+func WriteCSV(header []string, rows [][]string, numbers ...string) ([]byte, error) {
 	var b bytes.Buffer
 	b.WriteString(utf8BOM)
 	w := csv.NewWriter(&b)
@@ -106,7 +124,7 @@ func WriteCSV(header []string, rows [][]string) ([]byte, error) {
 	for _, r := range rows {
 		cells := make([]string, len(r))
 		for i, c := range r {
-			if i < len(header) && header[i] == IDColumn {
+			if i < len(header) && (header[i] == IDColumn || slices.Contains(numbers, header[i]) && plainNumber.MatchString(c)) {
 				cells[i] = c
 			} else {
 				cells[i] = safeCell(c)
@@ -119,6 +137,8 @@ func WriteCSV(header []string, rows [][]string) ([]byte, error) {
 	w.Flush()
 	return b.Bytes(), w.Error()
 }
+
+var plainNumber = regexp.MustCompile(`^-?[0-9]+(\.[0-9]+)?$`)
 
 func safeCell(s string) string {
 	t := strings.TrimLeft(s, " ")

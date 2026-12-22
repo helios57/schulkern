@@ -27,6 +27,8 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/audit/auditrpc"
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/auth/oidc"
+	"github.com/helios57/schulkern/backend/internal/core/authz"
+	"github.com/helios57/schulkern/backend/internal/core/billing"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/chores"
 	"github.com/helios57/schulkern/backend/internal/core/events"
@@ -243,6 +245,12 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	accounts := account.NewService(a.pool, a.clock, a.log).WithNotifications(notify.NewReader(notices)).WithTopics(topics).
 		WithSessions(sessions) // the session list and signing out (slice 1C.3)
 	accountv1.RegisterAccountServiceServer(rpc, accounts)
+	// The shared tablets of the school (slice 3A.5), with the views of the enabled features.
+	devices := account.NewDeviceService(a.pool, a.clock, a.log, sessions, func() []string { return authz.DeviceViews(a.features.Enabled()) })
+	accountv1.RegisterDeviceServiceServer(rpc, devices)
+	if err := devices.Register(ctx, a.jobs); err != nil {
+		return nil, fmt.Errorf("app: starting the job of the devices: %w", err)
+	}
 	corev1.RegisterSessionServiceServer(rpc, session.New(sessions, a.clock, a.features.Enabled).Installation(string(cfg.Env), build).WithPreferences(accounts.Preferences).WithGradeLabels(func(ctx context.Context) ([]*corev1.GradeLabel, error) {
 		labels, err := settings.ReadGradeLabels(ctx, a.pool)
 		out := make([]*corev1.GradeLabel, 0, len(labels))
@@ -270,7 +278,17 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
-	eventService := events.NewService(a.pool, a.hub).WithClock(a.clock)
+	eventService := events.NewService(a.pool, a.hub).WithClock(a.clock).WithAlive(func(ctx context.Context, p session.Principal) {
+		err := error(nil)
+		if p.Device != "" {
+			err = sessions.TouchDevice(ctx, p.SessionID)
+		} else if p.SessionID != "" {
+			err = sessions.EndIdle(ctx, p.SessionID)
+		}
+		if err != nil && ctx.Err() == nil {
+			a.log.Error("a heartbeat failed", "class", "database")
+		}
+	})
 	eventsv1.RegisterEventServiceServer(rpc, eventService)
 	// The people (slices 1A.1–1A.3): a lock or a role change ends the person's sessions and closes
 	// their sockets with 1008; a change of roles or of a guardian's link or rights revises the
@@ -340,7 +358,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	corev1.RegisterOfficeCalendarServiceServer(rpc, ical.NewOffice(calendars, a.jobs.Wake))
 
 	// The enabled features (slice K7): services, jobs, routes, fact handlers, notices, import kinds.
-	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics, HalfDays: &halfdays.Hooks{},
+	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics, HalfDays: &halfdays.Hooks{}, Billing: new(billing.Sink),
 		Blobs: a.blobs, Person: httpapi.PersonOf(sessions, a.log), Wake: a.jobs.Wake}, rpc, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
 	}

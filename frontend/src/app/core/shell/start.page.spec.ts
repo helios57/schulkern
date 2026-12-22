@@ -22,6 +22,7 @@ const mirjam: WhoAmIResponse = {
   env: 'development',
   build: 'dev',
   appearanceVersion: 0n,
+  device: '',
   gradeLabels: [],
 };
 

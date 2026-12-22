@@ -123,7 +123,7 @@ a{color:inherit}
               </fieldset>
             </sc-for>
             <div class="sk-actions"><button type="submit" class="sk-btn sk-btn--primary" onClick="{{add}}">Anmelden</button></div>
-            <div class="sk-sm sk-strong" role="status">{{note}}</div>
+            <div class="sk-save-note" role="status"><sc-if value="{{note}}" hint-placeholder-val="{{ false }}"><span class="sk-save-ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{note}}</span></sc-if></div>
           </form>
         </section>
 

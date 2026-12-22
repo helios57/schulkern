@@ -37,15 +37,18 @@ var browserOnly = map[string]bool{
 	// A stream.
 	"/schulkern.epochs.v1.SurveyService/ExportSurveyResults": true,
 
+	"/schulkern.meals.v1.MealImportService/DryRunMealImport": true,
+	"/schulkern.meals.v1.MealImportService/ApplyMealImport":  true,
+
 	"/schulkern.epochs.v1.CatalogImportService/DryRunCatalogImport": true,
 	"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport":  true,
 	"/schulkern.epochs.v1.CatalogImportService/GetCatalogImportRun": true,
 }
 
-// browserOnlyPackages are the proto packages whose every RPC stays in the browser: the health tier and payroll,
+// browserOnlyPackages are the prefixes whose every RPC stays in the browser: the pairing of the shared devices, the health tier and payroll,
 // whose sealed fields never leave the school through a key (ADR-29). Neither has an RPC yet; their slices keep
 // them here or name the single RPCs that may go through a key.
-var browserOnlyPackages = []string{"/schulkern.health.", "/schulkern.payroll."}
+var browserOnlyPackages = []string{"/schulkern.health.", "/schulkern.payroll.", "/schulkern.account.v1.DeviceService/"}
 
 // BrowserOnlyRPC reports whether a key may never call the RPC.
 func BrowserOnlyRPC(fullMethod string) bool {
@@ -144,6 +147,17 @@ var reads = map[string]bool{
 	"/schulkern.epochs.v1.ReflectionCatalogService/GetReflectionCatalog": true,
 	"/schulkern.epochs.v1.CompletionService/GetMyGoal":                   true,
 	"/schulkern.epochs.v1.CompletionService/GetTimeLog":                  true,
+	"/schulkern.meals.v1.MealService/GetFamilyMeals":                     true,
+	"/schulkern.meals.v1.MealService/GetStudentMeals":                    true,
+	"/schulkern.meals.v1.MealService/ListMealSubscriptions":              true,
+	"/schulkern.meals.v1.MealService/QuoteMeals":                         true,
+	"/schulkern.meals.v1.MealService/ListMealStudents":                   true,
+	"/schulkern.meals.v1.MealService/GetMealSettings":                    true,
+	"/schulkern.meals.v1.MenuService/GetMenuWeek":                        true,
+	"/schulkern.meals.v1.StaffMealService/GetMyStaffMeals":               true,
+	"/schulkern.meals.v1.StaffMealService/GetStaffMealOverview":          true,
+	"/schulkern.meals.v1.MealBillingService/GetMealExport":               true,
+	"/schulkern.meals.v1.MealService/GetKitchenDay":                      true,
 	"/schulkern.epochs.v1.EvaluationService/GetCompletionReminders":      true,
 	"/schulkern.epochs.v1.EvaluationService/GetCompletionProgress":       true,
 	"/schulkern.epochs.v1.EvaluationService/ListLevelEvaluations":        true,

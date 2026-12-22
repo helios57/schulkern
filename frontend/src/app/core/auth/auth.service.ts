@@ -23,6 +23,10 @@ export interface Person {
   locale: string;
   /** The state of the session; absent for a sign-in link that is only looked at. */
   state?: SessionState;
+  /** The view of a paired tablet ("kitchen"), which has no person: name is the device's then. */
+  device?: string;
+  /** A person on a shared tablet: her session ends after so many minutes without use. */
+  idle_minutes?: number;
 }
 
 /** Where a session in a state goes: the set-up, the code prompt, or the signed-in area. */
@@ -132,6 +136,8 @@ const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8', Accept
 export class AuthService {
   /** The address the last sign-in link was asked for, with the server's answer; the "link sent" page shows it. */
   readonly pending = signal<{ email: string; answer: LinkAnswer } | null>(null);
+  /** This browser is a shared tablet whose pairing has ended, or that still shows its code (slice 3A.5): /device is its page. */
+  readonly deviceEnded = signal(false);
   /** The signed-in person, once session() or confirmLink() has answered. */
   readonly person = signal<Person | null>(null);
 
@@ -217,8 +223,51 @@ export class AuthService {
     let response = await this.send('/auth/session', { method: 'GET' });
     if (response.status === 401) response = await this.send('/auth/refresh', { method: 'POST' });
     const person = response.status === 401 ? null : await this.json<Person>(response);
+    this.deviceEnded.set(person === null && (await this.problem(response)).startsWith('device_'));
     this.person.set(person);
     return person;
+  }
+
+  /** The error name of a refused request, "" without one. */
+  private async problem(response: Response): Promise<string> {
+    const body = (await response.json().catch(() => ({}))) as { error?: string };
+    return body.error ?? '';
+  }
+
+  /** Tells the server that the person uses her session on a shared tablet; false once it is hers no more (no answer changes nothing). */
+  async stillSignedIn(): Promise<boolean> {
+    try {
+      const response = await this.send('/auth/refresh', { method: 'POST' });
+      if (response.status === 401) return false;
+      return !response.ok || !(await this.json<Person>(response)).device;
+    } catch {
+      return true;
+    }
+  }
+
+  /** POST /auth/device/code: a new code for this tablet to show (slice 3A.5), or why there is none: it is paired, or a person is signed in. */
+  async deviceCode(): Promise<{ code: string; expiresAt: string } | { paired: true } | { signedIn: string }> {
+    const body = await this.json<{ code: string; expires_at: string; paired?: boolean; signed_in?: string }>(
+      await this.post('/auth/device/code', {}),
+    );
+    if (body.paired) return { paired: true };
+    if (body.signed_in !== undefined) return { signedIn: body.signed_in };
+    return { code: body.code, expiresAt: body.expires_at };
+  }
+
+  /**
+   * Whether the code was confirmed: 'paired' (the session of the device is open), 'waiting', 'signedIn' (a person signed in in another tab),
+   * or 'none' (it has expired). The question never counts as a use of a person's session.
+   */
+  async deviceState(): Promise<'paired' | 'waiting' | 'signedIn' | 'none'> {
+    try {
+      const response = await this.send('/auth/device/state', { method: 'POST' });
+      if (response.ok) return (await this.json<{ signed_in?: string }>(response)).signed_in ? 'signedIn' : 'paired';
+      return response.status !== 401 || (await this.problem(response)) === 'device_waiting' ? 'waiting' : 'none';
+    } catch {
+      // The server restarts or the network is away: the code stays, the next question follows.
+      return 'waiting';
+    }
   }
 
   /**
@@ -349,9 +398,10 @@ export class AuthService {
   }
 
   /** Ends the session on the server; the page forgets the person whatever the server answers. */
-  async signOut(): Promise<void> {
+  /** Ends the session. True when this browser is a shared tablet, which goes back to its view (slice 3A.5). */
+  async signOut(): Promise<boolean> {
     try {
-      await this.send('/auth/logout', { method: 'POST' });
+      return (await this.send('/auth/logout', { method: 'POST' })).headers.has('X-Device');
     } finally {
       this.person.set(null);
       // The next person on this device reads her own school's labels, not this one's.

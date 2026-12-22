@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import { AuthService } from './core/auth/auth.service';
 import { sessionIn } from './core/auth/session.guard';
 import { School } from './core/school';
 import { Bare } from './core/shell/bare';
@@ -20,6 +21,12 @@ export const routes: Routes = [
     component: Bare,
     loadChildren: () => import('./core/auth/auth.routes').then((m) => m.inviteRoutes),
   },
+  // A shared tablet shows its pairing code (slice 3A.5, UJ-11.S6): open to everyone.
+  {
+    path: 'device',
+    component: Bare,
+    loadChildren: () => import('./core/devices/device.routes').then((m) => m.devicePairingRoutes),
+  },
   // The demo start page exists only on a demo instance (SCHULKERN_DEMO=1, UJ-13.S11); elsewhere /demo
   // matches nothing and ends on the login page (UJ-13.E7).
   {
@@ -37,7 +44,12 @@ export const routes: Routes = [
   {
     path: '',
     canMatch: [sessionIn('FULL')],
-    loadChildren: () => import('./core/shell/shell.routes').then((m) => m.shellRoutes),
+    // A paired tablet has its one view instead of the shell. The two never share a page load: a tablet pairs, and a person signs in
+    // there, with a new one.
+    loadChildren: () =>
+      inject(AuthService).person()?.device
+        ? import('./core/devices/device.routes').then((m) => m.deviceRoutes)
+        : import('./core/shell/shell.routes').then((m) => m.shellRoutes),
   },
   { path: '**', redirectTo: '' },
 ];

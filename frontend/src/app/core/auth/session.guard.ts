@@ -15,7 +15,10 @@ export const sessionIn =
   async () => {
     const router = inject(Router);
     const school = inject(School);
-    const person = await inject(AuthService).session();
+    const auth = inject(AuthService);
+    const person = await auth.session();
+    // A shared tablet whose pairing has ended shows a new code (UJ-11.S6, E27).
+    if (!person && auth.deviceEnded()) return router.parseUrl('/device?ended=1');
     if (!person) return router.createUrlTree([school.testing()?.demo ? '/demo' : '/login']);
     return (person.state ?? 'FULL') === state ? true : router.parseUrl(homeOf(person));
   };

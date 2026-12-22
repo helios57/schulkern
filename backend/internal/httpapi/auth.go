@@ -52,6 +52,8 @@ func (a *authAPI) register(mux *http.ServeMux, demo *Demo) {
 	post("/auth/magic-link/confirm", a.confirmLink)
 	post("/auth/refresh", a.refreshSession)
 	post("/auth/logout", a.logout)
+	post("/auth/device/code", a.deviceCode)
+	post("/auth/device/state", a.deviceState)
 	post("/auth/ws-ticket", a.wsTicket)
 	post("/auth/invite/check", a.checkInvitation)
 	post("/auth/invite/accept", a.acceptInvitation)
@@ -161,10 +163,14 @@ type person struct {
 	// State is how far the session has come: FULL, MFA_SETUP_REQUIRED or MFA_REQUIRED (empty for
 	// a sign-in link that is only looked at). The pages go to the set-up or the code prompt.
 	State string `json:"state,omitempty"`
+	// Device is the view of a paired device, which has no person: Name is the device's then.
+	Device string `json:"device,omitempty"`
+	// IdleMinutes: this session is on a shared tablet and ends after so many minutes without use.
+	IdleMinutes int `json:"idle_minutes,omitempty"`
 }
 
 func personOf(id auth.Identity) person {
-	return person{Name: id.DisplayName(), Email: id.Email, Locale: id.Locale, State: string(id.State)}
+	return person{Name: id.DisplayName(), Email: id.Email, Locale: id.Locale, State: string(id.State), IdleMinutes: id.IdleMinutes}
 }
 
 type tokenRequest struct {
@@ -193,7 +199,7 @@ func (a *authAPI) confirmLink(w http.ResponseWriter, r *http.Request) {
 	}
 	id, tokens, err := a.auth.ConfirmLink(r.Context(), req.Token)
 	if err == nil {
-		setAuthCookies(w, tokens, a.clock.Now())
+		a.setPerson(w, r, &id, tokens)
 	}
 	a.answerLink(w, r, id, err)
 }
@@ -219,12 +225,21 @@ func (a *authAPI) session(w http.ResponseWriter, r *http.Request) {
 	id, err := a.authenticate(r.Context(), r)
 	switch {
 	case errors.Is(err, auth.ErrNoSession):
-		writeJSON(w, http.StatusUnauthorized, problem{Error: "no_session"})
+		a.deviceSession(w, r)
 	case err != nil:
 		a.internalError(w, r, "session")
 	case !authz.Allow(id.Subject(), authz.ActionOwnSession):
 		writeJSON(w, http.StatusForbidden, problem{Error: "forbidden"})
 	default:
+		// Signed in with Google or Microsoft: the provider's way back carries no cookie of the tablet, so the session is shortened here, with
+		// the first request of the page it leads to.
+		if refresh := cookieValue(r, RefreshCookie); refresh != "" && cookieValue(r, DeviceCookie) != "" && id.IdleMinutes == 0 {
+			now := a.clock.Now()
+			a.setPerson(w, r, &id, auth.Tokens{Session: cookieValue(r, SessionCookie), SessionExpires: now.Add(auth.SessionTTL), Refresh: refresh, RefreshExpires: now.Add(auth.RefreshTTL)})
+			if id.IdleMinutes == 0 {
+				w.Header().Del("Set-Cookie") // no paired tablet: the cookies stay as they are
+			}
+		}
 		writeJSON(w, http.StatusOK, personOf(id))
 	}
 }
@@ -240,11 +255,11 @@ func (a *authAPI) refreshSession(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, auth.ErrNoSession):
 		clearAuthCookies(w)
-		writeJSON(w, http.StatusUnauthorized, problem{Error: "no_session"})
+		a.refreshDevice(w, r)
 	case err != nil:
 		a.internalError(w, r, "refresh")
 	default:
-		setAuthCookies(w, tokens, a.clock.Now())
+		a.setPerson(w, r, &id, tokens)
 		writeJSON(w, http.StatusOK, personOf(id))
 	}
 }
@@ -257,5 +272,9 @@ func (a *authAPI) logout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	clearAuthCookies(w)
+	// A tablet of the school goes back to its view.
+	if cookieValue(r, DeviceCookie) != "" {
+		w.Header().Set("X-Device", "true")
+	}
 	w.WriteHeader(http.StatusNoContent)
 }

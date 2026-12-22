@@ -69,3 +69,11 @@ func TestWriteCSV_formulaGuard(t *testing.T) {
 
 // utf8BOM opens every CSV.
 const utf8BOM = "\xef\xbb\xbf"
+
+// A column of numbers keeps a negative amount as it is; anything else in it is guarded like every cell.
+func TestWriteCSV_numbers(t *testing.T) {
+	got, err := adapters.WriteCSV([]string{"amount", "text"}, [][]string{{"-9.50", "-9.50"}, {"-1+1", "x"}}, "amount")
+	if want := "\xef\xbb\xbfamount,text\n-9.50,'-9.50\n'-1+1,x\n"; err != nil || string(got) != want {
+		t.Errorf("got %q, want %q (%v)", got, want, err)
+	}
+}

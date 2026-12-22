@@ -419,6 +419,41 @@
         },
         "type": "object"
       },
+      "schulkern.account.v1.ListDevicesRequest": {
+        "description": "Asks for the devices.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.account.v1.ListDevicesResponse": {
+        "description": "The devices of the school.",
+        "properties": {
+          "days": {
+            "description": "The days without use after which a pairing ends.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "devices": {
+            "description": "The paired devices by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.account.v1.PairedDevice"
+            },
+            "type": "array"
+          },
+          "personMinutes": {
+            "description": "The minutes without use after which the session of a person who signed in on a paired device ends.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "scopes": {
+            "description": "The views a device can show, of the enabled features: \"kitchen\".",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.account.v1.ListNotificationsRequest": {
         "description": "Asks for the caller's notification list.",
         "properties": {
@@ -575,6 +610,72 @@
         },
         "type": "object"
       },
+      "schulkern.account.v1.PairDeviceRequest": {
+        "description": "Pairs a device.",
+        "properties": {
+          "code": {
+            "description": "The code the tablet shows; case, blanks and the hyphen do not matter.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of the device, at most 60 characters.",
+            "type": "string"
+          },
+          "scope": {
+            "description": "One of the views on offer.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.account.v1.PairDeviceResponse": {
+        "description": "The devices afterwards.",
+        "properties": {
+          "list": {
+            "$ref": "#/components/schemas/schulkern.account.v1.ListDevicesResponse",
+            "description": "As ListDevices."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.account.v1.PairedDevice": {
+        "description": "One paired device.",
+        "properties": {
+          "browser": {
+            "description": "The browser family, as a code: \"SAFARI\"; empty when it is not known.",
+            "type": "string"
+          },
+          "device": {
+            "description": "What the browser said when the code was shown, as a code: \"IPAD\"; empty when it is not known.",
+            "type": "string"
+          },
+          "id": {
+            "description": "UUID of the pairing.",
+            "type": "string"
+          },
+          "lastSeenAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was last in use: it renewed its session, or its socket was open (noted once a day)."
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "pairedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was paired."
+          },
+          "pairedByName": {
+            "description": "Who paired it; empty when the account is gone.",
+            "type": "string"
+          },
+          "scope": {
+            "description": "Its view: \"kitchen\".",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "schulkern.account.v1.RenewCalendarFeedRequest": {
         "description": "Asks to replace the secret of one subscription.",
         "properties": {
@@ -624,6 +725,26 @@
         "properties": {},
         "type": "object"
       },
+      "schulkern.account.v1.RevokeDeviceRequest": {
+        "description": "Ends a pairing.",
+        "properties": {
+          "id": {
+            "description": "The pairing.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.account.v1.RevokeDeviceResponse": {
+        "description": "The devices afterwards.",
+        "properties": {
+          "list": {
+            "$ref": "#/components/schemas/schulkern.account.v1.ListDevicesResponse",
+            "description": "As ListDevices."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.account.v1.SetAppearanceRequest": {
         "description": "Asks to store the caller's appearance and language.",
         "properties": {
@@ -644,6 +765,32 @@
           "saved": {
             "$ref": "#/components/schemas/schulkern.account.v1.AppearanceChanged",
             "description": "The appearance and language as stored, with the version after the change."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.account.v1.SetDeviceDaysRequest": {
+        "description": "Sets the days without use.",
+        "properties": {
+          "days": {
+            "description": "1 to 365.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "personMinutes": {
+            "description": "5 to 240.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.account.v1.SetDeviceDaysResponse": {
+        "description": "The devices afterwards: a shorter time can end pairings at once.",
+        "properties": {
+          "list": {
+            "$ref": "#/components/schemas/schulkern.account.v1.ListDevicesResponse",
+            "description": "As ListDevices."
           }
         },
         "type": "object"
@@ -7827,6 +7974,10 @@
             "description": "The build the server runs: the short commit SHA, \"dev\" for a build without one.",
             "type": "string"
           },
+          "device": {
+            "description": "The view of a paired device (\"kitchen\"), which has no person: user_id, last_name, email and roles are empty then and first_name is the device's name. Empty for a person.",
+            "type": "string"
+          },
           "email": {
             "description": "The person's email address.",
             "type": "string"
@@ -10378,7 +10529,8 @@
               "EXPORT_KIND_PARTICIPANTS_CSV",
               "EXPORT_KIND_PARTICIPANTS_PDF",
               "EXPORT_KIND_ENROLMENTS_CSV",
-              "EXPORT_KIND_TEACHER_YEAR_CSV"
+              "EXPORT_KIND_TEACHER_YEAR_CSV",
+              "EXPORT_KIND_MEAL_LINES_CSV"
             ],
             "type": "string"
           },
@@ -19490,6 +19642,1825 @@
         },
         "type": "object"
       },
+      "schulkern.meals.v1.AddMealRequest": {
+        "description": "Adds a single meal or signs in again.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: repeating the request with it changes nothing.",
+            "type": "string"
+          },
+          "menu": {
+            "description": "The menu of a single meal; not needed for a cancelled day.",
+            "enum": [
+              "MEAL_MENU_UNSPECIFIED",
+              "MEAL_MENU_STANDARD",
+              "MEAL_MENU_VEGETARIAN",
+              "MEAL_MENU_VEGAN"
+            ],
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.AddMealResponse": {
+        "description": "The lunch of the child after the addition.",
+        "properties": {
+          "student": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.StudentMeals",
+            "description": "The child."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.ApplyMealImportRequest": {
+        "description": "Asks to commit a dry run.",
+        "properties": {
+          "csv": {
+            "contentEncoding": "base64",
+            "description": "The file of the dry run again (the server keeps only its fingerprint).",
+            "type": "string"
+          },
+          "runId": {
+            "description": "UUID of the dry run; committing it twice changes nothing twice.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.ApplyMealImportResponse": {
+        "description": "The committed run.",
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.MealImportRun",
+            "description": "The run, applied."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.BookStaffMealsRequest": {
+        "description": "Books meals for one day.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "guest": {
+            "description": "What the kitchen reads for the guest.",
+            "type": "string"
+          },
+          "guestMenu": {
+            "description": "The guest's menu; unspecified without a guest.",
+            "enum": [
+              "MEAL_MENU_UNSPECIFIED",
+              "MEAL_MENU_STANDARD",
+              "MEAL_MENU_VEGETARIAN",
+              "MEAL_MENU_VEGAN"
+            ],
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: repeating the request with it changes nothing.",
+            "type": "string"
+          },
+          "ownMenu": {
+            "description": "The caller's menu; unspecified when she does not eat.",
+            "enum": [
+              "MEAL_MENU_UNSPECIFIED",
+              "MEAL_MENU_STANDARD",
+              "MEAL_MENU_VEGETARIAN",
+              "MEAL_MENU_VEGAN"
+            ],
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site; empty in a school without sites.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.BookStaffMealsResponse": {
+        "description": "The caller's bookings after the booking.",
+        "properties": {
+          "meals": {
+            "description": "The coming bookings by date.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.StaffMeal"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.CancelMealRequest": {
+        "description": "Cancels a meal.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: repeating the request with it changes nothing.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.CancelMealResponse": {
+        "description": "The lunch of the child after the cancellation.",
+        "properties": {
+          "student": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.StudentMeals",
+            "description": "The child."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.CancelStaffMealRequest": {
+        "description": "Cancels a booking.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID made by the client: repeating the request with it changes nothing.",
+            "type": "string"
+          },
+          "staffMealId": {
+            "description": "The booking.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.CancelStaffMealResponse": {
+        "description": "The caller's bookings after the cancellation.",
+        "properties": {
+          "meals": {
+            "description": "The coming bookings by date.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.StaffMeal"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.ChangeMealsRequest": {
+        "description": "Changes a subscription.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID made by the client: repeating the request with it changes nothing.",
+            "type": "string"
+          },
+          "message": {
+            "description": "An optional message of staff to the guardians, at most 500 characters; ignored from a guardian.",
+            "type": "string"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.MealPlan",
+            "description": "What it is from the first day of the plan on."
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          },
+          "subscriptionId": {
+            "description": "The subscription.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.ChangeMealsResponse": {
+        "description": "The lunch of the child after the change.",
+        "properties": {
+          "student": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.StudentMeals",
+            "description": "The child."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.ConfirmWeekdaysRequest": {
+        "description": "Says that the weekdays an import chose are right.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "UUID made by the client: a repeated call changes nothing twice.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          },
+          "subscriptionId": {
+            "description": "Her subscription.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.ConfirmWeekdaysResponse": {
+        "description": "The lunch of the child afterwards.",
+        "properties": {
+          "student": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.StudentMeals",
+            "description": "The child."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.DryRunMealImportRequest": {
+        "description": "Asks for a dry run.",
+        "properties": {
+          "csv": {
+            "contentEncoding": "base64",
+            "description": "Content of meal_subscriptions.csv, at most 120 KiB. Columns: external_id, meals_per_week, period (required) and discount_percent, discount_reason, site (optional; without a site the one of the student's class).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.DryRunMealImportResponse": {
+        "description": "The stored dry run.",
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.MealImportRun",
+            "description": "The run, not applied."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.EndMealsRequest": {
+        "description": "Ends the subscription of a child.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID made by the client: repeating the request with it changes nothing.",
+            "type": "string"
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day with lunch; not used with withdraw_subscription_id."
+          },
+          "message": {
+            "description": "An optional message of staff to the guardians, at most 500 characters; ignored from a guardian.",
+            "type": "string"
+          },
+          "resumeSubscriptionId": {
+            "description": "By staff: the subscription whose end is taken back instead, so that it goes on; empty otherwise.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          },
+          "withdrawSubscriptionId": {
+            "description": "The planned subscription to take back instead; empty to end the lunch.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.EndMealsResponse": {
+        "description": "The lunch of the child after the end.",
+        "properties": {
+          "student": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.StudentMeals",
+            "description": "The child."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.ExportMealLinesRequest": {
+        "description": "Takes the new lines of a month.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "UUID made by the client: a repeated call returns the same file.",
+            "type": "string"
+          },
+          "month": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "A day of the month."
+          },
+          "overrideReason": {
+            "description": "Why lines about people without an external ID go out anyway; at most 500 characters.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.ExportMealLinesResponse": {
+        "description": "The file.",
+        "properties": {
+          "contentType": {
+            "description": "Its media type.",
+            "type": "string"
+          },
+          "data": {
+            "contentEncoding": "base64",
+            "description": "Its content.",
+            "type": "string"
+          },
+          "exportId": {
+            "description": "UUID of the export.",
+            "type": "string"
+          },
+          "fileName": {
+            "description": "The name the browser saves it under.",
+            "type": "string"
+          },
+          "remaining": {
+            "description": "The lines of the month that did not fit into this file; the next export takes them.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "rows": {
+            "description": "The number of lines in it.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.GetFamilyMealsRequest": {
+        "description": "Asks for the lunch of the own children.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.meals.v1.GetFamilyMealsResponse": {
+        "description": "The lunch of the own children.",
+        "properties": {
+          "children": {
+            "description": "The children by first name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.StudentMeals"
+            },
+            "type": "array"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.MealRules",
+            "description": "The rules of the school."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.GetKitchenDayRequest": {
+        "description": "Asks for a day of the kitchen.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day; unset for today."
+          },
+          "siteId": {
+            "description": "The site; empty for every site.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.GetKitchenDayResponse": {
+        "description": "The kitchen list of a day.",
+        "properties": {
+          "currentDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Today on the school's clock: when it changes, a list left on another day goes back to today."
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "guests": {
+            "description": "Who eats, by menu and last name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.KitchenGuest"
+            },
+            "type": "array"
+          },
+          "served": {
+            "description": "Lunch is served that day at the site asked for, or at one of the sites.",
+            "type": "boolean"
+          },
+          "sites": {
+            "description": "The sites by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.MealSite"
+            },
+            "type": "array"
+          },
+          "today": {
+            "description": "The day is today.",
+            "type": "boolean"
+          },
+          "totals": {
+            "description": "The three menus with their count, always all three.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.KitchenTotal"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.GetMealExportRequest": {
+        "description": "Asks for the export of one month.",
+        "properties": {
+          "month": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "A day of the month; unset takes the newest month with new lines, else the current one."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.GetMealExportResponse": {
+        "description": "What the card shows.",
+        "properties": {
+          "history": {
+            "description": "The newest exports first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.MealExportRun"
+            },
+            "type": "array"
+          },
+          "linesWithoutPayer": {
+            "description": "The lines of the month that nobody pays: no guardian of the child has the right billing. They do not leave and are not counted above.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "missingExternalIds": {
+            "description": "Those of them about a student or staff member without an external ID.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "month": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day of the month shown."
+          },
+          "months": {
+            "description": "The months to choose from, newest first: those with lines and the one shown.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.common.v1.LocalDate"
+            },
+            "type": "array"
+          },
+          "newLines": {
+            "description": "The lines of the month that no export has taken yet.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "withoutPayer": {
+            "description": "The children of those lines, by name.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.GetMealSettingsRequest": {
+        "description": "Asks for the lunch settings.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.meals.v1.GetMealSettingsResponse": {
+        "description": "The lunch settings.",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.MealSettings",
+            "description": "The settings."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.GetMenuWeekRequest": {
+        "description": "Asks for the menu of a week.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "Any day of the week; unset for the current week, from Saturday on for the next one."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.GetMenuWeekResponse": {
+        "description": "The menu of a week.",
+        "properties": {
+          "week": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.MenuWeek",
+            "description": "The week."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.GetMyStaffMealsRequest": {
+        "description": "Asks for the caller's bookings.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.meals.v1.GetMyStaffMealsResponse": {
+        "description": "The caller's bookings.",
+        "properties": {
+          "meals": {
+            "description": "The coming bookings by date.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.StaffMeal"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "The caller's name, for the guest's label.",
+            "type": "string"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.MealRules",
+            "description": "The rules of the school."
+          },
+          "staffPriceRappen": {
+            "description": "The price of a staff meal in Rappen.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.GetStaffMealOverviewRequest": {
+        "description": "Asks for the overview.",
+        "properties": {
+          "month": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "A day of the month; unset for the current month."
+          },
+          "siteId": {
+            "description": "The site; empty for every site.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.GetStaffMealOverviewResponse": {
+        "description": "The overview of a month.",
+        "properties": {
+          "meals": {
+            "description": "The rows by date and name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.StaffMeal"
+            },
+            "type": "array"
+          },
+          "month": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day of the month."
+          },
+          "months": {
+            "description": "The months to choose from: those with a booking, and the current one, latest first.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.common.v1.LocalDate"
+            },
+            "type": "array"
+          },
+          "sites": {
+            "description": "The sites by name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.MealSite"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.GetStudentMealsRequest": {
+        "description": "Asks for the lunch of one child.",
+        "properties": {
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.GetStudentMealsResponse": {
+        "description": "The lunch of one child.",
+        "properties": {
+          "rules": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.MealRules",
+            "description": "The rules of the school."
+          },
+          "student": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.StudentMeals",
+            "description": "The child."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.KitchenGuest": {
+        "description": "One person who eats.",
+        "properties": {
+          "kind": {
+            "description": "Pupil, staff member or guest.",
+            "enum": [
+              "KITCHEN_GUEST_KIND_UNSPECIFIED",
+              "KITCHEN_GUEST_KIND_PUPIL",
+              "KITCHEN_GUEST_KIND_STAFF",
+              "KITCHEN_GUEST_KIND_GUEST"
+            ],
+            "type": "string"
+          },
+          "menu": {
+            "description": "The menu.",
+            "enum": [
+              "MEAL_MENU_UNSPECIFIED",
+              "MEAL_MENU_STANDARD",
+              "MEAL_MENU_VEGETARIAN",
+              "MEAL_MENU_VEGAN"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "First and last name.",
+            "type": "string"
+          },
+          "tags": {
+            "description": "The tags a consent covers, in the order of the groups; never a diagnosis.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.KitchenTag"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.KitchenTag": {
+        "description": "A consented allergen tag of a pupil.",
+        "properties": {
+          "allergen": {
+            "description": "The allergen group.",
+            "enum": [
+              "ALLERGEN_UNSPECIFIED",
+              "ALLERGEN_GROUP_1",
+              "ALLERGEN_GROUP_2",
+              "ALLERGEN_GROUP_3",
+              "ALLERGEN_GROUP_4",
+              "ALLERGEN_GROUP_5",
+              "ALLERGEN_GROUP_6",
+              "ALLERGEN_GROUP_7",
+              "ALLERGEN_GROUP_8",
+              "ALLERGEN_GROUP_9",
+              "ALLERGEN_GROUP_10",
+              "ALLERGEN_GROUP_11",
+              "ALLERGEN_GROUP_12",
+              "ALLERGEN_GROUP_13",
+              "ALLERGEN_GROUP_14"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "description": "What it means for the menu of the day.",
+            "enum": [
+              "KITCHEN_TAG_STATE_UNSPECIFIED",
+              "KITCHEN_TAG_STATE_PRESENT",
+              "KITCHEN_TAG_STATE_IN_MENU",
+              "KITCHEN_TAG_STATE_ANAPHYLAXIS",
+              "KITCHEN_TAG_STATE_ASK_PARENTS"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.KitchenTotal": {
+        "description": "The number of meals of one menu.",
+        "properties": {
+          "allergens": {
+            "description": "The declared allergens in the order of the groups; empty with declared for none of the 14 groups.",
+            "items": {
+              "description": "The 14 allergen groups of the Swiss food information ordinance (LIV), numbered in the order of the ordinance; the texts of the app name them.",
+              "enum": [
+                "ALLERGEN_UNSPECIFIED",
+                "ALLERGEN_GROUP_1",
+                "ALLERGEN_GROUP_2",
+                "ALLERGEN_GROUP_3",
+                "ALLERGEN_GROUP_4",
+                "ALLERGEN_GROUP_5",
+                "ALLERGEN_GROUP_6",
+                "ALLERGEN_GROUP_7",
+                "ALLERGEN_GROUP_8",
+                "ALLERGEN_GROUP_9",
+                "ALLERGEN_GROUP_10",
+                "ALLERGEN_GROUP_11",
+                "ALLERGEN_GROUP_12",
+                "ALLERGEN_GROUP_13",
+                "ALLERGEN_GROUP_14"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "count": {
+            "description": "How many eat it.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "declared": {
+            "description": "The allergens of the dish were declared.",
+            "type": "boolean"
+          },
+          "dish": {
+            "description": "The dish of the day; empty while none is entered.",
+            "type": "string"
+          },
+          "menu": {
+            "description": "The menu.",
+            "enum": [
+              "MEAL_MENU_UNSPECIFIED",
+              "MEAL_MENU_STANDARD",
+              "MEAL_MENU_VEGETARIAN",
+              "MEAL_MENU_VEGAN"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.ListMealStudentsRequest": {
+        "description": "Asks for the students of the school.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.meals.v1.ListMealStudentsResponse": {
+        "description": "The students of the school.",
+        "properties": {
+          "students": {
+            "description": "By last and first name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.MealStudent"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.ListMealSubscriptionsRequest": {
+        "description": "Asks for the subscriptions of the school.",
+        "properties": {},
+        "type": "object"
+      },
+      "schulkern.meals.v1.ListMealSubscriptionsResponse": {
+        "description": "The subscriptions of the school.",
+        "properties": {
+          "rows": {
+            "description": "The subscriptions that run or come, by last and first name.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.MealSubscriptionRow"
+            },
+            "type": "array"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.MealRules",
+            "description": "The rules of the school."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.MealDay": {
+        "description": "One meal day of a child.",
+        "properties": {
+          "canCancel": {
+            "description": "The caller can cancel the meal now.",
+            "type": "boolean"
+          },
+          "canSignIn": {
+            "description": "The caller can sign the child in again for the day now.",
+            "type": "boolean"
+          },
+          "canWaive": {
+            "description": "The caller can waive the meal now.",
+            "type": "boolean"
+          },
+          "cancelledAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the meal was cancelled; unset while the child eats."
+          },
+          "creditRappen": {
+            "description": "What *Kulanz* would credit for the day; 0 when it cannot be waived.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "extra": {
+            "description": "A single meal outside the subscription.",
+            "type": "boolean"
+          },
+          "menu": {
+            "description": "The menu.",
+            "enum": [
+              "MEAL_MENU_UNSPECIFIED",
+              "MEAL_MENU_STANDARD",
+              "MEAL_MENU_VEGETARIAN",
+              "MEAL_MENU_VEGAN"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "description": "Whether the child eats.",
+            "enum": [
+              "MEAL_DAY_STATE_UNSPECIFIED",
+              "MEAL_DAY_STATE_ON",
+              "MEAL_DAY_STATE_CANCELLED",
+              "MEAL_DAY_STATE_CANCELLED_LATE"
+            ],
+            "type": "string"
+          },
+          "waived": {
+            "description": "The meal was waived (*Kulanz*) and is not billed.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.MealExportRun": {
+        "description": "One export of the history.",
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When it was exported."
+          },
+          "byName": {
+            "description": "Who exported it; empty when the account is gone.",
+            "type": "string"
+          },
+          "id": {
+            "description": "UUID of the export.",
+            "type": "string"
+          },
+          "month": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day of the exported month."
+          },
+          "override": {
+            "description": "Exported with a reason although lines had no external ID.",
+            "type": "boolean"
+          },
+          "rows": {
+            "description": "The number of lines in the file.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.MealImportIssue": {
+        "description": "One row that is not taken over.",
+        "properties": {
+          "code": {
+            "description": "What it is: exists (no error, the subscription there stays), id_missing, student_unknown, student_left, duplicate, meals_invalid, too_many_meals (detail: \"\u003cweekdays\u003e|\u003csite\u003e\"), period_unknown, period_not_offered, period_over, discount_invalid, reason_missing, value_too_long, site_unknown, no_meals, and the reader's encoding, missing_column, columns, too_many_rows.",
+            "type": "string"
+          },
+          "column": {
+            "description": "The column; empty for the whole row.",
+            "type": "string"
+          },
+          "detail": {
+            "description": "The value the problem is about.",
+            "type": "string"
+          },
+          "line": {
+            "description": "The line in the file, the header is 1; 0 is the whole file.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "who": {
+            "description": "The student: her name, or the external ID of the file.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.MealImportRow": {
+        "description": "One subscription of the import.",
+        "properties": {
+          "name": {
+            "description": "The student's name.",
+            "type": "string"
+          },
+          "site": {
+            "description": "The name of the site; empty in a school without sites.",
+            "type": "string"
+          },
+          "subscription": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.MealSubscription",
+            "description": "The subscription as it starts."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.MealImportRun": {
+        "description": "One run of the import.",
+        "properties": {
+          "added": {
+            "description": "The subscriptions that the commit writes.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "applied": {
+            "description": "Whether it was committed.",
+            "type": "boolean"
+          },
+          "at": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When the dry run ran, or the commit of an applied one."
+          },
+          "byName": {
+            "description": "Who ran it.",
+            "type": "string"
+          },
+          "committable": {
+            "description": "Whether there is something to commit.",
+            "type": "boolean"
+          },
+          "errors": {
+            "description": "The rows with a problem, and the problems of the whole file.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "description": "UUID of the run.",
+            "type": "string"
+          },
+          "ignoredColumns": {
+            "description": "Columns of the file the import does not know.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "issues": {
+            "description": "The rows that are not taken over, in the order of the file.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.MealImportIssue"
+            },
+            "type": "array"
+          },
+          "newRows": {
+            "description": "The new subscriptions in the order of the file.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.MealImportRow"
+            },
+            "type": "array"
+          },
+          "present": {
+            "description": "The rows whose student has a subscription already.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "previewed": {
+            "description": "On a committed run, the number of subscriptions its dry run announced; another number than added means that something changed between.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "rows": {
+            "description": "The data rows of the file.",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.MealLine": {
+        "description": "One line that is billed for a child, or credited.",
+        "properties": {
+          "amountRappen": {
+            "description": "The amount in Rappen, negative on a credit.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "discountHundredths": {
+            "description": "The reduction in hundredths of a percent; 0 without one.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "discountRappen": {
+            "description": "What the reduction takes off in Rappen, negative on a charge; 0 without one.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "endsOn": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day of the subscription, on the credit for its end; unset otherwise."
+          },
+          "firstDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first meal day of the line."
+          },
+          "kind": {
+            "description": "What the line is.",
+            "enum": [
+              "MEAL_LINE_KIND_UNSPECIFIED",
+              "MEAL_LINE_KIND_SUBSCRIPTION",
+              "MEAL_LINE_KIND_GOODWILL",
+              "MEAL_LINE_KIND_ADJUSTMENT",
+              "MEAL_LINE_KIND_SINGLE"
+            ],
+            "type": "string"
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last meal day of the line."
+          },
+          "period": {
+            "description": "The billing period of the subscription; unset for a single meal.",
+            "enum": [
+              "MEAL_PERIOD_UNSPECIFIED",
+              "MEAL_PERIOD_YEAR",
+              "MEAL_PERIOD_UNTIL_CHRISTMAS",
+              "MEAL_PERIOD_UNTIL_EASTER",
+              "MEAL_PERIOD_MONTH",
+              "MEAL_PERIOD_QUARTER"
+            ],
+            "type": "string"
+          },
+          "quantity": {
+            "description": "The number of meals.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "quantityFull": {
+            "description": "The meals of the whole billing period where the line bills fewer: \"4 of 8\" (n is this number less the quantity on a credit). 0 when it bills all of them.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "text": {
+            "description": "The text an invoice prints, in the school's language: for a line whose subscription was replaced on its first day.",
+            "type": "string"
+          },
+          "unitRappen": {
+            "description": "The price of one meal in Rappen, negative on a credit.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "weekdays": {
+            "description": "The weekdays the line bills, 1 Monday … 5 Friday.",
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.MealPlan": {
+        "description": "What a subscription is made of.",
+        "properties": {
+          "discountHundredths": {
+            "description": "The reduction in hundredths of a percent, by finance and the school admin. Anyone else sends 0 and changes nothing about it.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "discountReason": {
+            "description": "Why there is a reduction: required with one, at most 500 characters.",
+            "type": "string"
+          },
+          "firstDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day."
+          },
+          "menu": {
+            "description": "The menu.",
+            "enum": [
+              "MEAL_MENU_UNSPECIFIED",
+              "MEAL_MENU_STANDARD",
+              "MEAL_MENU_VEGETARIAN",
+              "MEAL_MENU_VEGAN"
+            ],
+            "type": "string"
+          },
+          "period": {
+            "description": "The billing period.",
+            "enum": [
+              "MEAL_PERIOD_UNSPECIFIED",
+              "MEAL_PERIOD_YEAR",
+              "MEAL_PERIOD_UNTIL_CHRISTMAS",
+              "MEAL_PERIOD_UNTIL_EASTER",
+              "MEAL_PERIOD_MONTH",
+              "MEAL_PERIOD_QUARTER"
+            ],
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site, by staff; empty for the site of the student's class. From a guardian it is ignored.",
+            "type": "string"
+          },
+          "weekdays": {
+            "description": "The weekdays, 1 Monday … 5 Friday, at least one.",
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.MealRules": {
+        "description": "The rules of the school's lunch, from its settings.",
+        "properties": {
+          "cutoff": {
+            "description": "The cutoff on the day of the meal, \"08:00\".",
+            "type": "string"
+          },
+          "firstOpenDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day a guardian may choose now: today, or tomorrow once today's cutoff has passed."
+          },
+          "officeEmail": {
+            "description": "Where a guardian writes when she needs the office: the address of the secretary, else of the school admin; empty without one.",
+            "type": "string"
+          },
+          "periods": {
+            "description": "The billing periods the school offers.",
+            "items": {
+              "description": "How a subscription is billed. The five kinds are built in, their dates come from the school year and the holidays; the school chooses which of them it offers.",
+              "enum": [
+                "MEAL_PERIOD_UNSPECIFIED",
+                "MEAL_PERIOD_YEAR",
+                "MEAL_PERIOD_UNTIL_CHRISTMAS",
+                "MEAL_PERIOD_UNTIL_EASTER",
+                "MEAL_PERIOD_MONTH",
+                "MEAL_PERIOD_QUARTER"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "priceRappen": {
+            "description": "The price of one meal of a pupil in Rappen.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "sites": {
+            "description": "The sites by name with their meal weekdays, at least one entry; a page shows sites only from two on.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.MealSite"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.MealSettings": {
+        "description": "The lunch settings of the school.",
+        "properties": {
+          "costCentre": {
+            "description": "The cost centre guest meals are booked to, at most 60 characters.",
+            "type": "string"
+          },
+          "cutoff": {
+            "description": "The cutoff on the day of the meal, \"08:00\".",
+            "type": "string"
+          },
+          "periods": {
+            "description": "The billing periods the school offers, at least one.",
+            "items": {
+              "description": "How a subscription is billed. The five kinds are built in, their dates come from the school year and the holidays; the school chooses which of them it offers.",
+              "enum": [
+                "MEAL_PERIOD_UNSPECIFIED",
+                "MEAL_PERIOD_YEAR",
+                "MEAL_PERIOD_UNTIL_CHRISTMAS",
+                "MEAL_PERIOD_UNTIL_EASTER",
+                "MEAL_PERIOD_MONTH",
+                "MEAL_PERIOD_QUARTER"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "priceRappen": {
+            "description": "The price of a pupil's meal in Rappen, a multiple of 5.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "sites": {
+            "description": "Every site with its meal weekdays.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.MealSite"
+            },
+            "type": "array"
+          },
+          "staffPriceRappen": {
+            "description": "The price of a staff member's meal in Rappen, a multiple of 5.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "validFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day from which the prices and weekdays shown hold, while it is still to come; unset when they hold already. Not read on a save."
+          },
+          "version": {
+            "description": "The version of the settings: saving sends the one the form was opened with.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.MealSite": {
+        "description": "The weekdays on which a site serves lunch.",
+        "properties": {
+          "name": {
+            "description": "Its name; empty in a school without sites.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site; empty in a school without sites.",
+            "type": "string"
+          },
+          "weekdays": {
+            "description": "The weekdays, 1 Monday … 5 Friday; none when the site serves no lunch.",
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.MealStudent": {
+        "description": "A student to sign up.",
+        "properties": {
+          "className": {
+            "description": "Her class today.",
+            "type": "string"
+          },
+          "firstName": {
+            "description": "Her first name.",
+            "type": "string"
+          },
+          "lastName": {
+            "description": "Her last name.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.MealSubscription": {
+        "description": "One subscription of a child.",
+        "properties": {
+          "canWithdraw": {
+            "description": "The subscription has not begun, and the caller can take it back (EndMeals); only in StudentMeals.",
+            "type": "boolean"
+          },
+          "discountHundredths": {
+            "description": "The reduction in hundredths of a percent, 1200 for 12 %; 0 without one.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "discountReason": {
+            "description": "Why, for staff only.",
+            "type": "string"
+          },
+          "ended": {
+            "description": "Somebody ended the lunch on the last day: a change keeps the end, and only staff take it back.",
+            "type": "boolean"
+          },
+          "firstDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day."
+          },
+          "lastDay": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The last day; unset for a subscription per month or quarter that goes on."
+          },
+          "menu": {
+            "description": "The menu.",
+            "enum": [
+              "MEAL_MENU_UNSPECIFIED",
+              "MEAL_MENU_STANDARD",
+              "MEAL_MENU_VEGETARIAN",
+              "MEAL_MENU_VEGAN"
+            ],
+            "type": "string"
+          },
+          "notServedWeekdays": {
+            "description": "For staff: the weekdays (1 Monday to 5 Friday) on which its site serves no lunch, for example after the child changed the site.",
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "period": {
+            "description": "The billing period.",
+            "enum": [
+              "MEAL_PERIOD_UNSPECIFIED",
+              "MEAL_PERIOD_YEAR",
+              "MEAL_PERIOD_UNTIL_CHRISTMAS",
+              "MEAL_PERIOD_UNTIL_EASTER",
+              "MEAL_PERIOD_MONTH",
+              "MEAL_PERIOD_QUARTER"
+            ],
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site where she eats; empty in a school without sites.",
+            "type": "string"
+          },
+          "subscriptionId": {
+            "description": "The ID of the subscription.",
+            "type": "string"
+          },
+          "weekdays": {
+            "description": "The weekdays, 1 Monday … 5 Friday, in order; their number is the meals per week.",
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "weekdaysUnconfirmed": {
+            "description": "The weekdays come from an import that knew only their number; the guardian or the office confirms or changes them.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.MealSubscriptionRow": {
+        "description": "One row of the list of subscriptions.",
+        "properties": {
+          "className": {
+            "description": "Her class today; empty without one.",
+            "type": "string"
+          },
+          "firstName": {
+            "description": "Her first name.",
+            "type": "string"
+          },
+          "lastName": {
+            "description": "Her last name.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          },
+          "subscription": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.MealSubscription",
+            "description": "The subscription."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.MenuDish": {
+        "description": "A dish of a menu line on a day.",
+        "properties": {
+          "allergens": {
+            "description": "The declared allergens in the order of the groups; empty with declared for none of the 14 groups.",
+            "items": {
+              "description": "The 14 allergen groups of the Swiss food information ordinance (LIV), numbered in the order of the ordinance; the texts of the app name them.",
+              "enum": [
+                "ALLERGEN_UNSPECIFIED",
+                "ALLERGEN_GROUP_1",
+                "ALLERGEN_GROUP_2",
+                "ALLERGEN_GROUP_3",
+                "ALLERGEN_GROUP_4",
+                "ALLERGEN_GROUP_5",
+                "ALLERGEN_GROUP_6",
+                "ALLERGEN_GROUP_7",
+                "ALLERGEN_GROUP_8",
+                "ALLERGEN_GROUP_9",
+                "ALLERGEN_GROUP_10",
+                "ALLERGEN_GROUP_11",
+                "ALLERGEN_GROUP_12",
+                "ALLERGEN_GROUP_13",
+                "ALLERGEN_GROUP_14"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "declared": {
+            "description": "The allergens were declared: ticked, or none of the 14 groups. Undeclared reads as not given, never as none.",
+            "type": "boolean"
+          },
+          "dish": {
+            "description": "The dish; empty when none is entered.",
+            "type": "string"
+          },
+          "menu": {
+            "description": "The menu line.",
+            "enum": [
+              "MEAL_MENU_UNSPECIFIED",
+              "MEAL_MENU_STANDARD",
+              "MEAL_MENU_VEGETARIAN",
+              "MEAL_MENU_VEGAN"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.MenuWeek": {
+        "description": "The menu of a week.",
+        "properties": {
+          "days": {
+            "description": "The days with lunch at one of the sites.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.common.v1.LocalDate"
+            },
+            "type": "array"
+          },
+          "dishes": {
+            "description": "The dishes entered, by day and menu line; none for a reader of an unpublished week.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.MenuDish"
+            },
+            "type": "array"
+          },
+          "monday": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The Monday of the week."
+          },
+          "published": {
+            "description": "The week is published.",
+            "type": "boolean"
+          },
+          "version": {
+            "description": "The version of the week, 0 before the first save: saving sends the one the form was opened with.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.QuoteMealsRequest": {
+        "description": "Asks what a subscription would cost.",
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.MealPlan",
+            "description": "The subscription."
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          },
+          "subscriptionId": {
+            "description": "The subscription the plan would change; empty for a new one. Its reduction stays in the quote unless the plan names another, and the quote ends where a subscription begins that is planned after it.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.QuoteMealsResponse": {
+        "description": "What a subscription would cost.",
+        "properties": {
+          "lines": {
+            "description": "The lines of the first billing period.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.MealLine"
+            },
+            "type": "array"
+          },
+          "meals": {
+            "description": "The number of meals.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalRappen": {
+            "description": "Their sum in Rappen.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.SaveMealSettingsRequest": {
+        "description": "Saves the lunch settings.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID made by the client: repeating the request with it changes nothing.",
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.MealSettings",
+            "description": "The settings; a site left out keeps its weekdays."
+          },
+          "validFrom": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The first day on which the prices and the weekdays hold; unset takes the first day whose cutoff has not passed. The days before it keep what held on them. Another day than the valid_from of the settings moves the change that is still to come. FAILED_PRECONDITION: first_day_past."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.SaveMealSettingsResponse": {
+        "description": "The settings as they are now.",
+        "properties": {
+          "savedAt": {
+            "$ref": "#/components/schemas/google.protobuf.Timestamp",
+            "description": "When they were saved, on the school's clock."
+          },
+          "settings": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.MealSettings",
+            "description": "The settings."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.SaveMenuWeekRequest": {
+        "description": "Saves the menu of a week.",
+        "properties": {
+          "dishes": {
+            "description": "Every dish of the week; a dish left out or empty is removed.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.MenuDish"
+            },
+            "type": "array"
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: repeating the request with it changes nothing.",
+            "type": "string"
+          },
+          "monday": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The Monday of the week."
+          },
+          "publish": {
+            "description": "Publishes the week.",
+            "type": "boolean"
+          },
+          "version": {
+            "description": "The version the form was opened with.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.SaveMenuWeekResponse": {
+        "description": "The week as it is now.",
+        "properties": {
+          "week": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.MenuWeek",
+            "description": "The week."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.StaffMeal": {
+        "description": "A booking of the caller, or a row of the overview.",
+        "properties": {
+          "amountRappen": {
+            "description": "The amount in Rappen.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "cancelled": {
+            "description": "Cancelled after the cutoff: billed all the same.",
+            "type": "boolean"
+          },
+          "costCentre": {
+            "description": "The cost centre that pays a guest meal; empty for a staff meal.",
+            "type": "string"
+          },
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day."
+          },
+          "guest": {
+            "description": "The meal is a guest's.",
+            "type": "boolean"
+          },
+          "menu": {
+            "description": "The menu.",
+            "enum": [
+              "MEAL_MENU_UNSPECIFIED",
+              "MEAL_MENU_STANDARD",
+              "MEAL_MENU_VEGETARIAN",
+              "MEAL_MENU_VEGAN"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "Whom the meal is for: the staff member's name, or what the kitchen reads for the guest.",
+            "type": "string"
+          },
+          "payer": {
+            "description": "Who pays, on the overview: the staff member; empty for a guest meal, which the cost centre pays.",
+            "type": "string"
+          },
+          "siteId": {
+            "description": "The site; empty in a school without sites.",
+            "type": "string"
+          },
+          "staffMealId": {
+            "description": "The ID of the booking.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.StudentMeals": {
+        "description": "The lunch of one child.",
+        "properties": {
+          "billingNames": {
+            "description": "For staff: who is told of a waiver, by name (the guardians with billing).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "days": {
+            "description": "The meals of the last seven days that were cancelled and the coming meals, by date.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.MealDay"
+            },
+            "type": "array"
+          },
+          "endDays": {
+            "description": "The next ends of a billing period that a guardian may choose as the last day; none while the last subscription ends by itself.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.common.v1.LocalDate"
+            },
+            "type": "array"
+          },
+          "firstName": {
+            "description": "Her first name.",
+            "type": "string"
+          },
+          "lastName": {
+            "description": "Her last name.",
+            "type": "string"
+          },
+          "lines": {
+            "description": "What is billed in the school year, by date. Empty for a guardian without the right billing.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.MealLine"
+            },
+            "type": "array"
+          },
+          "showsBilling": {
+            "description": "The caller sees what is billed.",
+            "type": "boolean"
+          },
+          "siteId": {
+            "description": "The site a new subscription or a single meal starts with: the one of the student's class; empty in a school without sites.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          },
+          "subscriptions": {
+            "description": "The subscriptions that have not ended, by first day: the one that runs or comes next, then those planned after it. Empty without one.",
+            "items": {
+              "$ref": "#/components/schemas/schulkern.meals.v1.MealSubscription"
+            },
+            "type": "array"
+          },
+          "toldNames": {
+            "description": "For staff: who is told of a change of the booking, by name.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "totalRappen": {
+            "description": "The sum of the lines in Rappen.",
+            "format": "int64",
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.SubscribeMealsRequest": {
+        "description": "Subscribes a child.",
+        "properties": {
+          "idempotencyKey": {
+            "description": "A UUID made by the client: repeating the request with it changes nothing.",
+            "type": "string"
+          },
+          "message": {
+            "description": "An optional message of staff to the guardians, at most 500 characters; ignored from a guardian.",
+            "type": "string"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.MealPlan",
+            "description": "The subscription."
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.SubscribeMealsResponse": {
+        "description": "The lunch of the child after the subscription.",
+        "properties": {
+          "student": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.StudentMeals",
+            "description": "The child."
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.WaiveMealRequest": {
+        "description": "Waives a cancelled meal.",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/schulkern.common.v1.LocalDate",
+            "description": "The day of the meal."
+          },
+          "idempotencyKey": {
+            "description": "A UUID made by the client: repeating the request with it changes nothing.",
+            "type": "string"
+          },
+          "message": {
+            "description": "An optional message to the guardians, at most 500 characters.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why; required, at most 500 characters. It goes to the audit trail only.",
+            "type": "string"
+          },
+          "studentId": {
+            "description": "The student.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "schulkern.meals.v1.WaiveMealResponse": {
+        "description": "The lunch of the child after the waiver.",
+        "properties": {
+          "student": {
+            "$ref": "#/components/schemas/schulkern.meals.v1.StudentMeals",
+            "description": "The child."
+          }
+        },
+        "type": "object"
+      },
       "schulkern.schedules.v1.ApproveScheduleChangeRequest": {
         "description": "Approves a request.",
         "properties": {
@@ -21418,6 +23389,271 @@
           "FINANCE_ADMIN",
           "SCHOOL_ADMIN",
           "DPO_AUDITOR"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.account.v1.DeviceService/ListDevices": {
+      "post": {
+        "description": "The paired devices, the views on offer and the days without use after which a pairing ends. No error beyond PERMISSION_DENIED.\n\nRights: roles SCHOOL_ADMIN (row \"Shared devices: pair, list, revoke (step-up to pair)\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "DeviceService_ListDevices",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.account.v1.ListDevicesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.account.v1.ListDevicesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The paired devices, the views on offer and the days without use after which a pairing ends.",
+        "tags": [
+          "DeviceService"
+        ],
+        "x-schulkern-action": "devices",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Shared devices: pair, list, revoke (step-up to pair)",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.account.v1.DeviceService/PairDevice": {
+      "post": {
+        "description": "Pairs the tablet that shows the code. A sensitive action: FAILED_PRECONDITION \"STEP_UP_REQUIRED\" with a second factor older than 10 minutes, and the code stays valid. INVALID_ARGUMENT: code (unknown, used or older than 10 minutes, which of them is not told), name (empty or over 60 characters), scope. RESOURCE_EXHAUSTED: too_many_codes (10 wrong codes in 10 minutes).\n\nRights: roles SCHOOL_ADMIN (row \"Shared devices: pair, list, revoke (step-up to pair)\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key.",
+        "operationId": "DeviceService_PairDevice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "code": "\u003ccode\u003e",
+                "name": "\u003cname\u003e",
+                "scope": "\u003cscope\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.account.v1.PairDeviceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.account.v1.PairDeviceResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Pairs the tablet that shows the code.",
+        "tags": [
+          "DeviceService"
+        ],
+        "x-schulkern-action": "devices",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "FAILED_PRECONDITION",
+          "INVALID_ARGUMENT",
+          "RESOURCE_EXHAUSTED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Shared devices: pair, list, revoke (step-up to pair)",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "step_up_required"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.account.v1.DeviceService/RevokeDevice": {
+      "post": {
+        "description": "Ends a pairing; the tablet's sockets close at once (1008). NOT_FOUND: device.\n\nRights: roles SCHOOL_ADMIN (row \"Shared devices: pair, list, revoke (step-up to pair)\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "DeviceService_RevokeDevice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "id": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.account.v1.RevokeDeviceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.account.v1.RevokeDeviceResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Ends a pairing; the tablet's sockets close at once (1008).",
+        "tags": [
+          "DeviceService"
+        ],
+        "x-schulkern-action": "devices",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Shared devices: pair, list, revoke (step-up to pair)",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.account.v1.DeviceService/SetDeviceDays": {
+      "post": {
+        "description": "Sets after how many days without use a pairing ends. INVALID_ARGUMENT: days (1 to 365), person_minutes (5 to 240).\n\nRights: roles SCHOOL_ADMIN (row \"Shared devices: pair, list, revoke (step-up to pair)\" of PROFILES §3); browser only: a key never calls it.",
+        "operationId": "DeviceService_SetDeviceDays",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "days": "\u003cnumber\u003e",
+                "personMinutes": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.account.v1.SetDeviceDaysRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.account.v1.SetDeviceDaysResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Sets after how many days without use a pairing ends.",
+        "tags": [
+          "DeviceService"
+        ],
+        "x-schulkern-action": "devices",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-profiles-row": "Shared devices: pair, list, revoke (step-up to pair)",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
         ],
         "x-schulkern-step-up": false,
         "x-schulkern-step-up-when": "",
@@ -41759,6 +43995,2139 @@
         "x-schulkern-warnings": []
       }
     },
+    "/api/v1/schulkern.meals.v1.MealBillingService/ExportMealLines": {
+      "post": {
+        "description": "Takes the new lines of a month into one CSV and marks them exported: each line leaves exactly once. Without a new line the file holds only its header. INVALID_ARGUMENT: month, override_reason. FAILED_PRECONDITION: missing_external_id (new lines about people without an external ID and no reason), invoiced (finance turns the lines into invoices).\n\nRights: roles SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Roster import/sync, exports, pupil lists\" of PROFILES §3). Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MealBillingService_ExportMealLines",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "month": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.ExportMealLinesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.ExportMealLinesResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Takes the new lines of a month into one CSV and marks them exported: each line leaves exactly once.",
+        "tags": [
+          "MealBillingService"
+        ],
+        "x-schulkern-action": "billing.export",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Roster import/sync, exports, pupil lists",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.MealBillingService/GetMealExport": {
+      "post": {
+        "description": "The months with lines, the number of new lines of one of them, and the history of these exports. INVALID_ARGUMENT: month. FAILED_PRECONDITION: invoiced (finance turns the lines into invoices).\n\nRights: roles SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Roster import/sync, exports, pupil lists\" of PROFILES §3); a read-only key may call it. Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MealBillingService_GetMealExport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "month": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.GetMealExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.GetMealExportResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The months with lines, the number of new lines of one of them, and the history of these exports.",
+        "tags": [
+          "MealBillingService"
+        ],
+        "x-schulkern-action": "billing.export",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Roster import/sync, exports, pupil lists",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.MealImportService/ApplyMealImport": {
+      "post": {
+        "description": "Commits a dry run in one transaction: the same file is checked again and the rows without a problem become subscriptions that start today, count in the kitchen at once and wait for their weekdays to be confirmed. Nobody is notified. A committed run answers with its report and changes nothing. NOT_FOUND: run. FAILED_PRECONDITION: not_committable, files_changed, and STEP_UP_REQUIRED without a second factor of the last ten minutes.\n\nRights: roles SCHOOL_ADMIN (row \"Meals: settings (prices, cutoff, periods, meal weekdays), one-time import\" of PROFILES §3); browser only: a key never calls it; asks for a second factor: not through a key. Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MealImportService_ApplyMealImport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "runId": "\u003cid from a List... answer\u003e",
+                "csv": "\u003cbase64\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.ApplyMealImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.ApplyMealImportResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Commits a dry run in one transaction: the same file is checked again and the rows without a problem become subscriptions that start today, count in the kitchen at once and wait for their weekdays to be confirmed.",
+        "tags": [
+          "MealImportService"
+        ],
+        "x-schulkern-action": "meals.settings",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Meals: settings (prices, cutoff, periods, meal weekdays), one-time import",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": true,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.MealImportService/DryRunMealImport": {
+      "post": {
+        "description": "Reads the file and compares it with the subscriptions; the run is stored with its report and nothing else changes. The caller's earlier dry runs are replaced. INVALID_ARGUMENT: file (empty), too_large (over 120 KiB).\n\nRights: roles SCHOOL_ADMIN (row \"Meals: settings (prices, cutoff, periods, meal weekdays), one-time import\" of PROFILES §3); browser only: a key never calls it. Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MealImportService_DryRunMealImport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "csv": "\u003cbase64\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.DryRunMealImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.DryRunMealImportResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Reads the file and compares it with the subscriptions; the run is stored with its report and nothing else changes.",
+        "tags": [
+          "MealImportService"
+        ],
+        "x-schulkern-action": "meals.settings",
+        "x-schulkern-browser-only": true,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Meals: settings (prices, cutoff, periods, meal weekdays), one-time import",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.MealService/AddMeal": {
+      "post": {
+        "description": "Adds a single meal on a day without one, billed as one meal, or signs the child in again for a cancelled day. INVALID_ARGUMENT \"student_id\", \"day\" or \"menu\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"day_past\", \"after_cutoff\" (a guardian after the cutoff of the day), \"no_lunch_day\" for a day without lessons, \"weekday_not_served\" and \"already_waived\". By staff the guardians are told.\n\nRights: roles GUARDIAN, SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Meal / bus / care bookings\" of PROFILES §3). Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MealService_AddMeal",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "day": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "menu": "\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.AddMealRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.AddMealResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Adds a single meal on a day without one, billed as one meal, or signs the child in again for a cancelled day.",
+        "tags": [
+          "MealService"
+        ],
+        "x-schulkern-action": "meals.book",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Meal / bus / care bookings",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "day",
+          "menu",
+          "student",
+          "day_past",
+          "after_cutoff",
+          "no_lunch_day",
+          "weekday_not_served",
+          "already_waived"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "SECRETARY",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.MealService/CancelMeal": {
+      "post": {
+        "description": "Takes a child out of the kitchen count of one day, before the cutoff or later the same day. A meal of a subscription stays billed; a single meal is billed only when it is taken back after the cutoff. INVALID_ARGUMENT \"student_id\" or \"day\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"day_past\" for a day that is over and \"no_meal\" for a day without a meal of the child. By staff the guardians are told.\n\nRights: roles GUARDIAN, SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Meal / bus / care bookings\" of PROFILES §3). Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MealService_CancelMeal",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "day": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.CancelMealRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.CancelMealResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Takes a child out of the kitchen count of one day, before the cutoff or later the same day.",
+        "tags": [
+          "MealService"
+        ],
+        "x-schulkern-action": "meals.book",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Meal / bus / care bookings",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "day",
+          "student",
+          "day_past",
+          "no_meal"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "SECRETARY",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.MealService/ChangeMeals": {
+      "post": {
+        "description": "Changes a subscription from the first day of the plan on: the weekdays, the menu, the billing period or, by staff, the site. The meals that fall away are credited and the new ones billed, pro rata. The errors of SubscribeMeals and NOT_FOUND \"subscription\"; FAILED_PRECONDITION \"subscription_over\" for a day after its end. In a billing period that runs (a meal is past its cutoff or a line has been exported) a guardian changes the menu and adds weekdays from any open day, and swaps weekdays from a Monday on, at least as many as before; as many other weekdays than an import chose from any day. Everything else there is the office's: \"mid_period:2026-12-01\" names the first day of the next period, \"mid_period\" that the subscription ends with this one. The change holds until a subscription begins that is planned after it, and keeps the end and the reduction the subscription has. By staff the guardians are told.\n\nRights: roles GUARDIAN, SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Meal / bus / care bookings\" of PROFILES §3). Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MealService_ChangeMeals",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "subscriptionId": "\u003cid from a List... answer\u003e",
+                "plan": {
+                  "weekdays": [
+                    "\u003cnumber\u003e"
+                  ],
+                  "menu": "\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e",
+                  "period": "\u003cone of: MEAL_PERIOD_YEAR, MEAL_PERIOD_UNTIL_CHRISTMAS, MEAL_PERIOD_UNTIL_EASTER, MEAL_PERIOD_MONTH, MEAL_PERIOD_QUARTER\u003e",
+                  "firstDay": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  },
+                  "siteId": "\u003cid from a List... answer\u003e",
+                  "discountHundredths": "\u003cnumber\u003e",
+                  "discountReason": "\u003cfree text from the person\u003e"
+                },
+                "message": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.ChangeMealsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.ChangeMealsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Changes a subscription from the first day of the plan on: the weekdays, the menu, the billing period or, by staff, the site.",
+        "tags": [
+          "MealService"
+        ],
+        "x-schulkern-action": "meals.book",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Meal / bus / care bookings",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "subscription",
+          "subscription_over",
+          "mid_period"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "SECRETARY",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.MealService/ConfirmWeekdays": {
+      "post": {
+        "description": "Confirms the weekdays of an imported subscription (a guardian for her own child, finance and the office). NOT_FOUND: subscription.\n\nRights: roles GUARDIAN, SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Meal / bus / care bookings\" of PROFILES §3). Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MealService_ConfirmWeekdays",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "subscriptionId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.ConfirmWeekdaysRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.ConfirmWeekdaysResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Confirms the weekdays of an imported subscription (a guardian for her own child, finance and the office).",
+        "tags": [
+          "MealService"
+        ],
+        "x-schulkern-action": "meals.book",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Meal / bus / care bookings",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "SECRETARY",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.MealService/EndMeals": {
+      "post": {
+        "description": "Ends the lunch subscription of a child on a day, inclusive; a subscription that would start later is gone with it, but never one that was exported already: \"coming_billed:2026-12-01\" names its first day. The billed meals that fall away are credited. INVALID_ARGUMENT \"student_id\", \"last_day\" or \"message\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"no_subscription\" when no subscription runs that long, and \"not_period_end\" for a guardian who chooses another day than the end of a billing period per month or quarter: an earlier end is the office's. With the ID of a planned subscription it takes that one back instead, and the one before it goes on; \"subscription_begun\" when it has begun, and for a guardian also once it was exported or the running billing period would lose meals (ChangeMeals). NOT_FOUND \"subscription\". With the ID of an ended subscription staff take back its end: PERMISSION_DENIED \"end\" for a guardian, FAILED_PRECONDITION \"not_ended\" for one that goes on or is over. By staff the guardians are told.\n\nRights: roles GUARDIAN, SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Meal / bus / care bookings\" of PROFILES §3). Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MealService_EndMeals",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "lastDay": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "message": "\u003cfree text from the person\u003e",
+                "withdrawSubscriptionId": "\u003cid from a List... answer\u003e",
+                "resumeSubscriptionId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.EndMealsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.EndMealsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Ends the lunch subscription of a child on a day, inclusive; a subscription that would start later is gone with it, but never one that was exported already: \"coming_billed:2026-12-01\" names its first day.",
+        "tags": [
+          "MealService"
+        ],
+        "x-schulkern-action": "meals.book",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION",
+          "NOT_FOUND"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Meal / bus / care bookings",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "last_day",
+          "message",
+          "student",
+          "no_subscription",
+          "not_period_end",
+          "subscription_begun",
+          "subscription",
+          "end",
+          "not_ended"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "SECRETARY",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.MealService/GetFamilyMeals": {
+      "post": {
+        "description": "The lunch of the caller's own children: the rules of the school and, per child, the subscription, the single days and what is billed. A child the caller is linked to for information only is left out. Guardians only; others get PERMISSION_DENIED.\n\nRights: roles GUARDIAN, SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Meal / bus / care bookings\" of PROFILES §3); a read-only key may call it. Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MealService_GetFamilyMeals",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.GetFamilyMealsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.GetFamilyMealsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The lunch of the caller's own children: the rules of the school and, per child, the subscription, the single days and what is billed.",
+        "tags": [
+          "MealService"
+        ],
+        "x-schulkern-action": "meals.book",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Meal / bus / care bookings",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "SECRETARY",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.MealService/GetKitchenDay": {
+      "post": {
+        "description": "The kitchen list of one day: the totals per menu and who eats, by name. Never a reason, an address or an amount. Kitchen staff and the school admin; others get PERMISSION_DENIED. INVALID_ARGUMENT \"day\" or \"site_id\".\n\nRights: roles KITCHEN_STAFF, SCHOOL_ADMIN (row \"Meal / bus / care bookings\" of PROFILES §3); a read-only key may call it. Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MealService_GetKitchenDay",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "day": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                },
+                "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.GetKitchenDayRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.GetKitchenDayResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The kitchen list of one day: the totals per menu and who eats, by name.",
+        "tags": [
+          "MealService"
+        ],
+        "x-schulkern-action": "meals.kitchen",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Meal / bus / care bookings",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "day",
+          "site_id"
+        ],
+        "x-schulkern-roles": [
+          "KITCHEN_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.MealService/GetMealSettings": {
+      "post": {
+        "description": "The lunch settings of the school. The school admin alone (row \"Meals: settings\"); others get PERMISSION_DENIED.\n\nRights: roles SCHOOL_ADMIN (row \"Meals: settings (prices, cutoff, periods, meal weekdays), one-time import\" of PROFILES §3); a read-only key may call it. Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MealService_GetMealSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.GetMealSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.GetMealSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The lunch settings of the school.",
+        "tags": [
+          "MealService"
+        ],
+        "x-schulkern-action": "meals.settings",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Meals: settings (prices, cutoff, periods, meal weekdays), one-time import",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.MealService/GetStudentMeals": {
+      "post": {
+        "description": "The lunch of one child, as GetFamilyMeals has it, for finance and the office, and for a guardian of the child. INVALID_ARGUMENT \"student_id\"; PERMISSION_DENIED \"student\" for anyone else.\n\nRights: roles GUARDIAN, SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Meal / bus / care bookings\" of PROFILES §3); a read-only key may call it. Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MealService_GetStudentMeals",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.GetStudentMealsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.GetStudentMealsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The lunch of one child, as GetFamilyMeals has it, for finance and the office, and for a guardian of the child.",
+        "tags": [
+          "MealService"
+        ],
+        "x-schulkern-action": "meals.book",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Meal / bus / care bookings",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student_id",
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "SECRETARY",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.MealService/ListMealStudents": {
+      "post": {
+        "description": "The students of the school, enrolled today or later, for finance and the office, who sign a child up. Others get PERMISSION_DENIED.\n\nRights: roles SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Meal / bus / care bookings\" of PROFILES §3); a read-only key may call it. Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MealService_ListMealStudents",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.ListMealStudentsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.ListMealStudentsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The students of the school, enrolled today or later, for finance and the office, who sign a child up.",
+        "tags": [
+          "MealService"
+        ],
+        "x-schulkern-action": "meals.overview",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Meal / bus / care bookings",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.MealService/ListMealSubscriptions": {
+      "post": {
+        "description": "The subscriptions of the school that have not ended, by last and first name, for finance and the office. Others get PERMISSION_DENIED.\n\nRights: roles SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Meal / bus / care bookings\" of PROFILES §3); a read-only key may call it. Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MealService_ListMealSubscriptions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.ListMealSubscriptionsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.ListMealSubscriptionsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The subscriptions of the school that have not ended, by last and first name, for finance and the office.",
+        "tags": [
+          "MealService"
+        ],
+        "x-schulkern-action": "meals.overview",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Meal / bus / care bookings",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.MealService/QuoteMeals": {
+      "post": {
+        "description": "What a subscription would cost, before it is saved: the meals per week and the lines of its first billing period. Stores nothing. The rights and errors of SubscribeMeals: PERMISSION_DENIED \"student\", INVALID_ARGUMENT and FAILED_PRECONDITION; without a meal day left it answers no line.\n\nRights: roles GUARDIAN, SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Meal / bus / care bookings\" of PROFILES §3); a read-only key may call it. Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MealService_QuoteMeals",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                "plan": {
+                  "weekdays": [
+                    1
+                  ],
+                  "menu": "MEAL_MENU_STANDARD",
+                  "period": "MEAL_PERIOD_YEAR",
+                  "firstDay": {
+                    "year": 2027,
+                    "month": 1,
+                    "day": 11
+                  },
+                  "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+                  "discountHundredths": 1,
+                  "discountReason": "\u003cfree text from the person\u003e"
+                },
+                "subscriptionId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.QuoteMealsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.QuoteMealsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "What a subscription would cost, before it is saved: the meals per week and the lines of its first billing period.",
+        "tags": [
+          "MealService"
+        ],
+        "x-schulkern-action": "meals.book",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Meal / bus / care bookings",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "student"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "SECRETARY",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.MealService/SaveMealSettings": {
+      "post": {
+        "description": "Saves the lunch settings, one audit row. Subscriptions stay as they are; the lines follow when a site serves other weekdays. INVALID_ARGUMENT \"price\", \"staff_price\", \"cutoff\", \"periods\", \"cost_centre\" or \"sites\"; ABORTED \"stale\" when someone else saved since the form was opened. The school admin alone; others get PERMISSION_DENIED.\n\nRights: roles SCHOOL_ADMIN (row \"Meals: settings (prices, cutoff, periods, meal weekdays), one-time import\" of PROFILES §3). Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MealService_SaveMealSettings",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "settings": {
+                  "priceRappen": "\u003cnumber\u003e",
+                  "staffPriceRappen": "\u003cnumber\u003e",
+                  "cutoff": "\u003ccutoff\u003e",
+                  "periods": [
+                    "\u003cone of: MEAL_PERIOD_YEAR, MEAL_PERIOD_UNTIL_CHRISTMAS, MEAL_PERIOD_UNTIL_EASTER, MEAL_PERIOD_MONTH, MEAL_PERIOD_QUARTER\u003e"
+                  ],
+                  "costCentre": "\u003ccost centre\u003e",
+                  "sites": [
+                    {
+                      "siteId": "\u003cid from a List... answer\u003e",
+                      "name": "\u003cname\u003e",
+                      "weekdays": [
+                        "\u003cnumber\u003e"
+                      ]
+                    }
+                  ],
+                  "version": "\u003cnumber\u003e",
+                  "validFrom": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  }
+                },
+                "validFrom": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.SaveMealSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.SaveMealSettingsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the lunch settings, one audit row.",
+        "tags": [
+          "MealService"
+        ],
+        "x-schulkern-action": "meals.settings",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ABORTED",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Meals: settings (prices, cutoff, periods, meal weekdays), one-time import",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "price",
+          "staff_price",
+          "cutoff",
+          "periods",
+          "cost_centre",
+          "sites",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.MealService/SubscribeMeals": {
+      "post": {
+        "description": "Subscribes a child to lunch and bills the first period in advance. INVALID_ARGUMENT \"student_id\", \"weekdays\", \"menu\", \"period\", \"first_day\" or \"message\"; PERMISSION_DENIED \"student\"; FAILED_PRECONDITION \"period_not_offered\" for a period the school does not offer, \"period_over\" for one that ends before the first day, \"outside_year\" for a first day in no school year, \"first_day_past\" for a guardian's first day whose cutoff has passed, \"already_subscribed\" while another subscription covers one of the days, INVALID_ARGUMENT \"discount\" for a reduction outside 0 to 100 percent and \"discount_reason_required\" for one without a reason, PERMISSION_DENIED \"discount\" for a reduction by anyone but finance and the school admin, FAILED_PRECONDITION \"weekday_not_served\" for a weekday on which the site serves no lunch, INVALID_ARGUMENT \"site_id\" for an unknown site, and \"no_meals\" when no meal day is left in the period. By staff the guardians are told.\n\nRights: roles GUARDIAN, SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Meal / bus / care bookings\" of PROFILES §3). Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MealService_SubscribeMeals",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "plan": {
+                  "weekdays": [
+                    "\u003cnumber\u003e"
+                  ],
+                  "menu": "\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e",
+                  "period": "\u003cone of: MEAL_PERIOD_YEAR, MEAL_PERIOD_UNTIL_CHRISTMAS, MEAL_PERIOD_UNTIL_EASTER, MEAL_PERIOD_MONTH, MEAL_PERIOD_QUARTER\u003e",
+                  "firstDay": {
+                    "year": "\u003cnumber\u003e",
+                    "month": "\u003cnumber\u003e",
+                    "day": "\u003cnumber\u003e"
+                  },
+                  "siteId": "\u003cid from a List... answer\u003e",
+                  "discountHundredths": "\u003cnumber\u003e",
+                  "discountReason": "\u003cfree text from the person\u003e"
+                },
+                "message": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.SubscribeMealsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.SubscribeMealsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Subscribes a child to lunch and bills the first period in advance.",
+        "tags": [
+          "MealService"
+        ],
+        "x-schulkern-action": "meals.book",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "PERMISSION_DENIED",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Meal / bus / care bookings",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "weekdays",
+          "menu",
+          "period",
+          "first_day",
+          "message",
+          "student",
+          "period_not_offered",
+          "period_over",
+          "outside_year",
+          "first_day_past",
+          "already_subscribed",
+          "discount",
+          "discount_reason_required",
+          "weekday_not_served",
+          "site_id",
+          "no_meals"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "SECRETARY",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.MealService/WaiveMeal": {
+      "post": {
+        "description": "Waives a cancelled meal (*Kulanz*): a credit line, an audit entry with the reason, and a notice to the guardians with billing, never with the reason. Finance and the school admin; others get PERMISSION_DENIED. INVALID_ARGUMENT \"student_id\", \"day\", \"message\" or \"reason_required\"; FAILED_PRECONDITION \"not_cancelled\", \"already_waived\" or \"not_billed\".\n\nRights: roles FINANCE_ADMIN, SCHOOL_ADMIN (row \"Meals: percentage reduction, Kulanz\" of PROFILES §3). Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MealService_WaiveMeal",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "studentId": "\u003cid from a List... answer\u003e",
+                "day": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "reason": "\u003cfree text from the person\u003e",
+                "message": "\u003cfree text from the person\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.WaiveMealRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.WaiveMealResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Waives a cancelled meal (*Kulanz*): a credit line, an audit entry with the reason, and a notice to the guardians with billing, never with the reason.",
+        "tags": [
+          "MealService"
+        ],
+        "x-schulkern-action": "meals.waive",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Meals: percentage reduction, Kulanz",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "student_id",
+          "day",
+          "message",
+          "reason_required",
+          "not_cancelled",
+          "already_waived",
+          "not_billed"
+        ],
+        "x-schulkern-roles": [
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.MenuService/GetMenuWeek": {
+      "post": {
+        "description": "The menu of a week: per day on which a site serves lunch the dish of each menu line with its allergens. A week that is not published answers without its dishes, except to the kitchen and the school admin. INVALID_ARGUMENT \"day\".\n\nRights: roles GUARDIAN, STUDENT_OS, TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN, DPO_AUDITOR (row \"Meals: weekly menu\" of PROFILES §3); a read-only key may call it. Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MenuService_GetMenuWeek",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "day": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.GetMenuWeekRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.GetMenuWeekResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The menu of a week: per day on which a site serves lunch the dish of each menu line with its allergens.",
+        "tags": [
+          "MenuService"
+        ],
+        "x-schulkern-action": "meals.menu.read",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Meals: weekly menu",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "day"
+        ],
+        "x-schulkern-roles": [
+          "GUARDIAN",
+          "STUDENT_OS",
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN",
+          "DPO_AUDITOR"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.MenuService/SaveMenuWeek": {
+      "post": {
+        "description": "Saves the dishes of a week as a draft, or publishes them; a published week stays published and every change shows at once. Nobody gets a notice. INVALID_ARGUMENT \"day\", \"dish\" (a dish over 200 characters, on another week's day, twice, or without a menu line) or \"allergen\"; ABORTED \"stale\" when someone else saved since the form was opened. The kitchen and the school admin; others get PERMISSION_DENIED.\n\nRights: roles KITCHEN_STAFF, SCHOOL_ADMIN (row \"Meals: weekly menu\" of PROFILES §3). Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "MenuService_SaveMenuWeek",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "monday": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "dishes": [
+                  {
+                    "day": {
+                      "year": "\u003cnumber\u003e",
+                      "month": "\u003cnumber\u003e",
+                      "day": "\u003cnumber\u003e"
+                    },
+                    "menu": "\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e",
+                    "dish": "\u003cdish\u003e",
+                    "declared": "\u003ctrue or false: ask the person\u003e",
+                    "allergens": [
+                      "\u003cone of: ALLERGEN_GROUP_1, ALLERGEN_GROUP_2, ALLERGEN_GROUP_3, ALLERGEN_GROUP_4, ALLERGEN_GROUP_5, ALLERGEN_GROUP_6, ALLERGEN_GROUP_7, ALLERGEN_GROUP_8, ALLERGEN_GROUP_9, ALLERGEN_GROUP_10, ALLERGEN_GROUP_11, ALLERGEN_GROUP_12, ALLERGEN_GROUP_13, ALLERGEN_GROUP_14\u003e"
+                    ]
+                  }
+                ],
+                "publish": "\u003ctrue or false: ask the person\u003e",
+                "version": "\u003cnumber\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.SaveMenuWeekRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.SaveMenuWeekResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Saves the dishes of a week as a draft, or publishes them; a published week stays published and every change shows at once.",
+        "tags": [
+          "MenuService"
+        ],
+        "x-schulkern-action": "meals.menu.write",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "ABORTED",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Meals: weekly menu",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "day",
+          "dish",
+          "allergen",
+          "stale"
+        ],
+        "x-schulkern-roles": [
+          "KITCHEN_STAFF",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.StaffMealService/BookStaffMeals": {
+      "post": {
+        "description": "Books a meal for the caller, for a guest, or both, on one day. The caller's meal is billed to her at the staff price, the guest's to the school's cost centre at the meal price. INVALID_ARGUMENT \"day\", \"site_id\", \"menu\", \"guest\" (over 80 characters) or \"nobody\" when neither is asked for; FAILED_PRECONDITION \"day_past\", \"after_cutoff\", \"no_lunch_day\", \"weekday_not_served\" and \"already_booked\" for a second own meal on the day. PERMISSION_DENIED for anyone who may not book.\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Own staff meal and the meal of a guest: sign up, cancel\" of PROFILES §3). Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "StaffMealService_BookStaffMeals",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "day": {
+                  "year": "\u003cnumber\u003e",
+                  "month": "\u003cnumber\u003e",
+                  "day": "\u003cnumber\u003e"
+                },
+                "siteId": "\u003cid from a List... answer\u003e",
+                "ownMenu": "\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e",
+                "guestMenu": "\u003cone of: MEAL_MENU_STANDARD, MEAL_MENU_VEGETARIAN, MEAL_MENU_VEGAN\u003e",
+                "guest": "\u003cguest\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.BookStaffMealsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.BookStaffMealsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Books a meal for the caller, for a guest, or both, on one day.",
+        "tags": [
+          "StaffMealService"
+        ],
+        "x-schulkern-action": "meals.staff",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "FAILED_PRECONDITION",
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Own staff meal and the meal of a guest: sign up, cancel",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "day",
+          "site_id",
+          "menu",
+          "guest",
+          "nobody",
+          "day_past",
+          "after_cutoff",
+          "no_lunch_day",
+          "weekday_not_served",
+          "already_booked"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.StaffMealService/CancelStaffMeal": {
+      "post": {
+        "description": "Cancels one of the caller's bookings: before the cutoff its line goes, after it the line stays. INVALID_ARGUMENT \"staff_meal_id\"; NOT_FOUND \"staff_meal\" for a booking that is not hers or is cancelled; FAILED_PRECONDITION \"day_past\".\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Own staff meal and the meal of a guest: sign up, cancel\" of PROFILES §3). Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "StaffMealService_CancelStaffMeal",
+        "parameters": [
+          {
+            "description": "A new UUID per intended change; it may stand in the body as idempotencyKey instead. A key that was already used returns the answer of the first call and changes nothing, even when the body differs; with another method it answers 400 idempotency_key. Make it once per intended change and print it (KEY=$(uuidgen); echo $KEY); On a retry set KEY to the value the first call printed; never run uuidgen again for the same change.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "staffMealId": "\u003cid from a List... answer\u003e"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.CancelStaffMealRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.CancelStaffMealResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "Cancels one of the caller's bookings: before the cutoff its line goes, after it the line stays.",
+        "tags": [
+          "StaffMealService"
+        ],
+        "x-schulkern-action": "meals.staff",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "INVALID_ARGUMENT",
+          "NOT_FOUND",
+          "FAILED_PRECONDITION"
+        ],
+        "x-schulkern-command": true,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Own staff meal and the meal of a guest: sign up, cancel",
+        "x-schulkern-read-only": false,
+        "x-schulkern-reasons": [
+          "staff_meal_id",
+          "staff_meal",
+          "day_past"
+        ],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.StaffMealService/GetMyStaffMeals": {
+      "post": {
+        "description": "The caller's own coming bookings, hers and her guests', with what the form needs. Every staff role but the DPO; a guardian or a student gets PERMISSION_DENIED.\n\nRights: roles TEACHER, SECRETARY, KITCHEN_STAFF, CARE_STAFF, BUS_DRIVER, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Own staff meal and the meal of a guest: sign up, cancel\" of PROFILES §3); a read-only key may call it. Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "StaffMealService_GetMyStaffMeals",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {},
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.GetMyStaffMealsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.GetMyStaffMealsResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The caller's own coming bookings, hers and her guests', with what the form needs.",
+        "tags": [
+          "StaffMealService"
+        ],
+        "x-schulkern-action": "meals.staff",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Own staff meal and the meal of a guest: sign up, cancel",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [],
+        "x-schulkern-roles": [
+          "TEACHER",
+          "SECRETARY",
+          "KITCHEN_STAFF",
+          "CARE_STAFF",
+          "BUS_DRIVER",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
+    "/api/v1/schulkern.meals.v1.StaffMealService/GetStaffMealOverview": {
+      "post": {
+        "description": "The staff and guest meals of a month that are billed, by date, limited to a site or not. Secretary, finance and school admin; others get PERMISSION_DENIED. INVALID_ARGUMENT \"month\" or \"site_id\".\n\nRights: roles SECRETARY, FINANCE_ADMIN, SCHOOL_ADMIN (row \"Meals: staff and guest overview\" of PROFILES §3); a read-only key may call it. Only while the feature meals is on; otherwise UNIMPLEMENTED.",
+        "operationId": "StaffMealService_GetStaffMealOverview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "month": {
+                  "year": 2027,
+                  "month": 1,
+                  "day": 11
+                },
+                "siteId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/schulkern.meals.v1.GetStaffMealOverviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/schulkern.meals.v1.GetStaffMealOverviewResponse"
+                }
+              }
+            },
+            "description": "The response."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "An error; the HTTP status follows the gRPC code."
+          }
+        },
+        "security": [
+          {
+            "bearerKey": []
+          }
+        ],
+        "summary": "The staff and guest meals of a month that are billed, by date, limited to a site or not.",
+        "tags": [
+          "StaffMealService"
+        ],
+        "x-schulkern-action": "meals.staff.overview",
+        "x-schulkern-browser-only": false,
+        "x-schulkern-codes": [
+          "PERMISSION_DENIED",
+          "INVALID_ARGUMENT"
+        ],
+        "x-schulkern-command": false,
+        "x-schulkern-feature": "meals",
+        "x-schulkern-profiles-row": "Meals: staff and guest overview",
+        "x-schulkern-read-only": true,
+        "x-schulkern-reasons": [
+          "month",
+          "site_id"
+        ],
+        "x-schulkern-roles": [
+          "SECRETARY",
+          "FINANCE_ADMIN",
+          "SCHOOL_ADMIN"
+        ],
+        "x-schulkern-step-up": false,
+        "x-schulkern-step-up-when": "",
+        "x-schulkern-warnings": []
+      }
+    },
     "/api/v1/schulkern.schedules.v1.ScheduleService/ApproveScheduleChange": {
       "post": {
         "description": "Approves a request: the timetable is split at the first day of the change, without a gap or an overlap, and the change holds to the end of the enrollment. The guardians with custody, the class teacher and the coach are told. INVALID_ARGUMENT \"request_id\" or \"idempotency_key\"; NOT_FOUND \"request\"; FAILED_PRECONDITION \"decided\" (someone decided or withdrew it), \"not_enrolled\" (the day lies outside the enrollment now) or \"reason_required\" (a rule warns and there is no override_reason); ABORTED \"schedule_changed\" when the student's timetable is no longer the one of the preview.\n\nRights: roles SCHOOL_ADMIN (row \"Request a schedule change\" of PROFILES §3). Only while the feature schedules is on; otherwise UNIMPLEMENTED.",
@@ -42559,6 +46928,10 @@
       "name": "DaySheetService"
     },
     {
+      "description": "The RPCs of schulkern.account.v1.DeviceService.",
+      "name": "DeviceService"
+    },
+    {
       "description": "The RPCs of schulkern.epochs.v1.EnrolmentAdminService.",
       "name": "EnrolmentAdminService"
     },
@@ -42585,6 +46958,22 @@
     {
       "description": "The RPCs of schulkern.core.v1.MasterDataService.",
       "name": "MasterDataService"
+    },
+    {
+      "description": "The RPCs of schulkern.meals.v1.MealBillingService.",
+      "name": "MealBillingService"
+    },
+    {
+      "description": "The RPCs of schulkern.meals.v1.MealImportService.",
+      "name": "MealImportService"
+    },
+    {
+      "description": "The RPCs of schulkern.meals.v1.MealService.",
+      "name": "MealService"
+    },
+    {
+      "description": "The RPCs of schulkern.meals.v1.MenuService.",
+      "name": "MenuService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.ModuleService.",
@@ -42629,6 +47018,10 @@
     {
       "description": "The RPCs of schulkern.core.v1.SettingsService.",
       "name": "SettingsService"
+    },
+    {
+      "description": "The RPCs of schulkern.meals.v1.StaffMealService.",
+      "name": "StaffMealService"
     },
     {
       "description": "The RPCs of schulkern.epochs.v1.SurveyService.",

@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/i18n"
 )
@@ -72,6 +74,10 @@ func (o owner) HalfDayEffects(_ context.Context, _ halfdays.Querier, _ time.Time
 	return []halfdays.Effect{{Kind: halfdays.EffectModules, Title: "Module", Text: c.Weeks[0].After.String()}}, o.err
 }
 
+func (o owner) HalfDaysChanged(context.Context, pgx.Tx, time.Time, string, halfdays.Change) error {
+	return o.err
+}
+
 func (o owner) NextEpochStart(context.Context, halfdays.Querier, time.Time) (time.Time, bool, error) {
 	return day, true, o.err
 }
@@ -85,6 +91,9 @@ func TestHooks_defaults(t *testing.T) {
 		}
 		if got, err := h.HalfDayEffects(ctx, nil, day, halfdays.Change{}); err != nil || got != nil {
 			t.Errorf("%s: effects %v, %v", name, got, err)
+		}
+		if err := h.HalfDaysChanged(ctx, nil, day, "", halfdays.Change{}); err != nil {
+			t.Errorf("%s: a change %v", name, err)
 		}
 		if _, ok, err := h.NextEpochStart(ctx, nil, day); err != nil || ok || h.HasTerms() {
 			t.Errorf("%s: an epoch: %v, %v", name, ok, err)
@@ -110,6 +119,14 @@ func TestHooks_registered(t *testing.T) {
 	}
 	if got, ok, err := h.NextEpochStart(ctx, nil, day); err != nil || !ok || !got.Equal(day) || !h.HasTerms() {
 		t.Errorf("the epoch: %v %v %v", got, ok, err)
+	}
+	h.AddFollower(owner{})
+	if err := h.HalfDaysChanged(ctx, nil, day, "", halfdays.Change{}); err != nil {
+		t.Errorf("a change: %v", err)
+	}
+	h.AddFollower(owner{err: errors.New("broken")})
+	if err := h.HalfDaysChanged(ctx, nil, day, "", halfdays.Change{}); err == nil {
+		t.Error("the error of a follower is swallowed")
 	}
 	h.AddEffects(owner{err: errors.New("broken")})
 	if _, err := h.HalfDayEffects(ctx, nil, day, halfdays.Change{Weeks: make([]halfdays.Week, 1)}); err == nil {

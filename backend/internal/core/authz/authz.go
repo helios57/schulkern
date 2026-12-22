@@ -5,6 +5,7 @@
 package authz
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -108,6 +109,34 @@ func ParseRoles(names []string) Role {
 type Subject struct {
 	UserID string
 	Roles  Role
+	// Device is the view of a paired device ("kitchen"), which has no person and no role; "" for a person.
+	Device string
+}
+
+// deviceRPCs are the RPCs of a paired device, by its view (slice 3A.5; REQ-CUST-GOV-020; PROFILES §3, "Paired devices"): the calls that
+// fill the view, its live stream and its own appearance. A new RPC is denied until it is named here.
+var deviceRPCs = map[string]map[string]bool{
+	"kitchen": {
+		"/schulkern.core.v1.SessionService/WhoAmI":           true,
+		"/schulkern.events.v1.EventService/Subscribe":        true,
+		"/schulkern.account.v1.AccountService/SetAppearance": true,
+		"/schulkern.meals.v1.MealService/GetKitchenDay":      true,
+	},
+}
+
+// deviceFeatures are the views a device can be paired for, each with the feature that shows it.
+var deviceFeatures = map[string]string{"kitchen": "meals"}
+
+// DeviceViews are the views of the enabled features, in alphabetical order.
+func DeviceViews(enabled []string) []string {
+	out := []string{}
+	for view, feature := range deviceFeatures {
+		if slices.Contains(enabled, feature) {
+			out = append(out, view)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // Relations are a person's relationship facts to students today (AUTH-AND-SECURITY §3), read by
@@ -172,7 +201,7 @@ type StudentSight struct {
 // a student is listed only while this holds (PROFILES §3, *Changes and who is informed*): a guardian
 // whose link was removed no longer finds the earlier notices about the child (UJ-11.E14).
 func SeesStudent(s Subject, f StudentSight) bool {
-	if s.UserID == "" || !s.Roles.Valid() {
+	if s.UserID == "" || !s.Roles.Valid() || s.Device != "" {
 		return false
 	}
 	if f.Own || f.Guardian {
@@ -411,6 +440,50 @@ const ActionConferenceCancel Action = "comm.conferences.cancel"
 // PROFILES §3 row "Class phone list", ◐ guardians for the classes of their own children (the service keeps out an information-only one).
 const ActionPhoneList Action = "comm.phones"
 
+// ActionMealsBook is keeping the lunch of the pupils (feature meals, MealService, slice 3A.1): the PROFILES §3 row "Meal / bus / care
+// bookings", ◐ own children for a guardian (the service checks the child), ✓ finance, secretary and school admin. Students, teachers and
+// the kitchen are denied.
+const ActionMealsBook Action = "meals.book"
+
+// ActionMealsOverview is the list of all subscriptions (MealService.ListMealSubscriptions, slice 3A.1): the same row, ✓ finance, secretary
+// and school admin; a guardian sees her own children only.
+const ActionMealsOverview Action = "meals.overview"
+
+// ActionMealsWaive is waiving a cancelled meal and reducing a subscription (slice 3A.1): the PROFILES §3 row "Meals: percentage
+// reduction, *Kulanz*", ✓ finance and school admin; the secretary and everyone else are denied.
+const ActionMealsWaive Action = "meals.waive"
+
+// ActionMealsSettings is the lunch settings and the one-time import of the subscriptions (slice 3A.2): the PROFILES §3 row "Meals: settings
+// (prices, cutoff, periods, meal weekdays), one-time import", the school admin alone.
+const ActionMealsSettings Action = "meals.settings"
+
+// ActionMenuRead is reading a published weekly menu (MenuService.GetMenuWeek, slice 3A.4): the PROFILES §3 row "Meals: weekly menu", R every
+// signed-in role; the service keeps a draft to those who write it.
+const ActionMenuRead Action = "meals.menu.read"
+
+// ActionMenuWrite is writing and publishing the weekly menu (MenuService.SaveMenuWeek): the same row, ✓ the kitchen and the school admin.
+const ActionMenuWrite Action = "meals.menu.write"
+
+// ActionStaffMeals is booking a meal for oneself and a guest (StaffMealService, slice 3A.4): the row "Own staff
+// meal and the meal of a guest", ◐ own for every staff role but the DPO; always the caller's own bookings.
+const ActionStaffMeals Action = "meals.staff"
+
+// ActionStaffMealsOverview is the overview of the staff and guest meals (StaffMealService.GetStaffMealOverview): the row "Meals: staff and
+// guest overview", ✓ secretary, finance and school admin.
+const ActionStaffMealsOverview Action = "meals.staff.overview"
+
+// ActionBillingExport is the CSV of the billable lines for the school's own accounting (MealBillingService, slice 3A.6): the PROFILES §3
+// row "Roster import/sync, exports, pupil lists", ◐ finance (the billing export), ✓ secretary and school admin.
+const ActionBillingExport Action = "billing.export"
+
+// ActionDevices is pairing, listing and revoking the shared tablets (DeviceService, slice 3A.5): the PROFILES §3 row "Shared devices: pair,
+// list, revoke (step-up to pair)", ✓ school admin.
+const ActionDevices Action = "devices"
+
+// ActionKitchen is reading the kitchen list (MealService.GetKitchenDay, slice 3A.1): the row "Meal / bus / care bookings", R count for
+// the kitchen, ✓ school admin. It holds names, menus and consented tags only.
+const ActionKitchen Action = "meals.kitchen"
+
 // NotThereFacts are the relationship facts that decide whether a teacher marks one student: she teaches an offering the student
 // is confirmed in during the epoch of the date, or she is the student's coach (also as her deputy) on the date.
 type NotThereFacts struct {
@@ -431,15 +504,15 @@ const Office = RoleSecretary | RoleSchoolAdmin
 // Allow decides. Everything that no rule below allows is denied: an unknown
 // action, nobody, a subject without a valid role.
 func Allow(s Subject, action Action) bool {
-	if s.UserID == "" || !s.Roles.Valid() {
+	if s.UserID == "" || !s.Roles.Valid() || s.Device != "" {
 		return false
 	}
 	switch action {
-	case ActionOwnSession, ActionOwnFeedback, ActionSettingsRead:
+	case ActionOwnSession, ActionOwnFeedback, ActionSettingsRead, ActionMenuRead:
 		return true // every signed-in person, whatever the role; the data is the caller's own
 	case ActionPeople, ActionRosterSync, ActionOthersCalendars:
 		return s.Roles&Office != 0
-	case ActionStaffAndLinks, ActionSettings, ActionCatalogImport, ActionSurveys:
+	case ActionStaffAndLinks, ActionSettings, ActionCatalogImport, ActionSurveys, ActionMealsSettings, ActionDevices:
 		return s.Roles.Has(RoleSchoolAdmin)
 	case ActionChoresRead:
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|RoleCareStaff|Office) != 0
@@ -485,6 +558,16 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleTeacher|Office) != 0
 	case ActionEventRegister, ActionConferenceBook, ActionPhoneList, ActionScheduleRequest:
 		return s.Roles.Has(RoleGuardian)
+	case ActionMealsBook:
+		return s.Roles&(RoleGuardian|RoleFinanceAdmin|Office) != 0
+	case ActionStaffMeals:
+		return s.Roles&(staffRoles&^RoleDPOAuditor) != 0
+	case ActionMealsOverview, ActionStaffMealsOverview, ActionBillingExport:
+		return s.Roles&(RoleFinanceAdmin|Office) != 0
+	case ActionMealsWaive:
+		return s.Roles&(RoleFinanceAdmin|RoleSchoolAdmin) != 0
+	case ActionKitchen, ActionMenuWrite:
+		return s.Roles&(RoleKitchenStaff|RoleSchoolAdmin) != 0
 	}
 	return false
 }

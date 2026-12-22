@@ -1,0 +1,289 @@
+/* The school lunch (feature meals, slice 3A.1; boards MealSubscription and Kitchen with their phone wrappers): what the boards
+   express with inline styles. Semantic tokens only, no colour literals. Phone first: one column, the single days first, the list and
+   the child one at a time; from 900 px the list stands beside the child. */
+
+.sk-ml-card {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sk-ml-card > .sk-help,
+.sk-ml-note {
+  margin: 0;
+}
+
+.sk-ml-side {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Inside the column the cards keep their own height. */
+.sk-ml-side > .sk-ml-card {
+  flex: none;
+}
+
+.sk-ml-list,
+.sk-ml-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sk-ml-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-height: 56px;
+  padding: 6px 0;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-ml-main {
+  display: flex;
+  flex: 1 1 130px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sk-ml-lines > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--sk-border);
+}
+
+.sk-ml-lines > li > :last-child {
+  flex: none;
+}
+
+.sk-ml-lines > .sk-ml-total {
+  border-top: 2px solid var(--sk-border-strong);
+}
+
+/* A form inside a list row: the waiver of a meal. */
+.sk-ml-box {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+}
+
+.sk-ml-set {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sk-ml-set > legend {
+  padding: 0;
+}
+
+.sk-ml-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0 12px;
+}
+
+/* A note under a day, across the row. */
+.sk-ml-full {
+  flex: 1 1 100%;
+}
+
+.sk-ml-seg {
+  display: flex;
+}
+
+.sk-ml-children {
+  display: flex;
+  max-width: 360px;
+}
+
+/* The menu lines of a day side by side where they fit. */
+.sk-ml-lines3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.sk-ml-set--box {
+  border: 0;
+}
+
+/* The published week: a card per day. */
+.sk-ml-plan {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 14px;
+}
+
+.sk-ml-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+/* The export card, with its history on the lunch's own page. */
+.sk-ml-export {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* The counts of the import, and the columns of its file. */
+.sk-ml-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 12px;
+}
+
+.sk-ml-cols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The red badge is the largest word in its row. */
+.sk-ml-alarm {
+  font-size: var(--sk-fs-sm);
+}
+
+.sk-ml-sites {
+  display: flex;
+  flex: 1 1 280px;
+  max-width: 440px;
+}
+
+/* The date, the menu and the button of a single meal: side by side where they fit. */
+.sk-ml-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.sk-ml-extra > sk-field {
+  flex: 1 1 150px;
+}
+
+/* A link inside a line of text with a full touch target. */
+.sk-ml-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 650;
+}
+
+/* The five weekdays of a site in the settings, one line also at 320 px. */
+.sk-ml-week {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0 4px;
+  max-width: 420px;
+}
+
+.sk-ml-week > .sk-check {
+  gap: 6px;
+}
+
+.sk-ml-listcol {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sk-ml-row {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--sk-border);
+  background: transparent;
+  color: var(--sk-text);
+  font: inherit;
+  font-size: var(--sk-fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sk-ml-row:hover {
+  background: var(--sk-sunken);
+}
+
+.sk-ml-row[aria-current='true'] {
+  background: var(--sk-primary-soft);
+}
+
+.sk-ml-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.sk-ml-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.sk-ml-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+}
+
+.sk-ml-totals .sk-stat-value {
+  font-size: var(--sk-fs-3xl);
+}
+
+.sk-ml-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.sk-ml-head > :first-child {
+  flex: 1;
+  margin: 0;
+}
+
+@media (max-width: 899.98px) {
+  /* The kitchen edits one day at a time on the phone. */
+  .sk-ml-menuday:not(.sk-ml-menuday--shown) {
+    display: none;
+  }
+
+  .sk-ml-split--picked > .sk-ml-listcol,
+  .sk-ml-split:not(.sk-ml-split--picked) > .sk-ml-detail {
+    display: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .sk-ml-split {
+    display: grid;
+    grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+}

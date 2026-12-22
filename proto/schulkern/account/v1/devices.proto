@@ -1,0 +1,104 @@
+syntax = "proto3";
+
+package schulkern.account.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/account/v1;accountv1";
+
+// The shared tablets of the school (slice 3A.5; REQ-CUST-GOV-020, ADR-18; UJ-11.S6, E26, E27; board Devices): each shows one view
+// without a personal sign-in. Authorization row (PROFILES §3): "Shared devices: pair, list, revoke (step-up to pair)" ✓ school admin
+// alone. Every RPC is browser only.
+service DeviceService {
+  // The paired devices, the views on offer and the days without use after which a pairing ends. No error beyond PERMISSION_DENIED.
+  rpc ListDevices(ListDevicesRequest) returns (ListDevicesResponse);
+
+  // Pairs the tablet that shows the code. A sensitive action: FAILED_PRECONDITION "STEP_UP_REQUIRED" with a second factor older than 10
+  // minutes, and the code stays valid. INVALID_ARGUMENT: code (unknown, used or older than 10 minutes, which of them is not told), name
+  // (empty or over 60 characters), scope. RESOURCE_EXHAUSTED: too_many_codes (10 wrong codes in 10 minutes).
+  rpc PairDevice(PairDeviceRequest) returns (PairDeviceResponse);
+
+  // Ends a pairing; the tablet's sockets close at once (1008). NOT_FOUND: device.
+  rpc RevokeDevice(RevokeDeviceRequest) returns (RevokeDeviceResponse);
+
+  // Sets after how many days without use a pairing ends. INVALID_ARGUMENT: days (1 to 365),
+  // person_minutes (5 to 240).
+  rpc SetDeviceDays(SetDeviceDaysRequest) returns (SetDeviceDaysResponse);
+}
+
+// Asks for the devices.
+message ListDevicesRequest {}
+
+// The devices of the school.
+message ListDevicesResponse {
+  // The paired devices by name.
+  repeated PairedDevice devices = 1;
+  // The views a device can show, of the enabled features: "kitchen".
+  repeated string scopes = 2;
+  // The days without use after which a pairing ends.
+  int32 days = 3;
+  // The minutes without use after which the session of a person who signed in on a paired device ends.
+  int32 person_minutes = 4;
+}
+
+// One paired device.
+message PairedDevice {
+  // UUID of the pairing.
+  string id = 1;
+  // Its name.
+  string name = 2;
+  // Its view: "kitchen".
+  string scope = 3;
+  // Who paired it; empty when the account is gone.
+  string paired_by_name = 4;
+  // When it was paired.
+  google.protobuf.Timestamp paired_at = 5;
+  // When it was last in use: it renewed its session, or its socket was open (noted once a day).
+  google.protobuf.Timestamp last_seen_at = 6;
+  // What the browser said when the code was shown, as a code: "IPAD"; empty when it is not known.
+  string device = 7;
+  // The browser family, as a code: "SAFARI"; empty when it is not known.
+  string browser = 8;
+}
+
+// Pairs a device.
+message PairDeviceRequest {
+  // The code the tablet shows; case, blanks and the hyphen do not matter.
+  string code = 1;
+  // The name of the device, at most 60 characters.
+  string name = 2;
+  // One of the views on offer.
+  string scope = 3;
+}
+
+// The devices afterwards.
+message PairDeviceResponse {
+  // As ListDevices.
+  ListDevicesResponse list = 1;
+}
+
+// Ends a pairing.
+message RevokeDeviceRequest {
+  // The pairing.
+  string id = 1;
+}
+
+// The devices afterwards.
+message RevokeDeviceResponse {
+  // As ListDevices.
+  ListDevicesResponse list = 1;
+}
+
+// Sets the days without use.
+message SetDeviceDaysRequest {
+  // 1 to 365.
+  int32 days = 1;
+  // 5 to 240.
+  int32 person_minutes = 2;
+}
+
+// The devices afterwards: a shorter time can end pairings at once.
+message SetDeviceDaysResponse {
+  // As ListDevices.
+  ListDevicesResponse list = 1;
+}

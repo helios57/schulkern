@@ -1,0 +1,170 @@
+@if (ready()) {
+  <section class="sk-card sk-st-card" aria-labelledby="st-t-meals" data-e2e="settings.meals">
+    <div class="sk-st-head">
+      <h2 class="sk-h3" id="st-t-meals">{{ i18n.t('meals.title') }}</h2>
+      @if (settings() && !draft()) {
+        <button
+          skButton
+          variant="ghost"
+          class="sk-st-edit"
+          [attr.aria-label]="i18n.t('meals.set.edit.label')"
+          (click)="open()"
+          data-e2e="settings.meals.edit"
+        >
+          {{ i18n.t('meals.set.edit') }}
+        </button>
+      }
+    </div>
+    @if (failed()) {
+      <p class="sk-error" role="alert">{{ i18n.t('meals.error.load') }}</p>
+    }
+    @if (draft(); as d) {
+      <form class="sk-form" novalidate (submit)="save($event)">
+        <div class="sk-fieldrow">
+          <sk-field [label]="i18n.t('meals.set.price.chf')" [error]="errors().price ? i18n.t(errors().price!) : ''">
+            <input
+              skInput
+              class="sk-num"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              [value]="d.price"
+              (input)="set({ price: value($event) })"
+              data-e2e="settings.meals.price"
+            />
+          </sk-field>
+          <sk-field
+            [label]="i18n.t('meals.set.staffPrice.chf')"
+            [error]="errors().staffPrice ? i18n.t(errors().staffPrice!) : ''"
+          >
+            <input
+              skInput
+              class="sk-num"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              [value]="d.staffPrice"
+              (input)="set({ staffPrice: value($event) })"
+              data-e2e="settings.meals.staffPrice"
+            />
+          </sk-field>
+        </div>
+        <div class="sk-fieldrow">
+          <sk-field [label]="i18n.t('meals.set.cutoff')" [error]="errors().cutoff ? i18n.t(errors().cutoff!) : ''">
+            <input
+              skInput
+              class="sk-num"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [value]="d.cutoff"
+              (input)="set({ cutoff: value($event) })"
+              data-e2e="settings.meals.cutoff"
+            />
+          </sk-field>
+          <sk-field
+            [label]="i18n.t('meals.set.costCentre')"
+            [error]="errors().costCentre ? i18n.t(errors().costCentre!) : ''"
+          >
+            <input
+              skInput
+              type="text"
+              autocomplete="off"
+              maxlength="60"
+              [value]="d.costCentre"
+              (input)="set({ costCentre: value($event) })"
+              data-e2e="settings.meals.costCentre"
+            />
+          </sk-field>
+        </div>
+        <fieldset class="sk-ml-set">
+          <legend class="sk-label">{{ i18n.t('meals.set.periods.pick') }}</legend>
+          <div class="sk-ml-days">
+            @for (p of allPeriods; track p) {
+              <label class="sk-check">
+                <input
+                  type="checkbox"
+                  [checked]="d.periods.includes(p)"
+                  (change)="togglePeriod(p)"
+                  [attr.data-e2e]="`settings.meals.period-${p}`"
+                />
+                {{ periodLabel(p) }}
+              </label>
+            }
+          </div>
+          @if (errors().periods; as key) {
+            <p class="sk-error" role="alert"><sk-icon name="alert" />{{ i18n.t(key) }}</p>
+          }
+        </fieldset>
+        @for (s of d.sites; track s.siteId) {
+          <fieldset class="sk-ml-set" [attr.data-e2e]="`settings.meals.site-${s.name}`">
+            <legend class="sk-label">{{ siteTitle(s) }}</legend>
+            <div class="sk-ml-week">
+              @for (day of allWeekdays; track day) {
+                <label class="sk-check">
+                  <input
+                    type="checkbox"
+                    [attr.aria-label]="dayName(day)"
+                    [checked]="s.weekdays.includes(day)"
+                    (change)="toggleDay(s, day)"
+                    [attr.data-e2e]="`settings.meals.day-${day}`"
+                  />
+                  {{ dayShort(day) }}
+                </label>
+              }
+            </div>
+          </fieldset>
+        }
+        <sk-field
+          [label]="i18n.t('meals.set.from')"
+          [help]="i18n.t('meals.set.from.help')"
+          [error]="errors().from ? i18n.t(errors().from!) : ''"
+        >
+          <input
+            skInput
+            class="sk-num"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [value]="d.from"
+            (input)="set({ from: value($event) })"
+            data-e2e="settings.meals.from"
+          />
+        </sk-field>
+        <p class="sk-help">{{ i18n.t('meals.set.help') }}</p>
+        <div class="sk-actions">
+          <button skButton (click)="close()" data-e2e="settings.meals.cancel">{{ i18n.t('meals.cancel') }}</button>
+          <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.meals.save">
+            {{ i18n.t('meals.save') }}
+          </button>
+        </div>
+      </form>
+    } @else {
+      <dl class="sk-kv">
+        @for (f of facts(); track f.key) {
+          <dt>{{ f.key }}</dt>
+          <dd class="sk-num">{{ f.value }}</dd>
+        }
+      </dl>
+      <a
+        skButton
+        variant="ghost"
+        class="sk-btn--flush sk-self-start"
+        [type]="null"
+        routerLink="/meals/import"
+        data-e2e="settings.meals.import"
+      >
+        <sk-icon name="import" />{{ i18n.t('meals.import.title') }}
+      </a>
+    }
+    <sk-save-note
+      okId="settings.meals.saved"
+      badId="settings.meals.error"
+      [saved]="saved()"
+      [failed]="unsaved()"
+      [jump]="wrong()"
+      [stale]="stale() && !wrong()"
+      (reload)="reload()"
+    />
+  </section>
+}

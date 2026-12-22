@@ -76,3 +76,9 @@ const ScopeOffice = "office"
 // every teacher reads every student's plan (ADR-27), so a teacher with a plan open follows it live (slice 2D.9).
 // The payload carries IDs only.
 const ScopeTeachers = "teachers"
+
+// ScopeKitchen reaches the kitchen staff and the school admin (slice 3A.1): the days whose meal count changed, never a reason.
+const ScopeKitchen = "kitchen"
+
+// ScopeFinance reaches the finance role (slice 3A.1): a change of what it keeps, the payload carries IDs only.
+const ScopeFinance = "finance"

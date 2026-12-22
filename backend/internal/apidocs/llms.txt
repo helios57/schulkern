@@ -57,6 +57,13 @@
 - /api/v1/schulkern.account.v1.CalendarService/ListCalendarFeeds  [browser only]: The calendars the caller has: one entry per kind she may use (a student's own, the family's of a guardian, a teacher's), with whether a subscription link exists since when, never the link itself.
 - /api/v1/schulkern.account.v1.CalendarService/RenewCalendarFeed  [browser only]: Replaces the secret of the subscription at once: the old link answers 404 from this call on and the new link is returned once.
 
+### DeviceService
+
+- /api/v1/schulkern.account.v1.DeviceService/ListDevices  [browser only]: The paired devices, the views on offer and the days without use after which a pairing ends.
+- /api/v1/schulkern.account.v1.DeviceService/PairDevice  [browser only]: Pairs the tablet that shows the code.
+- /api/v1/schulkern.account.v1.DeviceService/RevokeDevice  [browser only]: Ends a pairing; the tablet's sockets close at once (1008).
+- /api/v1/schulkern.account.v1.DeviceService/SetDeviceDays  [browser only]: Sets after how many days without use a pairing ends.
+
 ### AnnouncementService
 
 - /api/v1/schulkern.comm.v1.AnnouncementService/CancelAnnouncement  [roles TEACHER,SECRETARY,SCHOOL_ADMIN]: Cancels a published event: it stays readable, marked as cancelled, leaves the calendars, and the registered families are told.
@@ -391,6 +398,46 @@
 - /api/v1/schulkern.epochs.v1.TimetableService/GetTimetableSettings  [read only; roles GUARDIAN,STUDENT_OS,TEACHER,SECRETARY,SCHOOL_ADMIN]: Whether students and guardians see the timetable (*Stundenplan aller Angebote für Kinder und Eltern*).
 - /api/v1/schulkern.epochs.v1.TimetableService/ListTimetableParticipants  [read only; roles TEACHER,SECRETARY,SCHOOL_ADMIN]: The participants of one offering of the timetable, by last name, for staff only: the confirmed students and those who asked for a place, without trials.
 - /api/v1/schulkern.epochs.v1.TimetableService/SaveTimetableSettings  [roles SCHOOL_ADMIN]: Changes that setting (the school admin).
+
+### MealBillingService
+
+- /api/v1/schulkern.meals.v1.MealBillingService/ExportMealLines  [roles SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: Takes the new lines of a month into one CSV and marks them exported: each line leaves exactly once.
+- /api/v1/schulkern.meals.v1.MealBillingService/GetMealExport  [read only; roles SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: The months with lines, the number of new lines of one of them, and the history of these exports.
+
+### MealImportService
+
+- /api/v1/schulkern.meals.v1.MealImportService/ApplyMealImport  [browser only]: Commits a dry run in one transaction: the same file is checked again and the rows without a problem become subscriptions that start today, count in the kitchen at once and wait for their weekdays to be confirmed.
+- /api/v1/schulkern.meals.v1.MealImportService/DryRunMealImport  [browser only]: Reads the file and compares it with the subscriptions; the run is stored with its report and nothing else changes.
+
+### MealService
+
+- /api/v1/schulkern.meals.v1.MealService/AddMeal  [roles GUARDIAN,SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: Adds a single meal on a day without one, billed as one meal, or signs the child in again for a cancelled day.
+- /api/v1/schulkern.meals.v1.MealService/CancelMeal  [roles GUARDIAN,SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: Takes a child out of the kitchen count of one day, before the cutoff or later the same day.
+- /api/v1/schulkern.meals.v1.MealService/ChangeMeals  [roles GUARDIAN,SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: Changes a subscription from the first day of the plan on: the weekdays, the menu, the billing period or, by staff, the site.
+- /api/v1/schulkern.meals.v1.MealService/ConfirmWeekdays  [roles GUARDIAN,SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: Confirms the weekdays of an imported subscription (a guardian for her own child, finance and the office).
+- /api/v1/schulkern.meals.v1.MealService/EndMeals  [roles GUARDIAN,SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: Ends the lunch subscription of a child on a day, inclusive; a subscription that would start later is gone with it, but never one that was exported already: "coming_billed:2026-12-01" names its first day.
+- /api/v1/schulkern.meals.v1.MealService/GetFamilyMeals  [read only; roles GUARDIAN,SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: The lunch of the caller's own children: the rules of the school and, per child, the subscription, the single days and what is billed.
+- /api/v1/schulkern.meals.v1.MealService/GetKitchenDay  [read only; roles KITCHEN_STAFF,SCHOOL_ADMIN]: The kitchen list of one day: the totals per menu and who eats, by name.
+- /api/v1/schulkern.meals.v1.MealService/GetMealSettings  [read only; roles SCHOOL_ADMIN]: The lunch settings of the school.
+- /api/v1/schulkern.meals.v1.MealService/GetStudentMeals  [read only; roles GUARDIAN,SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: The lunch of one child, as GetFamilyMeals has it, for finance and the office, and for a guardian of the child.
+- /api/v1/schulkern.meals.v1.MealService/ListMealStudents  [read only; roles SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: The students of the school, enrolled today or later, for finance and the office, who sign a child up.
+- /api/v1/schulkern.meals.v1.MealService/ListMealSubscriptions  [read only; roles SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: The subscriptions of the school that have not ended, by last and first name, for finance and the office.
+- /api/v1/schulkern.meals.v1.MealService/QuoteMeals  [read only; roles GUARDIAN,SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: What a subscription would cost, before it is saved: the meals per week and the lines of its first billing period.
+- /api/v1/schulkern.meals.v1.MealService/SaveMealSettings  [roles SCHOOL_ADMIN]: Saves the lunch settings, one audit row.
+- /api/v1/schulkern.meals.v1.MealService/SubscribeMeals  [roles GUARDIAN,SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: Subscribes a child to lunch and bills the first period in advance.
+- /api/v1/schulkern.meals.v1.MealService/WaiveMeal  [roles FINANCE_ADMIN,SCHOOL_ADMIN]: Waives a cancelled meal (*Kulanz*): a credit line, an audit entry with the reason, and a notice to the guardians with billing, never with the reason.
+
+### MenuService
+
+- /api/v1/schulkern.meals.v1.MenuService/GetMenuWeek  [read only; every role]: The menu of a week: per day on which a site serves lunch the dish of each menu line with its allergens.
+- /api/v1/schulkern.meals.v1.MenuService/SaveMenuWeek  [roles KITCHEN_STAFF,SCHOOL_ADMIN]: Saves the dishes of a week as a draft, or publishes them; a published week stays published and every change shows at once.
+
+### StaffMealService
+
+- /api/v1/schulkern.meals.v1.StaffMealService/BookStaffMeals  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Books a meal for the caller, for a guest, or both, on one day.
+- /api/v1/schulkern.meals.v1.StaffMealService/CancelStaffMeal  [roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: Cancels one of the caller's bookings: before the cutoff its line goes, after it the line stays.
+- /api/v1/schulkern.meals.v1.StaffMealService/GetMyStaffMeals  [read only; roles TEACHER,SECRETARY,KITCHEN_STAFF,CARE_STAFF,BUS_DRIVER,FINANCE_ADMIN,SCHOOL_ADMIN]: The caller's own coming bookings, hers and her guests', with what the form needs.
+- /api/v1/schulkern.meals.v1.StaffMealService/GetStaffMealOverview  [read only; roles SECRETARY,FINANCE_ADMIN,SCHOOL_ADMIN]: The staff and guest meals of a month that are billed, by date, limited to a site or not.
 
 ### ScheduleService
 

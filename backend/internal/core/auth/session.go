@@ -98,6 +98,22 @@ func (s *Service) Authenticate(ctx context.Context, session string) (Identity, e
 	return id, nil
 }
 
+// SignedIn is the name of the person whose session either token belongs to; ok is false without one. It only looks: the session is not used by
+// it, so a page that asks again and again keeps nobody signed in.
+func (s *Service) SignedIn(ctx context.Context, session, refresh string) (name string, ok bool, err error) {
+	err = s.pool.QueryRow(ctx, `
+		SELECT u.first_name || ' ' || u.last_name FROM auth_sessions s JOIN users u USING (user_id)
+		WHERE (s.refresh_hash = $1 OR (s.session_hash = $2 AND s.session_expires_at > $3)) AND s.refresh_expires_at > $3 AND u.status = 'ACTIVE' LIMIT 1`,
+		hashToken(refresh), hashToken(session), s.clock.Now()).Scan(&name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, fmt.Errorf("auth: looking for a session: %w", err)
+	}
+	return name, true, nil
+}
+
 // Refresh renews the session token of the session a refresh token belongs to:
 // for SessionTTL from now, never beyond the life of the refresh token. The
 // refresh token itself stays as it is for its RefreshTTL. The row is locked
@@ -135,6 +151,10 @@ func (s *Service) Refresh(ctx context.Context, refresh string) (Identity, Tokens
 		if sessionExpires.Sub(now) < SessionTTL/2 {
 			generation++
 		}
+		if id.IdleMinutes > 0 {
+			// On a shared tablet each use moves the end.
+			refreshExpires = now.Add(time.Duration(id.IdleMinutes) * time.Minute)
+		}
 		tokens = Tokens{
 			Session:        sessionToken(refresh, generation),
 			SessionExpires: now.Add(SessionTTL),
@@ -146,8 +166,8 @@ func (s *Service) Refresh(ctx context.Context, refresh string) (Identity, Tokens
 		}
 		_, err = tx.Exec(ctx, `
 			UPDATE auth_sessions
-			SET generation = $2, session_hash = $3, session_expires_at = $4, last_seen_at = $5
-			WHERE session_id = $1::uuid`, sessionID, generation, hashToken(tokens.Session), tokens.SessionExpires, now)
+			SET generation = $2, session_hash = $3, session_expires_at = $4, last_seen_at = $5, refresh_expires_at = $6
+			WHERE session_id = $1::uuid`, sessionID, generation, hashToken(tokens.Session), tokens.SessionExpires, now, refreshExpires)
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -199,14 +219,14 @@ func (s *Service) SignOut(ctx context.Context, session, refresh string) error {
 // state (State): whether the session has passed a second factor, and whether the account has an
 // active one. For a users row named u and an auth_sessions row named s.
 const sessionIdentityColumns = identityColumns + `, s.session_id::text, s.second_factor_at IS NOT NULL,
-	EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL), s.method = 'DEMO'`
+	EXISTS (SELECT 1 FROM auth_totp t WHERE t.user_id = u.user_id AND t.confirmed_at IS NOT NULL), s.method = 'DEMO', coalesce(s.idle_minutes, 0)`
 
 // scanSessionIdentity reads sessionIdentityColumns.
 func scanSessionIdentity(row pgx.Row) (Identity, error) {
 	var id Identity
 	var roles int32
 	var passed bool
-	err := row.Scan(&id.UserID, &id.Email, &id.FirstName, &id.LastName, &roles, &id.Locale, &id.SessionID, &passed, &id.HasFactor, &id.Demo)
+	err := row.Scan(&id.UserID, &id.Email, &id.FirstName, &id.LastName, &roles, &id.Locale, &id.SessionID, &passed, &id.HasFactor, &id.Demo, &id.IdleMinutes)
 	id.Roles = authz.Role(roles)
 	id.State = stateOf(id.Roles, passed, id.HasFactor)
 	return id, err

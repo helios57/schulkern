@@ -41,6 +41,8 @@ type Service struct {
 	Heartbeat time.Duration
 	// sources add the grids a feature shows to a family besides her own (AddGridSource); set at start, read only after.
 	sources []GridSource
+	// alive is told on every heartbeat who still has a stream (WithAlive).
+	alive func(ctx context.Context, p session.Principal)
 }
 
 // GridYear is a time grid in a school year: the scope grid:<grid>:<year> of a stream.
@@ -61,6 +63,12 @@ func (s *Service) WithClock(c clock.Clock) *Service {
 	return s
 }
 
+// WithAlive sets what runs on every heartbeat of a stream: a paired device is in use, and a session on a shared tablet that nobody uses ends.
+func (s *Service) WithAlive(f func(ctx context.Context, p session.Principal)) *Service {
+	s.alive = f
+	return s
+}
+
 // NewService returns the service.
 func NewService(pool *pgxpool.Pool, hub *Hub) *Service {
 	return &Service{pool: pool, hub: hub, Heartbeat: Heartbeat}
@@ -69,15 +77,30 @@ func NewService(pool *pgxpool.Pool, hub *Hub) *Service {
 // Scopes are the scopes a principal's stream receives, decided by the server: the person's own
 // data, its session's own data, what goes to the whole school, and for the office (secretary and
 // school admin) the changes to the people of the school (slice 1A.1), and for a teacher the plans of
-// every student (scope teachers, slice 2D.9: every teacher and the school admin read them, ADR-27). Relationship scopes arrive
+// every student (scope teachers, slice 2D.9: every teacher and the school admin read them, ADR-27), for the kitchen and
+// the school admin the meal count, for finance what it keeps (slice 3A.1). Relationship scopes arrive
 // with their slices.
 func Scopes(p session.Principal) []string {
+	if p.Device != "" {
+		// A paired device: its own appearance, what goes to the whole school, and what fills its view.
+		scopes := []string{SessionScope(p.SessionID), ScopeSchool}
+		if p.Device == "kitchen" {
+			scopes = append(scopes, ScopeKitchen)
+		}
+		return scopes
+	}
 	scopes := []string{UserScope(p.UserID), SessionScope(p.SessionID), ScopeSchool}
 	if p.Roles&authz.Office != 0 {
 		scopes = append(scopes, ScopeOffice)
 	}
 	if p.Roles.Has(authz.RoleTeacher) || p.Roles.Has(authz.RoleSchoolAdmin) {
 		scopes = append(scopes, ScopeTeachers)
+	}
+	if p.Roles.Has(authz.RoleKitchenStaff) || p.Roles.Has(authz.RoleSchoolAdmin) {
+		scopes = append(scopes, ScopeKitchen)
+	}
+	if p.Roles.Has(authz.RoleFinanceAdmin) {
+		scopes = append(scopes, ScopeFinance)
 	}
 	return scopes
 }
@@ -88,7 +111,7 @@ func Scopes(p session.Principal) []string {
 // them out: the stream then misses those events, and its client reloads at the next subscribe.
 func (s *Service) ScopesOf(ctx context.Context, p session.Principal) []string {
 	scopes := Scopes(p)
-	if s.clock == nil {
+	if s.clock == nil || p.Device != "" {
 		return scopes
 	}
 	today := s.clock.Now().In(clock.Zurich).Format(time.DateOnly)
@@ -204,6 +227,9 @@ func (s *Service) Subscribe(req *eventsv1.SubscribeRequest, stream grpc.ServerSt
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-beats:
+			if s.alive != nil {
+				s.alive(ctx, p)
+			}
 			if err := stream.Send(&eventsv1.SubscribeResponse{Head: sent}); err != nil {
 				return err
 			}

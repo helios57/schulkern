@@ -51,6 +51,9 @@ message WhoAmIResponse {
   int64 appearance_version = 12;
   // The school's own labels of the grades (slice 1D.16): the screens show them instead of the built-in ones.
   repeated GradeLabel grade_labels = 13;
+  // The view of a paired device ("kitchen"), which has no person: user_id, last_name, email and roles are empty then and first_name is
+  // the device's name. Empty for a person.
+  string device = 14;
 }
 
 // The roles of AUTH-AND-SECURITY §3 (internal/core/authz).

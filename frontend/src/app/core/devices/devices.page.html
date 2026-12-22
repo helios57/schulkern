@@ -1,0 +1,181 @@
+<div class="sk-pagehead">
+  <div>
+    <a
+      skButton
+      variant="ghost"
+      class="sk-btn--flush sk-self-start"
+      [type]="null"
+      routerLink="/settings"
+      data-e2e="devices.back"
+    >
+      <sk-icon name="back" />{{ i18n.t('devices.settings') }}
+    </a>
+    <h1 class="sk-h1">{{ i18n.t('devices.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('devices.lead') }}</p>
+  </div>
+  @if (!form() && (data()?.scopes ?? []).length > 0) {
+    <button skButton variant="primary" (click)="open()" data-e2e="devices.pair">
+      <sk-icon name="plus" />{{ i18n.t('devices.pair') }}
+    </button>
+  }
+</div>
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="devices.failed"><sk-icon name="alert" />{{ i18n.t('devices.load') }}</p>
+}
+@if (data(); as d) {
+  @if (form()) {
+    <section class="sk-card sk-dv-card" aria-labelledby="dv-t-pair">
+      <form class="sk-form" (submit)="pair($event)" data-e2e="devices.form">
+        <h2 class="sk-h3" id="dv-t-pair">{{ i18n.t('devices.pair') }}</h2>
+        <p class="sk-help sk-m0">{{ i18n.t('devices.form.help', { address }) }}</p>
+        <sk-field
+          [label]="i18n.t('devices.form.code')"
+          [help]="i18n.t('devices.form.careful')"
+          [error]="codeError() ? i18n.t('devices.form.code.wrong') : ''"
+        >
+          <input
+            skInput
+            class="sk-num"
+            type="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            maxlength="20"
+            [value]="code()"
+            (input)="code.set(value($event)); codeError.set(false)"
+            data-e2e="devices.form.code"
+          />
+        </sk-field>
+        <div class="sk-fieldrow">
+          <sk-field
+            [label]="i18n.t('devices.form.name')"
+            [error]="nameError() ? i18n.t('devices.form.name.missing') : ''"
+          >
+            <input
+              skInput
+              type="text"
+              autocomplete="off"
+              maxlength="60"
+              [value]="name()"
+              (input)="name.set(value($event)); nameError.set(false)"
+              data-e2e="devices.form.name"
+            />
+          </sk-field>
+          <sk-field [label]="i18n.t('devices.form.view')" [help]="viewHelp(scope())">
+            <select skInput (change)="scope.set(value($event))" data-e2e="devices.form.view">
+              @for (s of d.scopes; track s) {
+                <option [value]="s" [selected]="s === scope()">{{ viewName(s) }}</option>
+              }
+            </select>
+          </sk-field>
+        </div>
+        <div class="sk-actions">
+          <button skButton (click)="form.set(false)" data-e2e="devices.form.cancel">
+            {{ i18n.t('devices.cancel') }}
+          </button>
+          <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="devices.form.save">
+            {{ i18n.t('devices.form.pair') }}
+          </button>
+        </div>
+        <sk-save-note okId="devices.form.note" badId="devices.form.error" [failed]="errorAt('form')" />
+      </form>
+    </section>
+  }
+  <section class="sk-vstack" aria-labelledby="dv-t-list">
+    <h2 class="sk-h3 sk-m0" id="dv-t-list">{{ i18n.t('devices.list') }}</h2>
+    <sk-save-note okId="devices.note" badId="devices.error" [saved]="noteAt('list')" [failed]="errorAt('list')" />
+    @if (d.devices.length > 0) {
+      <ul class="sk-list">
+        @for (x of d.devices; track x.id) {
+          <li class="sk-dv-row" data-e2e="devices.row">
+            <sk-icon name="phone" />
+            <span class="sk-list-main">
+              <span class="sk-list-title">{{ x.name }}</span>
+              <span class="sk-list-meta sk-num">{{ meta(x) }}</span>
+            </span>
+            <button
+              skButton
+              [attr.aria-label]="i18n.t('devices.revoke.label', { name: x.name })"
+              [attr.aria-expanded]="asking() === x.id"
+              (click)="asking.set(asking() === x.id ? '' : x.id)"
+              data-e2e="devices.revoke"
+            >
+              {{ i18n.t('devices.revoke') }}
+            </button>
+            @if (asking() === x.id) {
+              <div class="sk-banner sk-dv-ask">
+                <sk-icon name="alert" />
+                <div class="sk-grow sk-vstack sk-vstack--tight">
+                  <div>
+                    <strong>{{ i18n.t('devices.revoke.ask', { name: x.name }) }}</strong>
+                    {{ i18n.t('devices.revoke.text') }}
+                  </div>
+                  <div class="sk-actions">
+                    <button skButton (click)="asking.set('')" data-e2e="devices.revoke.cancel">
+                      {{ i18n.t('devices.cancel') }}
+                    </button>
+                    <button
+                      skButton
+                      variant="danger"
+                      [disabled]="busy()"
+                      (click)="revoke(x)"
+                      data-e2e="devices.revoke.yes"
+                    >
+                      {{ i18n.t('devices.revoke') }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="sk-card">
+        <div class="sk-empty" data-e2e="devices.none">{{ i18n.t('devices.none') }}</div>
+      </div>
+    }
+  </section>
+  <section class="sk-card sk-dv-card sk-vstack" aria-labelledby="dv-t-days">
+    <h2 class="sk-h3 sk-m0" id="dv-t-days">{{ i18n.t('devices.days') }}</h2>
+    <div class="sk-dv-days">
+      <sk-field [label]="i18n.t('devices.days.label')" [error]="daysError() ? i18n.t('devices.days.wrong') : ''">
+        <input
+          skInput
+          class="sk-num"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="days()"
+          (input)="days.set(value($event)); daysError.set(false)"
+          data-e2e="devices.days"
+        />
+      </sk-field>
+      <sk-field
+        [label]="i18n.t('devices.minutes.label')"
+        [error]="minutesError() ? i18n.t('devices.minutes.wrong') : ''"
+      >
+        <input
+          skInput
+          class="sk-num"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="minutes()"
+          (input)="minutes.set(value($event)); minutesError.set(false)"
+          data-e2e="devices.minutes"
+        />
+      </sk-field>
+      <button skButton [disabled]="busy()" (click)="save()" data-e2e="devices.days.save">
+        {{ i18n.t('devices.save') }}
+      </button>
+    </div>
+    <sk-save-note
+      okId="devices.days.note"
+      badId="devices.days.error"
+      [saved]="noteAt('days')"
+      [failed]="errorAt('days')"
+    />
+    <p class="sk-help sk-m0">{{ i18n.t('devices.days.help') }}</p>
+  </section>
+}

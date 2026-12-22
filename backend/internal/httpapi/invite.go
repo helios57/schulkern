@@ -113,7 +113,7 @@ func (a *authAPI) acceptInvitation(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		a.internalError(w, r, "invitation")
 	default:
-		setAuthCookies(w, tokens, a.clock.Now())
+		a.setPerson(w, r, &id, tokens)
 		writeJSON(w, http.StatusOK, personOf(id))
 	}
 }

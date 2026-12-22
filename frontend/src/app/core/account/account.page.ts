@@ -26,6 +26,7 @@ import { loadStyles } from '../styles';
 import { School } from '../school';
 import { AccountApi } from './account.api';
 import { CalendarExport } from './calendar-export';
+import { browserName, deviceName } from './device-names';
 import { NotificationChoicePanel } from './notification-choice';
 
 /** Each language's name in its own language (the language switch's names). */
@@ -34,25 +35,6 @@ const LANGUAGE_NAMES: Readonly<Record<Locale, I18nKey>> = {
   'fr-CH': 'shell.lang.name.fr-CH',
   'it-CH': 'shell.lang.name.it-CH',
   en: 'shell.lang.name.en',
-};
-
-/** The device names of the session list, by the server's codes (AccountSession.device). */
-const DEVICES: Readonly<Record<string, I18nKey>> = {
-  IPHONE: 'account.device.IPHONE',
-  IPAD: 'account.device.IPAD',
-  ANDROID_PHONE: 'account.device.ANDROID_PHONE',
-  ANDROID_TABLET: 'account.device.ANDROID_TABLET',
-  MAC: 'account.device.MAC',
-  WINDOWS: 'account.device.WINDOWS',
-  LINUX: 'account.device.LINUX',
-};
-
-/** The browser families, by the server's codes (AccountSession.browser). */
-const BROWSERS: Readonly<Record<string, I18nKey>> = {
-  SAFARI: 'account.browser.SAFARI',
-  CHROME: 'account.browser.CHROME',
-  FIREFOX: 'account.browser.FIREFOX',
-  EDGE: 'account.browser.EDGE',
 };
 
 /** Roles for which the second factor is optional (AUTH-AND-SECURITY §1). */
@@ -258,13 +240,11 @@ export class AccountPage {
   }
 
   protected device(s: AccountSession): string {
-    const key = DEVICES[s.device];
-    return key ? this.i18n.t(key) : this.i18n.t('account.device.unknown');
+    return deviceName(this.i18n, s.device);
   }
 
   protected browser(s: AccountSession): string {
-    const key = BROWSERS[s.browser];
-    return key ? this.i18n.t(key) : this.i18n.t('account.browser.unknown');
+    return browserName(this.i18n, s.browser);
   }
 
   /** Jetzt for this device; Heute, 08:12 for today; else 02.10.2026, 19:40 (dd.MM.yyyy in every language). */

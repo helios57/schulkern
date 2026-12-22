@@ -71,6 +71,9 @@ enum ExportKind {
   EXPORT_KIND_ENROLMENTS_CSV = 3;
   // The students of a teacher in a school year or an epoch as CSV (ReportService.ExportTeacherYear).
   EXPORT_KIND_TEACHER_YEAR_CSV = 4;
+  // The lunch lines of a month as CSV for the school's accounting, written by the feature meals; the history lists every export of the
+  // school. The subject is the month, "2026-11".
+  EXPORT_KIND_MEAL_LINES_CSV = 5;
 }
 
 // Asks for the export overview of one epoch.

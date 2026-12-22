@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanMatchFn, Routes } from '@angular/router';
-import { familyOnly, teacherOnly } from '../people/office';
+import { familyOnly, kitchenOnly, officeOnly, teacherOnly } from '../people/office';
 import { SessionStore } from '../rpc/session.store';
 
 /** A feature's lazy route tree under a path of the signed-in shell. */
@@ -8,6 +8,15 @@ export interface FeatureEntry {
   /** The feature's name as WhoAmI lists it (SCHULKERN_FEATURES). */
   feature: string;
   loadChildren: () => Promise<Routes>;
+  /** Its path where another entry of the catalog has the same one; the first that matches the view wins. */
+  path?: string;
+  /** The view it is for, where another entry with the same path serves another view. */
+  view?: CanMatchFn;
+}
+
+/** The lunch lines leave as a CSV (slice 3A.6): the lunch is on, and no feature turns the lines into invoices. */
+export function mealExportOn(features: readonly string[]): boolean {
+  return features.includes('meals') && !features.includes('finance');
 }
 
 /**
@@ -48,12 +57,29 @@ export const featureCatalog: Readonly<Record<string, FeatureEntry>> = {
   // The office's exports of the epochs feature (slice 2E.1): the enrolments CSV, the participant lists and the history.
   exports: {
     feature: 'epochs',
+    view: officeOnly,
     loadChildren: () => import('../../features/epochs/exports/exports.routes').then((m) => m.exportsRoutes),
   },
   // *Post* of the comm feature (slice 8A.1): the announcements of the school.
   post: {
     feature: 'comm',
     loadChildren: () => import('../../features/comm/comm.routes').then((m) => m.commRoutes),
+  },
+  // The lunch of the meals feature (slice 3A.1): a guardian's children, or every child for finance and the office.
+  meals: {
+    feature: 'meals',
+    loadChildren: () => import('../../features/meals/meals.routes').then((m) => m.mealsRoutes),
+  },
+  // The lunch lines for the accounting (slice 3A.6), for a view that does not match the exports of the epochs feature.
+  mealExports: {
+    path: 'exports',
+    feature: 'meals',
+    loadChildren: () => import('../../features/meals/meals.routes').then((m) => m.mealExportRoutes),
+  },
+  // The kitchen list of the meals feature (slice 3A.1): the kitchen's view.
+  kitchen: {
+    feature: 'meals',
+    loadChildren: () => import('../../features/meals/meals.routes').then((m) => m.kitchenRoutes),
   },
 };
 
@@ -84,9 +110,9 @@ export function withEnd(routes: Routes): Routes {
 
 /** The routes of the catalog's features, for the signed-in shell's children. */
 export function featureRoutes(catalog: Readonly<Record<string, FeatureEntry>> = featureCatalog): Routes {
-  return Object.entries(catalog).map(([path, entry]) => ({
-    path,
-    canMatch: [featureOn(entry.feature)],
+  return Object.entries(catalog).map(([key, entry]) => ({
+    path: entry.path ?? key,
+    canMatch: [featureOn(entry.feature), ...(entry.view ? [entry.view] : [])],
     loadChildren: async () => withEnd(await entry.loadChildren()),
   }));
 }
@@ -109,5 +135,7 @@ export function startRoutes(): Routes {
       canMatch: [featureOn('epochs'), familyOnly],
       loadChildren: () => import('../../features/epochs/plan/week.routes').then((m) => m.weekStartRoutes),
     },
+    // The kitchen starts on its list (slice 3A.1).
+    { path: '', pathMatch: 'full', canMatch: [featureOn('meals'), kitchenOnly], redirectTo: 'kitchen' },
   ];
 }

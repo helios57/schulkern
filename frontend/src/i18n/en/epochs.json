@@ -532,6 +532,7 @@
   "exp.what.enrolments": "Enrolments CSV · Epoch {subject}",
   "exp.what.teacherYear": "Students of {teacher} CSV · {subject}",
   "exp.what.teacherYear.gone": "Students of a teacher CSV · {subject}",
+  "exp.what.mealLines": "Lunch {month} (CSV)",
   "exp.history.rows": "{n} rows",
   "exp.history.participants": "{n} participants",
   "od.code": "Module code",

@@ -537,3 +537,86 @@
   padding-top: 12px;
   border-top: 1px solid var(--sk-border);
 }
+
+/* The shared tablets (boards Devices and DevicePairing, slice 3A.5). */
+.sk-dv-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-height: 100%;
+}
+
+.sk-dv-brand,
+.sk-dv-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sk-dv-bar {
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--sk-border);
+  background: var(--sk-surface);
+}
+
+.sk-dv-name {
+  flex: 1 1 160px;
+}
+
+.sk-dv-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 560px;
+  text-align: center;
+}
+
+.sk-dv-code {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 8px;
+  border-radius: var(--sk-r);
+  background: var(--sk-sunken);
+}
+
+.sk-dv-digits {
+  font-size: var(--sk-fs-3xl);
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+}
+
+.sk-dv-center {
+  justify-content: center;
+}
+
+.sk-dv-card {
+  max-width: 640px;
+}
+
+.sk-dv-row {
+  flex-wrap: wrap;
+}
+
+.sk-dv-row > .sk-list-main {
+  flex-basis: 180px;
+}
+
+.sk-dv-ask {
+  flex: 1 1 100%;
+}
+
+.sk-dv-days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.sk-dv-days > sk-field {
+  flex: 1 1 200px;
+}

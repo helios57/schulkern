@@ -1,0 +1,81 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { GetFamilyMealsResponse, MealSubscription, StudentMeals } from '../../../gen/schulkern/meals/v1/meals';
+import { I18n } from '../../core/i18n/i18n';
+import { SaveNote } from '../../core/settings/save-note';
+import { Button } from '../../ui/button';
+import { MealForm } from './meal-form';
+import { MealsApi } from './meals.api';
+import { MealsTabs } from './meals-tabs';
+import { StudentMealsView } from './student-meals';
+
+/** *Mittagstisch* of a guardian (board MealSubscription, states *Eltern*; UJ-03.S11): her children, one at a time. */
+@Component({
+  selector: 'sk-family-meals-page',
+  imports: [Button, MealForm, MealsTabs, SaveNote, StudentMealsView],
+  templateUrl: './family.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class FamilyMealsPage {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(MealsApi);
+
+  protected readonly data = signal<GetFamilyMealsResponse | undefined>(undefined);
+  protected readonly failed = signal(false);
+  private readonly picked = signal('');
+  protected readonly form = signal(false);
+  /** The subscription the form changes; none to subscribe. */
+  protected readonly editing = signal<MealSubscription | undefined>(undefined);
+  protected readonly saved = signal('');
+
+  protected readonly children = computed(() => this.data()?.children ?? []);
+  protected readonly child = computed(
+    () => this.children().find((c) => c.studentId === this.picked()) ?? this.children()[0],
+  );
+
+  /** The child shown, as a list of one: another child gets a view of her own. */
+  protected readonly shown = computed(() => this.children().filter((c) => c === this.child()));
+
+  constructor() {
+    effect(() => {
+      this.api.changes();
+      untracked(() => void this.load());
+    });
+  }
+
+  private async load(): Promise<void> {
+    try {
+      this.data.set(await this.api.family());
+      this.failed.set(false);
+    } catch {
+      this.failed.set(true);
+    }
+  }
+
+  protected pick(id: string): void {
+    this.picked.set(id);
+    this.form.set(false);
+    this.saved.set('');
+  }
+
+  /** The form opens: what was said about the last one goes. */
+  protected edit(subscription?: MealSubscription): void {
+    this.editing.set(subscription);
+    this.saved.set('');
+    this.form.set(true);
+  }
+
+  /** The form was saved: it closes, and the page says so in its place. */
+  protected keep(student: StudentMeals): void {
+    this.take(student);
+    this.form.set(false);
+    this.saved.set(this.i18n.t('meals.form.saved', { name: student.firstName }));
+  }
+
+  /** Takes the child as the server answered it after a change. */
+  protected take(student: StudentMeals): void {
+    this.data.update(
+      (d) => d && { ...d, children: d.children.map((c) => (c.studentId === student.studentId ? student : c)) },
+    );
+  }
+}

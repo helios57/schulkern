@@ -159,7 +159,7 @@ func TestListPeople(t *testing.T) {
 	}
 	mirjam := guardians.GetRows()[0]
 	if mirjam.GetEmail() != "mirjam@example.ch" || len(mirjam.GetChildren()) != 2 || mirjam.GetChildren()[0].GetName() != "Leo Keller" ||
-		!mirjam.GetChildren()[1].GetFlags().GetCustody() || !mirjam.GetChildren()[1].GetFlags().GetAcademicView() || mirjam.GetChildren()[1].GetFlags().GetBilling() {
+		!mirjam.GetChildren()[1].GetFlags().GetCustody() || !mirjam.GetChildren()[1].GetFlags().GetAcademicView() || !mirjam.GetChildren()[1].GetFlags().GetBilling() {
 		t.Fatalf("Mirjam: %v", mirjam)
 	}
 	favre := list(&corev1.ListPeopleRequest{Kind: corev1.PersonKind_PERSON_KIND_GUARDIAN, Status: corev1.PersonStatus_PERSON_STATUS_NOT_INVITED, Limit: 10})

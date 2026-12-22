@@ -1,0 +1,76 @@
+<div class="sk-pagehead">
+  <h1 class="sk-h1">{{ i18n.t('meals.title') }}</h1>
+  @if (overview()) {
+    <sk-meals-tabs />
+  }
+</div>
+@if (overview()) {
+  @if (failed()) {
+    <p class="sk-error" role="alert" data-e2e="staff.failed">{{ i18n.t('meals.error.load') }}</p>
+  }
+  @if (data(); as d) {
+    <section class="sk-ml-listcol" aria-labelledby="ml-t-overview">
+      <h2 class="sk-h3" id="ml-t-overview">{{ i18n.t('meals.staff.overview') }}</h2>
+      <div class="sk-fieldrow">
+        <sk-field [label]="i18n.t('meals.staff.month')">
+          <select skInput (change)="pickMonth($event)" data-e2e="staff.month">
+            @for (m of d.months; track id(m)) {
+              <option [value]="id(m)" [selected]="id(m) === id(d.month)">{{ monthLabel(m) }}</option>
+            }
+          </select>
+        </sk-field>
+        @if (sites().length > 0) {
+          <sk-field [label]="i18n.t('meals.site')">
+            <select skInput (change)="site.set(value($event))" data-e2e="staff.overview.site">
+              <option value="">{{ i18n.t('meals.site.all') }}</option>
+              @for (s of sites(); track s.siteId) {
+                <option [value]="s.siteId" [selected]="s.siteId === site()">{{ s.name }}</option>
+              }
+            </select>
+          </sk-field>
+        }
+      </div>
+      @if (d.meals.length > 0) {
+        <table class="sk-table sk-table--cards" data-e2e="staff.overview">
+          <thead>
+            <tr>
+              <th scope="col">{{ i18n.t('meals.staff.date') }}</th>
+              <th scope="col">{{ i18n.t('meals.staff.for') }}</th>
+              <th scope="col">{{ i18n.t('meals.form.menu') }}</th>
+              @if (sites().length > 0) {
+                <th scope="col">{{ i18n.t('meals.site') }}</th>
+              }
+              <th scope="col">{{ i18n.t('meals.staff.payer') }}</th>
+              <th scope="col">{{ i18n.t('meals.staff.amount') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of d.meals; track m.staffMealId) {
+              <tr data-e2e="staff.overview.row">
+                <td class="sk-num" [attr.data-label]="i18n.t('meals.staff.date')">{{ day(m) }}</td>
+                <td [attr.data-label]="i18n.t('meals.staff.for')">
+                  <span
+                    >{{ m.name }}
+                    <span skChip>{{ i18n.t(m.guest ? 'meals.kind.guest' : 'meals.kind.staff') }}</span>
+                    @if (m.cancelled) {
+                      <span skChip tone="warn">{{ i18n.t('meals.staff.late') }}</span>
+                    }
+                  </span>
+                </td>
+                <td [attr.data-label]="i18n.t('meals.form.menu')">{{ menu(m) }}</td>
+                @if (sites().length > 0) {
+                  <td [attr.data-label]="i18n.t('meals.site')">{{ siteOf(m) }}</td>
+                }
+                <td [attr.data-label]="i18n.t('meals.staff.payer')">{{ payer(m) }}</td>
+                <td class="sk-num" [attr.data-label]="i18n.t('meals.staff.amount')">{{ chf(m.amountRappen) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <div class="sk-empty" data-e2e="staff.overview.empty">{{ empty() }}</div>
+      }
+    </section>
+  }
+}
+<sk-staff-form />

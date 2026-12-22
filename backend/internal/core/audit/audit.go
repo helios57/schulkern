@@ -237,6 +237,40 @@ const (
 	// "year=2026-27"). A download by the family or a teacher writes no row.
 	ReportExported Action = "REPORT_EXPORTED"
 
+	// DevicePaired and DeviceRevoked: a shared tablet (slice 3A.5, UJ-11.S6; subject the school, field "device", after or before
+	// "<name>; <view>"); DeviceExpired: it was not used for the school's days (no actor, before like a revocation). DeviceDaysChanged: after
+	// how many days without use a pairing ends, or minutes a person's session on a tablet (fields "device_days", "device_person_minutes").
+	DevicePaired      Action = "DEVICE_PAIRED"
+	DeviceRevoked     Action = "DEVICE_REVOKED"
+	DeviceExpired     Action = "DEVICE_EXPIRED"
+	DeviceDaysChanged Action = "DEVICE_DAYS_CHANGED"
+
+	// MealDayCancelled and MealDayAdded: staff took a child out of the lunch of one day, or signed her in (UJ-03.S16; subject the student,
+	// field "meal", after the day).
+	MealDayCancelled Action = "MEAL_DAY_CANCELLED"
+	MealDayAdded     Action = "MEAL_DAY_ADDED"
+
+	// MealLinesExported: the new lunch lines of a month went into a CSV for the accounting (slice 3A.6, UJ-03.E11; subject the school,
+	// field "meal_lines", after "month=2026-11; rows=5; missing=0"; reason and override when lines had no external ID).
+	MealLinesExported Action = "MEAL_LINES_EXPORTED"
+
+	// MealWaived: finance or the school admin waived a cancelled meal, *Kulanz* (slice 3A.1; subject the student, field "meal", before
+	// the day "2026-11-12", after the credit in Rappen "-950", reason the required reason; override).
+	MealWaived Action = "MEAL_WAIVED"
+	// MealSubscribed: staff subscribed a student to lunch (slice 3A.1; subject the student, field "meals", after
+	// "days=2,4; menu=VEGETARIAN; period=MONTH; from=2026-11-17").
+	MealSubscribed Action = "MEAL_SUBSCRIBED"
+	// MealSubscriptionChanged: staff changed a subscription (slice 3A.2; subject the student, field "meals", before and after as in
+	// MealSubscribed, from the first day of the change).
+	MealSubscriptionChanged Action = "MEAL_SUBSCRIPTION_CHANGED"
+
+	// MealSubscriptionEnded: staff ended a subscription (slice 3A.3; subject the student, field "meals", before the subscription as in
+	// MealSubscribed, after the last day; empty for a planned one that was taken back, "open" for an end that was).
+	MealSubscriptionEnded Action = "MEAL_SUBSCRIPTION_ENDED"
+	// MealReductionSet: finance or the school admin set, changed or removed the reduction of a subscription (slice 3A.3; subject the
+	// student, field "meals", before and after the percentage, "0" for none; reason the required reason; override).
+	MealReductionSet Action = "MEAL_REDUCTION_SET"
+
 	// APICall: a command made with a personal API key whose service wrote no row of its own (slice 1D.20,
 	// REQ-TECH-SEC-014; subject the school, field the method, after the result code such as "OK" or
 	// "INVALID_ARGUMENT"; never a body, a name or a reason). The row's via_api_key names the key.

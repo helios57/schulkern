@@ -140,6 +140,8 @@
 <sk-person-calendars />
 
 @if (loaded() && !failed()) {
+  <sk-export-cards (exported)="reload()" />
+
   <section class="sk-vstack" aria-labelledby="ex-history" data-e2e="exports.history">
     <h2 class="sk-h3 sk-m0" id="ex-history">{{ i18n.t('epochs.exp.history') }}</h2>
     @if (history().length === 0) {

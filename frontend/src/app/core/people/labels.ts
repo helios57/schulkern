@@ -152,6 +152,15 @@ export function zurichDay(at: Date | undefined): string {
   return at ? ZURICH_DAY.format(at) : '';
 }
 
+/** "November 2026" for a day of the month, in a language of the app. */
+export function monthYear(locale: string, day: Pick<LocalDate, 'year' | 'month'>): string {
+  return new Intl.DateTimeFormat(locale === 'en' ? 'en-CH' : locale, {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'utc',
+  }).format(new Date(Date.UTC(day.year, day.month - 1, 1)));
+}
+
 /** Parses "14.03.2012" (also "4.3.2012"); undefined for anything that is no calendar day. */
 export function parseDate(text: string): LocalDate | undefined {
   const m = /^\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\s*$/.exec(text);

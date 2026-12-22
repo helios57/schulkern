@@ -84,6 +84,7 @@ Source of the generated authorization test (`REQ-TECH-QA-008`). **✓** full · 
 | Meal / bus / care bookings | ◐ (bus and care never while a pickup restriction names her: neither live nor planned) | – | – | – | ◐ manifest in window | ✓ | R count; ✓ menu | ◐ manifest: aboard, off, handed over | ◐ care | ✓ meals; R bus and care billable | ✓ | – | – | – |
 | Meals: percentage reduction, *Kulanz* | – | – | – | – | – | – | – | – | – | ✓ | ✓ | – | – | – |
 | Meals: settings (prices, cutoff, periods, meal weekdays), one-time import | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| Meals: weekly menu: write, publish / read (a draft only who writes it) | R | R | R | R | R | R | ✓ | R | R | R | ✓ | R | – | – |
 | Meals: staff and guest overview | – | – | – | – | – | ✓ | – | – | – | ✓ | ✓ | – | – | – |
 | Shared devices: pair, list, revoke (step-up to pair) | – | – | – | – | – | – | – | – | – | – | ✓ | – | – | – |
 | Diet/allergen tags (minimised), after a revoked consent the safety flag | ◐ | – | ◐ own | ◐ | ◐ window | ◐ emergency card | ✓ tags only | – | ✓ | – | ✓ | – | – | – |
@@ -322,6 +323,8 @@ Every change, decision, cancellation or override that affects other people write
 | Year-end draft lines for missing volunteer hours created; phone number shared or withdrawn | Nobody (the invoice shows the line; the list follows live) |
 | Invoice, credit note, dunning stage, statement of account, payment plan, refund, address confirmed | The debtor of that share only: its guardians with `billing`, a person finance made its debtor with a reason (also an info-only guardian), or the staff member who owes her staff meals; a statement sent by email with the PDF attached goes to each of them |
 | Manual payment entered or reversed; bank file imported; dunning hold set or lifted; carry-over at the year change | Live only (the family's finance view follows; the next invoice or statement shows it) |
+| A child eats lunch at another site because her class is there now | The office (from which day, and on which of her weekdays there is no lunch there); live for her guardians |
+| An approved change of the half-days takes a half-day away on a weekday with lunch | The guardians who keep her lunch and the office (from which day, which weekdays; the subscription stays until they change it) |
 | Opening balances or meal subscriptions imported | Nobody (the office reads the import report, like a roster sync) |
 | A contract's monthly amount, its shares or its first or last billed month set by finance; a tariff's amount or billable months changed | The debtors of the contracts it changes (as in the row *Invoice …*), each about the own share only (old → new), without an amount in the email |
 | Income declaration submitted (`REQ-CUST-FIN-014`) | Finance: to-do list live and a notice; nobody else |

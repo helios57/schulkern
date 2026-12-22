@@ -29,6 +29,8 @@ type Principal struct {
 	// the person's roles of the moment that the key holds.
 	APIKeyID   string
 	APIKeyName string
+	// Device is the view of a paired device (slice 3A.5), whose ID is the SessionID; UserID and Roles are empty then.
+	Device string
 }
 
 // ViaAPIKey reports whether the call came with a personal API key instead of a browser session.
@@ -116,6 +118,10 @@ func (s *Service) WhoAmI(ctx context.Context, _ *corev1.WhoAmIRequest) (*corev1.
 		// A key has no session: the person as she is now, with the roles the key acts with.
 		id, err = s.auth.UserIdentity(ctx, p.UserID)
 		id.Roles = p.Roles
+	} else if p.Device != "" {
+		var d auth.DeviceSession
+		d, err = s.auth.DeviceByID(ctx, p.SessionID)
+		id.FirstName, id.Locale = d.Name, d.Locale
 	} else {
 		id, err = s.auth.SessionIdentity(ctx, p.SessionID)
 	}
@@ -153,6 +159,7 @@ func (s *Service) WhoAmI(ctx context.Context, _ *corev1.WhoAmIRequest) (*corev1.
 		AppearanceVersion: version,
 		Env:               s.env,
 		Build:             s.build,
+		Device:            p.Device,
 	}, nil
 }
 

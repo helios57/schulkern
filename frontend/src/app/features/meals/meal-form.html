@@ -1,0 +1,139 @@
+<section class="sk-card" aria-labelledby="ml-t-form" data-e2e="meals.form">
+  <form class="sk-form" (submit)="save($event)">
+    <h2 class="sk-h3" id="ml-t-form">
+      {{ i18n.t(subscription() ? 'meals.form.change' : 'meals.form.title', { name: student().firstName }) }}
+    </h2>
+    @if (sites().length > 0) {
+      <sk-field [label]="i18n.t('meals.site')" [help]="i18n.t('meals.form.site.help')">
+        <select skInput (change)="siteId.set(value($event))" data-e2e="meals.form.site">
+          @for (s of sites(); track s.siteId) {
+            <option [value]="s.siteId" [selected]="s.siteId === siteId()">{{ s.name }}</option>
+          }
+        </select>
+      </sk-field>
+    }
+    <fieldset class="sk-ml-set">
+      <legend class="sk-label">{{ i18n.t('meals.form.weekdays') }}</legend>
+      <div class="sk-ml-days">
+        @for (day of allWeekdays; track day) {
+          <label class="sk-check">
+            <input
+              type="checkbox"
+              [checked]="weekdays().includes(day)"
+              (change)="toggle(day)"
+              [attr.data-e2e]="`meals.form.day-${day}`"
+            />
+            <span
+              >{{ dayName(day) }}
+              @if (!isServed(day)) {
+                <span class="sk-xs sk-muted sk-block">{{ i18n.t('meals.form.notServed') }}</span>
+              }
+            </span>
+          </label>
+        }
+      </div>
+      @if (keepsMeals()) {
+        <p class="sk-help" data-e2e="meals.form.rule">{{ i18n.t('meals.form.rule') }}</p>
+      }
+      @if (refused()) {
+        <sk-not-served [rules]="rules()" [siteId]="siteId()" />
+      }
+    </fieldset>
+    <div class="sk-field">
+      <span class="sk-label" id="ml-menu">{{ i18n.t('meals.form.menu') }}</span>
+      <div class="sk-seg sk-ml-seg" role="group" aria-labelledby="ml-menu">
+        @for (m of menus; track m) {
+          <button
+            type="button"
+            [attr.aria-pressed]="menu() === m"
+            (click)="menu.set(m)"
+            [attr.data-e2e]="`meals.form.menu-${m}`"
+          >
+            {{ menuLabel(m) }}
+          </button>
+        }
+      </div>
+    </div>
+    <div class="sk-fieldrow">
+      <sk-field [label]="i18n.t(subscription() ? 'meals.form.from' : 'meals.form.first')">
+        <input
+          skInput
+          class="sk-num"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="first()"
+          (input)="first.set(value($event))"
+          data-e2e="meals.form.first"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('meals.form.period')">
+        <select skInput (change)="pickPeriod($event)" data-e2e="meals.form.period">
+          @for (p of periods(); track p) {
+            <option [value]="p" [selected]="p === period()">{{ periodLabel(p) }}</option>
+          }
+        </select>
+      </sk-field>
+    </div>
+    @if (until(); as day) {
+      <p class="sk-help sk-num" data-e2e="meals.form.until">{{ i18n.t('meals.form.until', { day }) }}</p>
+    }
+    @if (reduces()) {
+      <div class="sk-fieldrow">
+        <sk-field [label]="i18n.t('meals.form.discount')" [error]="discountError()">
+          <input
+            skInput
+            class="sk-num"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            [value]="discount()"
+            (input)="discount.set(value($event)); discountError.set('')"
+            data-e2e="meals.form.discount"
+          />
+        </sk-field>
+        <sk-field [label]="i18n.t('meals.form.discount.reason')" [error]="reasonError()">
+          <input
+            skInput
+            type="text"
+            autocomplete="off"
+            maxlength="500"
+            [value]="discountReason()"
+            (input)="discountReason.set(value($event)); reasonError.set('')"
+            data-e2e="meals.form.discount.reason"
+          />
+        </sk-field>
+      </div>
+    }
+    @if (cost(); as text) {
+      <div class="sk-row sk-row--info" role="status">
+        <sk-icon name="info" /><span class="sk-num" data-e2e="meals.form.cost">{{ text }}</span>
+      </div>
+    }
+    @if (staff()) {
+      @if (student().toldNames.length > 0) {
+        <div class="sk-notice-line" role="note" data-e2e="meals.form.told">
+          <sk-icon name="bell" />
+          <span>{{ told(student().toldNames) }}</span>
+        </div>
+      }
+      <sk-field [label]="i18n.t('meals.message')">
+        <textarea
+          skInput
+          rows="2"
+          maxlength="500"
+          [value]="message()"
+          (input)="message.set(value($event))"
+          data-e2e="meals.form.message"
+        ></textarea>
+      </sk-field>
+    }
+    <div class="sk-actions">
+      <button skButton (click)="cancelled.emit()" data-e2e="meals.form.cancel">{{ i18n.t('meals.cancel') }}</button>
+      <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="meals.form.save">
+        {{ i18n.t(subscription() ? 'meals.save' : 'meals.form.save') }}
+      </button>
+    </div>
+    <sk-save-note okId="meals.form.saved" badId="meals.form.error" [failed]="error()" />
+  </form>
+</section>

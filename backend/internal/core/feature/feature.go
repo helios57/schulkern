@@ -23,6 +23,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/billing"
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/halfdays"
@@ -83,6 +84,9 @@ type Deps struct {
 	Person func(r *http.Request) (session.Principal, bool)
 	// Wake makes the job runner look at once; a feature calls it after a commit that queued a job. Nil: the next look finds it.
 	Wake func()
+	// Billing says who takes the billable lines (slice 3A.6; BillingSink, ADR-24): the feature that turns them into invoices calls
+	// Invoice, and no CSV takes a line any more; nil means nobody does.
+	Billing *billing.Sink
 }
 
 // WakeJobs calls Wake when there is one.

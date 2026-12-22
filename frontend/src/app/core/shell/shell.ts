@@ -17,7 +17,7 @@ import feedbackCss from '../../../styles/feedback.css' with { loader: 'file' };
 import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
-import { Icon } from '../../ui/icon';
+import { Icon, IconName } from '../../ui/icon';
 import { SchoolLogo } from '../school-logo';
 import { AuthService } from '../auth/auth.service';
 import { FeedbackRoute } from '../feedback/feedback-route';
@@ -25,10 +25,12 @@ import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
 import { loadStyles } from '../styles';
-import { officeView } from '../people/office';
+import { mealStaffView, officeView, staffMealView } from '../people/office';
 import { NotificationStore } from '../notifications/notifications.store';
 import { numericDate } from '../people/labels';
+import { mealExportOn } from './features';
 import { StepUp } from '../auth/step-up';
+import { Unsaved } from '../unsaved';
 import { StepUpSheet } from './step-up.sheet';
 
 /** The label of each role (role switcher, account menu). */
@@ -47,6 +49,20 @@ export const ROLE_KEYS: Readonly<Record<Role, I18nKey | undefined>> = {
   [Role.ROLE_DPO_AUDITOR]: 'shell.role.DPO_AUDITOR',
 };
 
+/** One entry of the navigation; its short label stands in the bottom bar of the phone where the full one does not fit. */
+interface NavEntry {
+  readonly id: string;
+  readonly link: string;
+  readonly icon: IconName;
+  readonly label: I18nKey;
+  readonly short?: I18nKey;
+  /** Current only on this very address, not on the pages below it. */
+  readonly exact?: boolean;
+}
+
+/** The places of the bottom bar on the phone; with more entries the fifth is *Mehr* (design/AUTHORING §4). */
+const BAR_PLACES = 5;
+
 /**
  * The signed-in shell (design/README §5, boards Home and every signed-in board): the brand with the
  * school's name and the account menu (name, role, the role switcher for a person with several roles,
@@ -61,6 +77,7 @@ export const ROLE_KEYS: Readonly<Record<Role, I18nKey | undefined>> = {
   selector: 'sk-shell',
   imports: [RouterOutlet, RouterLink, SchoolLogo, RouterLinkActive, Icon, Button, Chip, StepUpSheet],
   templateUrl: './shell.html',
+  host: { '(document:keydown.escape)': 'escapeMore()', '(document:click)': 'clickedOutside($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Shell {
@@ -81,6 +98,11 @@ export class Shell {
   /** The scrolling content: the document does not scroll, only .sk-main does. */
   private readonly main = viewChild<ElementRef<HTMLElement>>('main');
   private path: string | null = null;
+  private readonly bar = viewChild<ElementRef<HTMLElement>>('bar');
+  private readonly unsaved = inject(Unsaved);
+  private readonly moreButton = viewChild<ElementRef<HTMLButtonElement>>('moreButton');
+  /** The address of the open page without its query, for *Mehr*. */
+  private readonly address = signal('');
 
   constructor() {
     // A new page starts at the top of the content and takes the keyboard focus (so the arrow and page
@@ -89,6 +111,7 @@ export class Shell {
     const navigated = this.router.events.subscribe((event) => {
       if (!(event instanceof NavigationEnd)) return;
       const path = event.urlAfterRedirects.split(/[?#]/)[0];
+      this.address.set(path);
       if (path === this.path) return;
       this.path = path;
       const main = this.main()?.nativeElement;
@@ -150,8 +173,100 @@ export class Shell {
   protected readonly post = computed(
     () => this.session.features().includes('comm') && (this.planner() || this.teacher() || this.office()),
   );
+  /** *Mittagstisch* while the meals feature is on (slice 3A.1): a guardian, a teacher, finance and the office. */
+  protected readonly meals = computed(
+    () =>
+      this.session.features().includes('meals') &&
+      (this.session.view() === Role.ROLE_GUARDIAN || this.teacher() || mealStaffView(this.session.view())),
+  );
+  /** *Mein Essen* in the account menu (slice 3A.4): the kitchen, the bus and the care, whose menus have no *Mittagstisch*. */
+  protected readonly ownMeal = computed(
+    () => this.session.features().includes('meals') && !this.meals() && staffMealView(this.session.view()),
+  );
+  /** *Exporte*: the office's of the modules (slice 2E.1), and the lunch lines for the office and finance (slice 3A.6). */
+  protected readonly exports = computed(
+    () =>
+      (this.office() && this.modules()) ||
+      (mealStaffView(this.session.view()) && mealExportOn(this.session.features())),
+  );
+  /** The kitchen's view starts on its list while the meals feature is on (slice 3A.1). */
+  protected readonly kitchen = computed(
+    () => this.session.features().includes('meals') && this.session.view() === Role.ROLE_KITCHEN_STAFF,
+  );
   /** The DPO's view has the audit trail in its menu (slice 1B.3); the school admin's reaches it from the settings. */
   protected readonly dpo = computed(() => this.session.view() === Role.ROLE_DPO_AUDITOR);
+  /** What the view can open, in the order of the menu (design/AUTHORING §4); a feature adds its entry here. */
+  private readonly menuEntries = computed<NavEntry[]>(() => {
+    const all: (NavEntry | false)[] = [
+      this.kitchen() && { id: 'kitchen', link: '/kitchen', icon: 'meal', label: 'shell.nav.kitchen', exact: true },
+      this.kitchen() && { id: 'menu', link: '/kitchen/menu', icon: 'calendar', label: 'shell.nav.menu' },
+      !this.kitchen() &&
+        !this.office() && { id: 'start', link: '/', icon: 'home', label: 'shell.nav.start', exact: true },
+      this.office() && { id: 'overview', link: '/overview', icon: 'overview', label: 'shell.nav.overview' },
+      this.office() && { id: 'people', link: '/people', icon: 'people', label: 'shell.nav.people' },
+      (this.office() || this.teacher()) &&
+        this.modules() && { id: 'modules', link: '/modules', icon: 'calendar', label: 'shell.nav.modules' },
+      this.meals() && {
+        id: 'meals',
+        link: '/meals',
+        icon: 'meal',
+        label: 'shell.nav.meals',
+        short: 'shell.nav.meals.short',
+      },
+      this.exports() && { id: 'exports', link: '/exports', icon: 'download', label: 'shell.nav.exports' },
+      (this.office() || this.teacher()) &&
+        this.modules() && {
+          id: 'daysheet',
+          link: '/modules/daysheet',
+          icon: 'calendar',
+          label: 'shell.nav.daysheet',
+          short: 'shell.nav.daysheet.short',
+        },
+      this.teacher() &&
+        this.modules() && { id: 'coachees', link: '/coachees', icon: 'people', label: 'shell.nav.coachees' },
+      this.teacher() &&
+        this.modules() && {
+          id: 'enrolments',
+          link: '/modules/enrolments',
+          icon: 'file',
+          label: 'shell.nav.enrolments',
+          short: 'shell.nav.enrolments.short',
+        },
+      this.planner() && this.modules() && { id: 'plan', link: '/plan', icon: 'calendar', label: 'shell.nav.modules' },
+      this.post() && { id: 'post', link: '/post', icon: 'mail', label: 'shell.nav.post' },
+      this.admin() && {
+        id: 'settings',
+        link: '/settings',
+        icon: 'settings',
+        label: 'shell.nav.settings',
+        short: 'shell.nav.settings.short',
+      },
+      this.dpo() && { id: 'audit', link: '/audit', icon: 'file', label: 'shell.nav.audit' },
+    ];
+    return all.filter((e) => e !== false);
+  });
+  /** The bar and, with more than five entries, what *Mehr* holds from the fifth on. Rail and sidebar show both in one row. */
+  protected readonly entries = computed(() => {
+    const all = this.menuEntries();
+    const n = all.length > BAR_PLACES ? BAR_PLACES - 1 : all.length;
+    return { bar: all.slice(0, n), more: all.slice(n) };
+  });
+  /** The panel of *Mehr* is open. */
+  protected readonly more = signal(false);
+  protected readonly moreCurrent = computed(() =>
+    this.entries().more.some((e) => this.address() === e.link || this.address().startsWith(e.link + '/')),
+  );
+
+  protected escapeMore(): void {
+    if (!this.more()) return;
+    this.more.set(false);
+    this.moreButton()?.nativeElement.focus();
+  }
+
+  protected clickedOutside(event: Event): void {
+    if (this.more() && !this.bar()?.nativeElement.contains(event.target as Node)) this.more.set(false);
+  }
+
   /** The socket is down and being restored: the system banner says so (live region). */
   protected readonly lost = computed(() => this.session.connection.state() === ConnectionState.Reconnecting);
   /** Outside production every page has the Feedback button (ADR-25); production has no feedback. */
@@ -209,15 +324,18 @@ export class Shell {
    * its demo start page, every other installation to the login page.
    */
   protected async signOut(): Promise<void> {
-    if (this.leaving()) return;
+    if (this.leaving() || !(await this.unsaved.mayLeave())) return;
+    this.unsaved.release();
     this.leaving.set(true);
+    let tablet = false;
     try {
-      await this.auth.signOut();
+      tablet = await this.auth.signOut();
     } catch (error) {
       // The server did not answer: the page forgets the person anyway, and the login page says where they stand.
       console.warn('Signing out did not reach the server', error);
     } finally {
-      await this.router.navigateByUrl(this.school.testing()?.demo ? '/demo' : '/login');
+      if (tablet) this.document.location.assign('/');
+      else await this.router.navigateByUrl(this.school.testing()?.demo ? '/demo' : '/login');
       this.leaving.set(false);
     }
   }

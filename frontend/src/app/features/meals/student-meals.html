@@ -1,0 +1,339 @@
+@if (unconfirmed(); as sub) {
+  <div class="sk-banner sk-banner--warn" role="status" data-e2e="meals.confirm">
+    <sk-icon name="alert" />
+    <div class="sk-grow sk-vstack sk-vstack--tight">
+      <span
+        ><strong>{{ i18n.t('meals.confirm.title') }}</strong> {{ confirmText(sub) }}</span
+      >
+      <div class="sk-actions">
+        <button skButton (click)="edit.emit(sub)" data-e2e="meals.confirm.change">
+          {{ i18n.t('meals.confirm.change') }}
+        </button>
+        <button skButton variant="primary" [disabled]="busy()" (click)="confirm(sub)" data-e2e="meals.confirm.yes">
+          {{ i18n.t('meals.confirm.yes') }}
+        </button>
+      </div>
+      @if (failed('confirm')) {
+        <sk-save-note okId="meals.note" badId="meals.error" [failed]="failed('confirm')" />
+      }
+    </div>
+  </div>
+}
+<div class="sk-cols">
+  <section class="sk-card sk-ml-card" aria-labelledby="ml-t-days">
+    <h2 class="sk-h3" id="ml-t-days">{{ i18n.t('meals.days.title') }}</h2>
+    <p class="sk-help">{{ i18n.t('meals.days.help', { cutoff: rules().cutoff }) }}</p>
+    <ul class="sk-ml-list">
+      @for (d of days(); track id(d)) {
+        <li [attr.data-e2e]="`meals.day-${id(d)}`">
+          <span class="sk-ml-main">
+            <span class="sk-sm sk-strong sk-num">{{ dayTitle(d) }}</span>
+            <span class="sk-xs sk-muted">{{ meta(d) }}</span>
+          </span>
+          @switch (d.state) {
+            @case (states.MEAL_DAY_STATE_ON) {
+              <span skChip tone="ok"><sk-icon name="check" />{{ i18n.t('meals.days.on') }}</span>
+            }
+            @case (states.MEAL_DAY_STATE_CANCELLED) {
+              <span skChip><sk-icon name="minus" />{{ i18n.t('meals.days.off') }}</span>
+            }
+            @case (states.MEAL_DAY_STATE_CANCELLED_LATE) {
+              <span skChip tone="warn"
+                ><sk-icon name="clock" />{{ i18n.t('meals.days.late', { cutoff: rules().cutoff }) }}</span
+              >
+            }
+          }
+          @if (d.waived) {
+            <span skChip tone="primary"><sk-icon name="check" />{{ i18n.t('meals.days.waived') }}</span>
+          }
+          @if (d.canCancel) {
+            <button
+              skButton
+              [disabled]="busy()"
+              [attr.aria-label]="i18n.t('meals.days.cancel.label', { day: dayTitle(d) })"
+              (click)="cancel(d)"
+              data-e2e="meals.day.cancel"
+            >
+              {{ i18n.t('meals.days.cancel') }}
+            </button>
+          }
+          @if (d.canSignIn) {
+            <button
+              skButton
+              [disabled]="busy()"
+              [attr.aria-label]="i18n.t('meals.days.signIn.label', { day: dayTitle(d) })"
+              (click)="signIn(d)"
+              data-e2e="meals.day.signIn"
+            >
+              {{ i18n.t('meals.days.signIn') }}
+            </button>
+          }
+          @if (d.canWaive && waiving() !== id(d)) {
+            <button
+              skButton
+              [attr.aria-label]="i18n.t('meals.waive.label', { day: dayTitle(d) })"
+              (click)="openWaiver(d)"
+              data-e2e="meals.day.waive"
+            >
+              {{ i18n.t('meals.waive') }}
+            </button>
+          }
+          @if (d.canWaive && waiving() === id(d)) {
+            <div class="sk-ml-box" data-e2e="meals.waive.form">
+              <div class="sk-sm">
+                {{ i18n.t('meals.waive.credit') }}
+                <strong class="sk-num" data-e2e="meals.waive.credit">{{ chf(d.creditRappen) }}</strong>
+              </div>
+              <sk-field
+                [label]="i18n.t('meals.reason')"
+                [help]="i18n.t('meals.waive.reason.help')"
+                [error]="reasonMissing() ? i18n.t('meals.reason.missing') : ''"
+              >
+                <input
+                  skInput
+                  type="text"
+                  autocomplete="off"
+                  maxlength="500"
+                  [value]="reason()"
+                  (input)="reason.set(value($event)); reasonMissing.set(false)"
+                  data-e2e="meals.waive.reason"
+                />
+              </sk-field>
+              <div class="sk-notice-line" role="note" data-e2e="meals.waive.told">
+                <sk-icon name="bell" />
+                <span>{{
+                  student().billingNames.length > 0 ? told(student().billingNames) : i18n.t('meals.told.nobody')
+                }}</span>
+              </div>
+              <sk-field [label]="i18n.t('meals.message')">
+                <textarea
+                  skInput
+                  rows="2"
+                  maxlength="500"
+                  [value]="message()"
+                  (input)="message.set(value($event))"
+                  data-e2e="meals.waive.message"
+                ></textarea>
+              </sk-field>
+              <div class="sk-actions">
+                <button skButton (click)="openWaiver(undefined)">{{ i18n.t('meals.cancel') }}</button>
+                <button skButton variant="primary" [disabled]="busy()" (click)="waive(d)" data-e2e="meals.waive.save">
+                  {{ i18n.t('meals.waive') }}
+                </button>
+              </div>
+            </div>
+          }
+          @if (saved(id(d)) || failed(id(d))) {
+            <sk-save-note
+              class="sk-ml-full"
+              okId="meals.note"
+              badId="meals.error"
+              [saved]="saved(id(d))"
+              [failed]="failed(id(d))"
+            />
+          }
+        </li>
+      } @empty {
+        <li class="sk-muted sk-sm">{{ i18n.t('meals.days.none') }}</li>
+      }
+    </ul>
+    @if (gone(); as text) {
+      <sk-save-note okId="meals.note" badId="meals.error" [saved]="text" />
+    }
+    @if (hidden() > 0) {
+      <button skButton variant="ghost" (click)="all.set(true)" data-e2e="meals.days.more">
+        {{ i18n.t(hidden() === 1 ? 'meals.days.more.one' : 'meals.days.more', { n: hidden() }) }}
+      </button>
+    }
+    <form class="sk-ml-extra" (submit)="addExtra($event)">
+      <sk-field [label]="i18n.t('meals.extra.date')" [error]="extraError()">
+        <input
+          skInput
+          class="sk-num"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="extra()"
+          (input)="typeExtra($event)"
+          data-e2e="meals.extra.date"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('meals.form.menu')">
+        <select skInput (change)="pickMenu($event)" data-e2e="meals.extra.menu">
+          @for (m of menus; track m) {
+            <option [value]="m" [selected]="m === extraMenu()">{{ menuLabel(m) }}</option>
+          }
+        </select>
+      </sk-field>
+      <button skButton type="submit" [disabled]="busy()" data-e2e="meals.extra.add">
+        {{ i18n.t('meals.extra.add') }}
+      </button>
+    </form>
+    @if (refused()) {
+      <sk-not-served [rules]="rules()" [siteId]="siteId()" />
+    }
+    @if (saved('extra') || failed('extra')) {
+      <sk-save-note okId="meals.note" badId="meals.error" [saved]="saved('extra')" [failed]="failed('extra')" />
+    }
+    <p class="sk-help">{{ i18n.t('meals.extra.help', { price: chf(rules().priceRappen) }) }}</p>
+  </section>
+
+  <div class="sk-ml-side">
+    @for (sub of student().subscriptions; track sub.subscriptionId; let i = $index) {
+      <section
+        class="sk-card sk-ml-card"
+        [attr.aria-labelledby]="`ml-t-abo-${i}`"
+        [attr.data-e2e]="i === 0 ? 'meals.subscription' : 'meals.planned'"
+      >
+        <h2 class="sk-h3" [id]="`ml-t-abo-${i}`">
+          {{
+            i === 0
+              ? i18n.t('meals.abo.title', { name: student().firstName })
+              : i18n.t('meals.planned.title', { day: firstDay(sub) })
+          }}
+        </h2>
+        <dl class="sk-kv">
+          @for (f of facts(sub); track f.key) {
+            <dt>{{ f.key }}</dt>
+            <dd class="sk-num">{{ f.value }}</dd>
+          }
+        </dl>
+        <div class="sk-actions">
+          <button skButton (click)="edit.emit(sub)" data-e2e="meals.edit">
+            <sk-icon name="edit" />{{ i18n.t('meals.edit') }}
+          </button>
+          @if (staff() && sub.ended) {
+            <button skButton variant="ghost" [disabled]="busy()" (click)="goOn(sub)" data-e2e="meals.goOn">
+              {{ i18n.t('meals.goOn') }}
+            </button>
+          }
+          @if (sub.canWithdraw) {
+            <button
+              skButton
+              variant="ghost"
+              [attr.aria-expanded]="withdrawing() === sub.subscriptionId"
+              (click)="withdrawing.set(withdrawing() === sub.subscriptionId ? '' : sub.subscriptionId)"
+              data-e2e="meals.withdraw"
+            >
+              {{ i18n.t('meals.withdraw') }}
+            </button>
+          } @else if (i === 0 && canEnd()) {
+            <button
+              skButton
+              variant="ghost"
+              [attr.aria-expanded]="ending()"
+              (click)="openEnd(!ending())"
+              data-e2e="meals.end"
+            >
+              {{ i18n.t('meals.end') }}
+            </button>
+          }
+        </div>
+        @if (withdrawing() === sub.subscriptionId && sub.canWithdraw) {
+          <div class="sk-ml-box" data-e2e="meals.withdraw.form">
+            <p class="sk-sm sk-m0">
+              {{ i18n.t('meals.withdraw.ask', { day: firstDay(sub) }) }}
+              @if (resumes(sub)) {
+                {{ i18n.t('meals.withdraw.resumes') }}
+              }
+            </p>
+            <div class="sk-actions">
+              <button skButton (click)="withdrawing.set('')" data-e2e="meals.withdraw.cancel">
+                {{ i18n.t('meals.cancel') }}
+              </button>
+              <button
+                skButton
+                variant="danger"
+                [disabled]="busy()"
+                (click)="withdraw(sub)"
+                data-e2e="meals.withdraw.yes"
+              >
+                {{ i18n.t('meals.withdraw') }}
+              </button>
+            </div>
+          </div>
+        }
+        @if (notServedText(sub); as text) {
+          <div class="sk-banner sk-banner--warn" role="status" data-e2e="meals.weekdaysNotServed">
+            <sk-icon name="alert" /><span>{{ text }}</span>
+          </div>
+        }
+        @if (i === 0 && ending()) {
+          <div class="sk-ml-box" data-e2e="meals.end.form">
+            @if (staff()) {
+              <sk-field [label]="i18n.t('meals.end.day')" [help]="i18n.t('meals.end.help.staff')" [error]="endError()">
+                <input
+                  skInput
+                  class="sk-num"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  [value]="lastDay()"
+                  (input)="lastDay.set(value($event)); endError.set('')"
+                  data-e2e="meals.end.day"
+                />
+              </sk-field>
+              @if (student().toldNames.length > 0) {
+                <div class="sk-notice-line" role="note">
+                  <sk-icon name="bell" />
+                  <span>{{ told(student().toldNames) }}</span>
+                </div>
+              }
+              <sk-field [label]="i18n.t('meals.message')">
+                <textarea
+                  skInput
+                  rows="2"
+                  maxlength="500"
+                  [value]="endMessage()"
+                  (input)="endMessage.set(value($event))"
+                  data-e2e="meals.end.message"
+                ></textarea>
+              </sk-field>
+            } @else {
+              <sk-field [label]="i18n.t('meals.end.day')" [help]="i18n.t('meals.end.help')" [error]="endError()">
+                <select skInput (change)="lastDay.set(value($event))" data-e2e="meals.end.day">
+                  @for (d of student().endDays; track endLabel(d)) {
+                    <option [value]="endLabel(d)" [selected]="endLabel(d) === lastDay()">{{ endLabel(d) }}</option>
+                  }
+                </select>
+              </sk-field>
+            }
+            <div class="sk-actions">
+              <button skButton (click)="openEnd(false)" data-e2e="meals.end.cancel">
+                {{ i18n.t('meals.cancel') }}
+              </button>
+              <button skButton variant="danger" [disabled]="busy()" (click)="end()" data-e2e="meals.end.save">
+                {{ i18n.t('meals.end') }}
+              </button>
+            </div>
+          </div>
+        }
+      </section>
+    }
+    <sk-save-note okId="meals.end.note" badId="meals.end.error" [saved]="endNote()" [failed]="endFailed()" />
+    @if (student().showsBilling) {
+      <section class="sk-card sk-ml-card" aria-labelledby="ml-t-bill" data-e2e="meals.bill">
+        <h2 class="sk-h3" id="ml-t-bill">{{ i18n.t('meals.bill.title') }}</h2>
+        <p class="sk-help">{{ i18n.t('meals.bill.help') }}</p>
+        <ul class="sk-ml-lines">
+          @for (l of student().lines; track $index) {
+            <li data-e2e="meals.bill.line">
+              <span class="sk-ml-main">
+                <span class="sk-sm sk-strong">{{ title(l) }}</span>
+                <span class="sk-xs sk-muted sk-num">{{ calculation(l) }}</span>
+                @if (reduction(l); as text) {
+                  <span class="sk-xs sk-muted sk-num">{{ text }}</span>
+                }
+              </span>
+              <span class="sk-sm sk-strong sk-num">{{ chf(l.amountRappen) }}</span>
+            </li>
+          }
+          <li class="sk-ml-total">
+            <span class="sk-ml-main sk-strong">{{ i18n.t('meals.bill.total') }}</span>
+            <span class="sk-strong sk-num" data-e2e="meals.bill.total">{{ chf(student().totalRappen) }}</span>
+          </li>
+        </ul>
+      </section>
+    }
+  </div>
+</div>

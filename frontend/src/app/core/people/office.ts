@@ -63,6 +63,50 @@ export const teacherOnly: CanMatchFn = async () => {
   return session.view() === Role.ROLE_TEACHER;
 };
 
+/** A match guard for one's own children (the lunch, slice 3A.1): the chosen view is a guardian's. */
+export const guardianOnly: CanMatchFn = async () => {
+  const session = inject(SessionStore);
+  if (session.me() === null) await session.start();
+  return session.view() === Role.ROLE_GUARDIAN;
+};
+
+/** The view that signs its person up for a staff meal (slice 3A.4): every staff role but the DPO. */
+export function staffMealView(role: Role): boolean {
+  return (
+    role !== Role.ROLE_GUARDIAN &&
+    role !== Role.ROLE_STUDENT_OS &&
+    role !== Role.ROLE_DPO_AUDITOR &&
+    role !== Role.ROLE_UNSPECIFIED &&
+    role !== Role.UNRECOGNIZED
+  );
+}
+
+/** A match guard for the own staff meal (/meals, slice 3A.4): the chosen view is a staff role's but not the DPO's. */
+export const staffMealOnly: CanMatchFn = async () => {
+  const session = inject(SessionStore);
+  if (session.me() === null) await session.start();
+  return staffMealView(session.view());
+};
+
+/** The view that keeps the lunch of every child (slice 3A.1): finance's or the office's. */
+export function mealStaffView(role: Role): boolean {
+  return officeView(role) || role === Role.ROLE_FINANCE_ADMIN;
+}
+
+/** A match guard for the lunch of every child (/meals, slice 3A.1): the chosen view is finance's or the office's. */
+export const mealStaffOnly: CanMatchFn = async () => {
+  const session = inject(SessionStore);
+  if (session.me() === null) await session.start();
+  return mealStaffView(session.view());
+};
+
+/** A match guard for the kitchen's pages (/kitchen, slice 3A.1): the chosen view is the kitchen's. */
+export const kitchenOnly: CanMatchFn = async () => {
+  const session = inject(SessionStore);
+  if (session.me() === null) await session.start();
+  return session.view() === Role.ROLE_KITCHEN_STAFF;
+};
+
 /**
  * A match guard for the family's start page (slice 2C.4): the chosen view is a student's or a guardian's.
  * On a deep link it asks WhoAmI itself.

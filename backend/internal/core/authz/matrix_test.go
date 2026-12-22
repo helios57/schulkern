@@ -19,6 +19,7 @@ import (
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 )
@@ -113,6 +114,10 @@ var matrix = map[string]map[string]bool{
 	// A guardian's own children (start page): every signed-in person, the own links only.
 	"/schulkern.core.v1.FamilyService/ListMyChildren": everyone,
 	// Own account: the own appearance and language, for every signed-in person.
+	"/schulkern.account.v1.DeviceService/ListDevices":    deviceAdmins,
+	"/schulkern.account.v1.DeviceService/PairDevice":     deviceAdmins,
+	"/schulkern.account.v1.DeviceService/RevokeDevice":   deviceAdmins,
+	"/schulkern.account.v1.DeviceService/SetDeviceDays":  deviceAdmins,
 	"/schulkern.account.v1.AccountService/SetAppearance": everyone,
 	// Own account and notifications: the notification list (slice 1A.9), every signed-in person,
 	// her own entries only (the service refuses another person's: UJ-11.E15).
@@ -411,6 +416,33 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.comm.v1.PhoneListService/SetPhoneShare":       guardians,
 	"/schulkern.comm.v1.CommSettingsService/GetCommSettings":  schoolAdmin,
 	"/schulkern.comm.v1.CommSettingsService/SaveCommSettings": schoolAdmin,
+	// The lunch (slice 3A.1): "Meal / bus / care bookings" ◐ guardian (the service checks the child), ✓ finance, secretary, school admin;
+	// the count R kitchen, ✓ school admin; "Meals: percentage reduction, *Kulanz*" ✓ finance and school admin.
+	"/schulkern.meals.v1.MealService/GetFamilyMeals":            mealBookers,
+	"/schulkern.meals.v1.MealService/GetStudentMeals":           mealBookers,
+	"/schulkern.meals.v1.MealService/QuoteMeals":                mealBookers,
+	"/schulkern.meals.v1.MealService/SubscribeMeals":            mealBookers,
+	"/schulkern.meals.v1.MealService/ChangeMeals":               mealBookers,
+	"/schulkern.meals.v1.MealService/EndMeals":                  mealBookers,
+	"/schulkern.meals.v1.MealService/ListMealStudents":          mealStaff,
+	"/schulkern.meals.v1.MealService/AddMeal":                   mealBookers,
+	"/schulkern.meals.v1.MealService/GetMealSettings":           schoolAdmin,
+	"/schulkern.meals.v1.MealService/SaveMealSettings":          schoolAdmin,
+	"/schulkern.meals.v1.MealService/CancelMeal":                mealBookers,
+	"/schulkern.meals.v1.MealService/ListMealSubscriptions":     mealStaff,
+	"/schulkern.meals.v1.MealService/WaiveMeal":                 financeAndAdmin,
+	"/schulkern.meals.v1.MenuService/GetMenuWeek":               everyone,
+	"/schulkern.meals.v1.MenuService/SaveMenuWeek":              kitchenReaders,
+	"/schulkern.meals.v1.StaffMealService/GetMyStaffMeals":      staffMealBookers,
+	"/schulkern.meals.v1.StaffMealService/BookStaffMeals":       staffMealBookers,
+	"/schulkern.meals.v1.StaffMealService/CancelStaffMeal":      staffMealBookers,
+	"/schulkern.meals.v1.StaffMealService/GetStaffMealOverview": mealStaff,
+	"/schulkern.meals.v1.MealBillingService/GetMealExport":      mealStaff,
+	"/schulkern.meals.v1.MealBillingService/ExportMealLines":    mealStaff,
+	"/schulkern.meals.v1.MealService/ConfirmWeekdays":           mealBookers,
+	"/schulkern.meals.v1.MealImportService/DryRunMealImport":    schoolAdmin,
+	"/schulkern.meals.v1.MealImportService/ApplyMealImport":     schoolAdmin,
+	"/schulkern.meals.v1.MealService/GetKitchenDay":             kitchenReaders,
 }
 
 // reportReaders is the row "Epoch and year reports": the family, every teacher and the school admin; the secretary has none.
@@ -435,6 +467,36 @@ var conferenceCancellers = map[string]bool{
 var guardians = map[string]bool{
 	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
 	"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
+}
+
+// mealBookers keep the lunch of a child: a guardian (own children), finance, the secretary and the school admin.
+var mealBookers = map[string]bool{
+	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": true, "UP-09": true, "UP-10": false, "UP-12": true,
+}
+
+// mealStaff keep the lunch of every child: finance, the secretary and the school admin.
+var mealStaff = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": true, "UP-09": true, "UP-10": false, "UP-12": true,
+}
+
+// staffMealBookers book a meal for themselves and a guest: every staff role but the DPO, never a guardian or a student.
+var staffMealBookers = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": true, "UP-05": true, "UP-06": true,
+	"UP-07": true, "UP-08": true, "UP-09": true, "UP-10": false, "UP-12": true,
+}
+
+// financeAndAdmin is the row of *Kulanz* and the reductions: finance and the school admin, never the secretary.
+var financeAndAdmin = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": true, "UP-09": true, "UP-10": false, "UP-12": false,
+}
+
+// kitchenReaders read the kitchen list: the kitchen and the school admin.
+var kitchenReaders = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": true, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
 }
 
 // surveyAnswerers is the row of answering a survey: UP-01 (guardian) and UP-03 (student); the staff never answers.
@@ -590,4 +652,30 @@ func TestMatrix_everyRPCTimesEveryPersona(t *testing.T) {
 var planBuilders = map[string]bool{
 	"nobody": false, "UP-01": true, "UP-03": true, "UP-04": true, "UP-05": false, "UP-06": false,
 	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": true,
+}
+
+// deviceAdmins pair and revoke the shared tablets: the school admin alone.
+var deviceAdmins = map[string]bool{
+	"nobody": false, "UP-01": false, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": true, "UP-10": false, "UP-12": false,
+}
+
+// The paired kitchen tablet calls what fills its view and nothing else (UJ-11.E6); a view nobody knows calls nothing.
+func TestMatrix_everyRPCForThePairedTablet(t *testing.T) {
+	allowed := []string{"/schulkern.core.v1.SessionService/WhoAmI", "/schulkern.events.v1.EventService/Subscribe",
+		"/schulkern.account.v1.AccountService/SetAppearance", "/schulkern.meals.v1.MealService/GetKitchenDay"}
+	for _, method := range generatedRPCs(t) {
+		if got, want := authz.AllowRPC(authz.Subject{UserID: "d", Device: "kitchen"}, method), slices.Contains(allowed, method); got != want {
+			t.Errorf("%s for the kitchen tablet: allowed %v, want %v", method, got, want)
+		}
+		if authz.AllowRPC(authz.Subject{UserID: "d", Roles: authz.RoleSchoolAdmin, Device: "x"}, method) {
+			t.Errorf("%s: an unknown view is allowed", method)
+		}
+	}
+	if authz.Allow(authz.Subject{UserID: "d", Roles: authz.RoleSchoolAdmin, Device: "kitchen"}, authz.ActionOwnSession) {
+		t.Error("a device passes a rule of people")
+	}
+	if got := authz.DeviceViews([]string{"epochs", "meals"}); len(got) != 1 || got[0] != "kitchen" || len(authz.DeviceViews(nil)) != 0 {
+		t.Errorf("the views: %v", got)
+	}
 }

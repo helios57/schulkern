@@ -14,6 +14,7 @@ import { RouterLink } from '@angular/router';
 import { GrpcError, GrpcStatus } from 'nggorpc';
 import schedulesCss from '../../../styles/schedules.css' with { loader: 'file' };
 import commCss from '../../../styles/comm.css' with { loader: 'file' };
+import mealsCss from '../../../styles/meals.css' with { loader: 'file' };
 import { loadStyles } from '../styles';
 import type { SchoolClass } from '../../../gen/schulkern/core/v1/people';
 import type { SaveSchoolSettingsRequest, SchoolSettings } from '../../../gen/schulkern/core/v1/settings';
@@ -269,6 +270,9 @@ export class SettingsPage {
     );
   });
 
+  /** *Mittagstisch*, the lunch settings of the feature meals: loaded only when it is on (slice 3A.2; UJ-03.S12; ADR-24). */
+  protected readonly mealsPanel = signal<Type<unknown> | null>(null);
+
   /** *Wochenstunden* per level, a part of the feature epochs: loaded only when it is on (slice 2D.25; UJ-17.S83; ADR-24). */
   protected readonly bandsPanel = signal<Type<unknown> | null>(null);
   /** *Reflexion*, a part of the feature epochs too (slice 2F.11; UJ-17.S94). */
@@ -314,6 +318,13 @@ export class SettingsPage {
       if (this.session.features().includes('comm') && !untracked(this.commPanel)) {
         void Promise.all([import('../../features/comm/settings-card'), loadStyles(commCss)]).then(([m]) =>
           this.commPanel.set(m.CommSettingsCard),
+        );
+      }
+    });
+    effect(() => {
+      if (this.session.features().includes('meals') && !untracked(this.mealsPanel)) {
+        void Promise.all([import('../../features/meals/settings-card'), loadStyles(mealsCss)]).then(([m]) =>
+          this.mealsPanel.set(m.MealSettingsCard),
         );
       }
     });

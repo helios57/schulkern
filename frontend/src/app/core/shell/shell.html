@@ -50,6 +50,11 @@
         <a routerLink="/account/appearance" (click)="closeMenu()" data-e2e="shell.account.appearance">{{
           i18n.t('shell.account.appearance')
         }}</a>
+        @if (ownMeal()) {
+          <a routerLink="/meals" (click)="closeMenu()" data-e2e="shell.account.meal">{{
+            i18n.t('shell.account.meal')
+          }}</a>
+        }
         <button type="button" [disabled]="leaving()" (click)="signOut()" data-e2e="shell.account.signout">
           {{ i18n.t('shell.account.signout') }}
         </button>
@@ -61,72 +66,52 @@
       }
     </div>
   </header>
-  <nav class="sk-menu" [attr.aria-label]="i18n.t('shell.nav.label')">
-    @if (!office()) {
+  <nav class="sk-menu" #bar [attr.aria-label]="i18n.t('shell.nav.label')">
+    @for (entry of entries().bar; track entry.id) {
       <a
-        routerLink="/"
+        [routerLink]="entry.link"
         routerLinkActive
         ariaCurrentWhenActive="page"
-        [routerLinkActiveOptions]="{ exact: true }"
-        data-e2e="shell.nav.start"
+        [routerLinkActiveOptions]="{ exact: entry.exact === true }"
+        (click)="more.set(false)"
+        [attr.data-e2e]="`shell.nav.${entry.id}`"
       >
-        <sk-icon name="home" />{{ i18n.t('shell.nav.start') }}
-      </a>
-    } @else {
-      <a routerLink="/overview" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.overview">
-        <sk-icon name="overview" />{{ i18n.t('shell.nav.overview') }}
-      </a>
-      <a routerLink="/people" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.people">
-        <sk-icon name="people" />{{ i18n.t('shell.nav.people') }}
-      </a>
-    }
-    @if ((office() || teacher()) && modules()) {
-      <a routerLink="/modules" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.modules">
-        <sk-icon name="calendar" />{{ i18n.t('shell.nav.modules') }}
+        <sk-icon [name]="entry.icon" />
+        @if (entry.short; as short) {
+          <span class="sk-only-desk">{{ i18n.t(entry.label) }}</span>
+          <span class="sk-only-phone">{{ i18n.t(short) }}</span>
+        } @else {
+          {{ i18n.t(entry.label) }}
+        }
       </a>
     }
-    @if (office() && modules()) {
-      <a routerLink="/exports" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.exports">
-        <sk-icon name="download" />{{ i18n.t('shell.nav.exports') }}
-      </a>
-    }
-    @if ((office() || teacher()) && modules()) {
-      <a routerLink="/modules/daysheet" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.daysheet">
-        <sk-icon name="calendar" /><span class="sk-only-desk">{{ i18n.t('shell.nav.daysheet') }}</span
-        ><span class="sk-only-phone">{{ i18n.t('shell.nav.daysheet.short') }}</span>
-      </a>
-    }
-    @if (teacher() && modules()) {
-      <a routerLink="/coachees" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.coachees">
-        <sk-icon name="people" />{{ i18n.t('shell.nav.coachees') }}
-      </a>
-    }
-    @if (teacher() && modules()) {
-      <a routerLink="/modules/enrolments" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.enrolments">
-        <sk-icon name="file" /><span class="sk-only-desk">{{ i18n.t('shell.nav.enrolments') }}</span
-        ><span class="sk-only-phone">{{ i18n.t('shell.nav.enrolments.short') }}</span>
-      </a>
-    }
-    @if (planner() && modules()) {
-      <a routerLink="/plan" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.plan">
-        <sk-icon name="calendar" />{{ i18n.t('shell.nav.modules') }}
-      </a>
-    }
-    @if (post()) {
-      <a routerLink="/post" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.post">
-        <sk-icon name="mail" />{{ i18n.t('shell.nav.post') }}
-      </a>
-    }
-    @if (admin()) {
-      <a routerLink="/settings" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.settings">
-        <sk-icon name="settings" /><span class="sk-only-desk">{{ i18n.t('shell.nav.settings') }}</span
-        ><span class="sk-only-phone">{{ i18n.t('shell.nav.settings.short') }}</span>
-      </a>
-    }
-    @if (dpo()) {
-      <a routerLink="/audit" routerLinkActive ariaCurrentWhenActive="page" data-e2e="shell.nav.audit">
-        <sk-icon name="file" />{{ i18n.t('shell.nav.audit') }}
-      </a>
+    @if (entries().more.length > 0) {
+      <button
+        type="button"
+        class="sk-more"
+        aria-controls="sk-more-list"
+        [attr.aria-expanded]="more()"
+        [attr.aria-current]="moreCurrent() ? 'true' : null"
+        (click)="more.set(!more())"
+        #moreButton
+        data-e2e="shell.more"
+      >
+        <sk-icon name="more" />{{ i18n.t('shell.nav.more') }}
+      </button>
+      <div class="sk-more-list" id="sk-more-list" data-e2e="shell.more.list">
+        @for (entry of entries().more; track entry.id) {
+          <a
+            [routerLink]="entry.link"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [routerLinkActiveOptions]="{ exact: entry.exact === true }"
+            (click)="more.set(false)"
+            [attr.data-e2e]="`shell.nav.${entry.id}`"
+          >
+            <sk-icon [name]="entry.icon" />{{ i18n.t(entry.label) }}
+          </a>
+        }
+      </div>
     }
   </nav>
   <div class="sk-me" aria-hidden="true">

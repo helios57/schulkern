@@ -1,8 +1,8 @@
 // Package halfdays is the week in ten half-days, Monday to Friday, morning and afternoon (REQ-CUST-ACAD-003), and what the
 // features tell each other about it through core (ADR-24, synchronous needs): Presence (which half-days a student attends;
 // implemented by schedules, default: all), Effects (what a change of the half-days touches; implemented by the features it
-// touches, default: nothing) and Terms (on which day an epoch starts; implemented by epochs, default: unknown). Core declares the needs
-// and knows no feature.
+// touches, default: nothing) and Terms (on which day an epoch starts; implemented by epochs, default: unknown). An approved change is a
+// fact: every Follower handles it in the transaction of the approval. Core declares the needs and knows no feature.
 package halfdays
 
 import (
@@ -171,6 +171,7 @@ func (c Change) To() time.Time { return c.Weeks[len(c.Weeks)-1].To }
 // The kinds of effects: the page picks the icon by it.
 const (
 	EffectModules = "modules"
+	EffectMeals   = "meals"
 )
 
 // Effect is one line of the preview, already in the reader's language (as a notice is): the feature that owns it writes it,
@@ -185,6 +186,12 @@ type Effects interface {
 	HalfDayEffects(ctx context.Context, db Querier, now time.Time, c Change) ([]Effect, error)
 }
 
+// Follower is a feature that has something to do when a change of the half-days is approved, such as telling the people concerned. It runs in
+// the transaction of the approval: an error takes the approval back.
+type Follower interface {
+	HalfDaysChanged(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c Change) error
+}
+
 // Terms knows the epochs of the school year.
 type Terms interface {
 	// NextEpochStart is the first day on or after day on which an epoch starts; ok is false when none is known.
@@ -196,6 +203,7 @@ type Terms interface {
 type Hooks struct {
 	presence Presence
 	effects  []Effects
+	follows  []Follower
 	terms    Terms
 }
 
@@ -204,6 +212,9 @@ func (h *Hooks) SetPresence(p Presence) { h.presence = p }
 
 // AddEffects registers a feature that a change of the half-days touches.
 func (h *Hooks) AddEffects(e Effects) { h.effects = append(h.effects, e) }
+
+// AddFollower registers a feature that handles an approved change.
+func (h *Hooks) AddFollower(f Follower) { h.follows = append(h.follows, f) }
 
 // SetTerms registers the feature that keeps the epochs.
 func (h *Hooks) SetTerms(t Terms) { h.terms = t }
@@ -230,6 +241,19 @@ func (h *Hooks) HalfDayEffects(ctx context.Context, db Querier, now time.Time, c
 		out = append(out, lines...)
 	}
 	return out, nil
+}
+
+// HalfDaysChanged runs every registered Follower, in the order of the features.
+func (h *Hooks) HalfDaysChanged(ctx context.Context, tx pgx.Tx, now time.Time, actor string, c Change) error {
+	if h == nil {
+		return nil
+	}
+	for _, f := range h.follows {
+		if err := f.HalfDaysChanged(ctx, tx, now, actor, c); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // HasTerms reports whether a feature keeps epochs.

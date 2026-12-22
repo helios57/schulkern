@@ -10,8 +10,8 @@ import {
   GetExportsResponse,
 } from '../../../../gen/schulkern/epochs/v1/exports';
 import { I18n } from '../../../core/i18n/i18n';
-import { value } from '../../../core/people/labels';
-import { zurichDateTime } from '../../../core/people/labels';
+import { monthYear, value, zurichDateTime } from '../../../core/people/labels';
+import { ExportCards } from '../../../core/shell/export-cards';
 import { PersonCalendars } from '../../../core/people/person-calendars';
 import { Button } from '../../../ui/button';
 import { Chip } from '../../../ui/chip';
@@ -28,7 +28,7 @@ import { saveFile } from './save-file';
  */
 @Component({
   selector: 'sk-exports-page',
-  imports: [Button, Chip, Icon, PersonCalendars, RouterLink],
+  imports: [Button, Chip, ExportCards, Icon, PersonCalendars, RouterLink],
   templateUrl: './exports.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -101,6 +101,11 @@ export class ExportsPage {
     }
   }
 
+  /** Another feature's card has exported something: the history lists it. */
+  protected reload(): void {
+    void this.load(this.epochId());
+  }
+
   protected pickEpoch(id: string): void {
     this.note.set('');
     this.error.set('');
@@ -115,6 +120,12 @@ export class ExportsPage {
   }
 
   protected what(run: ExportRun): string {
+    if (run.kind === ExportKind.EXPORT_KIND_MEAL_LINES_CSV) {
+      const [year, month] = run.subject.split('-').map(Number);
+      return this.i18n.t('epochs.exp.what.mealLines', {
+        month: monthYear(this.i18n.locale(), { year: year!, month: month! }),
+      });
+    }
     const key =
       run.kind === ExportKind.EXPORT_KIND_ENROLMENTS_CSV
         ? 'epochs.exp.what.enrolments'
@@ -130,7 +141,9 @@ export class ExportsPage {
 
   protected detail(run: ExportRun): string {
     return this.i18n.t(
-      run.kind === ExportKind.EXPORT_KIND_ENROLMENTS_CSV || run.kind === ExportKind.EXPORT_KIND_TEACHER_YEAR_CSV
+      run.kind === ExportKind.EXPORT_KIND_ENROLMENTS_CSV ||
+        run.kind === ExportKind.EXPORT_KIND_TEACHER_YEAR_CSV ||
+        run.kind === ExportKind.EXPORT_KIND_MEAL_LINES_CSV
         ? 'epochs.exp.history.rows'
         : 'epochs.exp.history.participants',
       { n: run.rows },

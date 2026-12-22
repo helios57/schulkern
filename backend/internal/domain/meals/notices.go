@@ -1,0 +1,156 @@
+package meals
+
+import (
+	"context"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/helios57/schulkern/backend/internal/core/notify"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+// The notices of the lunch (PROFILES §3, *Changes and who is informed*): what staff change in a child's lunch is told to the guardians
+// who keep it, a waiver to the guardians with billing, never with the reason.
+const (
+	// KindSubscribed: staff subscribed the child (After the weekdays "2,4", Subject the first day).
+	KindSubscribed = "meals.subscribed"
+	// KindCancelled: staff cancelled a meal (After the day).
+	KindCancelled = "meals.cancelled"
+	// KindChanged: staff changed the subscription (After the weekdays, Subject the first day of the change).
+	KindChanged = "meals.changed"
+	// KindEnded: staff ended the subscription (After the last day).
+	KindEnded = "meals.ended"
+	// KindReduced: finance set, changed or removed the reduction (Before and After the percentages, Subject the day it holds from).
+	KindReduced = "meals.reduced"
+	// KindAdded: staff signed the child in for a single day (After the day).
+	KindAdded = "meals.added"
+	// KindWaived: a cancelled meal is not billed (After the day).
+	KindWaived = "meals.waived"
+	// KindWithdrawn: staff took back a subscription that had not begun (After its first day).
+	KindWithdrawn = "meals.withdrawn"
+	// KindResumed: staff took back the end of the lunch (After the day it would have ended).
+	KindResumed = "meals.resumed"
+	// KindMoved: the child eats at the site of her new class (After the site, Subject the first day there, Before the weekdays of her
+	// subscription without lunch there); for the office.
+	KindMoved = "meals.moved"
+	// KindHalfDays: an approved change takes a half-day away on a weekday with lunch (After the weekdays, Subject the first day of the
+	// change); for the guardians who keep her lunch and the office, who decide about the subscription.
+	KindHalfDays = "meals.halfdays"
+)
+
+// Path is the page of the lunch.
+const Path = "/meals"
+
+// tell writes the notice of a change by staff to the student's guardians: those with billing, or those who keep her lunch.
+func tell(ctx context.Context, tx pgx.Tx, now time.Time, actor, studentID, kind string, params notify.Params, toBilling bool) error {
+	booking, billing, err := guardians(ctx, tx, studentID, dayOf(now))
+	if err != nil {
+		return err
+	}
+	to := booking
+	if toBilling {
+		to = billing
+	}
+	batch := notify.NewBatch(actor, now)
+	if _, err := batch.Add(ctx, tx, notify.Notice{Kind: kind, SubjectKind: notify.SubjectStudent, SubjectID: studentID, Params: params}, ids(to)...); err != nil {
+		return err
+	}
+	return batch.Close(ctx, tx)
+}
+
+// Renderers are the texts of the notices in the notification list.
+func Renderers() map[string]notify.Renderer {
+	// A renderer is registered once and renders for everyone: it keeps nothing from one entry to the next.
+	render := func(key i18n.Key) notify.Renderer {
+		return notify.Renderer{AboutStudent: true, Render: func(l i18n.Locale, v notify.View) notify.Text {
+			text, also := key, i18n.Key("")
+			args := map[string]string{"after": shortDay(l, v.Params.After), "subject": shortDay(l, v.Params.Subject), "message": v.Params.Message}
+			if v.Student != nil {
+				args["student"] = v.Student.FirstName
+			}
+			if v.Kind == KindSubscribed || v.Kind == KindChanged {
+				days, percent, reduced := strings.Cut(v.Params.After, ";")
+				args["after"] = weekdayNames(l, days)
+				if reduced {
+					args["percent"] = percent
+					also = i18n.NoticeMealWithReduction
+					if percent == "0" {
+						also = i18n.NoticeMealWithoutReduction
+					}
+				}
+			}
+			if v.Kind == KindMoved {
+				args["after"] = v.Params.After
+				if v.Params.Before != "" {
+					text, args["days"] = i18n.NoticeMealMovedDays, weekdayNames(l, v.Params.Before)
+				}
+			}
+			if v.Kind == KindHalfDays {
+				args["after"] = weekdayNames(l, v.Params.After)
+			}
+			if v.Kind == KindReduced {
+				args["after"] = v.Params.After
+				if v.Params.After == "0" {
+					text = i18n.NoticeMealReductionRemoved
+				}
+			}
+			what := i18n.T(l, text, args)
+			if also != "" {
+				what += " " + i18n.T(l, also, args)
+			}
+			if v.Params.Message != "" {
+				what += " " + i18n.T(l, i18n.NoticeMealMessage, args)
+			}
+			link := Path
+			if v.Kind == KindReduced || v.Kind == KindWaived {
+				// A guardian who only pays keeps no lunch: the page would show her nothing.
+				if v.Student != nil && !v.Student.Keeps {
+					link = "/"
+				}
+			}
+			return notify.Text{Topic: i18n.T(l, i18n.NoticeTopicMeals, nil), What: what, Link: link}
+		}}
+	}
+	return map[string]notify.Renderer{
+		KindSubscribed: render(i18n.NoticeMealSubscribed),
+		KindCancelled:  render(i18n.NoticeMealCancelled),
+		KindChanged:    render(i18n.NoticeMealChanged),
+		KindEnded:      render(i18n.NoticeMealEnded),
+		KindReduced:    render(i18n.NoticeMealReduced),
+		KindAdded:      render(i18n.NoticeMealAdded),
+		KindWaived:     render(i18n.NoticeMealWaived),
+		KindWithdrawn:  render(i18n.NoticeMealWithdrawn),
+		KindResumed:    render(i18n.NoticeMealResumed),
+		KindMoved:      render(i18n.NoticeMealMoved),
+		KindHalfDays:   render(i18n.NoticeMealHalfDays),
+	}
+}
+
+// RegisterTopics names the topic of the feature's neutral emails.
+func RegisterTopics() {
+	for kind := range Renderers() {
+		notify.RegisterTopic(kind, i18n.NoticeTopicMeals)
+	}
+}
+
+// shortDay writes a stored day as "Do 12.11.2026"; anything else stays as it is.
+func shortDay(l i18n.Locale, stored string) string {
+	d, err := time.Parse(time.DateOnly, stored)
+	if err != nil {
+		return stored
+	}
+	return i18n.T(l, i18n.MealWeekdayShort((int(d.Weekday())+6)%7+1), nil) + " " + d.Format("02.01.2006")
+}
+
+// weekdayNames writes stored weekdays "2,4" as "Dienstag, Donnerstag".
+func weekdayNames(l i18n.Locale, stored string) string {
+	parts := strings.Split(stored, ",")
+	for i, p := range parts {
+		if len(p) == 1 && p[0] >= '1' && p[0] <= '5' {
+			parts[i] = i18n.T(l, i18n.MealWeekday(int(p[0]-'0')), nil)
+		}
+	}
+	return strings.Join(parts, ", ")
+}

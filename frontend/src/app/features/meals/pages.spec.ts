@@ -1,0 +1,416 @@
+import { Type, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { GrpcError, GrpcStatus, provideNgGoRpc } from 'nggorpc';
+import { Subject } from 'rxjs';
+import {
+  GetKitchenDayResponse,
+  MealDayState,
+  MealMenu,
+  MealPeriod,
+  MealPlan,
+  MealRules,
+  MealSettings,
+  MealSubscription,
+  StudentMeals,
+} from '../../../gen/schulkern/meals/v1/meals';
+import { GetMyStaffMealsResponse, MenuWeek } from '../../../gen/schulkern/meals/v1/menu';
+import { Role } from '../../../gen/schulkern/core/v1/session';
+import { I18n } from '../../core/i18n/i18n';
+import { EventStream } from '../../core/rpc/events';
+import { SETTINGS_CHANGED, SessionStore } from '../../core/rpc/session.store';
+import { settingsDictionary } from '../../core/settings/settings.i18n';
+import { Unsaved } from '../../core/unsaved';
+import { KitchenPage } from './kitchen.page';
+import { MealForm } from './meal-form';
+import { MealsApi } from './meals.api';
+import { mealsDictionary } from './meals.i18n';
+import { MenuApi } from './menu.api';
+import { MenuPage } from './menu.page';
+import { MealSettingsCard } from './settings-card';
+import { StaffForm } from './staff-form';
+import { StudentMealsView } from './student-meals';
+
+// The pages of the lunch while something else changes: what was typed stays, and what came of a button stands beside it.
+
+const day = (d: number, month = 11) => ({ year: 2026, month, day: d });
+const sites = [
+  { siteId: 'a', name: 'Lernwil', weekdays: [1, 2, 3, 4, 5] },
+  { siteId: 'b', name: 'Spielhausen', weekdays: [1, 2, 3, 4, 5] },
+];
+/** New objects at each call, as after every reload. */
+const rules = (first = 3) =>
+  MealRules.fromPartial({
+    priceRappen: 950n,
+    cutoff: '08:00',
+    firstOpenDay: day(first),
+    sites,
+    periods: [MealPeriod.MEAL_PERIOD_YEAR, MealPeriod.MEAL_PERIOD_MONTH],
+  });
+const abo = (id: string, weekdays: number[]) =>
+  MealSubscription.fromPartial({
+    subscriptionId: id,
+    weekdays,
+    menu: MealMenu.MEAL_MENU_VEGETARIAN,
+    period: MealPeriod.MEAL_PERIOD_MONTH,
+    siteId: 'a',
+    firstDay: day(3),
+  });
+const leo = (subscription?: MealSubscription) =>
+  StudentMeals.fromPartial({
+    studentId: 'leo',
+    firstName: 'Leo',
+    siteId: 'a',
+    subscriptions: subscription ? [subscription] : [],
+    days: [10, 12].map((d) => ({
+      day: day(d),
+      state: MealDayState.MEAL_DAY_STATE_ON,
+      menu: MealMenu.MEAL_MENU_VEGETARIAN,
+      canCancel: true,
+    })),
+  });
+
+describe('the pages of the lunch', () => {
+  async function render<T>(page: Type<T>, provide: Type<unknown>, api: object, inputs: Record<string, unknown> = {}) {
+    const events = new Subject<unknown>();
+    const asked: string[] = [];
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideNgGoRpc(),
+        SessionStore,
+        {
+          provide: EventStream,
+          useValue: {
+            of: (type: string) => {
+              asked.push(type);
+              return type === SETTINGS_CHANGED ? events : new Subject();
+            },
+            snapshots: new Subject(),
+          },
+        },
+        { provide, useValue: api },
+      ],
+    });
+    const i18n = TestBed.inject(I18n);
+    await i18n.use('de-CH');
+    await i18n.register('meals', mealsDictionary);
+    await i18n.register('settings', settingsDictionary);
+    const fixture: ComponentFixture<T> = TestBed.createComponent(page);
+    for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
+    const el: HTMLElement = fixture.nativeElement;
+    const at = (id: string) => el.querySelector<HTMLElement>(`[data-e2e="${id}"]`);
+    const settle = async () => {
+      for (let i = 0; i < 20; i++) await Promise.resolve();
+      await fixture.whenStable();
+    };
+    const press = async (id: string, within: Element = el) => {
+      within.querySelector<HTMLElement>(`[data-e2e="${id}"]`)!.click();
+      await settle();
+    };
+    const type = async (id: string, text: string, event = 'input') => {
+      const input = at(id) as HTMLInputElement;
+      input.value = text;
+      input.dispatchEvent(new Event(event));
+      await settle();
+    };
+    await settle();
+    return { fixture, el, at, press, type, settle, events };
+  }
+
+  it('keeps the form of a subscription as typed when the lunch is read again, and changes the one it was opened with', async () => {
+    const sent: { id: string; plan: MealPlan }[] = [];
+    const api = {
+      quote: () => Promise.resolve({ lines: [], meals: 0, totalRappen: 0n }),
+      change: (_: string, id: string, plan: MealPlan) => {
+        sent.push({ id, plan });
+        return Promise.reject(new GrpcError(GrpcStatus.NOT_FOUND, 'subscription'));
+      },
+    };
+    const { fixture, at, press, type } = await render(MealForm, MealsApi, api, {
+      student: leo(abo('one', [2, 4])),
+      rules: rules(),
+      subscription: abo('one', [2, 4]),
+      staff: true,
+    });
+    await press('meals.form.day-1');
+    await press('meals.form.menu-3');
+    await type('meals.form.site', 'b', 'change');
+    await type('meals.form.first', '17.11.2026');
+    await type('meals.form.message', 'Ab jetzt auch Montag');
+    // Somebody else changed the lunch: new objects, another subscription, another first open day.
+    fixture.componentRef.setInput('student', leo(abo('two', [5])));
+    fixture.componentRef.setInput('rules', rules(4));
+    fixture.componentRef.setInput('subscription', abo('two', [5]));
+    await fixture.whenStable();
+    expect((at('meals.form.day-1') as HTMLInputElement).checked).toBe(true);
+    expect((at('meals.form.day-5') as HTMLInputElement).checked).toBe(false);
+    expect((at('meals.form.first') as HTMLInputElement).value).toBe('17.11.2026');
+    await press('meals.form.save');
+    expect(sent).toEqual([
+      {
+        id: 'one',
+        plan: expect.objectContaining({
+          weekdays: [1, 2, 4],
+          menu: MealMenu.MEAL_MENU_VEGAN,
+          siteId: 'b',
+          firstDay: day(17),
+        }) as MealPlan,
+      },
+    ]);
+    // Refused at the button, with what to do; the typed text stays.
+    expect(at('meals.form.error')!.textContent).toContain('Das Abo wurde inzwischen geändert.');
+    expect((at('meals.form.message') as HTMLTextAreaElement).value).toBe('Ab jetzt auch Montag');
+  });
+
+  it('keeps the site and the guest of a staff booking', async () => {
+    const mine = () => GetMyStaffMealsResponse.fromPartial({ name: 'Lukas Meier', rules: rules(), meals: [] });
+    const { at, type, press, events, settle } = await render(StaffForm, MenuApi, fakeMenu({ mine }));
+    await type('staff.site', 'b', 'change');
+    await press('staff.guest');
+    await type('staff.guest.name', 'Frau Muster');
+    events.next({});
+    await settle();
+    expect((at('staff.site') as HTMLSelectElement).value).toBe('b');
+    expect((at('staff.guest.name') as HTMLInputElement).value).toBe('Frau Muster');
+  });
+
+  it('says under the day what came of its button, and keeps the menu of a single meal', async () => {
+    let answer: Promise<StudentMeals> = Promise.resolve(leo(abo('one', [2, 4])));
+    const api = { cancel: () => answer };
+    const { fixture, el, at, press, type } = await render(StudentMealsView, MealsApi, api, {
+      student: leo(abo('one', [2, 4])),
+      rules: rules(),
+    });
+    await type('meals.extra.menu', '3', 'change');
+    const row = (d: string) => at(`meals.day-${d}.11.2026`)!;
+    await press('meals.day.cancel', row('12'));
+    expect(row('12').querySelector('[data-e2e="meals.note"]')!.textContent).toContain('Do 12.11.2026 ist abgemeldet.');
+    expect(el.querySelectorAll('sk-save-note [data-e2e="meals.note"]')).toHaveLength(1);
+    answer = Promise.reject(new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'day_past'));
+    await press('meals.day.cancel', row('10'));
+    expect(row('10').querySelector('[data-e2e="meals.error"]')!.textContent!.trim()).not.toBe('');
+    expect(row('12').querySelector('sk-save-note')).toBeNull();
+    // An extra meal that is cancelled leaves the list: what came of it stands below.
+    answer = Promise.resolve({ ...leo(abo('one', [2, 4])), days: leo().days.slice(0, 1) });
+    fixture.componentInstance.changed.subscribe((next) => fixture.componentRef.setInput('student', next));
+    await press('meals.day.cancel', row('12'));
+    expect(at('meals.day-12.11.2026')).toBeNull();
+    expect(at('meals.note')!.textContent).toContain('Do 12.11.2026 ist abgemeldet.');
+    fixture.componentRef.setInput('student', leo(abo('two', [2])));
+    await fixture.whenStable();
+    expect((at('meals.extra.menu') as HTMLSelectElement).value).toBe('3');
+  });
+
+  it('takes back a subscription that has not begun, and shows the office the weekdays without lunch', async () => {
+    const ended: unknown[] = [];
+    const api = {
+      withdraw: (_: string, id: unknown) => {
+        ended.push(id);
+        return Promise.resolve(leo());
+      },
+    };
+    const student = StudentMeals.fromPartial({
+      ...leo({ ...abo('one', [2, 4]), canWithdraw: true, notServedWeekdays: [4] }),
+      toldNames: ['Mirjam Keller', 'Daniel Keller'],
+    });
+    const { at, press } = await render(StudentMealsView, MealsApi, api, { student, rules: rules(), staff: true });
+    expect(at('meals.weekdaysNotServed')!.textContent).toContain('Am Standort Lernwil');
+    expect(at('meals.weekdaysNotServed')!.textContent).toContain('Donnerstag');
+    expect(at('meals.end')).toBeNull();
+    await press('meals.withdraw');
+    expect(at('meals.withdraw.form')!.textContent).toContain('Das Abo ab 03.11.2026 hat noch nicht begonnen.');
+    expect(at('meals.withdraw.form')!.textContent).not.toContain('läuft dann weiter');
+    await press('meals.withdraw.yes');
+    expect(ended).toEqual(['one']);
+    expect(at('meals.end.note')!.textContent).toContain('Das Abo ab 03.11.2026 ist zurückgenommen.');
+  });
+
+  it('takes the end back for staff alone', async () => {
+    const back: string[] = [];
+    const api = {
+      goOn: (_: string, id: string) => {
+        back.push(id);
+        return Promise.resolve(leo(abo('one', [2, 4])));
+      },
+    };
+    const student = leo({ ...abo('one', [2, 4]), lastDay: day(19), ended: true });
+    const office = await render(StudentMealsView, MealsApi, api, { student, rules: rules(), staff: true });
+    await office.press('meals.goOn');
+    expect(back).toEqual(['one']);
+    expect(office.at('meals.end.note')!.textContent).toContain('Das Abo endet nicht mehr am 19.11.2026.');
+    office.fixture.componentRef.setInput('staff', false);
+    await office.fixture.whenStable();
+    expect(office.at('meals.goOn')).toBeNull();
+  });
+
+  it('shows every planned subscription with buttons of its own', async () => {
+    const taken: string[] = [];
+    const api = {
+      withdraw: (_: string, id: string) => {
+        taken.push(id);
+        return Promise.reject(new GrpcError(GrpcStatus.FAILED_PRECONDITION, 'subscription_begun'));
+      },
+    };
+    const student = StudentMeals.fromPartial({
+      ...leo(),
+      subscriptions: [
+        { ...abo('one', [2, 4]), lastDay: day(15) },
+        { ...abo('two', [1, 2]), firstDay: day(16), lastDay: day(30), canWithdraw: true },
+        { ...abo('three', [2]), firstDay: day(1, 12), canWithdraw: true },
+      ],
+    });
+    const { fixture, el, at, press } = await render(StudentMealsView, MealsApi, api, { student, rules: rules() });
+    const edited: string[] = [];
+    fixture.componentInstance.edit.subscribe((s) => edited.push(s.subscriptionId));
+    const planned = el.querySelectorAll('[data-e2e="meals.planned"]');
+    expect([...planned].map((p) => p.querySelector('h2')!.textContent!.trim())).toEqual([
+      'Geplant ab 16.11.2026',
+      'Geplant ab 01.12.2026',
+    ]);
+    await press('meals.edit', at('meals.subscription')!);
+    await press('meals.edit', planned[1]);
+    expect(edited).toEqual(['one', 'three']);
+    expect(at('meals.subscription')!.querySelector('[data-e2e="meals.withdraw"]')).toBeNull();
+    await press('meals.withdraw', planned[0]);
+    expect(el.querySelectorAll('[data-e2e="meals.withdraw.form"]')).toHaveLength(1);
+    expect(at('meals.withdraw.form')!.textContent).toContain('Das Abo davor läuft dann weiter.');
+    await press('meals.withdraw.yes');
+    expect(taken).toEqual(['two']);
+    expect(at('meals.end.error')!.textContent!.trim()).not.toBe('');
+  });
+
+  it('says in the form what a guardian can change in a running period, and until when the change holds', async () => {
+    const api = { quote: () => Promise.resolve({ lines: [], meals: 0, totalRappen: 0n }) };
+    const running = abo('one', [2, 4]);
+    const planned = { ...abo('two', [2]), firstDay: day(1, 12) };
+    const student = StudentMeals.fromPartial({ ...leo(), subscriptions: [running, planned] });
+    const { at, type } = await render(MealForm, MealsApi, api, { student, rules: rules(10), subscription: running });
+    expect(at('meals.form.rule')!.textContent).toContain('Tauschen geht ab einem Montag.');
+    expect((at('meals.form.first') as HTMLInputElement).value).toBe('10.11.2026');
+    expect(at('meals.form.until')!.textContent).toContain('Gilt bis 30.11.2026.');
+    await type('meals.form.first', '07.12.2026');
+    expect(at('meals.form.until')).toBeNull();
+    TestBed.resetTestingModule();
+    const second = await render(MealForm, MealsApi, api, { student, rules: rules(10), subscription: planned });
+    expect(second.at('meals.form.rule')).toBeNull();
+    expect((second.at('meals.form.first') as HTMLInputElement).value).toBe('01.12.2026');
+  });
+
+  it('counts quick taps of the kitchen, and waits with the arrows for the first list', async () => {
+    const asked: string[] = [];
+    const changes = signal(0);
+    let today = 17;
+    let arrive: () => void = () => undefined;
+    const kitchen = (d?: { day: number }) => {
+      asked.push(d ? String(d.day) : 'today');
+      return new Promise<GetKitchenDayResponse>((resolve) => {
+        arrive = () =>
+          resolve(
+            GetKitchenDayResponse.fromPartial({
+              day: d ? day(d.day) : day(today),
+              currentDay: day(today),
+              served: true,
+            }),
+          );
+      });
+    };
+    const { at, press, settle } = await render(KitchenPage, MealsApi, { kitchen, changes });
+    expect((at('kitchen.after') as HTMLButtonElement).disabled).toBe(true);
+    arrive();
+    await settle();
+    for (let i = 0; i < 3; i++) await press('kitchen.after');
+    expect(asked).toEqual(['today', '18', '19', '20']);
+    arrive();
+    await settle();
+    expect(at('kitchen.day')!.textContent).toContain('20.11.2026');
+    await press('kitchen.before');
+    expect(asked.at(-1)).toBe('19');
+    arrive();
+    await settle();
+    // Overnight the list was left on the 19th: the first answer of the new day brings it back to today.
+    today = 18;
+    changes.set(1);
+    await settle();
+    arrive();
+    await settle();
+    expect(asked.slice(-2)).toEqual(['19', 'today']);
+    arrive();
+    await settle();
+    expect(at('kitchen.day')!.textContent).toContain('18.11.2026');
+  });
+
+  it('holds the kitchen back while typed dishes are not saved', async () => {
+    const week = (d?: { day: number }) =>
+      Promise.resolve(
+        MenuWeek.fromPartial({ monday: day(d?.day ?? 16), days: [day((d?.day ?? 16) + 1)], version: 1n }),
+      );
+    const { fixture, at, press, type } = await render(MenuPage, MenuApi, fakeMenu({ week }));
+    TestBed.inject(SessionStore).me.set({ roles: [Role.ROLE_KITCHEN_STAFF], features: [] } as never);
+    await fixture.whenStable();
+    expect(fixture.componentInstance.mayLeave()).toBe(true);
+    await type('menu.dish-1', 'Curry');
+    await press('menu.after');
+    expect(at('menu.unsaved')!.textContent).toContain('noch nicht gespeichert');
+    expect(at('menu.week')!.textContent).toContain('16.11.');
+    await press('menu.unsaved.stay');
+    expect((at('menu.dish-1') as HTMLTextAreaElement).value).toBe('Curry');
+    // Another page waits for the answer.
+    const leave = fixture.componentInstance.mayLeave();
+    await fixture.whenStable();
+    await press('menu.unsaved.stay');
+    await expect(leave).resolves.toBe(false);
+    await press('menu.after');
+    await press('menu.unsaved.drop');
+    expect(at('menu.week')!.textContent).toContain('23.11.');
+    expect((at('menu.dish-1') as HTMLTextAreaElement).value).toBe('');
+    // Signing out asks as well; a session that has ended is never held.
+    await type('menu.dish-1', 'Suppe');
+    const unsaved = TestBed.inject(Unsaved);
+    const out = unsaved.mayLeave();
+    await fixture.whenStable();
+    await press('menu.unsaved.stay');
+    await expect(out).resolves.toBe(false);
+    const closing = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(closing);
+    expect(closing.defaultPrevented).toBe(true);
+    unsaved.release();
+    expect(fixture.componentInstance.mayLeave()).toBe(true);
+    const ended = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(ended);
+    expect(ended.defaultPrevented).toBe(false);
+  });
+
+  it('reads the lunch settings again when the sites of the school change', async () => {
+    let name = 'Lernwil';
+    const settings = () =>
+      Promise.resolve(
+        MealSettings.fromPartial({ cutoff: '08:00', costCentre: 'x', sites: [{ ...sites[0], name }, sites[1]!] }),
+      );
+    const { fixture, el, events } = await render(MealSettingsCard, MenuApi, {});
+    const api = fixture.debugElement.injector.get(MealsApi);
+    vi.spyOn(api, 'settings').mockImplementation(settings);
+    events.next({});
+    await vi.waitFor(() => expect(el.textContent).toContain('Lernwil'));
+    name = 'Seedorf';
+    events.next({});
+    await vi.waitFor(() => expect(el.textContent).toContain('Seedorf'));
+  });
+});
+
+/** The menu API with its live counter: the real one, whose answers come from the test. */
+function fakeMenu(answers: Record<string, (...args: never[]) => unknown>): object {
+  return {
+    get changes() {
+      return TestBed.runInInjectionContext(() => (counter ??= liveCounter()));
+    },
+    ...answers,
+  };
+}
+let counter: (() => number) | undefined;
+afterEach(() => (counter = undefined));
+
+function liveCounter(): () => number {
+  const api = new MealsApi();
+  return api.changes;
+}

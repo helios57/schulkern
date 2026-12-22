@@ -1,0 +1,96 @@
+import { inject } from '@angular/core';
+import { Routes } from '@angular/router';
+import epochsCss from '../../../styles/epochs.css' with { loader: 'file' };
+import mealsCss from '../../../styles/meals.css' with { loader: 'file' };
+import { I18n } from '../../core/i18n/i18n';
+import { guardianOnly, kitchenOnly, mealStaffOnly, staffMealOnly } from '../../core/people/office';
+import { adminOnly } from '../../core/settings/admin';
+import { loadStyles } from '../../core/styles';
+import { MealsApi } from './meals.api';
+import { MenuApi } from './menu.api';
+import type { MenuPage } from './menu.page';
+import { mealsDictionary } from './meals.i18n';
+
+const texts = () => inject(I18n).register('meals', mealsDictionary);
+
+/** *Mittagstisch* under /meals (feature meals, slice 3A.1): a guardian's own children, or every child for finance and the office. */
+export const mealsRoutes: Routes = [
+  {
+    path: '',
+    providers: [MealsApi, MenuApi],
+    resolve: { texts, styles: () => loadStyles(mealsCss) },
+    children: [
+      {
+        path: '',
+        canMatch: [guardianOnly],
+        loadComponent: () => import('./family.page').then((m) => m.FamilyMealsPage),
+      },
+      {
+        path: '',
+        canMatch: [mealStaffOnly],
+        loadComponent: () => import('./office.page').then((m) => m.OfficeMealsPage),
+      },
+      // The staff's own and guest meals (slice 3A.4): every other staff role's page, and the overview of finance and the office.
+      {
+        path: '',
+        canMatch: [staffMealOnly],
+        loadComponent: () => import('./staff.page').then((m) => m.StaffMealsPage),
+      },
+      // The one-time import of the subscriptions (slice 3A.7), opened from the settings.
+      {
+        path: 'import',
+        canMatch: [adminOnly],
+        loadComponent: () => import('./import.page').then((m) => m.MealImportPage),
+      },
+      {
+        path: 'staff',
+        canMatch: [mealStaffOnly],
+        loadComponent: () => import('./staff.page').then((m) => m.StaffMealsPage),
+      },
+      {
+        path: 'menu',
+        canMatch: [guardianOnly],
+        loadComponent: () => import('./menu.page').then((m) => m.MenuPage),
+      },
+    ],
+  },
+];
+
+/** The kitchen's area under /kitchen: its list (board Kitchen), its start page, and the weekly menu (board MenuPlan; slice 3A.4). */
+export const kitchenRoutes: Routes = [
+  {
+    path: '',
+    providers: [MealsApi, MenuApi],
+    resolve: { texts, styles: () => loadStyles(mealsCss) },
+    canMatch: [kitchenOnly],
+    children: [
+      { path: '', loadComponent: () => import('./kitchen.page').then((m) => m.KitchenPage) },
+      {
+        path: 'menu',
+        // Typed dishes that are not saved hold the way until the kitchen has decided.
+        canDeactivate: [(page: MenuPage) => page.mayLeave()],
+        loadComponent: () => import('./menu.page').then((m) => m.MenuPage),
+      },
+    ],
+  },
+];
+
+/** The head of an export card (sk-ex-head) stands in the sheet of the epochs. *Exporte* under /exports where the lunch is the only export of the view (slice 3A.6): finance's, and the office's without modules. */
+export const mealExportRoutes: Routes = [
+  {
+    path: '',
+    resolve: { texts, styles: () => loadStyles(epochsCss, mealsCss) },
+    canMatch: [mealStaffOnly],
+    loadComponent: () => import('./export.page').then((m) => m.MealExportPage),
+  },
+];
+
+/** The view of the paired kitchen tablet (slice 3A.5): the kitchen list, without the menus' form. */
+export const tabletRoutes: Routes = [
+  {
+    path: '',
+    providers: [MealsApi],
+    resolve: { texts, styles: () => loadStyles(mealsCss) },
+    loadComponent: () => import('./kitchen.page').then((m) => m.KitchenPage),
+  },
+];

@@ -287,7 +287,10 @@ type WhoAmIResponse struct {
 	// (schulkern.account.v1.AppearanceChanged) that are not newer are dropped.
 	AppearanceVersion int64 `protobuf:"varint,12,opt,name=appearance_version,json=appearanceVersion,proto3" json:"appearance_version,omitempty"`
 	// The school's own labels of the grades (slice 1D.16): the screens show them instead of the built-in ones.
-	GradeLabels   []*GradeLabel `protobuf:"bytes,13,rep,name=grade_labels,json=gradeLabels,proto3" json:"grade_labels,omitempty"`
+	GradeLabels []*GradeLabel `protobuf:"bytes,13,rep,name=grade_labels,json=gradeLabels,proto3" json:"grade_labels,omitempty"`
+	// The view of a paired device ("kitchen"), which has no person: user_id, last_name, email and roles are empty then and first_name is
+	// the device's name. Empty for a person.
+	Device        string `protobuf:"bytes,14,opt,name=device,proto3" json:"device,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -413,6 +416,13 @@ func (x *WhoAmIResponse) GetGradeLabels() []*GradeLabel {
 	return nil
 }
 
+func (x *WhoAmIResponse) GetDevice() string {
+	if x != nil {
+		return x.Device
+	}
+	return ""
+}
+
 // Personal appearance (REQ-CUST-GOV-023): data-scheme, data-contrast and data-text on the root.
 // Stored per person (users.appearance, slice 1C.2); a person who never chose has the defaults:
 // device, normal, 100.
@@ -484,7 +494,7 @@ var File_schulkern_core_v1_session_proto protoreflect.FileDescriptor
 const file_schulkern_core_v1_session_proto_rawDesc = "" +
 	"\n" +
 	"\x1fschulkern/core/v1/session.proto\x12\x11schulkern.core.v1\x1a\x1fschulkern/common/v1/types.proto\x1a schulkern/core/v1/settings.proto\"\x0f\n" +
-	"\rWhoAmIRequest\"\xec\x03\n" +
+	"\rWhoAmIRequest\"\x84\x04\n" +
 	"\x0eWhoAmIResponse\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1d\n" +
 	"\n" +
@@ -502,7 +512,8 @@ const file_schulkern_core_v1_session_proto_rawDesc = "" +
 	" \x01(\tR\x03env\x12\x14\n" +
 	"\x05build\x18\v \x01(\tR\x05build\x12-\n" +
 	"\x12appearance_version\x18\f \x01(\x03R\x11appearanceVersion\x12@\n" +
-	"\fgrade_labels\x18\r \x03(\v2\x1d.schulkern.core.v1.GradeLabelR\vgradeLabels\"\x95\x01\n" +
+	"\fgrade_labels\x18\r \x03(\v2\x1d.schulkern.core.v1.GradeLabelR\vgradeLabels\x12\x16\n" +
+	"\x06device\x18\x0e \x01(\tR\x06device\"\x95\x01\n" +
 	"\n" +
 	"Appearance\x121\n" +
 	"\x06scheme\x18\x01 \x01(\x0e2\x19.schulkern.core.v1.SchemeR\x06scheme\x127\n" +

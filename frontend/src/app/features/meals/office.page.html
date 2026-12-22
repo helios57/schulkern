@@ -1,0 +1,137 @@
+<div class="sk-pagehead">
+  <h1 class="sk-h1">{{ i18n.t('meals.title') }}</h1>
+  <sk-meals-tabs />
+</div>
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="meals.failed">{{ i18n.t('meals.error.load') }}</p>
+}
+<div class="sk-ml-split" [class.sk-ml-split--picked]="picked() !== '' || adding()">
+  @if (list()) {
+    <section class="sk-ml-listcol" aria-labelledby="ml-t-list">
+      <h2 class="sk-h3" id="ml-t-list" data-e2e="meals.list.title">{{ title() }}</h2>
+      <sk-field [label]="i18n.t('meals.list.search')">
+        <input
+          skInput
+          type="search"
+          autocomplete="off"
+          [value]="search()"
+          (input)="search.set(value($event))"
+          data-e2e="meals.list.search"
+        />
+      </sk-field>
+      @if (sites().length > 0) {
+        <sk-field [label]="i18n.t('meals.site')">
+          <select skInput (change)="site.set(value($event))" data-e2e="meals.list.site">
+            <option value="">{{ i18n.t('meals.site.all') }}</option>
+            @for (s of sites(); track s.siteId) {
+              <option [value]="s.siteId" [selected]="s.siteId === site()">{{ s.name }}</option>
+            }
+          </select>
+        </sk-field>
+      }
+      @if (someOpen()) {
+        <label class="sk-check"
+          ><input
+            type="checkbox"
+            [checked]="onlyOpen()"
+            (change)="onlyOpen.set(checked($event))"
+            data-e2e="meals.list.unconfirmed"
+          />{{ i18n.t('meals.list.unconfirmed') }}</label
+        >
+      }
+      <div class="sk-list">
+        @for (r of rows(); track r.studentId) {
+          <button
+            type="button"
+            class="sk-ml-row"
+            [attr.aria-current]="r.studentId === picked() ? 'true' : null"
+            (click)="pick(r.studentId)"
+            data-e2e="meals.list.row"
+          >
+            <span class="sk-list-main">
+              <span class="sk-list-title">{{ name(r) }}</span>
+              <span class="sk-list-meta">{{ meta(r) }}</span>
+              @if (reduction(r); as text) {
+                <span
+                  ><span skChip>{{ text }}</span></span
+                >
+              }
+              @if (r.subscription!.notServedWeekdays.length > 0) {
+                <span
+                  ><span skChip tone="warn" data-e2e="meals.list.notServed"
+                    ><sk-icon name="alert" />{{ i18n.t('meals.weekdaysNotServed.chip', { days: days(r) }) }}</span
+                  ></span
+                >
+              }
+              @if (r.subscription?.weekdaysUnconfirmed) {
+                <span
+                  ><span skChip tone="warn" data-e2e="meals.list.unconfirmed.chip"
+                    ><sk-icon name="alert" />{{ i18n.t('meals.confirm.chip') }}</span
+                  ></span
+                >
+              }
+            </span>
+          </button>
+        }
+      </div>
+      @if (rows().length === 0) {
+        <div class="sk-empty" data-e2e="meals.list.empty">{{ i18n.t('meals.list.none') }}</div>
+      }
+      <div class="sk-actions">
+        <button skButton variant="primary" (click)="add()" data-e2e="meals.list.add">
+          <sk-icon name="plus" />{{ i18n.t('meals.list.add') }}
+        </button>
+      </div>
+    </section>
+  }
+  <div class="sk-ml-detail">
+    @if (adding()) {
+      <section class="sk-card sk-ml-card" aria-labelledby="ml-t-add">
+        <h2 class="sk-h3" id="ml-t-add">{{ i18n.t('meals.list.add') }}</h2>
+        <sk-field [label]="i18n.t('meals.child')">
+          <select skInput (change)="choose(value($event))" data-e2e="meals.add.student">
+            <option value="">{{ i18n.t('meals.list.choose') }}</option>
+            @for (s of free(); track s.studentId) {
+              <option [value]="s.studentId">{{ name(s) }} · {{ s.className }}</option>
+            }
+          </select>
+        </sk-field>
+        <div class="sk-actions">
+          <button skButton (click)="pick('')" data-e2e="meals.add.cancel">{{ i18n.t('meals.cancel') }}</button>
+        </div>
+      </section>
+    }
+    @for (d of shown(); track d.student!.studentId) {
+      <div class="sk-until-wide">
+        <button skButton variant="ghost" (click)="pick('')" data-e2e="meals.back">
+          <sk-icon name="back" />{{ i18n.t('meals.back') }}
+        </button>
+      </div>
+      <h2 class="sk-h2" data-e2e="meals.detail.name">{{ name(d.student!) }}</h2>
+      @if (form()) {
+        <sk-meal-form
+          [student]="d.student!"
+          [rules]="d.rules!"
+          [subscription]="editing()"
+          [staff]="true"
+          [reduces]="reduces()"
+          (saved)="keep($event)"
+          (cancelled)="form.set(false)"
+        />
+      } @else {
+        <sk-save-note okId="meals.saved" badId="meals.unsaved" [saved]="saved()" />
+        <sk-student-meals
+          [staff]="true"
+          [student]="d.student!"
+          [rules]="d.rules!"
+          (changed)="take($event)"
+          (edit)="edit($event)"
+        />
+      }
+    } @empty {
+      @if (list() && !adding() && picked() === '' && rows().length > 0) {
+        <div class="sk-empty">{{ i18n.t('meals.pick') }}</div>
+      }
+    }
+  </div>
+</div>

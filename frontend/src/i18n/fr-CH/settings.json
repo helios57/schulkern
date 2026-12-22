@@ -295,6 +295,8 @@
   "sites.travel.help": "Si deux offres du même jour sont sur des sites différents et que l’intervalle est plus court que le temps de trajet, l’avertissement d’un créneau occupé apparaît. 0 signifie aucun temps de trajet. Vaut aussi pour les enseignants: la publication avertit d’un intervalle plus court que le temps de trajet.",
   "audit.title": "Journal",
   "audit.hint": "Qui a modifié quoi et quand",
+  "devices.title": "Appareils",
+  "devices.hint": "Associer et révoquer les tablettes communes",
   "subjects.colour": "Couleur pour {name}",
   "subjects.colour.failed": "La couleur n’a pas été enregistrée. Réessaie.",
   "tw.changed": "Modifié",
@@ -375,5 +377,7 @@
   "api.keys.empty": "Personne n’a encore créé de clé API.",
   "api.keys.failed": "Les clés ne peuvent pas être chargées pour le moment.",
   "api.revokeQuestion": "Révoquer la clé « {name} » de {owner} ? La personne reçoit une notification et un e-mail.",
-  "tw.coaching.mark": "Coaching possible"
+  "tw.coaching.mark": "Coaching possible",
+  "loadNew": "Charger le nouvel état",
+  "toEntry": "Aller à la saisie"
 }

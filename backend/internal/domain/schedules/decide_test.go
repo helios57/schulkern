@@ -2,14 +2,17 @@ package schedules_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
 	"github.com/helios57/schulkern/backend/internal/clock"
+	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/domain/schedules"
 	schedulesv1 "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1"
 	"github.com/helios57/schulkern/backend/internal/testfx"
@@ -241,5 +244,40 @@ func TestApproveAfterTheFirstDay(t *testing.T) {
 	s.mustApprove(r.Id, "")
 	if got := s.rows(leo); got != "2026-08-17..2026-10-19 "+leoWeek+"\n2026-10-19..2027-07-03 "+leoPlus {
 		t.Errorf("the timetable: %s", got)
+	}
+}
+
+// follower records what the other features hear of an approved change.
+type follower struct {
+	got []halfdays.Change
+	err error
+}
+
+func (f *follower) HalfDaysChanged(_ context.Context, _ pgx.Tx, _ time.Time, _ string, c halfdays.Change) error {
+	f.got = append(f.got, c)
+	return f.err
+}
+
+// The other features hear of an approved change in its transaction, with the half-days before and after; never of a request.
+func TestApprove_tellsTheOtherFeatures(t *testing.T) {
+	s := newSite(t)
+	f := &follower{err: errors.New("broken")}
+	s.hooks.AddFollower(f)
+	leo := s.student("Leo", "Keller")
+	req := s.mustAsk(s.as("Mirjam Keller"), leo, "1111001000", date(2026, 11, 2))
+	if len(f.got) != 0 {
+		t.Error("a request is told")
+	}
+	if _, err := s.approve(s.as("Karin Tobler"), req.Id, s.open(req.Id).Preview.ScheduleVersion, "Test"); status.Code(err) != codes.Internal {
+		t.Errorf("an error of a feature: %v", err)
+	}
+	if got := s.open(req.Id).State; got != schedulesv1.ScheduleRequestState_SCHEDULE_REQUEST_STATE_SUBMITTED {
+		t.Errorf("the request is %v", got)
+	}
+	f.err, f.got = nil, nil
+	s.mustApprove(req.Id, "Test")
+	if len(f.got) != 1 || f.got[0].StudentID != leo || !f.got[0].From().Equal(time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC)) ||
+		f.got[0].Weeks[0].Before == f.got[0].Weeks[0].After {
+		t.Errorf("told %+v", f.got)
 	}
 }

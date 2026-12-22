@@ -20,6 +20,8 @@ import (
 type Student struct {
 	ID, FirstName, LastName string
 	Sight                   authz.StudentSight
+	// Keeps: the reader is a guardian who acts for the student (custody or academic view), not one who only pays or picks her up.
+	Keeps bool
 }
 
 // Name is the student's full name.

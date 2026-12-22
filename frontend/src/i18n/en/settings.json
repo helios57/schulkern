@@ -295,6 +295,8 @@
   "sites.travel.help": "If two offerings on the same day are at different sites and the gap between them is shorter than the travel time, the hint of a taken time window appears. 0 means no travel time. Also for teachers: releasing warns about a gap shorter than the travel time.",
   "audit.title": "Audit trail",
   "audit.hint": "Who changed what and when",
+  "devices.title": "Devices",
+  "devices.hint": "Pair and revoke shared tablets",
   "subjects.colour": "Colour for {name}",
   "subjects.colour.failed": "The colour was not saved. Please try again.",
   "tw.changed": "Changed",
@@ -375,5 +377,7 @@
   "api.keys.empty": "Nobody has created an API key yet.",
   "api.keys.failed": "The keys cannot be loaded right now.",
   "api.revokeQuestion": "Revoke the key \"{name}\" of {owner}? The person gets a notification and an email.",
-  "tw.coaching.mark": "Coaching selectable"
+  "tw.coaching.mark": "Coaching selectable",
+  "loadNew": "Load the new state",
+  "toEntry": "Go to the entry"
 }

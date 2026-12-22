@@ -410,13 +410,21 @@ func Export() []byte {
 }
 
 // Hash identifies the seed's data; it is part of the fixture template's name
-// (internal/testfx), so a changed seed builds a new template. Roles are not in
-// the export, so they are hashed on top.
+// (internal/testfx), so a changed seed builds a new template. Roles and the
+// guardians' right billing and the allergen tags are not in the export, so they are hashed on top.
 func Hash() string {
 	h := sha256.New()
 	h.Write(Export())
 	for _, p := range People() {
 		fmt.Fprintf(h, "%s=%d;", p.Persona, p.Roles)
+	}
+	for _, p := range Pupils {
+		fmt.Fprintf(h, "%s%v;", p.ExternalID, p.Tags)
+		for _, g := range p.Parents {
+			if g.Billing {
+				fmt.Fprintf(h, "%s:%s%s pays;", p.ExternalID, g.Persona, g.FirstName)
+			}
+		}
 	}
 	return hex.EncodeToString(h.Sum(nil))
 }

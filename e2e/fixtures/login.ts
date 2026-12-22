@@ -129,8 +129,8 @@ export async function enterCode(page: Page, server: Server, email: string): Prom
   factor!.lastStep = totpStep(now);
 }
 
-/** Where a signed-in person starts: the office on /overview, everyone else on the start page /. */
-export const START = /^[^?#]*:\/\/[^/]+\/(overview)?$/;
+/** Where a signed-in person starts: the office on /overview, the kitchen on its list while the lunch is on, everyone else on the start page /. */
+export const START = /^[^?#]*:\/\/[^/]+\/(overview|kitchen)?$/;
 
 /**
  * The staff personas the setup project signs in for real once per run (setup/sessions.setup.ts):
@@ -139,7 +139,7 @@ export const START = /^[^?#]*:\/\/[^/]+\/(overview)?$/;
  * recovery codes with Argon2id: that is the auth journeys' to test, not every journey's to repeat
  * (AGENTS.md §6.8 Sessions). Guardians sign in with the link alone and keep doing it in the test.
  */
-export const STORED_SESSIONS = ['karin', 'andrea', 'lukas'] as const;
+export const STORED_SESSIONS = ['karin', 'andrea', 'lukas', 'thomas', 'elena'] as const;
 export type StoredSession = (typeof STORED_SESSIONS)[number];
 
 const statePath = (who: StoredSession) => join(sessionDir(), `${who}.json`);
@@ -158,7 +158,8 @@ export async function saveSession(page: Page, who: StoredSession): Promise<void>
 
 /**
  * Opens the app signed in as a staff persona with the session the setup project stored: the
- * office (karin, andrea) starts on /overview, a teacher (lukas) on the start page. The test's server
+ * office (karin, andrea) starts on /overview, the kitchen (elena) on its list while the lunch is on, a teacher (lukas) and finance
+ * (thomas) on the start page. The test's server
  * must clone the session template (the harness option `sessions`, on by default).
  */
 export async function useSession(page: Page, who: StoredSession): Promise<void> {
@@ -167,7 +168,7 @@ export async function useSession(page: Page, who: StoredSession): Promise<void> 
   };
   await page.context().addCookies(state.cookies);
   await page.goto('/');
-  await expect(page).toHaveURL(who === 'lukas' ? '/' : '/overview');
+  await expect(page).toHaveURL(who === 'karin' || who === 'andrea' ? '/overview' : /:\d+\/(kitchen)?$/);
 }
 
 const factorPath = (who: StoredSession) => join(sessionDir(), `${who}.factor.json`);

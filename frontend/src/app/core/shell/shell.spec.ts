@@ -7,6 +7,7 @@ import { I18n } from '../i18n/i18n';
 import { NotificationStore } from '../notifications/notifications.store';
 import { SessionStore } from '../rpc/session.store';
 import { School } from '../school';
+import { featureCatalog } from './features';
 import { Shell } from './shell';
 import { shellDictionary } from './shell.i18n';
 
@@ -24,6 +25,7 @@ const mirjam: WhoAmIResponse = {
   env: 'development',
   build: 'dev',
   appearanceVersion: 0n,
+  device: '',
   gradeLabels: [],
 };
 
@@ -98,6 +100,86 @@ describe('Shell', () => {
       expect(entries(family.el)).not.toContain('shell.nav.enrolments');
       TestBed.resetTestingModule();
     }
+  });
+
+  it('keeps four entries and puts the others behind Mehr when there are more than five (design/AUTHORING §4)', async () => {
+    const { at, el, fixture, store } = await render([Role.ROLE_SCHOOL_ADMIN]);
+    const ids = (root: Element) =>
+      [...root.querySelectorAll(':scope > a')].map((a) => a.getAttribute('data-e2e')!.replace('shell.nav.', ''));
+    const nav = el.querySelector('nav')!;
+    // Five entries fill the five places: no Mehr.
+    store.me.set({ ...mirjam, roles: [Role.ROLE_SECRETARY], features: ['epochs'] });
+    await fixture.whenStable();
+    expect(ids(nav)).toEqual(['overview', 'people', 'modules', 'exports', 'daysheet']);
+    expect(at('shell.more')).toBeNull();
+
+    store.me.set({ ...mirjam, roles: [Role.ROLE_SCHOOL_ADMIN], features: ['epochs', 'meals'] });
+    await fixture.whenStable();
+    expect(ids(nav)).toEqual(['overview', 'people', 'modules', 'meals']);
+    const more = at('shell.more')!;
+    expect(more.textContent!.trim()).toBe('Mehr');
+    expect(ids(at('shell.more.list')!)).toEqual(['exports', 'daysheet', 'settings']);
+    // The full label in the panel, not the short one of the bar.
+    expect(at('shell.nav.settings')!.textContent!.trim()).toBe('Einstellungen');
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    expect(more.getAttribute('aria-current')).toBeNull();
+
+    const click = async (target: HTMLElement) => {
+      target.click();
+      await fixture.whenStable();
+      return more.getAttribute('aria-expanded');
+    };
+    expect(await click(more)).toBe('true');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    expect(await click(more)).toBe('true');
+    expect(await click(document.body)).toBe('false');
+    expect(await click(more)).toBe('true');
+    expect(await click(more)).toBe('false');
+    // Another entry of the bar leads away: the list does not stay open over its page.
+    TestBed.inject(Router).resetConfig([{ path: '**', children: [] }]);
+    expect(await click(more)).toBe('true');
+    expect(await click(at('shell.nav.people')!)).toBe('false');
+  });
+
+  it('gives every view all its entries with every feature on, at most five places in the bar of the phone', async () => {
+    const { el, fixture, store } = await render([Role.ROLE_GUARDIAN]);
+    const ids = (root: Element | null) =>
+      [...(root?.querySelectorAll(':scope > a') ?? [])].map((a) =>
+        a.getAttribute('data-e2e')!.replace('shell.nav.', ''),
+      );
+    const features = [...new Set(Object.values(featureCatalog).map((entry) => entry.feature))];
+    const views: [Role, string[], string[]][] = [
+      [Role.ROLE_GUARDIAN, ['start', 'meals', 'plan', 'post'], []],
+      [Role.ROLE_STUDENT_OS, ['start', 'plan', 'post'], []],
+      [Role.ROLE_TEACHER, ['start', 'modules', 'meals', 'daysheet'], ['coachees', 'enrolments', 'post']],
+      [Role.ROLE_SECRETARY, ['overview', 'people', 'modules', 'meals'], ['exports', 'daysheet', 'post']],
+      [Role.ROLE_SCHOOL_ADMIN, ['overview', 'people', 'modules', 'meals'], ['exports', 'daysheet', 'post', 'settings']],
+      [Role.ROLE_KITCHEN_STAFF, ['kitchen', 'menu'], []],
+      [Role.ROLE_FINANCE_ADMIN, ['start', 'meals', 'exports'], []],
+      [Role.ROLE_DPO_AUDITOR, ['start', 'audit'], []],
+    ];
+    for (const [role, bar, more] of views) {
+      store.me.set({ ...mirjam, roles: [role], features });
+      await fixture.whenStable();
+      expect(ids(el.querySelector('nav')), Role[role]).toEqual(bar);
+      expect(ids(el.querySelector('[data-e2e="shell.more.list"]')), Role[role]).toEqual(more);
+      expect(bar.length + (more.length > 0 ? 1 : 0)).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it('marks Mehr as current while one of its pages is open', async () => {
+    const { at, fixture, store } = await render([Role.ROLE_SCHOOL_ADMIN]);
+    store.me.set({ ...mirjam, roles: [Role.ROLE_SCHOOL_ADMIN], features: ['epochs', 'meals'] });
+    const router = TestBed.inject(Router);
+    router.resetConfig([{ path: '**', children: [] }]);
+    await router.navigateByUrl('/settings/lists?tab=rooms');
+    await fixture.whenStable();
+    expect(at('shell.more')!.getAttribute('aria-current')).toBe('true');
+    await router.navigateByUrl('/people');
+    await fixture.whenStable();
+    expect(at('shell.more')!.getAttribute('aria-current')).toBeNull();
   });
 
   it('shows the Feedback button outside production only', async () => {

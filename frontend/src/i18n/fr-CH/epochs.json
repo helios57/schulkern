@@ -532,6 +532,7 @@
   "exp.what.enrolments": "Inscriptions CSV · Époque {subject}",
   "exp.what.teacherYear": "Élèves de {teacher} CSV · {subject}",
   "exp.what.teacherYear.gone": "Élèves d’un enseignant CSV · {subject}",
+  "exp.what.mealLines": "Repas de midi {month} (CSV)",
   "exp.history.rows": "{n} lignes",
   "exp.history.participants": "{n} participants",
   "od.code": "Code du module",

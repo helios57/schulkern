@@ -94,6 +94,9 @@ const (
 	ExportKind_EXPORT_KIND_ENROLMENTS_CSV ExportKind = 3
 	// The students of a teacher in a school year or an epoch as CSV (ReportService.ExportTeacherYear).
 	ExportKind_EXPORT_KIND_TEACHER_YEAR_CSV ExportKind = 4
+	// The lunch lines of a month as CSV for the school's accounting, written by the feature meals; the history lists every export of the
+	// school. The subject is the month, "2026-11".
+	ExportKind_EXPORT_KIND_MEAL_LINES_CSV ExportKind = 5
 )
 
 // Enum value maps for ExportKind.
@@ -104,6 +107,7 @@ var (
 		2: "EXPORT_KIND_PARTICIPANTS_PDF",
 		3: "EXPORT_KIND_ENROLMENTS_CSV",
 		4: "EXPORT_KIND_TEACHER_YEAR_CSV",
+		5: "EXPORT_KIND_MEAL_LINES_CSV",
 	}
 	ExportKind_value = map[string]int32{
 		"EXPORT_KIND_UNSPECIFIED":      0,
@@ -111,6 +115,7 @@ var (
 		"EXPORT_KIND_PARTICIPANTS_PDF": 2,
 		"EXPORT_KIND_ENROLMENTS_CSV":   3,
 		"EXPORT_KIND_TEACHER_YEAR_CSV": 4,
+		"EXPORT_KIND_MEAL_LINES_CSV":   5,
 	}
 )
 
@@ -862,14 +867,15 @@ const file_schulkern_epochs_v1_exports_proto_rawDesc = "" +
 	"\fExportFormat\x12\x1d\n" +
 	"\x19EXPORT_FORMAT_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11EXPORT_FORMAT_CSV\x10\x01\x12\x15\n" +
-	"\x11EXPORT_FORMAT_PDF\x10\x02*\xaf\x01\n" +
+	"\x11EXPORT_FORMAT_PDF\x10\x02*\xcf\x01\n" +
 	"\n" +
 	"ExportKind\x12\x1b\n" +
 	"\x17EXPORT_KIND_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cEXPORT_KIND_PARTICIPANTS_CSV\x10\x01\x12 \n" +
 	"\x1cEXPORT_KIND_PARTICIPANTS_PDF\x10\x02\x12\x1e\n" +
 	"\x1aEXPORT_KIND_ENROLMENTS_CSV\x10\x03\x12 \n" +
-	"\x1cEXPORT_KIND_TEACHER_YEAR_CSV\x10\x042\xcd\x03\n" +
+	"\x1cEXPORT_KIND_TEACHER_YEAR_CSV\x10\x04\x12\x1e\n" +
+	"\x1aEXPORT_KIND_MEAL_LINES_CSV\x10\x052\xcd\x03\n" +
 	"\rExportService\x12]\n" +
 	"\n" +
 	"GetExports\x12&.schulkern.epochs.v1.GetExportsRequest\x1a'.schulkern.epochs.v1.GetExportsResponse\x12u\n" +

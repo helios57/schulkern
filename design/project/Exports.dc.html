@@ -132,6 +132,7 @@ a{color:inherit}
           </div>
           <div class="sk-sm sk-num">{{mealStats}}</div>
           <p class="sk-help" style="margin: 0">Abos, einzelne Mahlzeiten, Kulanz, Personal- und Gästeessen. Jede Position wird genau einmal exportiert.</p>
+          <sc-if value="{{mealUnpaid}}" hint-placeholder-val="{{ false }}"><div class="sk-banner sk-banner--warn" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>1 Position ohne Zahler bleibt liegen: Nora Keller. Sie wird exportiert, sobald ein Elternteil das Recht «Rechnungen» hat.</span></div></sc-if>
           <div class="sk-actions">
             <button type="button" class="sk-btn" onClick="{{mealCsv}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Mittagstisch als CSV</button>
           </div>

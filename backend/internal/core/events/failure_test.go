@@ -7,6 +7,7 @@ import (
 	"time"
 
 	wsgrpc "github.com/helios57/NgGoRPC/wsgrpc/v2"
+	"github.com/helios57/schulkern/backend/internal/core/session"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/helios57/schulkern/backend/internal/core/events"
@@ -124,7 +125,13 @@ func TestSubscribe_aQuietStreamGetsHeartbeats(t *testing.T) {
 	s := newStreamSite(t)
 	s.publish("user:mirjam", 1)
 	srv := httpapi.NewRPCServer(nil, nil, nil)
-	svc := events.NewService(s.pool, s.relayHub)
+	alive := make(chan session.Principal, 1)
+	svc := events.NewService(s.pool, s.relayHub).WithAlive(func(_ context.Context, p session.Principal) {
+		select {
+		case alive <- p:
+		default:
+		}
+	})
 	svc.Heartbeat = time.Millisecond
 	eventsv1.RegisterEventServiceServer(srv, svc)
 	rpc, _ := testfx.ServePipe(t, srv, &wsgrpc.TicketClaims{Subject: "mirjam", SessionID: "s-mirjam", Roles: []string{"GUARDIAN"}})
@@ -134,5 +141,9 @@ func TestSubscribe_aQuietStreamGetsHeartbeats(t *testing.T) {
 		if r, ok := rpc.Recv(stream, beat); !ok || beat.Head != 1 || len(beat.Events) != 0 || beat.SnapshotRequired != nil {
 			t.Fatalf("message %d: %+v %v", i, r, beat)
 		}
+	}
+	// Each beat tells who still has a stream: a paired device is in use, an idle session can end.
+	if p := <-alive; p.SessionID != "s-mirjam" {
+		t.Errorf("alive: %+v", p)
 	}
 }

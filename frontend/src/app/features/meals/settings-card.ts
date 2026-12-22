@@ -1,0 +1,179 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import { MealPeriod, MealSettings, MealSite } from '../../../gen/schulkern/meals/v1/meals';
+import { I18n } from '../../core/i18n/i18n';
+import { zurichTime } from '../../core/format/zurich-time';
+import { numericDate, value } from '../../core/people/labels';
+import { SaveNote } from '../../core/settings/save-note';
+import { Button } from '../../ui/button';
+import { Field, Input } from '../../ui/field';
+import { Icon } from '../../ui/icon';
+import { WEEKDAYS, chf, errorText, periodName, shortNames, weekdayName, weekdayNames } from './labels';
+import { MealsApi } from './meals.api';
+import { mealsDictionary } from './meals.i18n';
+import { SettingsDraft, checkDraft, draftOf, toggled } from './settings-form';
+
+const PERIODS: readonly MealPeriod[] = [
+  MealPeriod.MEAL_PERIOD_YEAR,
+  MealPeriod.MEAL_PERIOD_UNTIL_CHRISTMAS,
+  MealPeriod.MEAL_PERIOD_UNTIL_EASTER,
+  MealPeriod.MEAL_PERIOD_MONTH,
+  MealPeriod.MEAL_PERIOD_QUARTER,
+];
+
+/**
+ * *Mittagstisch* in the school settings (board SettingsSchool; slice 3A.2, UJ-03.S12, E12): the prices, the cutoff, the billing
+ * periods, the cost centre and the meal weekdays per site. The settings page loads this card only while the feature is on.
+ */
+@Component({
+  selector: 'sk-meal-settings-card',
+  imports: [RouterLink, Button, Field, Icon, Input, SaveNote],
+  providers: [MealsApi],
+  templateUrl: './settings-card.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class MealSettingsCard {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(MealsApi);
+  protected readonly value = value;
+  protected readonly allPeriods = PERIODS;
+  protected readonly allWeekdays = WEEKDAYS;
+
+  protected readonly ready = signal(false);
+  protected readonly failed = signal(false);
+  protected readonly settings = signal<MealSettings | undefined>(undefined);
+  protected readonly draft = signal<SettingsDraft | undefined>(undefined);
+  protected readonly tried = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly error = signal('');
+  protected readonly saved = signal('');
+  /** Someone else saved since the form was opened. */
+  protected readonly stale = signal(false);
+
+  protected readonly errors = computed(() => {
+    const d = this.draft();
+    return d && this.tried() ? checkDraft(d).errors : {};
+  });
+  /** An entry of the form is wrong: *Zur Eingabe* goes there. */
+  protected readonly wrong = computed(() => Object.keys(this.errors()).length > 0);
+  protected readonly unsaved = computed(() =>
+    this.wrong() ? this.i18n.t('meals.set.error.entry') : this.draft() ? this.error() : '',
+  );
+
+  protected readonly facts = computed(() => {
+    const s = this.settings();
+    if (!s) return [];
+    const t = this.i18n;
+    return [
+      { key: t.t('meals.set.price'), value: chf(s.priceRappen) },
+      { key: t.t('meals.set.staffPrice'), value: chf(s.staffPriceRappen) },
+      { key: t.t('meals.set.cutoff'), value: s.cutoff },
+      { key: t.t('meals.set.periods'), value: s.periods.map((p) => periodName(t, p)).join(', ') },
+      { key: t.t('meals.set.costCentre'), value: s.costCentre },
+      ...s.sites.map((x) => ({
+        key: this.siteTitle(x),
+        value: weekdayNames(t, x.weekdays) || t.t('meals.set.noDays'),
+      })),
+      ...(s.validFrom ? [{ key: t.t('meals.set.from'), value: numericDate(s.validFrom) }] : []),
+    ];
+  });
+
+  constructor() {
+    void this.i18n.register('meals', mealsDictionary).then(() => this.ready.set(true));
+    effect(() => {
+      this.api.changes();
+      untracked(() => void this.load());
+    });
+  }
+
+  private async load(): Promise<void> {
+    try {
+      this.settings.set(await this.api.settings());
+      this.failed.set(false);
+    } catch {
+      this.failed.set(true);
+    }
+  }
+
+  protected siteTitle(site: MealSite): string {
+    return (this.settings()?.sites.length ?? 0) > 1
+      ? this.i18n.t('meals.set.days.site', { site: site.name })
+      : this.i18n.t('meals.set.days');
+  }
+
+  protected periodLabel(period: MealPeriod): string {
+    return periodName(this.i18n, period);
+  }
+
+  protected dayName(weekday: number): string {
+    return weekdayName(this.i18n, weekday);
+  }
+
+  protected dayShort(weekday: number): string {
+    return shortNames(this.i18n, [weekday]);
+  }
+
+  protected open(): void {
+    const s = this.settings();
+    if (!s) return;
+    this.tried.set(false);
+    this.error.set('');
+    this.saved.set('');
+    this.draft.set(draftOf(s));
+  }
+
+  protected close(): void {
+    this.draft.set(undefined);
+    this.stale.set(false);
+    this.error.set('');
+  }
+
+  /** *Neuen Stand laden*: the values someone else saved replace what was typed. */
+  protected async reload(): Promise<void> {
+    await this.load();
+    this.stale.set(false);
+    this.open();
+  }
+
+  protected set(change: Partial<SettingsDraft>): void {
+    this.draft.update((d) => d && { ...d, ...change });
+  }
+
+  protected togglePeriod(period: MealPeriod): void {
+    this.set({ periods: toggled(this.draft()!.periods, period) });
+  }
+
+  protected toggleDay(site: MealSite, weekday: number): void {
+    this.set({
+      sites: this.draft()!.sites.map((s) =>
+        s.siteId === site.siteId ? { ...s, weekdays: toggled(s.weekdays, weekday) } : s,
+      ),
+    });
+  }
+
+  protected async save(event: Event): Promise<void> {
+    event.preventDefault();
+    const d = this.draft();
+    if (!d || this.saving()) return;
+    this.tried.set(true);
+    const { settings, validFrom } = checkDraft(d);
+    if (!settings) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      const answer = await this.api.saveSettings(settings, validFrom);
+      this.settings.set(answer.settings);
+      this.draft.set(undefined);
+      const time = answer.savedAt ? zurichTime(answer.savedAt.toISOString()) : '';
+      this.saved.set(this.i18n.t('meals.set.savedAt', { time }));
+    } catch (error) {
+      // Someone else saved meanwhile: what was typed stays, and the text says what to do.
+      const stale = error instanceof GrpcError && error.code === GrpcStatus.ABORTED;
+      this.stale.set(stale);
+      this.error.set(stale ? this.i18n.t('meals.set.error.stale') : errorText(this.i18n, error));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+}

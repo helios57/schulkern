@@ -56,6 +56,11 @@ var rpcRules = map[string]Action{
 	"/schulkern.core.v1.FamilyService/ListMyChildren": ActionOwnSession,
 	// The own appearance and language (slice 1C.2): always the caller's own account.
 	"/schulkern.account.v1.AccountService/SetAppearance": ActionOwnSession,
+	// The shared tablets of the school (slice 3A.5).
+	"/schulkern.account.v1.DeviceService/ListDevices":   ActionDevices,
+	"/schulkern.account.v1.DeviceService/PairDevice":    ActionDevices,
+	"/schulkern.account.v1.DeviceService/RevokeDevice":  ActionDevices,
+	"/schulkern.account.v1.DeviceService/SetDeviceDays": ActionDevices,
 	// The own notification list (slice 1A.9): always the caller's own entries; the service filters
 	// them by SeesStudent and refuses another person's entry.
 	"/schulkern.account.v1.AccountService/ListNotifications":     ActionOwnSession,
@@ -388,6 +393,33 @@ var rpcRules = map[string]Action{
 	// The settings of the communication: the school admin.
 	"/schulkern.comm.v1.CommSettingsService/GetCommSettings":  ActionSettings,
 	"/schulkern.comm.v1.CommSettingsService/SaveCommSettings": ActionSettings,
+	// The lunch (feature meals, slice 3A.1): a guardian for her own children (the service checks the child), finance and the office for every
+	// one; *Kulanz* finance and the school admin; the count the kitchen and the school admin.
+	"/schulkern.meals.v1.MealService/GetFamilyMeals":            ActionMealsBook,
+	"/schulkern.meals.v1.MealService/GetStudentMeals":           ActionMealsBook,
+	"/schulkern.meals.v1.MealService/ListMealSubscriptions":     ActionMealsOverview,
+	"/schulkern.meals.v1.MealService/QuoteMeals":                ActionMealsBook,
+	"/schulkern.meals.v1.MealService/SubscribeMeals":            ActionMealsBook,
+	"/schulkern.meals.v1.MealService/ChangeMeals":               ActionMealsBook,
+	"/schulkern.meals.v1.MealService/EndMeals":                  ActionMealsBook,
+	"/schulkern.meals.v1.MealService/ListMealStudents":          ActionMealsOverview,
+	"/schulkern.meals.v1.MealService/AddMeal":                   ActionMealsBook,
+	"/schulkern.meals.v1.MealService/GetMealSettings":           ActionMealsSettings,
+	"/schulkern.meals.v1.MealService/SaveMealSettings":          ActionMealsSettings,
+	"/schulkern.meals.v1.MealService/CancelMeal":                ActionMealsBook,
+	"/schulkern.meals.v1.MealService/WaiveMeal":                 ActionMealsWaive,
+	"/schulkern.meals.v1.MenuService/GetMenuWeek":               ActionMenuRead,
+	"/schulkern.meals.v1.MenuService/SaveMenuWeek":              ActionMenuWrite,
+	"/schulkern.meals.v1.StaffMealService/GetMyStaffMeals":      ActionStaffMeals,
+	"/schulkern.meals.v1.StaffMealService/BookStaffMeals":       ActionStaffMeals,
+	"/schulkern.meals.v1.StaffMealService/CancelStaffMeal":      ActionStaffMeals,
+	"/schulkern.meals.v1.StaffMealService/GetStaffMealOverview": ActionStaffMealsOverview,
+	"/schulkern.meals.v1.MealBillingService/GetMealExport":      ActionBillingExport,
+	"/schulkern.meals.v1.MealBillingService/ExportMealLines":    ActionBillingExport,
+	"/schulkern.meals.v1.MealService/ConfirmWeekdays":           ActionMealsBook,
+	"/schulkern.meals.v1.MealImportService/DryRunMealImport":    ActionMealsSettings,
+	"/schulkern.meals.v1.MealImportService/ApplyMealImport":     ActionMealsSettings,
+	"/schulkern.meals.v1.MealService/GetKitchenDay":             ActionKitchen,
 }
 
 // RPCAction returns the action of an RPC; ok is false for an RPC without a rule.
@@ -398,6 +430,9 @@ func RPCAction(fullMethod string) (action Action, ok bool) {
 
 // AllowRPC decides a call: deny by default, also for an RPC without a rule.
 func AllowRPC(s Subject, fullMethod string) bool {
+	if s.Device != "" {
+		return deviceRPCs[s.Device][fullMethod]
+	}
 	action, ok := rpcRules[fullMethod]
 	return ok && Allow(s, action)
 }

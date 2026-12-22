@@ -537,7 +537,13 @@ func SaveSites(ctx context.Context, tx Querier, sites []Site, classes, rooms []A
 		if used {
 			return nil, invalid("site_in_use:" + saved[id])
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM sites WHERE site_id = $1::uuid`, id); err != nil {
+		_, err := tx.Exec(ctx, `DELETE FROM sites WHERE site_id = $1::uuid`, id)
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23503" {
+			// A record of a feature names the site (a lunch subscription).
+			return nil, invalid("site_in_use:" + saved[id])
+		}
+		if err != nil {
 			return nil, fmt.Errorf("settings: removing a site: %w", err)
 		}
 		changes = append(changes, Change{Field: "site", Before: saved[id]})

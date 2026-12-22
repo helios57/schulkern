@@ -4,8 +4,10 @@
 import type account from '../../../i18n/de-CH/account.json';
 import type auth from '../../../i18n/de-CH/auth.json';
 import type comm from '../../../i18n/de-CH/comm.json';
+import type devices from '../../../i18n/de-CH/devices.json';
 import type epochs from '../../../i18n/de-CH/epochs.json';
 import type feedback from '../../../i18n/de-CH/feedback.json';
+import type meals from '../../../i18n/de-CH/meals.json';
 import type modules from '../../../i18n/de-CH/modules.json';
 import type notifications from '../../../i18n/de-CH/notifications.json';
 import type plan from '../../../i18n/de-CH/plan.json';
@@ -22,8 +24,10 @@ interface Dictionaries {
   account: typeof account;
   auth: typeof auth;
   comm: typeof comm;
+  devices: typeof devices;
   epochs: typeof epochs;
   feedback: typeof feedback;
+  meals: typeof meals;
   modules: typeof modules;
   notifications: typeof notifications;
   people: typeof people;

@@ -39,7 +39,7 @@ import { SchedulesApi } from './schedules.api';
 /** The longest reason of a request. */
 const MAX_REASON = 500;
 
-const EFFECT_ICONS: Readonly<Record<string, IconName>> = { modules: 'overview' };
+const EFFECT_ICONS: Readonly<Record<string, IconName>> = { modules: 'overview', meals: 'meal' };
 
 /**
  * *Stundenplan* of a child in half-days (boards Schedule, SchedulePhone; slice 5B.1; UJ-02.S1, S30, S36, S37, E1, E30): the week of

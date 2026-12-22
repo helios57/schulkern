@@ -95,6 +95,9 @@ func (s *Service) SetAppearance(ctx context.Context, req *accountv1.SetAppearanc
 	}
 	a := &corev1.Appearance{Scheme: req.GetAppearance().GetScheme(), Contrast: req.GetAppearance().GetContrast(), TextSize: req.GetAppearance().GetTextSize()}
 	now := s.clock.Now()
+	if p.Device != "" {
+		return s.setDeviceAppearance(ctx, now, p.SessionID, a, locale)
+	}
 	var saved *accountv1.AppearanceChanged
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		// The school's languages first (settings.HoldLanguages): a language that goes in this moment is not chosen again.
@@ -175,6 +178,9 @@ func (s *Service) Preferences(ctx context.Context, userID, sessionID string) (*c
 	var stored, demo []byte
 	var locale string
 	var version int64
+	if userID == "" {
+		return s.devicePreferences(ctx, sessionID)
+	}
 	err := s.pool.QueryRow(ctx, `
 		SELECT u.appearance, u.preferred_locale, u.appearance_version, s.demo_appearance
 		FROM users u LEFT JOIN auth_sessions s ON s.session_id = NULLIF($2, '')::uuid AND s.user_id = u.user_id

@@ -11,6 +11,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/auth"
 	"github.com/helios57/schulkern/backend/internal/core/authz"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1" // registers the descriptors of epochs
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/meals/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 )
 

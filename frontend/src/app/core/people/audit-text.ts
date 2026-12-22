@@ -6,6 +6,8 @@ import { CURRICULA, PHONE_KINDS, SEXES, countryName, formatPhone, languageName }
 import { PALETTE_NAMES } from '../settings/palette';
 import { FIELD_KEYS, STATUS, flagKeys, numericDate, zurichDateTime } from './labels';
 import { deputyDays } from './deputy-days';
+import { deviceChange } from './device-audit';
+import { mealChange } from './meal-audit';
 
 /** The fields of a student's statistics as the audit row names them (slice 1A.10). */
 const STAT_FIELDS: Readonly<Record<string, I18nKey>> = {
@@ -32,6 +34,8 @@ const SETTINGS_SECTIONS: Readonly<Record<string, I18nKey>> = {
   level_workload_bands: 'people.audit.settings.level_workload_bands',
   // Slice 1D.16: the levels and the own grade labels.
   levels: 'people.audit.settings.levels',
+  // Slice 3A.2: the lunch settings (feature meals).
+  meals: 'people.audit.settings.meals',
   grade_labels: 'people.audit.settings.grade_labels',
   epoch: 'people.audit.settings.epoch',
   // Slice 8A.1: the settings of the communication (feature comm).
@@ -124,6 +128,19 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   COMPLETION_RECORDED_LATE: 'people.trail.action.COMPLETION_RECORDED_LATE',
   COACHING_CHANGED: 'people.trail.action.COACHING_CHANGED',
   SCHEDULE_CHANGED: 'people.trail.action.SCHEDULE_CHANGED',
+  // The lunch (slice 3A.1).
+  DEVICE_PAIRED: 'people.trail.action.DEVICE_PAIRED',
+  DEVICE_REVOKED: 'people.trail.action.DEVICE_REVOKED',
+  DEVICE_EXPIRED: 'people.trail.action.DEVICE_EXPIRED',
+  DEVICE_DAYS_CHANGED: 'people.trail.action.DEVICE_DAYS_CHANGED',
+  MEAL_LINES_EXPORTED: 'people.trail.action.MEAL_LINES_EXPORTED',
+  MEAL_WAIVED: 'people.trail.action.MEAL_WAIVED',
+  MEAL_DAY_CANCELLED: 'people.trail.action.MEAL_DAY_CANCELLED',
+  MEAL_DAY_ADDED: 'people.trail.action.MEAL_DAY_ADDED',
+  MEAL_SUBSCRIBED: 'people.trail.action.MEAL_SUBSCRIBED',
+  MEAL_SUBSCRIPTION_CHANGED: 'people.trail.action.MEAL_SUBSCRIPTION_CHANGED',
+  MEAL_SUBSCRIPTION_ENDED: 'people.trail.action.MEAL_SUBSCRIPTION_ENDED',
+  MEAL_REDUCTION_SET: 'people.trail.action.MEAL_REDUCTION_SET',
 };
 
 /** The choices of the action filter: the overrides, then the actions in groups (UJ-17.S25). */
@@ -169,8 +186,18 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
     ],
     overrides: false,
   },
-  { id: 'schedules', key: 'people.trail.group.schedules', actions: ['SCHEDULE_CHANGED'], overrides: false },
-  { id: 'settings', key: 'people.trail.group.settings', actions: ['SETTINGS_CHANGED'], overrides: false },
+  {
+    id: 'schedules',
+    key: 'people.trail.group.schedules',
+    actions: ['SCHEDULE_CHANGED'],
+    overrides: false,
+  },
+  {
+    id: 'settings',
+    key: 'people.trail.group.settings',
+    actions: ['SETTINGS_CHANGED', 'DEVICE_PAIRED', 'DEVICE_REVOKED', 'DEVICE_EXPIRED', 'DEVICE_DAYS_CHANGED'],
+    overrides: false,
+  },
   {
     id: 'exports',
     key: 'people.trail.group.exports',
@@ -181,6 +208,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
       'CALENDAR_LINK_CREATED',
       'CALENDAR_LINK_RENEWED',
       'REPORT_EXPORTED',
+      'MEAL_LINES_EXPORTED',
     ],
     overrides: false,
   },
@@ -942,7 +970,7 @@ export class AuditText {
       case 'COMPLETION_RECORDED_LATE':
         return this.i18n.t('people.trail.change.completionLate', { offering: entry.after });
     }
-    return entry.action;
+    return mealChange(this.i18n, entry) ?? deviceChange(this.i18n, entry) ?? entry.action;
   }
 
   /** The reason, or "keine nötig" where none was required. */

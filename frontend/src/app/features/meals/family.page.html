@@ -1,0 +1,48 @@
+<div class="sk-pagehead">
+  <h1 class="sk-h1">{{ i18n.t('meals.title') }}</h1>
+  <sk-meals-tabs />
+</div>
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="meals.failed">{{ i18n.t('meals.error.load') }}</p>
+}
+@if (data(); as d) {
+  @if (children().length > 1) {
+    <div class="sk-seg sk-ml-children" role="group" [attr.aria-label]="i18n.t('meals.child')">
+      @for (c of children(); track c.studentId) {
+        <button
+          type="button"
+          [attr.aria-pressed]="c.studentId === child()?.studentId"
+          (click)="pick(c.studentId)"
+          data-e2e="meals.child"
+        >
+          {{ c.firstName }}
+        </button>
+      }
+    </div>
+  }
+  @for (c of shown(); track c.studentId) {
+    @if (form()) {
+      <sk-meal-form
+        [student]="c"
+        [rules]="d.rules!"
+        [subscription]="editing()"
+        (saved)="keep($event)"
+        (cancelled)="form.set(false)"
+      />
+    }
+    <sk-save-note okId="meals.saved" badId="meals.unsaved" [saved]="saved()" />
+    @if (c.subscriptions.length === 0 && !form()) {
+      <div class="sk-empty" data-e2e="meals.none">
+        <span>{{ i18n.t('meals.none', { name: c.firstName }) }}</span>
+        <button skButton variant="primary" (click)="edit()" data-e2e="meals.subscribe">
+          {{ i18n.t('meals.subscribe', { name: c.firstName }) }}
+        </button>
+      </div>
+    }
+    @if (!form()) {
+      <sk-student-meals [student]="c" [rules]="d.rules!" (changed)="take($event)" (edit)="edit($event)" />
+    }
+  } @empty {
+    <div class="sk-empty">{{ i18n.t('meals.noChild') }}</div>
+  }
+}

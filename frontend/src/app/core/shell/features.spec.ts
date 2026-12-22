@@ -5,7 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { provideNgGoRpc } from 'nggorpc';
 import { Role, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
 import { SessionStore } from '../rpc/session.store';
-import { featureCatalog, featureRoutes, withEnd } from './features';
+import { featureCatalog, featureRoutes, mealExportOn, withEnd } from './features';
 import { shellRoutes } from './shell.routes';
 
 /** WhoAmI as the server answers it for Mirjam (seed UP-01), with the given features. */
@@ -22,6 +22,7 @@ const whoAmI = (features: string[], role = Role.ROLE_GUARDIAN): WhoAmIResponse =
   env: 'development',
   build: 'dev',
   appearanceVersion: 0n,
+  device: '',
   gradeLabels: [],
 });
 
@@ -81,7 +82,7 @@ describe('feature routes', () => {
     return { harness, store, loads: () => loads, asked: () => asked };
   }
 
-  it('knows the epochs feature under /modules, /plan, /coachees, /reports and /surveys, the half-days under /half-days, the communication under /post', () => {
+  it('knows the epochs feature under /modules, /plan, /coachees, /reports and /surveys, the half-days under /half-days, the communication under /post, the lunch under /meals and /kitchen', () => {
     expect(Object.keys(featureCatalog)).toEqual([
       'modules',
       'plan',
@@ -91,10 +92,15 @@ describe('feature routes', () => {
       'surveys',
       'exports',
       'post',
+      'meals',
+      'mealExports',
+      'kitchen',
     ]);
     expect(featureCatalog['half-days']?.feature).toBe('schedules');
     expect(featureCatalog['plan']?.feature).toBe('epochs');
     expect(featureCatalog['post']?.feature).toBe('comm');
+    expect(featureCatalog['meals']?.feature).toBe('meals');
+    expect(featureCatalog['kitchen']?.feature).toBe('meals');
     expect(featureCatalog['modules']?.feature).toBe('epochs');
     expect(featureRoutes().map((r) => r.path)).toEqual([
       'modules',
@@ -105,7 +111,16 @@ describe('feature routes', () => {
       'surveys',
       'exports',
       'post',
+      'meals',
+      'exports',
+      'kitchen',
     ]);
+  });
+
+  it('exports the lunch lines while no feature invoices them (slice 3A.6)', () => {
+    expect(mealExportOn(['epochs', 'meals'])).toBe(true);
+    expect(mealExportOn(['meals', 'finance'])).toBe(false);
+    expect(mealExportOn(['epochs'])).toBe(false);
   });
 
   it('loads an enabled feature lazily, asking WhoAmI first on a deep link', async () => {
@@ -187,5 +202,31 @@ describe('feature routes', () => {
       { path: '', children: [{ path: '**', redirectTo: '/' }] },
       { path: '**', redirectTo: '/' },
     ]);
+  });
+
+  it('shows two views another page at the same address: the exports of the office and those of finance', async () => {
+    for (const [role, page] of [
+      [Role.ROLE_SECRETARY, 'exports.page'],
+      [Role.ROLE_FINANCE_ADMIN, 'meals'],
+    ] as const) {
+      TestBed.resetTestingModule();
+      const named = (name: string) => async () => [{ path: '', component: name === page ? FixturePage : FallbackPage }];
+      TestBed.configureTestingModule({
+        providers: [
+          provideNgGoRpc(),
+          SessionStore,
+          provideRouter(
+            featureRoutes({
+              exports: { ...featureCatalog['exports']!, loadChildren: named('exports.page') },
+              mealExports: { ...featureCatalog['mealExports']!, loadChildren: named('meals') },
+            }),
+          ),
+        ],
+      });
+      TestBed.inject(SessionStore).me.set(whoAmI(['epochs', 'meals'], role));
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/exports');
+      expect(harness.routeNativeElement?.querySelector('[data-e2e="fixture.page"]'), Role[role]).not.toBeNull();
+    }
   });
 });

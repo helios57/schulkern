@@ -1,0 +1,59 @@
+<div class="sk-dv-brand">
+  <div class="sk-logo"><sk-icon name="logo" /></div>
+  <span class="sk-strong" data-e2e="device.school">{{ school.shortName() }}</span>
+</div>
+<section class="sk-sheet sk-dv-sheet" aria-labelledby="dp-t">
+  <h1 class="sk-h1" id="dp-t">{{ i18n.t('devices.pair') }}</h1>
+  @if (ended()) {
+    <div class="sk-banner" role="status" data-e2e="device.ended">
+      <sk-icon name="alert" /><span>{{ i18n.t('devices.ended') }}</span>
+    </div>
+  }
+  @switch (state()) {
+    @case ('code') {
+      <div class="sk-dv-code">
+        <span class="sk-over">{{ i18n.t('devices.code') }}</span>
+        <span class="sk-num sk-strong sk-dv-digits" data-e2e="device.code">{{ code() }}</span>
+        <span class="sk-sm sk-muted sk-num" data-e2e="device.until">{{
+          i18n.t('devices.until', { time: until() })
+        }}</span>
+      </div>
+      <p class="sk-m0">{{ i18n.t('devices.how') }}</p>
+    }
+    @case ('signedIn') {
+      <div class="sk-banner" role="status" data-e2e="device.signedIn">
+        <sk-icon name="alert" /><span>{{ i18n.t('devices.signedIn', { name: person() }) }}</span>
+      </div>
+      <div class="sk-actions sk-dv-center">
+        <button skButton variant="primary" (click)="signOut()" data-e2e="device.signOut">
+          {{ i18n.t('devices.signOut') }}
+        </button>
+      </div>
+    }
+    @case ('expired') {
+      <div class="sk-banner" role="status" data-e2e="device.expired">
+        <sk-icon name="clock" /><span>{{ i18n.t('devices.expired') }}</span>
+      </div>
+      <div class="sk-actions sk-dv-center">
+        <button skButton variant="primary" (click)="renew()" data-e2e="device.renew">
+          {{ i18n.t('devices.renew') }}
+        </button>
+      </div>
+    }
+    @case ('failed') {
+      <p class="sk-error" role="alert" data-e2e="device.failed">
+        <sk-icon name="alert" />{{ i18n.t('devices.noCode') }}
+      </p>
+      <div class="sk-actions sk-dv-center">
+        <button skButton variant="primary" (click)="renew()" data-e2e="device.renew">
+          {{ i18n.t('devices.renew') }}
+        </button>
+      </div>
+    }
+  }
+</section>
+@if (state() !== 'signedIn') {
+  <a skButton variant="ghost" [type]="null" routerLink="/login" data-e2e="device.login">
+    <sk-icon name="unlock" />{{ i18n.t('devices.personal') }}
+  </a>
+}

@@ -1,0 +1,141 @@
+@if (failed()) {
+  <p class="sk-error" role="alert">{{ i18n.t('meals.error.load') }}</p>
+}
+@if (data(); as d) {
+  <div class="sk-cols">
+    <section class="sk-card sk-ml-card" aria-labelledby="ml-t-staff">
+      <form class="sk-form" (submit)="book($event)" data-e2e="staff.form">
+        <h2 class="sk-h3" id="ml-t-staff">{{ i18n.t('meals.staff.title') }}</h2>
+        <div class="sk-fieldrow">
+          <sk-field [label]="i18n.t('meals.staff.date')" [help]="weekday()" [error]="dateError()">
+            <input
+              skInput
+              class="sk-num"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [value]="date()"
+              (input)="date.set(value($event)); clear()"
+              data-e2e="staff.date"
+            />
+          </sk-field>
+          @if (sites().length > 0) {
+            <sk-field [label]="i18n.t('meals.site')">
+              <select skInput (change)="pickSite($event)" data-e2e="staff.site">
+                @for (s of sites(); track s.siteId) {
+                  <option [value]="s.siteId" [selected]="s.siteId === siteId()">{{ s.name }}</option>
+                }
+              </select>
+            </sk-field>
+          }
+        </div>
+        @if (refused()) {
+          <sk-not-served [rules]="d.rules!" [siteId]="siteId()" />
+        }
+        <fieldset class="sk-ml-set">
+          <legend class="sk-vh">{{ i18n.t('meals.staff.own') }}</legend>
+          <label class="sk-switch"
+            ><input type="checkbox" [checked]="own()" (change)="own.set(!own())" data-e2e="staff.own" /><span></span
+            >{{ i18n.t('meals.staff.own') }}</label
+          >
+          @if (own()) {
+            <div class="sk-ml-pick">
+              <div class="sk-seg sk-ml-seg" role="group" [attr.aria-label]="i18n.t('meals.staff.own.menu')">
+                @for (m of menus; track m) {
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="ownMenu() === m"
+                    (click)="ownMenu.set(m)"
+                    [attr.data-e2e]="`staff.own.menu-${m}`"
+                  >
+                    {{ menuLabel(m) }}
+                  </button>
+                }
+              </div>
+              <p class="sk-help sk-ml-note">
+                {{ i18n.t('meals.staff.own.price', { price: chf(d.staffPriceRappen) }) }}
+              </p>
+            </div>
+          }
+        </fieldset>
+        <fieldset class="sk-ml-set">
+          <legend class="sk-vh">{{ i18n.t('meals.staff.guest') }}</legend>
+          <label class="sk-switch"
+            ><input
+              type="checkbox"
+              [checked]="guest()"
+              (change)="guest.set(!guest())"
+              data-e2e="staff.guest"
+            /><span></span>{{ i18n.t('meals.staff.guest') }}</label
+          >
+          @if (guest()) {
+            <div class="sk-ml-pick">
+              <sk-field [label]="i18n.t('meals.staff.guest.name')">
+                <input
+                  skInput
+                  type="text"
+                  autocomplete="off"
+                  maxlength="80"
+                  [value]="guestName()"
+                  (input)="typeGuest($event)"
+                  data-e2e="staff.guest.name"
+                />
+              </sk-field>
+              <div class="sk-seg sk-ml-seg" role="group" [attr.aria-label]="i18n.t('meals.staff.guest.menu')">
+                @for (m of menus; track m) {
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="guestMenu() === m"
+                    (click)="guestMenu.set(m)"
+                    [attr.data-e2e]="`staff.guest.menu-${m}`"
+                  >
+                    {{ menuLabel(m) }}
+                  </button>
+                }
+              </div>
+              <p class="sk-help sk-ml-note">{{ i18n.t('meals.staff.guest.price') }}</p>
+            </div>
+          }
+        </fieldset>
+        <div class="sk-actions">
+          <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="staff.book">
+            {{ i18n.t('meals.form.save') }}
+          </button>
+        </div>
+        <sk-save-note okId="staff.note" badId="staff.error" [saved]="note()" [failed]="error()" />
+      </form>
+    </section>
+    <section class="sk-card sk-ml-card" aria-labelledby="ml-t-mine">
+      <h2 class="sk-h3" id="ml-t-mine">{{ i18n.t('meals.staff.list') }}</h2>
+      <p class="sk-help">{{ i18n.t('meals.staff.list.help', { cutoff: d.rules!.cutoff }) }}</p>
+      <ul class="sk-ml-list">
+        @for (m of d.meals; track m.staffMealId) {
+          <li data-e2e="staff.meal">
+            <span class="sk-ml-main">
+              <span class="sk-sm sk-strong">{{ title(m) }}</span>
+              <span class="sk-xs sk-muted sk-num">{{ meta(m) }}</span>
+            </span>
+            <button
+              skButton
+              [disabled]="busy()"
+              [attr.aria-label]="i18n.t('meals.staff.cancel.label', { name: title(m), day: meta(m) })"
+              (click)="cancel(m)"
+              data-e2e="staff.cancel"
+            >
+              {{ i18n.t('meals.days.cancel') }}
+            </button>
+          </li>
+        }
+      </ul>
+      <sk-save-note
+        okId="staff.cancel.note"
+        badId="staff.cancel.error"
+        [saved]="cancelNote()"
+        [failed]="cancelError()"
+      />
+      @if (d.meals.length === 0) {
+        <div class="sk-empty" data-e2e="staff.none">{{ i18n.t('meals.staff.none') }}</div>
+      }
+    </section>
+  </div>
+}

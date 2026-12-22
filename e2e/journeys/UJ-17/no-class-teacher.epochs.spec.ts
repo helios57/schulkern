@@ -7,6 +7,7 @@ import type { Server } from '../../fixtures/harness';
 import { offerAll } from '../../fixtures/behalf';
 import { setUpSites } from '../../fixtures/grids';
 import { signIn, useSession } from '../../fixtures/login';
+import { openEntry } from '../../fixtures/nav';
 import { openPerson } from '../../fixtures/roster';
 import { rawRpc } from '../../fixtures/rpc';
 import { seed } from '../../fixtures/seed';
@@ -106,7 +107,7 @@ test.describe('UJ-17 a school without class teachers', () => {
     await shot('UJ-17.S88', 'PersonEdit');
 
     // The class form of the settings keeps the optional field.
-    await page.getByTestId('shell.nav.settings').click();
+    await openEntry(page, 'settings');
     await expect(page).toHaveURL('/settings');
     await page
       .getByTestId('settings.classes.item')
@@ -154,7 +155,7 @@ test.describe('UJ-17 a school without class teachers', () => {
     const lukas = await newPage();
     await useSession(lukas, 'lukas');
 
-    await page.getByTestId('shell.nav.settings').click();
+    await openEntry(page, 'settings');
     await expect(page).toHaveURL('/settings');
     await page
       .getByTestId('settings.classes.item')

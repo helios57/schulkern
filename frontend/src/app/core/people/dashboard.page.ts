@@ -10,6 +10,8 @@ import { Icon } from '../../ui/icon';
 import { longDate } from '../format/local-date';
 import { I18n, I18nKey } from '../i18n/i18n';
 import { SessionStore } from '../rpc/session.store';
+import { deviceChange } from './device-audit';
+import { mealChange } from './meal-audit';
 import { AuditText, drawn } from './audit-text';
 import { dayTime, phases, range, running, share, unconfirmed } from './enrolment-card';
 import { Text, zurichDay } from './labels';
@@ -299,7 +301,7 @@ export class DashboardPage {
             : 'people.audit.studentCreated';
       return this.i18n.t(key, { name });
     }
-    return entry.action;
+    return mealChange(this.i18n, entry) ?? deviceChange(this.i18n, entry) ?? entry.action;
   }
 
   protected when(entry: AuditEntry): string {

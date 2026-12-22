@@ -12,6 +12,8 @@ import { fromWire } from '../appearance/wire';
 import { School, setOwnGradeLabels } from '../school';
 import { EventStream } from './events';
 import { socketUrl } from './rpc';
+import { watchSharedTablet } from './shared-tablet';
+import { Unsaved } from '../unsaved';
 
 /** How long start() waits for the shared socket to leave auth_failed after asking it to reconnect. */
 export const RECONNECT_WAIT_MS = 10_000;
@@ -58,14 +60,24 @@ export class SessionStore {
     return me ? `${me.firstName} ${me.lastName}` : '';
   });
 
+  /** Set for a person on a shared tablet: signing her out loads the page anew. */
+  private readonly leaveTablet = watchSharedTablet();
+  private readonly unsaved = inject(Unsaved);
+  /** The server took the browser for nobody; false when WhoAmI just did not answer. */
+  readonly refused = () => this.client.connectionState() === ConnectionState.AuthFailed;
+
   constructor() {
     // A revoked session (1008) or a refused ticket: every tab leaves for the login page (the demo
     // start page on a demo instance).
     const failures = this.client.authFailure$.subscribe(() => {
+      // A paired tablet that was revoked shows a new code (UJ-11.S6).
+      const start = this.me()?.device ? '/device?ended=1' : this.school.testing()?.demo ? '/demo' : '/login';
       this.me.set(null);
       this.appearance.release();
       setOwnGradeLabels([]);
-      void this.router.navigateByUrl(this.school.testing()?.demo ? '/demo' : '/login');
+      this.unsaved.release();
+      if (this.leaveTablet) this.leaveTablet();
+      else void this.router.navigateByUrl(start);
     });
     // The person changed her appearance or language on another device (or in another tab): this one
     // follows live (UJ-11.S8, S13).

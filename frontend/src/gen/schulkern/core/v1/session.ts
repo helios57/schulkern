@@ -252,6 +252,11 @@ export interface WhoAmIResponse {
   appearanceVersion: bigint;
   /** The school's own labels of the grades (slice 1D.16): the screens show them instead of the built-in ones. */
   gradeLabels: GradeLabel[];
+  /**
+   * The view of a paired device ("kitchen"), which has no person: user_id, last_name, email and roles are empty then and first_name is
+   * the device's name. Empty for a person.
+   */
+  device: string;
 }
 
 /**
@@ -335,6 +340,7 @@ function createBaseWhoAmIResponse(): WhoAmIResponse {
     build: "",
     appearanceVersion: 0n,
     gradeLabels: [],
+    device: "",
   };
 }
 
@@ -385,6 +391,9 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     }
     for (const v of message.gradeLabels) {
       GradeLabel.encode(v!, writer.uint32(106).fork()).join();
+    }
+    if (message.device !== "") {
+      writer.uint32(114).string(message.device);
     }
     return writer;
   },
@@ -516,6 +525,14 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
             message.gradeLabels.push(GradeLabel.decode(reader, reader.uint32()));
             continue;
           }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.device = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -563,6 +580,7 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
         : globalThis.Array.isArray(object?.grade_labels)
         ? object.grade_labels.map((e: any) => GradeLabel.fromJSON(e))
         : [],
+      device: isSet(object.device) ? globalThis.String(object.device) : "",
     };
   },
 
@@ -607,6 +625,9 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
     if (message.gradeLabels?.length) {
       obj.gradeLabels = message.gradeLabels.map((e) => GradeLabel.toJSON(e));
     }
+    if (message.device !== "") {
+      obj.device = message.device;
+    }
     return obj;
   },
 
@@ -634,6 +655,7 @@ export const WhoAmIResponse: MessageFns<WhoAmIResponse> = {
       ? BigInt(object.appearanceVersion)
       : 0n;
     message.gradeLabels = object.gradeLabels?.map((e) => GradeLabel.fromPartial(e)) || [];
+    message.device = object.device ?? "";
     return message;
   },
 };

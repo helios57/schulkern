@@ -1,0 +1,214 @@
+<div class="sk-pagehead">
+  <h1 class="sk-h1">{{ i18n.t(edits() ? 'meals.menuplan' : 'meals.title') }}</h1>
+  @if (!edits()) {
+    <sk-meals-tabs />
+  }
+</div>
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="menu.failed">{{ i18n.t('meals.error.load') }}</p>
+}
+@if (week(); as w) {
+  <div class="sk-ml-bar">
+    <button
+      skButton
+      class="sk-btn--icon"
+      [attr.aria-label]="i18n.t('meals.menuplan.before')"
+      (click)="move(-7)"
+      data-e2e="menu.before"
+    >
+      <sk-icon name="back" />
+    </button>
+    <h2 class="sk-h3 sk-num sk-ml-note" data-e2e="menu.week">{{ title() }}</h2>
+    <button
+      skButton
+      class="sk-btn--icon"
+      [attr.aria-label]="i18n.t('meals.menuplan.after')"
+      (click)="move(7)"
+      data-e2e="menu.after"
+    >
+      <sk-icon name="chevron" />
+    </button>
+    @if (edits()) {
+      @if (w.published) {
+        <span skChip tone="ok" data-e2e="menu.state"
+          ><sk-icon name="check" />{{ i18n.t('meals.menuplan.published') }}</span
+        >
+      } @else {
+        <span skChip data-e2e="menu.state">{{ i18n.t('meals.menuplan.draft') }}</span>
+      }
+    }
+  </div>
+  @if (leaving()) {
+    <div class="sk-banner sk-banner--warn" role="alertdialog" aria-labelledby="menu-unsaved" data-e2e="menu.unsaved">
+      <sk-icon name="alert" />
+      <div class="sk-grow sk-vstack sk-vstack--tight">
+        <span id="menu-unsaved">{{ i18n.t('meals.menuplan.unsaved') }}</span>
+        <div class="sk-actions">
+          <button skButton (click)="drop()" data-e2e="menu.unsaved.drop">{{ i18n.t('meals.menuplan.discard') }}</button>
+          <button skButton variant="primary" (click)="stay()" data-e2e="menu.unsaved.stay">
+            {{ i18n.t('meals.menuplan.stay') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+  @if (days().length === 0) {
+    <div class="sk-card">
+      <div class="sk-empty" data-e2e="menu.closed">{{ i18n.t('meals.menuplan.closed') }}</div>
+    </div>
+  } @else if (edits()) {
+    <p class="sk-help">{{ i18n.t('meals.menuplan.help') }}</p>
+    <div class="sk-until-wide">
+      <div class="sk-seg sk-ml-seg" role="group" [attr.aria-label]="i18n.t('meals.menuplan.day')">
+        @for (d of days(); track d.id) {
+          <button
+            type="button"
+            [attr.aria-pressed]="d.id === shown()?.id"
+            [attr.aria-label]="dayName(d.day)"
+            (click)="tab.set(d.id); picking.set('')"
+            data-e2e="menu.tab"
+          >
+            {{ dayShort(d.day) }}
+          </button>
+        }
+      </div>
+    </div>
+    @for (d of days(); track d.id) {
+      <section
+        class="sk-card sk-ml-card sk-ml-menuday"
+        [class.sk-ml-menuday--shown]="d.id === shown()?.id"
+        [attr.aria-label]="dayLabel(d.day)"
+        [attr.data-e2e]="`menu.day-${d.id}`"
+      >
+        <h3 class="sk-h3 sk-num sk-ml-note">{{ dayLabel(d.day) }}</h3>
+        <div class="sk-ml-lines3">
+          @for (x of d.dishes; track x.menu) {
+            <div class="sk-field">
+              <label class="sk-label" [attr.for]="`menu-${d.id}-${x.menu}`">{{ menuLabel(x) }}</label>
+              <textarea
+                class="sk-input"
+                [id]="`menu-${d.id}-${x.menu}`"
+                rows="2"
+                maxlength="200"
+                [value]="x.dish"
+                (input)="
+                  change({
+                    day: x.day,
+                    menu: x.menu,
+                    declared: x.declared,
+                    allergens: x.allergens,
+                    dish: value($event),
+                  })
+                "
+                [attr.data-e2e]="`menu.dish-${x.menu}`"
+              ></textarea>
+              <div class="sk-chiprow">
+                @for (a of x.allergens; track a) {
+                  <span skChip>{{ group(a) }}</span>
+                }
+                @if (x.declared && x.allergens.length === 0) {
+                  <span skChip>{{ i18n.t('meals.menuplan.none14') }}</span>
+                }
+                @if (x.dish && !x.declared) {
+                  <span skChip tone="warn"><sk-icon name="alert" />{{ i18n.t('meals.menuplan.undeclared') }}</span>
+                }
+              </div>
+              <button
+                skButton
+                variant="ghost"
+                class="sk-btn--flush sk-self-start"
+                [attr.aria-label]="i18n.t('meals.menuplan.pick.label', { menu: menuLabel(x), day: dayLabel(d.day) })"
+                [attr.aria-expanded]="picking() === `${d.id}-${x.menu}`"
+                (click)="picking.set(picking() === `${d.id}-${x.menu}` ? '' : `${d.id}-${x.menu}`)"
+                [attr.data-e2e]="`menu.pick-${x.menu}`"
+              >
+                {{ i18n.t('meals.menuplan.pick') }}
+              </button>
+            </div>
+          }
+        </div>
+        @for (x of d.dishes; track x.menu) {
+          @if (picking() === `${d.id}-${x.menu}`) {
+            <fieldset class="sk-ml-box sk-ml-set--box" data-e2e="menu.picker">
+              <legend class="sk-label">
+                {{ i18n.t('meals.menuplan.pick.title', { menu: menuLabel(x), day: dayLabel(d.day) }) }}
+              </legend>
+              <div class="sk-ml-days">
+                @for (a of groups; track a) {
+                  <label class="sk-check">
+                    <input
+                      type="checkbox"
+                      [checked]="x.allergens.includes(a)"
+                      (change)="flip(x, a)"
+                      [attr.data-e2e]="`menu.allergen-${a}`"
+                    />
+                    {{ group(a) }}
+                  </label>
+                }
+                <label class="sk-check sk-strong">
+                  <input
+                    type="checkbox"
+                    [checked]="x.declared && x.allergens.length === 0"
+                    (change)="flipNone(x)"
+                    data-e2e="menu.none"
+                  />
+                  {{ i18n.t('meals.menuplan.noneOf14') }}
+                </label>
+              </div>
+              <div class="sk-actions">
+                <button skButton (click)="picking.set('')" data-e2e="menu.picked">
+                  {{ i18n.t('meals.menuplan.done') }}
+                </button>
+              </div>
+            </fieldset>
+          }
+        }
+      </section>
+    }
+    <div class="sk-actions">
+      <button
+        skButton
+        [variant]="w.published ? 'primary' : 'default'"
+        [disabled]="busy()"
+        (click)="save(false)"
+        data-e2e="menu.save"
+      >
+        {{ i18n.t(w.published ? 'meals.menuplan.saveChanges' : 'meals.menuplan.saveDraft') }}
+      </button>
+      @if (!w.published) {
+        <button skButton variant="primary" [disabled]="busy()" (click)="save(true)" data-e2e="menu.publish">
+          {{ i18n.t('meals.menuplan.publish') }}
+        </button>
+      }
+    </div>
+    <sk-save-note okId="menu.note" badId="menu.error" [saved]="note()" [failed]="error()" />
+    @if (stale()) {
+      <button skButton class="sk-self-start" (click)="reload()" data-e2e="menu.reload">
+        <sk-icon name="refresh" />{{ i18n.t('meals.stale.reload') }}
+      </button>
+    }
+  } @else if (!w.published) {
+    <div class="sk-card">
+      <div class="sk-empty" data-e2e="menu.unpublished">{{ i18n.t('meals.menuplan.unpublished') }}</div>
+    </div>
+  } @else {
+    <div class="sk-ml-plan">
+      @for (d of days(); track d.id) {
+        <section class="sk-card sk-ml-card" [attr.aria-label]="dayLabel(d.day)" [attr.data-e2e]="`menu.day-${d.id}`">
+          <h3 class="sk-h3 sk-num sk-ml-note">{{ dayLabel(d.day) }}</h3>
+          @for (x of d.dishes; track x.menu) {
+            <div [attr.data-e2e]="`menu.dish-${x.menu}`">
+              <div class="sk-over">{{ menuLabel(x) }}</div>
+              @if (x.dish) {
+                <div class="sk-sm sk-strong">{{ x.dish }}</div>
+                <div class="sk-xs sk-muted">{{ contents(x) }}</div>
+              } @else {
+                <div class="sk-sm sk-muted">{{ i18n.t('meals.menuplan.noDish') }}</div>
+              }
+            </div>
+          }
+        </section>
+      }
+    </div>
+  }
+}

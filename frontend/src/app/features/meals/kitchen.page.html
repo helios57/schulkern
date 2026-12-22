@@ -1,0 +1,125 @@
+<div class="sk-pagehead">
+  <div>
+    <div class="sk-over" data-e2e="kitchen.over">
+      {{ i18n.t(data()?.today ? 'meals.kitchen.today' : 'meals.kitchen') }}
+    </div>
+    <h1 class="sk-h1 sk-num" data-e2e="kitchen.day">{{ heading() || i18n.t('meals.kitchen') }}</h1>
+  </div>
+</div>
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="kitchen.failed">{{ i18n.t('meals.error.load') }}</p>
+}
+<div class="sk-ml-bar">
+  <div class="sk-actions" role="group" [attr.aria-label]="i18n.t('meals.kitchen.pick')">
+    <button
+      skButton
+      class="sk-btn--icon"
+      [attr.aria-label]="i18n.t('meals.kitchen.before')"
+      [disabled]="!data()"
+      (click)="move(-1)"
+      data-e2e="kitchen.before"
+    >
+      <sk-icon name="back" />
+    </button>
+    <button skButton (click)="today()" data-e2e="kitchen.today">{{ i18n.t('meals.kitchen.now') }}</button>
+    <button
+      skButton
+      class="sk-btn--icon"
+      [attr.aria-label]="i18n.t('meals.kitchen.after')"
+      [disabled]="!data()"
+      (click)="move(1)"
+      data-e2e="kitchen.after"
+    >
+      <sk-icon name="chevron" />
+    </button>
+    <span skChip><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('meals.kitchen.live') }}</span>
+  </div>
+  @if (sites().length > 0) {
+    <div class="sk-seg sk-ml-sites" role="group" [attr.aria-label]="i18n.t('meals.site')">
+      @for (s of sites(); track s.siteId) {
+        <button
+          type="button"
+          [attr.aria-pressed]="site() === s.siteId"
+          (click)="site.set(s.siteId)"
+          data-e2e="kitchen.site"
+        >
+          {{ s.name }}
+        </button>
+      }
+    </div>
+  }
+</div>
+@if (data(); as d) {
+  @if (!d.served) {
+    <div class="sk-card">
+      <div class="sk-empty" data-e2e="kitchen.closed">
+        <span class="sk-strong">{{ i18n.t('meals.kitchen.closed') }}</span>
+      </div>
+    </div>
+  } @else {
+    <section class="sk-ml-totals" [attr.aria-label]="i18n.t('meals.kitchen.totals')">
+      <div class="sk-card sk-stat">
+        <span class="sk-over">{{ i18n.t('meals.kitchen.total') }}</span>
+        <span class="sk-stat-value sk-num" data-e2e="kitchen.total">{{ total() }}</span>
+      </div>
+      @for (t of totals(); track t.menu) {
+        <div class="sk-card sk-stat">
+          <span class="sk-over">{{ t.name }}</span>
+          <span class="sk-stat-value sk-num" [attr.data-e2e]="`kitchen.total-${t.menu}`">{{ t.count }}</span>
+        </div>
+      }
+    </section>
+    <div class="sk-cols">
+      @for (g of groups(); track g.menu) {
+        <section class="sk-card sk-ml-card" [attr.aria-label]="g.name" [attr.data-e2e]="`kitchen.menu-${g.menu}`">
+          <div class="sk-ml-head">
+            <h2 class="sk-h2">{{ g.name }}</h2>
+            <span class="sk-h2 sk-num">{{ g.count }}</span>
+          </div>
+          @if (g.dish) {
+            <p class="sk-sm sk-ml-note" data-e2e="kitchen.dish">{{ g.dish }}</p>
+            <p class="sk-xs sk-muted sk-ml-note" data-e2e="kitchen.allergens">{{ contents(g) }}</p>
+          }
+          <ul class="sk-ml-list">
+            @for (p of g.guests; track $index) {
+              <li data-e2e="kitchen.guest">
+                <span class="sk-ml-main sk-strong">{{ p.name }}</span>
+                @if (kind(p); as text) {
+                  <span skChip data-e2e="kitchen.kind">{{ text }}</span>
+                }
+                @for (t of p.tags; track $index) {
+                  @switch (t.state) {
+                    @case (states.KITCHEN_TAG_STATE_ANAPHYLAXIS) {
+                      <span skChip tone="danger" class="sk-ml-alarm" data-e2e="kitchen.alarm"
+                        ><sk-icon name="alert" />{{
+                          i18n.t('meals.kitchen.alarm', { allergen: tag(t.allergen) })
+                        }}</span
+                      >
+                    }
+                    @case (states.KITCHEN_TAG_STATE_IN_MENU) {
+                      <span skChip tone="warn" data-e2e="kitchen.inMenu"
+                        ><sk-icon name="alert" />{{
+                          i18n.t('meals.kitchen.inMenu', { allergen: tag(t.allergen) })
+                        }}</span
+                      >
+                    }
+                    @case (states.KITCHEN_TAG_STATE_ASK_PARENTS) {
+                      <span skChip tone="danger" class="sk-ml-alarm" data-e2e="kitchen.askParents"
+                        ><sk-icon name="alert" />{{ i18n.t('meals.kitchen.askParents') }}</span
+                      >
+                    }
+                    @default {
+                      <span skChip data-e2e="kitchen.tag">{{ tag(t.allergen) }}</span>
+                    }
+                  }
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      } @empty {
+        <div class="sk-empty" data-e2e="kitchen.nobody">{{ i18n.t('meals.kitchen.nobody') }}</div>
+      }
+    </div>
+  }
+}

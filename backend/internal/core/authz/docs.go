@@ -27,6 +27,8 @@ var actionRows = map[Action]string{
 	ActionStudentPlansRead:   "Plan of any student, read-only, in any epoch",
 	ActionSchoolDataRead:     "Enrolment overview; reminder",
 	ActionParticipantLists:   "Participant lists",
+	ActionBillingExport:      "Roster import/sync, exports, pupil lists",
+	ActionDevices:            "Shared devices: pair, list, revoke (step-up to pair)",
 	ActionExports:            "Roster import/sync, exports, pupil lists",
 	ActionPersonRead:         "A student's person page, read-only",
 	ActionEnrolmentsRead:     "Enrolment overview; reminder",
@@ -54,6 +56,15 @@ var actionRows = map[Action]string{
 	ActionConferenceKeep:     "Conference booking",
 	ActionConferenceCancel:   "Conference booking",
 	ActionPhoneList:          "Class phone list",
+	ActionMealsBook:          "Meal / bus / care bookings",
+	ActionMealsOverview:      "Meal / bus / care bookings",
+	ActionMealsWaive:         "Meals: percentage reduction, Kulanz",
+	ActionMealsSettings:      "Meals: settings (prices, cutoff, periods, meal weekdays), one-time import",
+	ActionMenuRead:           "Meals: weekly menu",
+	ActionMenuWrite:          "Meals: weekly menu",
+	ActionStaffMeals:         "Own staff meal and the meal of a guest: sign up, cancel",
+	ActionStaffMealsOverview: "Meals: staff and guest overview",
+	ActionKitchen:            "Meal / bus / care bookings",
 }
 
 // rowOf are the RPCs whose row of PROFILES §3 is another than the one of their action.
@@ -76,8 +87,10 @@ var stepUp = map[string]bool{
 	"/schulkern.core.v1.MasterDataService/SetRoles":                true,
 	"/schulkern.core.v1.AdapterService/ApplyRoster":                true,
 	"/schulkern.epochs.v1.CatalogImportService/ApplyCatalogImport": true,
+	"/schulkern.meals.v1.MealImportService/ApplyMealImport":        true,
 	"/schulkern.account.v1.AccountService/EndAllSessions":          true,
 	"/schulkern.account.v1.AccountService/CreateApiKey":            true,
+	"/schulkern.account.v1.DeviceService/PairDevice":               true,
 }
 
 // StepUpCondition says when a marked RPC asks for the second factor: "roles" for CreateStaff, which asks only when the

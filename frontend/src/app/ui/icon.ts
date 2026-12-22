@@ -39,6 +39,8 @@ const ICONS = {
   error: 'M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16zM9 9l6 6M15 9l-6 6',
   send: 'M4 12l16-8-6 16-3-7z',
   calendar: 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4',
+  meal: 'M7 3v7a2 2 0 0 1-4 0V3M5 12v9M5 3v5M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z',
+  more: 'M5 12h.5M12 12h.5M19 12h.5',
   up: 'M12 19V5M6 11l6-6 6 6',
   down: 'M12 5v14M6 13l6 6 6-6',
   drop: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z',

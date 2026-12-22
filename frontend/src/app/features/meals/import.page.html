@@ -1,0 +1,182 @@
+<div class="sk-pagehead">
+  <div>
+    <a
+      skButton
+      variant="ghost"
+      class="sk-btn--flush sk-self-start"
+      [type]="null"
+      routerLink="/settings"
+      data-e2e="mealImport.back"
+    >
+      <sk-icon name="back" />{{ i18n.t('meals.import.back') }}
+    </a>
+    <h1 class="sk-h1">{{ i18n.t('meals.import.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('meals.import.lead') }}</p>
+  </div>
+</div>
+
+<ol class="sk-steps" [attr.aria-label]="i18n.t('meals.import.steps')">
+  @for (s of steps(); track s.key) {
+    <li [attr.data-done]="s.done ? 'true' : null" [attr.aria-current]="s.current ? 'step' : null">
+      {{ i18n.t(s.key) }}
+    </li>
+  }
+</ol>
+
+@if (problem(); as key) {
+  <p class="sk-error" role="alert" data-e2e="mealImport.error"><sk-icon name="alert" />{{ i18n.t(key) }}</p>
+}
+
+@if (run(); as r) {
+  @if (r.applied) {
+    <section class="sk-vstack" aria-labelledby="mm-s3" data-e2e="mealImport.done">
+      <h2 class="sk-h2 sk-m0" id="mm-s3">{{ i18n.t('meals.import.done') }}</h2>
+      <div>
+        <span skChip tone="ok" data-e2e="mealImport.added"
+          ><sk-icon name="check" />{{
+            i18n.t(r.added === 1 ? 'meals.import.added.one' : 'meals.import.added.many', { n: r.added })
+          }}</span
+        >
+      </div>
+      @if (r.previewed !== r.added) {
+        <div class="sk-banner sk-banner--warn" role="status" data-e2e="mealImport.differs">
+          <sk-icon name="alert" />
+          <span>{{ i18n.t('meals.import.differs', { n: r.previewed, m: r.added }) }}</span>
+        </div>
+      }
+      <p class="sk-sm sk-muted sk-num sk-m0" data-e2e="mealImport.by">
+        {{ i18n.t('meals.import.by', { at: at(r), name: r.byName }) }}
+      </p>
+      <ul class="sk-list">
+        @for (row of r.newRows; track $index) {
+          <li data-e2e="mealImport.new">
+            <span class="sk-list-main">
+              <span class="sk-list-title">{{ row.name }}</span>
+              <span class="sk-list-meta">{{ meta(row) }}</span>
+              <span
+                ><span skChip tone="warn"><sk-icon name="alert" />{{ i18n.t('meals.confirm.chip') }}</span></span
+              >
+            </span>
+          </li>
+        }
+      </ul>
+      <div class="sk-actions">
+        <a skButton variant="primary" [type]="null" routerLink="/meals" data-e2e="mealImport.toList">{{
+          i18n.t('meals.import.toList')
+        }}</a>
+      </div>
+    </section>
+  } @else {
+    <section class="sk-vstack" aria-labelledby="mm-s2" data-e2e="mealImport.run">
+      <div>
+        <h2 class="sk-h2 sk-m0" id="mm-s2">{{ i18n.t('meals.import.check') }}</h2>
+        <p class="sk-sm sk-muted sk-num sk-m0">{{ i18n.t('meals.import.run', { file, rows: r.rows, at: at(r) }) }}</p>
+      </div>
+      <div class="sk-ml-counts">
+        <div class="sk-card sk-stat">
+          <span class="sk-over">{{ i18n.t('meals.import.count.new') }}</span>
+          <span class="sk-stat-value sk-num" data-e2e="mealImport.count.new">{{ r.added }}</span>
+        </div>
+        <div class="sk-card sk-stat">
+          <span class="sk-over">{{ i18n.t('meals.import.count.present') }}</span>
+          <span class="sk-stat-value sk-num" data-e2e="mealImport.count.present">{{ r.present }}</span>
+        </div>
+        <div class="sk-card sk-stat">
+          <span class="sk-over">{{ i18n.t('meals.import.count.errors') }}</span>
+          <span class="sk-stat-value sk-num" data-e2e="mealImport.count.errors">{{ r.errors }}</span>
+        </div>
+      </div>
+      @if (r.issues.length > 0) {
+        <section class="sk-vstack" aria-labelledby="mm-err">
+          <h3 class="sk-h3 sk-m0" id="mm-err">{{ i18n.t('meals.import.issues') }}</h3>
+          <table class="sk-table sk-table--cards">
+            <thead>
+              <tr>
+                <th scope="col">{{ i18n.t('meals.import.col.what') }}</th>
+                <th scope="col">{{ i18n.t('meals.import.col.who') }}</th>
+                <th scope="col">{{ i18n.t('meals.import.col.line') }}</th>
+                <th scope="col">{{ i18n.t('meals.import.col.column') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (issue of r.issues; track $index) {
+                <tr data-e2e="mealImport.issue">
+                  <td [attr.data-label]="i18n.t('meals.import.col.what')">
+                    <span class="sk-cluster">
+                      @if (issue.code === 'exists') {
+                        <span skChip><sk-icon name="minus" />{{ i18n.t('meals.import.count.present') }}</span>
+                      } @else {
+                        <span skChip tone="danger"><sk-icon name="error" />{{ i18n.t('meals.import.error') }}</span>
+                      }
+                      <span>{{ what(issue) }}</span>
+                    </span>
+                  </td>
+                  <td [attr.data-label]="i18n.t('meals.import.col.who')">{{ issue.who || '–' }}</td>
+                  <td class="sk-num" [attr.data-label]="i18n.t('meals.import.col.line')">{{ issue.line || '–' }}</td>
+                  <td [attr.data-label]="i18n.t('meals.import.col.column')">{{ issue.column || '–' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+      <p class="sk-sm sk-muted sk-m0" data-e2e="mealImport.hint">
+        {{ i18n.t(r.committable ? 'meals.import.hint' : 'meals.import.nothing') }}
+      </p>
+      <div class="sk-actions">
+        <button skButton [disabled]="busy()" (click)="again()" data-e2e="mealImport.other">
+          {{ i18n.t('meals.import.other') }}
+        </button>
+        @if (r.committable) {
+          <button skButton variant="primary" [disabled]="busy()" (click)="commit()" data-e2e="mealImport.commit">
+            {{ i18n.t(r.added === 1 ? 'meals.import.commit.one' : 'meals.import.commit.many', { n: r.added }) }}
+          </button>
+        }
+      </div>
+    </section>
+  }
+} @else {
+  <section class="sk-card sk-vstack" aria-labelledby="mm-s1" data-e2e="mealImport.file">
+    <h2 class="sk-h2 sk-m0" id="mm-s1">{{ i18n.t('meals.import.choose') }}</h2>
+    <p class="sk-sm sk-muted sk-m0">{{ i18n.t('meals.import.format') }}</p>
+    <div class="sk-drop" (dragover)="over($event)" (drop)="drop($event)">
+      <sk-icon name="file" />
+      <div>{{ i18n.t('meals.import.drop', { file }) }}</div>
+      <button skButton [disabled]="busy()" (click)="chooser.click()" data-e2e="mealImport.choose">
+        {{ i18n.t('meals.import.choose') }}
+      </button>
+      <input
+        #chooser
+        type="file"
+        class="sk-vh"
+        tabindex="-1"
+        aria-hidden="true"
+        accept=".csv,text/csv"
+        (change)="pick(chooser)"
+        data-e2e="mealImport.input"
+      />
+    </div>
+    <div>
+      <div class="sk-over">{{ i18n.t('meals.import.columns') }}</div>
+      <ul class="sk-ml-cols" [attr.aria-label]="i18n.t('meals.import.columns')">
+        @for (c of columns; track c) {
+          <li skChip>{{ c }}</li>
+        }
+      </ul>
+    </div>
+    <p class="sk-help sk-m0">{{ i18n.t('meals.import.columns.help') }}</p>
+    <div>
+      <a
+        skButton
+        variant="ghost"
+        class="sk-btn--flush"
+        [type]="null"
+        [href]="template"
+        [attr.download]="file"
+        data-e2e="mealImport.template"
+      >
+        <sk-icon name="download" />{{ i18n.t('meals.import.template', { file }) }}
+      </a>
+    </div>
+  </section>
+}

@@ -1,0 +1,107 @@
+@switch (state()) {
+  @case ('failed') {
+    <p class="sk-error" role="alert" data-e2e="mealExport.failed">
+      <sk-icon name="alert" />{{ i18n.t('meals.error.load') }}
+    </p>
+  }
+  @case ('invoiced') {
+    <p class="sk-sm sk-muted" data-e2e="mealExport.invoiced">{{ i18n.t('meals.export.invoiced') }}</p>
+  }
+  @case ('ready') {
+    <section class="sk-card sk-vstack" aria-labelledby="ml-export" data-e2e="mealExport">
+      <div class="sk-ex-head">
+        <h2 class="sk-h3 sk-m0" id="ml-export">{{ i18n.t('meals.export.title') }}</h2>
+        <span skChip>{{ i18n.t('meals.export.csv') }}</span>
+      </div>
+      <div class="sk-field">
+        <label class="sk-label" for="ml-export-month">{{ i18n.t('meals.staff.month') }}</label>
+        <select class="sk-input" id="ml-export-month" (change)="pick($event)" data-e2e="mealExport.month">
+          @for (m of data()?.months ?? []; track id(m)) {
+            <option [value]="id(m)" [selected]="id(m) === id(data()?.month)">{{ monthLabel(m) }}</option>
+          }
+        </select>
+      </div>
+      <p class="sk-sm sk-num sk-m0" data-e2e="mealExport.new">{{ stats() }}</p>
+      <p class="sk-help sk-m0">{{ i18n.t('meals.export.help') }}</p>
+      @if (unpaid(); as text) {
+        <div class="sk-banner sk-banner--warn" role="status" data-e2e="mealExport.unpaid">
+          <sk-icon name="alert" /><span>{{ text }}</span>
+        </div>
+      }
+      @if (missing() > 0) {
+        <div class="sk-banner sk-banner--warn" role="status" data-e2e="mealExport.missing">
+          <sk-icon name="alert" />
+          <div class="sk-grow sk-vstack sk-vstack--tight">
+            <span class="sk-strong">{{ missingText() }}</span>
+            <span class="sk-sm">{{ i18n.t('meals.export.missing.text') }}</span>
+          </div>
+        </div>
+        <div class="sk-field">
+          <label class="sk-label" for="ml-export-reason">{{ i18n.t('meals.export.reason') }}</label>
+          <textarea
+            class="sk-input"
+            id="ml-export-reason"
+            rows="2"
+            maxlength="500"
+            [value]="reason()"
+            [attr.aria-invalid]="reasonMissing()"
+            (input)="reason.set(value($event)); reasonMissing.set(false)"
+            data-e2e="mealExport.reason"
+          ></textarea>
+          @if (reasonMissing()) {
+            <span class="sk-error" role="alert" data-e2e="mealExport.reason.required"
+              ><sk-icon name="alert" />{{ i18n.t('meals.export.reason.required') }}</span
+            >
+          }
+        </div>
+      }
+      <div class="sk-actions">
+        <button skButton [disabled]="busy()" (click)="download()" data-e2e="mealExport.download">
+          <sk-icon name="download" />{{ i18n.t('meals.export.button') }}
+        </button>
+      </div>
+      <sk-save-note okId="mealExport.note" badId="mealExport.error" [saved]="note()" [failed]="error()" />
+    </section>
+    @if (history()) {
+      <section class="sk-vstack" aria-labelledby="ml-export-history" data-e2e="mealExport.history">
+        <h2 class="sk-h3 sk-m0" id="ml-export-history">{{ i18n.t('meals.export.history') }}</h2>
+        @if (data()?.history?.length) {
+          <table class="sk-table sk-table--cards">
+            <thead>
+              <tr>
+                <th scope="col">{{ i18n.t('meals.export.col.time') }}</th>
+                <th scope="col">{{ i18n.t('meals.export.col.what') }}</th>
+                <th scope="col">{{ i18n.t('meals.export.col.by') }}</th>
+                <th scope="col">{{ i18n.t('meals.export.col.status') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (run of data()?.history ?? []; track run.id) {
+                <tr data-e2e="mealExport.history.row">
+                  <td class="sk-num sk-nowrap" [attr.data-label]="i18n.t('meals.export.col.time')">{{ when(run) }}</td>
+                  <td [attr.data-label]="i18n.t('meals.export.col.what')">{{ what(run) }}</td>
+                  <td [attr.data-label]="i18n.t('meals.export.col.by')">{{ run.byName }}</td>
+                  <td [attr.data-label]="i18n.t('meals.export.col.status')">
+                    <span class="sk-cluster">
+                      <span skChip tone="ok"><sk-icon name="check" />{{ i18n.t('meals.export.downloaded') }}</span>
+                      @if (run.override) {
+                        <span skChip tone="warn" data-e2e="mealExport.history.override"
+                          ><sk-icon name="alert" />{{ i18n.t('meals.export.override') }}</span
+                        >
+                      }
+                      <span class="sk-xs sk-muted sk-num">{{ rows(run) }}</span>
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p class="sk-sm sk-muted sk-m0" data-e2e="mealExport.history.none">
+            {{ i18n.t('meals.export.history.none') }}
+          </p>
+        }
+      </section>
+    }
+  }
+}

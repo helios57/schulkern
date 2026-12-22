@@ -17,15 +17,17 @@ const post = (path: string) => fetch(path, { method: 'POST', credentials: 'same-
  * (REQ-TECH-SEC-003). When the session cookie has run out, the refresh cookie renews it once. No
  * session (401) or no right to a socket (403) ends in auth_failed instead of a retry; any other
  * failure is retried with the client's backoff. The ticket is never logged (nggorpc keeps the
- * offered values to itself).
+ * offered values to itself). A page holds either a person's data or a tablet's view: when the browser's session has become the other one
+ * (a person's short session on a shared tablet ended, slice 3A.5), the ticket is not used and the page is signed out.
  */
-export async function ticketSubprotocols(): Promise<readonly string[]> {
+export async function ticketSubprotocols(tablet = false): Promise<readonly string[]> {
   let response = await post('/auth/ws-ticket');
   if (response.status === 401 && (await post('/auth/refresh')).ok) response = await post('/auth/ws-ticket');
   if (response.status === 401) throw new AuthenticationError('no session');
   if (response.status === 403) throw new AuthenticationError('forbidden', GrpcStatus.PERMISSION_DENIED);
   if (!response.ok) throw new Error(`the ticket endpoint answered ${response.status}`);
-  const { ticket } = (await response.json()) as { ticket: string };
+  const { ticket, device } = (await response.json()) as { ticket: string; device?: string };
+  if (Boolean(device) !== tablet) throw new AuthenticationError('another session');
   return [SUBPROTOCOL, TICKET_PREFIX + ticket];
 }
 
@@ -37,11 +39,12 @@ export function socketUrl(location: Pick<Location, 'protocol' | 'host'>): string
 /**
  * One NgGoRPC client per browser (REQ-TECH-RPC-004): the leader tab holds the socket, the others
  * proxy through a BroadcastChannel. A close with 1008 (a revoked session) ends in auth_failed in
- * every tab, without reconnecting.
+ * every tab, without reconnecting. tablet is true for the view of a paired device.
  */
-export function provideRpc(): EnvironmentProviders {
+export function provideRpc(tablet = false): EnvironmentProviders {
   return provideNgGoRpcMultiTab(
-    { pingInterval: 20000, subprotocols: ticketSubprotocols, interceptors: [callQueue()] },
-    { channelName: RPC_CHANNEL },
+    { pingInterval: 20000, subprotocols: () => ticketSubprotocols(tablet), interceptors: [callQueue()] },
+    // A person's tabs and the tablet's view never share a socket: each has the identity its ticket was for.
+    { channelName: tablet ? RPC_CHANNEL + '-tablet' : RPC_CHANNEL },
   );
 }

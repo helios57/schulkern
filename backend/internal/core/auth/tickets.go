@@ -147,7 +147,7 @@ func (t Tickets) Redeem(ctx context.Context, ticket string) (*wsgrpc.TicketClaim
 		          u.status = 'ACTIVE' AND s.refresh_expires_at > $2, `+sessionIsFull("$3"),
 		hashToken(ticket), now, int32(authz.StaffRoles)).Scan(&claims.Subject, &claims.SessionID, &roles, &expires, &active, &full)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, wsgrpc.ErrTicketInvalid
+		return t.s.redeemDevice(ctx, ticket, now)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("auth: redeeming a ticket: %w", err)

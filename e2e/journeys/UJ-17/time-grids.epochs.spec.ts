@@ -6,6 +6,7 @@ import { EPOCH2, withRpc, writeOfferings } from '../../fixtures/catalog';
 import { setUpGrids, setUpLevels, setUpSites } from '../../fixtures/grids';
 import type { Server } from '../../fixtures/harness';
 import { useSession } from '../../fixtures/login';
+import { openEntry } from '../../fixtures/nav';
 import { gradePick } from '../../fixtures/roster';
 import { seed } from '../../fixtures/seed';
 import { createModule, epochOf, moduleId, moveWindow, offer } from '../../fixtures/warnings';
@@ -27,7 +28,7 @@ async function onTheDay(server: Server): Promise<void> {
 }
 
 async function openTimeWindows(page: Page): Promise<void> {
-  await page.getByTestId('shell.nav.settings').click();
+  await openEntry(page, 'settings');
   await expect(page).toHaveURL('/settings');
   await page.getByTestId('settings.timeWindows').click();
   await expect(page).toHaveURL('/settings/time-windows');
@@ -230,7 +231,7 @@ test.describe('UJ-17 the time grids per site and level', () => {
     });
     await server.quiesce();
     const mailed = await mail.recipients();
-    await page.getByTestId('shell.nav.settings').click();
+    await openEntry(page, 'settings');
     await expect(page).toHaveURL('/settings');
     const card = page.getByTestId('settings.levels');
     await card.getByTestId('settings.levels.edit').click();

@@ -126,6 +126,15 @@ func (s *Service) judge(ctx context.Context, db Querier, set rules, t timetable,
 	return pieces, out, nil
 }
 
+// changeOf is the change of the pieces as the other features read it.
+func changeOf(student string, pieces []piece) halfdays.Change {
+	c := halfdays.Change{StudentID: student}
+	for _, p := range pieces {
+		c.Weeks = append(c.Weeks, halfdays.Week{From: p.from, To: p.to, Before: p.mask, After: p.after})
+	}
+	return c
+}
+
 // effects adds what the other features say about the change to a preview, in the language of the reader.
 func (s *Service) effects(ctx context.Context, db Querier, now time.Time, userID, student string, pieces []piece, out *schedulesv1.SchedulePreview) error {
 	if len(pieces) == 0 {
@@ -135,10 +144,8 @@ func (s *Service) effects(ctx context.Context, db Querier, now time.Time, userID
 	if err != nil {
 		return err
 	}
-	c := halfdays.Change{StudentID: student, Locale: l}
-	for _, p := range pieces {
-		c.Weeks = append(c.Weeks, halfdays.Week{From: p.from, To: p.to, Before: p.mask, After: p.after})
-	}
+	c := changeOf(student, pieces)
+	c.Locale = l
 	lines, err := s.hooks.HalfDayEffects(ctx, db, now, c)
 	if err != nil {
 		return err

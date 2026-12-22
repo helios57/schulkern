@@ -76,6 +76,11 @@ export enum ExportKind {
   EXPORT_KIND_ENROLMENTS_CSV = 3,
   /** EXPORT_KIND_TEACHER_YEAR_CSV - The students of a teacher in a school year or an epoch as CSV (ReportService.ExportTeacherYear). */
   EXPORT_KIND_TEACHER_YEAR_CSV = 4,
+  /**
+   * EXPORT_KIND_MEAL_LINES_CSV - The lunch lines of a month as CSV for the school's accounting, written by the feature meals; the history lists every export of the
+   * school. The subject is the month, "2026-11".
+   */
+  EXPORT_KIND_MEAL_LINES_CSV = 5,
   UNRECOGNIZED = -1,
 }
 
@@ -96,6 +101,9 @@ export function exportKindFromJSON(object: any): ExportKind {
     case 4:
     case "EXPORT_KIND_TEACHER_YEAR_CSV":
       return ExportKind.EXPORT_KIND_TEACHER_YEAR_CSV;
+    case 5:
+    case "EXPORT_KIND_MEAL_LINES_CSV":
+      return ExportKind.EXPORT_KIND_MEAL_LINES_CSV;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -115,6 +123,8 @@ export function exportKindToJSON(object: ExportKind): string {
       return "EXPORT_KIND_ENROLMENTS_CSV";
     case ExportKind.EXPORT_KIND_TEACHER_YEAR_CSV:
       return "EXPORT_KIND_TEACHER_YEAR_CSV";
+    case ExportKind.EXPORT_KIND_MEAL_LINES_CSV:
+      return "EXPORT_KIND_MEAL_LINES_CSV";
     case ExportKind.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

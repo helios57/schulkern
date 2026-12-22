@@ -112,7 +112,7 @@ func (a *authAPI) passwordSignIn(w http.ResponseWriter, r *http.Request) {
 	var locked *auth.LockedError
 	switch {
 	case err == nil:
-		setAuthCookies(w, tokens, a.clock.Now())
+		a.setPerson(w, r, &id, tokens)
 		writeJSON(w, http.StatusOK, personOf(id))
 	case errors.Is(err, auth.ErrInvalidEmail):
 		writeJSON(w, http.StatusBadRequest, problem{Error: "invalid_email"})

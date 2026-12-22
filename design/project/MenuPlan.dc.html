@@ -57,7 +57,7 @@ a{color:inherit}
       <h2 class="sk-h3 sk-num" style="margin: 0">16.–20.11.2026</h2>
       <button type="button" class="sk-btn sk-btn--icon" aria-label="Woche danach" onClick="{{noop}}"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <sc-if value="{{draft}}" hint-placeholder-val="{{ true }}"><span class="sk-chip"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Entwurf</span></sc-if>
-      <sc-if value="{{published}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Veröffentlicht</span></sc-if>
+      <sc-if value="{{published}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Veröffentlicht</span></sc-if>
     </div>
 
     <sc-if value="{{none}}" hint-placeholder-val="{{ false }}">
@@ -100,7 +100,8 @@ a{color:inherit}
           </sc-if>
         </section>
       </sc-for>
-      <div class="sk-sm sk-strong" role="status">{{note}}</div>
+      <sc-if value="{{unsaved}}" hint-placeholder-val="{{ false }}"><div class="sk-banner sk-banner--warn" role="alertdialog"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; display: flex; flex-direction: column; gap: 10px"><span>Diese Woche hat Änderungen, die noch nicht gespeichert sind.</span><div class="sk-actions"><button type="button" class="sk-btn">Verwerfen</button><button type="button" class="sk-btn sk-btn--primary">Weiter bearbeiten</button></div></div></div></sc-if>
+      <div class="sk-save-note" role="status"><sc-if value="{{note}}" hint-placeholder-val="{{ false }}"><span class="sk-save-ok"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{note}}</span></sc-if></div>
       <div class="sk-actions" style="justify-content: flex-end">
         <button type="button" class="sk-btn" onClick="{{save}}">{{saveLabel}}</button>
         <sc-if value="{{draft}}" hint-placeholder-val="{{ true }}"><button type="button" class="sk-btn sk-btn--primary" onClick="{{publish}}">Menüplan veröffentlichen</button></sc-if>

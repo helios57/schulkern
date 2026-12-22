@@ -33,6 +33,13 @@ func TestScopes_officeOnlyForTheOffice(t *testing.T) {
 		if c.teachers {
 			want = append(want, events.ScopeTeachers)
 		}
+		// The kitchen count reaches the kitchen and the school admin, what finance keeps the finance role (slice 3A.1).
+		if c.persona.Persona == seed.Elena.Persona || c.persona.Persona == seed.Karin.Persona {
+			want = append(want, events.ScopeKitchen)
+		}
+		if c.persona.Persona == seed.Thomas.Persona {
+			want = append(want, events.ScopeFinance)
+		}
 		if !slices.Equal(got, want) {
 			t.Errorf("%s: %v, want %v", c.persona.Persona, got, want)
 		}

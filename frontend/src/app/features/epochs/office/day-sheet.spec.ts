@@ -148,6 +148,7 @@ describe('the Blockzeiten page', () => {
       env: 'development',
       build: 'dev',
       appearanceVersion: 0n,
+      device: '',
       gradeLabels: [],
     });
     const fixture = TestBed.createComponent(DaySheetPage);

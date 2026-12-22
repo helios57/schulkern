@@ -6,6 +6,7 @@ import subjectColoursCss from '../../../styles/subject-colours.css' with { loade
 import themeStudioCss from '../../../styles/theme-studio.css' with { loader: 'file' };
 import weekGridCss from '../../../styles/week-grid.css' with { loader: 'file' };
 import { accountDictionary } from '../account/account.i18n';
+import { devicesDictionary } from '../devices/devices.i18n';
 import { I18n } from '../i18n/i18n';
 import { peopleDictionary } from '../people/people.i18n';
 import { loadStyles } from '../styles';
@@ -31,6 +32,12 @@ export const settingsRoutes: Routes = [
     children: [
       { path: '', loadComponent: () => import('./settings.page').then((m) => m.SettingsPage) },
       { path: 'theme', loadComponent: () => import('./theme.page').then((m) => m.ThemePage) },
+      // The shared tablets (slice 3A.5, board Devices).
+      {
+        path: 'devices',
+        resolve: { texts: () => inject(I18n).register('devices', devicesDictionary) },
+        loadComponent: () => import('../devices/devices.page').then((m) => m.DevicesPage),
+      },
       { path: 'time-windows', loadComponent: () => import('./time-windows.page').then((m) => m.TimeWindowsPage) },
     ],
   },
