@@ -201,6 +201,39 @@
         }
       </section>
 
+      @if (replacements().length > 0) {
+        <section class="sk-card sk-vstack" aria-labelledby="oi-replace" data-e2e="info.replace">
+          <h2 class="sk-h3" id="oi-replace">{{ i18n.t('plan.info.replace.title') }}</h2>
+          @for (a of replacements(); track a.id) {
+            <div class="sk-vstack sk-vstack--tight" data-e2e="info.replace.option">
+              <span class="sk-sm" data-e2e="info.replace.label">{{ a.label }}</span>
+              <button
+                type="button"
+                class="sk-btn sk-btn--block"
+                [attr.aria-label]="i18n.t('plan.info.replace.actLabel', { title: a.title })"
+                [disabled]="busy()"
+                (click)="replaceWith(a.id, a.title)"
+                data-e2e="info.replace.act"
+              >
+                {{ i18n.t('plan.search.act.enrol') }}
+              </button>
+            </div>
+          }
+        </section>
+      }
+      @if (replaced()) {
+        <section class="sk-card sk-vstack" data-e2e="info.replaced">
+          <div class="sk-sm" role="status" data-e2e="info.replaced.text">{{ replaced() }}</div>
+          <a
+            routerLink="/plan"
+            [queryParams]="api.behalf() ? { student: api.behalf() } : null"
+            class="sk-btn sk-btn--block"
+            data-e2e="info.replaced.toPlan"
+            >{{ i18n.t('plan.info.toPlan') }}</a
+          >
+        </section>
+      }
+
       @if (showAlt()) {
         <fieldset class="sk-card sk-vstack sk-oi-alt" data-e2e="info.alt">
           <legend class="sk-h3">{{ i18n.t('plan.info.alt.title') }}</legend>
@@ -382,6 +415,18 @@
   }
 }
 
+@if (chosen(); as it) {
+  @if (chosenLines().length > 0 || chosenGoes()) {
+    <sk-enrol-sheet
+      [title]="it.title"
+      [lines]="chosenLines()"
+      [goes]="chosenGoes()"
+      [busy]="busy()"
+      (confirmed)="enrolChosen($event)"
+      (cancelled)="chosen.set(undefined)"
+    />
+  }
+}
 @if (sheet()) {
   <sk-enrol-sheet
     [title]="title()"

@@ -49,3 +49,17 @@ export function stateOf(status: EnrolmentStatus | undefined): 'in' | 'asked' | '
       return '';
   }
 }
+
+/** What the page says about a replacement that was picked after an enrolment was taken back (issue #429). */
+export function replacedKey(status: EnrolmentStatus | undefined): I18nKey {
+  switch (status) {
+    case EnrolmentStatus.ENROLMENT_STATUS_PENDING:
+      return 'plan.info.replace.pending';
+    case EnrolmentStatus.ENROLMENT_STATUS_REQUESTED:
+      return 'plan.info.replace.asked';
+    case EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED:
+      return 'plan.info.replace.waitlisted';
+    default:
+      return 'plan.info.replace.done';
+  }
+}

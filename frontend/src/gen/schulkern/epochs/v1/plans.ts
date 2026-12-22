@@ -1105,8 +1105,8 @@ export interface GetOfferingInfoResponse {
   /** What a pick would be saved with, as in SearchHit.warnings (slice 2B.4). */
   warnings: string[];
   /**
-   * The alternatives a student may name for this offering (slice 2B.5): only for a limited offering the
-   * student is not enrolled in or has REQUESTED.
+   * The released offerings at the same time that the student may be in instead and is not in yet (slice 2B.5): what she may enrol in
+   * after she gave this one up, and, only for a limited offering, what she may name as the alternative for its draw.
    */
   alternatives: Alternative[];
   /** The student's rejected enrolment in this offering (slice 2C.2); unset without one. */

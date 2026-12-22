@@ -24,7 +24,8 @@ type querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// alternativesFor lists the alternatives of a limited offering for the student.
+// alternativesFor lists the offerings at the same time the student may be in instead. For a limited offering they are what she may name
+// for the draw; after she gave an offering up, what she may enrol in for it (issue #429).
 func alternativesFor(ctx context.Context, db querier, today time.Time, studentID, offeringID string) ([]*epochsv1.Alternative, error) {
 	rows, err := db.Query(ctx, `
 		SELECT a.offering_id::text, m.title || coalesce(' · ' || a.group_label, ''), coalesce((a.workload_ws * 10)::integer, 0),
@@ -36,7 +37,7 @@ func alternativesFor(ctx context.Context, db querier, today time.Time, studentID
 		LEFT JOIN time_windows afw ON afw.weekday = a.weekday AND afw.grid_id = a.grid_id AND afw.position = a.first_window
 		LEFT JOIN time_windows alw ON alw.weekday = a.weekday AND alw.grid_id = a.grid_id AND alw.position = a.last_window
 		JOIN modules m ON m.module_id = a.module_id
-		WHERE o.offering_id = $1::uuid AND o.status = 'RELEASED' AND o.max_participants > 0
+		WHERE o.offering_id = $1::uuid AND o.status = 'RELEASED'
 		  AND coalesce(o.starts_at, ofw.starts_at) < coalesce(a.ends_at, alw.ends_at)
 		  AND coalesce(a.starts_at, afw.starts_at) < coalesce(o.ends_at, olw.ends_at)
 		  AND (a.personal_for_student_id IS NULL OR a.personal_for_student_id = $2::uuid)
@@ -54,7 +55,8 @@ func alternativesFor(ctx context.Context, db querier, today time.Time, studentID
 	})
 }
 
-// checkAlternative is INVALID_ARGUMENT unless the offering is one of the alternatives of the other.
+// checkAlternative is INVALID_ARGUMENT unless the offering is one of the alternatives of the other, a limited one: without a maximum
+// there is no draw to name one for.
 func checkAlternative(ctx context.Context, db querier, today time.Time, studentID, offeringID, alternative string) error {
 	if !isUUID(alternative) {
 		return status.Error(codes.InvalidArgument, "alternative_offering_id")
@@ -63,7 +65,11 @@ func checkAlternative(ctx context.Context, db querier, today time.Time, studentI
 	if err != nil {
 		return err
 	}
-	if !slices.ContainsFunc(list, func(a *epochsv1.Alternative) bool { return a.OfferingId == alternative }) {
+	var limited bool
+	if err := db.QueryRow(ctx, `SELECT coalesce(max_participants, 0) > 0 FROM module_offerings WHERE offering_id = $1::uuid`, offeringID).Scan(&limited); err != nil {
+		return err
+	}
+	if !limited || !slices.ContainsFunc(list, func(a *epochsv1.Alternative) bool { return a.OfferingId == alternative }) {
 		return status.Error(codes.InvalidArgument, "alternative_offering_id")
 	}
 	return nil

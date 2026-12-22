@@ -97,8 +97,12 @@ func TestAlternatives(t *testing.T) {
 	if err != nil || len(info.Alternatives) != 1 || info.Alternatives[0].OfferingId != alt {
 		t.Fatalf("the alternatives: %v %v", info.GetAlternatives(), err)
 	}
-	if info, _ := s.svc.GetOfferingInfo(nora, &epochsv1.GetOfferingInfoRequest{OfferingId: alt}); len(info.Alternatives) != 0 {
-		t.Fatalf("an unlimited offering has no alternatives: %v", info.Alternatives)
+	if info, _ := s.svc.GetOfferingInfo(nora, &epochsv1.GetOfferingInfoRequest{OfferingId: alt}); len(info.Alternatives) != 1 || info.Alternatives[0].OfferingId != robotik {
+		t.Fatalf("what an unlimited offering can be given up for: %v", info.Alternatives)
+	}
+	// Without a maximum there is no draw to name an alternative for.
+	if err := checkAlternative(ctx, s.pool, catalog.Day(s.clock.Now()), s.students(1)[0], alt, robotik); code(err) != codes.InvalidArgument {
+		t.Fatalf("an alternative of an unlimited offering: %v", err)
 	}
 
 	// Another window, the offering itself, a draft and no ID are INVALID_ARGUMENT; the offering is not saved.

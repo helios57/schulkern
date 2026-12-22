@@ -30,7 +30,7 @@ import {
 } from './plan';
 import { goesLine, warningLines } from './warnings';
 import { PlanApi } from './plan.api';
-import { Action, actionOf, planLine, stateOf, weekRows } from './offering-info';
+import { Action, actionOf, planLine, replacedKey, stateOf, weekRows } from './offering-info';
 import { UndoToast } from './undo-toast';
 
 /** The long names of the weekdays 1–5. */
@@ -255,6 +255,7 @@ export class OfferingInfoPage {
   protected readonly alternatives = computed(() =>
     (this.info()?.alternatives ?? []).map((a) => ({
       id: a.offeringId,
+      title: a.title,
       label: [
         a.title,
         a.workloadTenths > 0 ? this.i18n.t('plan.ws', { n: tenths(a.workloadTenths, this.decimal()) }) : '',
@@ -268,6 +269,10 @@ export class OfferingInfoPage {
     const i = this.info();
     const st = i?.enrolment?.status;
     return (
+      // Only a draw needs one: for a place that is asked for, not for a pick that waits for a decision.
+      (i?.offering?.fields?.maxParticipants ?? 0) > 0 &&
+      (!!i?.enrolment || this.action() === 'ask') &&
+      !this.gaveUp() &&
       this.windowOpen() &&
       this.canAct() &&
       (this.forFamily() ? !this.api.behalf() || !i?.enrolment : false) &&
@@ -276,6 +281,28 @@ export class OfferingInfoPage {
       (!i?.enrolment || st === EnrolmentStatus.ENROLMENT_STATUS_REQUESTED)
     );
   });
+  /** She has just taken her enrolment here back: the page offers what else is at this time, each with its own button (issue #429). */
+  protected readonly gaveUp = signal(false);
+  protected readonly replacements = computed(() =>
+    this.gaveUp() && !this.info()?.enrolment && this.canPick() ? this.alternatives() : [],
+  );
+  /** The replacement she chose, while its warnings are open in the sheet. */
+  protected readonly chosen = signal<{ info: GetOfferingInfoResponse; title: string } | undefined>(undefined);
+  protected readonly chosenLines = computed(() => {
+    const i = this.chosen()?.info;
+    return i ? warningLines(this.i18n, i.warnings, i.rules, i.clashWith) : [];
+  });
+  protected readonly chosenGoes = computed(() => {
+    const goes = this.chosen()?.info.clashWith.filter((w) => w.goes) ?? [];
+    return goes.length > 0
+      ? goesLine(
+          this.i18n,
+          goes.map((w) => w.title),
+        )
+      : '';
+  });
+  /** *«Deutsch: Debattieren»: eingeschrieben.* after a replacement was picked. */
+  protected readonly replaced = signal('');
   /** *Platz angefragt. Am 09.10. erfährst du, ob er bestätigt ist; dein Ersatz ist Töpfern.* */
   protected readonly askedLine = computed(() => {
     const i = this.info();
@@ -428,12 +455,52 @@ export class OfferingInfoPage {
     const ask = (i.offering?.fields?.maxParticipants ?? 0) > 0 && i.warnings.length === 0;
     await this.change(async () => {
       const student = this.api.child();
-      const got = await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', note, ask ? this.alt() : '');
+      const got = await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', note, this.showAlt() ? this.alt() : '');
       this.done.set(i.warnings.length > 0 || ask ? '' : 'enrolled');
       const went = i.clashWith.filter((w) => got.removedEnrolmentIds.includes(w.enrolmentId)).map((w) => w.title);
       this.removed.set(undoOf(student, got.removalId, went));
+      this.settled();
     });
     this.sheet.set(false);
+  }
+
+  /** What the page offered after a withdrawal, and said about it, is over. */
+  private settled(): void {
+    this.gaveUp.set(false);
+    this.replaced.set('');
+  }
+
+  /** *Einschreiben* at a replacement: enrols in that offering; its warnings open the sheet first. */
+  protected async replaceWith(id: string, title: string): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    try {
+      const info = await this.api.offeringInfo(id);
+      this.error.set(false);
+      this.chosen.set({ info, title });
+    } catch {
+      this.error.set(true);
+      return;
+    } finally {
+      this.busy.set(false);
+    }
+    if (this.chosenLines().length === 0 && !this.chosenGoes()) await this.enrolChosen();
+  }
+
+  protected async enrolChosen(note = ''): Promise<void> {
+    const it = this.chosen();
+    if (!it?.info.offering || this.busy()) return;
+    const offering = it.info.offering.id;
+    await this.change(async () => {
+      const student = this.api.child();
+      const got = await this.api.enrol(crypto.randomUUID(), offering, '', note);
+      const went = it.info.clashWith.filter((w) => got.removedEnrolmentIds.includes(w.enrolmentId)).map((w) => w.title);
+      this.removed.set(undoOf(student, got.removalId, went));
+      this.done.set('');
+      this.settled();
+      this.replaced.set(this.i18n.t(replacedKey(got.enrolment?.status), { title: it.title }));
+    });
+    this.chosen.set(undefined);
   }
 
   /** *Für alle Epochen einschreiben*: every offering of the series from the chosen epoch on, each under the rules of its epoch. */
@@ -456,6 +523,7 @@ export class OfferingInfoPage {
       );
       this.done.set('');
       this.removed.set(undefined);
+      this.settled();
     });
   }
 
@@ -468,6 +536,7 @@ export class OfferingInfoPage {
       await this.api.enrol(crypto.randomUUID(), i.offering!.id, '', '', '', true);
       this.done.set('');
       this.removed.set(undefined);
+      this.settled();
     });
   }
 
@@ -480,6 +549,8 @@ export class OfferingInfoPage {
       await this.api.withdraw(crypto.randomUUID(), id);
       this.done.set('');
       this.removed.set(undefined);
+      this.replaced.set('');
+      this.gaveUp.set(true);
     });
   }
 
@@ -506,6 +577,8 @@ export class OfferingInfoPage {
       if (got.warnings.length > 0) return;
       this.done.set('');
       this.removed.set(undoOf(student, got.removalId, [this.title()]));
+      this.replaced.set('');
+      this.gaveUp.set(true);
     });
   }
 
@@ -525,6 +598,7 @@ export class OfferingInfoPage {
     if (!gone || this.busy()) return;
     await this.change(async () => {
       this.removed.set((await this.api.undo(gone)).left);
+      this.settled();
       // The pick of a swap is out of the plan again: its confirmation goes too.
       this.done.set('');
     });

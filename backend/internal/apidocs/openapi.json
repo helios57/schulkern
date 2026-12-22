@@ -14789,7 +14789,7 @@
             "type": "string"
           },
           "alternatives": {
-            "description": "The alternatives a student may name for this offering: only for a limited offering the student is not enrolled in or has REQUESTED.",
+            "description": "The released offerings at the same time that the student may be in instead and is not in yet: what she may enrol in after she gave this one up, and, only for a limited offering, what she may name as the alternative for its draw.",
             "items": {
               "$ref": "#/components/schemas/schulkern.epochs.v1.Alternative"
             },

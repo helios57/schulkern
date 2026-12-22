@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Enrolment, EnrolmentStatus, GetOfferingInfoResponse } from '../../../../gen/schulkern/epochs/v1/plans';
-import { actionOf, planLine, stateOf, weekRows } from './offering-info';
+import { actionOf, planLine, replacedKey, stateOf, weekRows } from './offering-info';
 
 const info = (patch: Partial<GetOfferingInfoResponse>, max = 0): GetOfferingInfoResponse =>
   ({
@@ -46,6 +46,13 @@ describe('offering page', () => {
     expect(actionOf(info({ enrolment: Enrolment.fromPartial({ id: 'e', offeringId: 'o', status: 3 }) }), true)).toBe(
       '',
     );
+  });
+
+  it('says what became of the replacement that was picked', () => {
+    expect(replacedKey(EnrolmentStatus.ENROLMENT_STATUS_CONFIRMED)).toBe('plan.info.replace.done');
+    expect(replacedKey(EnrolmentStatus.ENROLMENT_STATUS_PENDING)).toBe('plan.info.replace.pending');
+    expect(replacedKey(EnrolmentStatus.ENROLMENT_STATUS_REQUESTED)).toBe('plan.info.replace.asked');
+    expect(replacedKey(EnrolmentStatus.ENROLMENT_STATUS_WAITLISTED)).toBe('plan.info.replace.waitlisted');
   });
 
   it('names the state chip of an enrolment', () => {
