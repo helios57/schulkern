@@ -2,6 +2,10 @@
 
 The one document that keeps history besides the commit messages and the making-of (AGENTS.md §9 *Docs first*). PLAN and the other docs state only the current plan, what comes next and the fixed rules.
 
+## 2026-12-22: a page belongs to one account
+
+Two people who use one browser in turn never act on each other's account: every request of a page names its account, the server refuses one that does not fit the cookies, and the page is loaded anew and says who is signed in now. Signing out closes every tab of the person in that browser. A page that was open before the update stays signed in and can sign out; whoever is in the middle of a sign-in, or saves a password, a passkey or a file on such a page, sees *Das hat nicht geklappt* and loads the page once.
+
 ## 2026-12-22: milestone 6A, health data and the emergency card (issues 250, 251 and 254)
 
 The feature `health`, off by default: guardians consent and enter allergies, an emergency hint, a voluntary note and the emergency contacts; the class teacher and the coach open the emergency card with their second factor, every teacher on duty in an emergency without. The data protection officer reads who read or changed what and when, never the content, and checks that nobody has altered the log; every night the system checks it too. The keys of the sealed fields are changed while the school works (`schulkern rotate-keys`); `schulkern restore` needs `--by`.

@@ -133,6 +133,14 @@
   </div>
   <main #main class="sk-main" tabindex="-1" [class.sk-main--fb]="feedback()" data-e2e="shell.main">
     <div class="sk-print-head" #printHead data-e2e="shell.print.head"></div>
+    @if (otherAccount()) {
+      <div class="sk-banner" role="status" data-e2e="shell.otherAccount">
+        <sk-icon name="alert" /><span>{{ i18n.t('shell.otherAccount', { name: session.name() }) }}</span>
+        <button skButton (click)="otherAccount.set(false)" data-e2e="shell.otherAccount.close">
+          {{ i18n.t('shell.otherAccount.close') }}
+        </button>
+      </div>
+    }
     @if (lost()) {
       <div class="sk-sysbar" data-e2e="shell.connection.lost">
         <sk-icon name="refresh" />{{ i18n.t('shell.connection.lost') }}

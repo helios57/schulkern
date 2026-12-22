@@ -308,10 +308,10 @@ func unimplemented(sd *grpc.ServiceDesc) *grpc.ServiceDesc {
 // errDisabled is the answer of a disabled feature's RPC.
 var errDisabled = status.Error(codes.Unimplemented, "the feature is not enabled")
 
-// Routes registers the enabled features' HTTP routes on mux.
-func (reg *Registry) Routes(mux *http.ServeMux) {
+// Routes hands the enabled features' HTTP routes to handle, each with its pattern as http.ServeMux takes it.
+func (reg *Registry) Routes(handle func(pattern string, h http.Handler)) {
 	for _, r := range reg.routes {
-		mux.Handle(r.pattern, r.handler)
+		handle(r.pattern, r.handler)
 	}
 }
 

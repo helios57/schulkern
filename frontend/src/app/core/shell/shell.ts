@@ -32,6 +32,7 @@ import { NotificationStore } from '../notifications/notifications.store';
 import { numericDate } from '../people/labels';
 import { mealExportOn } from './features';
 import { StepUp } from '../auth/step-up';
+import { PageOwner } from '../page-owner';
 import { SessionEnd } from '../session-end';
 import { Unsaved } from '../unsaved';
 import { StepUpSheet } from './step-up.sheet';
@@ -104,6 +105,8 @@ export class Shell {
   private readonly bar = viewChild<ElementRef<HTMLElement>>('bar');
   private readonly unsaved = inject(Unsaved);
   private readonly sessionEnd = inject(SessionEnd);
+  /** Somebody else signed in beside the page before this one: it says so until she closes it. */
+  protected readonly otherAccount = signal(inject(PageOwner).takeNote());
   private readonly moreButton = viewChild<ElementRef<HTMLButtonElement>>('moreButton');
   /** The address of the open page without its query, for *Mehr*. */
   private readonly address = signal('');
@@ -375,7 +378,7 @@ export class Shell {
     this.leaving.set(true);
     let tablet = false;
     try {
-      tablet = await this.auth.signOut();
+      tablet = await this.session.signOut();
     } catch (error) {
       // The server did not answer: the page forgets the person anyway, and the login page says where they stand.
       console.warn('Signing out did not reach the server', error);

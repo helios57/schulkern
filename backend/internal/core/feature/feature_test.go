@@ -143,7 +143,7 @@ func start(t *testing.T, catalog []feature.Feature, enabled ...string) *site {
 		t.Fatal(err)
 	}
 	mux := http.NewServeMux()
-	reg.Routes(mux)
+	reg.Routes(mux.Handle)
 	s.web = httptest.NewServer(mux)
 	t.Cleanup(func() {
 		s.web.Close()

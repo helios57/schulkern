@@ -44,6 +44,7 @@ func (h *harness) post(path string, body string, cookies []*http.Cookie, headers
 	for _, c := range cookies {
 		req.AddCookie(c)
 	}
+	req.Header.Set("X-Schulkern-Account", testfx.AccountOf(http.DefaultClient, h.ready.URL, cookies))
 	for i := 0; i+1 < len(headers); i += 2 {
 		req.Header.Set(headers[i], headers[i+1])
 	}

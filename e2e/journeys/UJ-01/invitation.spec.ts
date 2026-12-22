@@ -1,7 +1,7 @@
 import type { Response } from '@playwright/test';
 import { expect, test } from '../../fixtures';
 import { inviteLinkIn, newestInvitation, sendInvitation } from '../../fixtures/invite';
-import { signIn, useSession } from '../../fixtures/login';
+import { signIn, signInByLink, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 
 // UJ-01: the invitation (slice 1A.6). The office sends it from the people list with the session the
@@ -114,6 +114,45 @@ test.describe('UJ-01 invitation', () => {
     // A locator that matches several rows fails at once (strict mode) instead of waiting: wait for the filtered list first.
     await expect(page.getByTestId('people.list.row')).toHaveCount(1);
     await expect(page.getByTestId('people.list.row').getByTestId('people.list.status.chip')).toHaveText('Aktiv');
+  });
+
+  // Beside UJ-01.S1: the mother stops at the password, somebody else signs in in another tab, and she saves. Her password never goes to his
+  // account, and the page says what happened.
+  test('a password typed after somebody else signed in beside it goes nowhere', async ({
+    page,
+    newTab,
+    newPage,
+    server,
+    mail,
+  }) => {
+    const helene = guardian('Hélène Favre');
+    const { mirjam, karin } = seed.people;
+    const phrase = 'Quatorze-lettres-2027';
+    const office = await newPage();
+    await useSession(office, 'karin');
+    await sendInvitation(office, helene.name, 'Noch nicht eingeladen');
+    await page.goto(inviteLinkIn(await newestInvitation(server, mail, helene.email, 1)));
+    await page.getByTestId('auth.invite.accept').click();
+    await page.getByTestId('auth.invite.method.PASSWORD').click();
+    await page.getByTestId('auth.invite.finish').click();
+    await page.getByTestId('auth.invite.password.input').fill(phrase);
+
+    const beside = await newTab();
+    await beside.goto(await signInByLink(beside, server, mail, mirjam.email));
+    await expect(beside.getByTestId('shell.app')).toBeVisible();
+
+    await page.getByTestId('auth.invite.password.save').click();
+    await expect(page.getByTestId('shell.otherAccount')).toContainText(
+      `In diesem Browser ist jetzt ${mirjam.name} angemeldet. Was auf der Seite davor noch nicht gespeichert war, wurde verworfen.`,
+    );
+    await page.getByTestId('shell.otherAccount.close').click();
+    await expect(page.getByTestId('shell.otherAccount')).toHaveCount(0);
+    // Neither account has the password, and nobody got the mail about a new one.
+    for (const email of [mirjam.email, helene.email]) {
+      const answer = await office.request.post('/auth/password/sign-in', { data: { email, password: phrase } });
+      expect(answer.status(), email).toBe(401);
+    }
+    await expect(office.getByTestId('shell.account.name')).toHaveText(karin.name);
   });
 
   test('the invitation shows who invites whom and opens the start page in the chosen language @UJ-01.S5 @phone', async ({

@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthenticationError, NG_GO_RPC_CLIENT, NgGoRpcClient } from 'nggorpc';
 import { AuthService, Person } from '../auth/auth.service';
+import { PageOwner } from '../page-owner';
 import { ticketSubprotocols } from './rpc';
 import { SessionStore } from './session.store';
 import { USED_EVERY_MS, watchSharedTablet } from './shared-tablet';
@@ -79,10 +80,13 @@ describe('a person on a shared tablet', () => {
   it('takes no ticket of the other kind: a person’s page is signed out when the browser is the tablet again', async () => {
     let device = 'kitchen';
     server({ '/auth/ws-ticket': () => answer(200, { ticket: 't', device }) });
-    await expect(ticketSubprotocols()).rejects.toBeInstanceOf(AuthenticationError);
-    await expect(ticketSubprotocols(true)).resolves.toEqual(['nggorpc.v1', 'nggorpc.ticket.t']);
+    await expect(ticketSubprotocols(TestBed.inject(PageOwner))).rejects.toBeInstanceOf(AuthenticationError);
+    await expect(ticketSubprotocols(TestBed.inject(PageOwner), true)).resolves.toEqual([
+      'nggorpc.v1',
+      'nggorpc.ticket.t',
+    ]);
     device = '';
-    await expect(ticketSubprotocols(true)).rejects.toBeInstanceOf(AuthenticationError);
+    await expect(ticketSubprotocols(TestBed.inject(PageOwner), true)).rejects.toBeInstanceOf(AuthenticationError);
   });
 
   it('loads the page anew when her session was ended, so nothing she saw stays', async () => {

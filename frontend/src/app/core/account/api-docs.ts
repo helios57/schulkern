@@ -1,5 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Role, roleFromJSON } from '../../../gen/schulkern/core/v1/session';
+import { PageOwner } from '../page-owner';
 
 /**
  * The data of the API documentation page (slice 1D.21; REQ-TECH-RPC-015, API-AND-MCP §6): the methods of
@@ -120,8 +121,10 @@ export function groupByService(methods: readonly DocMethod[]): { service: string
 /** The documentation as the server serves it; the session cookie of the page is the credential. */
 @Injectable({ providedIn: 'root' })
 export class ApiDocsSource {
+  private readonly owner = inject(PageOwner);
+
   async load(): Promise<DocMethod[]> {
-    const response = await fetch('/api/v1/methods.json', { credentials: 'same-origin', cache: 'no-cache' });
+    const response = await this.owner.fetch('/api/v1/methods.json', { cache: 'no-cache' });
     if (!response.ok) throw new Error(`methods.json: ${response.status}`);
     const body = (await response.json()) as { version: number; methods: DocMethod[] };
     if (body.version !== 1 || !Array.isArray(body.methods)) throw new Error('methods.json: unknown version');

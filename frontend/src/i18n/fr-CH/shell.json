@@ -115,5 +115,7 @@
   "stepUp.action.exitLift": "Annuler un départ",
   "stepUp.action.handover": "Terminer la transmission",
   "stepUp.action.factor": "Configurer le deuxième facteur",
-  "nav.reports": "Rapports"
+  "nav.reports": "Rapports",
+  "otherAccount": "Dans ce navigateur, c’est maintenant le compte de {name} qui est ouvert. Ce qui n’était pas encore enregistré sur la page précédente a été abandonné.",
+  "otherAccount.close": "Compris"
 }

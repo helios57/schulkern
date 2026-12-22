@@ -4,7 +4,7 @@ import { ConnectionState, NG_GO_RPC_CLIENT } from 'nggorpc';
 import { injectConnection } from 'nggorpc/signals';
 import { filter, firstValueFrom, map } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
-import { AppearanceChanged } from '../../../gen/schulkern/account/v1/account';
+import { AccountServiceDefinition, AppearanceChanged } from '../../../gen/schulkern/account/v1/account';
 import { SchoolSettingsChanged } from '../../../gen/schulkern/core/v1/settings';
 import { SchoolThemeChanged } from '../../../gen/schulkern/core/v1/theme';
 import { Role, SessionServiceDefinition, WhoAmIResponse } from '../../../gen/schulkern/core/v1/session';
@@ -131,6 +131,30 @@ export class SessionStore {
     keepView(this.me()?.userId ?? '', role);
   }
 
+  /**
+   * Signs her out in this browser: the session her connection was opened with, which every tab of hers here shares, and the one of the
+   * cookies; they are two when she signed in twice. True on a shared tablet, which goes back to its view.
+   */
+  async signOut(): Promise<boolean> {
+    this.auth.signingOut = true;
+    if (this.connection.isConnected()) {
+      try {
+        const account = AccountServiceDefinition;
+        const { sessions } = await firstValueFrom(this.transport.request(account, account.methods.listSessions, {}));
+        const sessionId = sessions.find((s) => s.current)?.id;
+        if (sessionId) {
+          const idempotencyKey = crypto.randomUUID();
+          await firstValueFrom(
+            this.transport.request(account, account.methods.endSession, { idempotencyKey, sessionId }),
+          );
+        }
+      } catch {
+        // The connection closes with its session; the one of the cookies ends now in any case.
+      }
+    }
+    return this.auth.signOut();
+  }
+
   /** Asks WhoAmI again: who she is now, with the appearance it reports, if newer than the one held. */
   async refresh(): Promise<void> {
     try {
@@ -195,6 +219,7 @@ export class SessionStore {
     // Another person in the same tab: her page is loaded anew, so nothing the one before her typed, read or asked for is left in it.
     await this.owner.mine(me.userId);
     this.owner.claim(me.userId);
+    this.auth.signingOut = false;
     // The person's appearance and language apply before the shell renders; WhoAmI is the
     // authority at the start, whoever was signed in on this device before.
     this.appearance.release();

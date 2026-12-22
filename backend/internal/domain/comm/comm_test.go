@@ -119,7 +119,7 @@ func wire(t *testing.T, pool *pgxpool.Pool, c *clocktest.FakeClock) *site {
 		Person: func(*http.Request) (session.Principal, bool) { return s.person, s.person.UserID != "" }}, &s.services, s.runner); err != nil {
 		t.Fatal(err)
 	}
-	reg.Routes(s.mux)
+	reg.Routes(s.mux.Handle)
 	s.requests = override.NewService(s.pool, s.clock, log, registry, nil)
 	return s
 }

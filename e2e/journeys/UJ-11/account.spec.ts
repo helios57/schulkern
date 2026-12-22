@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
 import type { Server } from '../../fixtures/harness';
-import { START, confirmLink, signIn, storedFactor, useSession } from '../../fixtures/login';
+import { asPageOf, START, confirmLink, signIn, storedFactor, useSession } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 import { totpCode, totpStep } from '../../fixtures/totp';
 
@@ -158,7 +158,11 @@ test.describe('UJ-11 account security', () => {
     // she set before this session opened. The page asks for it (a wrong one is told), and the same
     // key is set up afterwards.
     const phrase = 'Lern-Passwort-2027';
-    expect((await page.request.post('/auth/password', { data: { password: phrase } })).status()).toBe(204);
+    expect(
+      (
+        await page.request.post('/auth/password', { data: { password: phrase }, headers: await asPageOf(page) })
+      ).status(),
+    ).toBe(204);
     await server.clock.advance('1m'); // the new session opens after the password was set
     await server.quiesce(); // her notice about the new password leaves before the next sign-in link
     await signIn(page, server, mail, mirjam.email);

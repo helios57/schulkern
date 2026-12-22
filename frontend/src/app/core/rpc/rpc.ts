@@ -20,8 +20,6 @@ export const TICKET_PREFIX = 'nggorpc.ticket.';
 /** The tabs of one account share one socket over this channel and the account's ID (REALTIME-AND-TRANSPORT §4). */
 export const RPC_CHANNEL = 'schulkern-rpc';
 
-const post = (path: string) => fetch(path, { method: 'POST', credentials: 'same-origin', cache: 'no-store' });
-
 /**
  * The subprotocols of one connection attempt: a fresh 30-second ticket from POST /auth/ws-ticket
  * (REQ-TECH-SEC-003). When the session cookie has run out, the refresh cookie renews it once. No
@@ -29,12 +27,13 @@ const post = (path: string) => fetch(path, { method: 'POST', credentials: 'same-
  * failure is retried with the client's backoff. The ticket is never logged (nggorpc keeps the
  * offered values to itself). A page holds either a person's data or a tablet's view: when the browser's session has become the other one
  * (a person's short session on a shared tablet ended, slice 3A.5), the ticket is not used and the page is signed out. A ticket says whose it
- * is: when the cookies belong to another person by now, `mine` loads the page anew for her and never answers (PageOwner).
+ * is: when the cookies belong to another person by now, the page is loaded anew for her and this never answers (PageOwner).
  */
 export async function ticketSubprotocols(
+  owner: Pick<PageOwner, 'fetch' | 'mine'>,
   tablet = false,
-  mine: (account: string | undefined) => Promise<void> = () => Promise.resolve(),
 ): Promise<readonly string[]> {
+  const post = (path: string) => owner.fetch(path, { method: 'POST' });
   let response = await post('/auth/ws-ticket');
   if (response.status === 401 && (await post('/auth/refresh')).ok) response = await post('/auth/ws-ticket');
   if (response.status === 401) throw new AuthenticationError('no session');
@@ -42,7 +41,7 @@ export async function ticketSubprotocols(
   if (!response.ok) throw new Error(`the ticket endpoint answered ${response.status}`);
   const { ticket, device, user } = (await response.json()) as { ticket: string; device?: string; user?: string };
   if (Boolean(device) !== tablet) throw new AuthenticationError('another session');
-  await mine(user);
+  await owner.mine(user);
   return [SUBPROTOCOL, TICKET_PREFIX + ticket];
 }
 
@@ -69,7 +68,7 @@ export function provideRpc(tablet = false): EnvironmentProviders {
         const client = new MultiTabRpcClient(
           {
             pingInterval: 20000,
-            subprotocols: () => ticketSubprotocols(tablet, (user) => owner.mine(user)),
+            subprotocols: () => ticketSubprotocols(owner, tablet),
             interceptors: [callQueue()],
           },
           { channelName: `${RPC_CHANNEL}-${tablet ? 'tablet' : account}` },

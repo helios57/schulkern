@@ -115,5 +115,7 @@
   "stepUp.action.exitLift": "Annullare una partenza",
   "stepUp.action.handover": "Concludere il passaggio",
   "stepUp.action.factor": "Configurare il secondo fattore",
-  "nav.reports": "Rapporti"
+  "nav.reports": "Rapporti",
+  "otherAccount": "In questo browser ora è aperto l’account di {name}. Ciò che nella pagina precedente non era ancora salvato è stato scartato.",
+  "otherAccount.close": "Ho capito"
 }

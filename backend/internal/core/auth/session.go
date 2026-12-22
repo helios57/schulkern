@@ -199,6 +199,20 @@ func (s *Service) SignOut(ctx context.Context, session, refresh string) error {
 	return s.endBrowser(ctx, session, refresh, "", "")
 }
 
+// BrowserAccount is the account whose session a browser holds, by either cookie; "" when it holds none.
+func (s *Service) BrowserAccount(ctx context.Context, session, refresh string) (string, error) {
+	if session == "" && refresh == "" {
+		return "", nil
+	}
+	var account string
+	err := s.pool.QueryRow(ctx, `SELECT user_id::text FROM auth_sessions WHERE session_hash = $1 OR refresh_hash = $2
+		ORDER BY session_hash = $1 DESC LIMIT 1`, hashToken(session), hashToken(refresh)).Scan(&account)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", fmt.Errorf("auth: whose session the browser holds: %w", err)
+	}
+	return account, nil
+}
+
 // EndOther ends the session a browser holds when it belongs to somebody else than userID, who signs in there now: the tabs of a browser
 // share one connection, so hers would show the page of the one before her. The same person keeps what is open in her other tabs.
 func (s *Service) EndOther(ctx context.Context, session, refresh, userID string) error {

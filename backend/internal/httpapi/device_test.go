@@ -260,7 +260,7 @@ func TestDevice_everyRouteWithTheTabletsCookies(t *testing.T) {
 		`"GET /feedback/{number}/image"`:         {want: key},
 		`"GET /feedback/"`:                       {want: key},
 		`"POST /feedback/"`:                      {want: key},
-		`r.pattern`:                              {want: key}, // a feature's own routes; none exists
+		`pattern`:                                {want: key}, // a feature's own routes (app.go): they take the session of a person
 		`"POST "+pattern`:                        {want: key}, // the helper every POST above goes through
 	}
 	s, _ := newOAuthSite(t, nil)

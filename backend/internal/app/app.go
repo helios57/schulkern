@@ -391,7 +391,10 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	coreRoutes := routes
 	routes = func(mux *http.ServeMux) {
 		coreRoutes(mux)
-		a.features.Routes(mux)
+		// A page of another account than the cookies uses none of them, as under /auth/.
+		a.features.Routes(func(pattern string, h http.Handler) {
+			mux.Handle(pattern, httpapi.OwnPage(sessions, a.log, pattern, h))
+		})
 	}
 
 	if a.listener == nil {

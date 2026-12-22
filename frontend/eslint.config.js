@@ -68,6 +68,18 @@ const NO_BROWSER_CLOCK = [
   },
 ];
 
+// Whose page sends a request is said in one place, for every request (core/page-owner.ts).
+const ONE_FETCH = 'Ask the server through PageOwner.fetch: it says whose page asks (AUTH-AND-SECURITY §2).';
+const NO_FETCH = [
+  { selector: "CallExpression[callee.name='fetch']", message: ONE_FETCH },
+  {
+    selector: "CallExpression[callee.object.name=/^(window|globalThis|self)$/][callee.property.name='fetch']",
+    message: ONE_FETCH,
+  },
+  { selector: 'NewExpression[callee.name=/^(XMLHttpRequest|EventSource)$/]', message: ONE_FETCH },
+  { selector: "CallExpression[callee.object.name='navigator'][callee.property.name='sendBeacon']", message: ONE_FETCH },
+];
+
 module.exports = tseslint.config(
   { ignores: ['dist/', '.angular/', 'src/gen/', 'node_modules/'] },
   {
@@ -86,6 +98,13 @@ module.exports = tseslint.config(
       '@angular-eslint/no-implicit-take-until-destroyed': 'error',
       '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix: 'sk', style: 'camelCase' }],
       '@angular-eslint/component-selector': ['error', { type: 'element', prefix: 'sk', style: 'kebab-case' }],
+      'no-restricted-syntax': ['error', NO_COMPONENT_STYLES, ...NO_I18N_KEY_CASTS, ...NO_BROWSER_CLOCK, ...NO_FETCH],
+    },
+  },
+  {
+    // The one fetch, and the school's public name and theme, which the page reads before anybody is known.
+    files: ['src/app/core/page-owner.ts', 'src/app/core/school.ts'],
+    rules: {
       'no-restricted-syntax': ['error', NO_COMPONENT_STYLES, ...NO_I18N_KEY_CASTS, ...NO_BROWSER_CLOCK],
     },
   },
@@ -93,7 +112,7 @@ module.exports = tseslint.config(
     // An options list replaces the one above, it does not add to it.
     files: ['src/app/core/browser-clock.ts'],
     rules: {
-      'no-restricted-syntax': ['error', NO_COMPONENT_STYLES, ...NO_I18N_KEY_CASTS],
+      'no-restricted-syntax': ['error', NO_COMPONENT_STYLES, ...NO_I18N_KEY_CASTS, ...NO_FETCH],
     },
   },
   {

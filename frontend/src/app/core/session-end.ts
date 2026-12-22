@@ -11,8 +11,15 @@ import { Unsaved } from './unsaved';
 export class SessionEnd {
   private readonly stepUp = inject(StepUp);
   private readonly unsaved = inject(Unsaved);
+  /** No session of this page is open: she signed out, or the server ended it. */
+  ended = false;
+
+  began(): void {
+    this.ended = false;
+  }
 
   end(): void {
+    this.ended = true;
     this.stepUp.end();
     this.unsaved.release();
   }

@@ -1,5 +1,6 @@
 import { DOCUMENT, Injectable, inject } from '@angular/core';
 import { Attachment } from '../../../gen/schulkern/comm/v1/announcements';
+import { PageOwner } from '../../core/page-owner';
 
 const PATH = '/api/comm/attachments';
 
@@ -15,22 +16,14 @@ export class FileRefused extends Error {
   }
 }
 
-const refresh = () => fetch('/auth/refresh', { method: 'POST', credentials: 'same-origin', cache: 'no-store' });
-
-/** A request with the session cookie; when it has run out, the refresh cookie renews it once (as in core/rpc). */
-async function send(path: string, init: RequestInit): Promise<Response> {
-  const go = () => fetch(path, { credentials: 'same-origin', cache: 'no-store', ...init });
-  const answer = await go();
-  return answer.status === 401 && (await refresh()).ok ? go() : answer;
-}
-
 /** The files of the announcements: uploaded before the announcement is saved, and handed to the browser's download. */
 @Injectable()
 export class Files {
   private readonly document = inject(DOCUMENT);
+  private readonly owner = inject(PageOwner);
 
   async upload(file: File): Promise<Attachment> {
-    const answer = await send(`${PATH}?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
+    const answer = await this.send(`${PATH}?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
     if (answer.status === 201) {
       const f = (await answer.json()) as { id: string; name: string; content_type: string; size: number };
       return { id: f.id, name: f.name, contentType: f.content_type, size: BigInt(f.size) };
@@ -60,13 +53,20 @@ export class Files {
   }
 
   async blob(id: string): Promise<Blob> {
-    const answer = await send(`${PATH}/${id}`, {});
+    const answer = await this.send(`${PATH}/${id}`, {});
     if (!answer.ok) throw new Error(`the file answered ${answer.status}`);
     return answer.blob();
   }
 
   async open(file: Attachment): Promise<void> {
     this.save(await this.blob(file.id), file.name);
+  }
+
+  /** A request with the session cookie; when it has run out, the refresh cookie renews it once (as in core/rpc). */
+  private async send(path: string, init: RequestInit): Promise<Response> {
+    const answer = await this.owner.fetch(path, init);
+    if (answer.status !== 401 || !(await this.owner.fetch('/auth/refresh', { method: 'POST' })).ok) return answer;
+    return this.owner.fetch(path, init);
   }
 
   /** Hands data to the browser's download under a name. */

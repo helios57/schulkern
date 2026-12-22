@@ -93,7 +93,7 @@ export class Passkeys {
    */
   async signIn(conditional = false, signal?: AbortSignal): Promise<UseAnswer> {
     const answer = await this.use('/auth/passkey/sign-in', conditional, signal);
-    if (answer.ok) this.auth.signedIn(answer.person);
+    if (answer.ok) await this.auth.signedIn(answer.person);
     return answer;
   }
 

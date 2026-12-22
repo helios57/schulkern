@@ -46,11 +46,33 @@ func (c *Client) Post(path, body string, cookies []*http.Cookie) *http.Response 
 	for _, ck := range cookies {
 		req.AddCookie(ck)
 	}
+	req.Header.Set("X-Schulkern-Account", AccountOf(c.HTTP, c.Base, cookies))
 	res, err := c.HTTP.Do(req)
 	if err != nil {
 		c.T.Fatalf("POST %s: %v", path, err)
 	}
 	return res
+}
+
+// AccountOf is the account the cookies belong to, as a page of that person names it with its requests (httpapi.AccountHeader); "" for none.
+func AccountOf(client *http.Client, base string, cookies []*http.Cookie) string {
+	if len(cookies) == 0 {
+		return ""
+	}
+	req, _ := http.NewRequest(http.MethodGet, base+"/auth/session", nil)
+	for _, ck := range cookies {
+		req.AddCookie(ck)
+	}
+	res, err := client.Do(req)
+	if err != nil {
+		return ""
+	}
+	defer res.Body.Close()
+	var who struct {
+		ID string `json:"id"`
+	}
+	_ = json.NewDecoder(res.Body).Decode(&who)
+	return who.ID
 }
 
 // Status is the status of a GET (0 when the request failed).

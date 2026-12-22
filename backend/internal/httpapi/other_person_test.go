@@ -109,3 +109,32 @@ func TestAuth_theAnswersNameTheAccount(t *testing.T) {
 		t.Errorf("the ticket names %q, want %q", got.User, id)
 	}
 }
+
+// The same with Google: the session it just opened is taken back.
+func TestOAuthRoutes_aSignInThatCannotEndTheOtherSessionFails(t *testing.T) {
+	s, idp := newOAuthSite(t, nil)
+	ctx := context.Background()
+	if _, err := s.pool.Exec(ctx, `UPDATE school_settings SET sign_in_google = true`); err != nil {
+		t.Fatal(err)
+	}
+	mirjam := s.signIn(seed.Mirjam)
+	idp.SetIdentity(oidc.Google, oidctest.Identity{Subject: "g-mirjam", Email: seed.Mirjam.Email, EmailVerified: oidctest.Verified(true)})
+	link := s.do("GET", "/auth/oauth/google/link", "", mirjam, "Sec-Fetch-Site", "same-origin")
+	if res := s.do("GET", follow(t, link.Header.Get("Location")), "", link.Cookies()); res.Header.Get("Location") != "/" {
+		t.Fatalf("connected: %s", res.Header.Get("Location"))
+	}
+	lukas := s.signIn(seed.Lukas)
+	start := s.do("GET", "/auth/oauth/google/start", "", lukas)
+	if _, err := s.pool.Exec(ctx, `
+		CREATE FUNCTION keep_links() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'kept'; END $$;
+		CREATE TRIGGER keep_links BEFORE DELETE ON auth_sessions FOR EACH ROW WHEN (OLD.method = 'MAGIC_LINK') EXECUTE FUNCTION keep_links()`); err != nil {
+		t.Fatal(err)
+	}
+	res := s.do("GET", follow(t, start.Header.Get("Location")), "", start.Cookies())
+	if res.Header.Get("Location") != "/login?oauth=failed" || cookieNamed(res.Cookies(), SessionCookie) != nil {
+		t.Errorf("to %s with the cookies %v", res.Header.Get("Location"), res.Cookies())
+	}
+	if n := s.count(`SELECT count(*) FROM auth_sessions WHERE method = 'GOOGLE'`); n != 0 {
+		t.Errorf("%d sessions of the refused sign-in are left", n)
+	}
+}

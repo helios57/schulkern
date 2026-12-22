@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
 import { inviteLinkIn, newestInvitation, sendInvitation } from '../../fixtures/invite';
-import { START, enterCode, signIn } from '../../fixtures/login';
+import { asPageOf, START, enterCode, signIn } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
 
 // UJ-11: the password next to the sign-in link (slice 1C.1, boards Account, Login and Invite). An
@@ -160,7 +160,10 @@ test.describe('UJ-11 password', () => {
     await shot('UJ-11.E11', 'Account');
 
     // The server refuses it too, whatever the page checks.
-    const answer = await page.request.post('/auth/password', { data: { password: short } });
+    const answer = await page.request.post('/auth/password', {
+      data: { password: short },
+      headers: await asPageOf(page),
+    });
     expect(answer.status()).toBe(422);
     expect(await answer.json()).toEqual({ error: 'too_short', min: 12, max: 256 });
 

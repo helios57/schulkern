@@ -178,8 +178,7 @@ export class AuthService {
     const response = await this.post('/auth/magic-link/confirm', { token });
     if (response.status === 410) return null;
     const person = await this.json<Person>(response);
-    this.person.set(person);
-    this.pending.set(null);
+    await this.signedIn(person);
     return person;
   }
 
@@ -222,7 +221,7 @@ export class AuthService {
     const response = await this.post('/auth/invite/accept', { token, locale });
     if (response.status === 410) return null;
     const person = await this.json<Person>(response);
-    this.person.set(person);
+    await this.signedIn(person);
     return person;
   }
 
@@ -236,6 +235,7 @@ export class AuthService {
     const person = response.status === 401 ? null : await this.json<Person>(response);
     this.deviceEnded.set(person === null && (await this.problem(response)).startsWith('device_'));
     await this.owner.mine(person?.id);
+    this.owner.claim(person?.id);
     this.person.set(person);
     return person;
   }
@@ -389,8 +389,7 @@ export class AuthService {
       return { ok: false, problem: 'limited', nextAt: body.next_at ?? '' };
     }
     const person = await this.json<Person>(response);
-    this.person.set(person);
-    this.pending.set(null);
+    await this.signedIn(person);
     return { ok: true, person };
   }
 
@@ -420,7 +419,7 @@ export class AuthService {
     const response = await this.post('/auth/demo/sign-in', { persona });
     if (response.status === 404) return null;
     const person = await this.json<Person>(response);
-    this.person.set(person);
+    await this.signedIn(person);
     return person;
   }
 
@@ -440,7 +439,10 @@ export class AuthService {
   }
 
   /** The person has signed in on this page. */
-  signedIn(person: Person): void {
+  async signedIn(person: Person): Promise<void> {
+    // The page of the one before her is hers no more: it is loaded anew where her session goes.
+    await this.owner.mine(person.id, homeOf(person));
+    this.owner.claim(person.id);
     this.person.set(person);
     this.pending.set(null);
   }
@@ -467,7 +469,7 @@ export class AuthService {
 
   private async send(path: string, init: RequestInit): Promise<Response> {
     try {
-      return await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...init });
+      return await this.owner.fetch(path, init);
     } catch (cause) {
       throw new AuthError('UNAVAILABLE', `The server did not answer ${path}`, { cause });
     }

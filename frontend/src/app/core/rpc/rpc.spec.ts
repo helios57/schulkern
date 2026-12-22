@@ -13,7 +13,8 @@ describe('rpc', () => {
 
   it('retries a ticket endpoint that does not answer with a ticket, instead of giving up', async () => {
     // The Vitest server has no /auth/ws-ticket: 404 is a plain error (retried with backoff), not auth_failed.
-    await expect(ticketSubprotocols()).rejects.toThrow('the ticket endpoint answered 404');
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    await expect(ticketSubprotocols(TestBed.inject(PageOwner))).rejects.toThrow('the ticket endpoint answered 404');
   });
 
   it('uses no ticket of another person: the page of the one before her is loaded anew', async () => {
@@ -27,7 +28,7 @@ describe('rpc', () => {
       .spyOn(window, 'fetch')
       .mockImplementation(async () => new Response(JSON.stringify({ ticket: 't', user }), { status: 200 }));
     try {
-      const ticket = () => ticketSubprotocols(false, (account) => owner.mine(account));
+      const ticket = () => ticketSubprotocols(owner);
       owner.claim('mirjam');
       await expect(ticket()).resolves.toEqual(['nggorpc.v1', 'nggorpc.ticket.t']);
       expect(page.opened).toEqual([]);

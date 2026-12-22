@@ -3,6 +3,7 @@ import { expect, test } from '../../fixtures';
 import type { Message } from '../../fixtures/mail';
 import { signInByLink } from '../../fixtures/login';
 import { seed } from '../../fixtures/seed';
+import { lostConnection } from '../../fixtures/slow-answers';
 
 // An auth journey: its staff have no second factor yet and sign in inside the test, so its server
 // clones the fixture template, not the run's session template (AGENTS.md §6.8 Sessions).
@@ -175,6 +176,7 @@ test.describe('UJ-01 sign-in link', () => {
       await tab.getByTestId('shell.account.open').click();
       return tab.getByTestId('shell.account.name');
     };
+    const line = await lostConnection(page);
     await page.goto(await signInByLink(page, server, mail, mirjam.email));
     await expect(await nameOf(page)).toHaveText(mirjam.name);
     await signInByLink(page, server, mail, mirjam.email);
@@ -185,11 +187,31 @@ test.describe('UJ-01 sign-in link', () => {
     await expect(await nameOf(second)).toHaveText(sandra.name);
     await expect(page.getByTestId('shell.account.name')).toHaveText(mirjam.name);
 
-    await page.context().setOffline(true);
-    await expect.poll(async () => (await server.stats()).connections).toBe(0);
-    await page.context().setOffline(false);
+    await line.drop();
+    line.restore();
     await expect(page.locator('body')).not.toContainText(mirjam.name);
     await expect(await nameOf(page)).toHaveText(sandra.name);
+  });
+
+  // Beside UJ-01.S6: her tabs share the connection of the first one, which was opened with her older session; the cookies are the newer one's.
+  test('signing out closes every tab of the person in this browser, also after she signed in twice', async ({
+    page,
+    newTab,
+    server,
+    mail,
+  }) => {
+    const mirjam = seed.people.mirjam;
+    await page.goto(await signInByLink(page, server, mail, mirjam.email));
+    await expect(page.getByTestId('shell.app')).toBeVisible();
+    const second = await newTab();
+    await second.goto(await signInByLink(second, server, mail, mirjam.email));
+    await second.getByTestId('shell.account.open').click();
+    await expect(second.getByTestId('shell.account.name')).toHaveText(mirjam.name);
+    await second.getByTestId('shell.account.signout').click();
+    for (const tab of [second, page]) {
+      await expect(tab).toHaveURL(/\/login/);
+      await expect(tab.locator('body')).not.toContainText(mirjam.name);
+    }
   });
 
   test('a sign-in link opened after 11 minutes, or a second time, is no longer valid @UJ-01.E6', async ({

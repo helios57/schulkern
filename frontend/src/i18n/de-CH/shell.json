@@ -115,5 +115,7 @@
   "stepUp.action.exitLift": "Austritt aufheben",
   "stepUp.action.handover": "Übergabe abschliessen",
   "stepUp.action.factor": "Zweiten Faktor einrichten",
-  "nav.reports": "Berichte"
+  "nav.reports": "Berichte",
+  "otherAccount": "In diesem Browser ist jetzt {name} angemeldet. Was auf der Seite davor noch nicht gespeichert war, wurde verworfen.",
+  "otherAccount.close": "Verstanden"
 }

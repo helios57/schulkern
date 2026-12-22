@@ -34,6 +34,8 @@ type authAPI struct {
 	tickets Limiter  // WebSocket tickets per session (rpc.go)
 	sockets *sockets // the open sockets of the NgGoRPC server; nil without one
 	refresh shardedMutex
+	// changing are the POST routes, in the order of register: a test asks each of them whose page it takes (owner.go).
+	changing []string
 	// oauthRoutes are the providers whose routes are registered (oauth.go); nil for none.
 	oauthRoutes map[string]bool
 }
@@ -45,7 +47,8 @@ type authAPI struct {
 func (a *authAPI) register(mux *http.ServeMux, demo *Demo) {
 	protect := http.NewCrossOriginProtection()
 	post := func(pattern string, h http.HandlerFunc) {
-		mux.Handle("POST "+pattern, protect.Handler(noStore(withDevice(h))))
+		a.changing = append(a.changing, pattern)
+		mux.Handle("POST "+pattern, protect.Handler(OwnPage(a.auth, a.log, "POST "+pattern, noStore(withDevice(h)))))
 	}
 	post("/auth/magic-link", a.requestLink)
 	post("/auth/magic-link/check", a.checkLink)

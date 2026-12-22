@@ -1,5 +1,10 @@
+import { DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { PageOwner } from '../page-owner';
+import { fakeDocument } from '../page-owner.testing';
 import { AuthError, AuthService, homeOf } from './auth.service';
+import { Passkeys } from './passkeys';
 
 // The test page is served by the Vitest server, which has none of the /auth/ endpoints: every
 // request is answered with an error. That covers how the service reports a server that does not do
@@ -56,5 +61,44 @@ describe('AuthService', () => {
     await expect(auth.verifyCode('123456', false)).rejects.toBeInstanceOf(AuthError);
     await expect(auth.verifyCode('ABCD-EFGH', true)).rejects.toBeInstanceOf(AuthError);
     expect(auth.person()).toBeNull();
+  });
+
+  // The cookies became Sandra's while Mirjam's page was open: whichever answer says so first, the page is loaded anew and nothing goes on.
+  describe('on the page of another person', () => {
+    const sandra = { id: 'sandra', name: 'Sandra Wyss', email: 'sandra@example.ch', locale: 'de-CH', state: 'FULL' };
+    const asked: Record<string, (auth: AuthService) => Promise<unknown>> = {
+      'the session': (auth) => auth.session(),
+      'the use of a shared tablet': (auth) => auth.stillSignedIn(),
+      'a code of the authenticator app': (auth) => auth.stepUp('123456', false),
+      'a sign-in': (auth) => auth.signInWithPassword('sandra@example.ch', 'x'),
+      'a passkey': () => {
+        const passkeys = TestBed.inject(Passkeys);
+        Object.assign(passkeys, { use: async () => ({ ok: true, person: sandra }) });
+        return passkeys.verify();
+      },
+    };
+    for (const [name, ask] of Object.entries(asked)) {
+      it(`${name}: the page is loaded anew, and nobody gets an answer`, async () => {
+        const page = { opened: [] as string[] };
+        TestBed.configureTestingModule({
+          providers: [provideRouter([]), { provide: DOCUMENT, useValue: fakeDocument(page) }],
+        });
+        TestBed.inject(PageOwner).claim('mirjam');
+        const fetched = vi.spyOn(window, 'fetch').mockImplementation(async () => Response.json(sandra));
+        try {
+          let answered = false;
+          const settled = () => (answered = true);
+          void ask(TestBed.inject(AuthService)).then(settled, settled);
+          await vi.waitUntil(() => page.opened.length > 0 || answered);
+          expect(page.opened).toEqual(['/']);
+          for (let i = 0; i < 10; i++) await Promise.resolve();
+          expect(answered).toBe(false);
+          expect(TestBed.inject(AuthService).person()).toBeNull();
+        } finally {
+          fetched.mockRestore();
+          sessionStorage.clear();
+        }
+      });
+    }
   });
 });

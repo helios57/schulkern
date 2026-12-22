@@ -111,6 +111,12 @@ export async function signIn(page: Page, server: Server, mail: Mail, email: stri
   await expect(page.getByTestId('shell.app')).toBeVisible();
 }
 
+/** What a page says with every request: whose it is (core/page-owner.ts). For a test that asks an endpoint under /auth itself. */
+export async function asPageOf(page: Pick<Page, 'request'>): Promise<Record<string, string>> {
+  const { id } = (await (await page.request.get('/auth/session')).json()) as { id: string };
+  return { 'X-Schulkern-Account': id };
+}
+
 /**
  * Enters the code of the authenticator app on the code prompt (/login/totp), for a staff member
  * whose second factor signIn() set up in this test. When the last code of the person was of the
@@ -209,7 +215,7 @@ export async function renewFactor(
   time = 1,
 ): Promise<void> {
   const code = storedFactor(server, who, email).recoveryCodes[time - 1]!;
-  const answer = await page.request.post('/auth/recovery/verify', { data: { code } });
+  const answer = await page.request.post('/auth/recovery/verify', { data: { code }, headers: await asPageOf(page) });
   expect(answer.ok(), `the second factor of ${email} is renewed`).toBe(true);
 }
 
