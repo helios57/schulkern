@@ -32,6 +32,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/events"
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/core/feedback"
+	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/core/ical"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -339,7 +340,7 @@ func Start(ctx context.Context, cfg Config, opts Options) (_ *App, err error) {
 	corev1.RegisterOfficeCalendarServiceServer(rpc, ical.NewOffice(calendars, a.jobs.Wake))
 
 	// The enabled features (slice K7): services, jobs, routes, fact handlers, notices, import kinds.
-	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics}, rpc, a.jobs); err != nil {
+	if err := a.features.Start(feature.Deps{Pool: a.pool, Clock: a.clock, Log: a.log, Notices: notices, Usages: usages, People: peopleHooks, Events: eventService, Overrides: overrides, Calendar: calendar, Topics: topics, HalfDays: &halfdays.Hooks{}}, rpc, a.jobs); err != nil {
 		return nil, fmt.Errorf("app: %w", err)
 	}
 	coreRoutes := routes

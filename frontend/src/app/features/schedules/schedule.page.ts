@@ -1,0 +1,279 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { GrpcError, GrpcStatus } from 'nggorpc';
+import type { MyChild } from '../../../gen/schulkern/core/v1/family';
+import {
+  GetScheduleResponse,
+  SchedulePreview,
+  ScheduleProblem,
+  ScheduleRequest,
+  ScheduleRequestState,
+} from '../../../gen/schulkern/schedules/v1/schedules';
+import { Role } from '../../../gen/schulkern/core/v1/session';
+import { I18n, I18nKey } from '../../core/i18n/i18n';
+import { numericDate, value, zurichDateTime } from '../../core/people/labels';
+import { SessionStore } from '../../core/rpc/session.store';
+import { Button } from '../../ui/button';
+import { Chip } from '../../ui/chip';
+import { Field, Input } from '../../ui/field';
+import { Icon, IconName } from '../../ui/icon';
+import { HalfPick } from './half-pick';
+import { HalfWeek } from './half-week';
+import { NONE, changeText, count, countText, dayOf, isoDay, nextMonday, warningText } from './half-days';
+import { SchedulesApi } from './schedules.api';
+
+/** The longest reason of a request. */
+const MAX_REASON = 500;
+
+const EFFECT_ICONS: Readonly<Record<string, IconName>> = { modules: 'overview' };
+
+/**
+ * *Stundenplan* of a child in half-days (boards Schedule, SchedulePhone; slice 5B.1; UJ-02.S1, S30, S36, S37, E1, E30): the week of
+ * today, *Halbtage ändern* with the ten switches, the first day and the reason, *Was sich dadurch ändert* before it is sent, the
+ * rules of the school as warnings that stop nothing, and the state of the request. Live.
+ */
+@Component({
+  selector: 'sk-schedule-page',
+  imports: [Button, Chip, Field, HalfPick, HalfWeek, Icon, Input, RouterLink],
+  templateUrl: './schedule.page.html',
+  host: { class: 'sk-page' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SchedulePage {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(SchedulesApi);
+  private readonly session = inject(SessionStore);
+  private readonly router = inject(Router);
+  protected readonly value = value;
+  protected readonly numericDate = numericDate;
+  protected readonly dateTime = zurichDateTime;
+  protected readonly state = ScheduleRequestState;
+  protected readonly maxReason = MAX_REASON;
+
+  protected readonly children = signal<readonly MyChild[]>([]);
+  /** The child on the page; a student has only herself (""). */
+  protected readonly studentId = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('student') ?? '');
+  protected readonly data = signal<GetScheduleResponse | undefined>(undefined);
+  protected readonly failed = signal(false);
+
+  /** The form: open, the wished week, the first day as its field holds it, the reason. */
+  protected readonly editing = signal(false);
+  protected readonly week = signal(NONE);
+  protected readonly from = signal('');
+  protected readonly reason = signal('');
+  protected readonly tried = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly sendFailed = signal(false);
+  protected readonly preview = signal<SchedulePreview | undefined>(undefined);
+  private key = '';
+
+  protected readonly meta = computed(() => {
+    const d = this.data();
+    if (!d) return '';
+    const parts = [d.name, d.className].filter(Boolean).join(', ');
+    return d.yearName ? `${parts} · ${this.i18n.t('schedules.year', { year: d.yearName })}` : parts;
+  });
+  protected readonly currentCount = computed(() => countText(this.i18n, count(this.data()?.current?.halfDays ?? '')));
+  /** Since when the week holds, or until when, with the approved one after it. */
+  protected readonly since = computed(() => {
+    const d = this.data();
+    const now = d?.current;
+    if (!d || !now) return '';
+    if (d.upcoming.length > 0) return this.i18n.t('schedules.until', { date: numericDate(now.through) });
+    if (now.unset) return this.i18n.t('schedules.unset', { name: d.firstName });
+    return this.i18n.t('schedules.since', { date: numericDate(now.from) });
+  });
+  /** The open requests of both guardians, else the one decided last. */
+  protected readonly requests = computed(() => {
+    const all = this.data()?.requests ?? [];
+    const open = all.filter((r) => r.state === ScheduleRequestState.SCHEDULE_REQUEST_STATE_SUBMITTED);
+    return open.length > 0 ? open : all.slice(0, 1);
+  });
+  protected readonly askLabel = computed(() =>
+    this.i18n.t(this.data()?.requests.length ? 'schedules.askAgain' : 'schedules.ask'),
+  );
+
+  protected readonly pickCount = computed(() => this.i18n.t('schedules.of', { n: count(this.week()) }));
+  protected readonly warnings = computed(() => this.preview()?.warnings.map((w) => warningText(this.i18n, w)) ?? []);
+  protected readonly changed = computed(() => {
+    const p = this.preview();
+    return !p?.before || p.before !== p.after;
+  });
+  /** What the change does, first the half-days, then a line of each feature that is on. */
+  protected readonly lines = computed(() => {
+    const p = this.preview();
+    if (!p?.before) return [];
+    return [
+      {
+        kind: 'halfDays',
+        icon: 'calendar' as IconName,
+        title: this.i18n.t('schedules.preview.halfDays', { before: count(p.before), after: count(p.after) }),
+        text: changeText(this.i18n, p.before, p.after),
+      },
+      ...p.effects.map((e) => ({ kind: e.kind, icon: EFFECT_ICONS[e.kind] ?? 'info', title: e.title, text: e.text })),
+    ];
+  });
+  /** The day does not work at all: after or before the enrollment, or in the past. */
+  protected readonly dateError = computed(() => {
+    const p = this.preview();
+    const name = this.data()?.firstName ?? '';
+    const day = dayOf(this.from());
+    if (!day) return this.tried() ? this.i18n.t('schedules.date.missing') : undefined;
+    if (p?.problem === ScheduleProblem.SCHEDULE_PROBLEM_PAST) return this.i18n.t('schedules.date.past');
+    if (p?.problem !== ScheduleProblem.SCHEDULE_PROBLEM_NOT_ENROLLED) return undefined;
+    return isoDay(day) < isoDay(p.enrolledFrom)
+      ? this.i18n.t('schedules.date.before', { name, date: numericDate(p.enrolledFrom) })
+      : this.i18n.t('schedules.date.after', { name, date: numericDate(p.enrolledThrough) });
+  });
+  protected readonly afterEnd = computed(() => {
+    const p = this.preview();
+    return p?.problem === ScheduleProblem.SCHEDULE_PROBLEM_NOT_ENROLLED && this.from() > isoDay(p.enrolledThrough);
+  });
+  protected readonly dateHelp = computed(() => {
+    if (this.dateError()) return this.afterEnd() ? this.i18n.t('schedules.date.office') : undefined;
+    const end = this.data()?.enrolledThrough;
+    return end ? this.i18n.t('schedules.date.help', { date: numericDate(end) }) : undefined;
+  });
+  protected readonly reasonError = computed(() =>
+    this.tried() && !this.reason().trim() ? this.i18n.t('schedules.reason.missing') : undefined,
+  );
+  protected readonly pickError = computed(() => {
+    if (!this.tried()) return '';
+    if (count(this.week()) === 0) return this.i18n.t('schedules.pick.none');
+    return this.changed() ? '' : this.i18n.t('schedules.pick.same');
+  });
+
+  constructor() {
+    // A guardian starts with her first child; a student has her own timetable.
+    if (this.session.view() === Role.ROLE_GUARDIAN) {
+      this.api.children().then(
+        (list) => {
+          this.children.set(list);
+          if (!list.some((c) => c.studentId === this.studentId())) this.studentId.set(list[0]?.studentId ?? '');
+        },
+        (error: unknown) => {
+          console.warn('the children did not load', error);
+          this.failed.set(true);
+        },
+      );
+    }
+    let latest = 0;
+    effect(() => {
+      this.api.changes();
+      const id = this.studentId();
+      if (!id && this.session.view() === Role.ROLE_GUARDIAN) return;
+      const call = ++latest;
+      untracked(() =>
+        this.api.schedule(id).then(
+          (d) => {
+            if (call !== latest) return;
+            this.data.set(d);
+            this.failed.set(false);
+          },
+          (error: unknown) => {
+            console.warn('the timetable did not load', error);
+            if (call !== latest) return;
+            this.data.set(undefined);
+            this.failed.set(true);
+          },
+        ),
+      );
+    });
+    // The preview follows the form, and a change of the rules or of the timetable (live).
+    let asked = 0;
+    effect(() => {
+      this.api.changes();
+      const [open, id, week, from] = [this.editing(), this.studentId(), this.week(), dayOf(this.from())];
+      const call = ++asked;
+      if (!open || !from || count(week) === 0) return;
+      untracked(() =>
+        this.api.preview(id, week, from).then(
+          (p) => {
+            if (call === asked) this.preview.set(p);
+          },
+          (error: unknown) => console.warn('the preview did not load', error),
+        ),
+      );
+    });
+  }
+
+  protected choose(id: string): void {
+    // The child on the page stays: nothing would load again.
+    if (id === this.studentId()) return;
+    this.studentId.set(id);
+    this.editing.set(false);
+    this.data.set(undefined);
+    void this.router.navigate([], { queryParams: { student: id }, replaceUrl: true });
+  }
+
+  protected ask(): void {
+    const today = this.session.me()?.today;
+    this.week.set(this.data()?.upcoming.at(-1)?.halfDays ?? this.data()?.current?.halfDays ?? NONE);
+    this.from.set(today ? isoDay(nextMonday(today)) : '');
+    this.reason.set('');
+    this.preview.set(undefined);
+    this.tried.set(false);
+    this.sendFailed.set(false);
+    this.key = crypto.randomUUID();
+    this.editing.set(true);
+  }
+
+  protected async send(): Promise<void> {
+    this.tried.set(true);
+    if (this.busy() || this.pickError() || this.dateError() || this.reasonError()) return;
+    this.busy.set(true);
+    this.sendFailed.set(false);
+    try {
+      await this.api.request({
+        idempotencyKey: this.key,
+        studentId: this.studentId(),
+        halfDays: this.week(),
+        effectiveFrom: dayOf(this.from()),
+        reason: this.reason().trim(),
+      });
+      this.editing.set(false);
+      this.data.set(await this.api.schedule(this.studentId()));
+    } catch (error) {
+      console.warn('the request was not sent', error);
+      // Another own request came first (a second window): the page shows it.
+      if (error instanceof GrpcError && error.code === GrpcStatus.FAILED_PRECONDITION) this.editing.set(false);
+      else this.sendFailed.set(true);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected chip(r: ScheduleRequest): { tone: 'primary' | 'ok' | 'danger' | 'neutral'; icon: IconName; key: I18nKey } {
+    return requestChip(r.state);
+  }
+  protected change(r: ScheduleRequest): string {
+    return changeText(this.i18n, r.before, r.after);
+  }
+  protected countLine(r: ScheduleRequest): string {
+    return `${count(r.before)} → ${count(r.after)}`;
+  }
+  protected quoted(text: string): string {
+    return `«${text}»`;
+  }
+  protected signed(name: string, at: Date | undefined): string {
+    return [name, zurichDateTime(at)].filter(Boolean).join(' · ');
+  }
+}
+
+/** The state of a request as a chip: icon and word, never colour alone. */
+export function requestChip(state: ScheduleRequestState): {
+  tone: 'primary' | 'ok' | 'danger' | 'neutral';
+  icon: IconName;
+  key: I18nKey;
+} {
+  switch (state) {
+    case ScheduleRequestState.SCHEDULE_REQUEST_STATE_APPROVED:
+      return { tone: 'ok', icon: 'check', key: 'schedules.request.APPROVED' };
+    case ScheduleRequestState.SCHEDULE_REQUEST_STATE_REJECTED:
+      return { tone: 'danger', icon: 'close', key: 'schedules.request.REJECTED' };
+    case ScheduleRequestState.SCHEDULE_REQUEST_STATE_WITHDRAWN:
+      return { tone: 'neutral', icon: 'back', key: 'schedules.request.WITHDRAWN' };
+    default:
+      return { tone: 'primary', icon: 'clock', key: 'schedules.request.SUBMITTED' };
+  }
+}

@@ -27,6 +27,16 @@
             <dt>{{ i18n.t('shell.start.coach') }}</dt>
             <dd>{{ c.coachName || i18n.t('shell.start.nobody') }}</dd>
           </dl>
+          @if (halfDays()) {
+            <a
+              class="sk-row"
+              routerLink="/half-days"
+              [queryParams]="{ student: c.studentId }"
+              data-e2e="shell.child.halfDays"
+              ><span class="sk-grow sk-strong">{{ i18n.t('shell.start.halfDays') }}</span
+              ><sk-icon name="chevron"
+            /></a>
+          }
         </li>
       }
     </ul>

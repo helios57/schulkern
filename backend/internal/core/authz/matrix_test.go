@@ -18,6 +18,7 @@ import (
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1"
 	"github.com/helios57/schulkern/backend/internal/seed"
 )
 
@@ -334,6 +335,22 @@ var matrix = map[string]map[string]bool{
 	"/schulkern.epochs.v1.EvaluationService/GetStudentFeedback":   planReaders,
 	"/schulkern.epochs.v1.EvaluationService/GetYearSummary":       planReaders,
 	"/schulkern.epochs.v1.EvaluationService/SaveYearSummary":      moduleWriters,
+	// The half-days (slice 5B.1): "View child schedule & calendar" ◐ guardian, ◐ own student, R teacher, ✓ office (the service decides
+	// which student); "Request a schedule change" ◐ custody, decided by the school admin alone (UP-12 is denied, UJ-02.E1); the rules
+	// are "School settings", the school admin (UP-04 and UP-12 are denied, UJ-02.E31).
+	"/schulkern.schedules.v1.ScheduleService/GetSchedule":           offeringReaders,
+	"/schulkern.schedules.v1.ScheduleService/PreviewScheduleChange": guardians,
+	"/schulkern.schedules.v1.ScheduleService/RequestScheduleChange": guardians,
+	"/schulkern.schedules.v1.ScheduleService/ListScheduleRequests":  schoolAdmin,
+	"/schulkern.schedules.v1.ScheduleService/ApproveScheduleChange": schoolAdmin,
+	"/schulkern.schedules.v1.ScheduleService/GetScheduleSettings":   schoolAdmin,
+	"/schulkern.schedules.v1.ScheduleService/SaveScheduleSettings":  schoolAdmin,
+}
+
+// guardians is the row of what only a guardian does (the service checks custody of the child).
+var guardians = map[string]bool{
+	"nobody": false, "UP-01": true, "UP-03": false, "UP-04": false, "UP-05": false, "UP-06": false,
+	"UP-07": false, "UP-08": false, "UP-09": false, "UP-10": false, "UP-12": false,
 }
 
 // offeringReaders is the row of reading one offering: UP-01 (guardian) and UP-03 (student) read

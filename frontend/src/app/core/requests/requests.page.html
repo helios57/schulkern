@@ -7,6 +7,12 @@
       <span skChip><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('requests.live') }}</span>
     </div>
   </div>
+  @if (halfDays()) {
+    <nav class="sk-seg" [attr.aria-label]="i18n.t('requests.title')" data-e2e="requests.areas">
+      <a routerLink="/requests" aria-current="page">{{ i18n.t('requests.title') }}</a>
+      <a routerLink="/half-days/requests" data-e2e="requests.area.halfDays">{{ i18n.t('requests.halfDays') }}</a>
+    </nav>
+  }
 </header>
 
 @if (failed()) {

@@ -339,6 +339,18 @@ const ActionCatalogScope Action = "epochs.catalog.scope"
 // are denied.
 const ActionNotThere Action = "epochs.daysheet.mark"
 
+// ActionScheduleRead is reading the half-days of a student (ScheduleService.GetSchedule, slice 5B.1): the PROFILES §3 row "View child
+// schedule & calendar", ◐ own children for a guardian, ◐ own for a student, R every student for a teacher, ✓ the office. The service
+// decides which student, and who sees the requests.
+const ActionScheduleRead Action = "schedules.read"
+
+// ActionScheduleRequest is asking for other half-days with the preview, and withdrawing the own request (slices 5B.1, 5B.2): the PROFILES
+// §3 row "Request a schedule change", ◐ custody. The service checks the child and who sent the request.
+const ActionScheduleRequest Action = "schedules.request"
+
+// ActionScheduleDecide is listing and deciding the requests (slices 5B.1, 5B.2): the same row, the school admin alone.
+const ActionScheduleDecide Action = "schedules.decide"
+
 // NotThereFacts are the relationship facts that decide whether a teacher marks one student: she teaches an offering the student
 // is confirmed in during the epoch of the date, or she is the student's coach (also as her deputy) on the date.
 type NotThereFacts struct {
@@ -395,8 +407,12 @@ func Allow(s Subject, action Action) bool {
 		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
 	case ActionEnrolmentsRead, ActionExports:
 		return s.Roles&Office != 0
-	case ActionEnrolmentsWrite:
+	case ActionEnrolmentsWrite, ActionScheduleDecide:
 		return s.Roles.Has(RoleSchoolAdmin)
+	case ActionScheduleRead:
+		return s.Roles&(RoleGuardian|RoleStudentOS|RoleTeacher|Office) != 0
+	case ActionScheduleRequest:
+		return s.Roles.Has(RoleGuardian)
 	}
 	return false
 }

@@ -24,6 +24,7 @@ import (
 
 	"github.com/helios57/schulkern/backend/internal/clock"
 	"github.com/helios57/schulkern/backend/internal/core/events"
+	"github.com/helios57/schulkern/backend/internal/core/halfdays"
 	"github.com/helios57/schulkern/backend/internal/core/ical"
 	"github.com/helios57/schulkern/backend/internal/core/jobs"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
@@ -69,6 +70,10 @@ type Deps struct {
 	// Topics are the topics a person chooses a way of being mailed for (slice 2E.3; REQ-CUST-COMM-011): an enabled feature with
 	// notices adds its topic (its feature name is the category of its notice kinds); nil where no account page is served.
 	Topics *notify.Topics
+	// HalfDays is what the features tell each other about the half-days of the students (milestone 5B; Presence, ADR-24): the
+	// feature that keeps them sets its Presence, a feature that a change touches adds its Effects, the one with the epochs sets its
+	// Terms; nil where nothing asks.
+	HalfDays *halfdays.Hooks
 }
 
 // Fact is a business fact that core declares (REALTIME-AND-TRANSPORT §2), such as

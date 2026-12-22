@@ -27,6 +27,8 @@
 @import './teacher.css';
 /* The requests to the owners of soft rules (slice 2D.4): boards Requests, RequestsPhone. */
 @import './requests.css';
+/* The half-days (milestone 5B, feature schedules): boards Schedule and ScheduleDecision. */
+@import './schedules.css';
 /* The module catalog (slice 2A.2, feature epochs): boards Modules and ModuleEdit. */
 @import './modules.css';
 html,

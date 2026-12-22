@@ -1,0 +1,185 @@
+<header class="sk-pagehead">
+  <div>
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/" data-e2e="schedule.back"
+      ><sk-icon name="back" />{{ i18n.t('schedules.back') }}</a
+    >
+    <h1 class="sk-h1" data-e2e="schedule.title">{{ i18n.t('schedules.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0" data-e2e="schedule.meta">
+      {{ meta() }}
+      <span class="sk-live-label"><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('schedules.live') }}</span>
+    </p>
+  </div>
+  @if (children().length > 1) {
+    <div
+      class="sk-seg sk-hd-kids"
+      role="group"
+      [attr.aria-label]="i18n.t('schedules.child')"
+      data-e2e="schedule.children"
+    >
+      @for (c of children(); track c.studentId) {
+        <button
+          type="button"
+          [attr.aria-pressed]="c.studentId === studentId()"
+          (click)="choose(c.studentId)"
+          data-e2e="schedule.child"
+        >
+          {{ c.firstName }}
+        </button>
+      }
+    </div>
+  }
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="schedule.failed">
+    <sk-icon name="alert" />{{ i18n.t('schedules.failed') }}
+  </p>
+}
+
+@if (data(); as d) {
+  @if (!editing()) {
+    <div class="sk-cols">
+      <section class="sk-card sk-vstack sk-hd-col" aria-labelledby="sd-t-now" data-e2e="schedule.current">
+        <div class="sk-cluster">
+          <h2 class="sk-h3 sk-grow sk-m0" id="sd-t-now">{{ i18n.t('schedules.current') }}</h2>
+          @if (d.current) {
+            <span skChip tone="primary" class="sk-num" data-e2e="schedule.count">{{ currentCount() }}</span>
+          }
+        </div>
+        @if (d.current; as now) {
+          <sk-half-week [before]="now.halfDays" />
+          <p class="sk-xs sk-muted sk-m0" data-e2e="schedule.since">{{ i18n.t('schedules.legend') }} {{ since() }}</p>
+        } @else {
+          <p class="sk-sm sk-muted sk-m0" data-e2e="schedule.none">{{ i18n.t('schedules.notEnrolled') }}</p>
+        }
+        @if (d.canRequest) {
+          <button skButton variant="primary" class="sk-self-start" (click)="ask()" data-e2e="schedule.ask">
+            {{ askLabel() }}
+          </button>
+        }
+      </section>
+      <div class="sk-vstack sk-hd-col">
+        @for (r of requests(); track r.id) {
+          <section
+            class="sk-card sk-vstack"
+            [attr.aria-label]="i18n.t('schedules.request', { date: numericDate(r.effectiveFrom) })"
+            data-e2e="schedule.request"
+          >
+            <div class="sk-cluster">
+              <h2 class="sk-h3 sk-grow sk-m0">
+                {{ i18n.t('schedules.request', { date: numericDate(r.effectiveFrom) }) }}
+              </h2>
+              <span skChip [tone]="chip(r).tone" data-e2e="schedule.request.state"
+                ><sk-icon [name]="chip(r).icon" />{{ i18n.t(chip(r).key) }}</span
+              >
+            </div>
+            @if (r.rejectReason) {
+              <div class="sk-banner" data-e2e="schedule.request.rejected">
+                <sk-icon name="message" />
+                <div class="sk-grow sk-min0">
+                  <span class="sk-strong">{{ signed(r.decidedByName, r.decidedAt) }}:</span>
+                  {{ quoted(r.rejectReason) }}
+                </div>
+              </div>
+            }
+            <sk-half-week [before]="r.before" [after]="r.after" />
+            <dl class="sk-kv">
+              <dt>{{ i18n.t('schedules.change') }}</dt>
+              <dd class="sk-strong" data-e2e="schedule.request.change">{{ change(r) }}</dd>
+              <dt>{{ i18n.t('schedules.halfDays') }}</dt>
+              <dd class="sk-num" data-e2e="schedule.request.count">{{ countLine(r) }}</dd>
+              <dt>{{ i18n.t('schedules.reason') }}</dt>
+              <dd class="sk-wrap-anywhere" data-e2e="schedule.request.reason">{{ quoted(r.reason) }}</dd>
+              <dt>{{ i18n.t('schedules.sent') }}</dt>
+              <dd class="sk-num" data-e2e="schedule.request.sent">{{ signed(r.requestedByName, r.requestedAt) }}</dd>
+              @if (r.state === state.SCHEDULE_REQUEST_STATE_APPROVED) {
+                <dt>{{ i18n.t('schedules.request.APPROVED') }}</dt>
+                <dd class="sk-num" data-e2e="schedule.request.decided">{{ signed(r.decidedByName, r.decidedAt) }}</dd>
+              }
+            </dl>
+          </section>
+        } @empty {
+          <div class="sk-card sk-empty" data-e2e="schedule.noRequest">{{ i18n.t('schedules.noRequest') }}</div>
+        }
+      </div>
+    </div>
+  } @else {
+    <form class="sk-form sk-hd-form" novalidate (submit)="$event.preventDefault(); send()" data-e2e="schedule.form">
+      <section class="sk-card sk-vstack" aria-labelledby="sd-t-pick">
+        <div class="sk-cluster">
+          <h2 class="sk-h3 sk-grow sk-m0" id="sd-t-pick">{{ i18n.t('schedules.pick', { name: d.firstName }) }}</h2>
+          <span skChip tone="primary" class="sk-num" role="status" data-e2e="schedule.form.count">{{
+            pickCount()
+          }}</span>
+        </div>
+        <sk-half-pick labelledBy="sd-t-pick" [(week)]="week" />
+        @if (pickError(); as e) {
+          <div class="sk-error" role="alert" data-e2e="schedule.form.pick.error"><sk-icon name="alert" />{{ e }}</div>
+        }
+        @if (warnings().length > 0) {
+          <div class="sk-banner" role="status" data-e2e="schedule.form.warning">
+            <sk-icon name="alert" />
+            <div class="sk-grow sk-min0">
+              @for (w of warnings(); track w) {
+                <p class="sk-strong sk-m0" data-e2e="schedule.form.warning.text">{{ w }}</p>
+              }
+              {{ i18n.t('schedules.warn.family') }}
+            </div>
+          </div>
+        }
+      </section>
+      <sk-field [label]="i18n.t('schedules.from')" [help]="dateHelp()" [error]="dateError()">
+        <input
+          skInput
+          type="date"
+          class="sk-num sk-hd-date"
+          [value]="from()"
+          (input)="from.set(value($event))"
+          data-e2e="schedule.form.from"
+        />
+      </sk-field>
+      <sk-field [label]="i18n.t('schedules.reason')" [help]="i18n.t('schedules.reason.help')" [error]="reasonError()">
+        <textarea
+          skInput
+          rows="2"
+          [attr.maxlength]="maxReason"
+          [value]="reason()"
+          (input)="reason.set(value($event))"
+          data-e2e="schedule.form.reason"
+        ></textarea>
+      </sk-field>
+      @if (lines().length > 0 && !dateError()) {
+        <section class="sk-card sk-vstack" aria-labelledby="sd-t-prev" data-e2e="schedule.preview">
+          <h2 class="sk-h3 sk-m0" id="sd-t-prev">{{ i18n.t('schedules.preview') }}</h2>
+          <ul class="sk-hd-lines">
+            @for (l of lines(); track l.kind) {
+              <li class="sk-sm" data-e2e="schedule.preview.line" [attr.data-kind]="l.kind">
+                <sk-icon [name]="l.icon" />
+                <span class="sk-grow sk-min0">
+                  <span class="sk-strong sk-block">{{ l.title }}</span>
+                  <span class="sk-num">{{ l.text }}</span>
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+      <div class="sk-notice-line" role="note">
+        <sk-icon name="bell" /><span>{{ i18n.t('schedules.told') }}</span>
+      </div>
+      @if (sendFailed()) {
+        <p class="sk-error sk-m0" role="alert" data-e2e="schedule.form.failed">
+          <sk-icon name="alert" />{{ i18n.t('schedules.sendFailed') }}
+        </p>
+      }
+      <div class="sk-actions sk-hd-actions">
+        <button skButton (click)="editing.set(false)" data-e2e="schedule.form.cancel">
+          {{ i18n.t('schedules.cancel') }}
+        </button>
+        <button skButton variant="primary" type="submit" [disabled]="busy()" data-e2e="schedule.form.send">
+          {{ i18n.t(warnings().length > 0 ? 'schedules.sendAnyway' : 'schedules.send') }}
+        </button>
+      </div>
+    </form>
+  }
+}

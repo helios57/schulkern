@@ -219,6 +219,9 @@ export interface Seed {
       note: string;
     }[];
   };
+  /** The half-day timetables (slice 5B.1): the child by her name in the roster, her week as ten characters 0 or 1, Monday to
+   * Friday morning, then Monday to Friday afternoon. Everyone else attends all ten half-days. */
+  halfDays: { name: string; week: string }[];
 }
 
 export const seed = JSON.parse(

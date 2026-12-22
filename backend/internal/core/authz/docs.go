@@ -38,6 +38,9 @@ var actionRows = map[Action]string{
 	ActionCompletionRecord: "Module completion",
 	ActionGridUnlock:       "Unlock the offerings of another level for one student",
 	ActionOverrideRequests: "Override a soft rule",
+	ActionScheduleRead:     "View child schedule & calendar",
+	ActionScheduleRequest:  "Request a schedule change",
+	ActionScheduleDecide:   "Request a schedule change",
 }
 
 // rowOf are the RPCs whose row of PROFILES §3 is another than the one of their action.

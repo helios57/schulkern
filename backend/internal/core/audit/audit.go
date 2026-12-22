@@ -219,6 +219,11 @@ const (
 	// <note>", empty for none; reason and override when it was saved over warnings).
 	CoachingChanged Action = "COACHING_CHANGED"
 
+	// ScheduleChanged: the school admin approved a change of a student's half-days (slice 5B.1; subject the student, field
+	// "half_days", before the week "1111001010", after the new week and its first day "1111000000 2027-02-01"; reason and
+	// override when a rule of the school warned).
+	ScheduleChanged Action = "SCHEDULE_CHANGED"
+
 	// APICall: a command made with a personal API key whose service wrote no row of its own (slice 1D.20,
 	// REQ-TECH-SEC-014; subject the school, field the method, after the result code such as "OK" or
 	// "INVALID_ARGUMENT"; never a body, a name or a reason). The row's via_api_key names the key.

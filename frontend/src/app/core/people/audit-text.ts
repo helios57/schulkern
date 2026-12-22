@@ -117,6 +117,7 @@ const ACTIONS: Readonly<Record<string, I18nKey>> = {
   PLAN_CONFIRMED_OVERRIDE: 'people.trail.action.PLAN_CONFIRMED_OVERRIDE',
   COMPLETION_RECORDED_LATE: 'people.trail.action.COMPLETION_RECORDED_LATE',
   COACHING_CHANGED: 'people.trail.action.COACHING_CHANGED',
+  SCHEDULE_CHANGED: 'people.trail.action.SCHEDULE_CHANGED',
 };
 
 /** The choices of the action filter: the overrides, then the actions in groups (UJ-17.S25). */
@@ -162,6 +163,7 @@ export const ACTION_GROUPS: readonly ActionGroup[] = [
     ],
     overrides: false,
   },
+  { id: 'schedules', key: 'people.trail.group.schedules', actions: ['SCHEDULE_CHANGED'], overrides: false },
   { id: 'settings', key: 'people.trail.group.settings', actions: ['SETTINGS_CHANGED'], overrides: false },
   {
     id: 'exports',
@@ -444,6 +446,40 @@ export class AuditText {
     return `${name} · ${from}–${to}`;
   }
 
+  /** A change of a student's half-days ("1111001010" to "1111000000 2026-10-19") as "Halbtage 6 → 4 ab 19.10.2026" (milestone 5B). */
+  schedule(entry: AuditEntry): string {
+    const count = (week: string) => [...week].filter((c) => c === '1').length;
+    const [week = '', from = ''] = entry.after.split(' ');
+    return this.i18n.t('people.trail.change.schedule', {
+      before: count(entry.before),
+      after: count(week),
+      date: from.split('-').reverse().join('.'),
+    });
+  }
+
+  /** The rules for half-days as the trail stores them: "mindestens 5, Frist 28 Tage, Pflicht Primarschule: 1" (milestone 5B). */
+  halfDayRules(value: string): string {
+    let r: {
+      minimum?: number;
+      notice_days?: number;
+      epoch_start?: boolean;
+      levels?: { name: string; mandatory: string }[];
+    };
+    try {
+      r = JSON.parse(value) as typeof r;
+    } catch {
+      return value;
+    }
+    const parts = [this.i18n.t('people.audit.halfDays.min', { n: r.minimum ?? 0 })];
+    if (r.notice_days) parts.push(this.i18n.t('people.audit.halfDays.notice', { n: r.notice_days }));
+    if (r.epoch_start) parts.push(this.i18n.t('people.audit.halfDays.epoch'));
+    for (const l of r.levels ?? []) {
+      const n = [...l.mandatory].filter((c) => c === '1').length;
+      parts.push(this.i18n.t('people.audit.halfDays.level', { level: l.name, n }));
+    }
+    return parts.join(', ');
+  }
+
   /** The rights of an entry's value: the flags by their server names, "custody,academic_view". */
   rights(names: string): string {
     const set = new Set(names.split(','));
@@ -510,6 +546,13 @@ export class AuditText {
     // Wish 356: whether students and guardians see the timetable of all offerings.
     if (entry.field === 'epoch_timetable_families')
       return this.i18n.t(entry.after === 'true' ? 'people.audit.timetable.on' : 'people.audit.timetable.off');
+    // Milestone 5B: the rules for half-days (feature schedules).
+    if (entry.field === 'half_days') {
+      return this.i18n.t('people.audit.halfDays', {
+        before: this.halfDayRules(entry.before),
+        after: this.halfDayRules(entry.after),
+      });
+    }
     // Slice 2D.21: the date *Einschreibung für das ganze Schuljahr ab* of a school year (before and after as 2026-08-17, "" for none).
     if (entry.field === 'year_planning') {
       const shown = (iso: string) => {
@@ -806,6 +849,8 @@ export class AuditText {
         if (!entry.before) return this.i18n.t('people.trail.change.coachingNew', { after: entry.after });
         if (!entry.after) return this.i18n.t('people.trail.change.coachingRemoved', { before: entry.before });
         return this.i18n.t('people.trail.change.coachingChanged', { before: entry.before, after: entry.after });
+      case 'SCHEDULE_CHANGED':
+        return this.schedule(entry);
       case 'COMPLETION_RECORDED_LATE':
         return this.i18n.t('people.trail.change.completionLate', { offering: entry.after });
     }

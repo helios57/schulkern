@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { OverrideRequest, OverrideStatus } from '../../../gen/schulkern/core/v1/override';
+import { RouterLink } from '@angular/router';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { I18n } from '../i18n/i18n';
+import { SessionStore } from '../rpc/session.store';
 import { kindText, ownerText, warningText, whatText } from './request';
 import { RequestCard } from './request-card';
 import { RequestsApi } from './requests.api';
@@ -15,7 +17,7 @@ import { RequestsApi } from './requests.api';
  */
 @Component({
   selector: 'sk-requests-page',
-  imports: [Chip, Icon, RequestCard],
+  imports: [Chip, Icon, RequestCard, RouterLink],
   templateUrl: './requests.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,6 +25,9 @@ import { RequestsApi } from './requests.api';
 export class RequestsPage {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(RequestsApi);
+  private readonly session = inject(SessionStore);
+  /** The requests for other half-days stand beside these while the feature schedules is on (milestone 5B; UJ-02.S4). */
+  protected readonly halfDays = computed(() => this.session.features().includes('schedules'));
 
   protected readonly decided = signal(false);
   protected readonly items = signal<OverrideRequest[]>([]);

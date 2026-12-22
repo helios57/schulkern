@@ -18665,6 +18665,625 @@
     "families": "\u003ctrue or false: ask the person\u003e"
    },
    "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"families\":\"\u003ctrue or false: ask the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.epochs.v1.TimetableService/SaveTimetableSettings"
+  },
+  {
+   "service": "ScheduleService",
+   "package": "schulkern.schedules.v1",
+   "name": "ApproveScheduleChange",
+   "path": "/api/v1/schulkern.schedules.v1.ScheduleService/ApproveScheduleChange",
+   "feature": "schedules",
+   "summary": "Approves a request: the timetable is split at the first day of the change, without a gap or an overlap, and the change holds to the end of the enrollment.",
+   "description": "Approves a request: the timetable is split at the first day of the change, without a gap or an overlap, and the change holds to the end of the enrollment. The guardians with custody, the class teacher and the coach are told. INVALID_ARGUMENT \"request_id\" or \"idempotency_key\"; NOT_FOUND \"request\"; FAILED_PRECONDITION \"decided\" (someone decided or withdrew it), \"not_enrolled\" (the day lies outside the enrollment now) or \"reason_required\" (a rule warns and there is no override_reason); ABORTED \"schedule_changed\" when the student's timetable is no longer the one of the preview.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": true,
+   "warnings": false,
+   "rights": {
+    "action": "schedules.decide",
+    "row": "Request a schedule change",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "FAILED_PRECONDITION",
+    "ABORTED"
+   ],
+   "reasons": [
+    "request_id",
+    "idempotency_key",
+    "request",
+    "decided",
+    "not_enrolled",
+    "reason_required",
+    "schedule_changed"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "ApproveScheduleChangeRequest",
+    "fullName": "schulkern.schedules.v1.ApproveScheduleChangeRequest",
+    "description": "Approves a request.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated request gets the first answer."
+     },
+     {
+      "name": "request_id",
+      "json": "requestId",
+      "type": "string",
+      "description": "UUID of the request."
+     },
+     {
+      "name": "schedule_version",
+      "json": "scheduleVersion",
+      "type": "int64 (as a string)",
+      "description": "The version of the preview the decision is made on."
+     },
+     {
+      "name": "override_reason",
+      "json": "overrideReason",
+      "type": "string",
+      "description": "Why the change is approved although a rule warns, at most 500 characters. It goes to the audit trail: no health details."
+     }
+    ]
+   },
+   "response": {
+    "name": "ApproveScheduleChangeResponse",
+    "fullName": "schulkern.schedules.v1.ApproveScheduleChangeResponse",
+    "description": "The approved request.",
+    "fields": [
+     {
+      "name": "request",
+      "json": "request",
+      "type": "ScheduleRequest",
+      "description": "The request."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "requestId": "\u003cid from a List... answer\u003e",
+    "scheduleVersion": "\u003cnumber\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"requestId\":\"\u003cid from a List... answer\u003e\",\"scheduleVersion\":\"\u003cnumber\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.schedules.v1.ScheduleService/ApproveScheduleChange"
+  },
+  {
+   "service": "ScheduleService",
+   "package": "schulkern.schedules.v1",
+   "name": "GetSchedule",
+   "path": "/api/v1/schulkern.schedules.v1.ScheduleService/GetSchedule",
+   "feature": "schedules",
+   "summary": "Reads the timetable of a student today with the approved ones ahead and, for a guardian with custody and the school admin, the requests.",
+   "description": "Reads the timetable of a student today with the approved ones ahead and, for a guardian with custody and the school admin, the requests. INVALID_ARGUMENT \"student_id\" for an ID that is no UUID; NOT_FOUND \"student\" for a student that is unknown or not the caller's to see.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "schedules.read",
+    "row": "View child schedule \u0026 calendar",
+    "roles": [
+     "GUARDIAN",
+     "STUDENT_OS",
+     "TEACHER",
+     "SECRETARY",
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND"
+   ],
+   "reasons": [
+    "student_id",
+    "student"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "GetScheduleRequest",
+    "fullName": "schulkern.schedules.v1.GetScheduleRequest",
+    "description": "Asks for the timetable of a student.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "UUID of the student; empty for the caller's own timetable (a student with a login)."
+     }
+    ]
+   },
+   "response": {
+    "name": "GetScheduleResponse",
+    "fullName": "schulkern.schedules.v1.GetScheduleResponse",
+    "description": "The timetable of a student.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "UUID of the student."
+     },
+     {
+      "name": "first_name",
+      "json": "firstName",
+      "type": "string",
+      "description": "The student's first name."
+     },
+     {
+      "name": "name",
+      "json": "name",
+      "type": "string",
+      "description": "The student's full name."
+     },
+     {
+      "name": "class_name",
+      "json": "className",
+      "type": "string",
+      "description": "The name of her class; empty while she has none."
+     },
+     {
+      "name": "year_name",
+      "json": "yearName",
+      "type": "string",
+      "description": "The name of the school year of today (\"2026/27\")."
+     },
+     {
+      "name": "current",
+      "json": "current",
+      "type": "SchedulePeriod",
+      "description": "The timetable of today; unset while she is not enrolled."
+     },
+     {
+      "name": "upcoming",
+      "json": "upcoming",
+      "type": "SchedulePeriod[]",
+      "description": "The approved timetables that start later, in order."
+     },
+     {
+      "name": "requests",
+      "json": "requests",
+      "type": "ScheduleRequest[]",
+      "description": "The requests of the student, the newest first, at most 20; empty for a caller who may not see them."
+     },
+     {
+      "name": "can_request",
+      "json": "canRequest",
+      "type": "bool",
+      "description": "True when the caller may ask for a change now: custody of the student and no open request of her own."
+     },
+     {
+      "name": "enrolled_through",
+      "json": "enrolledThrough",
+      "type": "LocalDate",
+      "description": "The last day of the student's enrollment."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f"
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.schedules.v1.ScheduleService/GetSchedule"
+  },
+  {
+   "service": "ScheduleService",
+   "package": "schulkern.schedules.v1",
+   "name": "GetScheduleSettings",
+   "path": "/api/v1/schulkern.schedules.v1.ScheduleService/GetScheduleSettings",
+   "feature": "schedules",
+   "summary": "Reads the rules of the school for half-days with its levels.",
+   "description": "Reads the rules of the school for half-days with its levels. The school admin alone; PERMISSION_DENIED for everyone else.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "GetScheduleSettingsRequest",
+    "fullName": "schulkern.schedules.v1.GetScheduleSettingsRequest",
+    "description": "Asks for the rules; carries no fields.",
+    "fields": []
+   },
+   "response": {
+    "name": "GetScheduleSettingsResponse",
+    "fullName": "schulkern.schedules.v1.GetScheduleSettingsResponse",
+    "description": "The rules of the school.",
+    "fields": [
+     {
+      "name": "settings",
+      "json": "settings",
+      "type": "ScheduleSettings",
+      "description": "The rules."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.schedules.v1.ScheduleService/GetScheduleSettings"
+  },
+  {
+   "service": "ScheduleService",
+   "package": "schulkern.schedules.v1",
+   "name": "ListScheduleRequests",
+   "path": "/api/v1/schulkern.schedules.v1.ScheduleService/ListScheduleRequests",
+   "feature": "schedules",
+   "summary": "Lists the open requests of the school, each with its preview on the timetable of now, and the ones decided last.",
+   "description": "Lists the open requests of the school, each with its preview on the timetable of now, and the ones decided last. The school admin alone; PERMISSION_DENIED for everyone else.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "schedules.decide",
+    "row": "Request a schedule change",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [],
+   "warningCodes": [],
+   "request": {
+    "name": "ListScheduleRequestsRequest",
+    "fullName": "schulkern.schedules.v1.ListScheduleRequestsRequest",
+    "description": "Asks for the requests of the school; carries no fields.",
+    "fields": []
+   },
+   "response": {
+    "name": "ListScheduleRequestsResponse",
+    "fullName": "schulkern.schedules.v1.ListScheduleRequestsResponse",
+    "description": "The requests of the school.",
+    "fields": [
+     {
+      "name": "open",
+      "json": "open",
+      "type": "ScheduleRequest[]",
+      "description": "The open requests, the oldest first."
+     },
+     {
+      "name": "decided",
+      "json": "decided",
+      "type": "ScheduleRequest[]",
+      "description": "The requests decided or withdrawn last, the newest first, at most 50."
+     }
+    ]
+   },
+   "example": {},
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}' \\\n  $SCHULKERN_URL/api/v1/schulkern.schedules.v1.ScheduleService/ListScheduleRequests"
+  },
+  {
+   "service": "ScheduleService",
+   "package": "schulkern.schedules.v1",
+   "name": "PreviewScheduleChange",
+   "path": "/api/v1/schulkern.schedules.v1.ScheduleService/PreviewScheduleChange",
+   "feature": "schedules",
+   "summary": "Says what a wished week would change, before it is requested: the week before and after, the rules of the school it breaks (they warn, the request can be sent all the same) and what the other features have to say.",
+   "description": "Says what a wished week would change, before it is requested: the week before and after, the rules of the school it breaks (they warn, the request can be sent all the same) and what the other features have to say. Nothing is stored. INVALID_ARGUMENT \"student_id\", \"half_days\" (no week or no half-day at all) or \"effective_from\" (no date); NOT_FOUND \"student\"; PERMISSION_DENIED \"custody\" for anyone but a guardian with custody. A day outside the enrollment or before today is no error here but `problem`.",
+   "command": false,
+   "template": false,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "schedules.request",
+    "row": "Request a schedule change",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": true,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED"
+   ],
+   "reasons": [
+    "student_id",
+    "half_days",
+    "effective_from",
+    "student",
+    "custody"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "PreviewScheduleChangeRequest",
+    "fullName": "schulkern.schedules.v1.PreviewScheduleChangeRequest",
+    "description": "Asks what a wished week would change.",
+    "fields": [
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "UUID of the student."
+     },
+     {
+      "name": "half_days",
+      "json": "halfDays",
+      "type": "string",
+      "description": "The wished week."
+     },
+     {
+      "name": "effective_from",
+      "json": "effectiveFrom",
+      "type": "LocalDate",
+      "description": "The first day of the change."
+     }
+    ]
+   },
+   "response": {
+    "name": "PreviewScheduleChangeResponse",
+    "fullName": "schulkern.schedules.v1.PreviewScheduleChangeResponse",
+    "description": "What the wished week would change.",
+    "fields": [
+     {
+      "name": "preview",
+      "json": "preview",
+      "type": "SchedulePreview",
+      "description": "The preview."
+     }
+    ]
+   },
+   "example": {
+    "studentId": "0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f",
+    "halfDays": "Beispiel",
+    "effectiveFrom": {
+     "year": 2027,
+     "month": 1,
+     "day": 11
+    }
+   },
+   "curl": "curl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"studentId\":\"0f8fad5b-d9cb-469f-a165-1a2b3c4d5e6f\",\"halfDays\":\"Beispiel\",\"effectiveFrom\":{\"year\":2027,\"month\":1,\"day\":11}}' \\\n  $SCHULKERN_URL/api/v1/schulkern.schedules.v1.ScheduleService/PreviewScheduleChange"
+  },
+  {
+   "service": "ScheduleService",
+   "package": "schulkern.schedules.v1",
+   "name": "RequestScheduleChange",
+   "path": "/api/v1/schulkern.schedules.v1.ScheduleService/RequestScheduleChange",
+   "feature": "schedules",
+   "summary": "A guardian with custody asks for another week from a day on; the school admins are told.",
+   "description": "A guardian with custody asks for another week from a day on; the school admins are told. INVALID_ARGUMENT \"student_id\", \"half_days\" (no week, no half-day at all or nothing changed), \"effective_from\" (no date, before today or outside the enrollment), \"reason\" (empty or more than 500 characters) or \"idempotency_key\"; NOT_FOUND \"student\"; PERMISSION_DENIED \"custody\" for anyone else; FAILED_PRECONDITION \"open_request\" while an own request for the child is open.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "schedules.request",
+    "row": "Request a schedule change",
+    "roles": [
+     "GUARDIAN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "FAILED_PRECONDITION"
+   ],
+   "reasons": [
+    "student_id",
+    "half_days",
+    "effective_from",
+    "reason",
+    "idempotency_key",
+    "student",
+    "custody",
+    "open_request"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "RequestScheduleChangeRequest",
+    "fullName": "schulkern.schedules.v1.RequestScheduleChangeRequest",
+    "description": "Asks for another week.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated request gets the first answer."
+     },
+     {
+      "name": "student_id",
+      "json": "studentId",
+      "type": "string",
+      "description": "UUID of the student."
+     },
+     {
+      "name": "half_days",
+      "json": "halfDays",
+      "type": "string",
+      "description": "The wished week."
+     },
+     {
+      "name": "effective_from",
+      "json": "effectiveFrom",
+      "type": "LocalDate",
+      "description": "The first day of the change."
+     },
+     {
+      "name": "reason",
+      "json": "reason",
+      "type": "string",
+      "description": "Why, at most 500 characters. The form asks for no health details."
+     }
+    ]
+   },
+   "response": {
+    "name": "RequestScheduleChangeResponse",
+    "fullName": "schulkern.schedules.v1.RequestScheduleChangeResponse",
+    "description": "The stored request.",
+    "fields": [
+     {
+      "name": "request",
+      "json": "request",
+      "type": "ScheduleRequest",
+      "description": "The request."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "studentId": "\u003cid from a List... answer\u003e",
+    "halfDays": "\u003chalf days\u003e",
+    "effectiveFrom": {
+     "year": "\u003cnumber\u003e",
+     "month": "\u003cnumber\u003e",
+     "day": "\u003cnumber\u003e"
+    },
+    "reason": "\u003cfree text from the person\u003e"
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"studentId\":\"\u003cid from a List... answer\u003e\",\"halfDays\":\"\u003chalf days\u003e\",\"effectiveFrom\":{\"year\":\"\u003cnumber\u003e\",\"month\":\"\u003cnumber\u003e\",\"day\":\"\u003cnumber\u003e\"},\"reason\":\"\u003cfree text from the person\u003e\"}' \\\n  $SCHULKERN_URL/api/v1/schulkern.schedules.v1.ScheduleService/RequestScheduleChange"
+  },
+  {
+   "service": "ScheduleService",
+   "package": "schulkern.schedules.v1",
+   "name": "SaveScheduleSettings",
+   "path": "/api/v1/schulkern.schedules.v1.ScheduleService/SaveScheduleSettings",
+   "feature": "schedules",
+   "summary": "Saves the rules (one audit row; nobody is told).",
+   "description": "Saves the rules (one audit row; nobody is told). They hold for new requests and decisions; approved timetables stay. INVALID_ARGUMENT \"min_half_days\" (1 to 10), \"notice_days\" (0 to 365), \"levels\" (an unknown level, or one twice), \"mandatory\" (no week) or \"idempotency_key\"; ABORTED \"version\" when someone else saved meanwhile.",
+   "command": true,
+   "template": true,
+   "notes": [],
+   "overridable": false,
+   "warnings": false,
+   "rights": {
+    "action": "settings.write",
+    "row": "School settings, rooms, subjects",
+    "roles": [
+     "SCHOOL_ADMIN"
+    ],
+    "readOnly": false,
+    "browserOnly": false,
+    "stepUp": false
+   },
+   "codes": [
+    "INVALID_ARGUMENT",
+    "ABORTED"
+   ],
+   "reasons": [
+    "min_half_days",
+    "notice_days",
+    "levels",
+    "mandatory",
+    "idempotency_key",
+    "version"
+   ],
+   "warningCodes": [],
+   "request": {
+    "name": "SaveScheduleSettingsRequest",
+    "fullName": "schulkern.schedules.v1.SaveScheduleSettingsRequest",
+    "description": "Saves the rules of the school.",
+    "fields": [
+     {
+      "name": "idempotency_key",
+      "json": "idempotencyKey",
+      "type": "string",
+      "description": "UUID chosen by the client; a repeated request gets the first answer."
+     },
+     {
+      "name": "expected_version",
+      "json": "expectedVersion",
+      "type": "int64 (as a string)",
+      "description": "The version the caller read."
+     },
+     {
+      "name": "min_half_days",
+      "json": "minHalfDays",
+      "type": "int32",
+      "description": "The least number of half-days a week, 1 to 10."
+     },
+     {
+      "name": "notice_days",
+      "json": "noticeDays",
+      "type": "int32",
+      "description": "The notice period in days, 0 to 365."
+     },
+     {
+      "name": "epoch_start_only",
+      "json": "epochStartOnly",
+      "type": "bool",
+      "description": "A change should start with an epoch."
+     },
+     {
+      "name": "levels",
+      "json": "levels",
+      "type": "LevelHalfDays[]",
+      "description": "The mandatory half-days per level (`name` is ignored); a level that is not named has none."
+     }
+    ]
+   },
+   "response": {
+    "name": "SaveScheduleSettingsResponse",
+    "fullName": "schulkern.schedules.v1.SaveScheduleSettingsResponse",
+    "description": "The saved rules.",
+    "fields": [
+     {
+      "name": "settings",
+      "json": "settings",
+      "type": "ScheduleSettings",
+      "description": "The rules."
+     },
+     {
+      "name": "saved_at",
+      "json": "savedAt",
+      "type": "timestamp",
+      "description": "When they were saved."
+     }
+    ]
+   },
+   "example": {
+    "idempotencyKey": "\u003cnew UUID per change\u003e",
+    "expectedVersion": "\u003cnumber\u003e",
+    "minHalfDays": "\u003cnumber\u003e",
+    "noticeDays": "\u003cnumber\u003e",
+    "epochStartOnly": "\u003ctrue or false: ask the person\u003e",
+    "levels": [
+     {
+      "levelId": "\u003cid from a List... answer\u003e",
+      "name": "\u003cname\u003e",
+      "mandatory": "\u003cmandatory\u003e"
+     }
+    ]
+   },
+   "curl": "KEY=$(uuidgen); echo \"Idempotency-Key: $KEY\"   # once per intended change; on a retry set KEY to the printed value, never uuidgen again\ncurl -X POST \\\n  -H \"Authorization: Bearer $SCHULKERN_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Idempotency-Key: $KEY\" \\\n  -d '{\"expectedVersion\":\"\u003cnumber\u003e\",\"minHalfDays\":\"\u003cnumber\u003e\",\"noticeDays\":\"\u003cnumber\u003e\",\"epochStartOnly\":\"\u003ctrue or false: ask the person\u003e\",\"levels\":[{\"levelId\":\"\u003cid from a List... answer\u003e\",\"name\":\"\u003cname\u003e\",\"mandatory\":\"\u003cmandatory\u003e\"}]}' \\\n  $SCHULKERN_URL/api/v1/schulkern.schedules.v1.ScheduleService/SaveScheduleSettings"
   }
  ],
  "version": 1

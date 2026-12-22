@@ -178,6 +178,13 @@ func Reset(ctx context.Context, conn *pgx.Conn, blobs *blob.Store, now time.Time
 				return err
 			}
 		}
+		// The rules for half-days a visitor changed (feature schedules); the timetables and requests went with the students.
+		if _, err := tx.Exec(ctx, `UPDATE schedule_settings SET min_halfdays = DEFAULT, notice_days = DEFAULT, epoch_start_only = DEFAULT, row_version = row_version + 1`); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM schedule_level_halfdays`); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `DELETE FROM self_modules`); err != nil {
 			return err
 		}

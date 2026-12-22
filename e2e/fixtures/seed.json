@@ -2595,5 +2595,19 @@
         "note": ""
       }
     ]
-  }
+  },
+  "halfDays": [
+    {
+      "name": "Leo Keller",
+      "week": "1111001010"
+    },
+    {
+      "name": "Mael Wyss",
+      "week": "1111101010"
+    },
+    {
+      "name": "Norah Keller",
+      "week": "1111111010"
+    }
+  ]
 }

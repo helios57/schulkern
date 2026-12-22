@@ -18,6 +18,7 @@ import (
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/core/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/epochs/v1"
 	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/events/v1"
+	_ "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1"
 )
 
 // The generated files (slice 1D.21; REQ-TECH-RPC-015): the OpenAPI document is valid OpenAPI 3.1 in structure and names

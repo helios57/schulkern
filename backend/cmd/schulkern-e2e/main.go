@@ -63,6 +63,7 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"slices"
 	"sync"
 	"syscall"
 	"time"
@@ -75,6 +76,7 @@ import (
 	"github.com/helios57/schulkern/backend/internal/core/blob"
 	"github.com/helios57/schulkern/backend/internal/core/notify"
 	"github.com/helios57/schulkern/backend/internal/crypto"
+	"github.com/helios57/schulkern/backend/internal/domain/schedules"
 	"github.com/helios57/schulkern/backend/internal/seed"
 	"github.com/helios57/schulkern/backend/internal/testfx"
 	"github.com/helios57/schulkern/backend/internal/testfx/oidctest"
@@ -359,6 +361,13 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	// A school before its first roster sync (UJ-13.S1): the clone keeps its school, year and staff.
 	if getenv("SCHULKERN_E2E_FRESH") == "1" {
 		if err := freshRoster(ctx, db); err != nil {
+			listener.Close()
+			return err
+		}
+	}
+	// The half-day timetables of UJ-02 exist where their feature is on (seed.WriteHalfDays); a demo and a fresh school have none.
+	if slices.Contains(cfg.Features, schedules.Name) && !cfg.Demo && getenv("SCHULKERN_E2E_FRESH") != "1" {
+		if err := halfDays(ctx, db, fake.Now()); err != nil {
 			listener.Close()
 			return err
 		}

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { NG_GO_RPC_CLIENT } from 'nggorpc';
 import { firstValueFrom } from 'rxjs';
 import { FamilyServiceDefinition, MyChild } from '../../../gen/schulkern/core/v1/family';
@@ -6,6 +7,7 @@ import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
 import { I18n } from '../i18n/i18n';
 import { EventStream } from '../rpc/events';
+import { SessionStore } from '../rpc/session.store';
 
 /** The type of the live event of a change to a guardian's children (scope of the guardian's own account). */
 export const CHILDREN_EVENT = 'schulkern.core.v1.ChildrenChanged';
@@ -17,13 +19,16 @@ export const CHILDREN_EVENT = 'schulkern.core.v1.ChildrenChanged';
  */
 @Component({
   selector: 'sk-my-children',
-  imports: [Chip, Icon],
+  imports: [Chip, Icon, RouterLink],
   templateUrl: './my-children.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MyChildren {
   protected readonly i18n = inject(I18n);
   private readonly transport = inject(NG_GO_RPC_CLIENT).createTransport();
+  private readonly session = inject(SessionStore, { optional: true });
+  /** A child's half-days have their own page while the feature schedules is on (milestone 5B; UJ-02.S1). */
+  protected readonly halfDays = computed(() => this.session?.features().includes('schedules') ?? false);
   protected readonly children = signal<readonly MyChild[] | null>(null);
   private latest = 0;
 

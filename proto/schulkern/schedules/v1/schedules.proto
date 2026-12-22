@@ -1,0 +1,355 @@
+// ScheduleService: the half-day timetables of the students and the requests to change them (feature schedules, milestone 5B;
+// REQ-CUST-ACAD-002, -003, -004, -005, -013, REQ-CUST-GOV-040; UJ-02.S1, S4, S13, S14, S30, S36, S37, S38). A week has ten half-days.
+// In every message a week is a text of ten characters 0 or 1: Monday to Friday morning, then Monday to Friday afternoon
+// ("1111001010": Monday to Thursday morning, Tuesday and Thursday afternoon). A student without a timetable attends all ten.
+syntax = "proto3";
+
+package schulkern.schedules.v1;
+
+import "google/protobuf/timestamp.proto";
+import "schulkern/common/v1/types.proto";
+
+option go_package = "github.com/helios57/schulkern/backend/internal/gen/schulkern/schedules/v1;schedulesv1";
+
+// Authorization (PROFILES §3): "View child schedule & calendar" (◐ own children for a guardian with custody, academic view or an
+// information-only link, ◐ own for a student, R every student for a teacher, ✓ the office) and "Request a schedule change" (◐ custody;
+// the school admin decides). The rules of the school belong to "School settings", the school admin alone.
+service ScheduleService {
+  // Reads the timetable of a student today with the approved ones ahead and, for a guardian with custody and the school admin,
+  // the requests. INVALID_ARGUMENT "student_id" for an ID that is no UUID; NOT_FOUND "student" for a student that is unknown or not
+  // the caller's to see.
+  rpc GetSchedule(GetScheduleRequest) returns (GetScheduleResponse);
+  // Says what a wished week would change, before it is requested: the week before and after, the rules of the school it
+  // breaks (they warn, the request can be sent all the same) and what the other features have to say. Nothing is stored.
+  // INVALID_ARGUMENT "student_id", "half_days" (no week or no half-day at all) or "effective_from" (no date); NOT_FOUND "student";
+  // PERMISSION_DENIED "custody" for anyone but a guardian with custody. A day outside the enrollment or before today is no error here
+  // but `problem`.
+  rpc PreviewScheduleChange(PreviewScheduleChangeRequest) returns (PreviewScheduleChangeResponse);
+  // A guardian with custody asks for another week from a day on; the school admins are told. INVALID_ARGUMENT "student_id",
+  // "half_days" (no week, no half-day at all or nothing changed), "effective_from" (no date, before today or outside the
+  // enrollment), "reason" (empty or more than 500 characters) or "idempotency_key"; NOT_FOUND "student"; PERMISSION_DENIED
+  // "custody" for anyone else; FAILED_PRECONDITION "open_request" while an own request for the child is open.
+  rpc RequestScheduleChange(RequestScheduleChangeRequest) returns (RequestScheduleChangeResponse);
+  // Lists the open requests of the school, each with its preview on the timetable of now, and the ones decided last.
+  // The school admin alone; PERMISSION_DENIED for everyone else.
+  rpc ListScheduleRequests(ListScheduleRequestsRequest) returns (ListScheduleRequestsResponse);
+  // Approves a request: the timetable is split at the first day of the change, without a gap or an overlap, and the change
+  // holds to the end of the enrollment. The guardians with custody, the class teacher and the coach are told. INVALID_ARGUMENT
+  // "request_id" or "idempotency_key"; NOT_FOUND "request"; FAILED_PRECONDITION "decided" (someone decided or withdrew it),
+  // "not_enrolled" (the day lies outside the enrollment now) or "reason_required" (a rule warns and there is no
+  // override_reason); ABORTED "schedule_changed" when the student's timetable is no longer the one of the preview.
+  rpc ApproveScheduleChange(ApproveScheduleChangeRequest) returns (ApproveScheduleChangeResponse);
+  // Reads the rules of the school for half-days with its levels. The school admin alone; PERMISSION_DENIED for everyone else.
+  rpc GetScheduleSettings(GetScheduleSettingsRequest) returns (GetScheduleSettingsResponse);
+  // Saves the rules (one audit row; nobody is told). They hold for new requests and decisions; approved timetables stay.
+  // INVALID_ARGUMENT "min_half_days" (1 to 10), "notice_days" (0 to 365), "levels" (an unknown level, or one twice),
+  // "mandatory" (no week) or "idempotency_key"; ABORTED "version" when someone else saved meanwhile.
+  rpc SaveScheduleSettings(SaveScheduleSettingsRequest) returns (SaveScheduleSettingsResponse);
+}
+
+// The state of a request.
+enum ScheduleRequestState {
+  // Never sent.
+  SCHEDULE_REQUEST_STATE_UNSPECIFIED = 0;
+  // Waits for the school admin.
+  SCHEDULE_REQUEST_STATE_SUBMITTED = 1;
+  // Approved: the change is part of the timetable.
+  SCHEDULE_REQUEST_STATE_APPROVED = 2;
+  // Rejected with a reason; the timetable is unchanged.
+  SCHEDULE_REQUEST_STATE_REJECTED = 3;
+  // Withdrawn by the guardian who sent it; the timetable is unchanged.
+  SCHEDULE_REQUEST_STATE_WITHDRAWN = 4;
+}
+
+// A rule of the school that a change does not follow. It warns; the school admin approves with a reason.
+enum ScheduleRule {
+  // Never sent.
+  SCHEDULE_RULE_UNSPECIFIED = 0;
+  // Fewer half-days than the school's minimum.
+  SCHEDULE_RULE_BELOW_MINIMUM = 1;
+  // A half-day that is mandatory for the student's level is missing.
+  SCHEDULE_RULE_MANDATORY_MISSING = 2;
+  // Asked for later than the notice period of the school allows.
+  SCHEDULE_RULE_NOTICE = 3;
+  // The first day is not the start of an epoch.
+  SCHEDULE_RULE_NOT_EPOCH_START = 4;
+}
+
+// Why a change cannot hold at all.
+enum ScheduleProblem {
+  // None.
+  SCHEDULE_PROBLEM_UNSPECIFIED = 0;
+  // The first day lies outside the student's enrollment.
+  SCHEDULE_PROBLEM_NOT_ENROLLED = 1;
+  // The first day lies before today (only when a change is requested).
+  SCHEDULE_PROBLEM_PAST = 2;
+}
+
+// One broken rule with what its text needs.
+message ScheduleWarning {
+  // The rule.
+  ScheduleRule rule = 1;
+  // BELOW_MINIMUM: the number of half-days of the change.
+  int32 half_days = 2;
+  // BELOW_MINIMUM: the school's minimum.
+  int32 minimum = 3;
+  // MANDATORY_MISSING: the missing half-days as a week.
+  string missing = 4;
+  // MANDATORY_MISSING: the name of the student's level.
+  string level_name = 5;
+  // NOTICE: the notice period in days.
+  int32 notice_days = 6;
+  // NOTICE: the first day the notice period allows. NOT_EPOCH_START: the first day of the next epoch.
+  schulkern.common.v1.LocalDate earliest = 7;
+}
+
+// What a change touches in another feature that is on: one line in the caller's language.
+message ScheduleEffect {
+  // What it is about, for the icon: "modules", later "tuition", "bus", "meals".
+  string kind = 1;
+  // The short name of the line.
+  string title = 2;
+  // What changes.
+  string text = 3;
+}
+
+// What a change does, computed on the timetable of now.
+message SchedulePreview {
+  // The week on the first day of the change, without the change.
+  string before = 1;
+  // The week with the change.
+  string after = 2;
+  // The rules of the school the change does not follow.
+  repeated ScheduleWarning warnings = 3;
+  // What the features that are on have to say.
+  repeated ScheduleEffect effects = 4;
+  // The version of the student's timetable the preview was computed on; ApproveScheduleChange sends it back.
+  int64 schedule_version = 5;
+  // Set when the change cannot hold as it is.
+  ScheduleProblem problem = 6;
+  // The first and the last day of the student's enrollment that the change lies in, or of the latest one.
+  schulkern.common.v1.LocalDate enrolled_from = 7;
+  // The last day of that enrollment.
+  schulkern.common.v1.LocalDate enrolled_through = 8;
+}
+
+// A stretch of a student's timetable.
+message SchedulePeriod {
+  // The first day.
+  schulkern.common.v1.LocalDate from = 1;
+  // The last day.
+  schulkern.common.v1.LocalDate through = 2;
+  // The week.
+  string half_days = 3;
+  // True while the student has no timetable of her own in these days: she attends every half-day.
+  bool unset = 4;
+}
+
+// A request to change a student's half-days.
+message ScheduleRequest {
+  // UUID of the request.
+  string id = 1;
+  // UUID of the student.
+  string student_id = 2;
+  // The student's full name.
+  string student_name = 3;
+  // The student's first name.
+  string student_first_name = 4;
+  // The name of her class; empty while she has none.
+  string class_name = 5;
+  // The state.
+  ScheduleRequestState state = 6;
+  // The week the guardian started from; of an approved request the week before it.
+  string before = 7;
+  // The week she wants; of an approved request the week after it.
+  string after = 8;
+  // The first day of the change.
+  schulkern.common.v1.LocalDate effective_from = 9;
+  // The guardian's reason.
+  string reason = 10;
+  // The name of the guardian who sent it.
+  string requested_by_name = 11;
+  // True when the caller sent it: she alone may withdraw it.
+  bool own = 12;
+  // When it was sent.
+  google.protobuf.Timestamp requested_at = 13;
+  // Who decided or withdrew it; empty while it is open.
+  string decided_by_name = 14;
+  // When it was decided or withdrawn.
+  google.protobuf.Timestamp decided_at = 15;
+  // Why it was rejected.
+  string reject_reason = 16;
+  // Why it was approved over a warning (*Ausnahme*); only the school admin reads it.
+  string override_reason = 17;
+  // The preview on the timetable of now; only in the school admin's list of open requests.
+  SchedulePreview preview = 18;
+  // The guardians who are told of the decision, by name; only in the school admin's list of open requests.
+  repeated string family_names = 19;
+  // The class teacher and the coach who are told of the decision, by name; only in the school admin's list of open requests.
+  repeated string staff_names = 20;
+}
+
+// Asks for the timetable of a student.
+message GetScheduleRequest {
+  // UUID of the student; empty for the caller's own timetable (a student with a login).
+  string student_id = 1;
+}
+
+// The timetable of a student.
+message GetScheduleResponse {
+  // UUID of the student.
+  string student_id = 1;
+  // The student's first name.
+  string first_name = 2;
+  // The student's full name.
+  string name = 3;
+  // The name of her class; empty while she has none.
+  string class_name = 4;
+  // The name of the school year of today ("2026/27").
+  string year_name = 5;
+  // The timetable of today; unset while she is not enrolled.
+  SchedulePeriod current = 6;
+  // The approved timetables that start later, in order.
+  repeated SchedulePeriod upcoming = 7;
+  // The requests of the student, the newest first, at most 20; empty for a caller who may not see them.
+  repeated ScheduleRequest requests = 8;
+  // True when the caller may ask for a change now: custody of the student and no open request of her own.
+  bool can_request = 9;
+  // The last day of the student's enrollment.
+  schulkern.common.v1.LocalDate enrolled_through = 10;
+}
+
+// Asks what a wished week would change.
+message PreviewScheduleChangeRequest {
+  // UUID of the student.
+  string student_id = 1;
+  // The wished week.
+  string half_days = 2;
+  // The first day of the change.
+  schulkern.common.v1.LocalDate effective_from = 3;
+}
+
+// What the wished week would change.
+message PreviewScheduleChangeResponse {
+  // The preview.
+  SchedulePreview preview = 1;
+}
+
+// Asks for another week.
+message RequestScheduleChangeRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the student.
+  string student_id = 2;
+  // The wished week.
+  string half_days = 3;
+  // The first day of the change.
+  schulkern.common.v1.LocalDate effective_from = 4;
+  // Why, at most 500 characters. The form asks for no health details.
+  string reason = 5;
+}
+
+// The stored request.
+message RequestScheduleChangeResponse {
+  // The request.
+  ScheduleRequest request = 1;
+}
+
+// Asks for the requests of the school; carries no fields.
+message ListScheduleRequestsRequest {}
+
+// The requests of the school.
+message ListScheduleRequestsResponse {
+  // The open requests, the oldest first.
+  repeated ScheduleRequest open = 1;
+  // The requests decided or withdrawn last, the newest first, at most 50.
+  repeated ScheduleRequest decided = 2;
+}
+
+// Approves a request.
+message ApproveScheduleChangeRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // UUID of the request.
+  string request_id = 2;
+  // The version of the preview the decision is made on.
+  int64 schedule_version = 3;
+  // Why the change is approved although a rule warns, at most 500 characters. It goes to the audit trail: no health details.
+  string override_reason = 4;
+}
+
+// The approved request.
+message ApproveScheduleChangeResponse {
+  // The request.
+  ScheduleRequest request = 1;
+}
+
+// The mandatory half-days of a level.
+message LevelHalfDays {
+  // UUID of the level.
+  string level_id = 1;
+  // The name of the level.
+  string name = 2;
+  // The half-days every student of the level attends, as a week; only zeros for none.
+  string mandatory = 3;
+}
+
+// The rules of the school for half-days. Each warns and never blocks.
+message ScheduleSettings {
+  // The least number of half-days a week, 1 to 10.
+  int32 min_half_days = 1;
+  // The notice period in days, 0 to 365; 0 for none.
+  int32 notice_days = 2;
+  // A change should start with an epoch.
+  bool epoch_start_only = 3;
+  // The levels of the school with their mandatory half-days, in the order of their grades.
+  repeated LevelHalfDays levels = 4;
+  // Counts the changes: SaveScheduleSettings names the version it changes.
+  int64 version = 5;
+  // True while a feature keeps the epochs of the school year: without it `epoch_start_only` has no effect.
+  bool has_epochs = 6;
+}
+
+// Asks for the rules; carries no fields.
+message GetScheduleSettingsRequest {}
+
+// The rules of the school.
+message GetScheduleSettingsResponse {
+  // The rules.
+  ScheduleSettings settings = 1;
+}
+
+// Saves the rules of the school.
+message SaveScheduleSettingsRequest {
+  // UUID chosen by the client; a repeated request gets the first answer.
+  string idempotency_key = 1;
+  // The version the caller read.
+  int64 expected_version = 2;
+  // The least number of half-days a week, 1 to 10.
+  int32 min_half_days = 3;
+  // The notice period in days, 0 to 365.
+  int32 notice_days = 4;
+  // A change should start with an epoch.
+  bool epoch_start_only = 5;
+  // The mandatory half-days per level (`name` is ignored); a level that is not named has none.
+  repeated LevelHalfDays levels = 6;
+}
+
+// The saved rules.
+message SaveScheduleSettingsResponse {
+  // The rules.
+  ScheduleSettings settings = 1;
+  // When they were saved.
+  google.protobuf.Timestamp saved_at = 2;
+}
+
+// The live event of a request or a change of a timetable; IDs only, the pages load again.
+message ScheduleChanged {
+  // UUID of the student.
+  string student_id = 1;
+  // UUID of the request.
+  string request_id = 2;
+}
+
+// The live event of a change of the school's rules; carries no fields, the pages load again.
+message ScheduleSettingsChanged {}

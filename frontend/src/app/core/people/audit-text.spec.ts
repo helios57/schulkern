@@ -29,6 +29,30 @@ const entry = (extra: Partial<AuditEntry>): AuditEntry => ({
 describe('the texts of the audit trail', () => {
   const text = new AuditText(keys);
 
+  it('says how the half-days of a student and the rules for them changed (milestone 5B)', () => {
+    const half = entry({
+      action: 'SCHEDULE_CHANGED',
+      field: 'half_days',
+      before: '1111001010',
+      after: '1111000000 2026-10-19',
+    });
+    expect(text.change(half)).toBe('people.trail.change.schedule{"before":6,"after":4,"date":"19.10.2026"}');
+    const rules = entry({
+      action: 'SETTINGS_CHANGED',
+      field: 'half_days',
+      before: '{"minimum":5,"notice_days":0,"epoch_start":false,"levels":[]}',
+      after:
+        '{"minimum":4,"notice_days":28,"epoch_start":true,"levels":[{"name":"Primarschule","mandatory":"0000000010"}]}',
+    });
+    const shown = text.change(rules);
+    expect(shown).toContain('people.audit.halfDays.min{\\"n\\":5}');
+    expect(shown).toContain('people.audit.halfDays.min{\\"n\\":4}');
+    expect(shown).toContain('people.audit.halfDays.notice{\\"n\\":28}');
+    expect(shown).toContain('people.audit.halfDays.epoch');
+    expect(shown).toContain('\\"level\\":\\"Primarschule\\",\\"n\\":1');
+    expect(text.halfDayRules('not readable')).toBe('not readable');
+  });
+
   it('names the grades that also see a time grid (slice 2D.17)', () => {
     const change = entry({
       action: 'SETTINGS_CHANGED',

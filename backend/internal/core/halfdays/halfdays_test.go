@@ -1,0 +1,118 @@
+package halfdays_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/helios57/schulkern/backend/internal/core/halfdays"
+	"github.com/helios57/schulkern/backend/internal/i18n"
+)
+
+const leo = "1111001010" // Monday to Thursday morning, Tuesday and Thursday afternoon
+
+func TestMask(t *testing.T) {
+	m, err := halfdays.Parse(leo)
+	if err != nil || m.String() != leo || m.Len() != 6 || halfdays.All.Len() != halfdays.Count {
+		t.Fatalf("%s: %d half-days, %v", m, m.Len(), err)
+	}
+	var names string
+	for _, d := range m.Days() {
+		names += d.Name(i18n.DeCH) + ", "
+	}
+	if want := "Mo Vormittag, Di Vormittag, Di Nachmittag, Mi Vormittag, Do Vormittag, Do Nachmittag, "; names != want {
+		t.Errorf("the days: %s, want %s", names, want)
+	}
+	for _, bad := range []string{"", "111100101", "11110010101", "111100101x"} {
+		if _, err := halfdays.Parse(bad); !errors.Is(err, halfdays.ErrMask) {
+			t.Errorf("%q: %v", bad, err)
+		}
+	}
+	for _, d := range []halfdays.HalfDay{{Weekday: 0}, {Weekday: 6, Afternoon: true}} {
+		if d.Mask() != 0 || d.Name(i18n.En) != "" {
+			t.Errorf("%+v is no half-day: %s %q", d, d.Mask(), d.Name(i18n.En))
+		}
+	}
+}
+
+// The half-days of a block: before noon the morning, after one o'clock the afternoon, the lunch break neither.
+func TestTouched(t *testing.T) {
+	for _, c := range []struct {
+		day                int
+		from, to           string
+		morning, afternoon bool
+	}{
+		{1, "11:00", "12:00", true, false}, {1, "11:59", "12:30", true, false}, {1, "12:00", "13:00", false, false},
+		{1, "12:15", "13:01", false, true}, {5, "13:30", "15:45", false, true}, {3, "09:00", "15:00", true, true},
+		{0, "09:00", "15:00", false, false}, {2, "", "", false, false},
+	} {
+		want := halfdays.Mask(0)
+		if c.morning {
+			want |= halfdays.HalfDay{Weekday: c.day}.Mask()
+		}
+		if c.afternoon {
+			want |= halfdays.HalfDay{Weekday: c.day, Afternoon: true}.Mask()
+		}
+		if got := halfdays.Touched(c.day, c.from, c.to); got != want {
+			t.Errorf("%d %s–%s: %s, want %s", c.day, c.from, c.to, got, want)
+		}
+	}
+}
+
+type owner struct{ err error }
+
+var day = time.Date(2027, 2, 1, 0, 0, 0, 0, time.UTC)
+
+func (o owner) Attended(context.Context, halfdays.Querier, []string, time.Time, time.Time) (map[string][]halfdays.Period, error) {
+	return map[string][]halfdays.Period{"leo": {{From: day, To: day.AddDate(0, 1, 0), Attends: halfdays.All}}}, o.err
+}
+
+func (o owner) HalfDayEffects(_ context.Context, _ halfdays.Querier, _ time.Time, c halfdays.Change) ([]halfdays.Effect, error) {
+	return []halfdays.Effect{{Kind: halfdays.EffectModules, Title: "Module", Text: c.After.String()}}, o.err
+}
+
+func (o owner) NextEpochStart(context.Context, halfdays.Querier, time.Time) (time.Time, bool, error) {
+	return day, true, o.err
+}
+
+// Without a feature (nil or empty hooks) nothing is known: everyone attends every half-day, nothing is touched, no epoch.
+func TestHooks_defaults(t *testing.T) {
+	ctx := context.Background()
+	for name, h := range map[string]*halfdays.Hooks{"nil": nil, "empty": {}} {
+		if got, err := h.Attended(ctx, nil, []string{"leo"}, day, day); err != nil || got != nil {
+			t.Errorf("%s: presence %v, %v", name, got, err)
+		}
+		if got, err := h.HalfDayEffects(ctx, nil, day, halfdays.Change{}); err != nil || got != nil {
+			t.Errorf("%s: effects %v, %v", name, got, err)
+		}
+		if _, ok, err := h.NextEpochStart(ctx, nil, day); err != nil || ok || h.HasTerms() {
+			t.Errorf("%s: an epoch: %v, %v", name, ok, err)
+		}
+	}
+}
+
+func TestHooks_registered(t *testing.T) {
+	ctx := context.Background()
+	h := &halfdays.Hooks{}
+	h.SetPresence(owner{})
+	h.AddEffects(owner{})
+	h.AddEffects(owner{})
+	h.SetTerms(owner{})
+	if got, err := h.Attended(ctx, nil, []string{"leo"}, day, day); err != nil || len(got["leo"]) != 1 {
+		t.Errorf("presence: %v, %v", got, err)
+	}
+	if got, err := h.Attended(ctx, nil, nil, day, day); err != nil || got != nil {
+		t.Errorf("nobody asked for: %v, %v", got, err)
+	}
+	if got, err := h.HalfDayEffects(ctx, nil, day, halfdays.Change{After: halfdays.All}); err != nil || len(got) != 2 || got[1].Text != "1111111111" {
+		t.Errorf("effects: %v, %v", got, err)
+	}
+	if got, ok, err := h.NextEpochStart(ctx, nil, day); err != nil || !ok || !got.Equal(day) || !h.HasTerms() {
+		t.Errorf("the epoch: %v %v %v", got, ok, err)
+	}
+	h.AddEffects(owner{err: errors.New("broken")})
+	if _, err := h.HalfDayEffects(ctx, nil, day, halfdays.Change{}); err == nil {
+		t.Error("an effect's error is swallowed")
+	}
+}

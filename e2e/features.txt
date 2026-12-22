@@ -1,3 +1,4 @@
 # The features that have journey tests, one per line, named as in SCHULKERN_FEATURES (ci/suites.mjs): each gets the Playwright
 # projects alone-<feature> and phone-<feature>, and its journeys are the files *.<feature>.spec.ts.
 epochs
+schedules

@@ -1,0 +1,207 @@
+<header class="sk-pagehead">
+  <div>
+    <a skButton variant="ghost" class="sk-btn--flush sk-self-start" routerLink="/overview" data-e2e="decide.back"
+      ><sk-icon name="back" />{{ i18n.t('schedules.decide.back') }}</a
+    >
+    <h1 class="sk-h1" data-e2e="decide.title">{{ i18n.t('schedules.decide.title') }}</h1>
+    <p class="sk-sm sk-muted sk-m0">
+      {{ i18n.t('schedules.decide.lead') }}
+      <span class="sk-live-label"><span class="sk-live" aria-hidden="true"></span>{{ i18n.t('schedules.live') }}</span>
+    </p>
+  </div>
+  <nav class="sk-seg" [attr.aria-label]="i18n.t('schedules.decide.tabs')">
+    <a routerLink="/requests" data-e2e="decide.tab.requests">{{ i18n.t('schedules.decide.tab.requests') }}</a>
+    <a routerLink="/half-days/requests" aria-current="page" data-e2e="decide.tab.halfDays">{{
+      i18n.t('schedules.halfDays')
+    }}</a>
+  </nav>
+</header>
+
+@if (failed()) {
+  <p class="sk-error" role="alert" data-e2e="decide.failed"><sk-icon name="alert" />{{ i18n.t('schedules.failed') }}</p>
+}
+<div role="status">
+  @if (done(); as text) {
+    <div class="sk-row sk-row--info" data-e2e="decide.done">
+      <sk-icon name="check" /><span class="sk-grow">{{ text }}</span>
+    </div>
+  }
+</div>
+
+@if (loaded() && open().length === 0) {
+  <div class="sk-card sk-empty" data-e2e="decide.empty">{{ i18n.t('schedules.decide.empty') }}</div>
+}
+
+@if (current(); as r) {
+  <div class="sk-split sk-hd-split">
+    <ul class="sk-list" [attr.aria-label]="i18n.t('schedules.decide.open')">
+      @for (x of open(); track x.id) {
+        <li>
+          <button
+            type="button"
+            class="sk-hd-pickrow"
+            [attr.aria-current]="x.id === r.id"
+            (click)="pick(x)"
+            data-e2e="decide.row"
+          >
+            <span class="sk-list-main">
+              <span class="sk-list-title" data-e2e="decide.row.name">{{ x.studentName }}</span>
+              <span class="sk-list-meta sk-num">{{ meta(x) }}</span>
+            </span>
+            @if (x.preview?.warnings?.length) {
+              <span skChip tone="warn" data-e2e="decide.row.warning"
+                ><sk-icon name="alert" />{{ i18n.t('schedules.decide.flag') }}</span
+              >
+            }
+          </button>
+        </li>
+      }
+    </ul>
+    <section class="sk-sheet sk-vstack sk-min0" aria-labelledby="sx-t" data-e2e="decide.detail">
+      <div>
+        <div class="sk-over sk-num" data-e2e="decide.by">{{ over(r) }}</div>
+        <h2 class="sk-h2 sk-m0" id="sx-t" data-e2e="decide.name">{{ title(r) }}</h2>
+      </div>
+      <sk-half-week [before]="r.preview?.before || r.before" [after]="r.preview?.after || r.after" />
+      <dl class="sk-kv">
+        <dt>{{ i18n.t('schedules.change') }}</dt>
+        <dd class="sk-strong" data-e2e="decide.change">{{ change(r) }}</dd>
+        <dt>{{ i18n.t('schedules.from') }}</dt>
+        <dd class="sk-num" data-e2e="decide.from">{{ numericDate(r.effectiveFrom) }}</dd>
+        <dt>{{ i18n.t('schedules.reason') }}</dt>
+        <dd class="sk-wrap-anywhere" data-e2e="decide.reason">{{ quoted(r.reason) }}</dd>
+      </dl>
+      @if (r.preview?.effects?.length) {
+        <section class="sk-vstack sk-vstack--tight" aria-labelledby="sx-t-prev" data-e2e="decide.effects">
+          <h3 class="sk-h3 sk-m0" id="sx-t-prev">{{ i18n.t('schedules.decide.effects') }}</h3>
+          <dl class="sk-kv">
+            @for (e of r.preview!.effects; track e.kind) {
+              <dt>{{ e.title }}</dt>
+              <dd class="sk-num" [attr.data-kind]="e.kind" data-e2e="decide.effect">{{ e.text }}</dd>
+            }
+          </dl>
+        </section>
+      }
+      @if (gone()) {
+        <div class="sk-banner" role="status" data-e2e="decide.gone">
+          <sk-icon name="alert" />
+          <div class="sk-grow sk-min0">
+            {{
+              i18n.t('schedules.decide.gone', {
+                name: r.studentFirstName,
+                date: numericDate(r.preview?.enrolledThrough),
+              })
+            }}
+          </div>
+        </div>
+      } @else if (warnings().length > 0) {
+        <div class="sk-banner" data-e2e="decide.warning">
+          <sk-icon name="alert" />
+          <div class="sk-vstack sk-vstack--tight sk-grow sk-min0">
+            <div>
+              @for (w of warnings(); track w) {
+                <p class="sk-strong sk-m0" data-e2e="decide.warning.text">{{ w }}</p>
+              }
+              {{ i18n.t('schedules.warn.admin') }}
+            </div>
+            <div class="sk-field">
+              <label class="sk-label" for="sx-over">{{ i18n.t('schedules.decide.override') }}</label>
+              <input
+                class="sk-input"
+                id="sx-over"
+                type="text"
+                autocomplete="off"
+                maxlength="500"
+                aria-describedby="sx-over-h"
+                [attr.aria-invalid]="reasonMissing() ? 'true' : null"
+                [value]="reason()"
+                (input)="typed($event)"
+                data-e2e="decide.override"
+              />
+              <div id="sx-over-h">
+                @if (reasonMissing()) {
+                  <div class="sk-error" role="alert" data-e2e="decide.override.missing">
+                    <sk-icon name="alert" />{{ i18n.t('schedules.decide.override.missing') }}
+                  </div>
+                }
+                <div class="sk-help">{{ i18n.t('schedules.decide.override.help') }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+      @if (told(); as text) {
+        <div class="sk-notice-line" role="note" data-e2e="decide.told">
+          <sk-icon name="bell" /><span>{{ text }}</span>
+        </div>
+      }
+      @if (sendFailed()) {
+        <p class="sk-error sk-m0" role="alert" data-e2e="decide.sendFailed">
+          <sk-icon name="alert" />{{ i18n.t('schedules.decide.failed') }}
+        </p>
+      }
+      <div class="sk-actions sk-hd-actions">
+        @if (!gone()) {
+          <button skButton variant="primary" [disabled]="busy()" (click)="approve(r)" data-e2e="decide.approve">
+            {{ i18n.t(warnings().length > 0 ? 'schedules.decide.approveAnyway' : 'schedules.decide.approve') }}
+          </button>
+        }
+      </div>
+    </section>
+  </div>
+}
+
+<section class="sk-vstack sk-vstack--tight" aria-labelledby="sx-t-done" data-e2e="decide.decided">
+  <h2 class="sk-h3 sk-m0" id="sx-t-done">{{ i18n.t('schedules.decide.decided') }}</h2>
+  @if (decided().length === 0) {
+    <p class="sk-sm sk-muted sk-m0" data-e2e="decide.decided.none">{{ i18n.t('schedules.decide.noneDecided') }}</p>
+  } @else {
+    <table class="sk-table sk-table--cards">
+      <thead>
+        <tr>
+          <th scope="col">{{ i18n.t('schedules.decide.col.child') }}</th>
+          <th scope="col">{{ i18n.t('schedules.change') }}</th>
+          <th scope="col">{{ i18n.t('schedules.decide.col.result') }}</th>
+          <th scope="col">{{ i18n.t('schedules.decide.col.by') }}</th>
+          <th scope="col">{{ i18n.t('schedules.decide.override') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (x of decided(); track x.id) {
+          <tr data-e2e="decide.decided.row">
+            <td>
+              {{ x.studentName }}<br /><span class="sk-xs sk-muted">{{ x.requestedByName }}</span>
+            </td>
+            <td [attr.data-label]="i18n.t('schedules.change')">
+              <span data-e2e="decide.decided.change"
+                >{{ short(x) }}<br /><span class="sk-xs sk-muted sk-num">{{
+                  i18n.t('schedules.decide.day', { date: numericDate(x.effectiveFrom) })
+                }}</span></span
+              >
+            </td>
+            <td [attr.data-label]="i18n.t('schedules.decide.col.result')">
+              <span class="sk-stack">
+                <span skChip [tone]="chip(x).tone" data-e2e="decide.decided.state"
+                  ><sk-icon [name]="chip(x).icon" />{{ i18n.t(chip(x).key) }}</span
+                >
+                @if (x.overrideReason) {
+                  <span skChip tone="warn" data-e2e="decide.decided.exception"
+                    ><sk-icon name="alert" />{{ i18n.t('schedules.decide.exception') }}</span
+                  >
+                }
+              </span>
+            </td>
+            <td [attr.data-label]="i18n.t('schedules.decide.col.by')">
+              <span
+                >{{ x.decidedByName }}<br /><span class="sk-xs sk-muted sk-num">{{ when(x.decidedAt) }}</span></span
+              >
+            </td>
+            <td [attr.data-label]="i18n.t('schedules.decide.override')">
+              <span data-e2e="decide.decided.reason">{{ reasonOf(x) }}</span>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>

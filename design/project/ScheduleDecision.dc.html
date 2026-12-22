@@ -52,7 +52,7 @@ a{color:inherit}
           <sc-for list="{{open}}" as="x" hint-placeholder-count="2">
             <a href="#gesuch" aria-current="{{x.cur}}">
               <span class="sk-list-main"><span class="sk-list-title">{{x.name}}</span><span class="sk-list-meta sk-num">{{x.meta}}</span></span>
-              <sc-if value="{{x.low}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Unter dem Minimum</span></sc-if>
+              <sc-if value="{{x.low}}" hint-placeholder-val="{{ false }}"><span class="sk-chip sk-chip--warn"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>Weicht von den Regeln ab</span></sc-if>
             </a>
           </sc-for>
         </ul>
@@ -75,7 +75,7 @@ a{color:inherit}
 
           <sc-if value="{{low}}" hint-placeholder-val="{{ false }}">
             <div class="sk-banner"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-              <div><span class="sk-strong">4 Halbtage liegen unter dem Minimum von 5 Halbtagen.</span> Du kannst trotzdem bewilligen, mit einer Begründung.</div>
+              <div><span class="sk-strong">{{warnText}}</span> Du kannst trotzdem bewilligen, mit einer Begründung.</div>
               <div class="sk-field"><label class="sk-label" for="sx-over">Begründung</label><input class="sk-input" id="sx-over" type="text" autocomplete="off" value="{{overValue}}" aria-invalid="{{lowErr}}" aria-describedby="sx-over-h"><div id="sx-over-h"><sc-if value="{{lowErr}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Bitte eine Begründung angeben. Das Gesuch bleibt offen.</span></div></sc-if><div class="sk-help">Wird protokolliert, darum keine Gesundheitsangaben. Das Gesuch trägt danach das Zeichen «Ausnahme».</div></div></div>
             </div></div>
           </sc-if>
@@ -107,7 +107,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Offen","options":["Offen","Unter dem Minimum","Begründung fehlt","Ablehnen","Grund fehlt","Bewilligt","Abgelehnt","Vom Elternteil zurückgezogen","Inzwischen geändert","Keine Gesuche"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1380}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Offen","options":["Offen","Unter dem Minimum","Pflicht-Halbtag fehlt","Begründung fehlt","Ablehnen","Grund fehlt","Bewilligt","Abgelehnt","Vom Elternteil zurückgezogen","Inzwischen geändert","Keine Gesuche"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1380}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -140,11 +140,12 @@ class Component extends DCLogic {
     const names = (b, a, want) => D.flatMap((d, i) => HALF.map((h, j) => [d + ' ' + h, b[j * 5 + i], a[j * 5 + i]])).filter((x) => x[1] !== x[2] && x[2] === want).map((x) => x[0]).join(', ');
     const chf = (n) => 'CHF ' + String(n).replace(/\B(?=(\d{3})+$)/g, '’') + '.00';
 
-    const lowK = is('Unter dem Minimum', 'Begründung fehlt');
+    const must = is('Pflicht-Halbtag fehlt');
+    const lowK = is('Unter dem Minimum', 'Begründung fehlt') || must;
     const rej = is('Ablehnen', 'Grund fehlt');
     const stale = is('Inzwischen geändert');
     const b = stale ? '1111101110' : '1111001010';
-    const a = stale ? '1111101100' : (lowK ? '1111000000' : (rej ? '1111001000' : '1111101010'));
+    const a = stale ? '1111101100' : (must ? '1111101000' : lowK ? '1111000000' : (rej ? '1111001000' : '1111101010'));
     const row = (kid, from, what, day, res, by, at, why, exc) => ({ kid: kid, from: from, what: what, day: day, ok: res === 'ok', no: res === 'no', back: res === 'back', by: by, at: at, why: why || '–', exc: !!exc });
     const done = [row('Finn Gerber', 'Petra Gerber', '9 → 8: weg Mi Nachmittag', '31.08.2026', 'ok', 'Karin Tobler', '26.08.2026, 10:12', ''), row('Lia Bachmann', 'Sabine Bachmann', '6 → 4: weg Do Vormittag, Do Nachmittag', '14.09.2026', 'ok', 'Karin Tobler', '09.09.2026, 08:40', 'reduziertes Pensum bis Weihnachten', true), row('Elin Bucher', 'Stefan Bucher', '8 → 7: weg Fr Vormittag', '21.09.2026', 'no', 'Karin Tobler', '15.09.2026, 16:05', 'Pflicht-Halbtag der OS')];
     const me = PEOPLE['kt'];
@@ -154,8 +155,9 @@ class Component extends DCLogic {
       contrast: mode === 'high contrast' ? 'high' : 'normal',
       frame: phone ? 'width: 390px; height: 844px; overflow: hidden' : 'min-height: 1380px',
       who: me.who, ini: me.ini, roleName: me.roleName, menu: me.menu.map((x) => Object.assign({ cur: x.href === (me.menu[0].href) ? 'page' : 'false' }, x)),
-      detail: is('Offen', 'Unter dem Minimum', 'Begründung fehlt', 'Ablehnen', 'Grund fehlt', 'Inzwischen geändert'),
-      low: is('Unter dem Minimum', 'Begründung fehlt'),
+      warnText: must ? 'Ein Pflicht-Halbtag der Stufe Primarschule fehlt: Do Nachmittag.' : '4 Halbtage liegen unter dem Minimum von 5 Halbtagen.',
+      detail: is('Offen', 'Unter dem Minimum', 'Pflicht-Halbtag fehlt', 'Begründung fehlt', 'Ablehnen', 'Grund fehlt', 'Inzwischen geändert'),
+      low: lowK,
       lowErr: is('Begründung fehlt'),
       reject: is('Ablehnen', 'Grund fehlt'),
       rejectErr: is('Grund fehlt'),
@@ -169,10 +171,10 @@ class Component extends DCLogic {
       rowNo: is('Abgelehnt'),
       kid: stale ? 'Mael Wyss, 4. Klasse' : 'Leo Keller, 3. Klasse', by: stale ? 'Sandra Wyss' : 'Mirjam Keller', at: stale ? '05.10.2026, 20:30' : '05.10.2026, 19:40',
       wk: week(b, a), change: count(b) + ' → ' + count(a) + ' Halbtage · ' + (names(b, a, '1') ? 'dazu: ' + names(b, a, '1') : 'weg: ' + names(b, a, '0')),
-      why: stale ? '«Mael hat am Donnerstag Musikschule.»' : (lowK ? '«Leo kommt bis Ostern nur am Vormittag, wie besprochen.»' : (rej ? '«Leo hat am Donnerstag Fussballtraining.»' : '«Ich arbeite neu am Freitag.»')),
+      why: stale ? '«Mael hat am Donnerstag Musikschule.»' : (must ? '«Leo hat am Donnerstag Musikschule.»' : lowK ? '«Leo kommt bis Ostern nur am Vormittag, wie besprochen.»' : (rej ? '«Leo hat am Donnerstag Fussballtraining.»' : '«Ich arbeite neu am Freitag.»')),
       preview: [{ k: 'Schulgeld', v: chf(count(b) * 175) + ' → ' + chf(count(a) * 175) + ' pro Monat' }, { k: 'Bus', v: count(a) > count(b) ? 'Fahrt am Fr Vormittag fehlt, buchen die Eltern' : 'Fahrten an den wegfallenden Halbtagen enden' }, { k: 'Mittagstisch', v: count(a) > count(b) ? 'keine Änderung' : 'Essen an den wegfallenden Nachmittagen enden' }, { k: 'Module', v: rej || lowK ? 'Werken (Do 13:30) liegt danach ausserhalb der Halbtage' : 'kein Modul ausserhalb der Halbtage' }],
       tell: stale ? 'Sandra Wyss, Reto Wyss und Lukas Meier (Klassenlehrperson und Coach)' : 'Mirjam Keller und Lukas Meier (Klassenlehrperson und Coach)',
-      overValue: is('Unter dem Minimum') ? 'reduziertes Pensum bis Ostern' : '', noValue: is('Ablehnen') ? 'Pflicht-Halbtag für die 3. Klasse' : '',
+      overValue: must ? 'Musikschule, bis zum Sommer' : is('Unter dem Minimum') ? 'reduziertes Pensum bis Ostern' : '', noValue: is('Ablehnen') ? 'Pflicht-Halbtag für die 3. Klasse' : '',
       open: (stale ? [] : [{ name: 'Leo Keller', meta: 'ab 19.10.2026 · Mirjam Keller', low: lowK, cur: 'true' }]).concat([{ name: 'Mael Wyss', meta: 'ab 19.10.2026 · ' + (stale ? 'Sandra Wyss' : 'Reto Wyss'), low: false, cur: stale ? 'true' : 'false' }]),
       approve: go('Bewilligt'), approveLow: go('Bewilligt'), toReject: go('Ablehnen'), backToOpen: go('Offen'), doReject: go('Abgelehnt'),
       decided: (is('Bewilligt') ? [row('Leo Keller', 'Mirjam Keller', '6 → 7: dazu Fr Vormittag', '19.10.2026', 'ok', 'Karin Tobler', '06.10.2026, 14:05', '')] : is('Abgelehnt') ? [row('Leo Keller', 'Mirjam Keller', '6 → 5: weg Do Nachmittag', '19.10.2026', 'no', 'Karin Tobler', '06.10.2026, 09:20', 'Pflicht-Halbtag für die 3. Klasse')] : is('Vom Elternteil zurückgezogen') ? [row('Leo Keller', 'Mirjam Keller', '6 → 7: dazu Mi Nachmittag', '19.10.2026', 'back', 'Mirjam Keller', '06.10.2026, 08:10', '')] : stale ? [row('Mael Wyss', 'Reto Wyss', '7 → 8: dazu Mi Nachmittag', '19.10.2026', 'ok', 'Karin Tobler', '06.10.2026, 14:05', '')] : []).concat(done)

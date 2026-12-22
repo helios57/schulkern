@@ -1,0 +1,122 @@
+@if (ready()) {
+  <section class="sk-card sk-st-card" aria-labelledby="st-t-half" data-e2e="settings.halfDays">
+    <div class="sk-st-head">
+      <h2 class="sk-h3" id="st-t-half">
+        {{ i18n.t('schedules.halfDays') }} <span skChip>{{ i18n.t('schedules.settings.only') }}</span>
+      </h2>
+      @if (settings() && !editing()) {
+        <button
+          skButton
+          variant="ghost"
+          class="sk-st-edit"
+          [attr.aria-label]="i18n.t('schedules.settings.edit')"
+          (click)="open(settings()!)"
+          data-e2e="settings.halfDays.edit"
+        >
+          {{ i18n.t('settings.edit') }}
+        </button>
+      }
+    </div>
+    @if (failed()) {
+      <p class="sk-error sk-m0" role="alert" data-e2e="settings.halfDays.loadFailed">
+        {{ i18n.t('schedules.failed') }}
+      </p>
+    }
+    @if (editing()) {
+      <form class="sk-form" novalidate (submit)="$event.preventDefault(); save()" data-e2e="settings.halfDays.form">
+        <sk-field
+          [label]="i18n.t('schedules.settings.min')"
+          [help]="i18n.t('schedules.settings.min.help')"
+          [error]="minError()"
+        >
+          <input
+            skInput
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            class="sk-num sk-hd-number"
+            [value]="minimum()"
+            (input)="minimum.set(value($event))"
+            data-e2e="settings.halfDays.min"
+          />
+        </sk-field>
+        <sk-field
+          [label]="i18n.t('schedules.settings.notice')"
+          [help]="i18n.t('schedules.settings.notice.help')"
+          [error]="noticeError()"
+        >
+          <input
+            skInput
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            class="sk-num sk-hd-number"
+            [value]="notice()"
+            (input)="notice.set(value($event))"
+            data-e2e="settings.halfDays.notice"
+          />
+        </sk-field>
+        @if (settings()?.hasEpochs) {
+          <label class="sk-check">
+            <input
+              type="checkbox"
+              [checked]="epochStart()"
+              (change)="epochStart.set(checked($event))"
+              data-e2e="settings.halfDays.epoch"
+            /><span>{{ i18n.t('schedules.settings.epoch') }}</span>
+          </label>
+        }
+        <div class="sk-vstack">
+          <h3 class="sk-strong sk-m0">{{ i18n.t('schedules.settings.mandatory') }}</h3>
+          <p class="sk-help sk-m0">{{ i18n.t('schedules.settings.mandatory.help') }}</p>
+          @for (l of levels(); track l.levelId) {
+            <div class="sk-vstack sk-vstack--tight" data-e2e="settings.halfDays.level">
+              <div class="sk-sm sk-strong" [id]="`st-hd-${l.levelId}`">{{ l.name }}</div>
+              <sk-half-pick
+                [labelledBy]="`st-hd-${l.levelId}`"
+                [week]="l.mandatory"
+                (weekChange)="setLevel(l.levelId, $event)"
+              />
+            </div>
+          }
+        </div>
+        @if (error(); as e) {
+          <p class="sk-error sk-m0" role="alert" data-e2e="settings.halfDays.failed">
+            {{ i18n.t(e === 'stale' ? 'settings.error.stale' : 'settings.error.save') }}
+          </p>
+        }
+        <div class="sk-actions">
+          <button skButton (click)="editing.set(false)" data-e2e="settings.halfDays.cancel">
+            {{ i18n.t('settings.cancel') }}
+          </button>
+          <button skButton variant="primary" type="submit" [disabled]="saving()" data-e2e="settings.halfDays.save">
+            {{ i18n.t('settings.save') }}
+          </button>
+        </div>
+      </form>
+    } @else if (settings(); as s) {
+      <dl class="sk-kv">
+        <dt>{{ i18n.t('schedules.settings.min') }}</dt>
+        <dd class="sk-strong sk-num" data-e2e="settings.halfDays.min.value">{{ minText(s) }}</dd>
+        <dt>{{ i18n.t('schedules.settings.notice') }}</dt>
+        <dd class="sk-num" data-e2e="settings.halfDays.notice.value">{{ noticeText(s) }}</dd>
+        @if (s.hasEpochs) {
+          <dt>{{ i18n.t('schedules.settings.epoch.short') }}</dt>
+          <dd data-e2e="settings.halfDays.epoch.value">
+            {{ i18n.t(s.epochStartOnly ? 'schedules.settings.epoch.on' : 'schedules.settings.epoch.off') }}
+          </dd>
+        }
+        @for (l of s.levels; track l.levelId) {
+          <dt>{{ i18n.t('schedules.settings.mandatory.of', { level: l.name }) }}</dt>
+          <dd data-e2e="settings.halfDays.mandatory.value">{{ mandatoryText(l) }}</dd>
+        }
+      </dl>
+      <p class="sk-help sk-m0">{{ i18n.t('schedules.settings.help') }}</p>
+    }
+    <div class="sk-xs sk-muted" role="status" data-e2e="settings.halfDays.saved">
+      @if (savedAt(); as time) {
+        {{ i18n.t('settings.saved', { time }) }}
+      }
+    </div>
+  </section>
+}

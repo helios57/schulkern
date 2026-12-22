@@ -38,6 +38,8 @@ var visitorSettings = [][2]string{
 	{"coach_deputies", `INSERT INTO coach_deputies (coach_user_id, deputy_user_id, period, set_at) SELECT min(user_id::text)::uuid, max(user_id::text)::uuid, '[2026-10-01,2026-11-01)', now()
 		FROM demo_personas`},
 	{"catalog_scopes", `INSERT INTO catalog_scopes (user_id, updated_at) SELECT user_id, now() FROM demo_personas LIMIT 1`},
+	{"schedule_settings", `UPDATE schedule_settings SET min_halfdays = 3, notice_days = 28, epoch_start_only = true, row_version = row_version + 1`},
+	{"schedule_level_halfdays", `INSERT INTO schedule_level_halfdays (level_id, mandatory_mask) SELECT level_id, B'1000000000' FROM school_levels LIMIT 1`},
 }
 
 // keptSettings are what the reset leaves as it is, with the reason: what sets each one, and the count that is 1 while it is there.
@@ -112,5 +114,5 @@ func TestReset_everySettingOfAVisitorGoes(t *testing.T) {
 func content(t *testing.T, pool *pgxpool.Pool, table string) string {
 	t.Helper()
 	return scalar[string](t, pool, `SELECT coalesce(string_agg(x.r, E'\n' ORDER BY x.r), '') FROM (
-		SELECT regexp_replace((to_jsonb(t) - 'version' - 'theme_version' - 'api_access')::text, '"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]{22}"', '"ID"', 'g') AS r FROM `+pgx.Identifier{table}.Sanitize()+` t) x`)
+		SELECT regexp_replace((to_jsonb(t) - 'version' - 'row_version' - 'theme_version' - 'api_access')::text, '"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]{22}"', '"ID"', 'g') AS r FROM `+pgx.Identifier{table}.Sanitize()+` t) x`)
 }

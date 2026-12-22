@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { NgComponentOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, Type, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SyncRun } from '../../../gen/schulkern/core/v1/adapters';
 import { AuditEntry, EnrolmentStanding, GetDashboardResponse, PersonKind } from '../../../gen/schulkern/core/v1/people';
+import { Role } from '../../../gen/schulkern/core/v1/session';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Icon } from '../../ui/icon';
@@ -11,6 +13,7 @@ import { SessionStore } from '../rpc/session.store';
 import { AuditText, drawn } from './audit-text';
 import { dayTime, phases, range, running, share, unconfirmed } from './enrolment-card';
 import { Text, zurichDay } from './labels';
+import { OfficeTodos } from './office-todos';
 import { PeopleApi } from './people.api';
 import { ownerText } from '../requests/request';
 import { RosterApi, problemKey } from './roster.api';
@@ -24,7 +27,7 @@ import { RosterApi, problemKey } from './roster.api';
  */
 @Component({
   selector: 'sk-dashboard-page',
-  imports: [RouterLink, Button, Chip, Icon],
+  imports: [NgComponentOutlet, RouterLink, Button, Chip, Icon],
   templateUrl: './dashboard.page.html',
   host: { class: 'sk-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -125,10 +128,24 @@ export class DashboardPage {
     };
   });
 
+  /** The open work of the rows that the enabled features add. */
+  protected readonly todos = inject(OfficeTodos);
+  /** The open requests for other half-days (milestone 5B; UJ-02.S1), a row of the feature schedules: the school admin's only. */
+  protected readonly halfDaysRow = signal<Type<unknown> | null>(null);
+
   /** The undeliverable addresses (UJ-17.S16); 0 hides the row. */
   protected readonly undeliverable = computed(() => this.data()?.undeliverable ?? 0);
 
   constructor() {
+    effect(() => {
+      const mine = this.session.view() === Role.ROLE_SCHOOL_ADMIN && this.session.features().includes('schedules');
+      if (!mine) this.halfDaysRow.set(null);
+      else if (!untracked(this.halfDaysRow)) {
+        void import('../../features/schedules/open-requests.row').then((m) =>
+          this.halfDaysRow.set(m.OpenScheduleRequests),
+        );
+      }
+    });
     let latest = 0;
     effect(() => {
       this.api.changes();
@@ -243,6 +260,8 @@ export class DashboardPage {
         return this.i18n.t('people.trail.change.enrolmentRejected', { offering: entry.after });
       case 'OVERRIDE_DECLINED':
         return this.i18n.t('people.trail.change.overrideDeclined', { offering: entry.after });
+      case 'SCHEDULE_CHANGED':
+        return this.i18n.t('people.audit.schedule', { name, change: this.text.schedule(entry) });
       case 'COACHING_CHANGED':
         if (!entry.before) return this.i18n.t('people.trail.change.coachingNew', { after: entry.after });
         if (!entry.after) return this.i18n.t('people.trail.change.coachingRemoved', { before: entry.before });

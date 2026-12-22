@@ -887,6 +887,11 @@
       @if (remindersPanel(); as panel) {
         <ng-container [ngComponentOutlet]="panel" />
       }
+
+      <!-- Halbtage (milestone 5B): the card of the feature schedules, only while it is on -->
+      @if (halfDaysCard(); as card) {
+        <ng-container [ngComponentOutlet]="card" />
+      }
     </div>
   </div>
 }

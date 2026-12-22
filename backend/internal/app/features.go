@@ -3,11 +3,12 @@ package app
 import (
 	"github.com/helios57/schulkern/backend/internal/core/feature"
 	"github.com/helios57/schulkern/backend/internal/domain/epochs"
+	"github.com/helios57/schulkern/backend/internal/domain/schedules"
 )
 
 // Catalog lists the features this build knows (ADR-24), in the order they register. The
 // composition roots are the only places that import internal/domain/<feature> (ci/gates-inner.sh,
 // import-graph).
 func Catalog() []feature.Feature {
-	return []feature.Feature{epochs.Feature()}
+	return []feature.Feature{epochs.Feature(), schedules.Feature()}
 }

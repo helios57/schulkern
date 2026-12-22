@@ -273,6 +273,9 @@ export class SettingsPage {
   /** *Erinnerungen an offene Abschlüsse*, the same (slice 2F.10; UJ-17.S91). */
   protected readonly remindersPanel = signal<Type<unknown> | null>(null);
 
+  /** *Halbtage*, a part of the feature schedules: loaded only when it is on (milestone 5B; UJ-02.S30; ADR-24). */
+  protected readonly halfDaysCard = signal<Type<unknown> | null>(null);
+
   protected readonly calendarCheck = computed(() => checkCalendar(this.calendar()));
   protected readonly calendarErrors = computed<CalendarErrors>(() => this.calendarCheck().errors);
 
@@ -292,6 +295,11 @@ export class SettingsPage {
         void import('../../features/epochs/office/completion-reminders-panel').then((m) =>
           this.remindersPanel.set(m.CompletionRemindersPanel),
         );
+      }
+    });
+    effect(() => {
+      if (this.session.features().includes('schedules') && !untracked(this.halfDaysCard)) {
+        void import('../../features/schedules/half-days-card').then((m) => this.halfDaysCard.set(m.HalfDaysCard));
       }
     });
     // The next year is gone (or none was made): the card shows the current year again.

@@ -1,0 +1,114 @@
+/* The half-days (milestone 5B, feature schedules; boards Schedule, ScheduleDecision and the card of SettingsSchool): what the
+   boards express with inline styles. Semantic tokens only, no colour literals. Phone first. */
+
+.sk-hd-week,
+.sk-hd-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 420px;
+}
+
+.sk-hd-pick {
+  gap: 6px;
+  max-width: none;
+}
+
+.sk-hd-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-hd-cell {
+  align-items: center;
+  gap: 2px;
+  min-height: 52px;
+}
+
+.sk-hd-cell .sk-i {
+  width: 16px;
+  height: 16px;
+}
+
+.sk-hd-seg {
+  display: flex;
+}
+
+.sk-hd-seg > button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 2px;
+}
+
+.sk-hd-kids {
+  flex: 0 1 260px;
+}
+
+.sk-hd-col {
+  flex: 1 1 340px;
+  min-width: 0;
+}
+
+.sk-hd-form {
+  max-width: 720px;
+}
+
+.sk-hd-date {
+  max-width: 220px;
+}
+
+.sk-hd-number {
+  max-width: 140px;
+}
+
+.sk-hd-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-hd-lines > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.sk-hd-lines .sk-i {
+  color: var(--sk-muted);
+}
+
+.sk-hd-actions {
+  justify-content: flex-end;
+}
+
+.sk-hd-split {
+  row-gap: 16px;
+}
+
+.sk-hd-pickrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sk-hd-pickrow[aria-current='true'] {
+  background: var(--sk-primary-soft);
+}

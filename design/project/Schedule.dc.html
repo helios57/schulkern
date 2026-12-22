@@ -91,11 +91,11 @@ a{color:inherit}
           <div class="sk-cluster"><h2 class="sk-h3 sk-grow" id="sd-t-pick">Neue Halbtage für Leo</h2><span class="sk-chip sk-chip--primary sk-num" role="status">{{pickCount}}</span></div>
           <sc-for list="{{pick}}" as="r" hint-placeholder-count="2"><div class="sk-label" style="margin: 0" id="{{r.id}}">{{r.label}}</div>
           <div class="sk-seg" role="group" aria-labelledby="{{r.id}}" style="display: flex"><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="5"><button type="button" aria-pressed="{{c.on}}" onClick="{{c.toggle}}" style="flex: 1 1 0; padding: 4px 2px">{{c.d}}</button></sc-for></div></sc-for>
-          <sc-if value="{{low}}" hint-placeholder-val="{{ false }}"><div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><span class="sk-strong">{{pickNum}} Halbtage liegen unter dem Minimum von 5 Halbtagen.</span> Du kannst das Gesuch trotzdem einreichen. Die Schulleitung entscheidet mit einer Begründung.</div></div></sc-if>
+          <sc-if value="{{low}}" hint-placeholder-val="{{ false }}"><div class="sk-banner" role="status"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><div style="flex: 1; min-width: 0"><span class="sk-strong">{{warnText}}</span> Du kannst das Gesuch trotzdem einreichen. Die Schulleitung entscheidet mit einer Begründung.</div></div></sc-if>
         </section>
         <div class="sk-field"><label class="sk-label" for="sd-from">Gültig ab</label><input class="sk-input sk-num" id="sd-from" type="text" inputmode="numeric" autocomplete="off" value="{{from}}" aria-invalid="{{badDate}}" aria-describedby="sd-from-h" style="max-width: 220px">
-          <div id="sd-from-h"><sc-if value="{{badDate}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Leos Einschreibung endet am 30.07.2027. Danach ist kein Stundenplan möglich.</span></div>
-            <div class="sk-help">Für das nächste Schuljahr verlängert zuerst das Schulbüro die Einschreibung: <a href="mailto:buero@example.ch">buero@example.ch</a>. Danach kannst du das Gesuch stellen.</div></sc-if>
+          <div id="sd-from-h"><sc-if value="{{badDate}}" hint-placeholder-val="{{ false }}"><div class="sk-error"><svg class="sk-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg><span>Die Einschreibung von Leo endet am 30.07.2027. Danach ist kein Stundenplan möglich.</span></div>
+            <div class="sk-help">Für das nächste Schuljahr verlängert zuerst das Schulbüro die Einschreibung. Danach kannst du das Gesuch stellen.</div></sc-if>
             <sc-if value="{{okDate}}" hint-placeholder-val="{{ false }}"><div class="sk-help">Gilt bis zum Ende der Einschreibung am 30.07.2027.</div></sc-if></div></div>
         <div class="sk-field"><label class="sk-label" for="sd-why">Grund</label><textarea class="sk-input" id="sd-why" style="min-height: 64px" value="{{why}}"></textarea><div class="sk-help">Die Schulleitung liest ihn beim Entscheid. Bitte keine Gesundheitsangaben.</div></div>
 
@@ -113,7 +113,7 @@ a{color:inherit}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Aktueller Stundenplan","options":["Aktueller Stundenplan","Gesuch ausfüllen","Unter dem Minimum","Nach dem Ende der Einschreibung","Eingereicht","Bewilligt","Abgelehnt","Zurückgezogen","Zu spät zurückgezogen","Zweiter Haushalt"],"section":"Board state"},"umfang":{"editor":"enum","default":"Schulgeld, Bus, Mittagstisch, Module","options":["Schulgeld, Bus, Mittagstisch, Module","Nur Stundenplan"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1200}}'>
+<script type="text/x-dc" data-dc-script data-props='{"hue":{"editor":"range","default":220,"min":0,"max":360,"step":5,"unit":"°","section":"School theme"},"scheme":{"editor":"enum","default":"light","options":["light","dark","high contrast"],"section":"Personal appearance"},"stand":{"editor":"enum","default":"Aktueller Stundenplan","options":["Aktueller Stundenplan","Gesuch ausfüllen","Unter dem Minimum","Pflicht-Halbtag fehlt","Frist nicht eingehalten","Nicht am Beginn einer Epoche","Nach dem Ende der Einschreibung","Eingereicht","Bewilligt","Abgelehnt","Zurückgezogen","Zu spät zurückgezogen","Zweiter Haushalt"],"section":"Board state"},"umfang":{"editor":"enum","default":"Schulgeld, Bus, Mittagstisch, Module","options":["Schulgeld, Bus, Mittagstisch, Module","Nur Stundenplan"],"section":"Board state"},"frame":{"editor":null,"default":"desktop"},"$preview":{"width":1280,"height":1200}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -152,13 +152,14 @@ class Component extends DCLogic {
     const LEO = '1111001010'; // Mo Vormittag, Di ganzer Tag, Mi Vormittag, Do ganzer Tag
     const now = second ? '1111101010' : '1111001010';
     const wished = second ? '1111101110' : (drop ? '1111001000' : (is('Zurückgezogen') ? '1111001110' : '1111101010'));
-    const start = { 'Unter dem Minimum': '1111000000' }[st.stand] || '1111101010';
+    const start = { 'Unter dem Minimum': '1111000000', 'Pflicht-Halbtag fehlt': '1111101000' }[st.stand] || '1111101010';
     const mask = st.mask || start;
     const n = count(mask);
     const full = (this.props.umfang ?? 'Schulgeld, Bus, Mittagstisch, Module') !== 'Nur Stundenplan';
     const diff = [names(LEO, mask, '1') && 'dazu: ' + names(LEO, mask, '1'), names(LEO, mask, '0') && 'weg: ' + names(LEO, mask, '0')].filter(Boolean).join(' · ') || 'keine Änderung';
     const more = count(LEO) < n;
     const gonePm = names(LEO, mask, '0').indexOf('Nachmittag') >= 0;
+    const warnText = n < 5 ? n + ' Halbtage liegen unter dem Minimum von 5 Halbtagen.' : is('Pflicht-Halbtag fehlt') ? 'Ein Pflicht-Halbtag der Stufe Primarschule fehlt: Do Nachmittag.' : is('Frist nicht eingehalten') ? 'Eine Änderung braucht 28 Tage Vorlauf. Rechtzeitig ist sie ab 02.11.2026.' : is('Nicht am Beginn einer Epoche') ? 'Eine Änderung beginnt mit einer Epoche. Die nächste beginnt am 26.10.2026.' : '';
     const effective = is('Bewilligt', 'Zu spät zurückgezogen');
     const me = PEOPLE[st.stand === 'Zweiter Haushalt' ? 'sw' : 'mk'];
     return {
@@ -178,7 +179,7 @@ class Component extends DCLogic {
       badDate: is('Nach dem Ende der Einschreibung'),
       viewNow: is('Aktueller Stundenplan', 'Eingereicht', 'Bewilligt', 'Abgelehnt', 'Zurückgezogen', 'Zu spät zurückgezogen', 'Zweiter Haushalt'),
       canAsk: is('Aktueller Stundenplan', 'Bewilligt', 'Abgelehnt', 'Zurückgezogen', 'Zu spät zurückgezogen'),
-      form: is('Gesuch ausfüllen', 'Unter dem Minimum', 'Nach dem Ende der Einschreibung'),
+      form: is('Gesuch ausfüllen', 'Unter dem Minimum', 'Pflicht-Halbtag fehlt', 'Frist nicht eingehalten', 'Nicht am Beginn einer Epoche', 'Nach dem Ende der Einschreibung'),
       hasReq: is('Eingereicht', 'Bewilligt', 'Abgelehnt', 'Zurückgezogen', 'Zu spät zurückgezogen', 'Zweiter Haushalt'),
       two: !second, kid: second ? 'Mael Wyss, 4. Klasse' : 'Leo Keller, 3. Klasse', noReq: is('Aktueller Stundenplan'), okDate: !is('Nach dem Ende der Einschreibung'),
       nowWeek: week(now), nowCount: count(now) + ' Halbtage', nowSince: effective ? 'Gilt bis 18.10.2026, danach der bewilligte Stundenplan.' : 'Gilt seit 17.08.2026.',
@@ -188,7 +189,7 @@ class Component extends DCLogic {
       reqBy: second ? 'Reto Wyss · 05.10.2026, 19:12' : 'Mirjam Keller · 05.10.2026, 19:40',
       withdraw: go('Zurückgezogen'),
       pick: HALF.map((label, h) => ({ label: label, id: 'sd-h' + h, cells: D.map((d, i) => { const at = h * 5 + i; return { d: d, on: mask[at] === '1' ? 'true' : 'false', toggle: () => this.setState({ mask: mask.slice(0, at) + (mask[at] === '1' ? '0' : '1') + mask.slice(at + 1) }) }; }) })),
-      pickNum: n, pickCount: n + ' von 10 Halbtagen', low: n < 5,
+      pickNum: n, pickCount: n + ' von 10 Halbtagen', low: !!warnText, warnText: warnText,
       from: is('Nach dem Ende der Einschreibung') ? '16.08.2027' : '19.10.2026', why: n < 5 ? 'Leo kommt bis Ostern nur am Vormittag, wie besprochen.' : 'Ich arbeite neu am Freitag.',
       preview: [
         { icon: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', t: 'Halbtage ' + count(LEO) + ' → ' + n, v: diff }
@@ -198,7 +199,7 @@ class Component extends DCLogic {
         { icon: 'M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 9h3zM17 12v9', t: 'Mittagstisch', v: gonePm ? 'Leos Mittagessen am Dienstag und Donnerstag enden am 18.10.2026.' : 'Keine Änderung nötig.' },
         { icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', t: 'Module', v: gonePm ? 'Werken (Do 13:30) liegt danach ausserhalb von Leos Halbtagen.' : 'Kein Modul liegt ausserhalb der Halbtage.' }
       ] : []),
-      submitLabel: n < 5 ? 'Trotzdem einreichen' : 'Gesuch einreichen', submit: go('Eingereicht'), cancel: go('Aktueller Stundenplan')
+      submitLabel: warnText ? 'Trotzdem einreichen' : 'Gesuch einreichen', submit: go('Eingereicht'), cancel: go('Aktueller Stundenplan')
     };
   }
 }
