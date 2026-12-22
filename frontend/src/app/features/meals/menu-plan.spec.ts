@@ -1,6 +1,8 @@
 import { Allergen, MealMenu } from '../../../gen/schulkern/meals/v1/meals';
 import { MenuDish, MenuWeek } from '../../../gen/schulkern/meals/v1/menu';
-import { I18n } from '../../core/i18n/i18n';
+import { TestBed } from '@angular/core/testing';
+import { I18n, LOCALES } from '../../core/i18n/i18n';
+import { mealsDictionary } from './meals.i18n';
 import {
   ALLERGENS,
   allergenName,
@@ -23,7 +25,7 @@ const curry = MenuDish.fromPartial({ day: day(17), menu: MealMenu.MEAL_MENU_VEGE
 describe('the weekly menu', () => {
   it('tells a missing declaration apart from a dish without allergens', () => {
     expect(allergensText(i18n, curry)).toBe('menuplan.undeclared');
-    expect(allergensText(i18n, { declared: true, allergens: [] })).toBe('menuplan.contains{"names":"menuplan.none14"}');
+    expect(allergensText(i18n, { declared: true, allergens: [] })).toBe('menuplan.contains{"names":"menuplan.noneListed"}');
     const two = [Allergen.ALLERGEN_GROUP_5, Allergen.ALLERGEN_GROUP_9];
     expect(allergensText(i18n, { declared: true, allergens: two })).toBe(
       'menuplan.contains{"names":"allergen.5, allergen.9"}',
@@ -51,4 +53,15 @@ describe('the weekly menu', () => {
     expect([weekTitle(week.monday), weekTitle(undefined)]).toEqual(['16.11.–20.11.2026', '']);
     expect(dayTitle(i18n, day(17))).toBe('day.2, 17.11.2026');
   });
+});
+
+it('offers only groups with a name of their own, in every language', async () => {
+  const real = TestBed.inject(I18n);
+  for (const locale of LOCALES) {
+    await real.use(locale);
+    await real.register('meals', mealsDictionary);
+    const names = ALLERGENS.map((a) => allergenName(real, a));
+    expect(names.filter((name) => name.includes('meals.') || /^\d*$/.test(name))).toEqual([]);
+    expect(new Set(names).size).toBe(ALLERGENS.length);
+  }
 });

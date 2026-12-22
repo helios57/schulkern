@@ -32,13 +32,13 @@ export function allergenName(i18n: I18n, a: Allergen): string {
 }
 
 /**
- * What a dish declares: "Enthält: Erdnüsse, Sellerie", "Enthält: keine der 14 Gruppen", or *Allergene nicht angegeben*. A missing
+ * What a dish declares: "Enthält: Erdnüsse, Sellerie", "Enthält: keine der aufgeführten Gruppen", or *Allergene nicht angegeben*. A missing
  * declaration never reads like a dish without allergens.
  */
 export function allergensText(i18n: I18n, d: { declared: boolean; allergens: readonly Allergen[] }): string {
   if (!d.declared) return i18n.t('meals.menuplan.undeclared');
   const names = d.allergens.map((a) => allergenName(i18n, a)).join(', ');
-  return i18n.t('meals.menuplan.contains', { names: names || i18n.t('meals.menuplan.none14') });
+  return i18n.t('meals.menuplan.contains', { names: names || i18n.t('meals.menuplan.noneListed') });
 }
 
 /** "16.11.–20.11.2026": the Monday and the Friday of a week. */
@@ -80,7 +80,7 @@ export function withDish(dishes: readonly MenuDish[], changed: MenuDish): MenuDi
   return [...dishes.filter((d) => !same(d)), changed];
 }
 
-/** A dish after a group was ticked or unticked: without any group it is no longer declared, *Keine der 14 Gruppen* says so itself. */
+/** A dish after a group was ticked or unticked: without any group it is no longer declared, *Keine der aufgeführten Gruppen* says so itself. */
 export function toggleAllergen(d: MenuDish, a: Allergen): MenuDish {
   const allergens = d.allergens.includes(a)
     ? d.allergens.filter((x) => x !== a)
@@ -88,7 +88,7 @@ export function toggleAllergen(d: MenuDish, a: Allergen): MenuDish {
   return { ...d, allergens, declared: allergens.length > 0 };
 }
 
-/** *Keine der 14 Gruppen* ticked or unticked. */
+/** *Keine der aufgeführten Gruppen* ticked or unticked. */
 export function toggleNone(d: MenuDish): MenuDish {
   return { ...d, allergens: [], declared: !(d.declared && d.allergens.length === 0) };
 }

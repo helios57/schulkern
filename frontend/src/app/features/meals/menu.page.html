@@ -107,7 +107,7 @@
                   <span skChip>{{ group(a) }}</span>
                 }
                 @if (x.declared && x.allergens.length === 0) {
-                  <span skChip>{{ i18n.t('meals.menuplan.none14') }}</span>
+                  <span skChip>{{ i18n.t('meals.menuplan.noneListed') }}</span>
                 }
                 @if (x.dish && !x.declared) {
                   <span skChip tone="warn"><sk-icon name="alert" />{{ i18n.t('meals.menuplan.undeclared') }}</span>
@@ -152,7 +152,7 @@
                     (change)="flipNone(x)"
                     data-e2e="menu.none"
                   />
-                  {{ i18n.t('meals.menuplan.noneOf14') }}
+                  {{ i18n.t('meals.menuplan.chooseNone') }}
                 </label>
               </div>
               <div class="sk-actions">

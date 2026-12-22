@@ -46,7 +46,7 @@ The daily export makes tampering detectable twice: by the chain and by compariso
 | Variable | Required | Description |
 | :--- | :--- | :--- |
 | `SCHULKERN_ENV` | Yes | `production` (a school's installation) \| `test` (the test instance: feedback, the gallery, `demo-seed` and tester binding, §6; refused on a database that was initialised for production) \| `development` (a developer machine or a journey run: an `http://127.0.0.1` base URL is accepted, and mail to the reserved demo domains is delivered to the configured SMTP host, i.e. Mailpit). None of them bypasses auth; the settable clock exists only in the separate `schulkern-e2e` build ([ADR-11](../DECISIONS.md)). |
-| `SCHULKERN_FEATURES` | Yes | Enabled features, e.g. `epochs` or `epochs,schedules,absences,meals` ([ADR-24](../DECISIONS.md)). |
+| `SCHULKERN_FEATURES` | Yes | Enabled features, e.g. `epochs` or `epochs,schedules,absences,meals` ([ADR-24](../DECISIONS.md)). Slice 3A.4 is finished before the first use of `meals` ([PLAN §6a](../PLAN.md)). |
 | `SCHULKERN_BASE_URL` | Yes | Canonical HTTPS origin; sets `AllowedOrigins` and the WebAuthn `RPID`. |
 | `SCHULKERN_LISTEN_ADDR` | No | Plain HTTP; default `127.0.0.1:8080`, the container sets `:8080`. TLS always terminates in front. |
 | `SCHULKERN_METRICS_ADDR` | Opt | Loopback address for `/metrics` (Prometheus text); never exposed through the ingress. |

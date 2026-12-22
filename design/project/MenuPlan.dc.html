@@ -65,7 +65,7 @@ a{color:inherit}
     </sc-if>
 
     <sc-if value="{{edit}}" hint-placeholder-val="{{ true }}">
-      <p class="sk-help" style="margin: 0">Ein Gericht pro Menü und Tag. Die Allergene sind die 14 Gruppen der Lebensmittelverordnung. Bis zum Veröffentlichen sehen Eltern den Plan nicht.</p>
+      <p class="sk-help" style="margin: 0">Ein Gericht pro Menü und Tag. Die Allergene sind die aufgeführten Gruppen der Lebensmittelverordnung. Bis zum Veröffentlichen sehen Eltern den Plan nicht.</p>
       <sc-if value="{{dayTabs}}" hint-placeholder-val="{{ false }}">
         <div class="sk-seg" role="group" aria-label="Tag" style="display: flex">
           <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button type="button" aria-pressed="{{t.on}}" aria-label="{{t.full}}" onClick="{{t.pick}}">{{t.name}}</button></sc-for>
@@ -93,7 +93,7 @@ a{color:inherit}
               <p class="sk-label" aria-hidden="true" style="margin: 0">{{d.pickTitle}}</p>
               <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 12px">
                 <sc-for list="{{groups}}" as="g" hint-placeholder-count="5"><label class="sk-check"><input type="checkbox" checked="{{g.on}}" onChange="{{g.flip}}">{{g.name}}</label></sc-for><span class="sk-muted" style="min-height: 44px; display: flex; align-items: center">…</span>
-                <label class="sk-check sk-strong"><input type="checkbox" checked="{{noneOn}}" onChange="{{pickNone}}">Keine der 14 Gruppen</label>
+                <label class="sk-check sk-strong"><input type="checkbox" checked="{{noneOn}}" onChange="{{pickNone}}">Keine der aufgeführten Gruppen</label>
               </div>
               <div class="sk-actions" style="margin-top: 8px"><button type="button" class="sk-btn sk-btn--primary" onClick="{{closePick}}">Fertig</button></div>
             </fieldset>
@@ -159,7 +159,7 @@ class Component extends DCLogic {
       days: WEEK.map((d, i) => ({ i: i, name: d[0], picking: st.open.indexOf('mp-' + i + '-') === 0, pickTitle: 'Allergene: ' + ['Standard', 'Vegetarisch', 'Vegan'][Number(st.open.slice(-1))] + ', ' + d[0], lines: ['Standard', 'Vegetarisch', 'Vegan'].map((m, j) => {
         const id = 'mp-' + i + '-' + j;
         const al = d[1][j][1];
-        return { id: id, menu: m, dish: d[1][j][0], undeclared: !al, names: !al ? 'Allergene nicht angegeben' : al.length ? al.join(', ') : 'keine der 14 Gruppen', allergens: (!al ? [] : al.length ? al : ['keine der 14 Gruppen']).map((a) => ({ name: a })), open: st.open === id, toggle: () => this.setState({ open: st.open === id ? '' : id }), pickLabel: 'Allergene wählen: ' + m + ', ' + d[0] };
+        return { id: id, menu: m, dish: d[1][j][0], undeclared: !al, names: !al ? 'Allergene nicht angegeben' : al.length ? al.join(', ') : 'keine der aufgeführten Gruppen', allergens: (!al ? [] : al.length ? al : ['keine der aufgeführten Gruppen']).map((a) => ({ name: a })), open: st.open === id, toggle: () => this.setState({ open: st.open === id ? '' : id }), pickLabel: 'Allergene wählen: ' + m + ', ' + d[0] };
       }) })).filter((d) => parent || !phone || d.i === st.tab),
       groups: GROUPS.map((x) => ({ name: x, on: !!st.picked[x], flip: () => this.setState({ picked: { ...st.picked, [x]: !st.picked[x] } }) })),
       noneOn: !GROUPS.some((x) => st.picked[x]), pickNone: () => this.setState({ picked: {} }),

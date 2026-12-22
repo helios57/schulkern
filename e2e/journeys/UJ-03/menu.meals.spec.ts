@@ -88,7 +88,7 @@ test.describe('UJ-03 the weekly menu', () => {
     await tuesday.getByTestId('menu.dish-1').fill('Pouletgeschnetzeltes mit Nudeln');
     await page.getByTestId('menu.save').click();
     await expect(plate.getByTestId('menu.dish-1')).toContainText('Pouletgeschnetzeltes mit Nudeln');
-    await expect(plate.getByTestId('menu.dish-1')).toContainText('Enthält: keine der 14 Gruppen');
+    await expect(plate.getByTestId('menu.dish-1')).toContainText('Enthält: keine der aufgeführten Gruppen');
 
     // Tuesday's kitchen list: Leo alone has the red badge, Ben's tag stands there without highlight.
     await at(server, '2026-11-17T07:00');
